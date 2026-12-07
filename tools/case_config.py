@@ -49,8 +49,11 @@ DEFAULTS = {
         "volume_fraction": 0.4,
         "iterations": 50,
         "filter_radius": 0.15,
+        "design_filter": "two_field_density",
         "move_limit": 0.2,
         "penalty": 3.0,
+        "penalty_final": None,
+        "penalty_continuation_iterations": 0,
         "minimum_density": 1e-3,
         "minimum_stiffness_ratio": 1e-3,
         "change_tolerance": 0.0,
@@ -126,6 +129,8 @@ def load_case(path):
         raise CaseConfigError("physics must be elasticity or heat")
     if resolved["physics"] == "heat" and "benchmark" not in case:
         resolved["benchmark"] = "volume_to_sink"
+    if resolved["optimization"]["penalty_final"] is None:
+        resolved["optimization"]["penalty_final"] = resolved["optimization"]["penalty"]
     supported_benchmarks = (
         {"cantilever", "mbb_half"} if resolved["physics"] == "elasticity"
         else {"volume_to_sink"}
@@ -290,11 +295,31 @@ def load_case(path):
         raise CaseConfigError("optimization.volume_fraction must be in (0.001, 1]")
     if type(optimization["iterations"]) is not int or optimization["iterations"] <= 0:
         raise CaseConfigError("optimization.iterations must be a positive integer")
+    if optimization["design_filter"] not in {
+        "one_field_sensitivity", "two_field_density", "three_field_projected"
+    }:
+        raise CaseConfigError(
+            "optimization.design_filter must be one of one_field_sensitivity, "
+            "two_field_density, three_field_projected"
+        )
     for key in ("filter_radius", "move_limit"):
         if not _finite_number(optimization[key]) or optimization[key] <= 0:
             raise CaseConfigError(f"optimization.{key} must be positive and finite")
     if not _finite_number(optimization["penalty"]) or optimization["penalty"] <= 0:
         raise CaseConfigError("optimization.penalty must be positive and finite")
+    if not _finite_number(optimization["penalty_final"]) or optimization["penalty_final"] <= 0:
+        raise CaseConfigError("optimization.penalty_final must be positive and finite")
+    if (type(optimization["penalty_continuation_iterations"]) is not int or
+            optimization["penalty_continuation_iterations"] < 0):
+        raise CaseConfigError(
+            "optimization.penalty_continuation_iterations must be a non-negative integer"
+        )
+    if (optimization["penalty_continuation_iterations"] == 0 and
+            optimization["penalty_final"] != optimization["penalty"]):
+        raise CaseConfigError(
+            "optimization.penalty_final must equal optimization.penalty when "
+            "penalty_continuation_iterations is zero"
+        )
     if not _finite_number(optimization["minimum_density"]) or not (
         0.0 <= optimization["minimum_density"] < volume_fraction
     ):

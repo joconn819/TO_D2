@@ -10,11 +10,30 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_rejects_projected_filter_until_solver_support_exists(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case = json.loads((ROOT / "cases/minimal.json").read_text())
+            case["optimization"]["design_filter"] = "three_field_projected"
+            case_path = temporary / "projected-case.json"
+            case_path.write_text(json.dumps(case))
+            executable = temporary / "fake-topd2"
+            executable.write_text("#!/bin/sh\nexit 0\n")
+            executable.chmod(0o755)
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("three_field_projected is not implemented", result.stderr)
+
     def test_forwards_mma_selection_to_the_application(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)
             case = json.loads((ROOT / "cases/minimal.json").read_text())
             case["optimizer"] = "MMA"
+            case["optimization"]["design_filter"] = "one_field_sensitivity"
             case_path = temporary / "mma-case.json"
             case_path.write_text(json.dumps(case))
             recorded_arguments = temporary / "arguments.json"
@@ -46,6 +65,9 @@ class CaseRunnerTests(unittest.TestCase):
             self.assertEqual(forwarded_arguments[
                 forwarded_arguments.index("--optimizer") + 1
             ], "MMA")
+            self.assertEqual(forwarded_arguments[
+                forwarded_arguments.index("--design-filter") + 1
+            ], "one_field_sensitivity")
 
 
 if __name__ == "__main__":

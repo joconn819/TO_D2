@@ -107,6 +107,8 @@ namespace topd2
     double       objective = 0.0;
     double       volume_fraction = 0.0;
     double       max_design_change = 0.0;
+    double       simp_penalty = 3.0;
+    double       gray_fraction = 0.0;
   };
 
   struct HeatOptimizationResult
@@ -147,7 +149,11 @@ namespace topd2
                                                        LinearSolverType solver = LinearSolverType::sparse_direct,
                                                        const LinearSolverOptions &solver_options = {},
                                                        LinearOperatorRepresentation operator_representation = LinearOperatorRepresentation::assembled,
-                                                       OptimizerType optimizer = OptimizerType::optimality_criteria);
+                                                       OptimizerType optimizer = OptimizerType::optimality_criteria,
+                                                       bool sensitivity_filter = false,
+                                                       double penalty = 3.0,
+                                                       double penalty_final = 3.0,
+                                                       unsigned int penalty_continuation_iterations = 0);
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -163,7 +169,11 @@ namespace topd2
     const LinearSolverOptions &solver_options = {},
     LinearOperatorRepresentation operator_representation =
       LinearOperatorRepresentation::assembled,
-    OptimizerType optimizer = OptimizerType::optimality_criteria);
+    OptimizerType optimizer = OptimizerType::optimality_criteria,
+    bool sensitivity_filter = false,
+    double penalty = 3.0,
+    double penalty_final = 3.0,
+    unsigned int penalty_continuation_iterations = 0);
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -180,7 +190,11 @@ namespace topd2
     const LinearSolverOptions &solver_options = {},
     LinearOperatorRepresentation operator_representation =
       LinearOperatorRepresentation::assembled,
-    OptimizerType optimizer = OptimizerType::optimality_criteria);
+    OptimizerType optimizer = OptimizerType::optimality_criteria,
+    bool sensitivity_filter = false,
+    double penalty = 3.0,
+    double penalty_final = 3.0,
+    unsigned int penalty_continuation_iterations = 0);
   HeatOptimizationResult optimize_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -195,7 +209,11 @@ namespace topd2
     LinearSolverType solver = LinearSolverType::sparse_direct,
     const LinearSolverOptions &solver_options = {},
     LinearOperatorRepresentation operator_representation = LinearOperatorRepresentation::assembled,
-    OptimizerType optimizer = OptimizerType::optimality_criteria);
+    OptimizerType optimizer = OptimizerType::optimality_criteria,
+    bool sensitivity_filter = false,
+    double penalty = 3.0,
+    double penalty_final = 3.0,
+    unsigned int penalty_continuation_iterations = 0);
   HeatComplianceResult evaluate_heat_volume_to_sink(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

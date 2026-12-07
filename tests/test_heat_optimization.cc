@@ -1,4 +1,5 @@
 #include "../Models/Heat.hpp"
+#include "../Models/DesignMetrics.hpp"
 
 #include <Kokkos_Core.hpp>
 
@@ -13,18 +14,60 @@ namespace
 {
   int run_case(const std::string &backend)
   {
+    const double gray_fraction = topd2::gray_fraction({0.0, 0.2, 0.5, 0.9, 1.0});
+    if (std::abs(gray_fraction - 0.4) > 1e-12)
+      {
+        std::cerr << "gray-fraction metric failed on " << backend << '\n';
+        return EXIT_FAILURE;
+      }
     const bool use_cuda = backend == "cuda";
     const auto result = topd2::optimize_heat_volume_to_sink(
       8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, use_cuda);
+    const auto sensitivity_result = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::optimality_criteria, true);
+    const auto alternate_simp = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 1, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::optimality_criteria, false, 2.0);
+    const auto continued_simp = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 2, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::optimality_criteria, false, 1.0, 2.0, 2);
     if (!(result.final_objective < result.initial_objective) ||
         std::abs(result.final_volume_fraction - 0.4) > 1e-6 ||
         result.iterations != 8 || result.history.size() != result.iterations + 1 ||
-        result.final_density.size() != 32)
+        result.final_density.size() != 32 ||
+        !(sensitivity_result.final_objective <
+          sensitivity_result.initial_objective) ||
+        std::abs(sensitivity_result.final_volume_fraction - 0.4) > 1e-6 ||
+        sensitivity_result.final_density.size() != 32)
       {
         std::cerr << "heat optimization did not reduce thermal compliance or satisfy volume on "
                   << backend << ": " << result.initial_objective << " -> "
                   << result.final_objective << ", volume "
                   << result.final_volume_fraction << '\n';
+        return EXIT_FAILURE;
+      }
+    if (std::abs(alternate_simp.initial_objective - result.initial_objective) <
+        1e-8 * std::max(1.0, std::abs(result.initial_objective)))
+      {
+        std::cerr << "heat SIMP exponent did not affect the physical response on "
+                  << backend << '\n';
+        return EXIT_FAILURE;
+      }
+    if (continued_simp.history.size() != 3 ||
+        std::abs(continued_simp.history[0].simp_penalty - 1.0) > 1e-12 ||
+        std::abs(continued_simp.history[1].simp_penalty - 1.5) > 1e-12 ||
+        std::abs(continued_simp.history[2].simp_penalty - 2.0) > 1e-12 ||
+        continued_simp.history[2].gray_fraction < 0.0 ||
+        continued_simp.history[2].gray_fraction > 1.0)
+      {
+        std::cerr << "heat SIMP continuation history failed on " << backend << '\n';
         return EXIT_FAILURE;
       }
 

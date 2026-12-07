@@ -1,6 +1,7 @@
 #include "Heat.hpp"
 
 #include "../Design/DensityFilter3D.hpp"
+#include "DesignMetrics.hpp"
 #include "Material.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
 
@@ -644,7 +645,11 @@ namespace topd2
       const LinearSolverOptions &solver_options,
       const LinearOperatorRepresentation operator_representation,
       const OptimizerType optimizer_type,
-      const HeatRegion3D &response_region)
+      const HeatRegion3D &response_region,
+      const bool sensitivity_filter,
+      const double penalty,
+      const double penalty_final,
+      const unsigned int penalty_continuation_iterations)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 ||
@@ -658,7 +663,10 @@ namespace topd2
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
       if (n_cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw std::invalid_argument("3D heat optimization grid is too large");
-      constexpr double penalty = 3.0;
+      if (!(std::isfinite(penalty) && penalty > 0.0) ||
+          !(std::isfinite(penalty_final) && penalty_final > 0.0))
+        throw std::invalid_argument("3D heat SIMP penalty must be positive and finite");
+      double current_penalty = penalty;
       constexpr double minimum_density = 1e-3;
       const double void_conductivity = solid_conductivity * 1e-3;
       const double cell_volume = 1.0 / static_cast<double>(n_cells);
@@ -684,10 +692,16 @@ namespace topd2
         }
       Kokkos::deep_copy(design, host_design);
       Kokkos::deep_copy(volumes, host_volumes);
-      filter.apply_transpose(volumes, design_volume_gradient);
+      if (sensitivity_filter)
+        Kokkos::deep_copy(design_volume_gradient, volumes);
+      else
+        filter.apply_transpose(volumes, design_volume_gradient);
 
       auto evaluate = [&]() {
-        filter.apply(design, physical);
+        if (sensitivity_filter)
+          Kokkos::deep_copy(physical, design);
+        else
+          filter.apply(design, physical);
         const auto host_physical = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), physical);
         std::vector<double> physical_density(n_cells);
@@ -698,7 +712,7 @@ namespace topd2
             conductivity[i] = simp_stiffness(physical_density[i],
                                               solid_conductivity,
                                               void_conductivity,
-                                              penalty);
+                                              current_penalty);
           }
         HeatProblem3D problem;
         problem.subdivisions_x = nx;
@@ -727,14 +741,18 @@ namespace topd2
             -simp_stiffness_derivative(physical_density[i],
                                        solid_conductivity,
                                        void_conductivity,
-                                       penalty) * state.cell_gradient_energy[i] :
+                                       current_penalty) * state.cell_gradient_energy[i] :
             simp_stiffness_derivative(physical_density[i],
                                       solid_conductivity,
                                       void_conductivity,
-                                      penalty) *
+                                      current_penalty) *
               state.cell_conductivity_sensitivities[i];
         Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
-        filter.apply_transpose(physical_sensitivity, design_sensitivity);
+        if (sensitivity_filter)
+          filter.apply_sensitivity(design, physical_sensitivity,
+                                   design_sensitivity, minimum_density);
+        else
+          filter.apply_transpose(physical_sensitivity, design_sensitivity);
         const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), design_sensitivity);
         const double objective = response_region.name.empty() ?
@@ -757,7 +775,9 @@ namespace topd2
         return volume;
       };
       result.history.push_back({0, current.second.first,
-                                volume_fraction_of(current.first), 0.0});
+                                volume_fraction_of(current.first), 0.0,
+                                current_penalty,
+                                gray_fraction(current.first)});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
@@ -787,11 +807,16 @@ namespace topd2
             Kokkos::Max<double>(maximum_change));
           ExecutionSpace().fence();
           Kokkos::deep_copy(design, updated);
+          current_penalty = simp_continuation_penalty(
+            penalty, penalty_final, penalty_continuation_iterations,
+            iteration + 1);
           current = evaluate();
           result.history.push_back({iteration + 1,
                                     current.second.first,
                                     volume_fraction_of(current.first),
-                                    maximum_change});
+                                    maximum_change,
+                                    current_penalty,
+                                    gray_fraction(current.first)});
         }
       result.final_objective = current.second.first;
       result.final_volume_fraction = volume_fraction_of(current.first);
@@ -815,7 +840,11 @@ namespace topd2
     const LinearSolverType solver,
     const LinearSolverOptions &solver_options,
     const LinearOperatorRepresentation operator_representation,
-    const OptimizerType optimizer_type)
+    const OptimizerType optimizer_type,
+    const bool sensitivity_filter,
+    const double penalty,
+    const double penalty_final,
+    const unsigned int penalty_continuation_iterations)
   {
     if (use_cuda)
       {
@@ -833,7 +862,11 @@ namespace topd2
                                                        solver_options,
                                                        operator_representation,
                                                        optimizer_type,
-                                                       HeatRegion3D{});
+                                                       HeatRegion3D{},
+                                                       sensitivity_filter,
+                                                       penalty,
+                                                       penalty_final,
+                                                       penalty_continuation_iterations);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -851,7 +884,11 @@ namespace topd2
                                                      solver_options,
                                                      operator_representation,
                                                      optimizer_type,
-                                                     HeatRegion3D{});
+                                                     HeatRegion3D{},
+                                                     sensitivity_filter,
+                                                     penalty,
+                                                     penalty_final,
+                                                     penalty_continuation_iterations);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -869,7 +906,11 @@ namespace topd2
     const LinearSolverType solver,
     const LinearSolverOptions &solver_options,
     const LinearOperatorRepresentation operator_representation,
-    const OptimizerType optimizer_type)
+    const OptimizerType optimizer_type,
+    const bool sensitivity_filter,
+    const double penalty,
+    const double penalty_final,
+    const unsigned int penalty_continuation_iterations)
   {
     if (region.name.empty())
       throw std::invalid_argument(
@@ -881,7 +922,8 @@ namespace topd2
           subdivisions_x, subdivisions_y, subdivisions_z, solid_conductivity,
           heat_source, volume_fraction, iterations, filter_radius, move_limit,
           solver, solver_options, operator_representation, optimizer_type,
-          region);
+          region, sensitivity_filter, penalty, penalty_final,
+          penalty_continuation_iterations);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -890,7 +932,9 @@ namespace topd2
     return run_heat_optimization_3d<Kokkos::Serial>(
       subdivisions_x, subdivisions_y, subdivisions_z, solid_conductivity,
       heat_source, volume_fraction, iterations, filter_radius, move_limit,
-      solver, solver_options, operator_representation, optimizer_type, region);
+      solver, solver_options, operator_representation, optimizer_type, region,
+      sensitivity_filter, penalty, penalty_final,
+      penalty_continuation_iterations);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,

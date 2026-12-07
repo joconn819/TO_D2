@@ -16,13 +16,13 @@ matrix-free CG-Jacobi path. The design filter, sensitivity transpose, and OC
 update can run with Kokkos Serial or CUDA, so CUDA accelerates those repeated
 design kernels rather than the finite-element solve.
 
-The current cases use two-field density filtering (`design -> filtered physical
-density`). The roadmap keeps three interchangeable design/filter choices in
-scope: one-field sensitivity filtering, two-field density filtering, and
-three-field density filtering with smooth projection (`design -> filtered
-density -> projected physical density`). Only the two-field path is currently
-implemented; see [PLAN.md](PLAN.md) for the derivative and validation contract
-for all three.
+Cases select `optimization.design_filter` as `one_field_sensitivity` or
+`two_field_density`; two-field density filtering remains the default. The
+one-field mode applies `H(x * gradient) / max(x, x_min)` while using the raw
+design as physical density. Three-field projected density is in the case
+schema but the run command rejects it until projection and its derivative chain
+are implemented. See [PLAN.md](PLAN.md) for the mapping contract and remaining
+work.
 
 The C++ solver adapter in `Solvers/LinearSolver.hpp` provides sparse direct,
 CG-Jacobi, and CG-SSOR methods with residual diagnostics and reusable setup for
@@ -35,7 +35,16 @@ Each optimization result includes an iteration history with compliance,
 physical volume fraction, and maximum design change. The history can be written
 to CSV with `write_elasticity_optimization_history_csv`. The final filtered
 density field is included in the result and can be exported as cell data in
-VTU with `write_elasticity_density_vtu`.
+VTU with `write_elasticity_density_vtu`. The run summary also reports
+`gray_fraction`, the share of physical-density cells strictly between 0.1 and
+0.9; values at either threshold count as solid or void for this metric.
+SIMP continuation is selected with `optimization.penalty` as the starting
+exponent, `optimization.penalty_final` as the ending exponent, and
+`optimization.penalty_continuation_iterations` as the number of iterations
+over which to interpolate linearly. The default has no continuation and keeps
+the exponent at 3. History CSV files record the active exponent and gray
+fraction alongside objective, physical volume fraction, and design change at
+every iteration.
 
 ## CPU and NVIDIA GPU builds
 

@@ -18,6 +18,16 @@ int run_case(const std::string &backend)
     8, 4, 1.0, 0.3, -1.0, 0.4, 8, 0.35, 0.2, backend == "cuda",
     topd2::LinearSolverType::cg_jacobi, {},
     topd2::LinearOperatorRepresentation::matrix_free);
+  const auto sensitivity_result = topd2::optimize_elasticity_cantilever(
+    8, 4, 1.0, 0.3, -1.0, 0.4, 8, 0.35, 0.2, backend == "cuda",
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, true);
+  const auto continued_simp = topd2::optimize_elasticity_cantilever(
+    8, 4, 1.0, 0.3, -1.0, 0.4, 2, 0.35, 0.2, backend == "cuda",
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 1.0, 2.0, 2);
   bool final_density_valid = result.final_density.size() == 32;
   for (const double density : result.final_density)
     final_density_valid = final_density_valid && std::isfinite(density) &&
@@ -36,7 +46,11 @@ int run_case(const std::string &backend)
                         std::abs(record.volume_fraction - 0.4) < 1e-6 &&
                         std::isfinite(record.compliance) &&
                         std::isfinite(record.max_design_change) &&
-                        record.max_design_change >= 0.0;
+                        record.max_design_change >= 0.0 &&
+                        std::isfinite(record.simp_penalty) &&
+                        record.simp_penalty > 0.0 &&
+                        record.gray_fraction >= 0.0 &&
+                        record.gray_fraction <= 1.0;
       history_valid = history_valid &&
                       result.history.front().max_design_change == 0.0 &&
                       result.history.back().max_design_change > 0.0;
@@ -53,7 +67,7 @@ int run_case(const std::string &backend)
     {
       if (lines == 0)
         csv_header_valid =
-          line == "iteration,compliance,volume_fraction,max_design_change";
+          line == "iteration,compliance,volume_fraction,max_design_change,simp_penalty,gray_fraction";
       ++lines;
     }
   csv.close();
@@ -75,6 +89,14 @@ int run_case(const std::string &backend)
       std::abs(matrix_free_result.final_compliance - result.final_compliance) >
         1e-8 * std::max(1.0, result.final_compliance) ||
       matrix_free_result.final_density.size() != result.final_density.size() ||
+      sensitivity_result.final_density.size() != result.final_density.size() ||
+      continued_simp.history.size() != 3 ||
+      std::abs(continued_simp.history[0].simp_penalty - 1.0) > 1e-12 ||
+      std::abs(continued_simp.history[1].simp_penalty - 1.5) > 1e-12 ||
+      std::abs(continued_simp.history[2].simp_penalty - 2.0) > 1e-12 ||
+      !(sensitivity_result.final_compliance <
+        sensitivity_result.initial_compliance) ||
+      std::abs(sensitivity_result.final_volume_fraction - 0.4) > 1e-6 ||
       std::abs(matrix_free_result.final_volume_fraction - 0.4) > 1e-6)
     {
       std::cerr << "elasticity optimization check failed on " << backend

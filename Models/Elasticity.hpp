@@ -42,6 +42,8 @@ namespace topd2
     double       compliance = 0.0;
     double       volume_fraction = 0.0;
     double       max_design_change = 0.0;
+    double       simp_penalty = 3.0;
+    double       gray_fraction = 0.0;
   };
 
   struct ElasticityOptimizationResult
@@ -104,7 +106,10 @@ namespace topd2
     double minimum_density = 1e-3,
     LinearSolverType solver = LinearSolverType::sparse_direct,
     const LinearSolverOptions &solver_options = {},
-    OptimizerType optimizer = OptimizerType::optimality_criteria);
+    OptimizerType optimizer = OptimizerType::optimality_criteria,
+    bool sensitivity_filter = false,
+    double penalty_final = 3.0,
+    unsigned int penalty_continuation_iterations = 0);
   ElasticityOptimizationResult
   optimize_elasticity_cantilever(unsigned int subdivisions_x,
                                  unsigned int subdivisions_y,
@@ -120,7 +125,11 @@ namespace topd2
                                  const LinearSolverOptions &solver_options = {},
                                  LinearOperatorRepresentation operator_representation =
                                    LinearOperatorRepresentation::assembled,
-                                 OptimizerType optimizer = OptimizerType::optimality_criteria);
+                                 OptimizerType optimizer = OptimizerType::optimality_criteria,
+                                 bool sensitivity_filter = false,
+                                 double penalty = 3.0,
+                                 double penalty_final = 3.0,
+                                 unsigned int penalty_continuation_iterations = 0);
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -137,7 +146,11 @@ namespace topd2
     const LinearSolverOptions &solver_options = {},
     LinearOperatorRepresentation operator_representation =
       LinearOperatorRepresentation::assembled,
-    OptimizerType optimizer = OptimizerType::optimality_criteria);
+    OptimizerType optimizer = OptimizerType::optimality_criteria,
+    bool sensitivity_filter = false,
+    double penalty = 3.0,
+    double penalty_final = 3.0,
+    unsigned int penalty_continuation_iterations = 0);
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

@@ -50,6 +50,14 @@ int main(int argc, char **argv)
   Kokkos::initialize(argc, argv);
   int result = EXIT_FAILURE;
   {
+    const bool schedule_ok =
+      std::abs(topd2::simp_continuation_penalty(1.0, 3.0, 4, 0) - 1.0) < 1e-14 &&
+      std::abs(topd2::simp_continuation_penalty(1.0, 3.0, 4, 2) - 2.0) < 1e-14 &&
+      std::abs(topd2::simp_continuation_penalty(1.0, 3.0, 4, 4) - 3.0) < 1e-14 &&
+      std::abs(topd2::simp_continuation_penalty(1.0, 3.0, 4, 8) - 3.0) < 1e-14 &&
+      std::abs(topd2::simp_continuation_penalty(2.0, 3.0, 0, 0) - 2.0) < 1e-14;
+    if (!schedule_ok)
+      std::cerr << "SIMP continuation schedule check failed\n";
     if (argc != 2)
       std::cerr << "usage: simp_material serial|cuda\n";
     else if (std::string(argv[1]) == "serial")
@@ -60,6 +68,8 @@ int main(int argc, char **argv)
 #endif
     else
       std::cerr << "requested SIMP backend is unavailable\n";
+    if (!schedule_ok)
+      result = EXIT_FAILURE;
   }
   Kokkos::finalize();
   return result;

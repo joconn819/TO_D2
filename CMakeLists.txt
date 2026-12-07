@@ -36,6 +36,25 @@ if(BUILD_TESTING)
       "${_serial_prefix}")
   set_tests_properties(case_outputs_serial PROPERTIES DEPENDS case_run_serial)
 
+  set(_sensitivity_filter_case_file
+    "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-sensitivity.json")
+  set(_sensitivity_filter_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/sensitivity-filter-serial")
+  set(_sensitivity_filter_serial_prefix
+    "${_sensitivity_filter_serial_directory}/minimal-elasticity-sensitivity")
+  add_test(NAME sensitivity_filter_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_sensitivity_filter_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_sensitivity_filter_serial_directory}")
+  add_test(NAME sensitivity_filter_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_sensitivity_filter_serial_prefix}")
+  set_tests_properties(sensitivity_filter_case_outputs_serial
+    PROPERTIES DEPENDS sensitivity_filter_case_run_serial)
+  set_tests_properties(sensitivity_filter_case_run_serial
+    sensitivity_filter_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
   set_tests_properties(case_schema case_run_serial PROPERTIES
     ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
@@ -288,6 +307,25 @@ if(BUILD_TESTING)
 
   if(Kokkos_ENABLE_CUDA)
     find_package(CUDAToolkit REQUIRED)
+    set_tests_properties(sensitivity_filter_case_run_serial
+      sensitivity_filter_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set(_sensitivity_filter_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/sensitivity-filter-cuda")
+    set(_sensitivity_filter_cuda_prefix
+      "${_sensitivity_filter_cuda_directory}/minimal-elasticity-sensitivity")
+    add_test(NAME sensitivity_filter_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_sensitivity_filter_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_sensitivity_filter_cuda_directory}")
+    add_test(NAME sensitivity_filter_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_sensitivity_filter_cuda_prefix}")
+    set_tests_properties(sensitivity_filter_case_outputs_cuda
+      PROPERTIES DEPENDS sensitivity_filter_case_run_cuda)
+    set_tests_properties(sensitivity_filter_case_run_cuda
+      sensitivity_filter_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
     set_tests_properties(heat_mean_temperature_3d_case_run_serial
       heat_mean_temperature_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")

@@ -39,13 +39,38 @@ int run_case(const std::string &backend)
     4, 2, 2, 1.0, 0.3, -1.0, 0.4, 3, 0.8, 0.15,
     backend == "cuda", topd2::LinearSolverType::cg_jacobi, {},
     topd2::LinearOperatorRepresentation::matrix_free);
+  const auto sensitivity_optimized = topd2::optimize_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, -1.0, 0.4, 3, 0.8, 0.15,
+    backend == "cuda", topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, true);
+  const auto alternate_simp = topd2::optimize_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, -1.0, 0.4, 1, 0.8, 0.15,
+    backend == "cuda", topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 2.0);
+  const auto continued_simp = topd2::optimize_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, -1.0, 0.4, 2, 0.8, 0.15,
+    backend == "cuda", topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 1.0, 2.0, 2);
   if (optimized.final_density.size() != 16 || optimized.history.size() != 4 ||
       std::abs(optimized.final_volume_fraction - 0.4) > 1e-7 ||
       !(optimized.final_compliance < optimized.initial_compliance) ||
       matrix_free_optimized.final_density.size() != 16 ||
+      sensitivity_optimized.final_density.size() != 16 ||
+      !(sensitivity_optimized.final_compliance <
+        sensitivity_optimized.initial_compliance) ||
+      std::abs(sensitivity_optimized.final_volume_fraction - 0.4) > 1e-7 ||
       std::abs(matrix_free_optimized.final_volume_fraction - 0.4) > 1e-7 ||
       std::abs(matrix_free_optimized.final_compliance - optimized.final_compliance) >
-        1e-8 * std::max(1.0, optimized.final_compliance))
+        1e-8 * std::max(1.0, optimized.final_compliance) ||
+      std::abs(alternate_simp.initial_compliance - optimized.initial_compliance) <
+        1e-8 * std::max(1.0, optimized.initial_compliance) ||
+      continued_simp.history.size() != 3 ||
+      std::abs(continued_simp.history[0].simp_penalty - 1.0) > 1e-12 ||
+      std::abs(continued_simp.history[1].simp_penalty - 1.5) > 1e-12 ||
+      std::abs(continued_simp.history[2].simp_penalty - 2.0) > 1e-12)
     {
       std::cerr << "3D elasticity optimization failed on " << backend << '\n';
       return EXIT_FAILURE;

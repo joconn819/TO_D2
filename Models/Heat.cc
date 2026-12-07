@@ -1,6 +1,7 @@
 #include "Heat.hpp"
 
 #include "../Design/DensityFilter.hpp"
+#include "DesignMetrics.hpp"
 #include "Material.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
 #include "../Solvers/LinearSolver.hpp"
@@ -107,11 +108,12 @@ namespace topd2
       const LinearSolverType solver_type = LinearSolverType::sparse_direct,
       const LinearSolverOptions &solver_options = {},
       const LinearOperatorRepresentation operator_representation =
-        LinearOperatorRepresentation::assembled)
+        LinearOperatorRepresentation::assembled,
+      const bool sensitivity_filter = false,
+      const double penalty = 3.0)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
-      constexpr double penalty = 3.0;
       constexpr double void_fraction = 1e-3;
       const double void_conductivity = solid_conductivity * void_fraction;
 
@@ -125,7 +127,10 @@ namespace topd2
       for (unsigned int i = 0; i < n_cells; ++i)
         host_design(i) = design_density[i];
       Kokkos::deep_copy(design, host_design);
-      filter.apply(design, physical);
+      if (sensitivity_filter)
+        Kokkos::deep_copy(physical, design);
+      else
+        filter.apply(design, physical);
       const auto host_physical = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), physical);
 
@@ -164,7 +169,11 @@ namespace topd2
               state.cell_conductivity_sensitivities[i];
         }
       Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
-      filter.apply_transpose(physical_sensitivity, design_sensitivity);
+      if (sensitivity_filter)
+        filter.apply_sensitivity(design, physical_sensitivity,
+                                 design_sensitivity, 1e-3);
+      else
+        filter.apply_transpose(physical_sensitivity, design_sensitivity);
       const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), design_sensitivity);
 
@@ -192,9 +201,17 @@ namespace topd2
       const LinearSolverType solver_type,
       const LinearSolverOptions &solver_options,
       const LinearOperatorRepresentation operator_representation,
-      const OptimizerType optimizer_type)
+      const OptimizerType optimizer_type,
+      const bool sensitivity_filter,
+      const double penalty,
+      const double penalty_final,
+      const unsigned int penalty_continuation_iterations)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (!(std::isfinite(penalty) && penalty > 0.0) ||
+          !(std::isfinite(penalty_final) && penalty_final > 0.0))
+        throw std::invalid_argument("SIMP penalties must be positive and finite");
+      double current_penalty = penalty;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
       const double cell_area = 1.0 / n_cells;
       constexpr double minimum_density = 1e-3;
@@ -221,7 +238,10 @@ namespace topd2
         }
       Kokkos::deep_copy(design, host_design);
       Kokkos::deep_copy(cell_volume, host_cell_volume);
-      filter.apply_transpose(cell_volume, design_volume_gradient);
+      if (sensitivity_filter)
+        Kokkos::deep_copy(design_volume_gradient, cell_volume);
+      else
+        filter.apply_transpose(cell_volume, design_volume_gradient);
 
       auto evaluate_current_design = [&]() {
         const auto host_current_design = Kokkos::create_mirror_view_and_copy(
@@ -238,7 +258,9 @@ namespace topd2
                                                     mean_temperature_region,
                                                     solver_type,
                                                     solver_options,
-                                                    operator_representation);
+                                                    operator_representation,
+                                                    sensitivity_filter,
+                                                    current_penalty);
       };
 
       auto current = evaluate_current_design();
@@ -254,7 +276,9 @@ namespace topd2
       result.history.push_back({0,
                                 current.objective,
                                 current_volume_fraction(),
-                                0.0});
+                                0.0,
+                                current_penalty,
+                                gray_fraction(current.physical_density)});
 
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
@@ -288,11 +312,16 @@ namespace topd2
             Kokkos::Max<double>(max_design_change));
           ExecutionSpace().fence();
           Kokkos::deep_copy(design, updated_design);
+          current_penalty = simp_continuation_penalty(
+            penalty, penalty_final, penalty_continuation_iterations,
+            iteration + 1);
           current = evaluate_current_design();
           result.history.push_back({iteration + 1,
                                     current.objective,
                                     current_volume_fraction(),
-                                    max_design_change});
+                                    max_design_change,
+                                    current_penalty,
+                                    gray_fraction(current.physical_density)});
         }
 
       result.final_objective = current.objective;
@@ -792,7 +821,11 @@ namespace topd2
     const LinearSolverType solver_type,
     const LinearSolverOptions &solver_options,
     const LinearOperatorRepresentation operator_representation,
-    const OptimizerType optimizer_type)
+    const OptimizerType optimizer_type,
+    const bool sensitivity_filter,
+    const double penalty,
+    const double penalty_final,
+    const unsigned int penalty_continuation_iterations)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -800,7 +833,9 @@ namespace topd2
         !(std::isfinite(volume_fraction) && volume_fraction > 1e-3 &&
           volume_fraction <= 1.0) ||
         iterations == 0 || !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
-        !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0))
+        !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
+        !(std::isfinite(penalty) && penalty > 0.0) ||
+        !(std::isfinite(penalty_final) && penalty_final > 0.0))
       throw std::invalid_argument("invalid heat optimization parameters");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before heat optimization");
@@ -820,7 +855,11 @@ namespace topd2
                                                    solver_type,
                                                    solver_options,
                                                    operator_representation,
-                                                   optimizer_type);
+                                                   optimizer_type,
+                                                   sensitivity_filter,
+                                                   penalty,
+                                                   penalty_final,
+                                                   penalty_continuation_iterations);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -837,7 +876,11 @@ namespace topd2
                                                  solver_type,
                                                  solver_options,
                                                  operator_representation,
-                                                 optimizer_type);
+                                                 optimizer_type,
+                                                 sensitivity_filter,
+                                                 penalty,
+                                                 penalty_final,
+                                                 penalty_continuation_iterations);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(
@@ -854,7 +897,11 @@ namespace topd2
     const LinearSolverType solver_type,
     const LinearSolverOptions &solver_options,
     const LinearOperatorRepresentation operator_representation,
-    const OptimizerType optimizer_type)
+    const OptimizerType optimizer_type,
+    const bool sensitivity_filter,
+    const double penalty,
+    const double penalty_final,
+    const unsigned int penalty_continuation_iterations)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -863,6 +910,8 @@ namespace topd2
           volume_fraction <= 1.0) ||
         iterations == 0 || !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
         !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
+        !(std::isfinite(penalty) && penalty > 0.0) ||
+        !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
         region.name.empty() || !std::isfinite(region.x_min) ||
         !std::isfinite(region.x_max) || !std::isfinite(region.y_min) ||
         !std::isfinite(region.y_max) || region.x_min < 0.0 ||
@@ -887,7 +936,11 @@ namespace topd2
                                                    solver_type,
                                                    solver_options,
                                                    operator_representation,
-                                                   optimizer_type);
+                                                   optimizer_type,
+                                                   sensitivity_filter,
+                                                   penalty,
+                                                   penalty_final,
+                                                   penalty_continuation_iterations);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -904,7 +957,11 @@ namespace topd2
                                                  solver_type,
                                                  solver_options,
                                                  operator_representation,
-                                                 optimizer_type);
+                                                 optimizer_type,
+                                                 sensitivity_filter,
+                                                 penalty,
+                                                 penalty_final,
+                                                 penalty_continuation_iterations);
   }
 
   HeatComplianceResult evaluate_heat_volume_to_sink(
@@ -1025,11 +1082,12 @@ namespace topd2
     std::ofstream output(file_path);
     if (!output)
       throw std::runtime_error("could not open heat history CSV: " + file_path);
-    output << "iteration,objective,volume_fraction,max_design_change\n";
+    output << "iteration,objective,volume_fraction,max_design_change,simp_penalty,gray_fraction\n";
     output << std::setprecision(17);
     for (const auto &record : result.history)
       output << record.iteration << ',' << record.objective << ','
-             << record.volume_fraction << ',' << record.max_design_change << '\n';
+             << record.volume_fraction << ',' << record.max_design_change << ','
+             << record.simp_penalty << ',' << record.gray_fraction << '\n';
     if (!output)
       throw std::runtime_error("failed while writing heat history CSV: " + file_path);
   }

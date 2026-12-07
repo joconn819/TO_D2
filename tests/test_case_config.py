@@ -29,7 +29,35 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["dimension"], 2)
         self.assertEqual(case["mesh"]["nx"], 40)
         self.assertEqual(case["optimization"]["volume_fraction"], 0.4)
+        self.assertEqual(case["optimization"]["penalty"], 3.0)
+        self.assertEqual(case["optimization"]["penalty_final"], 3.0)
+        self.assertEqual(case["optimization"]["penalty_continuation_iterations"], 0)
+        self.assertEqual(case["optimization"]["design_filter"],
+                         "two_field_density")
         self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
+
+    def test_accepts_one_field_sensitivity_filtering(self):
+        case = load_case(self.write_case({
+            "name": "sensitivity-filter",
+            "optimization": {"design_filter": "one_field_sensitivity"},
+        }))
+        self.assertEqual(case["optimization"]["design_filter"],
+                         "one_field_sensitivity")
+
+    def test_accepts_three_field_choice_for_schema_resolution(self):
+        case = load_case(self.write_case({
+            "name": "projected-filter",
+            "optimization": {"design_filter": "three_field_projected"},
+        }))
+        self.assertEqual(case["optimization"]["design_filter"],
+                         "three_field_projected")
+
+    def test_rejects_unknown_design_filter(self):
+        with self.assertRaisesRegex(CaseConfigError, "design_filter"):
+            load_case(self.write_case({
+                "name": "unknown-filter",
+                "optimization": {"design_filter": "magic_filter"},
+            }))
 
     def test_accepts_heat_case_and_thermal_inputs(self):
         path = self.write_case(
@@ -235,6 +263,41 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["optimization"]["minimum_stiffness_ratio"], 1e-9)
         self.assertEqual(case["optimization"]["change_tolerance"], 0.01)
 
+    def test_accepts_case_selectable_simp_penalty(self):
+        case = load_case(
+            self.write_case({"name": "simp-penalty", "optimization": {
+                "penalty": 4.5, "penalty_final": 5.0,
+                "penalty_continuation_iterations": 20,
+            }})
+        )
+        self.assertEqual(case["optimization"]["penalty"], 4.5)
+        self.assertEqual(case["optimization"]["penalty_final"], 5.0)
+        self.assertEqual(case["optimization"]["penalty_continuation_iterations"], 20)
+
+    def test_rejects_nonpositive_simp_penalty(self):
+        for penalty in (0.0, -1.0):
+            with self.subTest(penalty=penalty):
+                path = self.write_case(
+                    {"name": "invalid-simp-penalty", "optimization": {"penalty": penalty}}
+                )
+                with self.assertRaisesRegex(CaseConfigError, "optimization.penalty"):
+                    load_case(path)
+
+    def test_rejects_invalid_simp_continuation(self):
+        invalid_settings = (
+            {"penalty_final": 4.0},
+            {"penalty_continuation_iterations": -1},
+            {"penalty_continuation_iterations": True},
+        )
+        for settings in invalid_settings:
+            with self.subTest(settings=settings):
+                path = self.write_case({
+                    "name": "invalid-simp-schedule",
+                    "optimization": {"penalty": 2.0, **settings},
+                })
+                with self.assertRaisesRegex(CaseConfigError, "penalty"):
+                    load_case(path)
+
     def test_rejects_unsupported_formulation(self):
         path = self.write_case({"name": "thermal", "formulation": "unknown"})
         with self.assertRaisesRegex(CaseConfigError, "formulation"):
@@ -337,7 +400,8 @@ class CaseConfigTests(unittest.TestCase):
         case_path = self.write_case(
             {
                 "name": "cli.heat",
-                "optimization": {"iterations": 4, "volume_fraction": 0.35},
+                "optimization": {"iterations": 4, "volume_fraction": 0.35,
+                                 "design_filter": "one_field_sensitivity"},
                 "backend": "cuda",
                 "physics": "heat",
                 "mesh": {"nx": 6, "ny": 3, "width": 1.0, "height": 1.0},
@@ -394,6 +458,8 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["--ny"], "3")
             self.assertEqual(resolved["--iterations"], "4")
             self.assertEqual(resolved["--volume-fraction"], "0.35")
+            self.assertEqual(resolved["--design-filter"],
+                             "one_field_sensitivity")
             self.assertEqual(resolved["--backend"], "cuda")
             self.assertEqual(resolved["--linear-solver"], "CGJacobi")
             self.assertEqual(resolved["--solver-tolerance"], "1e-09")
@@ -568,7 +634,9 @@ class CaseConfigTests(unittest.TestCase):
                     "iterations": 500,
                     "filter_radius": 0.075,
                     "move_limit": 0.2,
-                    "penalty": 3.0,
+                    "penalty": 4.5,
+                    "penalty_final": 5.0,
+                    "penalty_continuation_iterations": 20,
                     "minimum_density": 0.0,
                     "minimum_stiffness_ratio": 1e-9,
                     "change_tolerance": 0.01,
@@ -602,7 +670,9 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["--point-force"], "-1.0")
             self.assertEqual(resolved["--iterations"], "500")
             self.assertEqual(resolved["--filter-radius"], "0.075")
-            self.assertEqual(resolved["--penalty"], "3.0")
+            self.assertEqual(resolved["--penalty"], "4.5")
+            self.assertEqual(resolved["--penalty-final"], "5.0")
+            self.assertEqual(resolved["--penalty-continuation-iterations"], "20")
             self.assertEqual(resolved["--minimum-density"], "0.0")
             self.assertEqual(resolved["--minimum-stiffness-ratio"], "1e-09")
             self.assertEqual(resolved["--change-tolerance"], "0.01")

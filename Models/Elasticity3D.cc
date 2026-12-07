@@ -1,6 +1,7 @@
 #include "Elasticity.hpp"
 
 #include "../Design/DensityFilter3D.hpp"
+#include "DesignMetrics.hpp"
 #include "Material.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
 
@@ -404,7 +405,11 @@ namespace topd2
       const LinearSolverType solver,
       const LinearSolverOptions &solver_options,
       const LinearOperatorRepresentation operator_representation,
-      const OptimizerType optimizer_type)
+      const OptimizerType optimizer_type,
+      const bool sensitivity_filter,
+      const double penalty,
+      const double penalty_final,
+      const unsigned int penalty_continuation_iterations)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 || iterations == 0 ||
@@ -414,7 +419,9 @@ namespace topd2
           !(std::isfinite(volume_fraction) && volume_fraction > 0.001 &&
             volume_fraction <= 1.0) ||
           !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
-          !(std::isfinite(move_limit) && move_limit > 0.0))
+          !(std::isfinite(move_limit) && move_limit > 0.0) ||
+          !(std::isfinite(penalty) && penalty > 0.0) ||
+          !(std::isfinite(penalty_final) && penalty_final > 0.0))
         throw std::invalid_argument("invalid 3D elasticity optimization inputs");
       if (!Kokkos::is_initialized())
         throw std::logic_error("Kokkos must be initialized before optimization");
@@ -423,9 +430,9 @@ namespace topd2
         throw std::invalid_argument("3D elasticity grid is too large");
       constexpr double width = 2.0;
       constexpr double total_volume = 2.0;
-      constexpr double penalty = 3.0;
       constexpr double void_fraction = 1e-3;
       constexpr double minimum_density = 1e-3;
+      double current_penalty = penalty;
       const double cell_volume = total_volume / n_cells;
       DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
                                              width / nx, 1.0 / ny,
@@ -450,10 +457,16 @@ namespace topd2
         }
       Kokkos::deep_copy(design, host_design);
       Kokkos::deep_copy(cell_volumes, host_volumes);
-      filter.apply_transpose(cell_volumes, design_volume_gradient);
+      if (sensitivity_filter)
+        Kokkos::deep_copy(design_volume_gradient, cell_volumes);
+      else
+        filter.apply_transpose(cell_volumes, design_volume_gradient);
 
       auto evaluate = [&]() {
-        filter.apply(design, physical);
+        if (sensitivity_filter)
+          Kokkos::deep_copy(physical, design);
+        else
+          filter.apply(design, physical);
         const auto host_physical = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), physical);
         std::vector<double> physical_density(n_cells);
@@ -461,14 +474,18 @@ namespace topd2
           physical_density[i] = host_physical(i);
         const auto state = evaluate_cantilever_3d(
           nx, ny, nz, young_modulus, poisson_ratio, vertical_traction,
-          penalty, void_fraction, physical_density, solver, solver_options,
+          current_penalty, void_fraction, physical_density, solver, solver_options,
           operator_representation);
         auto host_physical_sensitivity =
           Kokkos::create_mirror_view(physical_sensitivity);
         for (std::size_t i = 0; i < n_cells; ++i)
           host_physical_sensitivity(i) = state.sensitivities[i];
         Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
-        filter.apply_transpose(physical_sensitivity, design_sensitivity);
+        if (sensitivity_filter)
+          filter.apply_sensitivity(design, physical_sensitivity,
+                                   design_sensitivity, minimum_density);
+        else
+          filter.apply_transpose(physical_sensitivity, design_sensitivity);
         const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), design_sensitivity);
         OptimizationEvaluation3D result;
@@ -492,7 +509,9 @@ namespace topd2
       result.history.push_back({0,
                                 current.compliance,
                                 physical_volume_fraction(current.physical_density),
-                                0.0});
+                                0.0,
+                                current_penalty,
+                                gray_fraction(current.physical_density)});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
@@ -522,11 +541,16 @@ namespace topd2
             Kokkos::Max<double>(maximum_change));
           ExecutionSpace().fence();
           Kokkos::deep_copy(design, updated);
+          current_penalty = simp_continuation_penalty(
+            penalty, penalty_final, penalty_continuation_iterations,
+            iteration + 1);
           current = evaluate();
           result.history.push_back({iteration + 1,
                                     current.compliance,
                                     physical_volume_fraction(current.physical_density),
-                                    maximum_change});
+                                    maximum_change,
+                                    current_penalty,
+                                    gray_fraction(current.physical_density)});
         }
       result.final_compliance = current.compliance;
       result.final_volume_fraction =
@@ -590,7 +614,11 @@ namespace topd2
     const LinearSolverType solver,
     const LinearSolverOptions &solver_options,
     const LinearOperatorRepresentation operator_representation,
-    const OptimizerType optimizer_type)
+    const OptimizerType optimizer_type,
+    const bool sensitivity_filter,
+    const double penalty,
+    const double penalty_final,
+    const unsigned int penalty_continuation_iterations)
   {
     if (use_cuda)
       {
@@ -608,7 +636,11 @@ namespace topd2
                                                   solver,
                                                   solver_options,
                                                   operator_representation,
-                                                  optimizer_type);
+                                                  optimizer_type,
+                                                  sensitivity_filter,
+                                                  penalty,
+                                                  penalty_final,
+                                                  penalty_continuation_iterations);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -626,7 +658,11 @@ namespace topd2
                                                 solver,
                                                 solver_options,
                                                 operator_representation,
-                                                optimizer_type);
+                                                optimizer_type,
+                                                sensitivity_filter,
+                                                penalty,
+                                                penalty_final,
+                                                penalty_continuation_iterations);
   }
 
   void write_elasticity_density_vtu_3d(

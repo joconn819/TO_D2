@@ -1,4 +1,5 @@
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -14,7 +15,10 @@ def main(output_prefix):
     assert resolved["name"] == prefix.name
     assert resolved["physics"] in {"elasticity", "heat"}
     objective_column = "objective" if resolved["physics"] == "heat" else "compliance"
-    assert rows[0] == f"iteration,{objective_column},volume_fraction,max_design_change"
+    assert rows[0] == (
+        f"iteration,{objective_column},volume_fraction,max_design_change,"
+        "simp_penalty,gray_fraction"
+    )
     completed_iterations = int(rows[-1].split(",", maxsplit=1)[0])
     maximum_iterations = resolved["optimization"]["iterations"]
     tolerance = resolved["optimization"].get("change_tolerance", 0.0)
@@ -25,6 +29,19 @@ def main(output_prefix):
     else:
         assert completed_iterations == maximum_iterations
         assert len(rows) == maximum_iterations + 2
+    for row in rows[1:]:
+        values = row.split(",")
+        assert len(values) == 6
+        assert float(values[4]) > 0.0
+        assert 0.0 <= float(values[5]) <= 1.0
+        completed = int(values[0])
+        design = resolved["optimization"]
+        steps = design["penalty_continuation_iterations"]
+        start = design["penalty"]
+        end = design["penalty_final"]
+        fraction = min(completed, steps) / steps if steps else 0.0
+        expected_penalty = start + fraction * (end - start)
+        assert math.isclose(float(values[4]), expected_penalty, rel_tol=1e-12)
     assert "<VTKFile" in vtu and 'Name="density"' in vtu
     if resolved["dimension"] == 3:
         piece = re.search(r'<Piece\b[^>]*NumberOfCells="(\d+)"', vtu)

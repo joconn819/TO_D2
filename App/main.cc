@@ -1,5 +1,7 @@
 #include "../Models/Elasticity.hpp"
+#include "../Models/DesignMetrics.hpp"
 #include "../Models/Heat.hpp"
+#include "../Models/Material.hpp"
 
 #include <Kokkos_Core.hpp>
 
@@ -26,6 +28,7 @@ namespace
                          "--nx N --ny N [--nz N] "
                          "[physics-specific material and load options] "
                          "--volume-fraction VF --iterations N --filter-radius R "
+                         "--design-filter one_field_sensitivity|two_field_density "
                          "--move-limit M --backend serial|cuda "
                          "[--linear-solver NAME] "
                          "[--optimizer OC|MMA] "
@@ -59,6 +62,21 @@ namespace
     const unsigned long parsed = std::stoul(value, &consumed);
     if (consumed != value.size() || parsed == 0 || parsed > 1000000)
       throw std::invalid_argument(key + " must be a positive integer");
+    return static_cast<unsigned int>(parsed);
+  }
+
+  unsigned int nonnegative_integer(
+    const std::unordered_map<std::string, std::string> &options,
+    const std::string &key,
+    const unsigned int default_value)
+  {
+    const auto found = options.find(key);
+    if (found == options.end())
+      return default_value;
+    std::size_t consumed = 0;
+    const unsigned long parsed = std::stoul(found->second, &consumed);
+    if (consumed != found->second.size() || parsed > 1000000)
+      throw std::invalid_argument(key + " must be a non-negative integer");
     return static_cast<unsigned int>(parsed);
   }
 
@@ -120,6 +138,24 @@ namespace
       return topd2::OptimizerType::moving_asymptotes;
     throw std::invalid_argument("--optimizer must be OC or MMA");
   }
+
+  bool selected_sensitivity_filter(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--design-filter");
+    const std::string name = found == options.end() ?
+      "two_field_density" : found->second;
+    if (name == "two_field_density")
+      return false;
+    if (name == "one_field_sensitivity")
+      return true;
+    if (name == "three_field_projected")
+      throw std::invalid_argument(
+        "--design-filter three_field_projected is not implemented yet");
+    throw std::invalid_argument(
+      "--design-filter must be one_field_sensitivity, two_field_density, "
+      "or three_field_projected");
+  }
 }
 
 int main(int argc, char **argv)
@@ -165,6 +201,10 @@ int main(int argc, char **argv)
       const auto filter_radius = finite_number(options, "--filter-radius");
       const auto move_limit = finite_number(options, "--move-limit");
       const auto penalty = optional_finite_number(options, "--penalty", 3.0);
+      const auto penalty_final = optional_finite_number(
+        options, "--penalty-final", penalty);
+      const auto penalty_continuation_iterations = nonnegative_integer(
+        options, "--penalty-continuation-iterations", 0);
       const auto minimum_density = optional_finite_number(
         options, "--minimum-density", 1e-3);
       const auto minimum_stiffness_ratio = optional_finite_number(
@@ -175,6 +215,7 @@ int main(int argc, char **argv)
       const auto operator_representation =
         selected_operator_representation(options);
       const auto optimizer = selected_optimizer(options);
+      const bool sensitivity_filter = selected_sensitivity_filter(options);
       topd2::LinearSolverOptions solver_options;
       solver_options.relative_tolerance = optional_finite_number(
         options, "--solver-tolerance", solver_options.relative_tolerance);
@@ -203,7 +244,11 @@ int main(int argc, char **argv)
                 linear_solver,
                 solver_options,
                 operator_representation,
-                optimizer);
+                optimizer,
+                sensitivity_filter,
+                penalty,
+                penalty_final,
+                penalty_continuation_iterations);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(
@@ -223,7 +268,10 @@ int main(int argc, char **argv)
               minimum_density,
               linear_solver,
               solver_options,
-              optimizer);
+              optimizer,
+              sensitivity_filter,
+              penalty_final,
+              penalty_continuation_iterations);
           else if (benchmark == "cantilever")
             result = topd2::optimize_elasticity_cantilever(
               subdivisions_x,
@@ -239,7 +287,11 @@ int main(int argc, char **argv)
               linear_solver,
               solver_options,
               operator_representation,
-              optimizer);
+              optimizer,
+              sensitivity_filter,
+              penalty,
+              penalty_final,
+              penalty_continuation_iterations);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           topd2::write_elasticity_optimization_history_csv(
@@ -261,6 +313,12 @@ int main(int argc, char **argv)
           std::cout << "{\"initial_compliance\":" << result.initial_compliance
                     << ",\"final_compliance\":" << result.final_compliance
                     << ",\"volume_fraction\":" << result.final_volume_fraction
+                    << ",\"gray_fraction\":"
+                    << topd2::gray_fraction(result.final_density)
+                    << ",\"simp_penalty\":"
+                    << topd2::simp_continuation_penalty(
+                         penalty, penalty_final,
+                         penalty_continuation_iterations, result.iterations)
                     << ",\"iterations\":" << result.iterations << "}\n";
         }
       else
@@ -284,7 +342,11 @@ int main(int argc, char **argv)
                   linear_solver,
                   solver_options,
                   operator_representation,
-                  optimizer);
+                  optimizer,
+                  sensitivity_filter,
+                  penalty,
+                  penalty_final,
+                  penalty_continuation_iterations);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -310,7 +372,11 @@ int main(int argc, char **argv)
                     linear_solver,
                     solver_options,
                     operator_representation,
-                    optimizer);
+                    optimizer,
+                    sensitivity_filter,
+                    penalty,
+                    penalty_final,
+                    penalty_continuation_iterations);
                 }
               else
                 throw std::invalid_argument(
@@ -336,7 +402,11 @@ int main(int argc, char **argv)
               linear_solver,
               solver_options,
               operator_representation,
-              optimizer);
+              optimizer,
+              sensitivity_filter,
+              penalty,
+              penalty_final,
+              penalty_continuation_iterations);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -359,7 +429,11 @@ int main(int argc, char **argv)
                 linear_solver,
                 solver_options,
                 operator_representation,
-                optimizer);
+                optimizer,
+                sensitivity_filter,
+                penalty,
+                penalty_final,
+                penalty_continuation_iterations);
             }
           else
             throw std::invalid_argument(
@@ -376,6 +450,12 @@ int main(int argc, char **argv)
                     << "\",\"initial_objective\":" << result.initial_objective
                     << ",\"final_objective\":" << result.final_objective
                     << ",\"volume_fraction\":" << result.final_volume_fraction
+                    << ",\"gray_fraction\":"
+                    << topd2::gray_fraction(result.final_density)
+                    << ",\"simp_penalty\":"
+                    << topd2::simp_continuation_penalty(
+                         penalty, penalty_final,
+                         penalty_continuation_iterations, result.iterations)
                     << ",\"iterations\":" << result.iterations << "}\n";
         }
       Kokkos::finalize();
