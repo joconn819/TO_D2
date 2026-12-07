@@ -8,6 +8,28 @@
 
 namespace topd2
 {
+  struct RobustProjectionThresholds
+  {
+    double eroded;
+    double intermediate;
+    double dilated;
+  };
+
+  inline RobustProjectionThresholds robust_projection_thresholds(
+    const double intermediate_threshold,
+    const double threshold_offset)
+  {
+    if (!(std::isfinite(intermediate_threshold) &&
+          std::isfinite(threshold_offset) && threshold_offset > 0.0 &&
+          intermediate_threshold - threshold_offset > 0.0 &&
+          intermediate_threshold + threshold_offset < 1.0))
+      throw std::invalid_argument(
+        "robust projection thresholds must lie strictly between zero and one");
+    return {intermediate_threshold + threshold_offset,
+            intermediate_threshold,
+            intermediate_threshold - threshold_offset};
+  }
+
   struct SmoothProjectionOptions
   {
     bool enabled = false;

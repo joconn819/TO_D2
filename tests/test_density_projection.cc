@@ -14,6 +14,40 @@ int check_projection(const char *backend)
   constexpr double threshold = 0.5;
   constexpr double density = 0.37;
   constexpr double step = 1e-6;
+  const auto robust_thresholds =
+    topd2::robust_projection_thresholds(0.5, 0.1);
+  const bool robust_ordering =
+    std::abs(robust_thresholds.eroded - 0.6) < 1e-14 &&
+    std::abs(robust_thresholds.intermediate - 0.5) < 1e-14 &&
+    std::abs(robust_thresholds.dilated - 0.4) < 1e-14;
+  bool rejects_invalid_robust_thresholds = false;
+  try
+    {
+      (void)topd2::robust_projection_thresholds(0.95, 0.1);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_invalid_robust_thresholds = true;
+    }
+  const double robust_density = 0.53;
+  const double robust_beta = 6.0;
+  const double eroded_density = topd2::smooth_heaviside_projection(
+    robust_density, robust_beta, robust_thresholds.eroded);
+  const double intermediate_density = topd2::smooth_heaviside_projection(
+    robust_density, robust_beta, robust_thresholds.intermediate);
+  const double dilated_density = topd2::smooth_heaviside_projection(
+    robust_density, robust_beta, robust_thresholds.dilated);
+  const bool robust_field_ordering = eroded_density <= intermediate_density &&
+                                     intermediate_density <= dilated_density;
+  const double robust_fd =
+    (topd2::smooth_heaviside_projection(
+       robust_density + step, robust_beta, robust_thresholds.eroded) -
+     topd2::smooth_heaviside_projection(
+       robust_density - step, robust_beta, robust_thresholds.eroded)) /
+    (2.0 * step);
+  const bool robust_derivative = std::abs(
+    robust_fd - topd2::smooth_heaviside_projection_derivative(
+                  robust_density, robust_beta, robust_thresholds.eroded)) < 1e-8;
   const double finite_difference =
     (topd2::smooth_heaviside_projection(density + step, beta, threshold) -
      topd2::smooth_heaviside_projection(density - step, beta, threshold)) /
@@ -164,11 +198,18 @@ int check_projection(const char *backend)
     (2.0 * chain_step);
   const bool chain_derivative =
     std::abs(chain_directional_derivative - chain_finite_difference) < 1e-8;
-  if (!endpoints || !derivative_matches || !monotone || !schedule ||
+  if (!robust_ordering || !rejects_invalid_robust_thresholds ||
+      !robust_field_ordering || !robust_derivative ||
+      !endpoints || !derivative_matches || !monotone || !schedule ||
       !linearized_constraint || !volume_correction || !chain_derivative)
     {
       std::cerr << "density projection failed on " << backend
                 << ": endpoints=" << endpoints
+                << " robust_thresholds=" << robust_ordering
+                << " invalid_threshold_rejected="
+                << rejects_invalid_robust_thresholds
+                << " robust_fields=" << robust_field_ordering
+                << " robust_derivative=" << robust_derivative
                 << " derivative=" << derivative_matches
                 << " monotone=" << monotone
                 << " schedule=" << schedule
