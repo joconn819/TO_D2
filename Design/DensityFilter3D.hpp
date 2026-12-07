@@ -139,6 +139,48 @@ namespace topd2
       ExecutionSpace().fence();
     }
 
+    template <typename MemorySpace>
+    void apply_sensitivity(
+      const Kokkos::View<double *, MemorySpace> &design,
+      const Kokkos::View<double *, MemorySpace> &gradient,
+      const Kokkos::View<double *, MemorySpace> &filtered_gradient,
+      const double minimum_density) const
+    {
+      // One-field sensitivity filter: (H (x * g))_i / max(x_i, x_min).
+      check_sizes(design.extent(0), gradient.extent(0));
+      check_sizes(design.extent(0), filtered_gradient.extent(0));
+      if (!(std::isfinite(minimum_density) && minimum_density > 0.0))
+        throw std::invalid_argument("invalid sensitivity filter minimum density");
+      const auto x = design;
+      const auto g = gradient;
+      int invalid_entries = 0;
+      Kokkos::parallel_reduce(
+        "density_filter_3d_validate_sensitivity",
+        Kokkos::RangePolicy<ExecutionSpace>(0, cells_),
+        KOKKOS_LAMBDA(const std::size_t i, int &invalid) {
+          if (!isfinite(x(i)) || x(i) < 0.0 || !isfinite(g(i)))
+            ++invalid;
+        },
+        invalid_entries);
+      if (invalid_entries != 0)
+        throw std::invalid_argument(
+          "sensitivity filtering requires finite gradients and nonnegative densities");
+
+      const auto offsets = row_offsets_;
+      const auto columns = columns_;
+      const auto weights = weights_;
+      Kokkos::parallel_for(
+        "density_filter_3d_apply_sensitivity",
+        Kokkos::RangePolicy<ExecutionSpace>(0, cells_),
+        KOKKOS_LAMBDA(const std::size_t row) {
+          double value = 0.0;
+          for (int entry = offsets(row); entry < offsets(row + 1); ++entry)
+            value += weights(entry) * x(columns(entry)) * g(columns(entry));
+          filtered_gradient(row) = value / fmax(x(row), minimum_density);
+        });
+      ExecutionSpace().fence();
+    }
+
   private:
     std::size_t index(const int x, const int y, const int z) const
     {

@@ -1,8 +1,10 @@
 #include "../Design/DensityFilter.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -18,21 +20,34 @@ int check_filter(const char *backend)
   Kokkos::View<double *, MemorySpace> filtered("filtered", cells);
   Kokkos::View<double *, MemorySpace> gradient("gradient", cells);
   Kokkos::View<double *, MemorySpace> filtered_gradient("filtered_gradient", cells);
+  Kokkos::View<double *, MemorySpace> sensitivity_filtered(
+    "sensitivity_filtered", cells);
+  Kokkos::View<double *, MemorySpace> design_times_gradient(
+    "design_times_gradient", cells);
+  Kokkos::View<double *, MemorySpace> expected_sensitivity("expected_sensitivity",
+                                                           cells);
   auto h_constant = Kokkos::create_mirror_view(constant);
   auto h_design = Kokkos::create_mirror_view(design);
   auto h_gradient = Kokkos::create_mirror_view(gradient);
   for (int i = 0; i < cells; ++i)
     {
       h_constant(i) = 0.4;
-      h_design(i) = i == 4 ? 1.0 : 0.0;
+      h_design(i) = 0.2 + 0.07 * i;
       h_gradient(i) = 0.25 + 0.1 * i;
     }
+  h_design(0) = 0.0;
   Kokkos::deep_copy(constant, h_constant);
   Kokkos::deep_copy(design, h_design);
   Kokkos::deep_copy(gradient, h_gradient);
+  auto h_design_times_gradient = Kokkos::create_mirror_view(design_times_gradient);
+  for (int i = 0; i < cells; ++i)
+    h_design_times_gradient(i) = h_design(i) * h_gradient(i);
+  Kokkos::deep_copy(design_times_gradient, h_design_times_gradient);
 
   filter.apply(constant, constant_filtered);
   filter.apply(design, filtered);
+  filter.apply(design_times_gradient, expected_sensitivity);
+  filter.apply_sensitivity(design, gradient, sensitivity_filtered, 1e-6);
   filter.apply_transpose(gradient, filtered_gradient);
   const auto h_filtered =
     Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), filtered);
@@ -42,22 +57,50 @@ int check_filter(const char *backend)
     Kokkos::HostSpace(), constant_filtered);
   const auto h_gradient_copy = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), gradient);
+  const auto h_sensitivity_filtered = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), sensitivity_filtered);
+  const auto h_expected_sensitivity = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), expected_sensitivity);
   double output_dot = 0.0;
   double input_dot = 0.0;
   bool constant_preserved = true;
+  bool sensitivity_matches = true;
   for (int i = 0; i < cells; ++i)
     {
       output_dot += h_filtered(i) * h_gradient_copy(i);
       input_dot += h_design(i) * h_filtered_gradient(i);
       constant_preserved = constant_preserved &&
                            std::abs(h_constant_filtered(i) - 0.4) < 1e-12;
+      sensitivity_matches = sensitivity_matches &&
+        std::abs(h_sensitivity_filtered(i) -
+                 h_expected_sensitivity(i) / std::max(h_design(i), 1e-6)) <
+          1e-10 * std::max(
+            1.0, std::abs(h_expected_sensitivity(i) /
+                          std::max(h_design(i), 1e-6)));
+    }
+  bool rejects_zero_minimum_density = false;
+  try
+    {
+      filter.apply_sensitivity(design, gradient, sensitivity_filtered, 0.0);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_zero_minimum_density = true;
     }
 
-  if (!constant_preserved || std::abs(output_dot - input_dot) > 1e-12 ||
+  if (!constant_preserved || !sensitivity_matches ||
+      !rejects_zero_minimum_density ||
+      std::abs(output_dot - input_dot) > 1e-12 ||
       !(h_filtered(4) > h_filtered(1) && h_filtered(1) > 0.0) ||
       !std::isfinite(h_filtered_gradient(4)))
     {
       std::cerr << "density filter check failed on " << backend << '\n';
+      std::cerr << "constant=" << constant_preserved
+                << " sensitivity=" << sensitivity_matches
+                << " invalid-minimum=" << rejects_zero_minimum_density
+                << " transpose-error=" << std::abs(output_dot - input_dot)
+                << " neighborhood=" << h_filtered(4) << ',' << h_filtered(1)
+                << '\n';
       return EXIT_FAILURE;
     }
   return EXIT_SUCCESS;
