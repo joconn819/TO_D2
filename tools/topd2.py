@@ -107,6 +107,11 @@ def main():
                     "--response-y-max", str(region["y_max"]),
                 ]
             )
+            if case["dimension"] == 3:
+                command.extend(
+                    ["--response-z-min", str(region["z_min"]),
+                     "--response-z-max", str(region["z_max"])]
+                )
     return subprocess.run(command, check=False).returncode
 
 

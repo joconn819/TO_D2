@@ -63,6 +63,8 @@ DEFAULTS = {
             "x_max": 1.0,
             "y_min": 0.0,
             "y_max": 1.0,
+            "z_min": 0.0,
+            "z_max": 1.0,
         },
     },
     "outputs": {"directory": "results"},
@@ -199,20 +201,29 @@ def load_case(path):
             f"response.type for {resolved['physics']} must be one of "
             + ", ".join(sorted(supported_responses))
         )
-    if (resolved["dimension"] == 3 and resolved["physics"] == "heat" and
-            response["type"] == "mean_temperature"):
-        raise CaseConfigError("3D mean_temperature response is not implemented yet")
     region = response["region"]
     if response["type"] == "mean_temperature":
         if not isinstance(region["name"], str) or not region["name"].strip():
             raise CaseConfigError("response.region.name is required for mean_temperature")
-        for key in ("x_min", "x_max", "y_min", "y_max"):
+        region_keys = ["x_min", "x_max", "y_min", "y_max"]
+        if resolved["dimension"] == 3:
+            region_keys.extend(["z_min", "z_max"])
+        elif "response" in case and "region" in case["response"] and any(
+            key in case["response"]["region"] for key in ("z_min", "z_max")
+        ):
+            raise CaseConfigError("response.region z bounds require dimension 3")
+        for key in region_keys:
             if not _finite_number(region[key]):
                 raise CaseConfigError(f"response.region.{key} must be finite")
-        if not (
+        valid_bounds = (
             0.0 <= region["x_min"] < region["x_max"] <= 1.0
             and 0.0 <= region["y_min"] < region["y_max"] <= 1.0
-        ):
+        )
+        if resolved["dimension"] == 3:
+            valid_bounds = valid_bounds and (
+                0.0 <= region["z_min"] < region["z_max"] <= 1.0
+            )
+        if not valid_bounds:
             raise CaseConfigError("response.region bounds must be ordered inside the domain")
 
     mesh = resolved["mesh"]

@@ -163,9 +163,12 @@ conditions. The heat NAND
 case uses SIMP conductivity and minimizes source-weighted mean temperature
 (thermal compliance) under a material volume bound. The model also exposes
 named rectangular-region mean-temperature responses in 2D and 3D with adjoint
-design gradients. The 3D response's directional finite-difference check and
-assembled/matrix-free response parity pass on Serial and CUDA. The 2D
-response's finite-difference check also runs on both backends. The
+design gradients. Both dimensions can select mean temperature as the
+optimization objective from a case file; `cases/heat-mean-temperature-3d.json`
+demonstrates the 3D matrix-free MMA path. The 3D response's directional
+finite-difference check, assembled/matrix-free parity, and end-to-end Serial/
+CUDA case tests pass. The 2D response's finite-difference check also runs on
+both backends. The
 manufactured-solution test checks second-order L2 convergence for an
 all-Dirichlet case and a mixed case using flux and insulated edges. It checks
 source and prescribed-flux integrals and tracks the computed boundary-flux

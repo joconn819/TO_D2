@@ -269,24 +269,52 @@ int main(int argc, char **argv)
           topd2::HeatOptimizationResult result;
           if (dimension == 3)
             {
-              if (response_type != "thermal_compliance")
+              if (response_type == "thermal_compliance")
+                result = topd2::optimize_heat_volume_to_sink_3d(
+                  subdivisions_x,
+                  subdivisions_y,
+                  subdivisions_z,
+                  finite_number(options, "--thermal-conductivity"),
+                  finite_number(options, "--heat-source"),
+                  volume_fraction,
+                  iterations,
+                  filter_radius,
+                  move_limit,
+                  use_cuda,
+                  linear_solver,
+                  solver_options,
+                  operator_representation,
+                  optimizer);
+              else if (response_type == "mean_temperature")
+                {
+                  const topd2::HeatRegion3D region{
+                    required(options, "--response-region-name"),
+                    finite_number(options, "--response-x-min"),
+                    finite_number(options, "--response-x-max"),
+                    finite_number(options, "--response-y-min"),
+                    finite_number(options, "--response-y-max"),
+                    finite_number(options, "--response-z-min"),
+                    finite_number(options, "--response-z-max")};
+                  result = topd2::optimize_heat_mean_temperature_3d(
+                    subdivisions_x,
+                    subdivisions_y,
+                    subdivisions_z,
+                    finite_number(options, "--thermal-conductivity"),
+                    finite_number(options, "--heat-source"),
+                    volume_fraction,
+                    iterations,
+                    filter_radius,
+                    move_limit,
+                    region,
+                    use_cuda,
+                    linear_solver,
+                    solver_options,
+                    operator_representation,
+                    optimizer);
+                }
+              else
                 throw std::invalid_argument(
-                  "3D heat currently supports thermal_compliance only");
-              result = topd2::optimize_heat_volume_to_sink_3d(
-                subdivisions_x,
-                subdivisions_y,
-                subdivisions_z,
-                finite_number(options, "--thermal-conductivity"),
-                finite_number(options, "--heat-source"),
-                volume_fraction,
-                iterations,
-                filter_radius,
-                move_limit,
-                use_cuda,
-                linear_solver,
-                solver_options,
-                operator_representation,
-                optimizer);
+                  "--response-type must be thermal_compliance or mean_temperature");
               topd2::write_heat_density_vtu_3d(
                 subdivisions_x,
                 subdivisions_y,

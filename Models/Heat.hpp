@@ -164,6 +164,23 @@ namespace topd2
     LinearOperatorRepresentation operator_representation =
       LinearOperatorRepresentation::assembled,
     OptimizerType optimizer = OptimizerType::optimality_criteria);
+  HeatOptimizationResult optimize_heat_mean_temperature_3d(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    unsigned int subdivisions_z,
+    double solid_conductivity,
+    double heat_source,
+    double volume_fraction,
+    unsigned int iterations,
+    double filter_radius,
+    double move_limit,
+    const HeatRegion3D &region,
+    bool use_cuda = false,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {},
+    LinearOperatorRepresentation operator_representation =
+      LinearOperatorRepresentation::assembled,
+    OptimizerType optimizer = OptimizerType::optimality_criteria);
   HeatOptimizationResult optimize_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

@@ -58,6 +58,19 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["response"]["type"], "mean_temperature")
         self.assertEqual(case["response"]["region"]["name"], "hot-side")
 
+    def test_rejects_3d_region_bounds_on_a_2d_case(self):
+        with self.assertRaisesRegex(CaseConfigError, "z bounds require dimension 3"):
+            load_case(self.write_case({
+                "name": "heat-2d-with-z-region",
+                "physics": "heat",
+                "response": {
+                    "type": "mean_temperature",
+                    "region": {"name": "hot", "x_min": 0.0, "x_max": 1.0,
+                               "y_min": 0.0, "y_max": 1.0,
+                               "z_min": 0.2, "z_max": 0.8},
+                },
+            }))
+
     def test_accepts_3d_generated_box_case(self):
         case = load_case(
             self.write_case(
@@ -100,9 +113,9 @@ class CaseConfigTests(unittest.TestCase):
                 )
             )
 
-    def test_accepts_3d_matrix_free_and_rejects_unimplemented_mean_temperature(self):
+    def test_accepts_3d_matrix_free_and_mean_temperature(self):
         base = {
-            "name": "heat-cube-unsupported",
+            "name": "heat-cube-mean-temperature",
             "physics": "heat",
             "dimension": 3,
             "mesh": {
@@ -130,11 +143,18 @@ class CaseConfigTests(unittest.TestCase):
                     "x_max": 1.0,
                     "y_min": 0.0,
                     "y_max": 1.0,
+                    "z_min": 0.25,
+                    "z_max": 0.75,
                 },
             },
         }
-        with self.assertRaisesRegex(CaseConfigError, "3D mean_temperature"):
-            load_case(self.write_case(mean_temperature))
+        mean_temperature_case = load_case(self.write_case(mean_temperature))
+        self.assertEqual(
+            mean_temperature_case["response"]["region"]["z_min"], 0.25
+        )
+        self.assertEqual(
+            mean_temperature_case["response"]["region"]["z_max"], 0.75
+        )
 
     def test_accepts_3d_elasticity_matrix_free_cantilever(self):
         case = load_case(self.write_case({
@@ -493,6 +513,47 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["--response-type"], "mean_temperature")
             self.assertEqual(resolved["--response-region-name"], "hot-side")
             self.assertEqual(resolved["--response-x-min"], "0.5")
+
+    def test_cli_run_forwards_3d_heat_mean_temperature_region(self):
+        case_path = self.write_case({
+            "name": "heat-cube-mean",
+            "physics": "heat",
+            "dimension": 3,
+            "mesh": {"type": "generated_box", "nx": 2, "ny": 2, "nz": 2,
+                     "width": 1.0, "height": 1.0, "depth": 1.0},
+            "response": {
+                "type": "mean_temperature",
+                "region": {"name": "hot-core", "x_min": 0.25,
+                           "x_max": 0.75, "y_min": 0.0, "y_max": 1.0,
+                           "z_min": 0.2, "z_max": 0.8},
+            },
+        })
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temp = Path(temporary_directory)
+            capture_path = temp / "args.json"
+            fake_executable = temp / "fake_solver.py"
+            fake_executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "from pathlib import Path\n"
+                "Path(os.environ['CAPTURE_ARGS']).write_text(json.dumps(sys.argv[1:]))\n",
+                encoding="utf-8",
+            )
+            fake_executable.chmod(0o755)
+            environment = {**os.environ, "CAPTURE_ARGS": str(capture_path)}
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "topd2.py"), "run",
+                 str(case_path), "--executable", str(fake_executable),
+                 "--output-dir", str(temp / "case-output")],
+                capture_output=True, text=True, env=environment,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(capture_path.read_text(encoding="utf-8"))
+            resolved = dict(zip(arguments[::2], arguments[1::2]))
+            self.assertEqual(resolved["--response-type"], "mean_temperature")
+            self.assertEqual(resolved["--response-region-name"], "hot-core")
+            self.assertEqual(resolved["--response-z-min"], "0.2")
+            self.assertEqual(resolved["--response-z-max"], "0.8")
 
     def test_cli_run_forwards_mbb_benchmark(self):
         case_path = self.write_case(

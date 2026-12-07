@@ -175,6 +175,12 @@ int main(int argc, char **argv)
   const double gradient_error = std::abs(finite_difference - directional_derivative) /
     std::max({1e-12, std::abs(finite_difference),
               std::abs(directional_derivative)});
+  const auto mean_temperature_optimization =
+    topd2::optimize_heat_mean_temperature_3d(
+      4, 3, 2, 1.0, 1.0, 0.4, 3, 1.1, 0.15, region, use_cuda,
+      topd2::LinearSolverType::cg_jacobi, {},
+      topd2::LinearOperatorRepresentation::matrix_free,
+      topd2::OptimizerType::moving_asymptotes);
   bool rejects_invalid_region = false;
   try
     {
@@ -190,6 +196,10 @@ int main(int argc, char **argv)
   if (response.name != region.name || !(response.mean_temperature > 0.0) ||
       response.design_sensitivities.size() != design.size() ||
       gradient_error > 4e-5 || !rejects_invalid_region ||
+      !(mean_temperature_optimization.final_objective <
+        mean_temperature_optimization.initial_objective) ||
+      std::abs(mean_temperature_optimization.final_volume_fraction - 0.4) > 1e-8 ||
+      mean_temperature_optimization.iterations != 3 ||
       !(direct.mean_temperature > 0.0) ||
       direct.cell_conductivity_sensitivities.size() != 24)
     {
