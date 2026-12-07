@@ -40,6 +40,8 @@ int main(int argc, char **argv)
     {3, topd2::HeatBoundaryType::insulated, {}},
     {4, topd2::HeatBoundaryType::insulated, {}},
     {5, topd2::HeatBoundaryType::insulated, {}}};
+  problem.mean_temperature_region = {
+    "interior-hotspot", 0.25, 0.75, 0.0, 1.0, 0.0, 1.0};
   const auto direct = topd2::solve_heat_3d(problem);
   problem.linear_solver = topd2::LinearSolverType::cg_jacobi;
   const auto iterative = topd2::solve_heat_3d(problem);
@@ -70,9 +72,17 @@ int main(int argc, char **argv)
   const double objective_error = std::abs(direct.compliance - iterative.compliance);
   const double matrix_free_objective_error =
     std::abs(direct.compliance - matrix_free.compliance);
+  const double response_error =
+    std::abs(direct.mean_temperature - iterative.mean_temperature);
+  const double matrix_free_response_error =
+    std::abs(direct.mean_temperature - matrix_free.mean_temperature);
   bool sensitivities_match = direct.cell_gradient_energy.size() == 24 &&
     iterative.cell_gradient_energy.size() == 24 &&
     matrix_free.cell_gradient_energy.size() == 24;
+  bool response_sensitivities_match =
+    direct.cell_conductivity_sensitivities.size() == 24 &&
+    iterative.cell_conductivity_sensitivities.size() == 24 &&
+    matrix_free.cell_conductivity_sensitivities.size() == 24;
   for (std::size_t i = 0; sensitivities_match && i < 24; ++i)
     sensitivities_match = std::isfinite(direct.cell_gradient_energy[i]) &&
       direct.cell_gradient_energy[i] >= 0.0 &&
@@ -82,16 +92,34 @@ int main(int argc, char **argv)
     sensitivities_match = std::isfinite(matrix_free.cell_gradient_energy[i]) &&
       std::abs(direct.cell_gradient_energy[i] - matrix_free.cell_gradient_energy[i]) <
         1e-9 * std::max(1.0, direct.cell_gradient_energy[i]);
+  for (std::size_t i = 0; response_sensitivities_match && i < 24; ++i)
+    response_sensitivities_match =
+      std::isfinite(direct.cell_conductivity_sensitivities[i]) &&
+      std::abs(direct.cell_conductivity_sensitivities[i] -
+               iterative.cell_conductivity_sensitivities[i]) <
+        1e-9 * std::max(1.0,
+                        std::abs(direct.cell_conductivity_sensitivities[i])) &&
+      std::abs(direct.cell_conductivity_sensitivities[i] -
+               matrix_free.cell_conductivity_sensitivities[i]) <
+        1e-9 * std::max(1.0,
+                        std::abs(direct.cell_conductivity_sensitivities[i]));
   if (direct.dofs == 0 || !(direct.compliance > 0.0) ||
       objective_error > 1e-9 * std::max(1.0, direct.compliance) ||
       matrix_free_objective_error > 1e-9 * std::max(1.0, direct.compliance) ||
+      !(direct.mean_temperature > 0.0) || response_error > 1e-9 ||
+      matrix_free_response_error > 1e-9 || !response_sensitivities_match ||
       !sensitivities_match || !rejects_matrix_free_direct ||
       !rejects_inhomogeneous_dirichlet)
     {
       std::cerr << "3D heat solve mismatch: direct=" << direct.compliance
                 << ", iterative=" << iterative.compliance
                 << ", matrix-free=" << matrix_free.compliance
+                << ", mean temperature=" << direct.mean_temperature << "/"
+                << iterative.mean_temperature << "/"
+                << matrix_free.mean_temperature
                 << ", sensitivities match=" << sensitivities_match
+                << ", response sensitivities match="
+                << response_sensitivities_match
                 << ", rejects unsupported combinations="
                 << (rejects_matrix_free_direct && rejects_inhomogeneous_dirichlet)
                 << '\n';
@@ -113,6 +141,62 @@ int main(int argc, char **argv)
     {
       std::cerr << "3D heat optimization check failed on "
                 << (use_cuda ? "CUDA" : "Serial") << '\n';
+      exit_code = EXIT_FAILURE;
+    }
+
+  std::vector<double> design(24);
+  std::vector<double> direction(24);
+  double directional_derivative = 0.0;
+  for (std::size_t i = 0; i < design.size(); ++i)
+    {
+      design[i] = 0.4 + 0.05 * std::cos(0.37 * (i + 1));
+      direction[i] = std::sin(0.61 * (i + 1));
+    }
+  const topd2::HeatRegion3D region{
+    "interior-hotspot", 0.25, 0.75, 0.0, 1.0, 0.0, 1.0};
+  const auto response = topd2::evaluate_heat_mean_temperature_3d(
+    4, 3, 2, 1.0, 1.0, design, 1.1, region, use_cuda);
+  for (std::size_t i = 0; i < design.size(); ++i)
+    directional_derivative += response.design_sensitivities[i] * direction[i];
+  constexpr double epsilon = 1e-6;
+  auto plus = design;
+  auto minus = design;
+  for (std::size_t i = 0; i < design.size(); ++i)
+    {
+      plus[i] += epsilon * direction[i];
+      minus[i] -= epsilon * direction[i];
+    }
+  const double finite_difference =
+    (topd2::evaluate_heat_mean_temperature_3d(
+       4, 3, 2, 1.0, 1.0, plus, 1.1, region, use_cuda).mean_temperature -
+     topd2::evaluate_heat_mean_temperature_3d(
+       4, 3, 2, 1.0, 1.0, minus, 1.1, region, use_cuda).mean_temperature) /
+    (2.0 * epsilon);
+  const double gradient_error = std::abs(finite_difference - directional_derivative) /
+    std::max({1e-12, std::abs(finite_difference),
+              std::abs(directional_derivative)});
+  bool rejects_invalid_region = false;
+  try
+    {
+      auto invalid_region = region;
+      invalid_region.z_max = 1.1;
+      (void)topd2::evaluate_heat_mean_temperature_3d(
+        4, 3, 2, 1.0, 1.0, design, 1.1, invalid_region, use_cuda);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_invalid_region = true;
+    }
+  if (response.name != region.name || !(response.mean_temperature > 0.0) ||
+      response.design_sensitivities.size() != design.size() ||
+      gradient_error > 4e-5 || !rejects_invalid_region ||
+      !(direct.mean_temperature > 0.0) ||
+      direct.cell_conductivity_sensitivities.size() != 24)
+    {
+      std::cerr << "3D mean-temperature response/gradient failed on "
+                << (use_cuda ? "CUDA" : "Serial") << ": FD="
+                << finite_difference << ", adjoint=" << directional_derivative
+                << ", relative error=" << gradient_error << '\n';
       exit_code = EXIT_FAILURE;
     }
   if (exit_code == EXIT_SUCCESS)

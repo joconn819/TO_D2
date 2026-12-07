@@ -44,6 +44,17 @@ namespace topd2
     double      y_max = 1.0;
   };
 
+  struct HeatRegion3D
+  {
+    std::string name;
+    double x_min = 0.0;
+    double x_max = 1.0;
+    double y_min = 0.0;
+    double y_max = 1.0;
+    double z_min = 0.0;
+    double z_max = 1.0;
+  };
+
   struct HeatProblem
   {
     unsigned int subdivisions_x = 1;
@@ -69,6 +80,7 @@ namespace topd2
     HeatScalarField3D source;
     std::vector<double> cell_conductivity;
     std::vector<HeatBoundaryCondition3D> boundaries;
+    HeatRegion3D mean_temperature_region;
     LinearSolverType linear_solver = LinearSolverType::sparse_direct;
     LinearOperatorRepresentation operator_representation =
       LinearOperatorRepresentation::assembled;
@@ -183,6 +195,16 @@ namespace topd2
     const std::vector<double> &design_density,
     double filter_radius,
     const HeatRegion &region,
+    bool use_cuda = false);
+  HeatResponseResult evaluate_heat_mean_temperature_3d(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    unsigned int subdivisions_z,
+    double solid_conductivity,
+    double heat_source,
+    const std::vector<double> &design_density,
+    double filter_radius,
+    const HeatRegion3D &region,
     bool use_cuda = false);
   void write_heat_optimization_history_csv(const HeatOptimizationResult &result,
                                            const std::string &file_path);
