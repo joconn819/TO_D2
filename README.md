@@ -16,6 +16,14 @@ matrix-free CG-Jacobi path. The design filter, sensitivity transpose, and OC
 update can run with Kokkos Serial or CUDA, so CUDA accelerates those repeated
 design kernels rather than the finite-element solve.
 
+The current cases use two-field density filtering (`design -> filtered physical
+density`). The roadmap keeps three interchangeable design/filter choices in
+scope: one-field sensitivity filtering, two-field density filtering, and
+three-field density filtering with smooth projection (`design -> filtered
+density -> projected physical density`). Only the two-field path is currently
+implemented; see [PLAN.md](PLAN.md) for the derivative and validation contract
+for all three.
+
 The C++ solver adapter in `Solvers/LinearSolver.hpp` provides sparse direct,
 CG-Jacobi, and CG-SSOR methods with residual diagnostics and reusable setup for
 multiple right-hand sides. Cases can select the solver and tolerances. For
