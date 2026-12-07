@@ -157,6 +157,24 @@ def render_2d(points, cells, title, subtitle, scheme, output):
     image.save(output, optimize=True)
 
 
+def horizontal_slice_polygon(points, ids):
+    """Return the four lower-z vertices of a structured VTK hexahedron."""
+    if len(ids) != 8:
+        raise ValueError("horizontal density slices require hexahedral cells")
+    z_values = [points[index][2] for index in ids]
+    z_min, z_max = min(z_values), max(z_values)
+    tolerance = max(1.0, abs(z_max - z_min)) * 1e-9
+    face = [points[index] for index in ids
+            if abs(points[index][2] - z_min) <= tolerance]
+    if len(face) != 4:
+        raise ValueError("hexahedral cell does not have a four-vertex horizontal face")
+    center_x = sum(point[0] for point in face) / 4.0
+    center_y = sum(point[1] for point in face) / 4.0
+    face.sort(key=lambda point: math.atan2(point[1] - center_y,
+                                          point[0] - center_x))
+    return face
+
+
 def render_3d_slices(points, cells, title, subtitle, scheme, output):
     image = Image.new("RGB", (1440, 920), (246, 249, 251))
     draw = ImageDraw.Draw(image)
@@ -197,8 +215,9 @@ def render_3d_slices(points, cells, title, subtitle, scheme, output):
         ox = area[0] + ((area[2] - area[0]) - used_w) / 2
         oy = area[1] + ((area[3] - area[1]) - used_h) / 2
         for ids, value in layer_cells:
-            polygon = [(ox + (points[i][0] - min_x) * scale,
-                        oy + (max_y - points[i][1]) * scale) for i in ids]
+            face = horizontal_slice_polygon(points, ids)
+            polygon = [(ox + (point[0] - min_x) * scale,
+                        oy + (max_y - point[1]) * scale) for point in face]
             draw.polygon(polygon, fill=palette(value, scheme),
                          outline=(193, 207, 218))
     draw.text((78, 858), "Low density", font=font(15), fill=(89, 109, 127))

@@ -146,13 +146,25 @@ Use finite support and sink patches where the repository defines its own benchma
 
 **Exit gate:** All 16 base optimization cases have runnable inputs and checked reference output or documented tolerances. The variant suite establishes which formulation, geometry, solver, and backend combinations have been exercised. Separately catalog manufactured solutions, elasticity patch tests, gradient checks, and intentional failure cases.
 
-### 8. Run the experiments and write the final report
+### 8. Realize density fields as solid geometry
+
+Treat topology extraction as a configurable postprocessing stage that preserves the optimized density field and its provenance. Compare at least these realization approaches in 2D and 3D:
+
+1. Extract a boundary from a selected density isovalue using marching squares in 2D and marching cubes or marching tetrahedra in 3D. Record the threshold and report the resulting area or volume against the optimization target.
+2. Regularize the extracted interface while controlling geometric deviation. Support smoothing, small-component and hole handling, and minimum-feature checks as explicit choices; do not silently delete or merge components.
+3. Validate the output as closed, consistently oriented, manifold geometry with no self-intersections. Export a watertight surface mesh first, then add conversion to a single CAD solid body through a documented geometry-kernel adapter. Report conversion failures and preserve a mesh-based fallback.
+4. Remesh the realized solid conformally and reanalyze elasticity or heat performance. Compare objective, constraints, and volume before and after realization so the report shows the cost of thresholding, smoothing, and CAD conversion.
+5. Save the source density, isovalue, cleanup settings, extracted surface, solid export, validation report, and reanalysis case together. Add regression geometries with known component counts, holes, and volumes.
+
+**Exit gate:** Each supported 2D/3D physics has at least one reproducible density-to-solid path. The exported surface is validated, CAD solid conversion is attempted through a declared adapter where available, and reanalysis quantifies the change from the optimized density result.
+
+### 9. Run the experiments and write the final report
 
 1. Freeze the case definitions, code and dependency revisions, tolerances, and hardware details. Save resolved settings, commands, run identifiers, and raw logs. Provide scripts that build plots and tables from those records.
 2. Verify the PDE discretizations with refinement studies, the gradient chain with directional checks, and the cut geometry with conditioning and quadrature studies. Report coarse-to-fine changes in response values and the effect of mesh and filter scales on the designs.
 3. Compare NAND with SAND using matched cases and feasible final states. Compare optimizers with the formulation held fixed, linear solvers with consistent residual targets, and conformal with implicit meshes at comparable physical resolution. Measure CPU and GPU wall time with warmup and repeated runs, and publish timing variability, work counts, and memory.
 4. Write the report in `report/` with an abstract, problem definitions and literature, software architecture, discretization and derivatives, numerical verification, benchmark definitions, optimization results, performance, limitations, and a reproducibility appendix. Include field and topology plots, convergence histories, and comparison tables. Document nonconverged and unsupported runs along with successful results.
-5. Package a tagged release with an install guide, a case schema and examples, a component extension guide, the capability matrix, scripts for running benchmarks and rebuilding plots, and the report source and rendered report. Reproduce the MVP, one case per physics and formulation, an implicit case, and a report figure from a clean checkout.
+5. Package a tagged release with an install guide, a case schema and examples, a component extension guide, the capability matrix, scripts for running benchmarks and rebuilding plots, density realization and validation tools, and the report source and rendered report. Reproduce the MVP, one case per physics and formulation, an implicit case, a realized solid, and a report figure from a clean checkout.
 
 **Exit gate:** A reader can install the release, run a benchmark, trace a reported number to its raw run, and rebuild the report from the archived results.
 
