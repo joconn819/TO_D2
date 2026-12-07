@@ -1,0 +1,198 @@
+#pragma once
+
+#include <deal.II/base/point.h>
+
+#include "../Solvers/LinearSolver.hpp"
+#include "../Optimizers/OptimizerType.hpp"
+
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace topd2
+{
+  using HeatScalarField = std::function<double(const dealii::Point<2> &)>;
+  using HeatScalarField3D = std::function<double(const dealii::Point<3> &)>;
+
+  enum class HeatBoundaryType
+  {
+    dirichlet,
+    flux,
+    insulated
+  };
+
+  struct HeatBoundaryCondition
+  {
+    unsigned int    boundary_id = 0;
+    HeatBoundaryType type = HeatBoundaryType::insulated;
+    HeatScalarField value;
+  };
+
+  struct HeatBoundaryCondition3D
+  {
+    unsigned int boundary_id = 0;
+    HeatBoundaryType type = HeatBoundaryType::insulated;
+    HeatScalarField3D value;
+  };
+
+  struct HeatRegion
+  {
+    std::string name;
+    double      x_min = 0.0;
+    double      x_max = 1.0;
+    double      y_min = 0.0;
+    double      y_max = 1.0;
+  };
+
+  struct HeatProblem
+  {
+    unsigned int subdivisions_x = 1;
+    unsigned int subdivisions_y = 1;
+    double       conductivity = 1.0;
+    HeatScalarField source;
+    HeatScalarField exact_temperature;
+    std::vector<double> cell_conductivity;
+    std::vector<HeatBoundaryCondition> boundaries;
+    HeatRegion mean_temperature_region;
+    LinearSolverType linear_solver = LinearSolverType::sparse_direct;
+    LinearOperatorRepresentation operator_representation =
+      LinearOperatorRepresentation::assembled;
+    LinearSolverOptions linear_solver_options;
+  };
+
+  struct HeatProblem3D
+  {
+    unsigned int subdivisions_x = 1;
+    unsigned int subdivisions_y = 1;
+    unsigned int subdivisions_z = 1;
+    double conductivity = 1.0;
+    HeatScalarField3D source;
+    std::vector<double> cell_conductivity;
+    std::vector<HeatBoundaryCondition3D> boundaries;
+    LinearSolverType linear_solver = LinearSolverType::sparse_direct;
+    LinearOperatorRepresentation operator_representation =
+      LinearOperatorRepresentation::assembled;
+    LinearSolverOptions linear_solver_options;
+  };
+
+  struct HeatManufacturedResult
+  {
+    unsigned int dofs = 0;
+    double       l2_error = 0.0;
+    double       source_integral = 0.0;
+    double       prescribed_boundary_flux = 0.0;
+    double       computed_boundary_flux = 0.0;
+    double       heat_balance_error = 0.0;
+    double       compliance = 0.0;
+    std::vector<double> cell_gradient_energy;
+    double       mean_temperature = 0.0;
+    std::vector<double> cell_conductivity_sensitivities;
+  };
+
+  struct HeatOptimizationRecord
+  {
+    unsigned int iteration = 0;
+    double       objective = 0.0;
+    double       volume_fraction = 0.0;
+    double       max_design_change = 0.0;
+  };
+
+  struct HeatOptimizationResult
+  {
+    double       initial_objective = 0.0;
+    double       final_objective = 0.0;
+    double       final_volume_fraction = 0.0;
+    unsigned int iterations = 0;
+    std::vector<HeatOptimizationRecord> history;
+    std::vector<double> final_density;
+  };
+
+  struct HeatComplianceResult
+  {
+    double compliance = 0.0;
+    std::vector<double> design_sensitivities;
+  };
+
+  struct HeatResponseResult
+  {
+    std::string name;
+    double mean_temperature = 0.0;
+    std::vector<double> design_sensitivities;
+  };
+
+  HeatManufacturedResult solve_heat(const HeatProblem &problem);
+  HeatManufacturedResult solve_heat_3d(const HeatProblem3D &problem);
+  HeatManufacturedResult solve_heat_manufactured_solution(unsigned int subdivisions);
+  HeatOptimizationResult optimize_heat_volume_to_sink(unsigned int subdivisions_x,
+                                                       unsigned int subdivisions_y,
+                                                       double solid_conductivity,
+                                                       double heat_source,
+                                                       double volume_fraction,
+                                                       unsigned int iterations,
+                                                       double filter_radius,
+                                                       double move_limit,
+                                                       bool use_cuda = false,
+                                                       LinearSolverType solver = LinearSolverType::sparse_direct,
+                                                       const LinearSolverOptions &solver_options = {},
+                                                       LinearOperatorRepresentation operator_representation = LinearOperatorRepresentation::assembled,
+                                                       OptimizerType optimizer = OptimizerType::optimality_criteria);
+  HeatOptimizationResult optimize_heat_volume_to_sink_3d(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    unsigned int subdivisions_z,
+    double solid_conductivity,
+    double heat_source,
+    double volume_fraction,
+    unsigned int iterations,
+    double filter_radius,
+    double move_limit,
+    bool use_cuda = false,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {},
+    LinearOperatorRepresentation operator_representation =
+      LinearOperatorRepresentation::assembled,
+    OptimizerType optimizer = OptimizerType::optimality_criteria);
+  HeatOptimizationResult optimize_heat_mean_temperature(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double solid_conductivity,
+    double heat_source,
+    double volume_fraction,
+    unsigned int iterations,
+    double filter_radius,
+    double move_limit,
+    const HeatRegion &region,
+    bool use_cuda = false,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {},
+    LinearOperatorRepresentation operator_representation = LinearOperatorRepresentation::assembled,
+    OptimizerType optimizer = OptimizerType::optimality_criteria);
+  HeatComplianceResult evaluate_heat_volume_to_sink(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double solid_conductivity,
+    double heat_source,
+    const std::vector<double> &design_density,
+    double filter_radius,
+    bool use_cuda = false);
+  HeatResponseResult evaluate_heat_mean_temperature(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double solid_conductivity,
+    double heat_source,
+    const std::vector<double> &design_density,
+    double filter_radius,
+    const HeatRegion &region,
+    bool use_cuda = false);
+  void write_heat_optimization_history_csv(const HeatOptimizationResult &result,
+                                           const std::string &file_path);
+  void write_heat_density_vtu(unsigned int subdivisions_x,
+                              unsigned int subdivisions_y,
+                              const std::vector<double> &physical_density,
+                              const std::string &file_path);
+  void write_heat_density_vtu_3d(unsigned int subdivisions_x,
+                                 unsigned int subdivisions_y,
+                                 unsigned int subdivisions_z,
+                                 const std::vector<double> &physical_density,
+                                 const std::string &file_path);
+}

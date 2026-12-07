@@ -1,0 +1,162 @@
+#pragma once
+
+#include <Kokkos_Core.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <vector>
+
+namespace topd2
+{
+  template <typename ExecutionSpace>
+  class DensityFilter3D
+  {
+  public:
+    using memory_space = typename ExecutionSpace::memory_space;
+
+    DensityFilter3D(const unsigned int nx,
+                    const unsigned int ny,
+                    const unsigned int nz,
+                    const double dx,
+                    const double dy,
+                    const double dz,
+                    const double radius)
+      : nx_(nx)
+      , ny_(ny)
+      , nz_(nz)
+      , cells_(static_cast<std::size_t>(nx) * ny * nz)
+    {
+      if (nx == 0 || ny == 0 || nz == 0 ||
+          !(std::isfinite(dx) && dx > 0.0 && std::isfinite(dy) && dy > 0.0 &&
+            std::isfinite(dz) && dz > 0.0 && std::isfinite(radius) && radius > 0.0))
+        throw std::invalid_argument("invalid 3D density filter grid or radius");
+      if (cells_ > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        throw std::invalid_argument("3D density filter grid is too large");
+
+      std::vector<int> row_offsets(cells_ + 1, 0);
+      std::vector<int> columns;
+      std::vector<double> weights;
+      for (unsigned int z = 0; z < nz; ++z)
+        for (unsigned int y = 0; y < ny; ++y)
+          for (unsigned int x = 0; x < nx; ++x)
+            {
+              const std::size_t row = index(x, y, z);
+              const int x_min = std::max(0, static_cast<int>(std::floor(x - radius / dx)));
+              const int x_max = std::min(static_cast<int>(nx) - 1,
+                                         static_cast<int>(std::ceil(x + radius / dx)));
+              const int y_min = std::max(0, static_cast<int>(std::floor(y - radius / dy)));
+              const int y_max = std::min(static_cast<int>(ny) - 1,
+                                         static_cast<int>(std::ceil(y + radius / dy)));
+              const int z_min = std::max(0, static_cast<int>(std::floor(z - radius / dz)));
+              const int z_max = std::min(static_cast<int>(nz) - 1,
+                                         static_cast<int>(std::ceil(z + radius / dz)));
+              double weight_sum = 0.0;
+              const std::size_t first = columns.size();
+              for (int neighbor_z = z_min; neighbor_z <= z_max; ++neighbor_z)
+                for (int neighbor_y = y_min; neighbor_y <= y_max; ++neighbor_y)
+                  for (int neighbor_x = x_min; neighbor_x <= x_max; ++neighbor_x)
+                    {
+                      const double rx = (neighbor_x - static_cast<int>(x)) * dx;
+                      const double ry = (neighbor_y - static_cast<int>(y)) * dy;
+                      const double rz = (neighbor_z - static_cast<int>(z)) * dz;
+                      const double weight = radius - std::sqrt(rx * rx + ry * ry + rz * rz);
+                      if (weight > 0.0)
+                        {
+                          columns.push_back(static_cast<int>(index(neighbor_x,
+                                                                   neighbor_y,
+                                                                   neighbor_z)));
+                          weights.push_back(weight);
+                          weight_sum += weight;
+                        }
+                    }
+              if (!(weight_sum > 0.0))
+                throw std::invalid_argument("3D density filter has an empty neighborhood");
+              for (std::size_t entry = first; entry < weights.size(); ++entry)
+                weights[entry] /= weight_sum;
+              row_offsets[row + 1] = static_cast<int>(columns.size());
+            }
+
+      row_offsets_ = Kokkos::View<int *, memory_space>("density_filter_3d_offsets",
+                                                       row_offsets.size());
+      columns_ = Kokkos::View<int *, memory_space>("density_filter_3d_columns",
+                                                   columns.size());
+      weights_ = Kokkos::View<double *, memory_space>("density_filter_3d_weights",
+                                                       weights.size());
+      auto offsets_host = Kokkos::create_mirror_view(row_offsets_);
+      auto columns_host = Kokkos::create_mirror_view(columns_);
+      auto weights_host = Kokkos::create_mirror_view(weights_);
+      for (std::size_t i = 0; i < row_offsets.size(); ++i)
+        offsets_host(i) = row_offsets[i];
+      for (std::size_t i = 0; i < columns.size(); ++i)
+        {
+          columns_host(i) = columns[i];
+          weights_host(i) = weights[i];
+        }
+      Kokkos::deep_copy(row_offsets_, offsets_host);
+      Kokkos::deep_copy(columns_, columns_host);
+      Kokkos::deep_copy(weights_, weights_host);
+    }
+
+    template <typename MemorySpace>
+    void apply(const Kokkos::View<double *, MemorySpace> &design,
+               const Kokkos::View<double *, MemorySpace> &filtered) const
+    {
+      check_sizes(design.extent(0), filtered.extent(0));
+      const auto offsets = row_offsets_;
+      const auto columns = columns_;
+      const auto weights = weights_;
+      Kokkos::parallel_for(
+        "density_filter_3d_apply",
+        Kokkos::RangePolicy<ExecutionSpace>(0, cells_),
+        KOKKOS_LAMBDA(const std::size_t row) {
+          double value = 0.0;
+          for (int entry = offsets(row); entry < offsets(row + 1); ++entry)
+            value += weights(entry) * design(columns(entry));
+          filtered(row) = value;
+        });
+      ExecutionSpace().fence();
+    }
+
+    template <typename MemorySpace>
+    void apply_transpose(const Kokkos::View<double *, MemorySpace> &gradient,
+                         const Kokkos::View<double *, MemorySpace> &filtered_gradient) const
+    {
+      check_sizes(gradient.extent(0), filtered_gradient.extent(0));
+      Kokkos::deep_copy(filtered_gradient, 0.0);
+      const auto offsets = row_offsets_;
+      const auto columns = columns_;
+      const auto weights = weights_;
+      Kokkos::parallel_for(
+        "density_filter_3d_transpose",
+        Kokkos::RangePolicy<ExecutionSpace>(0, cells_),
+        KOKKOS_LAMBDA(const std::size_t row) {
+          for (int entry = offsets(row); entry < offsets(row + 1); ++entry)
+            Kokkos::atomic_add(&filtered_gradient(columns(entry)),
+                               weights(entry) * gradient(row));
+        });
+      ExecutionSpace().fence();
+    }
+
+  private:
+    std::size_t index(const int x, const int y, const int z) const
+    {
+      return x + static_cast<std::size_t>(nx_) * (y + static_cast<std::size_t>(ny_) * z);
+    }
+
+    void check_sizes(const std::size_t input, const std::size_t output) const
+    {
+      if (input != cells_ || output != cells_)
+        throw std::invalid_argument("3D density filter vector size mismatch");
+    }
+
+    unsigned int nx_;
+    unsigned int ny_;
+    unsigned int nz_;
+    std::size_t cells_;
+    Kokkos::View<int *, memory_space> row_offsets_;
+    Kokkos::View<int *, memory_space> columns_;
+    Kokkos::View<double *, memory_space> weights_;
+  };
+}

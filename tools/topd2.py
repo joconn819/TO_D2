@@ -1,0 +1,114 @@
+"""TO_D2 command-line utilities."""
+
+import argparse
+import json
+import subprocess
+from copy import deepcopy
+from pathlib import Path
+
+from case_config import CaseConfigError, load_case
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="topd2")
+    commands = parser.add_subparsers(dest="command", required=True)
+    validate = commands.add_parser("validate", help="validate and resolve a case file")
+    validate.add_argument("case")
+    run = commands.add_parser("run", help="run a supported case")
+    run.add_argument("case")
+    run.add_argument("--executable", required=True, help="path to the compiled TO_D2 app")
+    run.add_argument("--output-dir", help="override the case output directory")
+    run.add_argument("--backend", choices=("serial", "cuda"), help="override case backend")
+    args = parser.parse_args()
+    try:
+        case = load_case(args.case)
+    except CaseConfigError as error:
+        parser.error(str(error))
+    if args.command == "validate":
+        print(json.dumps(case, indent=2, sort_keys=True))
+        return 0
+
+    unsupported = []
+    if case["formulation"] != "NAND":
+        unsupported.append("formulation=NAND")
+    if unsupported:
+        parser.error("run currently supports " + ", ".join(unsupported))
+
+    executable = Path(args.executable)
+    if not executable.is_file():
+        parser.error(f"application executable not found: {executable}")
+    output_directory = Path(args.output_dir or case["outputs"]["directory"])
+    output_directory.mkdir(parents=True, exist_ok=True)
+    resolved_case = deepcopy(case)
+    resolved_case["backend"] = args.backend or case["backend"]
+    resolved_case["outputs"]["directory"] = str(output_directory)
+    output_prefix = output_directory / case["name"]
+    resolved_path = Path(str(output_prefix) + ".resolved.json")
+    resolved_path.write_text(
+        json.dumps(resolved_case, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    command = [
+        str(executable),
+        "--physics", case["physics"],
+        "--benchmark", case["benchmark"],
+        "--dimension", str(case["dimension"]),
+        "--nx", str(case["mesh"]["nx"]),
+        "--ny", str(case["mesh"]["ny"]),
+        "--width", str(case["mesh"]["width"]),
+        "--height", str(case["mesh"]["height"]),
+        "--volume-fraction", str(case["optimization"]["volume_fraction"]),
+        "--iterations", str(case["optimization"]["iterations"]),
+        "--filter-radius", str(case["optimization"]["filter_radius"]),
+        "--move-limit", str(case["optimization"]["move_limit"]),
+        "--penalty", str(case["optimization"]["penalty"]),
+        "--minimum-density", str(case["optimization"]["minimum_density"]),
+        "--minimum-stiffness-ratio",
+        str(case["optimization"]["minimum_stiffness_ratio"]),
+        "--change-tolerance", str(case["optimization"]["change_tolerance"]),
+        "--linear-solver", case["linear_solver"],
+        "--optimizer", case["optimizer"],
+        "--operator-representation", case["operator_representation"],
+        "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
+        "--solver-max-iterations",
+        str(case["solver_options"]["maximum_iterations"]),
+        "--backend", resolved_case["backend"],
+        "--output-prefix", str(output_prefix),
+    ]
+    if case["dimension"] == 3:
+        command.extend(["--nz", str(case["mesh"]["nz"]),
+                        "--depth", str(case["mesh"]["depth"])])
+    if case["physics"] == "elasticity":
+        command.extend(["--young-modulus", str(case["material"]["young_modulus"]),
+                        "--poisson-ratio", str(case["material"]["poisson_ratio"])])
+        if case["benchmark"] == "mbb_half":
+            command.extend(["--point-force", str(case["load"]["point_force"])])
+        else:
+            command.extend(
+                ["--vertical-traction", str(case["load"]["vertical_traction"])]
+            )
+    else:
+        command.extend(
+            [
+                "--response-type", case["response"]["type"],
+                "--thermal-conductivity",
+                str(case["material"]["thermal_conductivity"]),
+                "--heat-source", str(case["load"]["heat_source"]),
+            ]
+        )
+        if case["response"]["type"] == "mean_temperature":
+            region = case["response"]["region"]
+            command.extend(
+                [
+                    "--response-region-name", region["name"],
+                    "--response-x-min", str(region["x_min"]),
+                    "--response-x-max", str(region["x_max"]),
+                    "--response-y-min", str(region["y_min"]),
+                    "--response-y-max", str(region["y_max"]),
+                ]
+            )
+    return subprocess.run(command, check=False).returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

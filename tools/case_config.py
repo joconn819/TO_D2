@@ -1,0 +1,314 @@
+"""Load and validate a small, versioned TO_D2 run configuration."""
+
+import json
+import math
+import re
+from copy import deepcopy
+from pathlib import Path
+
+
+class CaseConfigError(ValueError):
+    """Raised when a case file cannot be used by the application."""
+
+
+DEFAULTS = {
+    "schema_version": 1,
+    "physics": "elasticity",
+    "benchmark": "cantilever",
+    "formulation": "NAND",
+    "dimension": 2,
+    "optimizer": "OC",
+    "linear_solver": "SparseDirectUMFPACK",
+    "operator_representation": "assembled",
+    "solver_options": {
+        "relative_tolerance": 1e-10,
+        "maximum_iterations": 1000,
+    },
+    "operator": "symmetric",
+    "backend": "serial",
+    "mesh": {
+        "type": "generated_rectangle",
+        "nx": 40,
+        "ny": 20,
+        "nz": 1,
+        "width": 2.0,
+        "height": 1.0,
+        "depth": 1.0,
+    },
+    "material": {
+        "young_modulus": 1.0,
+        "poisson_ratio": 0.3,
+        "thermal_conductivity": 1.0,
+    },
+    "load": {
+        "vertical_traction": -1.0,
+        "point_force": -1.0,
+        "heat_source": 1.0,
+    },
+    "optimization": {
+        "volume_fraction": 0.4,
+        "iterations": 50,
+        "filter_radius": 0.15,
+        "move_limit": 0.2,
+        "penalty": 3.0,
+        "minimum_density": 1e-3,
+        "minimum_stiffness_ratio": 1e-3,
+        "change_tolerance": 0.0,
+    },
+    "response": {
+        "type": "compliance",
+        "region": {
+            "name": "",
+            "x_min": 0.0,
+            "x_max": 1.0,
+            "y_min": 0.0,
+            "y_max": 1.0,
+        },
+    },
+    "outputs": {"directory": "results"},
+}
+
+ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
+NESTED_FIELDS = {
+    "mesh", "material", "load", "optimization", "response", "outputs",
+    "solver_options",
+}
+
+
+def load_case(path):
+    """Return a validated case with defaults resolved into its values."""
+    try:
+        case = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise CaseConfigError(f"cannot read case file: {error}") from error
+
+    if not isinstance(case, dict):
+        raise CaseConfigError("case must be a JSON object")
+    unknown_fields = set(case) - ALLOWED_FIELDS
+    if unknown_fields:
+        raise CaseConfigError(f"unknown field(s): {', '.join(sorted(unknown_fields))}")
+    resolved = deepcopy(DEFAULTS)
+    resolved.update({key: value for key, value in case.items() if key not in NESTED_FIELDS})
+    for section in NESTED_FIELDS:
+        if section in case:
+            if not isinstance(case[section], dict):
+                raise CaseConfigError(f"{section} must be an object")
+            unknown_nested = set(case[section]) - set(DEFAULTS[section])
+            if unknown_nested:
+                raise CaseConfigError(
+                    f"unknown {section} field(s): {', '.join(sorted(unknown_nested))}"
+                )
+            resolved[section].update(case[section])
+            if section == "response" and "region" in case[section]:
+                if not isinstance(case[section]["region"], dict):
+                    raise CaseConfigError("response.region must be an object")
+                unknown_region = set(case[section]["region"]) - set(
+                    DEFAULTS["response"]["region"]
+                )
+                if unknown_region:
+                    raise CaseConfigError(
+                        "unknown response.region field(s): "
+                        + ", ".join(sorted(unknown_region))
+                    )
+                resolved["response"]["region"] = {
+                    **DEFAULTS["response"]["region"],
+                    **case[section]["region"],
+                }
+    if not isinstance(resolved.get("name"), str) or not resolved["name"].strip():
+        raise CaseConfigError("name must be a non-empty string")
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", resolved["name"]) is None:
+        raise CaseConfigError("name may contain only letters, numbers, dot, underscore, and dash")
+    if resolved["schema_version"] != 1:
+        raise CaseConfigError("schema_version must be 1")
+    if resolved["physics"] not in {"elasticity", "heat"}:
+        raise CaseConfigError("physics must be elasticity or heat")
+    if resolved["physics"] == "heat" and "benchmark" not in case:
+        resolved["benchmark"] = "volume_to_sink"
+    supported_benchmarks = (
+        {"cantilever", "mbb_half"} if resolved["physics"] == "elasticity"
+        else {"volume_to_sink"}
+    )
+    if resolved["benchmark"] not in supported_benchmarks:
+        raise CaseConfigError(
+            f"benchmark for {resolved['physics']} must be one of "
+            + ", ".join(sorted(supported_benchmarks))
+        )
+    if resolved["formulation"] not in {"NAND", "SAND"}:
+        raise CaseConfigError("formulation must be NAND or SAND")
+    if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
+        raise CaseConfigError("dimension must be 2 or 3")
+    if (resolved["dimension"] == 3 and resolved["physics"] == "elasticity" and
+            resolved["benchmark"] == "mbb_half"):
+        raise CaseConfigError("3D mbb_half elasticity is not implemented yet")
+    if resolved["operator"] not in {"symmetric", "nonsymmetric"}:
+        raise CaseConfigError("operator must be symmetric or nonsymmetric")
+    supported_linear_solvers = {
+        "SparseDirectUMFPACK", "CG", "CGJacobi", "CGSSOR"
+    }
+    if resolved["linear_solver"] not in supported_linear_solvers:
+        raise CaseConfigError(
+            "linear_solver must be one of " + ", ".join(sorted(supported_linear_solvers))
+        )
+    if resolved["linear_solver"].startswith("CG") and resolved["operator"] != "symmetric":
+        raise CaseConfigError("CG requires a symmetric operator")
+    if resolved["optimizer"] not in {"OC", "MMA"}:
+        raise CaseConfigError("optimizer must be OC or MMA")
+    if resolved["operator_representation"] not in {"assembled", "matrix_free"}:
+        raise CaseConfigError(
+            "operator_representation must be assembled or matrix_free"
+        )
+    if resolved["operator_representation"] == "matrix_free":
+        matrix_free_supported = (
+            resolved["physics"] == "heat"
+            or (
+                resolved["physics"] == "elasticity"
+                and resolved["benchmark"] == "cantilever"
+            )
+        )
+        if not matrix_free_supported:
+            raise CaseConfigError(
+                "matrix_free is supported for heat and elasticity cantilever only"
+            )
+        if resolved["linear_solver"] not in {"CG", "CGJacobi"}:
+            raise CaseConfigError(
+                "matrix_free currently requires CGJacobi"
+            )
+    solver_options = resolved["solver_options"]
+    if not _finite_number(solver_options["relative_tolerance"]) or not (
+        0.0 < solver_options["relative_tolerance"] < 1.0
+    ):
+        raise CaseConfigError("solver_options.relative_tolerance must be in (0, 1)")
+    if type(solver_options["maximum_iterations"]) is not int or (
+        solver_options["maximum_iterations"] <= 0
+    ):
+        raise CaseConfigError(
+            "solver_options.maximum_iterations must be a positive integer"
+        )
+    if resolved["backend"] not in {"serial", "cuda"}:
+        raise CaseConfigError("backend must be serial or cuda")
+
+    if resolved["physics"] == "heat" and "response" not in case:
+        resolved["response"]["type"] = "thermal_compliance"
+    response = resolved["response"]
+    supported_responses = (
+        {"compliance"} if resolved["physics"] == "elasticity"
+        else {"thermal_compliance", "mean_temperature"}
+    )
+    if response["type"] not in supported_responses:
+        raise CaseConfigError(
+            f"response.type for {resolved['physics']} must be one of "
+            + ", ".join(sorted(supported_responses))
+        )
+    if (resolved["dimension"] == 3 and resolved["physics"] == "heat" and
+            response["type"] == "mean_temperature"):
+        raise CaseConfigError("3D mean_temperature response is not implemented yet")
+    region = response["region"]
+    if response["type"] == "mean_temperature":
+        if not isinstance(region["name"], str) or not region["name"].strip():
+            raise CaseConfigError("response.region.name is required for mean_temperature")
+        for key in ("x_min", "x_max", "y_min", "y_max"):
+            if not _finite_number(region[key]):
+                raise CaseConfigError(f"response.region.{key} must be finite")
+        if not (
+            0.0 <= region["x_min"] < region["x_max"] <= 1.0
+            and 0.0 <= region["y_min"] < region["y_max"] <= 1.0
+        ):
+            raise CaseConfigError("response.region bounds must be ordered inside the domain")
+
+    mesh = resolved["mesh"]
+    dimension = resolved["dimension"]
+    if dimension == 3:
+        if "nz" not in case.get("mesh", {}):
+            raise CaseConfigError("mesh.nz is required for a 3D generated_box")
+        if "depth" not in case.get("mesh", {}):
+            raise CaseConfigError("mesh.depth is required for a 3D generated_box")
+        if mesh["type"] != "generated_box":
+            raise CaseConfigError("mesh.type must be generated_box for dimension 3")
+    elif mesh["type"] != "generated_rectangle":
+        raise CaseConfigError("mesh.type must be generated_rectangle for dimension 2")
+    for key in (("nx", "ny", "nz") if dimension == 3 else ("nx", "ny")):
+        if type(mesh[key]) is not int or mesh[key] <= 0:
+            raise CaseConfigError(f"mesh.{key} must be a positive integer")
+    for key in (("width", "height", "depth") if dimension == 3 else ("width", "height")):
+        if not _finite_number(mesh[key]) or mesh[key] <= 0:
+            raise CaseConfigError(f"mesh.{key} must be a positive finite number")
+    if resolved["physics"] == "heat":
+        required_extent = (1.0, 1.0)
+    elif resolved["benchmark"] == "mbb_half":
+        required_extent = (3.0, 1.0)
+    else:
+        required_extent = (2.0, 1.0)
+    if not math.isclose(mesh["width"], required_extent[0]) or not math.isclose(
+        mesh["height"], required_extent[1]
+    ):
+        domain = f"{required_extent[0]:g} by {required_extent[1]:g}"
+        raise CaseConfigError(f"current {resolved['physics']} model requires a {domain} domain")
+    if dimension == 3 and not math.isclose(mesh["depth"], 1.0):
+        raise CaseConfigError("current 3D models require unit depth")
+
+    material = resolved["material"]
+    if resolved["physics"] == "elasticity":
+        if not _finite_number(material["young_modulus"]) or material["young_modulus"] <= 0:
+            raise CaseConfigError("material.young_modulus must be positive and finite")
+        if not _finite_number(material["poisson_ratio"]) or not (
+            -1.0 < material["poisson_ratio"] < 0.5
+        ):
+            raise CaseConfigError("material.poisson_ratio must be between -1 and 0.5")
+        if resolved["benchmark"] == "mbb_half":
+            if not _finite_number(resolved["load"]["point_force"]) or not (
+                resolved["load"]["point_force"] < 0
+            ):
+                raise CaseConfigError("load.point_force must be finite and negative")
+        elif not _finite_number(resolved["load"]["vertical_traction"]):
+            raise CaseConfigError("load.vertical_traction must be finite")
+    else:
+        if not _finite_number(material["thermal_conductivity"]) or material[
+            "thermal_conductivity"
+        ] <= 0:
+            raise CaseConfigError(
+                "material.thermal_conductivity must be positive and finite"
+            )
+        if not _finite_number(resolved["load"]["heat_source"]) or resolved[
+            "load"
+        ]["heat_source"] <= 0:
+            raise CaseConfigError("load.heat_source must be positive and finite")
+
+    optimization = resolved["optimization"]
+    volume_fraction = optimization["volume_fraction"]
+    if not _finite_number(volume_fraction) or not 0.001 < volume_fraction <= 1.0:
+        raise CaseConfigError("optimization.volume_fraction must be in (0.001, 1]")
+    if type(optimization["iterations"]) is not int or optimization["iterations"] <= 0:
+        raise CaseConfigError("optimization.iterations must be a positive integer")
+    for key in ("filter_radius", "move_limit"):
+        if not _finite_number(optimization[key]) or optimization[key] <= 0:
+            raise CaseConfigError(f"optimization.{key} must be positive and finite")
+    if not _finite_number(optimization["penalty"]) or optimization["penalty"] <= 0:
+        raise CaseConfigError("optimization.penalty must be positive and finite")
+    if not _finite_number(optimization["minimum_density"]) or not (
+        0.0 <= optimization["minimum_density"] < volume_fraction
+    ):
+        raise CaseConfigError(
+            "optimization.minimum_density must be in [0, volume_fraction)"
+        )
+    if not _finite_number(optimization["minimum_stiffness_ratio"]) or not (
+        0.0 < optimization["minimum_stiffness_ratio"] < 1.0
+    ):
+        raise CaseConfigError(
+            "optimization.minimum_stiffness_ratio must be between 0 and 1"
+        )
+    if not _finite_number(optimization["change_tolerance"]) or not (
+        0.0 <= optimization["change_tolerance"] < 1.0
+    ):
+        raise CaseConfigError("optimization.change_tolerance must be in [0, 1)")
+    if optimization["move_limit"] > 1.0:
+        raise CaseConfigError("optimization.move_limit must be at most 1")
+
+    if not isinstance(resolved["outputs"]["directory"], str) or not resolved[
+        "outputs"
+    ]["directory"].strip():
+        raise CaseConfigError("outputs.directory must be a non-empty string")
+    return resolved
+
+
+def _finite_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)

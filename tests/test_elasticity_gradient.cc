@@ -1,0 +1,75 @@
+#include "../Models/Elasticity.hpp"
+
+#include <Kokkos_Core.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <string>
+#include <vector>
+
+int check_gradient(const std::string &backend)
+{
+  constexpr unsigned int nx = 8;
+  constexpr unsigned int ny = 4;
+  constexpr double step = 1e-5;
+  std::vector<double> design(nx * ny);
+  std::vector<double> direction(nx * ny);
+  for (unsigned int i = 0; i < nx * ny; ++i)
+    {
+      design[i] = 0.36 + 0.05 * std::sin(0.7 * i);
+      direction[i] = (i % 2 == 0 ? -0.15 : 0.15);
+    }
+
+  auto evaluate = [&](const std::vector<double> &density) {
+    return topd2::evaluate_elasticity_cantilever_compliance(
+      nx, ny, 1.0, 0.3, -1.0, density, 0.35, backend == "cuda");
+  };
+  const auto center = evaluate(design);
+  std::vector<double> plus_design = design;
+  std::vector<double> minus_design = design;
+  for (unsigned int i = 0; i < nx * ny; ++i)
+    {
+      plus_design[i] += step * direction[i];
+      minus_design[i] -= step * direction[i];
+    }
+  const double finite_difference =
+    (evaluate(plus_design).compliance - evaluate(minus_design).compliance) /
+    (2.0 * step);
+  double analytic_directional = 0.0;
+  for (unsigned int i = 0; i < nx * ny; ++i)
+    analytic_directional += center.design_sensitivities[i] * direction[i];
+
+  const double relative_error = std::abs(analytic_directional - finite_difference) /
+                                std::max(1.0, std::abs(finite_difference));
+  if (relative_error > 2e-5)
+    {
+      std::cerr << "elasticity gradient check failed on " << backend
+                << ": analytic=" << analytic_directional
+                << ", finite difference=" << finite_difference
+                << ", relative error=" << relative_error << '\n';
+      return EXIT_FAILURE;
+    }
+  return EXIT_SUCCESS;
+}
+
+int main(int argc, char **argv)
+{
+  Kokkos::initialize(argc, argv);
+  int result = EXIT_FAILURE;
+  {
+    if (argc != 2)
+      std::cerr << "usage: elasticity_gradient serial|cuda\n";
+    else if (std::string(argv[1]) == "serial")
+      result = check_gradient("serial");
+#if defined(KOKKOS_ENABLE_CUDA)
+    else if (std::string(argv[1]) == "cuda")
+      result = check_gradient("cuda");
+#endif
+    else
+      std::cerr << "requested elasticity gradient backend is unavailable\n";
+  }
+  Kokkos::finalize();
+  return result;
+}

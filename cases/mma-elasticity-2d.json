@@ -1,0 +1,32 @@
+{
+  "name": "mma-elasticity-2d",
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 4,
+    "ny": 2,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 4,
+    "filter_radius": 0.8,
+    "move_limit": 0.15
+  },
+  "outputs": {
+    "directory": "results"
+  }
+}

@@ -1,9 +1,203 @@
 # TO_D2
 
-This repository contains the following top-level folders:
-- Models
-- Optimizers
-- Responses
-- Solvers
+TO_D2 is a research code for topology optimization with deal.II finite elements
+and Kokkos portable kernels. The current prototype includes end-to-end 2D
+elastic cantilever and heat optimization cases, plus 3D elastic cantilever and
+heat volume-to-sink cases. Each uses SIMP, density filtering, and a
+volume-constrained Optimality Criteria update. See [PLAN.md](PLAN.md) for the
+staged research and implementation roadmap.
 
-It also includes deal.II as a Git submodule.
+The project overview, detailed roadmap, and gallery of recent 2D/3D optimization
+solves are published on [GitHub Pages](https://joconn819.github.io/TO_D2/).
+
+Finite-element assembly and state solves currently run on the CPU. Elasticity
+uses assembled operators; heat supports assembled direct and CG solves, plus a
+matrix-free CG-Jacobi path. The design filter, sensitivity transpose, and OC
+update can run with Kokkos Serial or CUDA, so CUDA accelerates those repeated
+design kernels rather than the finite-element solve.
+
+The C++ solver adapter in `Solvers/LinearSolver.hpp` provides sparse direct,
+CG-Jacobi, and CG-SSOR methods with residual diagnostics and reusable setup for
+multiple right-hand sides. Cases can select the solver and tolerances. For
+iterative heat solves, `operator_representation: matrix_free` applies the Q1
+cell operator during each multiply and uses a diagonal preconditioner; the
+current matrix-free path supports homogeneous Dirichlet conditions on the
+generated uniform mesh.
+Each optimization result includes an iteration history with compliance,
+physical volume fraction, and maximum design change. The history can be written
+to CSV with `write_elasticity_optimization_history_csv`. The final filtered
+density field is included in the result and can be exported as cell data in
+VTU with `write_elasticity_density_vtu`.
+
+## CPU and NVIDIA GPU builds
+
+Build Kokkos as a shared library with both Serial and CUDA enabled, then build
+deal.II against that Kokkos installation with `DEAL_II_WITH_KOKKOS=ON`. Shared
+linkage ensures deal.II and the application use one Kokkos runtime. This single
+deal.II build supports CPU Serial and NVIDIA CUDA execution. For CUDA, set
+Kokkos's GPU architecture to match the target device and use the CUDA compiler
+wrapper as the deal.II C++ compiler. The checked configuration for this
+repository uses Kokkos 5.3.1, CUDA 13.3, and Ada (`ADA89`).
+
+For example, with an installed CUDA toolkit and a compatible Kokkos checkout:
+
+```sh
+cmake -S /path/to/kokkos -B build/kokkos \
+  -DCMAKE_CXX_COMPILER=/path/to/kokkos/bin/nvcc_wrapper \
+  -DCMAKE_INSTALL_PREFIX="$PWD/build/kokkos-install" \
+  -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_SHARED_LIBS=ON \
+  -DKokkos_ENABLE_SERIAL=ON -DKokkos_ENABLE_CUDA=ON \
+  -DKokkos_ARCH_ADA89=ON -DCUDAToolkit_ROOT=/path/to/cuda
+cmake --build build/kokkos --parallel 1
+cmake --install build/kokkos
+
+cmake -S deal.ii -B build/dealii \
+  -DCMAKE_CXX_COMPILER="$PWD/build/kokkos-install/bin/nvcc_wrapper" \
+  -DCMAKE_INSTALL_PREFIX="$PWD/build/dealii-install" \
+  -DKokkos_DIR="$PWD/build/kokkos-install/lib/cmake/Kokkos" \
+  -DDEAL_II_WITH_KOKKOS=ON -DCUDAToolkit_ROOT=/path/to/cuda
+cmake --build build/dealii --parallel 1
+cmake --install build/dealii
+```
+
+The `tests` CMake project builds tests against the selected deal.II and Kokkos
+installations. Configure and run both backends with:
+
+```sh
+cmake -S . -B build/app \
+  -Ddeal.II_DIR=/path/to/dealii/lib/cmake/deal.II \
+  -DKokkos_DIR=/path/to/kokkos/lib/cmake/Kokkos \
+  -DCMAKE_CXX_COMPILER=/path/to/kokkos/bin/nvcc_wrapper
+cmake --build build/app --parallel 1
+ctest --test-dir build/app --output-on-failure
+```
+
+The root build includes end-to-end Serial and CUDA runs of the 2D and 3D smoke
+cases when CUDA is enabled in Kokkos. Keep build parallelism at one job on
+memory-constrained machines. Run a case manually with:
+
+```sh
+python3 tools/topd2.py run cases/minimal.json \
+  --executable build/app/topd2 --backend serial --output-dir build/results
+```
+
+Run the heat volume-to-sink example through the same command path with:
+
+```sh
+python3 tools/topd2.py run cases/minimal-heat.json \
+  --executable build/app/topd2 --backend cuda --output-dir build/heat-results
+```
+
+Run the matrix-free heat case on either backend with:
+
+```sh
+python3 tools/topd2.py run cases/minimal-heat-matrix-free.json \
+  --executable build/app/topd2 --backend serial --output-dir build/heat-mf-serial
+python3 tools/topd2.py run cases/minimal-heat-matrix-free.json \
+  --executable build/app/topd2 --backend cuda --output-dir build/heat-mf-cuda
+```
+
+This writes the resolved input JSON, iteration history CSV, and final density
+VTU under `build/results/`. The runner supports 2D elasticity cantilevers and
+heat cases, plus 3D elastic cantilever and heat volume-to-sink optimization
+through the NAND workflow. Cases select OC or MMA for the single volume bound.
+Current 3D cases use generated boxes with fixed benchmark extents. Both
+dimensions run the filter, sensitivity transpose, and optimizer update with
+Kokkos Serial or CUDA, while finite-element assembly and solves
+run on the CPU. The 3D state models support assembled direct and CG solves.
+Heat and elasticity cantilever optimization support matrix-free CG-Jacobi in
+2D and 3D. Four `mma-*.json` cases exercise MMA on both physics and dimensions.
+The cases `minimal-elasticity-matrix-free.json`,
+`minimal-elasticity-3d-matrix-free.json`, `minimal-heat-matrix-free.json`, and
+`minimal-heat-3d-matrix-free.json` exercise these paths. Arbitrary box extents
+and broader benchmark coverage remain in progress.
+
+Run the 3D heat optimization case on either backend with:
+
+```sh
+python3 tools/topd2.py run cases/minimal-heat-3d.json \
+  --executable build/app/topd2 --backend serial --output-dir build/heat-3d-serial
+python3 tools/topd2.py run cases/minimal-heat-3d.json \
+  --executable build/app/topd2 --backend cuda --output-dir build/heat-3d-cuda
+python3 tools/topd2.py run cases/minimal-heat-3d-matrix-free.json \
+  --executable build/app/topd2 --backend serial --output-dir build/heat-3d-mf-serial
+python3 tools/topd2.py run cases/minimal-heat-3d-matrix-free.json \
+  --executable build/app/topd2 --backend cuda --output-dir build/heat-3d-mf-cuda
+python3 tools/topd2.py run cases/minimal-elasticity-3d.json \
+  --executable build/app/topd2 --backend serial --output-dir build/elasticity-3d-serial
+python3 tools/topd2.py run cases/minimal-elasticity-3d.json \
+  --executable build/app/topd2 --backend cuda --output-dir build/elasticity-3d-cuda
+```
+
+For just the component tests, the `tests` project builds against the selected
+deal.II and Kokkos installations. Configure and run them with:
+
+```sh
+cmake -S tests -B build/backend-smoke \
+  -Ddeal.II_DIR=/path/to/dealii/lib/cmake/deal.II \
+  -DKokkos_DIR=/path/to/kokkos/lib/cmake/Kokkos \
+  -DCMAKE_CXX_COMPILER=/path/to/kokkos/bin/nvcc_wrapper
+cmake --build build/backend-smoke --parallel 1
+ctest --test-dir build/backend-smoke --output-on-failure
+```
+
+If Kokkos was built with CUDA enabled, CMake also registers CUDA tests. Ensure
+the CUDA toolkit libraries are available through the runtime linker path and
+the NVIDIA driver is installed. The CPU tests can still be run independently:
+
+```sh
+ctest --test-dir build/backend-smoke --output-on-failure -R 'serial|elasticity'
+```
+
+Backend tests cover Kokkos execution, SIMP material interpolation, and 2D/3D
+density filtering on Serial and CUDA. The 3D elasticity and heat tests check
+direct/CG state parity and run small optimization cases on both backends. Root
+case tests verify 3D density outputs and compare the end-to-end histories across
+backends. Heat solver tests compare assembled direct, assembled iterative, and
+matrix-free iterative results in both dimensions.
+
+The heat model provides a scalar Q1 steady solve on the unit square and unit
+cube with a constant or cellwise conductivity, a volumetric source, and
+per-edge or per-face fixed-temperature, prescribed-flux, or insulated
+conditions. The heat NAND
+case uses SIMP conductivity and minimizes source-weighted mean temperature
+(thermal compliance) under a material volume bound. The model also exposes a
+named rectangular-region mean-temperature response with an adjoint design
+gradient; its directional finite-difference check runs on Serial and CUDA. The
+manufactured-solution test checks second-order L2 convergence for an
+all-Dirichlet case and a mixed case using flux and insulated edges. It checks
+source and prescribed-flux integrals and tracks the computed boundary-flux
+balance as the mesh is refined. The solver accepts rectangular meshes with
+arbitrary positive subdivision counts. Run the heat tests with
+`ctest --test-dir build/backend-smoke --output-on-failure -R heat_manufactured`.
+The finite-element solve currently runs on the CPU; Kokkos Serial and CUDA run
+the filter, sensitivity transpose, and OC design update. Matrix-free CG applies
+the heat operator from cell quadrature data without assembling a global sparse
+matrix. A parity test compares its state and adjoint solutions with assembled
+direct solves, and end-to-end Serial/CUDA cases compare their optimization
+histories. Selecting the named mean-temperature response as a case objective is supported through
+`response.type` and `response.region` in the case file. Using it as a separate
+constraint alongside another objective remains planned work.
+
+The elasticity model also has a fixed-design half-MBB verification solve. It
+checks reaction balance and the free-DOF residual. `mbb-smoke` is the coarse
+CLI case. `mbb-reference` uses the DTU top88 density-filter setup: 60×20
+elements, volume fraction 0.5, SIMP penalty 3, zero design lower bound,
+stiffness floor `1e-9`, and a filter radius of 1.5 elements. The input allows
+up to 500 iterations and stops at a maximum design change of 0.01. TO_D2 vertically reflects the reference
+load and roller locations, which preserves the half-beam problem.
+
+The archived independent reference result is compliance 218.8032, volume
+fraction 0.499981, and 127 iterations. TO_D2 converges in 126 iterations with
+compliance 218.8005 and volume fraction 0.5. The comparison checks compliance
+within 1%, volume within `3e-5`, and iteration count within one iteration.
+Elementwise topology agreement is not yet a regression gate. Re-run the full
+case with
+`ctest --test-dir build/app --output-on-failure -R mbb_reference`.
+To regenerate the independent sparse reference, install
+`benchmarks/reference-requirements.txt` and run
+`python3 benchmarks/top88_reference.py`. Its automated numeric check is
+`python3 tests/test_top88_reference.py`. The reference specification follows
+the [DTU 88-line code](https://www.topopt.mek.dtu.dk/apps-and-software/efficient-topology-optimization-in-matlab).
+The heat literature comparison and the later 99-line comparison remain
+planned work.

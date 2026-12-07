@@ -1,0 +1,41 @@
+{
+  "name": "minimal-heat",
+  "physics": "heat",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "SparseDirectUMFPACK",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 8,
+    "ny": 4,
+    "width": 1.0,
+    "height": 1.0
+  },
+  "material": {
+    "thermal_conductivity": 1.0
+  },
+  "load": {
+    "heat_source": 1.0
+  },
+  "response": {
+    "type": "mean_temperature",
+    "region": {
+      "name": "hot-side",
+      "x_min": 0.5,
+      "x_max": 1.0,
+      "y_min": 0.0,
+      "y_max": 1.0
+    }
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 8,
+    "filter_radius": 0.25,
+    "move_limit": 0.2
+  },
+  "outputs": {
+    "directory": "results"
+  }
+}

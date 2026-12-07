@@ -1,0 +1,650 @@
+#include "Heat.hpp"
+
+#include "../Design/DensityFilter3D.hpp"
+#include "Material.hpp"
+#include "../Optimizers/OptimizerUpdate.hpp"
+
+#include <Kokkos_Core.hpp>
+
+#include <deal.II/base/function.h>
+#include <deal.II/base/quadrature_lib.h>
+#include <deal.II/dofs/dof_handler.h>
+#include <deal.II/dofs/dof_tools.h>
+#include <deal.II/fe/fe_q.h>
+#include <deal.II/fe/fe_values.h>
+#include <deal.II/grid/grid_generator.h>
+#include <deal.II/lac/affine_constraints.h>
+#include <deal.II/lac/dynamic_sparsity_pattern.h>
+#include <deal.II/lac/precondition.h>
+#include <deal.II/lac/sparse_matrix.h>
+#include <deal.II/lac/vector.h>
+#include <deal.II/numerics/data_out.h>
+#include <deal.II/numerics/vector_tools.h>
+
+#include <array>
+#include <cmath>
+#include <fstream>
+#include <functional>
+#include <iomanip>
+#include <memory>
+#include <stdexcept>
+#include <vector>
+
+namespace topd2
+{
+  namespace
+  {
+    using namespace dealii;
+
+    class HeatFunction3D : public Function<3>
+    {
+    public:
+      explicit HeatFunction3D(const HeatScalarField3D &function)
+        : function_(function)
+      {}
+
+      double value(const Point<3> &point,
+                   const unsigned int = 0) const override
+      {
+        return function_(point);
+      }
+
+    private:
+      const HeatScalarField3D &function_;
+    };
+
+    unsigned int cube_boundary_id(const Point<3> &point)
+    {
+      constexpr double tolerance = 1e-12;
+      if (std::abs(point[0]) < tolerance)
+        return 0;
+      if (std::abs(point[0] - 1.0) < tolerance)
+        return 1;
+      if (std::abs(point[1]) < tolerance)
+        return 2;
+      if (std::abs(point[1] - 1.0) < tolerance)
+        return 3;
+      if (std::abs(point[2]) < tolerance)
+        return 4;
+      if (std::abs(point[2] - 1.0) < tolerance)
+        return 5;
+      throw std::logic_error("unit-cube face has no boundary id");
+    }
+
+    class HeatMatrixFreeOperator3D
+    {
+    public:
+      HeatMatrixFreeOperator3D(
+        const DoFHandler<3> &dof_handler,
+        const AffineConstraints<double> &constraints,
+        const QGauss<3> &quadrature,
+        const std::vector<double> &cell_conductivity,
+        const double conductivity)
+        : dof_handler_(dof_handler)
+        , constraints_(constraints)
+        , quadrature_(quadrature)
+        , cell_conductivity_(cell_conductivity)
+        , conductivity_(conductivity)
+        , diagonal_(dof_handler.n_dofs())
+      {
+        for (types::global_dof_index i = 0; i < dof_handler_.n_dofs(); ++i)
+          if (constraints_.is_constrained(i))
+            {
+              if (constraints_.is_inhomogeneously_constrained(i) ||
+                  !constraints_.get_constraint_entries(i)->empty())
+                throw std::invalid_argument(
+                  "3D matrix-free heat supports homogeneous Dirichlet constraints only");
+              diagonal_[i] = 1.0;
+            }
+
+        FEValues<3> fe_values(dof_handler_.get_fe(),
+                              quadrature_,
+                              update_gradients | update_JxW_values);
+        std::vector<types::global_dof_index> dof_indices(
+          dof_handler_.get_fe().n_dofs_per_cell());
+        for (const auto &cell : dof_handler_.active_cell_iterators())
+          {
+            fe_values.reinit(cell);
+            cell->get_dof_indices(dof_indices);
+            const double local_conductivity = cell_conductivity_.empty() ?
+              conductivity_ : cell_conductivity_[cell->active_cell_index()];
+            for (const unsigned int i : fe_values.dof_indices())
+              if (!constraints_.is_constrained(dof_indices[i]))
+                for (const unsigned int q : fe_values.quadrature_point_indices())
+                  diagonal_[dof_indices[i]] += local_conductivity *
+                    fe_values.shape_grad(i, q) * fe_values.shape_grad(i, q) *
+                    fe_values.JxW(q);
+          }
+      }
+
+      void vmult(Vector<double> &destination,
+                 const Vector<double> &source) const
+      {
+        if (destination.size() != dof_handler_.n_dofs() ||
+            source.size() != dof_handler_.n_dofs())
+          throw std::invalid_argument("3D matrix-free heat vector size mismatch");
+        destination = 0.0;
+        FEValues<3> fe_values(dof_handler_.get_fe(),
+                              quadrature_,
+                              update_gradients | update_JxW_values);
+        const unsigned int dofs_per_cell =
+          dof_handler_.get_fe().n_dofs_per_cell();
+        Vector<double> local_source(dofs_per_cell);
+        Vector<double> local_destination(dofs_per_cell);
+        std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
+        for (const auto &cell : dof_handler_.active_cell_iterators())
+          {
+            fe_values.reinit(cell);
+            cell->get_dof_indices(dof_indices);
+            const double local_conductivity = cell_conductivity_.empty() ?
+              conductivity_ : cell_conductivity_[cell->active_cell_index()];
+            for (const unsigned int i : fe_values.dof_indices())
+              local_source[i] = constraints_.is_constrained(dof_indices[i]) ?
+                0.0 : source[dof_indices[i]];
+            local_destination = 0.0;
+            for (const unsigned int q : fe_values.quadrature_point_indices())
+              {
+                Tensor<1, 3> gradient;
+                for (const unsigned int j : fe_values.dof_indices())
+                  gradient += local_source[j] * fe_values.shape_grad(j, q);
+                for (const unsigned int i : fe_values.dof_indices())
+                  local_destination[i] += local_conductivity *
+                    (fe_values.shape_grad(i, q) * gradient) * fe_values.JxW(q);
+              }
+            for (const unsigned int i : fe_values.dof_indices())
+              if (!constraints_.is_constrained(dof_indices[i]))
+                destination[dof_indices[i]] += local_destination[i];
+          }
+        for (types::global_dof_index i = 0; i < dof_handler_.n_dofs(); ++i)
+          if (constraints_.is_constrained(i))
+            destination[i] = source[i];
+      }
+
+      const Vector<double> &diagonal() const
+      {
+        return diagonal_;
+      }
+
+    private:
+      const DoFHandler<3> &dof_handler_;
+      const AffineConstraints<double> &constraints_;
+      const QGauss<3> &quadrature_;
+      const std::vector<double> &cell_conductivity_;
+      double conductivity_;
+      Vector<double> diagonal_;
+    };
+  }
+
+  HeatManufacturedResult solve_heat_3d(const HeatProblem3D &problem)
+  {
+    using namespace dealii;
+    if (!(std::isfinite(problem.conductivity) && problem.conductivity > 0.0) ||
+        !problem.source || problem.subdivisions_x == 0 ||
+        problem.subdivisions_y == 0 || problem.subdivisions_z == 0)
+      throw std::invalid_argument("invalid 3D heat problem inputs");
+    const std::size_t n_cells = static_cast<std::size_t>(problem.subdivisions_x) *
+      problem.subdivisions_y * problem.subdivisions_z;
+    if (!problem.cell_conductivity.empty() &&
+        problem.cell_conductivity.size() != n_cells)
+      throw std::invalid_argument("3D heat conductivity field size mismatch");
+    for (const double value : problem.cell_conductivity)
+      if (!(std::isfinite(value) && value > 0.0))
+        throw std::invalid_argument(
+          "3D heat cell conductivities must be positive and finite");
+
+    std::array<const HeatBoundaryCondition3D *, 6> boundaries{};
+    bool has_dirichlet = false;
+    for (const auto &condition : problem.boundaries)
+      {
+        if (condition.boundary_id >= boundaries.size() ||
+            boundaries[condition.boundary_id] != nullptr)
+          throw std::invalid_argument(
+            "3D heat boundary ids must be unique values in [0, 5]");
+        if (condition.type != HeatBoundaryType::insulated && !condition.value)
+          throw std::invalid_argument(
+            "3D heat Dirichlet and flux boundaries require a value field");
+        has_dirichlet = has_dirichlet ||
+          condition.type == HeatBoundaryType::dirichlet;
+        boundaries[condition.boundary_id] = &condition;
+      }
+    for (const auto *condition : boundaries)
+      if (condition == nullptr)
+        throw std::invalid_argument("all six 3D heat boundary ids are required");
+    if (!has_dirichlet)
+      throw std::invalid_argument("3D heat requires at least one Dirichlet face");
+
+    Triangulation<3> triangulation;
+    GridGenerator::subdivided_hyper_rectangle(
+      triangulation,
+      {problem.subdivisions_x, problem.subdivisions_y, problem.subdivisions_z},
+      Point<3>(0.0, 0.0, 0.0),
+      Point<3>(1.0, 1.0, 1.0));
+    for (const auto &cell : triangulation.active_cell_iterators())
+      for (const auto &face : cell->face_iterators())
+        if (face->at_boundary())
+          face->set_boundary_id(cube_boundary_id(face->center()));
+
+    FE_Q<3> finite_element(1);
+    DoFHandler<3> dof_handler(triangulation);
+    dof_handler.distribute_dofs(finite_element);
+    AffineConstraints<double> constraints;
+    DoFTools::make_hanging_node_constraints(dof_handler, constraints);
+    for (const auto *condition : boundaries)
+      if (condition->type == HeatBoundaryType::dirichlet)
+        {
+          HeatFunction3D boundary_value(condition->value);
+          VectorTools::interpolate_boundary_values(dof_handler,
+                                                   condition->boundary_id,
+                                                   boundary_value,
+                                                   constraints);
+        }
+    constraints.close();
+
+    std::unique_ptr<SparsityPattern> sparsity;
+    std::unique_ptr<SparseMatrix<double>> matrix;
+    if (problem.operator_representation ==
+        LinearOperatorRepresentation::assembled)
+      {
+        DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
+        DoFTools::make_sparsity_pattern(dof_handler,
+                                        dynamic_sparsity,
+                                        constraints,
+                                        false);
+        sparsity = std::make_unique<SparsityPattern>();
+        sparsity->copy_from(dynamic_sparsity);
+        matrix = std::make_unique<SparseMatrix<double>>(*sparsity);
+      }
+    else if (problem.operator_representation !=
+             LinearOperatorRepresentation::matrix_free)
+      throw std::invalid_argument("unsupported 3D heat operator representation");
+    if (problem.operator_representation ==
+          LinearOperatorRepresentation::matrix_free &&
+        (problem.linear_solver == LinearSolverType::sparse_direct ||
+         problem.linear_solver == LinearSolverType::cg_ssor))
+      throw std::invalid_argument(
+        "3D matrix-free heat currently requires CG-Jacobi");
+    Vector<double> solution(dof_handler.n_dofs());
+    Vector<double> rhs(dof_handler.n_dofs());
+
+    const QGauss<3> volume_quadrature(2);
+    const QGauss<2> face_quadrature(2);
+    FEValues<3> fe_values(finite_element,
+                          volume_quadrature,
+                          update_values | update_gradients |
+                            update_quadrature_points | update_JxW_values);
+    FEFaceValues<3> face_values(finite_element,
+                                face_quadrature,
+                                update_values | update_gradients |
+                                  update_quadrature_points |
+                                  update_normal_vectors | update_JxW_values);
+    const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
+    FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
+    Vector<double> cell_rhs(dofs_per_cell);
+    std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
+    HeatManufacturedResult result;
+
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      {
+        fe_values.reinit(cell);
+        cell_matrix = 0.0;
+        cell_rhs = 0.0;
+        const double conductivity = problem.cell_conductivity.empty() ?
+          problem.conductivity :
+          problem.cell_conductivity[cell->active_cell_index()];
+        for (const unsigned int q : fe_values.quadrature_point_indices())
+          {
+            const double source = problem.source(fe_values.quadrature_point(q));
+            result.source_integral += source * fe_values.JxW(q);
+            for (const unsigned int i : fe_values.dof_indices())
+              {
+                cell_rhs[i] += fe_values.shape_value(i, q) * source *
+                               fe_values.JxW(q);
+                if (matrix)
+                  for (const unsigned int j : fe_values.dof_indices())
+                    cell_matrix(i, j) += conductivity *
+                      (fe_values.shape_grad(i, q) * fe_values.shape_grad(j, q)) *
+                      fe_values.JxW(q);
+              }
+          }
+        for (const unsigned int face : cell->face_indices())
+          if (cell->face(face)->at_boundary())
+            {
+              const auto *condition =
+                boundaries[cell->face(face)->boundary_id()];
+              if (condition->type != HeatBoundaryType::flux)
+                continue;
+              HeatFunction3D flux(condition->value);
+              face_values.reinit(cell, face);
+              for (const unsigned int q : face_values.quadrature_point_indices())
+                {
+                  const double value =
+                    flux.value(face_values.quadrature_point(q));
+                  result.prescribed_boundary_flux += value * face_values.JxW(q);
+                  for (const unsigned int i : face_values.dof_indices())
+                    cell_rhs[i] += face_values.shape_value(i, q) * value *
+                                   face_values.JxW(q);
+                }
+            }
+        cell->get_dof_indices(dof_indices);
+        if (matrix)
+          constraints.distribute_local_to_global(cell_matrix,
+                                                 cell_rhs,
+                                                 dof_indices,
+                                                 *matrix,
+                                                 rhs);
+        else
+          constraints.distribute_local_to_global(cell_rhs,
+                                                 dof_indices,
+                                                 rhs);
+      }
+
+    if (matrix)
+      {
+        LinearSystemSolver<SparseMatrix<double>, Vector<double>> linear_solver(
+          *matrix, problem.linear_solver, problem.linear_solver_options);
+        linear_solver.solve(rhs, solution);
+      }
+    else
+      {
+        HeatMatrixFreeOperator3D matrix_free_operator(dof_handler,
+                                                      constraints,
+                                                      volume_quadrature,
+                                                      problem.cell_conductivity,
+                                                      problem.conductivity);
+        DiagonalPreconditioner<Vector<double>> preconditioner(
+          matrix_free_operator.diagonal());
+        MatrixFreeCGSolver<HeatMatrixFreeOperator3D,
+                           Vector<double>,
+                           DiagonalPreconditioner<Vector<double>>>
+          linear_solver(matrix_free_operator,
+                        preconditioner,
+                        problem.linear_solver_options);
+        linear_solver.solve(rhs, solution);
+      }
+    constraints.distribute(solution);
+    result.dofs = dof_handler.n_dofs();
+    result.compliance = rhs * solution;
+    result.cell_gradient_energy.assign(n_cells, 0.0);
+    std::vector<Tensor<1, 3>> temperature_gradients(fe_values.n_quadrature_points);
+
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      {
+        fe_values.reinit(cell);
+        fe_values.get_function_gradients(solution, temperature_gradients);
+        for (const unsigned int q : fe_values.quadrature_point_indices())
+          result.cell_gradient_energy[cell->active_cell_index()] +=
+            temperature_gradients[q].norm_square() * fe_values.JxW(q);
+        const double conductivity = problem.cell_conductivity.empty() ?
+          problem.conductivity :
+          problem.cell_conductivity[cell->active_cell_index()];
+        for (const unsigned int face : cell->face_indices())
+          if (cell->face(face)->at_boundary())
+            {
+              face_values.reinit(cell, face);
+              std::vector<Tensor<1, 3>> gradients(face_values.n_quadrature_points);
+              face_values.get_function_gradients(solution, gradients);
+              for (const unsigned int q : face_values.quadrature_point_indices())
+                result.computed_boundary_flux -= conductivity *
+                  (gradients[q] * face_values.normal_vector(q)) *
+                  face_values.JxW(q);
+            }
+      }
+    result.heat_balance_error = result.source_integral +
+                                result.prescribed_boundary_flux +
+                                result.computed_boundary_flux;
+    return result;
+  }
+
+  namespace
+  {
+    template <typename ExecutionSpace>
+    HeatOptimizationResult run_heat_optimization_3d(
+      const unsigned int nx,
+      const unsigned int ny,
+      const unsigned int nz,
+      const double solid_conductivity,
+      const double heat_source,
+      const double volume_fraction,
+      const unsigned int iterations,
+      const double filter_radius,
+      const double move_limit,
+      const LinearSolverType solver,
+      const LinearSolverOptions &solver_options,
+      const LinearOperatorRepresentation operator_representation,
+      const OptimizerType optimizer_type)
+    {
+      using MemorySpace = typename ExecutionSpace::memory_space;
+      if (nx == 0 || ny == 0 || nz == 0 ||
+          !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
+          !(std::isfinite(heat_source) && heat_source > 0.0) ||
+          !(std::isfinite(volume_fraction) && volume_fraction > 0.001 &&
+            volume_fraction <= 1.0) || iterations == 0 ||
+          !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+          !(std::isfinite(move_limit) && move_limit > 0.0))
+        throw std::invalid_argument("invalid 3D heat optimization inputs");
+      const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
+      if (n_cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        throw std::invalid_argument("3D heat optimization grid is too large");
+      constexpr double penalty = 3.0;
+      constexpr double minimum_density = 1e-3;
+      const double void_conductivity = solid_conductivity * 1e-3;
+      const double cell_volume = 1.0 / static_cast<double>(n_cells);
+      DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
+                                             1.0 / nx, 1.0 / ny, 1.0 / nz,
+                                             filter_radius);
+      Kokkos::View<double *, MemorySpace> design("heat_3d_design", n_cells);
+      Kokkos::View<double *, MemorySpace> updated("heat_3d_updated_design", n_cells);
+      Kokkos::View<double *, MemorySpace> volumes("heat_3d_cell_volumes", n_cells);
+      Kokkos::View<double *, MemorySpace> design_volume_gradient(
+        "heat_3d_design_volume_gradient", n_cells);
+      Kokkos::View<double *, MemorySpace> physical("heat_3d_physical_density", n_cells);
+      Kokkos::View<double *, MemorySpace> physical_sensitivity(
+        "heat_3d_physical_sensitivity", n_cells);
+      Kokkos::View<double *, MemorySpace> design_sensitivity(
+        "heat_3d_design_sensitivity", n_cells);
+      auto host_design = Kokkos::create_mirror_view(design);
+      auto host_volumes = Kokkos::create_mirror_view(volumes);
+      for (std::size_t i = 0; i < n_cells; ++i)
+        {
+          host_design(i) = volume_fraction;
+          host_volumes(i) = cell_volume;
+        }
+      Kokkos::deep_copy(design, host_design);
+      Kokkos::deep_copy(volumes, host_volumes);
+      filter.apply_transpose(volumes, design_volume_gradient);
+
+      auto evaluate = [&]() {
+        filter.apply(design, physical);
+        const auto host_physical = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), physical);
+        std::vector<double> physical_density(n_cells);
+        std::vector<double> conductivity(n_cells);
+        for (std::size_t i = 0; i < n_cells; ++i)
+          {
+            physical_density[i] = host_physical(i);
+            conductivity[i] = simp_stiffness(physical_density[i],
+                                              solid_conductivity,
+                                              void_conductivity,
+                                              penalty);
+          }
+        HeatProblem3D problem;
+        problem.subdivisions_x = nx;
+        problem.subdivisions_y = ny;
+        problem.subdivisions_z = nz;
+        problem.conductivity = solid_conductivity;
+        problem.source = [heat_source](const Point<3> &) { return heat_source; };
+        problem.cell_conductivity = std::move(conductivity);
+        problem.boundaries = {
+          {0, HeatBoundaryType::dirichlet, [](const Point<3> &) { return 0.0; }},
+          {1, HeatBoundaryType::insulated, {}},
+          {2, HeatBoundaryType::insulated, {}},
+          {3, HeatBoundaryType::insulated, {}},
+          {4, HeatBoundaryType::insulated, {}},
+          {5, HeatBoundaryType::insulated, {}}};
+        problem.linear_solver = solver;
+        problem.operator_representation = operator_representation;
+        problem.linear_solver_options = solver_options;
+        const auto state = solve_heat_3d(problem);
+
+        auto host_physical_sensitivity =
+          Kokkos::create_mirror_view(physical_sensitivity);
+        for (std::size_t i = 0; i < n_cells; ++i)
+          host_physical_sensitivity(i) =
+            -simp_stiffness_derivative(physical_density[i],
+                                       solid_conductivity,
+                                       void_conductivity,
+                                       penalty) * state.cell_gradient_energy[i];
+        Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
+        filter.apply_transpose(physical_sensitivity, design_sensitivity);
+        const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), design_sensitivity);
+        return std::make_pair(std::move(physical_density),
+                              std::make_pair(state.compliance,
+                                             std::vector<double>(
+                                               host_design_sensitivity.data(),
+                                               host_design_sensitivity.data() + n_cells)));
+      };
+
+      auto current = evaluate();
+      HeatOptimizationResult result;
+      result.initial_objective = current.second.first;
+      result.history.reserve(iterations + 1);
+      auto volume_fraction_of = [&](const std::vector<double> &density) {
+        double volume = 0.0;
+        for (const double value : density)
+          volume += value * cell_volume;
+        return volume;
+      };
+      result.history.push_back({0, current.second.first,
+                                volume_fraction_of(current.first), 0.0});
+      OptimalityCriteria<ExecutionSpace> optimality_criteria;
+      MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      for (unsigned int iteration = 0; iteration < iterations; ++iteration)
+        {
+          auto host_sensitivity = Kokkos::create_mirror_view(design_sensitivity);
+          for (std::size_t i = 0; i < n_cells; ++i)
+            host_sensitivity(i) = current.second.second[i];
+          Kokkos::deep_copy(design_sensitivity, host_sensitivity);
+          update_design(optimizer_type,
+                        optimality_criteria,
+                        moving_asymptotes,
+                        design,
+                        design_sensitivity,
+                        design_volume_gradient,
+                        updated,
+                        volume_fraction,
+                        move_limit,
+                        minimum_density,
+                        1.0);
+          double maximum_change = 0.0;
+          Kokkos::parallel_reduce(
+            "heat_3d_max_design_change",
+            Kokkos::RangePolicy<ExecutionSpace>(0, n_cells),
+            KOKKOS_LAMBDA(const std::size_t i, double &maximum) {
+              maximum = fmax(maximum, fabs(updated(i) - design(i)));
+            },
+            Kokkos::Max<double>(maximum_change));
+          ExecutionSpace().fence();
+          Kokkos::deep_copy(design, updated);
+          current = evaluate();
+          result.history.push_back({iteration + 1,
+                                    current.second.first,
+                                    volume_fraction_of(current.first),
+                                    maximum_change});
+        }
+      result.final_objective = current.second.first;
+      result.final_volume_fraction = volume_fraction_of(current.first);
+      result.iterations = iterations;
+      result.final_density = std::move(current.first);
+      return result;
+    }
+  }
+
+  HeatOptimizationResult optimize_heat_volume_to_sink_3d(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const unsigned int subdivisions_z,
+    const double solid_conductivity,
+    const double heat_source,
+    const double volume_fraction,
+    const unsigned int iterations,
+    const double filter_radius,
+    const double move_limit,
+    const bool use_cuda,
+    const LinearSolverType solver,
+    const LinearSolverOptions &solver_options,
+    const LinearOperatorRepresentation operator_representation,
+    const OptimizerType optimizer_type)
+  {
+    if (use_cuda)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        return run_heat_optimization_3d<Kokkos::Cuda>(subdivisions_x,
+                                                       subdivisions_y,
+                                                       subdivisions_z,
+                                                       solid_conductivity,
+                                                       heat_source,
+                                                       volume_fraction,
+                                                       iterations,
+                                                       filter_radius,
+                                                       move_limit,
+                                                       solver,
+                                                       solver_options,
+                                                       operator_representation,
+                                                       optimizer_type);
+#else
+        throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
+#endif
+      }
+    return run_heat_optimization_3d<Kokkos::Serial>(subdivisions_x,
+                                                     subdivisions_y,
+                                                     subdivisions_z,
+                                                     solid_conductivity,
+                                                     heat_source,
+                                                     volume_fraction,
+                                                     iterations,
+                                                     filter_radius,
+                                                     move_limit,
+                                                     solver,
+                                                     solver_options,
+                                                     operator_representation,
+                                                     optimizer_type);
+  }
+
+  void write_heat_density_vtu_3d(const unsigned int subdivisions_x,
+                                 const unsigned int subdivisions_y,
+                                 const unsigned int subdivisions_z,
+                                 const std::vector<double> &physical_density,
+                                 const std::string &file_path)
+  {
+    using namespace dealii;
+    const std::size_t n_cells = static_cast<std::size_t>(subdivisions_x) *
+      subdivisions_y * subdivisions_z;
+    if (subdivisions_x == 0 || subdivisions_y == 0 || subdivisions_z == 0 ||
+        file_path.empty() || physical_density.size() != n_cells)
+      throw std::invalid_argument("3D heat density output size mismatch");
+    for (const double density : physical_density)
+      if (!std::isfinite(density) || density < 0.0 || density > 1.0)
+        throw std::invalid_argument("physical 3D heat densities must be in [0, 1]");
+    Triangulation<3> triangulation;
+    GridGenerator::subdivided_hyper_rectangle(
+      triangulation,
+      {subdivisions_x, subdivisions_y, subdivisions_z},
+      Point<3>(0.0, 0.0, 0.0), Point<3>(1.0, 1.0, 1.0));
+    FE_Q<3> finite_element(1);
+    DoFHandler<3> dof_handler(triangulation);
+    dof_handler.distribute_dofs(finite_element);
+    Vector<double> cell_density(triangulation.n_active_cells());
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      cell_density(cell->active_cell_index()) =
+        physical_density[cell->active_cell_index()];
+    DataOut<3> data_out;
+    data_out.attach_dof_handler(dof_handler);
+    data_out.add_data_vector(cell_density, "density", DataOut<3>::type_cell_data);
+    data_out.build_patches();
+    std::ofstream output(file_path);
+    if (!output)
+      throw std::runtime_error("cannot open 3D heat density output file");
+    data_out.write_vtu(output);
+  }
+}

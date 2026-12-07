@@ -1,0 +1,37 @@
+{
+  "name": "mma-heat-3d",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 3,
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 2,
+    "ny": 2,
+    "nz": 2,
+    "width": 1.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "material": {
+    "thermal_conductivity": 1.0
+  },
+  "load": {
+    "heat_source": 1.0
+  },
+  "response": {
+    "type": "thermal_compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 3,
+    "filter_radius": 0.8,
+    "move_limit": 0.15
+  },
+  "outputs": {
+    "directory": "results"
+  }
+}

@@ -1,0 +1,363 @@
+#include "../Models/Elasticity.hpp"
+#include "../Models/Heat.hpp"
+
+#include <Kokkos_Core.hpp>
+
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <unordered_map>
+
+namespace
+{
+  std::unordered_map<std::string, std::string> parse_arguments(const int argc,
+                                                               char **argv)
+  {
+    std::unordered_map<std::string, std::string> options;
+    for (int i = 1; i < argc; ++i)
+      {
+        const std::string key = argv[i];
+        if (key == "--help")
+          {
+            std::cout << "topd2 --physics elasticity|heat --dimension 2|3 "
+                         "--nx N --ny N [--nz N] "
+                         "[physics-specific material and load options] "
+                         "--volume-fraction VF --iterations N --filter-radius R "
+                         "--move-limit M --backend serial|cuda "
+                         "[--linear-solver NAME] "
+                         "[--optimizer OC|MMA] "
+                         "[--operator-representation assembled|matrix_free] "
+                         "--output-prefix PATH\n";
+            std::exit(EXIT_SUCCESS);
+          }
+        if (key.rfind("--", 0) != 0 || i + 1 >= argc)
+          throw std::invalid_argument("expected an option followed by a value: " + key);
+        if (!options.emplace(key, argv[++i]).second)
+          throw std::invalid_argument("duplicate option: " + key);
+      }
+    return options;
+  }
+
+  const std::string &required(const std::unordered_map<std::string, std::string> &options,
+                              const std::string &key)
+  {
+    const auto found = options.find(key);
+    if (found == options.end())
+      throw std::invalid_argument("missing required option: " + key);
+    return found->second;
+  }
+
+  unsigned int positive_integer(
+    const std::unordered_map<std::string, std::string> &options,
+    const std::string &key)
+  {
+    const std::string &value = required(options, key);
+    std::size_t consumed = 0;
+    const unsigned long parsed = std::stoul(value, &consumed);
+    if (consumed != value.size() || parsed == 0 || parsed > 1000000)
+      throw std::invalid_argument(key + " must be a positive integer");
+    return static_cast<unsigned int>(parsed);
+  }
+
+  double finite_number(
+    const std::unordered_map<std::string, std::string> &options,
+    const std::string &key)
+  {
+    const std::string &value = required(options, key);
+    std::size_t consumed = 0;
+    const double parsed = std::stod(value, &consumed);
+    if (consumed != value.size() || !std::isfinite(parsed))
+      throw std::invalid_argument(key + " must be finite");
+    return parsed;
+  }
+
+  double optional_finite_number(
+    const std::unordered_map<std::string, std::string> &options,
+    const std::string &key,
+    const double default_value)
+  {
+    return options.count(key) == 0 ? default_value : finite_number(options, key);
+  }
+
+  topd2::LinearSolverType selected_solver(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--linear-solver");
+    const std::string name = found == options.end() ? "SparseDirectUMFPACK" : found->second;
+    if (name == "SparseDirectUMFPACK")
+      return topd2::LinearSolverType::sparse_direct;
+    if (name == "CG" || name == "CGJacobi")
+      return topd2::LinearSolverType::cg_jacobi;
+    if (name == "CGSSOR")
+      return topd2::LinearSolverType::cg_ssor;
+    throw std::invalid_argument("unsupported --linear-solver: " + name);
+  }
+
+  topd2::LinearOperatorRepresentation selected_operator_representation(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--operator-representation");
+    const std::string name = found == options.end() ? "assembled" : found->second;
+    if (name == "assembled")
+      return topd2::LinearOperatorRepresentation::assembled;
+    if (name == "matrix_free")
+      return topd2::LinearOperatorRepresentation::matrix_free;
+    throw std::invalid_argument(
+      "--operator-representation must be assembled or matrix_free");
+  }
+
+  topd2::OptimizerType selected_optimizer(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--optimizer");
+    const std::string name = found == options.end() ? "OC" : found->second;
+    if (name == "OC")
+      return topd2::OptimizerType::optimality_criteria;
+    if (name == "MMA")
+      return topd2::OptimizerType::moving_asymptotes;
+    throw std::invalid_argument("--optimizer must be OC or MMA");
+  }
+}
+
+int main(int argc, char **argv)
+{
+  bool kokkos_initialized = false;
+  try
+    {
+      const auto options = parse_arguments(argc, argv);
+      const std::string physics = required(options, "--physics");
+      if (physics != "elasticity" && physics != "heat")
+        throw std::invalid_argument("--physics must be elasticity or heat");
+      const std::string backend = required(options, "--backend");
+      if (backend != "serial" && backend != "cuda")
+        throw std::invalid_argument("--backend must be serial or cuda");
+      const bool use_cuda = backend == "cuda";
+      const std::filesystem::path output_prefix = required(options, "--output-prefix");
+      if (output_prefix.empty())
+        throw std::invalid_argument("--output-prefix cannot be empty");
+
+      Kokkos::initialize();
+      kokkos_initialized = true;
+      if (!output_prefix.parent_path().empty())
+        std::filesystem::create_directories(output_prefix.parent_path());
+      const unsigned int dimension = options.count("--dimension") == 0 ?
+        2 : positive_integer(options, "--dimension");
+      if (dimension != 2 && dimension != 3)
+        throw std::invalid_argument("--dimension must be 2 or 3");
+      const auto subdivisions_x = positive_integer(options, "--nx");
+      const auto subdivisions_y = positive_integer(options, "--ny");
+      const auto subdivisions_z = dimension == 3 ?
+        positive_integer(options, "--nz") : 1;
+      const auto width = finite_number(options, "--width");
+      const auto height = finite_number(options, "--height");
+      const auto depth = dimension == 3 ? finite_number(options, "--depth") : 1.0;
+      const std::string benchmark = required(options, "--benchmark");
+      const double expected_width = physics == "heat" ? 1.0 :
+        benchmark == "mbb_half" ? 3.0 : 2.0;
+      if (std::abs(width - expected_width) > 1e-12 ||
+          std::abs(height - 1.0) > 1e-12 || std::abs(depth - 1.0) > 1e-12)
+        throw std::invalid_argument("mesh extents do not match selected benchmark");
+      const auto volume_fraction = finite_number(options, "--volume-fraction");
+      const auto iterations = positive_integer(options, "--iterations");
+      const auto filter_radius = finite_number(options, "--filter-radius");
+      const auto move_limit = finite_number(options, "--move-limit");
+      const auto penalty = optional_finite_number(options, "--penalty", 3.0);
+      const auto minimum_density = optional_finite_number(
+        options, "--minimum-density", 1e-3);
+      const auto minimum_stiffness_ratio = optional_finite_number(
+        options, "--minimum-stiffness-ratio", 1e-3);
+      const auto change_tolerance = optional_finite_number(
+        options, "--change-tolerance", 0.0);
+      const topd2::LinearSolverType linear_solver = selected_solver(options);
+      const auto operator_representation =
+        selected_operator_representation(options);
+      const auto optimizer = selected_optimizer(options);
+      topd2::LinearSolverOptions solver_options;
+      solver_options.relative_tolerance = optional_finite_number(
+        options, "--solver-tolerance", solver_options.relative_tolerance);
+      solver_options.maximum_iterations = options.count("--solver-max-iterations") == 0 ?
+        solver_options.maximum_iterations : positive_integer(options, "--solver-max-iterations");
+      if (physics == "elasticity")
+        {
+          topd2::ElasticityOptimizationResult result;
+          if (dimension == 3)
+            {
+              if (benchmark != "cantilever")
+                throw std::invalid_argument(
+                  "3D elasticity currently supports the cantilever benchmark only");
+              result = topd2::optimize_elasticity_cantilever_3d(
+                subdivisions_x,
+                subdivisions_y,
+                subdivisions_z,
+                finite_number(options, "--young-modulus"),
+                finite_number(options, "--poisson-ratio"),
+                finite_number(options, "--vertical-traction"),
+                volume_fraction,
+                iterations,
+                filter_radius,
+                move_limit,
+                use_cuda,
+                linear_solver,
+                solver_options,
+                operator_representation,
+                optimizer);
+            }
+          else if (benchmark == "mbb_half")
+            result = topd2::optimize_elasticity_mbb_half_beam(
+              subdivisions_x,
+              subdivisions_y,
+              finite_number(options, "--young-modulus"),
+              finite_number(options, "--poisson-ratio"),
+              volume_fraction,
+              iterations,
+              filter_radius,
+              move_limit,
+              use_cuda,
+              finite_number(options, "--point-force"),
+              penalty,
+              minimum_stiffness_ratio,
+              change_tolerance,
+              minimum_density,
+              linear_solver,
+              solver_options,
+              optimizer);
+          else if (benchmark == "cantilever")
+            result = topd2::optimize_elasticity_cantilever(
+              subdivisions_x,
+              subdivisions_y,
+              finite_number(options, "--young-modulus"),
+              finite_number(options, "--poisson-ratio"),
+              finite_number(options, "--vertical-traction"),
+              volume_fraction,
+              iterations,
+              filter_radius,
+              move_limit,
+              use_cuda,
+              linear_solver,
+              solver_options,
+              operator_representation,
+              optimizer);
+          else
+            throw std::invalid_argument("unsupported elasticity benchmark");
+          topd2::write_elasticity_optimization_history_csv(
+            result, output_prefix.string() + ".csv");
+          if (dimension == 3)
+            topd2::write_elasticity_density_vtu_3d(
+              subdivisions_x,
+              subdivisions_y,
+              subdivisions_z,
+              result.final_density,
+              output_prefix.string() + ".vtu");
+          else
+            topd2::write_elasticity_density_vtu(
+              subdivisions_x,
+              subdivisions_y,
+              result.final_density,
+              output_prefix.string() + ".vtu",
+              width);
+          std::cout << "{\"initial_compliance\":" << result.initial_compliance
+                    << ",\"final_compliance\":" << result.final_compliance
+                    << ",\"volume_fraction\":" << result.final_volume_fraction
+                    << ",\"iterations\":" << result.iterations << "}\n";
+        }
+      else
+        {
+          const std::string response_type = required(options, "--response-type");
+          topd2::HeatOptimizationResult result;
+          if (dimension == 3)
+            {
+              if (response_type != "thermal_compliance")
+                throw std::invalid_argument(
+                  "3D heat currently supports thermal_compliance only");
+              result = topd2::optimize_heat_volume_to_sink_3d(
+                subdivisions_x,
+                subdivisions_y,
+                subdivisions_z,
+                finite_number(options, "--thermal-conductivity"),
+                finite_number(options, "--heat-source"),
+                volume_fraction,
+                iterations,
+                filter_radius,
+                move_limit,
+                use_cuda,
+                linear_solver,
+                solver_options,
+                operator_representation,
+                optimizer);
+              topd2::write_heat_density_vtu_3d(
+                subdivisions_x,
+                subdivisions_y,
+                subdivisions_z,
+                result.final_density,
+                output_prefix.string() + ".vtu");
+            }
+          else if (response_type == "thermal_compliance")
+            result = topd2::optimize_heat_volume_to_sink(
+              subdivisions_x,
+              subdivisions_y,
+              finite_number(options, "--thermal-conductivity"),
+              finite_number(options, "--heat-source"),
+              volume_fraction,
+              iterations,
+              filter_radius,
+              move_limit,
+              use_cuda,
+              linear_solver,
+              solver_options,
+              operator_representation,
+              optimizer);
+          else if (response_type == "mean_temperature")
+            {
+              const topd2::HeatRegion region{
+                required(options, "--response-region-name"),
+                finite_number(options, "--response-x-min"),
+                finite_number(options, "--response-x-max"),
+                finite_number(options, "--response-y-min"),
+                finite_number(options, "--response-y-max")};
+              result = topd2::optimize_heat_mean_temperature(
+                subdivisions_x,
+                subdivisions_y,
+                finite_number(options, "--thermal-conductivity"),
+                finite_number(options, "--heat-source"),
+                volume_fraction,
+                iterations,
+                filter_radius,
+                move_limit,
+                region,
+                use_cuda,
+                linear_solver,
+                solver_options,
+                operator_representation,
+                optimizer);
+            }
+          else
+            throw std::invalid_argument(
+              "--response-type must be thermal_compliance or mean_temperature");
+          topd2::write_heat_optimization_history_csv(
+            result, output_prefix.string() + ".csv");
+          if (dimension == 2)
+            topd2::write_heat_density_vtu(
+              subdivisions_x,
+              subdivisions_y,
+              result.final_density,
+              output_prefix.string() + ".vtu");
+          std::cout << "{\"response_type\":\"" << response_type
+                    << "\",\"initial_objective\":" << result.initial_objective
+                    << ",\"final_objective\":" << result.final_objective
+                    << ",\"volume_fraction\":" << result.final_volume_fraction
+                    << ",\"iterations\":" << result.iterations << "}\n";
+        }
+      Kokkos::finalize();
+      return EXIT_SUCCESS;
+    }
+  catch (const std::exception &error)
+    {
+      std::cerr << "topd2: " << error.what() << '\n';
+      if (kokkos_initialized && Kokkos::is_initialized())
+        Kokkos::finalize();
+      return EXIT_FAILURE;
+    }
+}

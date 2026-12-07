@@ -1,0 +1,51 @@
+{
+  "case": "../cases/mbb-reference.json",
+  "status": "reference_baseline_checked_with_documented_differences",
+  "reference": {
+    "implementation": "DTU TopOpt top88.m, density filter (ft=2)",
+    "source": "https://www.topopt.mek.dtu.dk/apps-and-software/efficient-topology-optimization-in-matlab",
+    "publication": "Andreassen et al. (2011), Efficient topology optimization in MATLAB using 88 lines of code",
+    "mesh_elements": [60, 20],
+    "volume_fraction": 0.5,
+    "simp_penalty": 3.0,
+    "minimum_design_density": 0.0,
+    "minimum_stiffness_ratio": 1e-9,
+    "poisson_ratio": 0.3,
+    "filter_radius_elements": 1.5,
+    "filter_type": "density",
+    "optimizer": "optimality criteria",
+    "maximum_design_change": 0.01,
+    "maximum_iterations": 500,
+    "load": "unit downward point load at the left top corner of the half domain",
+    "supports": "horizontal displacement fixed along the left edge; vertical displacement fixed at the right bottom corner"
+  },
+  "adaptations": [
+    "The original code stops when the maximum design change reaches 0.01; TO_D2 also applies a 500-iteration safety cap.",
+    "The reference uses a structured Q4 plane-stress mesh. TO_D2 uses deal.II Q1 quadrilateral elements and the same plane-stress constitutive law.",
+    "TO_D2 vertically reflects the reference load and roller locations; this preserves the half-beam problem by symmetry.",
+    "The domain is 3 by 1, so 60 by 20 gives square cells of width 0.05 and physical filter radius 0.075."
+  ],
+  "gated_comparison_metrics": [
+    "compliance",
+    "physical volume fraction",
+    "maximum design change",
+    "iteration count"
+  ],
+  "reference_result": {
+    "iterations": 127,
+    "compliance": 218.80322107276226,
+    "volume_fraction": 0.4999806359903077,
+    "source_code": "benchmarks/top88_reference.py"
+  },
+  "application_result": {
+    "iterations": 126,
+    "compliance": 218.80050830700449,
+    "volume_fraction": 0.50000000000000078,
+    "maximum_design_change": 0.0098670341399059724
+  },
+  "comparison_tolerances": {
+    "compliance_relative": 0.01,
+    "volume_fraction_absolute": 3e-5,
+    "iterations_absolute": 1
+  }
+}

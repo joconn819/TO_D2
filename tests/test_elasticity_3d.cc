@@ -1,0 +1,91 @@
+#include "../Models/Elasticity.hpp"
+
+#include <Kokkos_Core.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <string>
+
+int run_case(const std::string &backend)
+{
+  const auto direct = topd2::solve_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, -1.0);
+  const auto iterative = topd2::solve_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, -1.0,
+    topd2::LinearSolverType::cg_jacobi);
+  const auto matrix_free = topd2::solve_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, -1.0,
+    topd2::LinearSolverType::cg_jacobi, {},
+    topd2::LinearOperatorRepresentation::matrix_free);
+  if (direct.dofs == 0 || !(direct.compliance > 0.0) ||
+      std::abs(direct.compliance - iterative.compliance) >
+        1e-8 * std::max(1.0, direct.compliance) ||
+      std::abs(direct.compliance - matrix_free.compliance) >
+        1e-8 * std::max(1.0, direct.compliance))
+    {
+      std::cerr << "3D elasticity direct/CG state parity failed\n";
+      return EXIT_FAILURE;
+    }
+
+  const auto optimized = topd2::optimize_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, -1.0, 0.4, 3, 0.8, 0.15,
+    backend == "cuda");
+  const auto matrix_free_optimized = topd2::optimize_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, -1.0, 0.4, 3, 0.8, 0.15,
+    backend == "cuda", topd2::LinearSolverType::cg_jacobi, {},
+    topd2::LinearOperatorRepresentation::matrix_free);
+  if (optimized.final_density.size() != 16 || optimized.history.size() != 4 ||
+      std::abs(optimized.final_volume_fraction - 0.4) > 1e-7 ||
+      !(optimized.final_compliance < optimized.initial_compliance) ||
+      matrix_free_optimized.final_density.size() != 16 ||
+      std::abs(matrix_free_optimized.final_volume_fraction - 0.4) > 1e-7 ||
+      std::abs(matrix_free_optimized.final_compliance - optimized.final_compliance) >
+        1e-8 * std::max(1.0, optimized.final_compliance))
+    {
+      std::cerr << "3D elasticity optimization failed on " << backend << '\n';
+      return EXIT_FAILURE;
+    }
+
+  const auto output_path = std::filesystem::temp_directory_path() /
+    ("topd2_elasticity_3d_" + backend + ".vtu");
+  topd2::write_elasticity_density_vtu_3d(
+    4, 2, 2, optimized.final_density, output_path.string());
+  std::ifstream stream(output_path);
+  const std::string output((std::istreambuf_iterator<char>(stream)),
+                           std::istreambuf_iterator<char>());
+  std::filesystem::remove(output_path);
+  if (output.find("<VTKFile") == std::string::npos ||
+      output.find("NumberOfCells=\"16\"") == std::string::npos ||
+      output.find("Name=\"density\"") == std::string::npos)
+    {
+      std::cerr << "3D elasticity VTU output failed on " << backend << '\n';
+      return EXIT_FAILURE;
+    }
+  std::cout << "3D elasticity state and optimization passed on " << backend << '\n';
+  return EXIT_SUCCESS;
+}
+
+int main(int argc, char **argv)
+{
+  Kokkos::initialize(argc, argv);
+  int result = EXIT_FAILURE;
+  {
+    if (argc != 2)
+      std::cerr << "usage: elasticity_3d serial|cuda\n";
+    else if (std::string(argv[1]) == "serial")
+      result = run_case("serial");
+#if defined(KOKKOS_ENABLE_CUDA)
+    else if (std::string(argv[1]) == "cuda")
+      result = run_case("cuda");
+#endif
+    else
+      std::cerr << "requested elasticity backend is unavailable\n";
+  }
+  Kokkos::finalize();
+  return result;
+}

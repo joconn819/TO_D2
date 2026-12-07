@@ -1,0 +1,551 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from case_config import load_case, CaseConfigError
+
+
+class CaseConfigTests(unittest.TestCase):
+    def write_case(self, data):
+        handle = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False)
+        json.dump(data, handle)
+        handle.close()
+        self.addCleanup(Path(handle.name).unlink, missing_ok=True)
+        return Path(handle.name)
+
+    def test_accepts_and_resolves_minimal_case(self):
+        path = self.write_case({"name": "cantilever"})
+        case = load_case(path)
+        self.assertEqual(case["name"], "cantilever")
+        self.assertEqual(case["physics"], "elasticity")
+        self.assertEqual(case["formulation"], "NAND")
+        self.assertEqual(case["dimension"], 2)
+        self.assertEqual(case["mesh"]["nx"], 40)
+        self.assertEqual(case["optimization"]["volume_fraction"], 0.4)
+        self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
+
+    def test_accepts_heat_case_and_thermal_inputs(self):
+        path = self.write_case(
+            {
+                "name": "heat-sink",
+                "physics": "heat",
+                "mesh": {"nx": 8, "ny": 4, "width": 1.0, "height": 1.0},
+                "material": {"thermal_conductivity": 2.5},
+                "load": {"heat_source": 3.0},
+                "response": {
+                    "type": "mean_temperature",
+                    "region": {
+                        "name": "hot-side",
+                        "x_min": 0.5,
+                        "x_max": 1.0,
+                        "y_min": 0.0,
+                        "y_max": 1.0,
+                    },
+                },
+            }
+        )
+        case = load_case(path)
+        self.assertEqual(case["physics"], "heat")
+        self.assertEqual(case["material"]["thermal_conductivity"], 2.5)
+        self.assertEqual(case["load"]["heat_source"], 3.0)
+        self.assertEqual(case["response"]["type"], "mean_temperature")
+        self.assertEqual(case["response"]["region"]["name"], "hot-side")
+
+    def test_accepts_3d_generated_box_case(self):
+        case = load_case(
+            self.write_case(
+                {
+                    "name": "heat-cube",
+                    "physics": "heat",
+                    "dimension": 3,
+                    "mesh": {
+                        "type": "generated_box",
+                        "nx": 4,
+                        "ny": 3,
+                        "nz": 2,
+                        "width": 1.0,
+                        "height": 1.0,
+                        "depth": 1.0,
+                    },
+                }
+            )
+        )
+        self.assertEqual(case["dimension"], 3)
+        self.assertEqual(case["mesh"]["type"], "generated_box")
+        self.assertEqual(case["mesh"]["nz"], 2)
+        self.assertEqual(case["mesh"]["depth"], 1.0)
+
+    def test_rejects_3d_box_without_depth_subdivisions(self):
+        with self.assertRaisesRegex(CaseConfigError, "mesh.nz"):
+            load_case(
+                self.write_case(
+                    {
+                        "name": "incomplete-box",
+                        "physics": "heat",
+                        "dimension": 3,
+                        "mesh": {
+                            "type": "generated_box",
+                            "width": 1.0,
+                            "height": 1.0,
+                            "depth": 1.0,
+                        },
+                    }
+                )
+            )
+
+    def test_accepts_3d_matrix_free_and_rejects_unimplemented_mean_temperature(self):
+        base = {
+            "name": "heat-cube-unsupported",
+            "physics": "heat",
+            "dimension": 3,
+            "mesh": {
+                "type": "generated_box",
+                "nx": 2,
+                "ny": 2,
+                "nz": 2,
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0,
+            },
+        }
+        matrix_free = {**base, "linear_solver": "CGJacobi",
+                       "operator_representation": "matrix_free"}
+        case = load_case(self.write_case(matrix_free))
+        self.assertEqual(case["operator_representation"], "matrix_free")
+
+        mean_temperature = {
+            **base,
+            "response": {
+                "type": "mean_temperature",
+                "region": {
+                    "name": "hot",
+                    "x_min": 0.5,
+                    "x_max": 1.0,
+                    "y_min": 0.0,
+                    "y_max": 1.0,
+                },
+            },
+        }
+        with self.assertRaisesRegex(CaseConfigError, "3D mean_temperature"):
+            load_case(self.write_case(mean_temperature))
+
+    def test_accepts_3d_elasticity_matrix_free_cantilever(self):
+        case = load_case(self.write_case({
+            "name": "elastic-cube-mf",
+            "physics": "elasticity",
+            "dimension": 3,
+            "benchmark": "cantilever",
+            "mesh": {"type": "generated_box", "nx": 2, "ny": 1, "nz": 1,
+                     "width": 2.0, "height": 1.0, "depth": 1.0},
+            "linear_solver": "CGJacobi",
+            "operator_representation": "matrix_free",
+        }))
+        self.assertEqual(case["operator_representation"], "matrix_free")
+
+    def test_rejects_3d_half_mbb_until_a_3d_support_model_exists(self):
+        with self.assertRaisesRegex(CaseConfigError, "3D mbb_half"):
+            load_case(
+                self.write_case(
+                    {
+                        "name": "mbb-cube",
+                        "physics": "elasticity",
+                        "benchmark": "mbb_half",
+                        "dimension": 3,
+                        "mesh": {
+                            "type": "generated_box",
+                            "nx": 4,
+                            "ny": 2,
+                            "nz": 2,
+                            "width": 3.0,
+                            "height": 1.0,
+                            "depth": 1.0,
+                        },
+                    }
+                )
+            )
+
+    def test_heat_defaults_to_thermal_compliance_response(self):
+        case = load_case(
+            self.write_case(
+                {
+                    "name": "heat-default",
+                    "physics": "heat",
+                    "mesh": {"width": 1.0, "height": 1.0},
+                }
+            )
+        )
+        self.assertEqual(case["response"]["type"], "thermal_compliance")
+
+    def test_accepts_mbb_half_beam_reference_case(self):
+        case = load_case(
+            self.write_case(
+                {
+                    "name": "mbb-reference",
+                    "physics": "elasticity",
+                    "benchmark": "mbb_half",
+                    "mesh": {"nx": 60, "ny": 20, "width": 3.0, "height": 1.0},
+                    "load": {"point_force": -1.0},
+                    "optimization": {
+                        "volume_fraction": 0.5,
+                        "iterations": 500,
+                        "filter_radius": 0.075,
+                        "move_limit": 0.2,
+                        "penalty": 3.0,
+                        "minimum_density": 0.0,
+                        "minimum_stiffness_ratio": 1e-9,
+                        "change_tolerance": 0.01,
+                    },
+                }
+            )
+        )
+        self.assertEqual(case["benchmark"], "mbb_half")
+        self.assertEqual(case["mesh"]["width"], 3.0)
+        self.assertEqual(case["mesh"]["nx"], 60)
+        self.assertEqual(case["load"]["point_force"], -1.0)
+        self.assertEqual(case["optimization"]["volume_fraction"], 0.5)
+        self.assertEqual(case["optimization"]["penalty"], 3.0)
+        self.assertEqual(case["optimization"]["minimum_density"], 0.0)
+        self.assertEqual(case["optimization"]["minimum_stiffness_ratio"], 1e-9)
+        self.assertEqual(case["optimization"]["change_tolerance"], 0.01)
+
+    def test_rejects_unsupported_formulation(self):
+        path = self.write_case({"name": "thermal", "formulation": "unknown"})
+        with self.assertRaisesRegex(CaseConfigError, "formulation"):
+            load_case(path)
+
+    def test_rejects_boolean_dimension_and_unknown_fields(self):
+        path = self.write_case({"name": "bad", "dimension": True})
+        with self.assertRaisesRegex(CaseConfigError, "dimension"):
+            load_case(path)
+        path = self.write_case({"name": "bad", "typo": 3})
+        with self.assertRaisesRegex(CaseConfigError, "unknown field.*typo"):
+            load_case(path)
+
+    def test_rejects_solver_incompatible_with_cg(self):
+        path = self.write_case({"name": "bad", "linear_solver": "CG", "operator": "nonsymmetric"})
+        with self.assertRaisesRegex(CaseConfigError, "CG requires a symmetric"):
+            load_case(path)
+
+    def test_accepts_supported_iterative_solvers_and_solver_options(self):
+        for solver in ("CGJacobi", "CGSSOR"):
+            path = self.write_case(
+                {
+                    "name": "iterative",
+                    "linear_solver": solver,
+                    "solver_options": {
+                        "relative_tolerance": 1e-9,
+                        "maximum_iterations": 250,
+                    },
+                }
+            )
+            case = load_case(path)
+            self.assertEqual(case["linear_solver"], solver)
+            self.assertEqual(case["solver_options"]["relative_tolerance"], 1e-9)
+            self.assertEqual(case["solver_options"]["maximum_iterations"], 250)
+
+    def test_accepts_matrix_free_heat_with_cg_jacobi(self):
+        case = load_case(
+            self.write_case(
+                {
+                    "name": "matrix-free-heat",
+                    "physics": "heat",
+                    "linear_solver": "CGJacobi",
+                    "operator_representation": "matrix_free",
+                    "mesh": {"width": 1.0, "height": 1.0},
+                }
+            )
+        )
+        self.assertEqual(case["operator_representation"], "matrix_free")
+
+    def test_accepts_2d_elasticity_matrix_free_cantilever(self):
+        case = load_case(self.write_case({
+            "name": "matrix-free-elasticity-2d",
+            "physics": "elasticity",
+            "benchmark": "cantilever",
+            "dimension": 2,
+            "linear_solver": "CGJacobi",
+            "operator_representation": "matrix_free",
+            "mesh": {"type": "generated_rectangle", "nx": 4, "ny": 2,
+                     "width": 2.0, "height": 1.0},
+        }))
+        self.assertEqual(case["operator_representation"], "matrix_free")
+
+    def test_rejects_matrix_free_for_unsupported_solver_or_physics(self):
+        cases = [
+            {"linear_solver": "SparseDirectUMFPACK"},
+            {"linear_solver": "CGSSOR"},
+        ]
+        for overrides in cases:
+            data = {
+                "name": "unsupported-matrix-free",
+                "physics": "heat",
+                "linear_solver": "CGJacobi",
+                "operator_representation": "matrix_free",
+                "mesh": {"width": 1.0, "height": 1.0},
+            }
+            data.update(overrides)
+            with self.subTest(overrides=overrides):
+                with self.assertRaisesRegex(CaseConfigError, "matrix_free"):
+                    load_case(self.write_case(data))
+
+    def test_rejects_invalid_mvp_parameters(self):
+        path = self.write_case({"name": "bad", "mesh": {"nx": 0}})
+        with self.assertRaisesRegex(CaseConfigError, "mesh.nx"):
+            load_case(path)
+        path = self.write_case(
+            {"name": "bad", "optimization": {"volume_fraction": 1.2}}
+        )
+        with self.assertRaisesRegex(CaseConfigError, "volume_fraction"):
+            load_case(path)
+        path = self.write_case(
+            {
+                "name": "bad",
+                "optimization": {"volume_fraction": 0.4, "minimum_density": 0.4},
+            }
+        )
+        with self.assertRaisesRegex(CaseConfigError, "minimum_density"):
+            load_case(path)
+
+    def test_cli_run_forwards_resolved_case_to_executable(self):
+        case_path = self.write_case(
+            {
+                "name": "cli.heat",
+                "optimization": {"iterations": 4, "volume_fraction": 0.35},
+                "backend": "cuda",
+                "physics": "heat",
+                "mesh": {"nx": 6, "ny": 3, "width": 1.0, "height": 1.0},
+                "response": {"type": "thermal_compliance"},
+                "linear_solver": "CGJacobi",
+                "operator_representation": "matrix_free",
+                "solver_options": {
+                    "relative_tolerance": 1e-9,
+                    "maximum_iterations": 250,
+                },
+            }
+        )
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temp = Path(temporary_directory)
+            capture_path = temp / "args.json"
+            fake_executable = temp / "fake_solver.py"
+            fake_executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "from pathlib import Path\n"
+                "Path(os.environ['CAPTURE_ARGS']).write_text(json.dumps(sys.argv[1:]))\n",
+                encoding="utf-8",
+            )
+            fake_executable.chmod(0o755)
+            output_directory = temp / "run-output"
+            environment = {**os.environ, "CAPTURE_ARGS": str(capture_path)}
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "tools" / "topd2.py"),
+                    "run",
+                    str(case_path),
+                    "--executable",
+                    str(fake_executable),
+                    "--output-dir",
+                    str(output_directory),
+                ],
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(output_directory.is_dir())
+            resolved_path = output_directory / "cli.heat.resolved.json"
+            self.assertTrue(resolved_path.is_file())
+            resolved_case = json.loads(resolved_path.read_text(encoding="utf-8"))
+            self.assertEqual(resolved_case["backend"], "cuda")
+            self.assertEqual(resolved_case["mesh"]["nx"], 6)
+            self.assertEqual(resolved_case["operator_representation"], "matrix_free")
+            arguments = json.loads(capture_path.read_text(encoding="utf-8"))
+            resolved = dict(zip(arguments[::2], arguments[1::2]))
+            self.assertEqual(resolved["--nx"], "6")
+            self.assertEqual(resolved["--operator-representation"], "matrix_free")
+            self.assertEqual(resolved["--ny"], "3")
+            self.assertEqual(resolved["--iterations"], "4")
+            self.assertEqual(resolved["--volume-fraction"], "0.35")
+            self.assertEqual(resolved["--backend"], "cuda")
+            self.assertEqual(resolved["--linear-solver"], "CGJacobi")
+            self.assertEqual(resolved["--solver-tolerance"], "1e-09")
+            self.assertEqual(resolved["--solver-max-iterations"], "250")
+            self.assertEqual(
+                resolved["--output-prefix"],
+                str(output_directory / "cli.heat"),
+            )
+
+    def test_cli_run_forwards_3d_box_inputs(self):
+        case_path = self.write_case(
+            {
+                "name": "cube.run",
+                "physics": "heat",
+                "dimension": 3,
+                "mesh": {
+                    "type": "generated_box",
+                    "nx": 3,
+                    "ny": 2,
+                    "nz": 4,
+                    "width": 1.0,
+                    "height": 1.0,
+                    "depth": 1.0,
+                },
+                "response": {"type": "thermal_compliance"},
+            }
+        )
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temp = Path(temporary_directory)
+            capture_path = temp / "args.json"
+            fake_executable = temp / "fake_solver.py"
+            fake_executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "from pathlib import Path\n"
+                "Path(os.environ['CAPTURE_ARGS']).write_text(json.dumps(sys.argv[1:]))\n",
+                encoding="utf-8",
+            )
+            fake_executable.chmod(0o755)
+            environment = {**os.environ, "CAPTURE_ARGS": str(capture_path)}
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "tools" / "topd2.py"),
+                    "run",
+                    str(case_path),
+                    "--executable",
+                    str(fake_executable),
+                    "--output-dir",
+                    str(temp / "output"),
+                ],
+                capture_output=True,
+                text=True,
+                env=environment,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(capture_path.read_text(encoding="utf-8"))
+            resolved = dict(zip(arguments[::2], arguments[1::2]))
+            self.assertEqual(resolved["--dimension"], "3")
+            self.assertEqual(resolved["--nz"], "4")
+            self.assertEqual(resolved["--depth"], "1.0")
+
+    def test_cli_prints_resolved_configuration(self):
+        path = self.write_case({"name": "cantilever"})
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "topd2.py"), "validate", str(path)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["physics"], "elasticity")
+
+    def test_cli_run_forwards_heat_case_to_executable(self):
+        case_path = self.write_case(
+            {
+                "name": "heat-sink",
+                "physics": "heat",
+                "mesh": {"nx": 6, "ny": 3, "width": 1.0, "height": 1.0},
+                "material": {"thermal_conductivity": 2.5},
+                "load": {"heat_source": 3.0},
+                "response": {
+                    "type": "mean_temperature",
+                    "region": {
+                        "name": "hot-side",
+                        "x_min": 0.5,
+                        "x_max": 1.0,
+                        "y_min": 0.0,
+                        "y_max": 1.0,
+                    },
+                },
+            }
+        )
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temp = Path(temporary_directory)
+            capture_path = temp / "args.json"
+            fake_executable = temp / "fake_solver.py"
+            fake_executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "from pathlib import Path\n"
+                "Path(os.environ['CAPTURE_ARGS']).write_text(json.dumps(sys.argv[1:]))\n",
+                encoding="utf-8",
+            )
+            fake_executable.chmod(0o755)
+            environment = {**os.environ, "CAPTURE_ARGS": str(capture_path)}
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "topd2.py"), "run",
+                 str(case_path), "--executable", str(fake_executable),
+                 "--output-dir", str(temp / "case-output")],
+                capture_output=True, text=True, env=environment,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(capture_path.read_text(encoding="utf-8"))
+            resolved = dict(zip(arguments[::2], arguments[1::2]))
+            self.assertEqual(resolved["--physics"], "heat")
+            self.assertEqual(resolved["--thermal-conductivity"], "2.5")
+            self.assertEqual(resolved["--heat-source"], "3.0")
+            self.assertEqual(resolved["--response-type"], "mean_temperature")
+            self.assertEqual(resolved["--response-region-name"], "hot-side")
+            self.assertEqual(resolved["--response-x-min"], "0.5")
+
+    def test_cli_run_forwards_mbb_benchmark(self):
+        case_path = self.write_case(
+            {
+                "name": "mbb-reference",
+                "physics": "elasticity",
+                "benchmark": "mbb_half",
+                "mesh": {"nx": 60, "ny": 20, "width": 3.0, "height": 1.0},
+                "load": {"point_force": -1.0},
+                "optimization": {
+                    "volume_fraction": 0.5,
+                    "iterations": 500,
+                    "filter_radius": 0.075,
+                    "move_limit": 0.2,
+                    "penalty": 3.0,
+                    "minimum_density": 0.0,
+                    "minimum_stiffness_ratio": 1e-9,
+                    "change_tolerance": 0.01,
+                },
+            }
+        )
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temp = Path(temporary_directory)
+            capture_path = temp / "args.json"
+            fake_executable = temp / "fake_solver.py"
+            fake_executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "from pathlib import Path\n"
+                "Path(os.environ['CAPTURE_ARGS']).write_text(json.dumps(sys.argv[1:]))\n",
+                encoding="utf-8",
+            )
+            fake_executable.chmod(0o755)
+            environment = {**os.environ, "CAPTURE_ARGS": str(capture_path)}
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "topd2.py"), "run",
+                 str(case_path), "--executable", str(fake_executable),
+                 "--output-dir", str(temp / "case-output")],
+                capture_output=True, text=True, env=environment,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(capture_path.read_text(encoding="utf-8"))
+            resolved = dict(zip(arguments[::2], arguments[1::2]))
+            self.assertEqual(resolved["--benchmark"], "mbb_half")
+            self.assertEqual(resolved["--width"], "3.0")
+            self.assertEqual(resolved["--point-force"], "-1.0")
+            self.assertEqual(resolved["--iterations"], "500")
+            self.assertEqual(resolved["--filter-radius"], "0.075")
+            self.assertEqual(resolved["--penalty"], "3.0")
+            self.assertEqual(resolved["--minimum-density"], "0.0")
+            self.assertEqual(resolved["--minimum-stiffness-ratio"], "1e-09")
+            self.assertEqual(resolved["--change-tolerance"], "0.01")
+
+
+if __name__ == "__main__":
+    unittest.main()

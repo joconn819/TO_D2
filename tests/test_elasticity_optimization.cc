@@ -1,0 +1,107 @@
+#include "../Models/Elasticity.hpp"
+
+#include <Kokkos_Core.hpp>
+
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <string>
+
+int run_case(const std::string &backend)
+{
+  const auto result = topd2::optimize_elasticity_cantilever(
+    8, 4, 1.0, 0.3, -1.0, 0.4, 8, 0.35, 0.2, backend == "cuda");
+  const auto matrix_free_result = topd2::optimize_elasticity_cantilever(
+    8, 4, 1.0, 0.3, -1.0, 0.4, 8, 0.35, 0.2, backend == "cuda",
+    topd2::LinearSolverType::cg_jacobi, {},
+    topd2::LinearOperatorRepresentation::matrix_free);
+  bool final_density_valid = result.final_density.size() == 32;
+  for (const double density : result.final_density)
+    final_density_valid = final_density_valid && std::isfinite(density) &&
+                          density >= 0.001 && density <= 1.0;
+  bool history_valid = result.history.size() == result.iterations + 1;
+  if (history_valid)
+    {
+      history_valid = result.history.front().iteration == 0 &&
+                      result.history.back().iteration == result.iterations &&
+                      std::abs(result.history.front().compliance -
+                               result.initial_compliance) < 1e-12 &&
+                      std::abs(result.history.back().compliance -
+                               result.final_compliance) < 1e-12;
+      for (const auto &record : result.history)
+        history_valid = history_valid &&
+                        std::abs(record.volume_fraction - 0.4) < 1e-6 &&
+                        std::isfinite(record.compliance) &&
+                        std::isfinite(record.max_design_change) &&
+                        record.max_design_change >= 0.0;
+      history_valid = history_valid &&
+                      result.history.front().max_design_change == 0.0 &&
+                      result.history.back().max_design_change > 0.0;
+    }
+
+  const auto csv_path = std::filesystem::temp_directory_path() /
+                        ("topd2_history_" + backend + ".csv");
+  topd2::write_elasticity_optimization_history_csv(result, csv_path.string());
+  std::ifstream csv(csv_path);
+  std::string line;
+  unsigned int lines = 0;
+  bool csv_header_valid = false;
+  while (std::getline(csv, line))
+    {
+      if (lines == 0)
+        csv_header_valid =
+          line == "iteration,compliance,volume_fraction,max_design_change";
+      ++lines;
+    }
+  csv.close();
+  std::filesystem::remove(csv_path);
+  const auto vtu_path = std::filesystem::temp_directory_path() /
+                        ("topd2_density_" + backend + ".vtu");
+  topd2::write_elasticity_density_vtu(8, 4, result.final_density, vtu_path.string());
+  std::ifstream vtu(vtu_path);
+  const std::string vtu_data((std::istreambuf_iterator<char>(vtu)),
+                             std::istreambuf_iterator<char>());
+  vtu.close();
+  std::filesystem::remove(vtu_path);
+  const bool vtu_valid = vtu_data.find("<VTKFile") != std::string::npos &&
+                         vtu_data.find("Name=\"density\"") != std::string::npos;
+  if (!(result.final_compliance < result.initial_compliance) ||
+      std::abs(result.final_volume_fraction - 0.4) > 1e-6 ||
+      result.iterations != 8 || !history_valid || !csv_header_valid ||
+      lines != result.iterations + 2 || !final_density_valid || !vtu_valid ||
+      std::abs(matrix_free_result.final_compliance - result.final_compliance) >
+        1e-8 * std::max(1.0, result.final_compliance) ||
+      matrix_free_result.final_density.size() != result.final_density.size() ||
+      std::abs(matrix_free_result.final_volume_fraction - 0.4) > 1e-6)
+    {
+      std::cerr << "elasticity optimization check failed on " << backend
+                << ": compliance " << result.initial_compliance << " -> "
+                << result.final_compliance << ", volume fraction "
+                << result.final_volume_fraction << '\n';
+      return EXIT_FAILURE;
+    }
+  return EXIT_SUCCESS;
+}
+
+int main(int argc, char **argv)
+{
+  Kokkos::initialize(argc, argv);
+  int result = EXIT_FAILURE;
+  {
+    if (argc != 2)
+      std::cerr << "usage: elasticity_optimization serial|cuda\n";
+    else if (std::string(argv[1]) == "serial")
+      result = run_case("serial");
+#if defined(KOKKOS_ENABLE_CUDA)
+    else if (std::string(argv[1]) == "cuda")
+      result = run_case("cuda");
+#endif
+    else
+      std::cerr << "requested elasticity optimization backend is unavailable\n";
+  }
+  Kokkos::finalize();
+  return result;
+}

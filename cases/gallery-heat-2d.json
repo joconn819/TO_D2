@@ -1,0 +1,39 @@
+{
+  "name": "gallery-heat-2d",
+  "physics": "heat",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free",
+  "solver_options": {
+    "relative_tolerance": 1e-10,
+    "maximum_iterations": 1000
+  },
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 16,
+    "ny": 16,
+    "width": 1.0,
+    "height": 1.0
+  },
+  "material": {
+    "thermal_conductivity": 1.0
+  },
+  "load": {
+    "heat_source": 1.0
+  },
+  "response": {
+    "type": "thermal_compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 20,
+    "filter_radius": 0.12,
+    "move_limit": 0.15
+  },
+  "outputs": {
+    "directory": "results"
+  }
+}

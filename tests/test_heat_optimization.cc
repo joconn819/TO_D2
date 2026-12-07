@@ -1,0 +1,141 @@
+#include "../Models/Heat.hpp"
+
+#include <Kokkos_Core.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <string>
+#include <vector>
+
+namespace
+{
+  int run_case(const std::string &backend)
+  {
+    const bool use_cuda = backend == "cuda";
+    const auto result = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, use_cuda);
+    if (!(result.final_objective < result.initial_objective) ||
+        std::abs(result.final_volume_fraction - 0.4) > 1e-6 ||
+        result.iterations != 8 || result.history.size() != result.iterations + 1 ||
+        result.final_density.size() != 32)
+      {
+        std::cerr << "heat optimization did not reduce thermal compliance or satisfy volume on "
+                  << backend << ": " << result.initial_objective << " -> "
+                  << result.final_objective << ", volume "
+                  << result.final_volume_fraction << '\n';
+        return EXIT_FAILURE;
+      }
+
+    const std::vector<double> density = {
+      0.24, 0.28, 0.33, 0.38, 0.44, 0.49, 0.54, 0.60,
+      0.29, 0.34, 0.39, 0.43, 0.48, 0.53, 0.58, 0.63,
+      0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.64, 0.69,
+      0.41, 0.46, 0.51, 0.56, 0.61, 0.66, 0.71, 0.76};
+    const auto evaluation = topd2::evaluate_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, density, 0.35, use_cuda);
+    std::vector<double> direction(density.size());
+    double gradient_dot_direction = 0.0;
+    double direction_norm = 0.0;
+    for (std::size_t i = 0; i < direction.size(); ++i)
+      {
+        direction[i] = std::sin(0.71 * static_cast<double>(i + 1));
+        gradient_dot_direction +=
+          evaluation.design_sensitivities[i] * direction[i];
+        direction_norm += direction[i] * direction[i];
+      }
+    const double epsilon = 1e-6;
+    std::vector<double> plus = density;
+    std::vector<double> minus = density;
+    for (std::size_t i = 0; i < direction.size(); ++i)
+      {
+        plus[i] += epsilon * direction[i];
+        minus[i] -= epsilon * direction[i];
+      }
+    const double finite_difference =
+      (topd2::evaluate_heat_volume_to_sink(8, 4, 1.0, 1.0, plus, 0.35, use_cuda)
+         .compliance -
+       topd2::evaluate_heat_volume_to_sink(8, 4, 1.0, 1.0, minus, 0.35, use_cuda)
+         .compliance) /
+      (2.0 * epsilon);
+    const double relative_error =
+      std::abs(finite_difference - gradient_dot_direction) /
+      std::max({1e-12, std::abs(finite_difference),
+                std::abs(gradient_dot_direction)});
+    if (relative_error > 3e-5 || direction_norm == 0.0)
+      {
+        std::cerr << "heat design gradient check failed on " << backend
+                  << ": finite difference " << finite_difference
+                  << ", adjoint gradient " << gradient_dot_direction
+                  << ", relative error " << relative_error << '\n';
+        return EXIT_FAILURE;
+      }
+
+    const topd2::HeatRegion region{"hot-side", 0.5, 1.0, 0.0, 1.0};
+    const auto mean_temperature = topd2::evaluate_heat_mean_temperature(
+      8, 4, 1.0, 1.0, density, 0.35, region, use_cuda);
+    double mean_gradient_dot_direction = 0.0;
+    for (std::size_t i = 0; i < direction.size(); ++i)
+      mean_gradient_dot_direction +=
+        mean_temperature.design_sensitivities[i] * direction[i];
+    const double mean_temperature_fd =
+      (topd2::evaluate_heat_mean_temperature(8, 4, 1.0, 1.0, plus, 0.35,
+                                             region, use_cuda).mean_temperature -
+       topd2::evaluate_heat_mean_temperature(8, 4, 1.0, 1.0, minus, 0.35,
+                                             region, use_cuda).mean_temperature) /
+      (2.0 * epsilon);
+    const double mean_relative_error =
+      std::abs(mean_temperature_fd - mean_gradient_dot_direction) /
+      std::max({1e-12, std::abs(mean_temperature_fd),
+                std::abs(mean_gradient_dot_direction)});
+    if (mean_temperature.name != region.name ||
+        !(mean_temperature.mean_temperature > 0.0) ||
+        mean_relative_error > 3e-5)
+      {
+        std::cerr << "named-region mean-temperature adjoint check failed on "
+                  << backend << ": finite difference " << mean_temperature_fd
+                  << ", adjoint gradient " << mean_gradient_dot_direction
+                  << ", relative error " << mean_relative_error << '\n';
+        return EXIT_FAILURE;
+      }
+
+    const auto mean_optimization = topd2::optimize_heat_mean_temperature(
+      8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, region, use_cuda);
+    if (!(mean_optimization.final_objective <
+          mean_optimization.initial_objective) ||
+        std::abs(mean_optimization.final_volume_fraction - 0.4) > 1e-6 ||
+        mean_optimization.iterations != 8)
+      {
+        std::cerr << "mean-temperature optimization failed on " << backend
+                  << ": " << mean_optimization.initial_objective << " -> "
+                  << mean_optimization.final_objective << ", volume "
+                  << mean_optimization.final_volume_fraction << '\n';
+        return EXIT_FAILURE;
+      }
+
+    std::cout << "heat NAND optimization and response gradients passed on "
+              << backend << '\n';
+    return EXIT_SUCCESS;
+  }
+}
+
+int main(int argc, char **argv)
+{
+  Kokkos::initialize(argc, argv);
+  int result = EXIT_FAILURE;
+  {
+    if (argc != 2)
+      std::cerr << "usage: heat_optimization serial|cuda\n";
+    else if (std::string(argv[1]) == "serial")
+      result = run_case("serial");
+#if defined(KOKKOS_ENABLE_CUDA)
+    else if (std::string(argv[1]) == "cuda")
+      result = run_case("cuda");
+#endif
+    else
+      std::cerr << "requested heat optimization backend is unavailable\n";
+  }
+  Kokkos::finalize();
+  return result;
+}

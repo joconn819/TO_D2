@@ -1,0 +1,526 @@
+cmake_minimum_required(VERSION 3.18)
+project(TO_D2 LANGUAGES CXX)
+
+find_package(deal.II 9.9.0 REQUIRED
+  HINTS "${DEAL_II_DIR}" "$ENV{DEAL_II_DIR}")
+find_package(Kokkos CONFIG REQUIRED)
+deal_ii_initialize_cached_variables()
+
+add_executable(topd2
+  App/main.cc
+  Models/Elasticity.cc
+  Models/Elasticity3D.cc
+  Models/Heat.cc
+  Models/Heat3D.cc)
+deal_ii_setup_target(topd2)
+
+include(CTest)
+if(BUILD_TESTING)
+  find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_test(NAME case_schema
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_case_config.py")
+  add_test(NAME backend_parity_script
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_backend_parity.py")
+  add_test(NAME case_runner
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_topd2_runner.py")
+
+  set(_case_file "${CMAKE_SOURCE_DIR}/cases/minimal.json")
+  set(_serial_directory "${CMAKE_BINARY_DIR}/case-runs/serial")
+  set(_serial_prefix "${_serial_directory}/minimal-elasticity")
+  add_test(NAME case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_serial_directory}")
+  add_test(NAME case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_serial_prefix}")
+  set_tests_properties(case_outputs_serial PROPERTIES DEPENDS case_run_serial)
+
+  set_tests_properties(case_schema case_run_serial PROPERTIES
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_matrix_free_elasticity_case_file "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-matrix-free.json")
+  set(_matrix_free_elasticity_serial_directory "${CMAKE_BINARY_DIR}/case-runs/matrix-free-elasticity-serial")
+  set(_matrix_free_elasticity_serial_prefix "${_matrix_free_elasticity_serial_directory}/minimal-elasticity-matrix-free")
+  add_test(NAME matrix_free_elasticity_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_matrix_free_elasticity_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_matrix_free_elasticity_serial_directory}")
+  add_test(NAME matrix_free_elasticity_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_matrix_free_elasticity_serial_prefix}")
+  set_tests_properties(matrix_free_elasticity_case_outputs_serial PROPERTIES DEPENDS matrix_free_elasticity_case_run_serial)
+  set_tests_properties(matrix_free_elasticity_case_run_serial matrix_free_elasticity_case_outputs_serial
+    PROPERTIES ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  add_test(NAME elasticity_2d_operator_parity_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+      "${_serial_prefix}.csv" "${_matrix_free_elasticity_serial_prefix}.csv")
+  set_tests_properties(elasticity_2d_operator_parity_serial PROPERTIES DEPENDS "case_run_serial;matrix_free_elasticity_case_run_serial")
+
+  set(_mma_elasticity_case_file "${CMAKE_SOURCE_DIR}/cases/mma-elasticity-2d.json")
+  set(_mma_elasticity_serial_directory "${CMAKE_BINARY_DIR}/case-runs/mma-elasticity-2d-serial")
+  set(_mma_elasticity_serial_prefix "${_mma_elasticity_serial_directory}/mma-elasticity-2d")
+  add_test(NAME mma_elasticity_case_run_serial COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+    run "${_mma_elasticity_case_file}" --executable "$<TARGET_FILE:topd2>" --backend serial --output-dir "${_mma_elasticity_serial_directory}")
+  add_test(NAME mma_elasticity_case_outputs_serial COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py" "${_mma_elasticity_serial_prefix}")
+  set_tests_properties(mma_elasticity_case_outputs_serial PROPERTIES DEPENDS mma_elasticity_case_run_serial)
+  set_tests_properties(mma_elasticity_case_run_serial mma_elasticity_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_mma_heat_3d_case_file "${CMAKE_SOURCE_DIR}/cases/mma-heat-3d.json")
+  set(_mma_heat_3d_serial_directory "${CMAKE_BINARY_DIR}/case-runs/mma-heat-3d-serial")
+  set(_mma_heat_3d_serial_prefix "${_mma_heat_3d_serial_directory}/mma-heat-3d")
+  add_test(NAME mma_heat_3d_case_run_serial COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+    run "${_mma_heat_3d_case_file}" --executable "$<TARGET_FILE:topd2>" --backend serial --output-dir "${_mma_heat_3d_serial_directory}")
+  add_test(NAME mma_heat_3d_case_outputs_serial COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py" "${_mma_heat_3d_serial_prefix}")
+  set_tests_properties(mma_heat_3d_case_outputs_serial PROPERTIES DEPENDS mma_heat_3d_case_run_serial)
+  set_tests_properties(mma_heat_3d_case_run_serial mma_heat_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_mma_heat_2d_case_file "${CMAKE_SOURCE_DIR}/cases/mma-heat-2d.json")
+  set(_mma_heat_2d_serial_directory "${CMAKE_BINARY_DIR}/case-runs/mma-heat-2d-serial")
+  set(_mma_heat_2d_serial_prefix "${_mma_heat_2d_serial_directory}/mma-heat-2d")
+  add_test(NAME mma_heat_2d_case_run_serial COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+    run "${_mma_heat_2d_case_file}" --executable "$<TARGET_FILE:topd2>" --backend serial --output-dir "${_mma_heat_2d_serial_directory}")
+  add_test(NAME mma_heat_2d_case_outputs_serial COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py" "${_mma_heat_2d_serial_prefix}")
+  set_tests_properties(mma_heat_2d_case_outputs_serial PROPERTIES DEPENDS mma_heat_2d_case_run_serial)
+  set_tests_properties(mma_heat_2d_case_run_serial mma_heat_2d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_mma_elasticity_3d_case_file "${CMAKE_SOURCE_DIR}/cases/mma-elasticity-3d.json")
+  set(_mma_elasticity_3d_serial_directory "${CMAKE_BINARY_DIR}/case-runs/mma-elasticity-3d-serial")
+  set(_mma_elasticity_3d_serial_prefix "${_mma_elasticity_3d_serial_directory}/mma-elasticity-3d")
+  add_test(NAME mma_elasticity_3d_case_run_serial COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+    run "${_mma_elasticity_3d_case_file}" --executable "$<TARGET_FILE:topd2>" --backend serial --output-dir "${_mma_elasticity_3d_serial_directory}")
+  add_test(NAME mma_elasticity_3d_case_outputs_serial COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py" "${_mma_elasticity_3d_serial_prefix}")
+  set_tests_properties(mma_elasticity_3d_case_outputs_serial PROPERTIES DEPENDS mma_elasticity_3d_case_run_serial)
+  set_tests_properties(mma_elasticity_3d_case_run_serial mma_elasticity_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_heat_case_file "${CMAKE_SOURCE_DIR}/cases/minimal-heat.json")
+  set(_heat_serial_directory "${CMAKE_BINARY_DIR}/case-runs/heat-serial")
+  set(_heat_serial_prefix "${_heat_serial_directory}/minimal-heat")
+  add_test(NAME heat_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_heat_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_heat_serial_directory}")
+  add_test(NAME heat_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_heat_serial_prefix}")
+  set_tests_properties(heat_case_outputs_serial PROPERTIES DEPENDS heat_case_run_serial)
+  set_tests_properties(heat_case_run_serial heat_case_outputs_serial PROPERTIES
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_heat_3d_case_file "${CMAKE_SOURCE_DIR}/cases/minimal-heat-3d.json")
+  set(_heat_3d_serial_directory "${CMAKE_BINARY_DIR}/case-runs/heat-3d-serial")
+  set(_heat_3d_serial_prefix "${_heat_3d_serial_directory}/minimal-heat-3d")
+  add_test(NAME heat_3d_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_heat_3d_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_heat_3d_serial_directory}")
+  add_test(NAME heat_3d_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_heat_3d_serial_prefix}")
+  set_tests_properties(heat_3d_case_outputs_serial PROPERTIES
+    DEPENDS heat_3d_case_run_serial)
+  set_tests_properties(heat_3d_case_run_serial heat_3d_case_outputs_serial PROPERTIES
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_matrix_free_heat_3d_case_file
+    "${CMAKE_SOURCE_DIR}/cases/minimal-heat-3d-matrix-free.json")
+  set(_matrix_free_heat_3d_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/matrix-free-heat-3d-serial")
+  set(_matrix_free_heat_3d_serial_prefix
+    "${_matrix_free_heat_3d_serial_directory}/minimal-heat-3d-matrix-free")
+  add_test(NAME matrix_free_heat_3d_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_matrix_free_heat_3d_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_matrix_free_heat_3d_serial_directory}")
+  add_test(NAME matrix_free_heat_3d_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_matrix_free_heat_3d_serial_prefix}")
+  set_tests_properties(matrix_free_heat_3d_case_outputs_serial PROPERTIES
+    DEPENDS matrix_free_heat_3d_case_run_serial)
+  set_tests_properties(matrix_free_heat_3d_case_run_serial
+    matrix_free_heat_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  add_test(NAME heat_3d_operator_parity_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+      "${_heat_3d_serial_prefix}.csv"
+      "${_matrix_free_heat_3d_serial_prefix}.csv")
+  set_tests_properties(heat_3d_operator_parity_serial PROPERTIES
+    DEPENDS "heat_3d_case_run_serial;matrix_free_heat_3d_case_run_serial")
+
+  set(_elasticity_3d_case_file
+    "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-3d.json")
+  set(_elasticity_3d_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/elasticity-3d-serial")
+  set(_elasticity_3d_serial_prefix
+    "${_elasticity_3d_serial_directory}/minimal-elasticity-3d")
+  add_test(NAME elasticity_3d_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_elasticity_3d_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_elasticity_3d_serial_directory}")
+  add_test(NAME elasticity_3d_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_elasticity_3d_serial_prefix}")
+  set_tests_properties(elasticity_3d_case_outputs_serial PROPERTIES
+    DEPENDS elasticity_3d_case_run_serial)
+  set_tests_properties(elasticity_3d_case_run_serial
+    elasticity_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_matrix_free_elasticity_3d_case_file
+    "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-3d-matrix-free.json")
+  set(_matrix_free_elasticity_3d_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/matrix-free-elasticity-3d-serial")
+  set(_matrix_free_elasticity_3d_serial_prefix
+    "${_matrix_free_elasticity_3d_serial_directory}/minimal-elasticity-3d-matrix-free")
+  add_test(NAME matrix_free_elasticity_3d_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_matrix_free_elasticity_3d_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_matrix_free_elasticity_3d_serial_directory}")
+  add_test(NAME matrix_free_elasticity_3d_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_matrix_free_elasticity_3d_serial_prefix}")
+  set_tests_properties(matrix_free_elasticity_3d_case_outputs_serial
+    PROPERTIES DEPENDS matrix_free_elasticity_3d_case_run_serial)
+  set_tests_properties(matrix_free_elasticity_3d_case_run_serial
+    matrix_free_elasticity_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  add_test(NAME elasticity_3d_operator_parity_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+      "${_elasticity_3d_serial_prefix}.csv"
+      "${_matrix_free_elasticity_3d_serial_prefix}.csv")
+  set_tests_properties(elasticity_3d_operator_parity_serial PROPERTIES
+    DEPENDS "elasticity_3d_case_run_serial;matrix_free_elasticity_3d_case_run_serial")
+
+  set(_mbb_case_file "${CMAKE_SOURCE_DIR}/cases/mbb-smoke.json")
+  set(_mbb_serial_directory "${CMAKE_BINARY_DIR}/case-runs/mbb-serial")
+  set(_mbb_serial_prefix "${_mbb_serial_directory}/mbb-smoke")
+  add_test(NAME mbb_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_mbb_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_mbb_serial_directory}")
+  add_test(NAME mbb_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_mbb_serial_prefix}")
+  set_tests_properties(mbb_case_outputs_serial PROPERTIES DEPENDS mbb_case_run_serial)
+  set_tests_properties(mbb_case_run_serial mbb_case_outputs_serial PROPERTIES
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_mbb_reference_case_file "${CMAKE_SOURCE_DIR}/cases/mbb-reference.json")
+  set(_mbb_reference_directory "${CMAKE_BINARY_DIR}/case-runs/mbb-reference")
+  set(_mbb_reference_prefix "${_mbb_reference_directory}/mbb-reference")
+  add_test(NAME mbb_reference_run
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_mbb_reference_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_mbb_reference_directory}")
+  add_test(NAME mbb_reference_outputs
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_mbb_reference_prefix}")
+  add_test(NAME mbb_reference_comparison
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_mbb_reference.py"
+      "${_mbb_reference_prefix}"
+      "${CMAKE_SOURCE_DIR}/benchmarks/mbb-half-reference.json")
+  set_tests_properties(mbb_reference_outputs mbb_reference_comparison
+    PROPERTIES DEPENDS mbb_reference_run)
+  set_tests_properties(mbb_reference_run mbb_reference_outputs mbb_reference_comparison PROPERTIES
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_cg_case_file "${CMAKE_SOURCE_DIR}/cases/minimal-cg.json")
+  set(_cg_serial_directory "${CMAKE_BINARY_DIR}/case-runs/cg-serial")
+  set(_cg_serial_prefix "${_cg_serial_directory}/minimal-cg-elasticity")
+  add_test(NAME cg_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_cg_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_cg_serial_directory}")
+  add_test(NAME cg_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_cg_serial_prefix}")
+  set_tests_properties(cg_case_outputs_serial PROPERTIES DEPENDS cg_case_run_serial)
+  set_tests_properties(cg_case_run_serial cg_case_outputs_serial PROPERTIES
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_matrix_free_heat_case_file
+    "${CMAKE_SOURCE_DIR}/cases/minimal-heat-matrix-free.json")
+  set(_matrix_free_heat_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/matrix-free-heat-serial")
+  set(_matrix_free_heat_serial_prefix
+    "${_matrix_free_heat_serial_directory}/minimal-heat-matrix-free")
+  add_test(NAME matrix_free_heat_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_matrix_free_heat_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_matrix_free_heat_serial_directory}")
+  add_test(NAME matrix_free_heat_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_matrix_free_heat_serial_prefix}")
+  set_tests_properties(matrix_free_heat_case_outputs_serial
+    PROPERTIES DEPENDS matrix_free_heat_case_run_serial)
+  set_tests_properties(matrix_free_heat_case_run_serial
+    matrix_free_heat_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  if(Kokkos_ENABLE_CUDA)
+    find_package(CUDAToolkit REQUIRED)
+    set(_mma_elasticity_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/mma-elasticity-2d-cuda")
+    set(_mma_elasticity_cuda_prefix "${_mma_elasticity_cuda_directory}/mma-elasticity-2d")
+    add_test(NAME mma_elasticity_case_run_cuda COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_mma_elasticity_case_file}" --executable "$<TARGET_FILE:topd2>" --backend cuda --output-dir "${_mma_elasticity_cuda_directory}")
+    add_test(NAME mma_elasticity_case_outputs_cuda COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py" "${_mma_elasticity_cuda_prefix}")
+    set_tests_properties(mma_elasticity_case_outputs_cuda PROPERTIES DEPENDS mma_elasticity_case_run_cuda)
+    set_tests_properties(mma_elasticity_case_run_cuda mma_elasticity_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_test(NAME mma_elasticity_backend_parity COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+      "${_mma_elasticity_serial_prefix}.csv" "${_mma_elasticity_cuda_prefix}.csv")
+    set_tests_properties(mma_elasticity_backend_parity PROPERTIES DEPENDS "mma_elasticity_case_run_serial;mma_elasticity_case_run_cuda")
+
+    set(_mma_heat_3d_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/mma-heat-3d-cuda")
+    set(_mma_heat_3d_cuda_prefix "${_mma_heat_3d_cuda_directory}/mma-heat-3d")
+    add_test(NAME mma_heat_3d_case_run_cuda COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_mma_heat_3d_case_file}" --executable "$<TARGET_FILE:topd2>" --backend cuda --output-dir "${_mma_heat_3d_cuda_directory}")
+    add_test(NAME mma_heat_3d_case_outputs_cuda COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py" "${_mma_heat_3d_cuda_prefix}")
+    set_tests_properties(mma_heat_3d_case_outputs_cuda PROPERTIES DEPENDS mma_heat_3d_case_run_cuda)
+    set_tests_properties(mma_heat_3d_case_run_cuda mma_heat_3d_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_test(NAME mma_heat_3d_backend_parity COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+      "${_mma_heat_3d_serial_prefix}.csv" "${_mma_heat_3d_cuda_prefix}.csv")
+    set_tests_properties(mma_heat_3d_backend_parity PROPERTIES DEPENDS "mma_heat_3d_case_run_serial;mma_heat_3d_case_run_cuda")
+
+    set(_mma_heat_2d_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/mma-heat-2d-cuda")
+    set(_mma_heat_2d_cuda_prefix "${_mma_heat_2d_cuda_directory}/mma-heat-2d")
+    add_test(NAME mma_heat_2d_case_run_cuda COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_mma_heat_2d_case_file}" --executable "$<TARGET_FILE:topd2>" --backend cuda --output-dir "${_mma_heat_2d_cuda_directory}")
+    add_test(NAME mma_heat_2d_case_outputs_cuda COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py" "${_mma_heat_2d_cuda_prefix}")
+    set_tests_properties(mma_heat_2d_case_outputs_cuda PROPERTIES DEPENDS mma_heat_2d_case_run_cuda)
+    set_tests_properties(mma_heat_2d_case_run_cuda mma_heat_2d_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_test(NAME mma_heat_2d_backend_parity COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+      "${_mma_heat_2d_serial_prefix}.csv" "${_mma_heat_2d_cuda_prefix}.csv")
+    set_tests_properties(mma_heat_2d_backend_parity PROPERTIES DEPENDS "mma_heat_2d_case_run_serial;mma_heat_2d_case_run_cuda")
+
+    set(_mma_elasticity_3d_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/mma-elasticity-3d-cuda")
+    set(_mma_elasticity_3d_cuda_prefix "${_mma_elasticity_3d_cuda_directory}/mma-elasticity-3d")
+    add_test(NAME mma_elasticity_3d_case_run_cuda COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_mma_elasticity_3d_case_file}" --executable "$<TARGET_FILE:topd2>" --backend cuda --output-dir "${_mma_elasticity_3d_cuda_directory}")
+    add_test(NAME mma_elasticity_3d_case_outputs_cuda COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py" "${_mma_elasticity_3d_cuda_prefix}")
+    set_tests_properties(mma_elasticity_3d_case_outputs_cuda PROPERTIES DEPENDS mma_elasticity_3d_case_run_cuda)
+    set_tests_properties(mma_elasticity_3d_case_run_cuda mma_elasticity_3d_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_test(NAME mma_elasticity_3d_backend_parity COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+      "${_mma_elasticity_3d_serial_prefix}.csv" "${_mma_elasticity_3d_cuda_prefix}.csv")
+    set_tests_properties(mma_elasticity_3d_backend_parity PROPERTIES DEPENDS "mma_elasticity_3d_case_run_serial;mma_elasticity_3d_case_run_cuda")
+    set(_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/cuda")
+    set(_cuda_prefix "${_cuda_directory}/minimal-elasticity")
+    add_test(NAME case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_cuda_directory}")
+    add_test(NAME case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_cuda_prefix}")
+    set_tests_properties(case_outputs_cuda PROPERTIES DEPENDS case_run_cuda)
+    set_tests_properties(case_run_serial case_outputs_serial case_run_cuda case_outputs_cuda
+      PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set(_matrix_free_elasticity_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/matrix-free-elasticity-cuda")
+    set(_matrix_free_elasticity_cuda_prefix "${_matrix_free_elasticity_cuda_directory}/minimal-elasticity-matrix-free")
+    add_test(NAME matrix_free_elasticity_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_matrix_free_elasticity_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_matrix_free_elasticity_cuda_directory}")
+    add_test(NAME matrix_free_elasticity_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_matrix_free_elasticity_cuda_prefix}")
+    set_tests_properties(matrix_free_elasticity_case_outputs_cuda PROPERTIES DEPENDS matrix_free_elasticity_case_run_cuda)
+    set_tests_properties(matrix_free_elasticity_case_run_cuda matrix_free_elasticity_case_outputs_cuda
+      PROPERTIES ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_test(NAME elasticity_2d_operator_parity_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_cuda_prefix}.csv" "${_matrix_free_elasticity_cuda_prefix}.csv")
+    set_tests_properties(elasticity_2d_operator_parity_cuda PROPERTIES DEPENDS "case_run_cuda;matrix_free_elasticity_case_run_cuda")
+    add_test(NAME matrix_free_elasticity_backend_parity
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_matrix_free_elasticity_serial_prefix}.csv" "${_matrix_free_elasticity_cuda_prefix}.csv")
+    set_tests_properties(matrix_free_elasticity_backend_parity PROPERTIES DEPENDS "matrix_free_elasticity_case_run_serial;matrix_free_elasticity_case_run_cuda")
+    set_tests_properties(heat_case_run_serial heat_case_outputs_serial
+      PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set_tests_properties(mbb_case_run_serial mbb_case_outputs_serial
+      PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set_tests_properties(mbb_reference_run mbb_reference_outputs mbb_reference_comparison
+      PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set(_heat_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/heat-cuda")
+    set(_heat_cuda_prefix "${_heat_cuda_directory}/minimal-heat")
+    add_test(NAME heat_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_heat_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_heat_cuda_directory}")
+    add_test(NAME heat_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_heat_cuda_prefix}")
+    set_tests_properties(heat_case_outputs_cuda PROPERTIES DEPENDS heat_case_run_cuda)
+    set_tests_properties(heat_case_run_cuda heat_case_outputs_cuda PROPERTIES
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set(_heat_3d_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/heat-3d-cuda")
+    set(_heat_3d_cuda_prefix "${_heat_3d_cuda_directory}/minimal-heat-3d")
+    add_test(NAME heat_3d_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_heat_3d_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_heat_3d_cuda_directory}")
+    add_test(NAME heat_3d_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_heat_3d_cuda_prefix}")
+    set_tests_properties(heat_3d_case_outputs_cuda PROPERTIES
+      DEPENDS heat_3d_case_run_cuda)
+    set_tests_properties(heat_3d_case_run_cuda heat_3d_case_outputs_cuda PROPERTIES
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set(_matrix_free_heat_3d_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/matrix-free-heat-3d-cuda")
+    set(_matrix_free_heat_3d_cuda_prefix
+      "${_matrix_free_heat_3d_cuda_directory}/minimal-heat-3d-matrix-free")
+    add_test(NAME matrix_free_heat_3d_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_matrix_free_heat_3d_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_matrix_free_heat_3d_cuda_directory}")
+    add_test(NAME matrix_free_heat_3d_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_matrix_free_heat_3d_cuda_prefix}")
+    set_tests_properties(matrix_free_heat_3d_case_outputs_cuda PROPERTIES
+      DEPENDS matrix_free_heat_3d_case_run_cuda)
+    set_tests_properties(matrix_free_heat_3d_case_run_cuda
+      matrix_free_heat_3d_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_test(NAME heat_3d_operator_parity_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_heat_3d_cuda_prefix}.csv"
+        "${_matrix_free_heat_3d_cuda_prefix}.csv")
+    set_tests_properties(heat_3d_operator_parity_cuda PROPERTIES
+      DEPENDS "heat_3d_case_run_cuda;matrix_free_heat_3d_case_run_cuda")
+    add_test(NAME matrix_free_heat_3d_backend_parity
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_matrix_free_heat_3d_serial_prefix}.csv"
+        "${_matrix_free_heat_3d_cuda_prefix}.csv")
+    set_tests_properties(matrix_free_heat_3d_backend_parity PROPERTIES
+      DEPENDS "matrix_free_heat_3d_case_run_serial;matrix_free_heat_3d_case_run_cuda")
+    add_test(NAME heat_3d_backend_parity
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_heat_3d_serial_prefix}.csv" "${_heat_3d_cuda_prefix}.csv")
+    set_tests_properties(heat_3d_backend_parity PROPERTIES
+      DEPENDS "heat_3d_case_run_serial;heat_3d_case_run_cuda")
+    set(_elasticity_3d_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/elasticity-3d-cuda")
+    set(_elasticity_3d_cuda_prefix
+      "${_elasticity_3d_cuda_directory}/minimal-elasticity-3d")
+    add_test(NAME elasticity_3d_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_elasticity_3d_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_elasticity_3d_cuda_directory}")
+    add_test(NAME elasticity_3d_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_elasticity_3d_cuda_prefix}")
+    set_tests_properties(elasticity_3d_case_outputs_cuda PROPERTIES
+      DEPENDS elasticity_3d_case_run_cuda)
+    set_tests_properties(elasticity_3d_case_run_cuda
+      elasticity_3d_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set(_matrix_free_elasticity_3d_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/matrix-free-elasticity-3d-cuda")
+    set(_matrix_free_elasticity_3d_cuda_prefix
+      "${_matrix_free_elasticity_3d_cuda_directory}/minimal-elasticity-3d-matrix-free")
+    add_test(NAME matrix_free_elasticity_3d_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_matrix_free_elasticity_3d_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_matrix_free_elasticity_3d_cuda_directory}")
+    add_test(NAME matrix_free_elasticity_3d_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_matrix_free_elasticity_3d_cuda_prefix}")
+    set_tests_properties(matrix_free_elasticity_3d_case_outputs_cuda
+      PROPERTIES DEPENDS matrix_free_elasticity_3d_case_run_cuda)
+    set_tests_properties(matrix_free_elasticity_3d_case_run_cuda
+      matrix_free_elasticity_3d_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_test(NAME elasticity_3d_operator_parity_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_elasticity_3d_cuda_prefix}.csv"
+        "${_matrix_free_elasticity_3d_cuda_prefix}.csv")
+    set_tests_properties(elasticity_3d_operator_parity_cuda PROPERTIES
+      DEPENDS "elasticity_3d_case_run_cuda;matrix_free_elasticity_3d_case_run_cuda")
+    add_test(NAME matrix_free_elasticity_3d_backend_parity
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_matrix_free_elasticity_3d_serial_prefix}.csv"
+        "${_matrix_free_elasticity_3d_cuda_prefix}.csv")
+    set_tests_properties(matrix_free_elasticity_3d_backend_parity PROPERTIES
+      DEPENDS "matrix_free_elasticity_3d_case_run_serial;matrix_free_elasticity_3d_case_run_cuda")
+    add_test(NAME elasticity_3d_backend_parity
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_elasticity_3d_serial_prefix}.csv" "${_elasticity_3d_cuda_prefix}.csv")
+    set_tests_properties(elasticity_3d_backend_parity PROPERTIES
+      DEPENDS "elasticity_3d_case_run_serial;elasticity_3d_case_run_cuda")
+    set(_mbb_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/mbb-cuda")
+    set(_mbb_cuda_prefix "${_mbb_cuda_directory}/mbb-smoke")
+    add_test(NAME mbb_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_mbb_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_mbb_cuda_directory}")
+    add_test(NAME mbb_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_mbb_cuda_prefix}")
+    set_tests_properties(mbb_case_outputs_cuda PROPERTIES DEPENDS mbb_case_run_cuda)
+    set_tests_properties(mbb_case_run_cuda mbb_case_outputs_cuda PROPERTIES
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+    set(_cg_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/cg-cuda")
+    set(_cg_cuda_prefix "${_cg_cuda_directory}/minimal-cg-elasticity")
+    add_test(NAME cg_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_cg_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_cg_cuda_directory}")
+    add_test(NAME cg_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_cg_cuda_prefix}")
+    set_tests_properties(cg_case_outputs_cuda PROPERTIES DEPENDS cg_case_run_cuda)
+    set_tests_properties(cg_case_run_cuda cg_case_outputs_cuda PROPERTIES
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set(_matrix_free_heat_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/matrix-free-heat-cuda")
+    set(_matrix_free_heat_cuda_prefix
+      "${_matrix_free_heat_cuda_directory}/minimal-heat-matrix-free")
+    add_test(NAME matrix_free_heat_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_matrix_free_heat_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_matrix_free_heat_cuda_directory}")
+    add_test(NAME matrix_free_heat_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_matrix_free_heat_cuda_prefix}")
+    set_tests_properties(matrix_free_heat_case_outputs_cuda
+      PROPERTIES DEPENDS matrix_free_heat_case_run_cuda)
+    set_tests_properties(matrix_free_heat_case_run_cuda
+      matrix_free_heat_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set_tests_properties(matrix_free_heat_case_run_serial
+      matrix_free_heat_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_test(NAME matrix_free_heat_backend_parity
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_matrix_free_heat_serial_prefix}.csv"
+        "${_matrix_free_heat_cuda_prefix}.csv")
+    set_tests_properties(matrix_free_heat_backend_parity PROPERTIES
+      DEPENDS "matrix_free_heat_case_run_serial;matrix_free_heat_case_run_cuda")
+    set_tests_properties(cg_case_run_serial cg_case_outputs_serial PROPERTIES
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
+endif()

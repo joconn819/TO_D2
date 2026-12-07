@@ -1,0 +1,173 @@
+#pragma once
+
+#include <deal.II/base/quadrature_lib.h>
+#include <deal.II/base/tensor_function.h>
+#include <deal.II/base/tensor.h>
+#include <deal.II/dofs/dof_handler.h>
+#include <deal.II/fe/fe_system.h>
+#include <deal.II/fe/fe_q.h>
+#include <deal.II/grid/tria.h>
+
+#include "../Solvers/LinearSolver.hpp"
+#include "../Optimizers/OptimizerType.hpp"
+
+#include <string>
+#include <vector>
+
+namespace topd2
+{
+  struct ElasticityPatchResult
+  {
+    unsigned int dofs = 0;
+    double       l2_error = 0.0;
+  };
+
+  struct ElasticityAnalysisResult
+  {
+    unsigned int dofs = 0;
+    double       compliance = 0.0;
+  };
+
+  struct ElasticityMBBResult
+  {
+    unsigned int dofs = 0;
+    double       compliance = 0.0;
+    double       vertical_support_reaction = 0.0;
+    double       relative_free_residual = 0.0;
+  };
+
+  struct ElasticityIterationRecord
+  {
+    unsigned int iteration = 0;
+    double       compliance = 0.0;
+    double       volume_fraction = 0.0;
+    double       max_design_change = 0.0;
+  };
+
+  struct ElasticityOptimizationResult
+  {
+    double       initial_compliance = 0.0;
+    double       final_compliance = 0.0;
+    double       final_volume_fraction = 0.0;
+    unsigned int iterations = 0;
+    std::vector<ElasticityIterationRecord> history;
+    std::vector<double> final_density;
+  };
+
+  struct ElasticityComplianceResult
+  {
+    double compliance = 0.0;
+    std::vector<double> design_sensitivities;
+  };
+
+  ElasticityPatchResult solve_elasticity_affine_patch(unsigned int subdivisions);
+  ElasticityAnalysisResult solve_elasticity_cantilever(unsigned int subdivisions_x,
+                                                        unsigned int subdivisions_y,
+                                                        double young_modulus,
+                                                        double poisson_ratio,
+                                                        double vertical_traction,
+                                                        LinearSolverType solver = LinearSolverType::sparse_direct,
+                                                        const LinearSolverOptions &solver_options = {},
+                                                        LinearOperatorRepresentation operator_representation = LinearOperatorRepresentation::assembled);
+  ElasticityAnalysisResult solve_elasticity_cantilever_3d(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    unsigned int subdivisions_z,
+    double young_modulus,
+    double poisson_ratio,
+    double vertical_traction,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {},
+    LinearOperatorRepresentation operator_representation =
+      LinearOperatorRepresentation::assembled);
+  ElasticityMBBResult solve_elasticity_mbb_half_beam(unsigned int subdivisions_x,
+                                                     unsigned int subdivisions_y,
+                                                     double young_modulus,
+                                                     double poisson_ratio,
+                                                     double point_force = -1.0,
+                                                     LinearSolverType solver = LinearSolverType::sparse_direct,
+                                                     const LinearSolverOptions &solver_options = {});
+  ElasticityOptimizationResult optimize_elasticity_mbb_half_beam(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double young_modulus,
+    double poisson_ratio,
+    double volume_fraction,
+    unsigned int iterations,
+    double filter_radius,
+    double move_limit,
+    bool use_cuda = false,
+    double point_force = -1.0,
+    double penalty = 3.0,
+    double minimum_stiffness_ratio = 1e-3,
+    double change_tolerance = 0.0,
+    double minimum_density = 1e-3,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {},
+    OptimizerType optimizer = OptimizerType::optimality_criteria);
+  ElasticityOptimizationResult
+  optimize_elasticity_cantilever(unsigned int subdivisions_x,
+                                 unsigned int subdivisions_y,
+                                 double young_modulus,
+                                 double poisson_ratio,
+                                 double vertical_traction,
+                                 double volume_fraction,
+                                 unsigned int iterations,
+                                 double filter_radius,
+                                 double move_limit,
+                                 bool use_cuda = false,
+                                 LinearSolverType solver = LinearSolverType::sparse_direct,
+                                 const LinearSolverOptions &solver_options = {},
+                                 LinearOperatorRepresentation operator_representation =
+                                   LinearOperatorRepresentation::assembled,
+                                 OptimizerType optimizer = OptimizerType::optimality_criteria);
+  ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    unsigned int subdivisions_z,
+    double young_modulus,
+    double poisson_ratio,
+    double vertical_traction,
+    double volume_fraction,
+    unsigned int iterations,
+    double filter_radius,
+    double move_limit,
+    bool use_cuda = false,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {},
+    LinearOperatorRepresentation operator_representation =
+      LinearOperatorRepresentation::assembled,
+    OptimizerType optimizer = OptimizerType::optimality_criteria);
+  void write_elasticity_density_vtu_3d(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    unsigned int subdivisions_z,
+    const std::vector<double> &physical_density,
+    const std::string &file_path);
+  void write_elasticity_optimization_history_csv(
+    const ElasticityOptimizationResult &result,
+    const std::string &file_path);
+  void write_elasticity_density_vtu(unsigned int subdivisions_x,
+                                    unsigned int subdivisions_y,
+                                    const std::vector<double> &physical_density,
+                                    const std::string &file_path,
+                                    double domain_width = 2.0);
+  ElasticityComplianceResult
+  evaluate_elasticity_cantilever_compliance(unsigned int subdivisions_x,
+                                             unsigned int subdivisions_y,
+                                             double young_modulus,
+                                             double poisson_ratio,
+                                             double vertical_traction,
+                                             const std::vector<double> &design_density,
+                                             double filter_radius,
+                                             bool use_cuda = false);
+  ElasticityComplianceResult evaluate_elasticity_mbb_compliance(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double young_modulus,
+    double poisson_ratio,
+    const std::vector<double> &design_density,
+    double filter_radius,
+    bool use_cuda = false,
+    double point_force = -1.0);
+}

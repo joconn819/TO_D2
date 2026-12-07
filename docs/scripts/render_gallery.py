@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""Render gallery figures and metrics from TO_D2 case output files."""
+
+import argparse
+import base64
+import json
+import math
+import re
+import shutil
+import struct
+import xml.etree.ElementTree as ET
+import zlib
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+
+CASES = [
+    ("gallery-elasticity-2d", "Elastic cantilever", "Elasticity", 2),
+    ("gallery-heat-2d", "Heat sink layout", "Heat conduction", 2),
+    ("gallery-elasticity-3d", "3D elastic cantilever", "Elasticity", 3),
+    ("gallery-heat-3d", "3D thermal conductor", "Heat conduction", 3),
+]
+
+
+def font(size, bold=False):
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf" if bold else
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+    ]
+    for path in candidates:
+        if Path(path).exists():
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
+
+
+def vtk_values(array):
+    text = "".join((array.text or "").split())
+    match = re.match(r"([A-Za-z0-9+/]+={1,2})(.*)", text)
+    if not match:
+        raise ValueError("VTU array is not VTK inline binary data")
+    header = base64.b64decode(match.group(1))
+    payload = base64.b64decode(match.group(2))
+    number_of_blocks, block_size, last_block_size = struct.unpack_from("<III", header)
+    compressed_sizes = struct.unpack_from(
+        "<" + "I" * number_of_blocks, header, 12
+    )
+    chunks = []
+    position = 0
+    for size in compressed_sizes:
+        chunks.append(zlib.decompress(payload[position:position + size]))
+        position += size
+    raw = b"".join(chunks)
+    vtk_type = array.attrib["type"]
+    formats = {
+        "Float32": "f",
+        "Float64": "d",
+        "Int32": "i",
+        "UInt8": "B",
+    }
+    code = formats[vtk_type]
+    width = struct.calcsize(code)
+    return [item[0] for item in struct.iter_unpack("<" + code, raw[:len(raw) // width * width])]
+
+
+def array_named(parent, name):
+    for array in parent.findall("DataArray"):
+        if array.attrib.get("Name") == name:
+            return array
+    return None
+
+
+def load_vtu(path):
+    root = ET.parse(path).getroot()
+    piece = root.find(".//Piece")
+    point_array = root.find(".//Points/DataArray")
+    points_raw = vtk_values(point_array)
+    points = [tuple(points_raw[i:i + 3]) for i in range(0, len(points_raw), 3)]
+    cells = piece.find("Cells")
+    connectivity = vtk_values(array_named(cells, "connectivity"))
+    offsets = vtk_values(array_named(cells, "offsets"))
+    point_data = piece.find("PointData")
+    cell_data = piece.find("CellData")
+    density_array = array_named(point_data, "density") if point_data is not None else None
+    density_is_point = density_array is not None
+    if density_array is None and cell_data is not None:
+        density_array = array_named(cell_data, "density")
+    if density_array is None:
+        raise ValueError(f"no density array in {path}")
+    density = vtk_values(density_array)
+    cells_out = []
+    start = 0
+    for offset in offsets:
+        ids = [int(i) for i in connectivity[start:int(offset)]]
+        cell_density = (
+            sum(density[i] for i in ids) / len(ids)
+            if density_is_point else density[len(cells_out)]
+        )
+        cells_out.append((ids, cell_density))
+        start = int(offset)
+    return points, cells_out
+
+
+def palette(value, scheme):
+    value = max(0.0, min(1.0, float(value)))
+    # Improve visual separation at the intermediate densities common in these
+    # coarse demonstration meshes while preserving the monotone 0-to-1 scale.
+    value = value ** 0.62
+    if scheme == "heat":
+        low, high = (246, 250, 248), (10, 104, 118)
+    else:
+        low, high = (246, 249, 252), (28, 56, 91)
+    return tuple(round(a + (b - a) * value) for a, b in zip(low, high))
+
+
+def draw_header(draw, title, subtitle):
+    draw.text((70, 42), title, font=font(38, True), fill=(23, 42, 62))
+    draw.text((72, 94), subtitle, font=font(19), fill=(89, 109, 127))
+
+
+def render_2d(points, cells, title, subtitle, scheme, output):
+    image = Image.new("RGB", (1440, 920), (246, 249, 251))
+    draw = ImageDraw.Draw(image)
+    draw_header(draw, title, subtitle)
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    min_x, max_x, min_y, max_y = min(xs), max(xs), min(ys), max(ys)
+    plot = (92, 170, 1230, 790)
+    draw.rounded_rectangle((58, 145, 1260, 830), radius=24,
+                           fill=(255, 255, 255), outline=(225, 232, 238), width=2)
+    scale = min((plot[2] - plot[0]) / (max_x - min_x),
+                (plot[3] - plot[1]) / (max_y - min_y))
+    used_w, used_h = (max_x - min_x) * scale, (max_y - min_y) * scale
+    ox = plot[0] + ((plot[2] - plot[0]) - used_w) / 2
+    oy = plot[1] + ((plot[3] - plot[1]) - used_h) / 2
+
+    def project(point):
+        return (ox + (point[0] - min_x) * scale,
+                oy + (max_y - point[1]) * scale)
+
+    for ids, value in cells:
+        polygon = [project(points[i]) for i in ids]
+        draw.polygon(polygon, fill=palette(value, scheme), outline=(193, 207, 218))
+    draw.text((88, 842), "Final material density", font=font(17, True),
+              fill=(54, 76, 96))
+    bx, by, bw, bh = 330, 850, 420, 18
+    for x in range(bw):
+        draw.line((bx + x, by, bx + x, by + bh),
+                  fill=palette(x / (bw - 1), scheme))
+    draw.text((bx, by + 24), "0 · void", font=font(15), fill=(89, 109, 127))
+    draw.text((bx + bw - 74, by + 24), "solid · 1", font=font(15),
+              fill=(89, 109, 127))
+    draw.text((970, 855), "Q1 conformal mesh", font=font(15),
+              fill=(89, 109, 127))
+    image.save(output, optimize=True)
+
+
+def render_3d_slices(points, cells, title, subtitle, scheme, output):
+    image = Image.new("RGB", (1440, 920), (246, 249, 251))
+    draw = ImageDraw.Draw(image)
+    draw_header(draw, title, subtitle + " · horizontal material-density slices")
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    zs = [p[2] for p in points]
+    min_x, max_x, min_y, max_y = min(xs), max(xs), min(ys), max(ys)
+    min_z, max_z = min(zs), max(zs)
+    groups = {}
+    for ids, value in cells:
+        zc = sum(points[i][2] for i in ids) / len(ids)
+        groups.setdefault(round(zc, 8), []).append((ids, value))
+    layers = sorted(groups)
+    left, panel_gap, panel_w = 76, 24, (1288 - 24 * (len(layers) - 1)) / len(layers)
+    top, bottom = 205, 754
+    draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
+                           fill=(255, 255, 255), outline=(225, 232, 238), width=2)
+    for layer_index, zc in enumerate(layers):
+        x0 = left + layer_index * (panel_w + panel_gap)
+        x1 = x0 + panel_w
+        draw.rounded_rectangle((x0, top - 44, x1, bottom + 34), radius=15,
+                               fill=(250, 252, 253), outline=(229, 235, 240), width=1)
+        fraction = 0.5 if max_z == min_z else (zc - min_z) / (max_z - min_z)
+        draw.text((x0 + 16, top - 32), f"z slice {layer_index + 1}",
+                  font=font(17, True), fill=(54, 76, 96))
+        draw.text((x0 + 16, bottom + 5), f"z = {zc:.3g}", font=font(14),
+                  fill=(89, 109, 127))
+        layer_cells = groups[zc]
+        lx = min(points[i][0] for ids, _ in layer_cells for i in ids)
+        rx = max(points[i][0] for ids, _ in layer_cells for i in ids)
+        by = min(points[i][1] for ids, _ in layer_cells for i in ids)
+        ty = max(points[i][1] for ids, _ in layer_cells for i in ids)
+        area = (x0 + 18, top, x1 - 18, bottom)
+        scale = min((area[2] - area[0]) / (max_x - min_x),
+                    (area[3] - area[1]) / (max_y - min_y))
+        used_w, used_h = (max_x - min_x) * scale, (max_y - min_y) * scale
+        ox = area[0] + ((area[2] - area[0]) - used_w) / 2
+        oy = area[1] + ((area[3] - area[1]) - used_h) / 2
+        for ids, value in layer_cells:
+            polygon = [(ox + (points[i][0] - min_x) * scale,
+                        oy + (max_y - points[i][1]) * scale) for i in ids]
+            draw.polygon(polygon, fill=palette(value, scheme),
+                         outline=(193, 207, 218))
+    draw.text((78, 858), "Low density", font=font(15), fill=(89, 109, 127))
+    bx, by, bw, bh = 202, 852, 300, 18
+    for x in range(bw):
+        draw.line((bx + x, by, bx + x, by + bh),
+                  fill=palette(x / (bw - 1), scheme))
+    draw.text((bx + bw + 14, by), "Solid", font=font(15), fill=(89, 109, 127))
+    image.save(output, optimize=True)
+
+
+def read_history(path):
+    import csv
+    with path.open(newline="", encoding="utf-8") as stream:
+        return list(csv.DictReader(stream))
+
+
+def render_convergence(run_paths, output):
+    image = Image.new("RGB", (1440, 780), (246, 249, 251))
+    draw = ImageDraw.Draw(image)
+    draw_header(draw, "Optimization histories", "Objective normalized by each run's initial value")
+    chart = (112, 190, 1260, 650)
+    draw.rounded_rectangle((58, 145, 1382, 710), radius=24,
+                           fill=(255, 255, 255), outline=(225, 232, 238), width=2)
+    left, top, right, bottom = chart
+    for fraction in (0, .25, .5, .75, 1):
+        y = bottom - fraction * (bottom - top)
+        draw.line((left, y, right, y), fill=(229, 235, 240), width=1)
+        draw.text((64, y - 9), f"{fraction:.2f}", font=font(13), fill=(110, 126, 141))
+    draw.line((left, top, left, bottom), fill=(140, 158, 174), width=2)
+    draw.line((left, bottom, right, bottom), fill=(140, 158, 174), width=2)
+    colors = [(35, 89, 135), (10, 132, 145), (132, 86, 165), (213, 127, 48)]
+    legend_y = 170
+    for case_index, (name, label, _, _) in enumerate(CASES):
+        prefix = run_paths[name]
+        history = read_history(Path(str(prefix) + ".csv"))
+        objective = "objective" if "objective" in history[0] else "compliance"
+        first = float(history[0][objective])
+        values = [float(row[objective]) / first for row in history]
+        points = []
+        for i, value in enumerate(values):
+            x = left + (i / max(1, len(values) - 1)) * (right - left)
+            y = bottom - max(0.0, min(1.05, value)) / 1.05 * (bottom - top)
+            points.append((x, y))
+        draw.line(points, fill=colors[case_index], width=4)
+        draw.ellipse((left + case_index * 285, legend_y, left + 14 + case_index * 285,
+                      legend_y + 14), fill=colors[case_index])
+        draw.text((left + 22 + case_index * 285, legend_y - 3), label,
+                  font=font(14), fill=(64, 82, 100))
+    draw.text((left, bottom + 18), "Iteration", font=font(15), fill=(89, 109, 127))
+    image.save(output, optimize=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--runs-root", type=Path, default=Path("build/gallery-runs"))
+    parser.add_argument("--output", type=Path, default=Path("docs/assets"))
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    data_output = args.output / "data"
+    data_output.mkdir(parents=True, exist_ok=True)
+    results = []
+    run_paths = {}
+    for name, label, physics, dimension in CASES:
+        prefix = args.runs_root / name / name
+        resolved = json.loads(Path(str(prefix) + ".resolved.json").read_text())
+        points, cells = load_vtu(Path(str(prefix) + ".vtu"))
+        image_path = args.output / f"{name}.png"
+        title = f"{label} · {dimension}D"
+        subtitle = (f"MMA · matrix-free CG-Jacobi · {resolved['mesh']['nx']} × "
+                    f"{resolved['mesh']['ny']}" +
+                    (f" × {resolved['mesh']['nz']}" if dimension == 3 else "") +
+                    " cells")
+        if dimension == 2:
+            render_2d(points, cells, title, subtitle,
+                      "heat" if physics.startswith("Heat") else "elasticity", image_path)
+        else:
+            render_3d_slices(points, cells, title, subtitle,
+                             "heat" if physics.startswith("Heat") else "elasticity", image_path)
+        history = read_history(Path(str(prefix) + ".csv"))
+        history_path = Path(str(prefix) + ".csv")
+        resolved_path = Path(str(prefix) + ".resolved.json")
+        shutil.copy2(history_path, data_output / f"{name}-history.csv")
+        shutil.copy2(resolved_path, data_output / f"{name}.resolved.json")
+        objective = "objective" if "objective" in history[0] else "compliance"
+        first, final = float(history[0][objective]), float(history[-1][objective])
+        results.append({
+            "name": name,
+            "title": label,
+            "physics": physics,
+            "dimension": dimension,
+            "optimizer": resolved["optimizer"],
+            "linear_solver": resolved["linear_solver"],
+            "operator_representation": resolved["operator_representation"],
+            "backend": resolved["backend"],
+            "mesh": resolved["mesh"],
+            "iterations": int(history[-1]["iteration"]),
+            "initial_objective": first,
+            "final_objective": final,
+            "objective_reduction_percent": 100.0 * (first - final) / first,
+            "final_volume_fraction": float(history[-1]["volume_fraction"]),
+            "image": f"assets/{name}.png",
+            "history_csv": f"assets/data/{name}-history.csv",
+            "resolved_config": f"assets/data/{name}.resolved.json",
+        })
+        run_paths[name] = prefix
+    render_convergence(run_paths, args.output / "convergence.png")
+    (args.output / "results.json").write_text(
+        json.dumps(results, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+if __name__ == "__main__":
+    main()

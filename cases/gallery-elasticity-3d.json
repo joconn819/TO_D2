@@ -1,0 +1,36 @@
+{
+  "name": "gallery-elasticity-3d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 3,
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 10,
+    "ny": 5,
+    "nz": 3,
+    "width": 2.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 12,
+    "filter_radius": 0.32,
+    "move_limit": 0.12
+  },
+  "outputs": {
+    "directory": "results"
+  },
+  "operator_representation": "matrix_free"
+}

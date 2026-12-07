@@ -1,0 +1,672 @@
+#include "Elasticity.hpp"
+
+#include "../Design/DensityFilter3D.hpp"
+#include "Material.hpp"
+#include "../Optimizers/OptimizerUpdate.hpp"
+
+#include <Kokkos_Core.hpp>
+
+#include <deal.II/base/function.h>
+#include <deal.II/base/quadrature_lib.h>
+#include <deal.II/dofs/dof_handler.h>
+#include <deal.II/dofs/dof_tools.h>
+#include <deal.II/fe/fe_q.h>
+#include <deal.II/fe/fe_system.h>
+#include <deal.II/fe/fe_values.h>
+#include <deal.II/grid/grid_generator.h>
+#include <deal.II/lac/affine_constraints.h>
+#include <deal.II/lac/dynamic_sparsity_pattern.h>
+#include <deal.II/lac/precondition.h>
+#include <deal.II/lac/sparse_matrix.h>
+#include <deal.II/lac/vector.h>
+#include <deal.II/numerics/data_out.h>
+#include <deal.II/numerics/vector_tools.h>
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+namespace topd2
+{
+  namespace
+  {
+    using namespace dealii;
+
+    struct DensityElasticityEvaluation3D
+    {
+      double compliance = 0.0;
+      std::vector<double> sensitivities;
+    };
+
+    class ElasticityMatrixFreeOperator3D
+    {
+    public:
+      ElasticityMatrixFreeOperator3D(
+        const DoFHandler<3> &dof_handler,
+        const AffineConstraints<double> &constraints,
+        const QGauss<3> &quadrature,
+        const std::vector<double> &cell_young_modulus,
+        const double poisson_ratio)
+        : dof_handler_(dof_handler)
+        , constraints_(constraints)
+        , quadrature_(quadrature)
+        , cell_young_modulus_(cell_young_modulus)
+        , lambda_unit_(poisson_ratio /
+                       ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio)))
+        , mu_unit_(1.0 / (2.0 * (1.0 + poisson_ratio)))
+        , diagonal_(dof_handler.n_dofs())
+      {
+        if (cell_young_modulus_.size() !=
+            dof_handler_.get_triangulation().n_active_cells())
+          throw std::invalid_argument(
+            "3D elasticity modulus field does not match mesh");
+        for (types::global_dof_index i = 0; i < dof_handler_.n_dofs(); ++i)
+          if (constraints_.is_constrained(i))
+            {
+              if (constraints_.is_inhomogeneously_constrained(i) ||
+                  !constraints_.get_constraint_entries(i)->empty())
+                throw std::invalid_argument(
+                  "3D matrix-free elasticity supports homogeneous Dirichlet constraints only");
+              diagonal_[i] = 1.0;
+            }
+
+        FEValues<3> fe_values(dof_handler_.get_fe(),
+                              quadrature_,
+                              update_gradients | update_JxW_values);
+        const FEValuesExtractors::Vector displacement(0);
+        std::vector<types::global_dof_index> dof_indices(
+          dof_handler_.get_fe().n_dofs_per_cell());
+        for (const auto &cell : dof_handler_.active_cell_iterators())
+          {
+            fe_values.reinit(cell);
+            cell->get_dof_indices(dof_indices);
+            const double young = cell_young_modulus_[cell->active_cell_index()];
+            for (const unsigned int i : fe_values.dof_indices())
+              if (!constraints_.is_constrained(dof_indices[i]))
+                for (const unsigned int q : fe_values.quadrature_point_indices())
+                  {
+                    const auto strain =
+                      fe_values[displacement].symmetric_gradient(i, q);
+                    diagonal_[dof_indices[i]] += young *
+                      (2.0 * mu_unit_ * scalar_product(strain, strain) +
+                       lambda_unit_ * trace(strain) * trace(strain)) *
+                      fe_values.JxW(q);
+                  }
+          }
+      }
+
+      void vmult(Vector<double> &destination,
+                 const Vector<double> &source) const
+      {
+        if (destination.size() != dof_handler_.n_dofs() ||
+            source.size() != dof_handler_.n_dofs())
+          throw std::invalid_argument(
+            "3D matrix-free elasticity vector size mismatch");
+        destination = 0.0;
+        FEValues<3> fe_values(dof_handler_.get_fe(),
+                              quadrature_,
+                              update_gradients | update_JxW_values);
+        const FEValuesExtractors::Vector displacement(0);
+        const unsigned int dofs_per_cell =
+          dof_handler_.get_fe().n_dofs_per_cell();
+        Vector<double> local_source(dofs_per_cell);
+        Vector<double> local_destination(dofs_per_cell);
+        std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
+        for (const auto &cell : dof_handler_.active_cell_iterators())
+          {
+            fe_values.reinit(cell);
+            cell->get_dof_indices(dof_indices);
+            const double young = cell_young_modulus_[cell->active_cell_index()];
+            for (const unsigned int i : fe_values.dof_indices())
+              local_source[i] = constraints_.is_constrained(dof_indices[i]) ?
+                0.0 : source[dof_indices[i]];
+            local_destination = 0.0;
+            for (const unsigned int q : fe_values.quadrature_point_indices())
+              {
+                SymmetricTensor<2, 3> strain;
+                for (const unsigned int j : fe_values.dof_indices())
+                  strain += local_source[j] *
+                    fe_values[displacement].symmetric_gradient(j, q);
+                for (const unsigned int i : fe_values.dof_indices())
+                  {
+                    const auto test_strain =
+                      fe_values[displacement].symmetric_gradient(i, q);
+                    local_destination[i] += young *
+                      (2.0 * mu_unit_ * scalar_product(test_strain, strain) +
+                       lambda_unit_ * trace(test_strain) * trace(strain)) *
+                      fe_values.JxW(q);
+                  }
+              }
+            for (const unsigned int i : fe_values.dof_indices())
+              if (!constraints_.is_constrained(dof_indices[i]))
+                destination[dof_indices[i]] += local_destination[i];
+          }
+        for (types::global_dof_index i = 0; i < dof_handler_.n_dofs(); ++i)
+          if (constraints_.is_constrained(i))
+            destination[i] = source[i];
+      }
+
+      const Vector<double> &diagonal() const
+      {
+        return diagonal_;
+      }
+
+    private:
+      const DoFHandler<3> &dof_handler_;
+      const AffineConstraints<double> &constraints_;
+      const QGauss<3> &quadrature_;
+      const std::vector<double> &cell_young_modulus_;
+      double lambda_unit_;
+      double mu_unit_;
+      Vector<double> diagonal_;
+    };
+
+    DensityElasticityEvaluation3D evaluate_cantilever_3d(
+      const unsigned int nx,
+      const unsigned int ny,
+      const unsigned int nz,
+      const double young_modulus,
+      const double poisson_ratio,
+      const double vertical_traction,
+      const double penalty,
+      const double void_fraction,
+      const std::vector<double> &density,
+      const LinearSolverType solver,
+      const LinearSolverOptions &solver_options,
+      const LinearOperatorRepresentation operator_representation)
+    {
+      using namespace dealii;
+      const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
+      if (nx == 0 || ny == 0 || nz == 0 || density.size() != n_cells ||
+          !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
+          !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
+            poisson_ratio < 0.5) || !std::isfinite(vertical_traction) ||
+          !(std::isfinite(penalty) && penalty > 0.0) ||
+          !(std::isfinite(void_fraction) && void_fraction > 0.0 &&
+            void_fraction < 1.0))
+        throw std::invalid_argument("invalid 3D elasticity cantilever inputs");
+      for (const double value : density)
+        if (!(std::isfinite(value) && value >= 0.001 && value <= 1.0))
+          throw std::invalid_argument("3D elasticity densities must be in [0.001, 1]");
+
+      constexpr double width = 2.0;
+      constexpr double height = 1.0;
+      constexpr double depth = 1.0;
+      constexpr double tolerance = 1e-12;
+      Triangulation<3> triangulation;
+      GridGenerator::subdivided_hyper_rectangle(
+        triangulation,
+        {nx, ny, nz},
+        Point<3>(0.0, 0.0, 0.0),
+        Point<3>(width, height, depth));
+      for (const auto &cell : triangulation.active_cell_iterators())
+        for (const auto &face : cell->face_iterators())
+          if (face->at_boundary())
+            {
+              if (std::abs(face->center()[0]) < tolerance)
+                face->set_boundary_id(1);
+              else if (std::abs(face->center()[0] - width) < tolerance)
+                face->set_boundary_id(2);
+            }
+
+      FESystem<3> finite_element(FE_Q<3>(1), 3);
+      DoFHandler<3> dof_handler(triangulation);
+      dof_handler.distribute_dofs(finite_element);
+      AffineConstraints<double> constraints;
+      DoFTools::make_hanging_node_constraints(dof_handler, constraints);
+      VectorTools::interpolate_boundary_values(
+        dof_handler, 1, Functions::ZeroFunction<3>(3), constraints);
+      constraints.close();
+
+      std::unique_ptr<SparsityPattern> sparsity;
+      std::unique_ptr<SparseMatrix<double>> system_matrix;
+      if (operator_representation == LinearOperatorRepresentation::assembled)
+        {
+          DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
+          DoFTools::make_sparsity_pattern(dof_handler,
+                                          dynamic_sparsity,
+                                          constraints,
+                                          false);
+          sparsity = std::make_unique<SparsityPattern>();
+          sparsity->copy_from(dynamic_sparsity);
+          system_matrix = std::make_unique<SparseMatrix<double>>(*sparsity);
+        }
+      else if (operator_representation !=
+               LinearOperatorRepresentation::matrix_free)
+        throw std::invalid_argument("unsupported 3D elasticity operator representation");
+      if (operator_representation == LinearOperatorRepresentation::matrix_free &&
+          (solver == LinearSolverType::sparse_direct ||
+           solver == LinearSolverType::cg_ssor))
+        throw std::invalid_argument(
+          "3D matrix-free elasticity currently requires CG-Jacobi");
+      Vector<double> system_rhs(dof_handler.n_dofs());
+      Vector<double> solution(dof_handler.n_dofs());
+
+      const QGauss<3> volume_quadrature(2);
+      const QGauss<2> face_quadrature(2);
+      FEValues<3> fe_values(finite_element,
+                            volume_quadrature,
+                            update_gradients | update_JxW_values);
+      FEFaceValues<3> face_values(finite_element,
+                                  face_quadrature,
+                                  update_values | update_JxW_values);
+      const FEValuesExtractors::Vector displacement(0);
+      const double lambda_unit = poisson_ratio /
+        ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
+      const double mu_unit = 1.0 / (2.0 * (1.0 + poisson_ratio));
+      const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
+      FullMatrix<double> unit_cell_matrix(dofs_per_cell, dofs_per_cell);
+      FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
+      Vector<double> cell_rhs(dofs_per_cell);
+      std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
+      Tensor<1, 3> traction;
+      traction[1] = vertical_traction;
+
+      for (const auto &cell : dof_handler.active_cell_iterators())
+        {
+          fe_values.reinit(cell);
+          unit_cell_matrix = 0.0;
+          cell_matrix = 0.0;
+          cell_rhs = 0.0;
+          const double rho = density[cell->active_cell_index()];
+          const double material = simp_stiffness(
+            rho, young_modulus, young_modulus * void_fraction, penalty);
+          if (system_matrix)
+            {
+              for (const unsigned int i : fe_values.dof_indices())
+                for (const unsigned int j : fe_values.dof_indices())
+                  for (const unsigned int q : fe_values.quadrature_point_indices())
+                    {
+                      const auto strain_i =
+                        fe_values[displacement].symmetric_gradient(i, q);
+                      const auto strain_j =
+                        fe_values[displacement].symmetric_gradient(j, q);
+                      unit_cell_matrix(i, j) += young_modulus *
+                        (2.0 * mu_unit * scalar_product(strain_i, strain_j) +
+                         lambda_unit * trace(strain_i) * trace(strain_j)) *
+                        fe_values.JxW(q);
+                    }
+              cell_matrix.equ(material / young_modulus, unit_cell_matrix);
+            }
+          for (const auto &face : cell->face_iterators())
+            if (face->at_boundary() && face->boundary_id() == 2)
+              {
+                face_values.reinit(cell, face);
+                for (const unsigned int i : face_values.dof_indices())
+                  for (const unsigned int q : face_values.quadrature_point_indices())
+                    cell_rhs(i) +=
+                      scalar_product(face_values[displacement].value(i, q), traction) *
+                      face_values.JxW(q);
+              }
+          cell->get_dof_indices(dof_indices);
+          if (system_matrix)
+            constraints.distribute_local_to_global(cell_matrix,
+                                                   cell_rhs,
+                                                   dof_indices,
+                                                   *system_matrix,
+                                                   system_rhs);
+          else
+            constraints.distribute_local_to_global(cell_rhs,
+                                                   dof_indices,
+                                                   system_rhs);
+        }
+
+      if (system_matrix)
+        {
+          LinearSystemSolver<SparseMatrix<double>, Vector<double>> linear_solver(
+            *system_matrix, solver, solver_options);
+          linear_solver.solve(system_rhs, solution);
+        }
+      else
+        {
+          std::vector<double> cell_young_modulus(n_cells);
+          for (std::size_t i = 0; i < n_cells; ++i)
+            cell_young_modulus[i] = simp_stiffness(
+              density[i], young_modulus, young_modulus * void_fraction, penalty);
+          ElasticityMatrixFreeOperator3D matrix_free_operator(
+            dof_handler,
+            constraints,
+            volume_quadrature,
+            cell_young_modulus,
+            poisson_ratio);
+          DiagonalPreconditioner<Vector<double>> preconditioner(
+            matrix_free_operator.diagonal());
+          MatrixFreeCGSolver<ElasticityMatrixFreeOperator3D,
+                             Vector<double>,
+                             DiagonalPreconditioner<Vector<double>>>
+            linear_solver(matrix_free_operator, preconditioner, solver_options);
+          linear_solver.solve(system_rhs, solution);
+        }
+      constraints.distribute(solution);
+
+      DensityElasticityEvaluation3D evaluation;
+      evaluation.compliance = system_rhs * solution;
+      evaluation.sensitivities.resize(n_cells);
+      Vector<double> local_solution(dofs_per_cell);
+      Vector<double> local_product(dofs_per_cell);
+      for (const auto &cell : dof_handler.active_cell_iterators())
+        {
+          cell->get_dof_indices(dof_indices);
+          for (const unsigned int i : fe_values.dof_indices())
+            local_solution(i) = solution(dof_indices[i]);
+          fe_values.reinit(cell);
+          unit_cell_matrix = 0.0;
+          for (const unsigned int i : fe_values.dof_indices())
+            for (const unsigned int j : fe_values.dof_indices())
+              for (const unsigned int q : fe_values.quadrature_point_indices())
+                {
+                  const auto strain_i =
+                    fe_values[displacement].symmetric_gradient(i, q);
+                  const auto strain_j =
+                    fe_values[displacement].symmetric_gradient(j, q);
+                  unit_cell_matrix(i, j) += young_modulus *
+                    (2.0 * mu_unit * scalar_product(strain_i, strain_j) +
+                     lambda_unit * trace(strain_i) * trace(strain_j)) *
+                    fe_values.JxW(q);
+                }
+          unit_cell_matrix.vmult(local_product, local_solution);
+          const double unit_energy = local_solution * local_product;
+          const double rho = density[cell->active_cell_index()];
+          evaluation.sensitivities[cell->active_cell_index()] =
+            -simp_stiffness_derivative(rho,
+                                       young_modulus,
+                                       young_modulus * void_fraction,
+                                       penalty) / young_modulus * unit_energy;
+        }
+      return evaluation;
+    }
+
+    struct OptimizationEvaluation3D
+    {
+      double compliance = 0.0;
+      std::vector<double> physical_density;
+      std::vector<double> design_sensitivities;
+    };
+
+    template <typename ExecutionSpace>
+    ElasticityOptimizationResult run_optimization_3d(
+      const unsigned int nx,
+      const unsigned int ny,
+      const unsigned int nz,
+      const double young_modulus,
+      const double poisson_ratio,
+      const double vertical_traction,
+      const double volume_fraction,
+      const unsigned int iterations,
+      const double filter_radius,
+      const double move_limit,
+      const LinearSolverType solver,
+      const LinearSolverOptions &solver_options,
+      const LinearOperatorRepresentation operator_representation,
+      const OptimizerType optimizer_type)
+    {
+      using MemorySpace = typename ExecutionSpace::memory_space;
+      if (nx == 0 || ny == 0 || nz == 0 || iterations == 0 ||
+          !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
+          !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
+            poisson_ratio < 0.5) || !std::isfinite(vertical_traction) ||
+          !(std::isfinite(volume_fraction) && volume_fraction > 0.001 &&
+            volume_fraction <= 1.0) ||
+          !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+          !(std::isfinite(move_limit) && move_limit > 0.0))
+        throw std::invalid_argument("invalid 3D elasticity optimization inputs");
+      if (!Kokkos::is_initialized())
+        throw std::logic_error("Kokkos must be initialized before optimization");
+      const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
+      if (n_cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        throw std::invalid_argument("3D elasticity grid is too large");
+      constexpr double width = 2.0;
+      constexpr double total_volume = 2.0;
+      constexpr double penalty = 3.0;
+      constexpr double void_fraction = 1e-3;
+      constexpr double minimum_density = 1e-3;
+      const double cell_volume = total_volume / n_cells;
+      DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
+                                             width / nx, 1.0 / ny,
+                                             1.0 / nz, filter_radius);
+      Kokkos::View<double *, MemorySpace> design("elasticity_3d_design", n_cells);
+      Kokkos::View<double *, MemorySpace> updated("elasticity_3d_updated", n_cells);
+      Kokkos::View<double *, MemorySpace> cell_volumes(
+        "elasticity_3d_cell_volumes", n_cells);
+      Kokkos::View<double *, MemorySpace> design_volume_gradient(
+        "elasticity_3d_design_volume_gradient", n_cells);
+      Kokkos::View<double *, MemorySpace> physical("elasticity_3d_physical", n_cells);
+      Kokkos::View<double *, MemorySpace> physical_sensitivity(
+        "elasticity_3d_physical_sensitivity", n_cells);
+      Kokkos::View<double *, MemorySpace> design_sensitivity(
+        "elasticity_3d_design_sensitivity", n_cells);
+      auto host_design = Kokkos::create_mirror_view(design);
+      auto host_volumes = Kokkos::create_mirror_view(cell_volumes);
+      for (std::size_t i = 0; i < n_cells; ++i)
+        {
+          host_design(i) = volume_fraction;
+          host_volumes(i) = cell_volume;
+        }
+      Kokkos::deep_copy(design, host_design);
+      Kokkos::deep_copy(cell_volumes, host_volumes);
+      filter.apply_transpose(cell_volumes, design_volume_gradient);
+
+      auto evaluate = [&]() {
+        filter.apply(design, physical);
+        const auto host_physical = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), physical);
+        std::vector<double> physical_density(n_cells);
+        for (std::size_t i = 0; i < n_cells; ++i)
+          physical_density[i] = host_physical(i);
+        const auto state = evaluate_cantilever_3d(
+          nx, ny, nz, young_modulus, poisson_ratio, vertical_traction,
+          penalty, void_fraction, physical_density, solver, solver_options,
+          operator_representation);
+        auto host_physical_sensitivity =
+          Kokkos::create_mirror_view(physical_sensitivity);
+        for (std::size_t i = 0; i < n_cells; ++i)
+          host_physical_sensitivity(i) = state.sensitivities[i];
+        Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
+        filter.apply_transpose(physical_sensitivity, design_sensitivity);
+        const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), design_sensitivity);
+        OptimizationEvaluation3D result;
+        result.compliance = state.compliance;
+        result.physical_density = std::move(physical_density);
+        result.design_sensitivities.assign(host_design_sensitivity.data(),
+                                           host_design_sensitivity.data() + n_cells);
+        return result;
+      };
+
+      auto current = evaluate();
+      ElasticityOptimizationResult result;
+      result.initial_compliance = current.compliance;
+      result.history.reserve(iterations + 1);
+      auto physical_volume_fraction = [&](const std::vector<double> &densities) {
+        double volume = 0.0;
+        for (const double density : densities)
+          volume += density * cell_volume;
+        return volume / total_volume;
+      };
+      result.history.push_back({0,
+                                current.compliance,
+                                physical_volume_fraction(current.physical_density),
+                                0.0});
+      OptimalityCriteria<ExecutionSpace> optimality_criteria;
+      MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      for (unsigned int iteration = 0; iteration < iterations; ++iteration)
+        {
+          auto host_sensitivity = Kokkos::create_mirror_view(design_sensitivity);
+          for (std::size_t i = 0; i < n_cells; ++i)
+            host_sensitivity(i) = current.design_sensitivities[i];
+          Kokkos::deep_copy(design_sensitivity, host_sensitivity);
+          update_design(optimizer_type,
+                        optimality_criteria,
+                        moving_asymptotes,
+                        design,
+                        design_sensitivity,
+                        design_volume_gradient,
+                        updated,
+                        volume_fraction * total_volume,
+                        move_limit,
+                        minimum_density,
+                        1.0);
+          double maximum_change = 0.0;
+          Kokkos::parallel_reduce(
+            "elasticity_3d_max_design_change",
+            Kokkos::RangePolicy<ExecutionSpace>(0, n_cells),
+            KOKKOS_LAMBDA(const std::size_t i, double &maximum) {
+              maximum = fmax(maximum, fabs(updated(i) - design(i)));
+            },
+            Kokkos::Max<double>(maximum_change));
+          ExecutionSpace().fence();
+          Kokkos::deep_copy(design, updated);
+          current = evaluate();
+          result.history.push_back({iteration + 1,
+                                    current.compliance,
+                                    physical_volume_fraction(current.physical_density),
+                                    maximum_change});
+        }
+      result.final_compliance = current.compliance;
+      result.final_volume_fraction =
+        physical_volume_fraction(current.physical_density);
+      result.iterations = iterations;
+      result.final_density = std::move(current.physical_density);
+      return result;
+    }
+  }
+
+  ElasticityAnalysisResult solve_elasticity_cantilever_3d(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const unsigned int subdivisions_z,
+    const double young_modulus,
+    const double poisson_ratio,
+    const double vertical_traction,
+    const LinearSolverType solver,
+    const LinearSolverOptions &solver_options,
+    const LinearOperatorRepresentation operator_representation)
+  {
+    const std::size_t n_cells = static_cast<std::size_t>(subdivisions_x) *
+      subdivisions_y * subdivisions_z;
+    std::vector<double> density(n_cells, 1.0);
+    const auto result = evaluate_cantilever_3d(subdivisions_x,
+                                               subdivisions_y,
+                                               subdivisions_z,
+                                               young_modulus,
+                                               poisson_ratio,
+                                               vertical_traction,
+                                               3.0,
+                                               1e-3,
+                                               density,
+                                               solver,
+                                               solver_options,
+                                               operator_representation);
+    using namespace dealii;
+    Triangulation<3> triangulation;
+    GridGenerator::subdivided_hyper_rectangle(
+      triangulation,
+      {subdivisions_x, subdivisions_y, subdivisions_z},
+      Point<3>(0.0, 0.0, 0.0), Point<3>(2.0, 1.0, 1.0));
+    FESystem<3> finite_element(FE_Q<3>(1), 3);
+    DoFHandler<3> dof_handler(triangulation);
+    dof_handler.distribute_dofs(finite_element);
+    return {static_cast<unsigned int>(dof_handler.n_dofs()), result.compliance};
+  }
+
+  ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const unsigned int subdivisions_z,
+    const double young_modulus,
+    const double poisson_ratio,
+    const double vertical_traction,
+    const double volume_fraction,
+    const unsigned int iterations,
+    const double filter_radius,
+    const double move_limit,
+    const bool use_cuda,
+    const LinearSolverType solver,
+    const LinearSolverOptions &solver_options,
+    const LinearOperatorRepresentation operator_representation,
+    const OptimizerType optimizer_type)
+  {
+    if (use_cuda)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        return run_optimization_3d<Kokkos::Cuda>(subdivisions_x,
+                                                  subdivisions_y,
+                                                  subdivisions_z,
+                                                  young_modulus,
+                                                  poisson_ratio,
+                                                  vertical_traction,
+                                                  volume_fraction,
+                                                  iterations,
+                                                  filter_radius,
+                                                  move_limit,
+                                                  solver,
+                                                  solver_options,
+                                                  operator_representation,
+                                                  optimizer_type);
+#else
+        throw std::invalid_argument("CUDA optimization requested but unavailable");
+#endif
+      }
+    return run_optimization_3d<Kokkos::Serial>(subdivisions_x,
+                                                subdivisions_y,
+                                                subdivisions_z,
+                                                young_modulus,
+                                                poisson_ratio,
+                                                vertical_traction,
+                                                volume_fraction,
+                                                iterations,
+                                                filter_radius,
+                                                move_limit,
+                                                solver,
+                                                solver_options,
+                                                operator_representation,
+                                                optimizer_type);
+  }
+
+  void write_elasticity_density_vtu_3d(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const unsigned int subdivisions_z,
+    const std::vector<double> &physical_density,
+    const std::string &file_path)
+  {
+    using namespace dealii;
+    const std::size_t n_cells = static_cast<std::size_t>(subdivisions_x) *
+      subdivisions_y * subdivisions_z;
+    if (subdivisions_x == 0 || subdivisions_y == 0 || subdivisions_z == 0 ||
+        file_path.empty() || physical_density.size() != n_cells)
+      throw std::invalid_argument("invalid 3D elasticity density output inputs");
+    for (const double density : physical_density)
+      if (!std::isfinite(density) || density < 0.0 || density > 1.0)
+        throw std::invalid_argument("3D physical densities must be in [0, 1]");
+
+    Triangulation<3> triangulation;
+    GridGenerator::subdivided_hyper_rectangle(
+      triangulation,
+      {subdivisions_x, subdivisions_y, subdivisions_z},
+      Point<3>(0.0, 0.0, 0.0), Point<3>(2.0, 1.0, 1.0));
+    FE_Q<3> finite_element(1);
+    DoFHandler<3> dof_handler(triangulation);
+    dof_handler.distribute_dofs(finite_element);
+    Vector<double> cell_density(triangulation.n_active_cells());
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      cell_density(cell->active_cell_index()) =
+        physical_density[cell->active_cell_index()];
+    DataOut<3> data_out;
+    data_out.attach_dof_handler(dof_handler);
+    data_out.add_data_vector(cell_density, "density", DataOut<3>::type_cell_data);
+    data_out.build_patches();
+    std::ofstream output(file_path);
+    if (!output)
+      throw std::runtime_error("could not open 3D elasticity VTU output file");
+    data_out.write_vtu(output);
+    if (!output)
+      throw std::runtime_error("failed while writing 3D elasticity VTU output");
+  }
+}
