@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <numeric>
 #include <string>
 #include <vector>
 
@@ -41,6 +42,21 @@ namespace
         1e-3, 0.0, 0.0, topd2::LinearSolverType::sparse_direct, {},
         topd2::OptimizerType::optimality_criteria, false, 3.0, 3,
         topd2::MaterialInterpolation::ramp, 0.4, 2.4, 2);
+    topd2::SmoothProjectionOptions robust_projection;
+    robust_projection.enabled = true;
+    robust_projection.robust = true;
+    robust_projection.threshold = 0.5;
+    robust_projection.threshold_offset = 0.1;
+    robust_projection.beta = 2.0;
+    robust_projection.beta_final = 2.0;
+    const auto robust_optimized = topd2::optimize_elasticity_mbb_half_beam(
+      12, 4, 1.0, 0.3, 0.5, 2, 0.4, 0.2, use_cuda, -1.0,
+      3.0, 1e-3, 0.0, 1e-3, topd2::LinearSolverType::sparse_direct, {},
+      topd2::OptimizerType::optimality_criteria, false, 3.0, 0,
+      topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, robust_projection);
+    const double robust_reported_volume = std::accumulate(
+      robust_optimized.final_density.begin(), robust_optimized.final_density.end(),
+      0.0) / robust_optimized.final_density.size();
     if (!(optimized.final_compliance < optimized.initial_compliance) ||
         std::abs(optimized.final_volume_fraction - 0.5) > 1e-6 ||
         optimized.iterations != 8 || optimized.history.size() != 9 ||
@@ -53,7 +69,9 @@ namespace
         ramp_optimized.history.front().material_interpolation != "RAMP" ||
         std::abs(ramp_optimized.history[0].material_parameter - 0.4) > 1e-12 ||
         std::abs(ramp_optimized.history[1].material_parameter - 1.4) > 1e-12 ||
-        std::abs(ramp_optimized.history[2].material_parameter - 2.4) > 1e-12)
+        std::abs(ramp_optimized.history[2].material_parameter - 2.4) > 1e-12 ||
+        std::abs(robust_optimized.final_volume_fraction - 0.5) > 1e-6 ||
+        robust_reported_volume >= 0.5 - 1e-5)
       {
         std::cerr << "half-MBB optimization failed on " << backend << ": "
                   << optimized.initial_compliance << " -> "

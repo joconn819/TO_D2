@@ -49,6 +49,11 @@ def main(output_prefix):
             fraction = min(completed, steps) / steps if steps else 0.0
             expected_parameter = start + fraction * (end - start)
         assert math.isclose(float(values[5]), expected_parameter, rel_tol=1e-12)
+        if design["projection_mode"] == "robust_three_field":
+            assert math.isclose(
+                float(values[2]), design["volume_fraction"],
+                rel_tol=0.0, abs_tol=1e-6,
+            )
         if design["design_filter"] == "three_field_projected":
             steps = design["projection_beta_continuation_iterations"]
             start = design["projection_beta"]

@@ -39,6 +39,8 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["optimization"]["design_filter"],
                          "two_field_density")
         self.assertEqual(case["optimization"]["projection_threshold"], 0.5)
+        self.assertEqual(case["optimization"]["projection_mode"], "single")
+        self.assertEqual(case["optimization"]["projection_threshold_offset"], 0.05)
         self.assertEqual(case["optimization"]["projection_beta"], 1.0)
         self.assertEqual(case["optimization"]["projection_beta_final"], 1.0)
         self.assertEqual(
@@ -70,6 +72,19 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["optimization"]["projection_threshold"], 0.45)
         self.assertEqual(case["optimization"]["projection_beta_final"], 8.0)
 
+    def test_accepts_robust_projection_settings(self):
+        case = load_case(self.write_case({
+            "name": "robust-projection",
+            "optimization": {
+                "design_filter": "three_field_projected",
+                "projection_mode": "robust_three_field",
+                "projection_threshold": 0.5,
+                "projection_threshold_offset": 0.1,
+            },
+        }))
+        self.assertEqual(case["optimization"]["projection_mode"],
+                         "robust_three_field")
+
     def test_rejects_unknown_design_filter(self):
         with self.assertRaisesRegex(CaseConfigError, "design_filter"):
             load_case(self.write_case({
@@ -92,6 +107,27 @@ class CaseConfigTests(unittest.TestCase):
                 with self.assertRaisesRegex(CaseConfigError, "projection"):
                     load_case(self.write_case({
                         "name": "invalid-projection",
+                        "optimization": settings,
+                    }))
+
+    def test_rejects_invalid_robust_projection_settings(self):
+        invalid = (
+            {"projection_mode": "robust"},
+            {"design_filter": "two_field_density",
+             "projection_mode": "robust_three_field"},
+            {"design_filter": "three_field_projected",
+             "projection_mode": "robust_three_field",
+             "projection_threshold": 0.95,
+             "projection_threshold_offset": 0.1},
+            {"design_filter": "three_field_projected",
+             "projection_mode": "robust_three_field",
+             "projection_threshold_offset": 0.0},
+        )
+        for settings in invalid:
+            with self.subTest(settings=settings):
+                with self.assertRaisesRegex(CaseConfigError, "projection"):
+                    load_case(self.write_case({
+                        "name": "invalid-robust-projection",
                         "optimization": settings,
                     }))
 

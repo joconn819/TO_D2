@@ -178,6 +178,19 @@ namespace
                          design_filter->second == "three_field_projected";
     projection.threshold = optional_finite_number(
       options, "--projection-threshold", 0.5);
+    const auto projection_mode = options.find("--projection-mode");
+    if (projection_mode != options.end())
+      {
+        if (projection_mode->second == "single")
+          projection.robust = false;
+        else if (projection_mode->second == "robust_three_field")
+          projection.robust = true;
+        else
+          throw std::invalid_argument(
+            "--projection-mode must be single or robust_three_field");
+      }
+    projection.threshold_offset = optional_finite_number(
+      options, "--projection-threshold-offset", 0.05);
     projection.beta = optional_finite_number(options, "--projection-beta", 1.0);
     projection.beta_final = optional_finite_number(
       options, "--projection-beta-final", projection.beta);
@@ -186,8 +199,11 @@ namespace
     if (!(projection.threshold > 0.0 && projection.threshold < 1.0) ||
         !(projection.beta > 0.0) || !(projection.beta_final > 0.0))
       throw std::invalid_argument("projection threshold and beta values are invalid");
+    if (projection.enabled && projection.robust)
+      (void)topd2::projection_thresholds(projection);
     if (!projection.enabled &&
         (projection.threshold != 0.5 || projection.beta != 1.0 ||
+         projection.robust || projection.threshold_offset != 0.05 ||
          projection.beta_final != 1.0 ||
          projection.continuation_iterations != 0))
       throw std::invalid_argument(

@@ -22,7 +22,9 @@
   },
   "optimization": {
     "design_filter": "three_field_projected",
+    "projection_mode": "robust_three_field",
     "projection_threshold": 0.5,
+    "projection_threshold_offset": 0.1,
     "projection_beta": 1.0,
     "projection_beta_final": 6.0,
     "projection_beta_continuation_iterations": 4,

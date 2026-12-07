@@ -51,6 +51,8 @@ DEFAULTS = {
         "filter_radius": 0.15,
         "design_filter": "two_field_density",
         "projection_threshold": 0.5,
+        "projection_mode": "single",
+        "projection_threshold_offset": 0.05,
         "projection_beta": 1.0,
         "projection_beta_final": None,
         "projection_beta_continuation_iterations": 0,
@@ -319,6 +321,30 @@ def load_case(path):
     ):
         raise CaseConfigError(
             "optimization.projection_threshold must be between 0 and 1"
+        )
+    projection_mode = optimization["projection_mode"]
+    if projection_mode not in {"single", "robust_three_field"}:
+        raise CaseConfigError(
+            "optimization.projection_mode must be single or robust_three_field"
+        )
+    offset = optimization["projection_threshold_offset"]
+    if not _finite_number(offset) or not 0.0 < offset < 0.5:
+        raise CaseConfigError(
+            "optimization.projection_threshold_offset must be in (0, 0.5)"
+        )
+    if projection_mode == "robust_three_field":
+        if optimization["design_filter"] != "three_field_projected":
+            raise CaseConfigError(
+                "robust projection requires design_filter=three_field_projected"
+            )
+        if not (0.0 < optimization["projection_threshold"] - offset and
+                optimization["projection_threshold"] + offset < 1.0):
+            raise CaseConfigError(
+                "robust projection thresholds must lie strictly between zero and one"
+            )
+    elif offset != DEFAULTS["optimization"]["projection_threshold_offset"]:
+        raise CaseConfigError(
+            "projection_threshold_offset requires projection_mode=robust_three_field"
         )
     for key in ("projection_beta", "projection_beta_final"):
         if not _finite_number(optimization[key]) or optimization[key] <= 0.0:

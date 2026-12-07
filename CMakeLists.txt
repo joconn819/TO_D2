@@ -383,6 +383,11 @@ if(BUILD_TESTING)
     set_tests_properties(projection_case_run_cuda projection_case_outputs_cuda
       PROPERTIES ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_test(NAME robust_projection_backend_parity
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_projection_serial_prefix}.csv" "${_projection_cuda_prefix}.csv")
+    set_tests_properties(robust_projection_backend_parity PROPERTIES
+      DEPENDS "projection_case_run_serial;projection_case_run_cuda")
     set_tests_properties(heat_mean_temperature_3d_case_run_serial
       heat_mean_temperature_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")

@@ -691,6 +691,8 @@ namespace topd2
       Kokkos::View<double *, MemorySpace> design_volume_gradient(
         "heat_3d_design_volume_gradient", n_cells);
       Kokkos::View<double *, MemorySpace> physical("heat_3d_physical_density", n_cells);
+      Kokkos::View<double *, MemorySpace> reported("heat_3d_reported_density", n_cells);
+      Kokkos::View<double *, MemorySpace> volume_field("heat_3d_volume_density", n_cells);
       Kokkos::View<double *, MemorySpace> unprojected(
         "heat_3d_filtered_density", n_cells);
       Kokkos::View<double *, MemorySpace> physical_sensitivity(
@@ -711,6 +713,8 @@ namespace topd2
       if (projection.enabled && sensitivity_filter)
         throw std::invalid_argument(
           "smooth projection requires density filtering, not sensitivity filtering");
+      const auto thresholds = projection_thresholds(projection);
+      std::vector<double> current_volume_density;
       auto update_volume_gradient = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(design_volume_gradient, volumes);
@@ -719,7 +723,7 @@ namespace topd2
             Kokkos::deep_copy(physical_volume_gradient, volumes);
             apply_smooth_heaviside_derivative<ExecutionSpace>(
               unprojected, physical_volume_gradient, current_projection_beta,
-              projection.threshold);
+              thresholds.dilated);
             filter.apply_transpose(physical_volume_gradient,
                                    design_volume_gradient);
           }
@@ -733,18 +737,38 @@ namespace topd2
         else
           filter.apply(design, unprojected);
         if (projection.enabled)
-          apply_smooth_heaviside_projection<ExecutionSpace>(
-            unprojected, physical, current_projection_beta,
-            projection.threshold);
+          {
+            apply_smooth_heaviside_projection<ExecutionSpace>(
+              unprojected, physical, current_projection_beta,
+              thresholds.eroded);
+            apply_smooth_heaviside_projection<ExecutionSpace>(
+              unprojected, reported, current_projection_beta,
+              thresholds.intermediate);
+            apply_smooth_heaviside_projection<ExecutionSpace>(
+              unprojected, volume_field, current_projection_beta,
+              thresholds.dilated);
+          }
         else
-          Kokkos::deep_copy(physical, unprojected);
+          {
+            Kokkos::deep_copy(physical, unprojected);
+            Kokkos::deep_copy(reported, unprojected);
+            Kokkos::deep_copy(volume_field, unprojected);
+          }
         const auto host_physical = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), physical);
+        const auto host_reported = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), reported);
+        const auto host_volume = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), volume_field);
         std::vector<double> physical_density(n_cells);
+        std::vector<double> reported_density(n_cells);
+        std::vector<double> volume_density(n_cells);
         std::vector<double> conductivity(n_cells);
         for (std::size_t i = 0; i < n_cells; ++i)
           {
             physical_density[i] = host_physical(i);
+            reported_density[i] = host_reported(i);
+            volume_density[i] = host_volume(i);
             conductivity[i] = material_stiffness(
               physical_density[i], solid_conductivity, void_conductivity,
               current_penalty, current_ramp_parameter, material_interpolation);
@@ -785,7 +809,7 @@ namespace topd2
         if (projection.enabled)
           apply_smooth_heaviside_derivative<ExecutionSpace>(
             unprojected, physical_sensitivity, current_projection_beta,
-            projection.threshold);
+            thresholds.eroded);
         if (sensitivity_filter)
           filter.apply_sensitivity(design, physical_sensitivity,
                                    design_sensitivity, minimum_density);
@@ -795,7 +819,8 @@ namespace topd2
           Kokkos::HostSpace(), design_sensitivity);
         const double objective = response_region.name.empty() ?
           state.compliance : state.mean_temperature;
-        return std::make_pair(std::move(physical_density),
+        current_volume_density = std::move(volume_density);
+        return std::make_pair(std::move(reported_density),
                               std::make_pair(objective,
                                              std::vector<double>(
                                                host_design_sensitivity.data(),
@@ -806,7 +831,7 @@ namespace topd2
         correct_projected_design_volume<ExecutionSpace>(
           filter, design, design, unprojected, physical, volumes,
           volume_fraction, 1.0, minimum_density, 1.0,
-          current_projection_beta, projection.threshold);
+          current_projection_beta, thresholds.dilated);
       auto current = evaluate();
       update_volume_gradient();
       HeatOptimizationResult result;
@@ -819,7 +844,7 @@ namespace topd2
         return volume;
       };
       result.history.push_back({0, current.second.first,
-                                volume_fraction_of(current.first), 0.0,
+                                volume_fraction_of(current_volume_density), 0.0,
                                 material_interpolation_name(material_interpolation),
                                 material_parameter_value(material_interpolation,
                                                          current_penalty,
@@ -841,7 +866,7 @@ namespace topd2
           const double optimizer_target_volume = projection.enabled ?
             projection_linearized_volume_target<ExecutionSpace>(
               design, design_volume_gradient,
-              volume_fraction_of(current.first), volume_fraction) :
+              volume_fraction_of(current_volume_density), volume_fraction) :
             volume_fraction;
           auto host_sensitivity = Kokkos::create_mirror_view(design_sensitivity);
           for (std::size_t i = 0; i < n_cells; ++i)
@@ -862,7 +887,7 @@ namespace topd2
             correct_projected_design_volume<ExecutionSpace>(
               filter, design, updated, unprojected, physical, volumes,
               volume_fraction, move_limit, minimum_density, 1.0,
-              current_projection_beta, projection.threshold);
+              current_projection_beta, thresholds.dilated);
           double maximum_change = 0.0;
           Kokkos::parallel_reduce(
             "heat_3d_max_design_change",
@@ -882,7 +907,7 @@ namespace topd2
           current = evaluate();
           result.history.push_back({iteration + 1,
                                     current.second.first,
-                                    volume_fraction_of(current.first),
+                                    volume_fraction_of(current_volume_density),
                                     maximum_change,
                                     material_interpolation_name(material_interpolation),
                                     material_parameter_value(material_interpolation,
@@ -892,7 +917,7 @@ namespace topd2
                                     gray_fraction(current.first)});
         }
       result.final_objective = current.second.first;
-      result.final_volume_fraction = volume_fraction_of(current.first);
+      result.final_volume_fraction = volume_fraction_of(current_volume_density);
       result.iterations = iterations;
       result.final_density = std::move(current.first);
       return result;

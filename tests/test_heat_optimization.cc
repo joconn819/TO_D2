@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <numeric>
 #include <string>
 #include <vector>
 
@@ -50,6 +51,8 @@ namespace
     projection.beta = 1.0;
     projection.beta_final = 5.0;
     projection.continuation_iterations = 2;
+    projection.robust = true;
+    projection.threshold_offset = 0.1;
     const auto projected_result = topd2::optimize_heat_volume_to_sink(
       8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, use_cuda,
       topd2::LinearSolverType::sparse_direct, {},
@@ -103,7 +106,10 @@ namespace
         std::abs(projected_result.history[0].projection_beta - 1.0) > 1e-12 ||
         std::abs(projected_result.history[1].projection_beta - 3.0) > 1e-12 ||
         std::abs(projected_result.history[2].projection_beta - 5.0) > 1e-12 ||
-        std::abs(projected_result.final_volume_fraction - 0.4) > 1e-6)
+        std::abs(projected_result.final_volume_fraction - 0.4) > 1e-6 ||
+        std::accumulate(projected_result.final_density.begin(),
+                        projected_result.final_density.end(), 0.0) /
+            projected_result.final_density.size() >= 0.4 - 1e-5)
       {
         std::cerr << "heat projected-density optimization failed on " << backend
                   << ": history=" << projected_result.history.size()

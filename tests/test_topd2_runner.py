@@ -17,6 +17,8 @@ class CaseRunnerTests(unittest.TestCase):
             case["optimization"].update({
                 "design_filter": "three_field_projected",
                 "projection_threshold": 0.45,
+                "projection_mode": "robust_three_field",
+                "projection_threshold_offset": 0.08,
                 "projection_beta": 1.0,
                 "projection_beta_final": 8.0,
                 "projection_beta_continuation_iterations": 20,
@@ -41,6 +43,8 @@ class CaseRunnerTests(unittest.TestCase):
             resolved = dict(zip(forwarded[::2], forwarded[1::2]))
             self.assertEqual(resolved["--design-filter"], "three_field_projected")
             self.assertEqual(resolved["--projection-threshold"], "0.45")
+            self.assertEqual(resolved["--projection-mode"], "robust_three_field")
+            self.assertEqual(resolved["--projection-threshold-offset"], "0.08")
             self.assertEqual(resolved["--projection-beta"], "1.0")
             self.assertEqual(resolved["--projection-beta-final"], "8.0")
             self.assertEqual(

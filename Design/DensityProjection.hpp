@@ -33,11 +33,22 @@ namespace topd2
   struct SmoothProjectionOptions
   {
     bool enabled = false;
+    bool robust = false;
     double threshold = 0.5;
+    double threshold_offset = 0.05;
     double beta = 1.0;
     double beta_final = 1.0;
     unsigned int continuation_iterations = 0;
   };
+
+  inline RobustProjectionThresholds projection_thresholds(
+    const SmoothProjectionOptions &options)
+  {
+    if (options.robust)
+      return robust_projection_thresholds(options.threshold,
+                                          options.threshold_offset);
+    return {options.threshold, options.threshold, options.threshold};
+  }
 
   inline double projection_continuation_beta(
     const double initial_beta,
@@ -241,6 +252,45 @@ namespace topd2
       KOKKOS_LAMBDA(const std::size_t i) {
         gradient(i) *= smooth_heaviside_projection_derivative(
           filtered_density(i), beta, threshold);
+      });
+    ExecutionSpace().fence();
+  }
+
+  template <typename ExecutionSpace, typename DensityView>
+  void apply_density_floor(const DensityView &density,
+                           const double minimum_density)
+  {
+    Kokkos::parallel_for(
+      "apply_density_floor",
+      Kokkos::RangePolicy<ExecutionSpace>(0, density.extent(0)),
+      KOKKOS_LAMBDA(const std::size_t i) {
+        density(i) = fmax(density(i), minimum_density);
+      });
+    ExecutionSpace().fence();
+  }
+
+  template <typename ExecutionSpace,
+            typename FilteredView,
+            typename ProjectedView,
+            typename GradientView>
+  void apply_smooth_heaviside_derivative_with_floor(
+    const FilteredView &filtered_density,
+    const ProjectedView &projected_density,
+    const GradientView &gradient,
+    const double beta,
+    const double threshold,
+    const double minimum_density)
+  {
+    if (filtered_density.extent(0) != projected_density.extent(0) ||
+        filtered_density.extent(0) != gradient.extent(0))
+      throw std::invalid_argument("projection gradient sizes differ");
+    Kokkos::parallel_for(
+      "apply_smooth_heaviside_derivative_with_floor",
+      Kokkos::RangePolicy<ExecutionSpace>(0, filtered_density.extent(0)),
+      KOKKOS_LAMBDA(const std::size_t i) {
+        gradient(i) = projected_density(i) > minimum_density ?
+          gradient(i) * smooth_heaviside_projection_derivative(
+                          filtered_density(i), beta, threshold) : 0.0;
       });
     ExecutionSpace().fence();
   }

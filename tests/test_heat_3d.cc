@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 
@@ -153,12 +154,17 @@ int main(int argc, char **argv)
   projection.beta = 1.0;
   projection.beta_final = 5.0;
   projection.continuation_iterations = 2;
+  projection.robust = true;
+  projection.threshold_offset = 0.1;
   const auto projected_result = topd2::optimize_heat_volume_to_sink_3d(
     4, 3, 2, 1.0, 1.0, 0.4, 8, 1.1, 0.15, use_cuda,
     topd2::LinearSolverType::sparse_direct, {},
     topd2::LinearOperatorRepresentation::assembled,
     topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
     topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection);
+  const double robust_reported_volume = std::accumulate(
+    projected_result.final_density.begin(), projected_result.final_density.end(),
+    0.0) / projected_result.final_density.size();
   if (optimized.final_density.size() != 24 || optimized.history.size() != 4 ||
       std::abs(optimized.final_volume_fraction - 0.4) > 1e-8 ||
       !(optimized.final_objective < optimized.initial_objective) ||
@@ -183,7 +189,8 @@ int main(int argc, char **argv)
       std::abs(projected_result.history[0].projection_beta - 1.0) > 1e-12 ||
       std::abs(projected_result.history[1].projection_beta - 3.0) > 1e-12 ||
       std::abs(projected_result.history[2].projection_beta - 5.0) > 1e-12 ||
-      std::abs(projected_result.final_volume_fraction - 0.4) > 1e-8)
+      std::abs(projected_result.final_volume_fraction - 0.4) > 1e-8 ||
+      robust_reported_volume >= 0.4 - 1e-5)
     {
       std::cerr << "3D heat optimization check failed on "
                 << (use_cuda ? "CUDA" : "Serial")

@@ -40,6 +40,8 @@ int run_case(const std::string &backend)
   projection.beta = 1.0;
   projection.beta_final = 5.0;
   projection.continuation_iterations = 2;
+  projection.robust = true;
+  projection.threshold_offset = 0.1;
   const auto projected_result = topd2::optimize_elasticity_cantilever(
     8, 4, 1.0, 0.3, -1.0, 0.4, 2, 0.35, 0.2, backend == "cuda",
     topd2::LinearSolverType::sparse_direct, {},
@@ -50,6 +52,9 @@ int run_case(const std::string &backend)
   for (const double density : result.final_density)
     final_density_valid = final_density_valid && std::isfinite(density) &&
                           density >= 0.001 && density <= 1.0;
+  double robust_reported_volume = 0.0;
+  for (const double density : projected_result.final_density)
+    robust_reported_volume += density / projected_result.final_density.size();
   bool history_valid = result.history.size() == result.iterations + 1;
   if (history_valid)
     {
@@ -122,6 +127,7 @@ int run_case(const std::string &backend)
       std::abs(projected_result.history[0].projection_beta - 1.0) > 1e-12 ||
       std::abs(projected_result.history[1].projection_beta - 3.0) > 1e-12 ||
       std::abs(projected_result.history[2].projection_beta - 5.0) > 1e-12 ||
+  robust_reported_volume >= 0.4 - 1e-5 ||
       !(sensitivity_result.final_compliance <
         sensitivity_result.initial_compliance) ||
       std::abs(sensitivity_result.final_volume_fraction - 0.4) > 1e-6 ||
