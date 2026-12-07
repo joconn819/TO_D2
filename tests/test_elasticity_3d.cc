@@ -54,6 +54,12 @@ int run_case(const std::string &backend)
     backend == "cuda", topd2::LinearSolverType::sparse_direct, {},
     topd2::LinearOperatorRepresentation::assembled,
     topd2::OptimizerType::optimality_criteria, false, 1.0, 2.0, 2);
+  const auto ramp_result = topd2::optimize_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, -1.0, 0.4, 2, 0.8, 0.15,
+    backend == "cuda", topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::ramp, 0.4, 2.4, 2);
   if (optimized.final_density.size() != 16 || optimized.history.size() != 4 ||
       std::abs(optimized.final_volume_fraction - 0.4) > 1e-7 ||
       !(optimized.final_compliance < optimized.initial_compliance) ||
@@ -68,9 +74,14 @@ int run_case(const std::string &backend)
       std::abs(alternate_simp.initial_compliance - optimized.initial_compliance) <
         1e-8 * std::max(1.0, optimized.initial_compliance) ||
       continued_simp.history.size() != 3 ||
-      std::abs(continued_simp.history[0].simp_penalty - 1.0) > 1e-12 ||
-      std::abs(continued_simp.history[1].simp_penalty - 1.5) > 1e-12 ||
-      std::abs(continued_simp.history[2].simp_penalty - 2.0) > 1e-12)
+      std::abs(continued_simp.history[0].material_parameter - 1.0) > 1e-12 ||
+      std::abs(continued_simp.history[1].material_parameter - 1.5) > 1e-12 ||
+      std::abs(continued_simp.history[2].material_parameter - 2.0) > 1e-12 ||
+      ramp_result.history.size() != 3 ||
+      ramp_result.history.front().material_interpolation != "RAMP" ||
+      std::abs(ramp_result.history[0].material_parameter - 0.4) > 1e-12 ||
+      std::abs(ramp_result.history[1].material_parameter - 1.4) > 1e-12 ||
+      std::abs(ramp_result.history[2].material_parameter - 2.4) > 1e-12)
     {
       std::cerr << "3D elasticity optimization failed on " << backend << '\n';
       return EXIT_FAILURE;

@@ -141,6 +141,12 @@ int main(int argc, char **argv)
     topd2::LinearSolverType::sparse_direct, {},
     topd2::LinearOperatorRepresentation::assembled,
     topd2::OptimizerType::optimality_criteria, false, 1.0, 2.0, 2);
+  const auto ramp_result = topd2::optimize_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, 0.4, 2, 1.1, 0.15, use_cuda,
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::ramp, 0.4, 2.4, 2);
   if (optimized.final_density.size() != 24 || optimized.history.size() != 4 ||
       std::abs(optimized.final_volume_fraction - 0.4) > 1e-8 ||
       !(optimized.final_objective < optimized.initial_objective) ||
@@ -153,9 +159,14 @@ int main(int argc, char **argv)
       std::abs(matrix_free_optimized.final_objective - optimized.final_objective) >
         1e-8 * std::max(1.0, optimized.final_objective) ||
       continued_simp.history.size() != 3 ||
-      std::abs(continued_simp.history[0].simp_penalty - 1.0) > 1e-12 ||
-      std::abs(continued_simp.history[1].simp_penalty - 1.5) > 1e-12 ||
-      std::abs(continued_simp.history[2].simp_penalty - 2.0) > 1e-12)
+      std::abs(continued_simp.history[0].material_parameter - 1.0) > 1e-12 ||
+      std::abs(continued_simp.history[1].material_parameter - 1.5) > 1e-12 ||
+      std::abs(continued_simp.history[2].material_parameter - 2.0) > 1e-12 ||
+      ramp_result.history.size() != 3 ||
+      ramp_result.history.front().material_interpolation != "RAMP" ||
+      std::abs(ramp_result.history[0].material_parameter - 0.4) > 1e-12 ||
+      std::abs(ramp_result.history[1].material_parameter - 1.4) > 1e-12 ||
+      std::abs(ramp_result.history[2].material_parameter - 2.4) > 1e-12)
     {
       std::cerr << "3D heat optimization check failed on "
                 << (use_cuda ? "CUDA" : "Serial") << '\n';

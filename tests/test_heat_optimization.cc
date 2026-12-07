@@ -38,6 +38,12 @@ namespace
       topd2::LinearSolverType::sparse_direct, {},
       topd2::LinearOperatorRepresentation::assembled,
       topd2::OptimizerType::optimality_criteria, false, 1.0, 2.0, 2);
+    const auto ramp_result = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 2, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+      topd2::MaterialInterpolation::ramp, 0.4, 2.4, 2);
     if (!(result.final_objective < result.initial_objective) ||
         std::abs(result.final_volume_fraction - 0.4) > 1e-6 ||
         result.iterations != 8 || result.history.size() != result.iterations + 1 ||
@@ -61,13 +67,24 @@ namespace
         return EXIT_FAILURE;
       }
     if (continued_simp.history.size() != 3 ||
-        std::abs(continued_simp.history[0].simp_penalty - 1.0) > 1e-12 ||
-        std::abs(continued_simp.history[1].simp_penalty - 1.5) > 1e-12 ||
-        std::abs(continued_simp.history[2].simp_penalty - 2.0) > 1e-12 ||
+        std::abs(continued_simp.history[0].material_parameter - 1.0) > 1e-12 ||
+        std::abs(continued_simp.history[1].material_parameter - 1.5) > 1e-12 ||
+        std::abs(continued_simp.history[2].material_parameter - 2.0) > 1e-12 ||
         continued_simp.history[2].gray_fraction < 0.0 ||
         continued_simp.history[2].gray_fraction > 1.0)
       {
         std::cerr << "heat SIMP continuation history failed on " << backend << '\n';
+        return EXIT_FAILURE;
+      }
+    if (ramp_result.history.size() != 3 ||
+        ramp_result.history[0].material_interpolation != "RAMP" ||
+        std::abs(ramp_result.history[0].material_parameter - 0.4) > 1e-12 ||
+        std::abs(ramp_result.history[1].material_parameter - 1.4) > 1e-12 ||
+        std::abs(ramp_result.history[2].material_parameter - 2.4) > 1e-12 ||
+        std::abs(ramp_result.initial_objective - result.initial_objective) <
+          1e-8 * std::max(1.0, std::abs(result.initial_objective)))
+      {
+        std::cerr << "RAMP heat interpolation failed on " << backend << '\n';
         return EXIT_FAILURE;
       }
 

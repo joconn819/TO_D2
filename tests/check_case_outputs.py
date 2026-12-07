@@ -17,7 +17,7 @@ def main(output_prefix):
     objective_column = "objective" if resolved["physics"] == "heat" else "compliance"
     assert rows[0] == (
         f"iteration,{objective_column},volume_fraction,max_design_change,"
-        "simp_penalty,gray_fraction"
+        "material_interpolation,material_parameter,gray_fraction"
     )
     completed_iterations = int(rows[-1].split(",", maxsplit=1)[0])
     maximum_iterations = resolved["optimization"]["iterations"]
@@ -29,19 +29,26 @@ def main(output_prefix):
     else:
         assert completed_iterations == maximum_iterations
         assert len(rows) == maximum_iterations + 2
+    design = resolved["optimization"]
     for row in rows[1:]:
         values = row.split(",")
-        assert len(values) == 6
-        assert float(values[4]) > 0.0
-        assert 0.0 <= float(values[5]) <= 1.0
+        assert len(values) == 7
+        assert values[4] == design["material_interpolation"]
+        assert 0.0 <= float(values[6]) <= 1.0
         completed = int(values[0])
-        design = resolved["optimization"]
-        steps = design["penalty_continuation_iterations"]
-        start = design["penalty"]
-        end = design["penalty_final"]
-        fraction = min(completed, steps) / steps if steps else 0.0
-        expected_penalty = start + fraction * (end - start)
-        assert math.isclose(float(values[4]), expected_penalty, rel_tol=1e-12)
+        if design["material_interpolation"] == "RAMP":
+            steps = design["ramp_parameter_continuation_iterations"]
+            start = design["ramp_parameter"]
+            end = design["ramp_parameter_final"]
+            fraction = min(completed, steps) / steps if steps else 0.0
+            expected_parameter = start + fraction * (end - start)
+        else:
+            steps = design["penalty_continuation_iterations"]
+            start = design["penalty"]
+            end = design["penalty_final"]
+            fraction = min(completed, steps) / steps if steps else 0.0
+            expected_parameter = start + fraction * (end - start)
+        assert math.isclose(float(values[5]), expected_parameter, rel_tol=1e-12)
     assert "<VTKFile" in vtu and 'Name="density"' in vtu
     if resolved["dimension"] == 3:
         piece = re.search(r'<Piece\b[^>]*NumberOfCells="(\d+)"', vtu)

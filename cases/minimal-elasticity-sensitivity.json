@@ -26,9 +26,10 @@
     "filter_radius": 0.35,
     "design_filter": "one_field_sensitivity",
     "move_limit": 0.2,
-    "penalty": 1.0,
-    "penalty_final": 2.0,
-    "penalty_continuation_iterations": 2
+    "material_interpolation": "RAMP",
+    "ramp_parameter": 0.4,
+    "ramp_parameter_final": 2.4,
+    "ramp_parameter_continuation_iterations": 2
   },
   "outputs": {
     "directory": "results"

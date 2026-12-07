@@ -46,6 +46,18 @@ the exponent at 3. History CSV files record the active exponent and gray
 fraction alongside objective, physical volume fraction, and design change at
 every iteration.
 
+SIMP and RAMP material interpolation are case-selectable for elasticity and
+heat optimization in 2D and 3D. The case option
+`optimization.material_interpolation` selects the law; SIMP uses the existing
+penalty and continuation options, while RAMP uses `optimization.ramp_parameter`,
+`ramp_parameter_final`, and `ramp_parameter_continuation_iterations` for its
+linear schedule. The roadmap adds smooth and robust density projections and
+optional perimeter/gradient or double-well penalties as further selectable 0–1
+design controls, independent of optimizer and filter choices. Compatible
+methods should be combinable, with grayness tracked in run histories. See the
+binary-design section in [PLAN.md](PLAN.md) for implementation order and
+verification goals.
+
 ## CPU and NVIDIA GPU builds
 
 Build Kokkos as a shared library with both Serial and CUDA enabled, then build

@@ -28,6 +28,12 @@ int run_case(const std::string &backend)
     topd2::LinearSolverType::sparse_direct, {},
     topd2::LinearOperatorRepresentation::assembled,
     topd2::OptimizerType::optimality_criteria, false, 1.0, 2.0, 2);
+  const auto ramp_result = topd2::optimize_elasticity_cantilever(
+    8, 4, 1.0, 0.3, -1.0, 0.4, 2, 0.35, 0.2, backend == "cuda",
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::ramp, 0.4, 2.4, 2);
   bool final_density_valid = result.final_density.size() == 32;
   for (const double density : result.final_density)
     final_density_valid = final_density_valid && std::isfinite(density) &&
@@ -47,8 +53,9 @@ int run_case(const std::string &backend)
                         std::isfinite(record.compliance) &&
                         std::isfinite(record.max_design_change) &&
                         record.max_design_change >= 0.0 &&
-                        std::isfinite(record.simp_penalty) &&
-                        record.simp_penalty > 0.0 &&
+                        record.material_interpolation == "SIMP" &&
+                        std::isfinite(record.material_parameter) &&
+                        record.material_parameter > 0.0 &&
                         record.gray_fraction >= 0.0 &&
                         record.gray_fraction <= 1.0;
       history_valid = history_valid &&
@@ -67,7 +74,7 @@ int run_case(const std::string &backend)
     {
       if (lines == 0)
         csv_header_valid =
-          line == "iteration,compliance,volume_fraction,max_design_change,simp_penalty,gray_fraction";
+          line == "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,gray_fraction";
       ++lines;
     }
   csv.close();
@@ -91,9 +98,14 @@ int run_case(const std::string &backend)
       matrix_free_result.final_density.size() != result.final_density.size() ||
       sensitivity_result.final_density.size() != result.final_density.size() ||
       continued_simp.history.size() != 3 ||
-      std::abs(continued_simp.history[0].simp_penalty - 1.0) > 1e-12 ||
-      std::abs(continued_simp.history[1].simp_penalty - 1.5) > 1e-12 ||
-      std::abs(continued_simp.history[2].simp_penalty - 2.0) > 1e-12 ||
+      std::abs(continued_simp.history[0].material_parameter - 1.0) > 1e-12 ||
+      std::abs(continued_simp.history[1].material_parameter - 1.5) > 1e-12 ||
+      std::abs(continued_simp.history[2].material_parameter - 2.0) > 1e-12 ||
+      ramp_result.history.size() != 3 ||
+      ramp_result.history.front().material_interpolation != "RAMP" ||
+      std::abs(ramp_result.history[0].material_parameter - 0.4) > 1e-12 ||
+      std::abs(ramp_result.history[1].material_parameter - 1.4) > 1e-12 ||
+      std::abs(ramp_result.history[2].material_parameter - 2.4) > 1e-12 ||
       !(sensitivity_result.final_compliance <
         sensitivity_result.initial_compliance) ||
       std::abs(sensitivity_result.final_volume_fraction - 0.4) > 1e-6 ||

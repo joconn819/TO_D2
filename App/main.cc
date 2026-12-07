@@ -139,6 +139,19 @@ namespace
     throw std::invalid_argument("--optimizer must be OC or MMA");
   }
 
+  topd2::MaterialInterpolation selected_material_interpolation(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--material-interpolation");
+    const std::string name = found == options.end() ? "SIMP" : found->second;
+    if (name == "SIMP")
+      return topd2::MaterialInterpolation::simp;
+    if (name == "RAMP")
+      return topd2::MaterialInterpolation::ramp;
+    throw std::invalid_argument(
+      "--material-interpolation must be SIMP or RAMP");
+  }
+
   bool selected_sensitivity_filter(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -205,6 +218,17 @@ int main(int argc, char **argv)
         options, "--penalty-final", penalty);
       const auto penalty_continuation_iterations = nonnegative_integer(
         options, "--penalty-continuation-iterations", 0);
+      const auto material_interpolation = selected_material_interpolation(options);
+      const auto ramp_parameter = optional_finite_number(
+        options, "--ramp-parameter", 3.0);
+      const auto ramp_parameter_final = optional_finite_number(
+        options, "--ramp-parameter-final", ramp_parameter);
+      const auto ramp_parameter_continuation_iterations = nonnegative_integer(
+        options, "--ramp-parameter-continuation-iterations", 0);
+      if (ramp_parameter < 0.0)
+        throw std::invalid_argument("--ramp-parameter must be non-negative");
+      if (ramp_parameter_final < 0.0)
+        throw std::invalid_argument("--ramp-parameter-final must be non-negative");
       const auto minimum_density = optional_finite_number(
         options, "--minimum-density", 1e-3);
       const auto minimum_stiffness_ratio = optional_finite_number(
@@ -248,7 +272,11 @@ int main(int argc, char **argv)
                 sensitivity_filter,
                 penalty,
                 penalty_final,
-                penalty_continuation_iterations);
+                penalty_continuation_iterations,
+                material_interpolation,
+                ramp_parameter,
+                ramp_parameter_final,
+                ramp_parameter_continuation_iterations);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(
@@ -271,7 +299,11 @@ int main(int argc, char **argv)
               optimizer,
               sensitivity_filter,
               penalty_final,
-              penalty_continuation_iterations);
+              penalty_continuation_iterations,
+              material_interpolation,
+              ramp_parameter,
+              ramp_parameter_final,
+              ramp_parameter_continuation_iterations);
           else if (benchmark == "cantilever")
             result = topd2::optimize_elasticity_cantilever(
               subdivisions_x,
@@ -291,7 +323,11 @@ int main(int argc, char **argv)
               sensitivity_filter,
               penalty,
               penalty_final,
-              penalty_continuation_iterations);
+              penalty_continuation_iterations,
+              material_interpolation,
+              ramp_parameter,
+              ramp_parameter_final,
+              ramp_parameter_continuation_iterations);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           topd2::write_elasticity_optimization_history_csv(
@@ -315,10 +351,18 @@ int main(int argc, char **argv)
                     << ",\"volume_fraction\":" << result.final_volume_fraction
                     << ",\"gray_fraction\":"
                     << topd2::gray_fraction(result.final_density)
-                    << ",\"simp_penalty\":"
-                    << topd2::simp_continuation_penalty(
-                         penalty, penalty_final,
-                         penalty_continuation_iterations, result.iterations)
+                    << ",\"material_interpolation\":\""
+                    << topd2::material_interpolation_name(material_interpolation)
+                    << "\",\"material_parameter\":"
+                    << topd2::material_parameter_value(
+                         material_interpolation,
+                         topd2::simp_continuation_penalty(
+                           penalty, penalty_final,
+                           penalty_continuation_iterations, result.iterations),
+                         topd2::ramp_continuation_parameter(
+                           ramp_parameter, ramp_parameter_final,
+                           ramp_parameter_continuation_iterations,
+                           result.iterations))
                     << ",\"iterations\":" << result.iterations << "}\n";
         }
       else
@@ -346,7 +390,11 @@ int main(int argc, char **argv)
                   sensitivity_filter,
                   penalty,
                   penalty_final,
-                  penalty_continuation_iterations);
+                  penalty_continuation_iterations,
+                  material_interpolation,
+                  ramp_parameter,
+                  ramp_parameter_final,
+                  ramp_parameter_continuation_iterations);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -376,7 +424,11 @@ int main(int argc, char **argv)
                     sensitivity_filter,
                     penalty,
                     penalty_final,
-                    penalty_continuation_iterations);
+                    penalty_continuation_iterations,
+                    material_interpolation,
+                    ramp_parameter,
+                    ramp_parameter_final,
+                    ramp_parameter_continuation_iterations);
                 }
               else
                 throw std::invalid_argument(
@@ -406,7 +458,11 @@ int main(int argc, char **argv)
               sensitivity_filter,
               penalty,
               penalty_final,
-              penalty_continuation_iterations);
+              penalty_continuation_iterations,
+              material_interpolation,
+              ramp_parameter,
+              ramp_parameter_final,
+              ramp_parameter_continuation_iterations);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -433,7 +489,11 @@ int main(int argc, char **argv)
                 sensitivity_filter,
                 penalty,
                 penalty_final,
-                penalty_continuation_iterations);
+                penalty_continuation_iterations,
+                material_interpolation,
+                ramp_parameter,
+                ramp_parameter_final,
+                ramp_parameter_continuation_iterations);
             }
           else
             throw std::invalid_argument(
@@ -452,10 +512,18 @@ int main(int argc, char **argv)
                     << ",\"volume_fraction\":" << result.final_volume_fraction
                     << ",\"gray_fraction\":"
                     << topd2::gray_fraction(result.final_density)
-                    << ",\"simp_penalty\":"
-                    << topd2::simp_continuation_penalty(
-                         penalty, penalty_final,
-                         penalty_continuation_iterations, result.iterations)
+                    << ",\"material_interpolation\":\""
+                    << topd2::material_interpolation_name(material_interpolation)
+                    << "\",\"material_parameter\":"
+                    << topd2::material_parameter_value(
+                         material_interpolation,
+                         topd2::simp_continuation_penalty(
+                           penalty, penalty_final,
+                           penalty_continuation_iterations, result.iterations),
+                         topd2::ramp_continuation_parameter(
+                           ramp_parameter, ramp_parameter_final,
+                           ramp_parameter_continuation_iterations,
+                           result.iterations))
                     << ",\"iterations\":" << result.iterations << "}\n";
         }
       Kokkos::finalize();

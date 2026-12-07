@@ -30,6 +30,14 @@ def main(serial_path, cuda_path):
     else:
         raise SystemExit("history must contain an objective or compliance column")
     numeric_columns = (metric, "volume_fraction", "max_design_change")
+    if "material_interpolation" in columns:
+        for row_index, (serial_row, cuda_row) in enumerate(zip(serial, cuda)):
+            if serial_row["material_interpolation"] != cuda_row["material_interpolation"]:
+                raise SystemExit(
+                    "material_interpolation differs at history row "
+                    f"{row_index}"
+                )
+        numeric_columns += ("material_parameter", "gray_fraction")
     for index, (serial_row, cuda_row) in enumerate(zip(serial, cuda)):
         if serial_row["iteration"] != cuda_row["iteration"]:
             raise SystemExit(f"iteration mismatch at history row {index}")

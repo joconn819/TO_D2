@@ -54,6 +54,10 @@ DEFAULTS = {
         "penalty": 3.0,
         "penalty_final": None,
         "penalty_continuation_iterations": 0,
+        "material_interpolation": "SIMP",
+        "ramp_parameter": 3.0,
+        "ramp_parameter_final": None,
+        "ramp_parameter_continuation_iterations": 0,
         "minimum_density": 1e-3,
         "minimum_stiffness_ratio": 1e-3,
         "change_tolerance": 0.0,
@@ -131,6 +135,8 @@ def load_case(path):
         resolved["benchmark"] = "volume_to_sink"
     if resolved["optimization"]["penalty_final"] is None:
         resolved["optimization"]["penalty_final"] = resolved["optimization"]["penalty"]
+    if resolved["optimization"]["ramp_parameter_final"] is None:
+        resolved["optimization"]["ramp_parameter_final"] = resolved["optimization"]["ramp_parameter"]
     supported_benchmarks = (
         {"cantilever", "mbb_half"} if resolved["physics"] == "elasticity"
         else {"volume_to_sink"}
@@ -309,6 +315,30 @@ def load_case(path):
         raise CaseConfigError("optimization.penalty must be positive and finite")
     if not _finite_number(optimization["penalty_final"]) or optimization["penalty_final"] <= 0:
         raise CaseConfigError("optimization.penalty_final must be positive and finite")
+    if (not isinstance(optimization["material_interpolation"], str) or
+            optimization["material_interpolation"] not in {"SIMP", "RAMP"}):
+        raise CaseConfigError(
+            "optimization.material_interpolation must be SIMP or RAMP"
+        )
+    if not _finite_number(optimization["ramp_parameter"]) or optimization["ramp_parameter"] < 0:
+        raise CaseConfigError(
+            "optimization.ramp_parameter must be non-negative and finite"
+        )
+    if not _finite_number(optimization["ramp_parameter_final"]) or optimization["ramp_parameter_final"] < 0:
+        raise CaseConfigError(
+            "optimization.ramp_parameter_final must be non-negative and finite"
+        )
+    if (type(optimization["ramp_parameter_continuation_iterations"]) is not int or
+            optimization["ramp_parameter_continuation_iterations"] < 0):
+        raise CaseConfigError(
+            "optimization.ramp_parameter_continuation_iterations must be a non-negative integer"
+        )
+    if (optimization["ramp_parameter_continuation_iterations"] == 0 and
+            optimization["ramp_parameter_final"] != optimization["ramp_parameter"]):
+        raise CaseConfigError(
+            "optimization.ramp_parameter_final must equal optimization.ramp_parameter when "
+            "ramp_parameter_continuation_iterations is zero"
+        )
     if (type(optimization["penalty_continuation_iterations"]) is not int or
             optimization["penalty_continuation_iterations"] < 0):
         raise CaseConfigError(

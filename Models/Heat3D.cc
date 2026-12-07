@@ -649,7 +649,11 @@ namespace topd2
       const bool sensitivity_filter,
       const double penalty,
       const double penalty_final,
-      const unsigned int penalty_continuation_iterations)
+      const unsigned int penalty_continuation_iterations,
+      const MaterialInterpolation material_interpolation,
+      const double ramp_parameter,
+      const double ramp_parameter_final,
+      const unsigned int ramp_parameter_continuation_iterations)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 ||
@@ -664,9 +668,15 @@ namespace topd2
       if (n_cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw std::invalid_argument("3D heat optimization grid is too large");
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
-          !(std::isfinite(penalty_final) && penalty_final > 0.0))
+          !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
+          !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
+          !(std::isfinite(ramp_parameter_final) &&
+            (ramp_parameter_final == -1.0 || ramp_parameter_final >= 0.0)))
         throw std::invalid_argument("3D heat SIMP penalty must be positive and finite");
       double current_penalty = penalty;
+      const double ramp_target = ramp_parameter_final < 0.0 ?
+        ramp_parameter : ramp_parameter_final;
+      double current_ramp_parameter = ramp_parameter;
       constexpr double minimum_density = 1e-3;
       const double void_conductivity = solid_conductivity * 1e-3;
       const double cell_volume = 1.0 / static_cast<double>(n_cells);
@@ -709,10 +719,9 @@ namespace topd2
         for (std::size_t i = 0; i < n_cells; ++i)
           {
             physical_density[i] = host_physical(i);
-            conductivity[i] = simp_stiffness(physical_density[i],
-                                              solid_conductivity,
-                                              void_conductivity,
-                                              current_penalty);
+            conductivity[i] = material_stiffness(
+              physical_density[i], solid_conductivity, void_conductivity,
+              current_penalty, current_ramp_parameter, material_interpolation);
           }
         HeatProblem3D problem;
         problem.subdivisions_x = nx;
@@ -738,14 +747,13 @@ namespace topd2
           Kokkos::create_mirror_view(physical_sensitivity);
         for (std::size_t i = 0; i < n_cells; ++i)
           host_physical_sensitivity(i) = response_region.name.empty() ?
-            -simp_stiffness_derivative(physical_density[i],
-                                       solid_conductivity,
-                                       void_conductivity,
-                                       current_penalty) * state.cell_gradient_energy[i] :
-            simp_stiffness_derivative(physical_density[i],
-                                      solid_conductivity,
-                                      void_conductivity,
-                                      current_penalty) *
+            -material_stiffness_derivative(
+              physical_density[i], solid_conductivity, void_conductivity,
+              current_penalty, current_ramp_parameter, material_interpolation) *
+              state.cell_gradient_energy[i] :
+            material_stiffness_derivative(
+              physical_density[i], solid_conductivity, void_conductivity,
+              current_penalty, current_ramp_parameter, material_interpolation) *
               state.cell_conductivity_sensitivities[i];
         Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
         if (sensitivity_filter)
@@ -776,7 +784,10 @@ namespace topd2
       };
       result.history.push_back({0, current.second.first,
                                 volume_fraction_of(current.first), 0.0,
-                                current_penalty,
+                                material_interpolation_name(material_interpolation),
+                                material_parameter_value(material_interpolation,
+                                                         current_penalty,
+                                                         current_ramp_parameter),
                                 gray_fraction(current.first)});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
@@ -810,12 +821,18 @@ namespace topd2
           current_penalty = simp_continuation_penalty(
             penalty, penalty_final, penalty_continuation_iterations,
             iteration + 1);
+          current_ramp_parameter = ramp_continuation_parameter(
+            ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
+            iteration + 1);
           current = evaluate();
           result.history.push_back({iteration + 1,
                                     current.second.first,
                                     volume_fraction_of(current.first),
                                     maximum_change,
-                                    current_penalty,
+                                    material_interpolation_name(material_interpolation),
+                                    material_parameter_value(material_interpolation,
+                                                             current_penalty,
+                                                             current_ramp_parameter),
                                     gray_fraction(current.first)});
         }
       result.final_objective = current.second.first;
@@ -844,7 +861,11 @@ namespace topd2
     const bool sensitivity_filter,
     const double penalty,
     const double penalty_final,
-    const unsigned int penalty_continuation_iterations)
+    const unsigned int penalty_continuation_iterations,
+    const MaterialInterpolation material_interpolation,
+    const double ramp_parameter,
+    const double ramp_parameter_final,
+    const unsigned int ramp_parameter_continuation_iterations)
   {
     if (use_cuda)
       {
@@ -866,7 +887,11 @@ namespace topd2
                                                        sensitivity_filter,
                                                        penalty,
                                                        penalty_final,
-                                                       penalty_continuation_iterations);
+                                                       penalty_continuation_iterations,
+                                                       material_interpolation,
+                                                       ramp_parameter,
+                                                       ramp_parameter_final,
+                                                       ramp_parameter_continuation_iterations);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -888,7 +913,11 @@ namespace topd2
                                                      sensitivity_filter,
                                                      penalty,
                                                      penalty_final,
-                                                     penalty_continuation_iterations);
+                                                     penalty_continuation_iterations,
+                                                     material_interpolation,
+                                                     ramp_parameter,
+                                                     ramp_parameter_final,
+                                                     ramp_parameter_continuation_iterations);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -910,7 +939,11 @@ namespace topd2
     const bool sensitivity_filter,
     const double penalty,
     const double penalty_final,
-    const unsigned int penalty_continuation_iterations)
+    const unsigned int penalty_continuation_iterations,
+    const MaterialInterpolation material_interpolation,
+    const double ramp_parameter,
+    const double ramp_parameter_final,
+    const unsigned int ramp_parameter_continuation_iterations)
   {
     if (region.name.empty())
       throw std::invalid_argument(
@@ -923,7 +956,9 @@ namespace topd2
           heat_source, volume_fraction, iterations, filter_radius, move_limit,
           solver, solver_options, operator_representation, optimizer_type,
           region, sensitivity_filter, penalty, penalty_final,
-          penalty_continuation_iterations);
+          penalty_continuation_iterations, material_interpolation,
+          ramp_parameter, ramp_parameter_final,
+          ramp_parameter_continuation_iterations);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -934,7 +969,9 @@ namespace topd2
       heat_source, volume_fraction, iterations, filter_radius, move_limit,
       solver, solver_options, operator_representation, optimizer_type, region,
       sensitivity_filter, penalty, penalty_final,
-      penalty_continuation_iterations);
+      penalty_continuation_iterations, material_interpolation,
+      ramp_parameter, ramp_parameter_final,
+      ramp_parameter_continuation_iterations);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,

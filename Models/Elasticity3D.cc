@@ -180,7 +180,10 @@ namespace topd2
       const std::vector<double> &density,
       const LinearSolverType solver,
       const LinearSolverOptions &solver_options,
-      const LinearOperatorRepresentation operator_representation)
+      const LinearOperatorRepresentation operator_representation,
+      const MaterialInterpolation material_interpolation =
+        MaterialInterpolation::simp,
+      const double ramp_parameter = 3.0)
     {
       using namespace dealii;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
@@ -276,8 +279,9 @@ namespace topd2
           cell_matrix = 0.0;
           cell_rhs = 0.0;
           const double rho = density[cell->active_cell_index()];
-          const double material = simp_stiffness(
-            rho, young_modulus, young_modulus * void_fraction, penalty);
+          const double material = material_stiffness(
+            rho, young_modulus, young_modulus * void_fraction, penalty,
+            ramp_parameter, material_interpolation);
           if (system_matrix)
             {
               for (const unsigned int i : fe_values.dof_indices())
@@ -328,8 +332,9 @@ namespace topd2
         {
           std::vector<double> cell_young_modulus(n_cells);
           for (std::size_t i = 0; i < n_cells; ++i)
-            cell_young_modulus[i] = simp_stiffness(
-              density[i], young_modulus, young_modulus * void_fraction, penalty);
+            cell_young_modulus[i] = material_stiffness(
+              density[i], young_modulus, young_modulus * void_fraction, penalty,
+              ramp_parameter, material_interpolation);
           ElasticityMatrixFreeOperator3D matrix_free_operator(
             dof_handler,
             constraints,
@@ -375,10 +380,10 @@ namespace topd2
           const double unit_energy = local_solution * local_product;
           const double rho = density[cell->active_cell_index()];
           evaluation.sensitivities[cell->active_cell_index()] =
-            -simp_stiffness_derivative(rho,
-                                       young_modulus,
-                                       young_modulus * void_fraction,
-                                       penalty) / young_modulus * unit_energy;
+            -material_stiffness_derivative(
+              rho, young_modulus, young_modulus * void_fraction, penalty,
+              ramp_parameter, material_interpolation) / young_modulus *
+              unit_energy;
         }
       return evaluation;
     }
@@ -409,7 +414,11 @@ namespace topd2
       const bool sensitivity_filter,
       const double penalty,
       const double penalty_final,
-      const unsigned int penalty_continuation_iterations)
+      const unsigned int penalty_continuation_iterations,
+      const MaterialInterpolation material_interpolation,
+      const double ramp_parameter,
+      const double ramp_parameter_final,
+      const unsigned int ramp_parameter_continuation_iterations)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 || iterations == 0 ||
@@ -421,7 +430,10 @@ namespace topd2
           !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
           !(std::isfinite(move_limit) && move_limit > 0.0) ||
           !(std::isfinite(penalty) && penalty > 0.0) ||
-          !(std::isfinite(penalty_final) && penalty_final > 0.0))
+          !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
+          !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
+          !(std::isfinite(ramp_parameter_final) &&
+            (ramp_parameter_final == -1.0 || ramp_parameter_final >= 0.0)))
         throw std::invalid_argument("invalid 3D elasticity optimization inputs");
       if (!Kokkos::is_initialized())
         throw std::logic_error("Kokkos must be initialized before optimization");
@@ -433,6 +445,9 @@ namespace topd2
       constexpr double void_fraction = 1e-3;
       constexpr double minimum_density = 1e-3;
       double current_penalty = penalty;
+      const double ramp_target = ramp_parameter_final < 0.0 ?
+        ramp_parameter : ramp_parameter_final;
+      double current_ramp_parameter = ramp_parameter;
       const double cell_volume = total_volume / n_cells;
       DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
                                              width / nx, 1.0 / ny,
@@ -475,7 +490,7 @@ namespace topd2
         const auto state = evaluate_cantilever_3d(
           nx, ny, nz, young_modulus, poisson_ratio, vertical_traction,
           current_penalty, void_fraction, physical_density, solver, solver_options,
-          operator_representation);
+          operator_representation, material_interpolation, current_ramp_parameter);
         auto host_physical_sensitivity =
           Kokkos::create_mirror_view(physical_sensitivity);
         for (std::size_t i = 0; i < n_cells; ++i)
@@ -510,7 +525,10 @@ namespace topd2
                                 current.compliance,
                                 physical_volume_fraction(current.physical_density),
                                 0.0,
-                                current_penalty,
+                                material_interpolation_name(material_interpolation),
+                                material_parameter_value(material_interpolation,
+                                                         current_penalty,
+                                                         current_ramp_parameter),
                                 gray_fraction(current.physical_density)});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
@@ -544,12 +562,18 @@ namespace topd2
           current_penalty = simp_continuation_penalty(
             penalty, penalty_final, penalty_continuation_iterations,
             iteration + 1);
+          current_ramp_parameter = ramp_continuation_parameter(
+            ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
+            iteration + 1);
           current = evaluate();
           result.history.push_back({iteration + 1,
                                     current.compliance,
                                     physical_volume_fraction(current.physical_density),
                                     maximum_change,
-                                    current_penalty,
+                                    material_interpolation_name(material_interpolation),
+                                    material_parameter_value(material_interpolation,
+                                                             current_penalty,
+                                                             current_ramp_parameter),
                                     gray_fraction(current.physical_density)});
         }
       result.final_compliance = current.compliance;
@@ -618,7 +642,11 @@ namespace topd2
     const bool sensitivity_filter,
     const double penalty,
     const double penalty_final,
-    const unsigned int penalty_continuation_iterations)
+    const unsigned int penalty_continuation_iterations,
+    const MaterialInterpolation material_interpolation,
+    const double ramp_parameter,
+    const double ramp_parameter_final,
+    const unsigned int ramp_parameter_continuation_iterations)
   {
     if (use_cuda)
       {
@@ -640,7 +668,11 @@ namespace topd2
                                                   sensitivity_filter,
                                                   penalty,
                                                   penalty_final,
-                                                  penalty_continuation_iterations);
+                                                  penalty_continuation_iterations,
+                                                  material_interpolation,
+                                                  ramp_parameter,
+                                                  ramp_parameter_final,
+                                                  ramp_parameter_continuation_iterations);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -662,7 +694,11 @@ namespace topd2
                                                 sensitivity_filter,
                                                 penalty,
                                                 penalty_final,
-                                                penalty_continuation_iterations);
+                                                penalty_continuation_iterations,
+                                                material_interpolation,
+                                                ramp_parameter,
+                                                ramp_parameter_final,
+                                                ramp_parameter_continuation_iterations);
   }
 
   void write_elasticity_density_vtu_3d(

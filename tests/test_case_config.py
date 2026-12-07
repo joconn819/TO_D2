@@ -32,6 +32,10 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["optimization"]["penalty"], 3.0)
         self.assertEqual(case["optimization"]["penalty_final"], 3.0)
         self.assertEqual(case["optimization"]["penalty_continuation_iterations"], 0)
+        self.assertEqual(case["optimization"]["material_interpolation"], "SIMP")
+        self.assertEqual(case["optimization"]["ramp_parameter"], 3.0)
+        self.assertEqual(case["optimization"]["ramp_parameter_final"], 3.0)
+        self.assertEqual(case["optimization"]["ramp_parameter_continuation_iterations"], 0)
         self.assertEqual(case["optimization"]["design_filter"],
                          "two_field_density")
         self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
@@ -296,6 +300,63 @@ class CaseConfigTests(unittest.TestCase):
                     "optimization": {"penalty": 2.0, **settings},
                 })
                 with self.assertRaisesRegex(CaseConfigError, "penalty"):
+                    load_case(path)
+
+    def test_validates_ramp_material_interpolation(self):
+        case = load_case(self.write_case({
+            "name": "ramp-case",
+            "optimization": {
+                "material_interpolation": "RAMP",
+                "ramp_parameter": 0.0,
+            },
+        }))
+        self.assertEqual(case["optimization"]["material_interpolation"], "RAMP")
+        self.assertEqual(case["optimization"]["ramp_parameter"], 0.0)
+        for law in ("ramp", "SIMP-RAMP"):
+            with self.subTest(law=law):
+                path = self.write_case({
+                    "name": "invalid-material-law",
+                    "optimization": {"material_interpolation": law},
+                })
+                with self.assertRaisesRegex(CaseConfigError, "material_interpolation"):
+                    load_case(path)
+        for parameter in (-0.1, float("nan")):
+            with self.subTest(parameter=parameter):
+                path = self.write_case({
+                    "name": "invalid-ramp-parameter",
+                    "optimization": {"ramp_parameter": parameter},
+                })
+                with self.assertRaisesRegex(CaseConfigError, "ramp_parameter"):
+                    load_case(path)
+
+    def test_accepts_ramp_parameter_continuation(self):
+        case = load_case(self.write_case({
+            "name": "ramp-continuation",
+            "optimization": {
+                "material_interpolation": "RAMP",
+                "ramp_parameter": 1.0,
+                "ramp_parameter_final": 3.0,
+                "ramp_parameter_continuation_iterations": 4,
+            },
+        }))
+        self.assertEqual(case["optimization"]["ramp_parameter_final"], 3.0)
+        self.assertEqual(
+            case["optimization"]["ramp_parameter_continuation_iterations"], 4
+        )
+
+    def test_rejects_inconsistent_ramp_continuation(self):
+        for updates in (
+            {"ramp_parameter": 1.0, "ramp_parameter_final": 3.0},
+            {"ramp_parameter": 1.0, "ramp_parameter_continuation_iterations": -1},
+            {"ramp_parameter": 1.0, "ramp_parameter_final": -0.1,
+             "ramp_parameter_continuation_iterations": 4},
+        ):
+            with self.subTest(updates=updates):
+                path = self.write_case({
+                    "name": "invalid-ramp-continuation",
+                    "optimization": updates,
+                })
+                with self.assertRaisesRegex(CaseConfigError, "ramp_parameter"):
                     load_case(path)
 
     def test_rejects_unsupported_formulation(self):
@@ -637,6 +698,10 @@ class CaseConfigTests(unittest.TestCase):
                     "penalty": 4.5,
                     "penalty_final": 5.0,
                     "penalty_continuation_iterations": 20,
+                    "material_interpolation": "RAMP",
+                    "ramp_parameter": 2.5,
+                    "ramp_parameter_final": 4.0,
+                    "ramp_parameter_continuation_iterations": 12,
                     "minimum_density": 0.0,
                     "minimum_stiffness_ratio": 1e-9,
                     "change_tolerance": 0.01,
@@ -673,6 +738,10 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["--penalty"], "4.5")
             self.assertEqual(resolved["--penalty-final"], "5.0")
             self.assertEqual(resolved["--penalty-continuation-iterations"], "20")
+            self.assertEqual(resolved["--material-interpolation"], "RAMP")
+            self.assertEqual(resolved["--ramp-parameter"], "2.5")
+            self.assertEqual(resolved["--ramp-parameter-final"], "4.0")
+            self.assertEqual(resolved["--ramp-parameter-continuation-iterations"], "12")
             self.assertEqual(resolved["--minimum-density"], "0.0")
             self.assertEqual(resolved["--minimum-stiffness-ratio"], "1e-09")
             self.assertEqual(resolved["--change-tolerance"], "0.01")

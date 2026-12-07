@@ -35,6 +35,12 @@ namespace
         12, 4, 1.0, 0.3, 0.5, 8, 0.4, 0.2, use_cuda, -1.0, 3.0,
         1e-3, 0.0, 0.0, topd2::LinearSolverType::sparse_direct, {},
         topd2::OptimizerType::optimality_criteria, true);
+    const auto ramp_optimized =
+      topd2::optimize_elasticity_mbb_half_beam(
+        12, 4, 1.0, 0.3, 0.5, 2, 0.4, 0.2, use_cuda, -1.0, 3.0,
+        1e-3, 0.0, 0.0, topd2::LinearSolverType::sparse_direct, {},
+        topd2::OptimizerType::optimality_criteria, false, 3.0, 3,
+        topd2::MaterialInterpolation::ramp, 0.4, 2.4, 2);
     if (!(optimized.final_compliance < optimized.initial_compliance) ||
         std::abs(optimized.final_volume_fraction - 0.5) > 1e-6 ||
         optimized.iterations != 8 || optimized.history.size() != 9 ||
@@ -42,7 +48,12 @@ namespace
         !(sensitivity_optimized.final_compliance <
           sensitivity_optimized.initial_compliance) ||
         std::abs(sensitivity_optimized.final_volume_fraction - 0.5) > 1e-6 ||
-        sensitivity_optimized.final_density.size() != 48)
+        sensitivity_optimized.final_density.size() != 48 ||
+        ramp_optimized.history.size() != 3 ||
+        ramp_optimized.history.front().material_interpolation != "RAMP" ||
+        std::abs(ramp_optimized.history[0].material_parameter - 0.4) > 1e-12 ||
+        std::abs(ramp_optimized.history[1].material_parameter - 1.4) > 1e-12 ||
+        std::abs(ramp_optimized.history[2].material_parameter - 2.4) > 1e-12)
       {
         std::cerr << "half-MBB optimization failed on " << backend << ": "
                   << optimized.initial_compliance << " -> "

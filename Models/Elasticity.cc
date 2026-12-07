@@ -198,7 +198,10 @@ namespace topd2
                                LinearSolverType::sparse_direct,
                              const LinearSolverOptions &solver_options = {},
                              const LinearOperatorRepresentation operator_representation =
-                               LinearOperatorRepresentation::assembled)
+                               LinearOperatorRepresentation::assembled,
+                             const MaterialInterpolation material_interpolation =
+                               MaterialInterpolation::simp,
+                             const double ramp_parameter = 3.0)
     {
       using namespace dealii;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
@@ -293,10 +296,9 @@ namespace topd2
                 }
 
           const double rho = density[cell->active_cell_index()];
-          const double material = simp_stiffness(rho,
-                                                 young_modulus,
-                                                 young_modulus * void_fraction,
-                                                 penalty);
+          const double material = material_stiffness(
+            rho, young_modulus, young_modulus * void_fraction, penalty,
+            ramp_parameter, material_interpolation);
           if (system_matrix)
             cell_matrix.equ(material / young_modulus, unit_cell_matrix);
 
@@ -334,8 +336,9 @@ namespace topd2
         {
           std::vector<double> cell_young_modulus(n_cells);
           for (unsigned int i = 0; i < n_cells; ++i)
-            cell_young_modulus[i] = simp_stiffness(
-              density[i], young_modulus, young_modulus * void_fraction, penalty);
+            cell_young_modulus[i] = material_stiffness(
+              density[i], young_modulus, young_modulus * void_fraction, penalty,
+              ramp_parameter, material_interpolation);
           ElasticityMatrixFreeOperator matrix_free_operator(
             dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
           DiagonalPreconditioner<Vector<double>> preconditioner(
@@ -375,10 +378,9 @@ namespace topd2
           const double unit_energy = local_solution * local_product;
           const double rho = density[cell->active_cell_index()];
           evaluation.sensitivities[cell->active_cell_index()] =
-            -simp_stiffness_derivative(rho,
-                                       young_modulus,
-                                       young_modulus * void_fraction,
-                                       penalty) /
+            -material_stiffness_derivative(
+              rho, young_modulus, young_modulus * void_fraction, penalty,
+              ramp_parameter, material_interpolation) /
               young_modulus * unit_energy;
         }
       return evaluation;
@@ -395,7 +397,10 @@ namespace topd2
                       const std::vector<double> &density,
                       const LinearSolverType solver_type =
                         LinearSolverType::sparse_direct,
-                      const LinearSolverOptions &solver_options = {})
+                      const LinearSolverOptions &solver_options = {},
+                      const MaterialInterpolation material_interpolation =
+                        MaterialInterpolation::simp,
+                      const double ramp_parameter = 3.0)
     {
       using namespace dealii;
       if (density.size() !=
@@ -488,10 +493,9 @@ namespace topd2
                     fe_values.JxW(q);
                 }
           const double rho = density[cell->active_cell_index()];
-          const double material = simp_stiffness(rho,
-                                                 young_modulus,
-                                                 young_modulus * void_fraction,
-                                                 penalty);
+          const double material = material_stiffness(
+            rho, young_modulus, young_modulus * void_fraction, penalty,
+            ramp_parameter, material_interpolation);
           cell_matrix.equ(material / young_modulus, unit_cell_matrix);
           cell->get_dof_indices(local_dof_indices);
           system_matrix.add(local_dof_indices, cell_matrix);
@@ -537,10 +541,9 @@ namespace topd2
           const double unit_energy = local_solution * local_product;
           const double rho = density[cell->active_cell_index()];
           evaluation.sensitivities[cell->active_cell_index()] =
-            -simp_stiffness_derivative(rho,
-                                       young_modulus,
-                                       young_modulus * void_fraction,
-                                       penalty) /
+            -material_stiffness_derivative(
+              rho, young_modulus, young_modulus * void_fraction, penalty,
+              ramp_parameter, material_interpolation) /
               young_modulus * unit_energy;
         }
       return evaluation;
@@ -564,13 +567,23 @@ namespace topd2
                                 const bool sensitivity_filter,
                                 const double penalty,
                                 const double penalty_final,
-                                const unsigned int penalty_continuation_iterations)
+                                const unsigned int penalty_continuation_iterations,
+                                const MaterialInterpolation material_interpolation,
+                                const double ramp_parameter,
+                                const double ramp_parameter_final,
+                                const unsigned int ramp_parameter_continuation_iterations)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
-          !(std::isfinite(penalty_final) && penalty_final > 0.0))
+          !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
+          !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
+          !(std::isfinite(ramp_parameter_final) &&
+            (ramp_parameter_final == -1.0 || ramp_parameter_final >= 0.0)))
         throw std::invalid_argument("SIMP penalties must be positive and finite");
       double current_penalty = penalty;
+      const double ramp_target = ramp_parameter_final < 0.0 ?
+        ramp_parameter : ramp_parameter_final;
+      double current_ramp_parameter = ramp_parameter;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
       const double dx = 2.0 / subdivisions_x;
       const double dy = 1.0 / subdivisions_y;
@@ -626,7 +639,9 @@ namespace topd2
                                         density,
                                         solver_type,
                                         solver_options,
-                                        operator_representation);
+                                        operator_representation,
+                                        material_interpolation,
+                                        current_ramp_parameter);
       };
 
       auto current_evaluation = evaluate_current_design();
@@ -650,7 +665,11 @@ namespace topd2
         return gray_fraction(density);
       };
       history.push_back({0, current_evaluation.compliance,
-                         current_volume_fraction(), 0.0, current_penalty,
+                         current_volume_fraction(), 0.0,
+                         material_interpolation_name(material_interpolation),
+                         material_parameter_value(material_interpolation,
+                                                  current_penalty,
+                                                  current_ramp_parameter),
                          current_gray_fraction()});
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
@@ -690,12 +709,18 @@ namespace topd2
           current_penalty = simp_continuation_penalty(
             penalty, penalty_final, penalty_continuation_iterations,
             iteration + 1);
+          current_ramp_parameter = ramp_continuation_parameter(
+            ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
+            iteration + 1);
           current_evaluation = evaluate_current_design();
           history.push_back({iteration + 1,
                              current_evaluation.compliance,
                              current_volume_fraction(),
                              max_design_change,
-                             current_penalty,
+                             material_interpolation_name(material_interpolation),
+                             material_parameter_value(material_interpolation,
+                                                      current_penalty,
+                                                      current_ramp_parameter),
                              current_gray_fraction()});
         }
 
@@ -732,13 +757,23 @@ namespace topd2
       const OptimizerType optimizer_type,
       const bool sensitivity_filter,
       const double penalty_final,
-      const unsigned int penalty_continuation_iterations)
+      const unsigned int penalty_continuation_iterations,
+      const MaterialInterpolation material_interpolation,
+      const double ramp_parameter,
+      const double ramp_parameter_final,
+      const unsigned int ramp_parameter_continuation_iterations)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
-          !(std::isfinite(penalty_final) && penalty_final > 0.0))
+          !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
+          !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
+          !(std::isfinite(ramp_parameter_final) &&
+            (ramp_parameter_final == -1.0 || ramp_parameter_final >= 0.0)))
         throw std::invalid_argument("SIMP penalties must be positive and finite");
       double current_penalty = penalty;
+      const double ramp_target = ramp_parameter_final < 0.0 ?
+        ramp_parameter : ramp_parameter_final;
+      double current_ramp_parameter = ramp_parameter;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
       constexpr double width = 3.0;
       constexpr double height = 1.0;
@@ -793,7 +828,9 @@ namespace topd2
                                  point_load,
                                  physical_density,
                                  solver_type,
-                                 solver_options);
+                                 solver_options,
+                                 material_interpolation,
+                                 current_ramp_parameter);
       };
 
       auto current = evaluate_current_design();
@@ -817,7 +854,11 @@ namespace topd2
         return gray_fraction(density);
       };
       history.push_back({0, current.compliance, current_volume_fraction(), 0.0,
-                         current_penalty, current_gray_fraction()});
+                         material_interpolation_name(material_interpolation),
+                         material_parameter_value(material_interpolation,
+                                                  current_penalty,
+                                                  current_ramp_parameter),
+                         current_gray_fraction()});
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       unsigned int completed_iterations = 0;
@@ -857,12 +898,18 @@ namespace topd2
           current_penalty = simp_continuation_penalty(
             penalty, penalty_final, penalty_continuation_iterations,
             iteration + 1);
+          current_ramp_parameter = ramp_continuation_parameter(
+            ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
+            iteration + 1);
           current = evaluate_current_design();
           history.push_back({iteration + 1,
                              current.compliance,
                              current_volume_fraction(),
                              max_design_change,
-                             current_penalty,
+                             material_interpolation_name(material_interpolation),
+                             material_parameter_value(material_interpolation,
+                                                      current_penalty,
+                                                      current_ramp_parameter),
                              current_gray_fraction()});
           completed_iterations = iteration + 1;
           if (change_tolerance > 0.0 && max_design_change <= change_tolerance)
@@ -1429,7 +1476,11 @@ namespace topd2
     const OptimizerType optimizer_type,
     const bool sensitivity_filter,
     const double penalty_final,
-    const unsigned int penalty_continuation_iterations)
+    const unsigned int penalty_continuation_iterations,
+    const MaterialInterpolation material_interpolation,
+    const double ramp_parameter,
+    const double ramp_parameter_final,
+    const unsigned int ramp_parameter_continuation_iterations)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
@@ -1472,7 +1523,11 @@ namespace topd2
                                                   optimizer_type,
                                                   sensitivity_filter,
                                                   penalty_final,
-                                                  penalty_continuation_iterations);
+                                                  penalty_continuation_iterations,
+                                                  material_interpolation,
+                                                  ramp_parameter,
+                                                  ramp_parameter_final,
+                                                  ramp_parameter_continuation_iterations);
 #else
         throw std::invalid_argument("CUDA MBB optimization requested but unavailable");
 #endif
@@ -1495,7 +1550,11 @@ namespace topd2
                                                 optimizer_type,
                                                 sensitivity_filter,
                                                 penalty_final,
-                                                penalty_continuation_iterations);
+                                                penalty_continuation_iterations,
+                                                material_interpolation,
+                                                ramp_parameter,
+                                                ramp_parameter_final,
+                                                ramp_parameter_continuation_iterations);
   }
 
   ElasticityOptimizationResult
@@ -1516,7 +1575,11 @@ namespace topd2
                                  const bool sensitivity_filter,
                                  const double penalty,
                                  const double penalty_final,
-                                 const unsigned int penalty_continuation_iterations)
+                                 const unsigned int penalty_continuation_iterations,
+                                 const MaterialInterpolation material_interpolation,
+                                 const double ramp_parameter,
+                                 const double ramp_parameter_final,
+                                 const unsigned int ramp_parameter_continuation_iterations)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -1546,7 +1609,11 @@ namespace topd2
                                                           sensitivity_filter,
                                                           penalty,
                                                           penalty_final,
-                                                          penalty_continuation_iterations);
+                                                          penalty_continuation_iterations,
+                                                          material_interpolation,
+                                                          ramp_parameter,
+                                                          ramp_parameter_final,
+                                                          ramp_parameter_continuation_iterations);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -1567,7 +1634,11 @@ namespace topd2
                                                         sensitivity_filter,
                                                         penalty,
                                                         penalty_final,
-                                                        penalty_continuation_iterations);
+                                                        penalty_continuation_iterations,
+                                                        material_interpolation,
+                                                        ramp_parameter,
+                                                        ramp_parameter_final,
+                                                        ramp_parameter_continuation_iterations);
   }
 
   void
@@ -1580,12 +1651,13 @@ namespace topd2
     std::ofstream output(file_path);
     if (!output)
       throw std::runtime_error("could not open optimization history CSV: " + file_path);
-    output << "iteration,compliance,volume_fraction,max_design_change,simp_penalty,gray_fraction\n";
+    output << "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,gray_fraction\n";
     output << std::setprecision(17);
     for (const auto &record : result.history)
       output << record.iteration << ',' << record.compliance << ','
              << record.volume_fraction << ',' << record.max_design_change << ','
-             << record.simp_penalty << ',' << record.gray_fraction << '\n';
+             << record.material_interpolation << ',' << record.material_parameter
+             << ',' << record.gray_fraction << '\n';
     if (!output)
       throw std::runtime_error("failed while writing optimization history CSV: " +
                                file_path);

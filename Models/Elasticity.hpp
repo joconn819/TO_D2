@@ -10,6 +10,7 @@
 
 #include "../Solvers/LinearSolver.hpp"
 #include "../Optimizers/OptimizerType.hpp"
+#include "Material.hpp"
 
 #include <string>
 #include <vector>
@@ -42,7 +43,8 @@ namespace topd2
     double       compliance = 0.0;
     double       volume_fraction = 0.0;
     double       max_design_change = 0.0;
-    double       simp_penalty = 3.0;
+    std::string  material_interpolation = "SIMP";
+    double       material_parameter = 3.0;
     double       gray_fraction = 0.0;
   };
 
@@ -109,7 +111,11 @@ namespace topd2
     OptimizerType optimizer = OptimizerType::optimality_criteria,
     bool sensitivity_filter = false,
     double penalty_final = 3.0,
-    unsigned int penalty_continuation_iterations = 0);
+    unsigned int penalty_continuation_iterations = 0,
+    MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
+    double ramp_parameter = 3.0,
+    double ramp_parameter_final = -1.0,
+    unsigned int ramp_parameter_continuation_iterations = 0);
   ElasticityOptimizationResult
   optimize_elasticity_cantilever(unsigned int subdivisions_x,
                                  unsigned int subdivisions_y,
@@ -129,7 +135,11 @@ namespace topd2
                                  bool sensitivity_filter = false,
                                  double penalty = 3.0,
                                  double penalty_final = 3.0,
-                                 unsigned int penalty_continuation_iterations = 0);
+                                 unsigned int penalty_continuation_iterations = 0,
+                                 MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
+                                 double ramp_parameter = 3.0,
+                                 double ramp_parameter_final = -1.0,
+                                 unsigned int ramp_parameter_continuation_iterations = 0);
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -150,7 +160,11 @@ namespace topd2
     bool sensitivity_filter = false,
     double penalty = 3.0,
     double penalty_final = 3.0,
-    unsigned int penalty_continuation_iterations = 0);
+    unsigned int penalty_continuation_iterations = 0,
+    MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
+    double ramp_parameter = 3.0,
+    double ramp_parameter_final = -1.0,
+    unsigned int ramp_parameter_continuation_iterations = 0);
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

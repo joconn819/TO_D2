@@ -110,7 +110,10 @@ namespace topd2
       const LinearOperatorRepresentation operator_representation =
         LinearOperatorRepresentation::assembled,
       const bool sensitivity_filter = false,
-      const double penalty = 3.0)
+      const double penalty = 3.0,
+      const MaterialInterpolation material_interpolation =
+        MaterialInterpolation::simp,
+      const double ramp_parameter = 3.0)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
@@ -139,10 +142,9 @@ namespace topd2
       for (unsigned int i = 0; i < n_cells; ++i)
         {
           physical_density[i] = host_physical(i);
-          cell_conductivity[i] = simp_stiffness(physical_density[i],
-                                                 solid_conductivity,
-                                                 void_conductivity,
-                                                 penalty);
+          cell_conductivity[i] = material_stiffness(
+            physical_density[i], solid_conductivity, void_conductivity,
+            penalty, ramp_parameter, material_interpolation);
         }
 
       auto problem = make_volume_to_sink_problem(subdivisions_x,
@@ -159,10 +161,9 @@ namespace topd2
       for (unsigned int i = 0; i < n_cells; ++i)
         {
           const double conductivity_derivative =
-            simp_stiffness_derivative(physical_density[i],
-                                      solid_conductivity,
-                                      void_conductivity,
-                                      penalty);
+            material_stiffness_derivative(
+              physical_density[i], solid_conductivity, void_conductivity,
+              penalty, ramp_parameter, material_interpolation);
           host_physical_sensitivity(i) = mean_temperature_region.name.empty() ?
             -conductivity_derivative * state.cell_gradient_energy[i] :
             conductivity_derivative *
@@ -205,13 +206,23 @@ namespace topd2
       const bool sensitivity_filter,
       const double penalty,
       const double penalty_final,
-      const unsigned int penalty_continuation_iterations)
+      const unsigned int penalty_continuation_iterations,
+      const MaterialInterpolation material_interpolation,
+      const double ramp_parameter,
+      const double ramp_parameter_final,
+      const unsigned int ramp_parameter_continuation_iterations)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
-          !(std::isfinite(penalty_final) && penalty_final > 0.0))
+          !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
+          !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
+          !(std::isfinite(ramp_parameter_final) &&
+            (ramp_parameter_final == -1.0 || ramp_parameter_final >= 0.0)))
         throw std::invalid_argument("SIMP penalties must be positive and finite");
       double current_penalty = penalty;
+      const double ramp_target = ramp_parameter_final < 0.0 ?
+        ramp_parameter : ramp_parameter_final;
+      double current_ramp_parameter = ramp_parameter;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
       const double cell_area = 1.0 / n_cells;
       constexpr double minimum_density = 1e-3;
@@ -260,7 +271,9 @@ namespace topd2
                                                     solver_options,
                                                     operator_representation,
                                                     sensitivity_filter,
-                                                    current_penalty);
+                                                    current_penalty,
+                                                    material_interpolation,
+                                                    current_ramp_parameter);
       };
 
       auto current = evaluate_current_design();
@@ -277,7 +290,10 @@ namespace topd2
                                 current.objective,
                                 current_volume_fraction(),
                                 0.0,
-                                current_penalty,
+                                material_interpolation_name(material_interpolation),
+                                material_parameter_value(material_interpolation,
+                                                         current_penalty,
+                                                         current_ramp_parameter),
                                 gray_fraction(current.physical_density)});
 
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
@@ -315,12 +331,18 @@ namespace topd2
           current_penalty = simp_continuation_penalty(
             penalty, penalty_final, penalty_continuation_iterations,
             iteration + 1);
+          current_ramp_parameter = ramp_continuation_parameter(
+            ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
+            iteration + 1);
           current = evaluate_current_design();
           result.history.push_back({iteration + 1,
                                     current.objective,
                                     current_volume_fraction(),
                                     max_design_change,
-                                    current_penalty,
+                                    material_interpolation_name(material_interpolation),
+                                    material_parameter_value(material_interpolation,
+                                                             current_penalty,
+                                                             current_ramp_parameter),
                                     gray_fraction(current.physical_density)});
         }
 
@@ -825,7 +847,11 @@ namespace topd2
     const bool sensitivity_filter,
     const double penalty,
     const double penalty_final,
-    const unsigned int penalty_continuation_iterations)
+    const unsigned int penalty_continuation_iterations,
+    const MaterialInterpolation material_interpolation,
+    const double ramp_parameter,
+    const double ramp_parameter_final,
+    const unsigned int ramp_parameter_continuation_iterations)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -835,7 +861,8 @@ namespace topd2
         iterations == 0 || !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
         !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
         !(std::isfinite(penalty) && penalty > 0.0) ||
-        !(std::isfinite(penalty_final) && penalty_final > 0.0))
+        !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
+        !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0))
       throw std::invalid_argument("invalid heat optimization parameters");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before heat optimization");
@@ -859,7 +886,11 @@ namespace topd2
                                                    sensitivity_filter,
                                                    penalty,
                                                    penalty_final,
-                                                   penalty_continuation_iterations);
+                                                   penalty_continuation_iterations,
+                                                   material_interpolation,
+                                                   ramp_parameter,
+                                                   ramp_parameter_final,
+                                                   ramp_parameter_continuation_iterations);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -880,7 +911,11 @@ namespace topd2
                                                  sensitivity_filter,
                                                  penalty,
                                                  penalty_final,
-                                                 penalty_continuation_iterations);
+                                                 penalty_continuation_iterations,
+                                                 material_interpolation,
+                                                 ramp_parameter,
+                                                 ramp_parameter_final,
+                                                 ramp_parameter_continuation_iterations);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(
@@ -901,7 +936,11 @@ namespace topd2
     const bool sensitivity_filter,
     const double penalty,
     const double penalty_final,
-    const unsigned int penalty_continuation_iterations)
+    const unsigned int penalty_continuation_iterations,
+    const MaterialInterpolation material_interpolation,
+    const double ramp_parameter,
+    const double ramp_parameter_final,
+    const unsigned int ramp_parameter_continuation_iterations)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -912,6 +951,7 @@ namespace topd2
         !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
         !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
+        !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
         region.name.empty() || !std::isfinite(region.x_min) ||
         !std::isfinite(region.x_max) || !std::isfinite(region.y_min) ||
         !std::isfinite(region.y_max) || region.x_min < 0.0 ||
@@ -940,7 +980,11 @@ namespace topd2
                                                    sensitivity_filter,
                                                    penalty,
                                                    penalty_final,
-                                                   penalty_continuation_iterations);
+                                                   penalty_continuation_iterations,
+                                                   material_interpolation,
+                                                   ramp_parameter,
+                                                   ramp_parameter_final,
+                                                   ramp_parameter_continuation_iterations);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -961,7 +1005,11 @@ namespace topd2
                                                  sensitivity_filter,
                                                  penalty,
                                                  penalty_final,
-                                                 penalty_continuation_iterations);
+                                                 penalty_continuation_iterations,
+                                                 material_interpolation,
+                                                 ramp_parameter,
+                                                 ramp_parameter_final,
+                                                 ramp_parameter_continuation_iterations);
   }
 
   HeatComplianceResult evaluate_heat_volume_to_sink(
@@ -1082,12 +1130,13 @@ namespace topd2
     std::ofstream output(file_path);
     if (!output)
       throw std::runtime_error("could not open heat history CSV: " + file_path);
-    output << "iteration,objective,volume_fraction,max_design_change,simp_penalty,gray_fraction\n";
+    output << "iteration,objective,volume_fraction,max_design_change,material_interpolation,material_parameter,gray_fraction\n";
     output << std::setprecision(17);
     for (const auto &record : result.history)
       output << record.iteration << ',' << record.objective << ','
              << record.volume_fraction << ',' << record.max_design_change << ','
-             << record.simp_penalty << ',' << record.gray_fraction << '\n';
+             << record.material_interpolation << ',' << record.material_parameter
+             << ',' << record.gray_fraction << '\n';
     if (!output)
       throw std::runtime_error("failed while writing heat history CSV: " + file_path);
   }
