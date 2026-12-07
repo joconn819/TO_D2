@@ -16,13 +16,15 @@ matrix-free CG-Jacobi path. The design filter, sensitivity transpose, and OC
 update can run with Kokkos Serial or CUDA, so CUDA accelerates those repeated
 design kernels rather than the finite-element solve.
 
-Cases select `optimization.design_filter` as `one_field_sensitivity` or
-`two_field_density`; two-field density filtering remains the default. The
-one-field mode applies `H(x * gradient) / max(x, x_min)` while using the raw
-design as physical density. Three-field projected density is in the case
-schema but the run command rejects it until projection and its derivative chain
-are implemented. See [PLAN.md](PLAN.md) for the mapping contract and remaining
-work.
+Cases select `optimization.design_filter` as `one_field_sensitivity`,
+`two_field_density`, or `three_field_projected`; two-field density filtering
+remains the default. The one-field mode applies
+`H(x * gradient) / max(x, x_min)` while using the raw design as physical
+density. Three-field mode applies smooth Heaviside projection after filtering,
+uses that physical field for both the PDE and volume constraint, and
+differentiates through the projection and transpose filter. Beta continuation
+and move-limited physical-volume correction are covered by Serial/CUDA tests.
+See [PLAN.md](PLAN.md) for the mapping contract and remaining work.
 
 The C++ solver adapter in `Solvers/LinearSolver.hpp` provides sparse direct,
 CG-Jacobi, and CG-SSOR methods with residual diagnostics and reusable setup for
@@ -51,12 +53,13 @@ heat optimization in 2D and 3D. The case option
 `optimization.material_interpolation` selects the law; SIMP uses the existing
 penalty and continuation options, while RAMP uses `optimization.ramp_parameter`,
 `ramp_parameter_final`, and `ramp_parameter_continuation_iterations` for its
-linear schedule. The roadmap adds smooth and robust density projections and
-optional perimeter/gradient or double-well penalties as further selectable 0–1
-design controls, independent of optimizer and filter choices. Compatible
-methods should be combinable, with grayness tracked in run histories. See the
-binary-design section in [PLAN.md](PLAN.md) for implementation order and
-verification goals.
+linear schedule. Smooth Heaviside projection is also selectable through the
+three-field mapping, with a beta schedule and physical-volume enforcement. The
+roadmap adds robust density projections and optional perimeter/gradient or
+double-well penalties as further selectable 0–1 design controls, independent
+of optimizer and filter choices. Compatible methods should be combinable, with
+grayness tracked in run histories. See the binary-design section in [PLAN.md](PLAN.md)
+for implementation order and verification goals.
 
 ## CPU and NVIDIA GPU builds
 

@@ -38,6 +38,8 @@ def main(serial_path, cuda_path):
                     f"{row_index}"
                 )
         numeric_columns += ("material_parameter", "gray_fraction")
+    if "projection_beta" in columns:
+        numeric_columns += ("projection_beta",)
     for index, (serial_row, cuda_row) in enumerate(zip(serial, cuda)):
         if serial_row["iteration"] != cuda_row["iteration"]:
             raise SystemExit(f"iteration mismatch at history row {index}")

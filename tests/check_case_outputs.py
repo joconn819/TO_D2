@@ -17,7 +17,7 @@ def main(output_prefix):
     objective_column = "objective" if resolved["physics"] == "heat" else "compliance"
     assert rows[0] == (
         f"iteration,{objective_column},volume_fraction,max_design_change,"
-        "material_interpolation,material_parameter,gray_fraction"
+        "material_interpolation,material_parameter,projection_beta,gray_fraction"
     )
     completed_iterations = int(rows[-1].split(",", maxsplit=1)[0])
     maximum_iterations = resolved["optimization"]["iterations"]
@@ -32,9 +32,9 @@ def main(output_prefix):
     design = resolved["optimization"]
     for row in rows[1:]:
         values = row.split(",")
-        assert len(values) == 7
+        assert len(values) == 8
         assert values[4] == design["material_interpolation"]
-        assert 0.0 <= float(values[6]) <= 1.0
+        assert 0.0 <= float(values[7]) <= 1.0
         completed = int(values[0])
         if design["material_interpolation"] == "RAMP":
             steps = design["ramp_parameter_continuation_iterations"]
@@ -49,6 +49,15 @@ def main(output_prefix):
             fraction = min(completed, steps) / steps if steps else 0.0
             expected_parameter = start + fraction * (end - start)
         assert math.isclose(float(values[5]), expected_parameter, rel_tol=1e-12)
+        if design["design_filter"] == "three_field_projected":
+            steps = design["projection_beta_continuation_iterations"]
+            start = design["projection_beta"]
+            end = design["projection_beta_final"]
+            fraction = min(completed, steps) / steps if steps else 0.0
+            expected_beta = start + fraction * (end - start)
+        else:
+            expected_beta = 0.0
+        assert math.isclose(float(values[6]), expected_beta, rel_tol=1e-12)
     assert "<VTKFile" in vtu and 'Name="density"' in vtu
     if resolved["dimension"] == 3:
         piece = re.search(r'<Piece\b[^>]*NumberOfCells="(\d+)"', vtu)
@@ -58,6 +67,15 @@ def main(output_prefix):
             * resolved["mesh"]["nz"]
         )
         assert piece is not None and int(piece.group(1)) == expected_cells
+    if resolved["name"] == "elasticity-cantilever-16x16x32":
+        assert resolved["mesh"]["nx"] == 16
+        assert resolved["mesh"]["ny"] == 16
+        assert resolved["mesh"]["nz"] == 32
+        assert resolved["operator_representation"] == "matrix_free"
+        assert resolved["linear_solver"] == "CGJacobi"
+        last_values = rows[-1].split(",")
+        assert math.isfinite(float(last_values[1])) and float(last_values[1]) > 0.0
+        assert math.isclose(float(last_values[2]), 0.4, rel_tol=0.0, abs_tol=1e-6)
 
 
 if __name__ == "__main__":

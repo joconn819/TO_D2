@@ -418,7 +418,8 @@ namespace topd2
       const MaterialInterpolation material_interpolation,
       const double ramp_parameter,
       const double ramp_parameter_final,
-      const unsigned int ramp_parameter_continuation_iterations)
+      const unsigned int ramp_parameter_continuation_iterations,
+      const SmoothProjectionOptions &projection)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 || iterations == 0 ||
@@ -448,6 +449,7 @@ namespace topd2
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
       double current_ramp_parameter = ramp_parameter;
+      double current_projection_beta = projection.beta;
       const double cell_volume = total_volume / n_cells;
       DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
                                              width / nx, 1.0 / ny,
@@ -459,6 +461,10 @@ namespace topd2
       Kokkos::View<double *, MemorySpace> design_volume_gradient(
         "elasticity_3d_design_volume_gradient", n_cells);
       Kokkos::View<double *, MemorySpace> physical("elasticity_3d_physical", n_cells);
+      Kokkos::View<double *, MemorySpace> unprojected(
+        "elasticity_3d_filtered_density", n_cells);
+      Kokkos::View<double *, MemorySpace> physical_volume_gradient(
+        "elasticity_3d_physical_volume_gradient", n_cells);
       Kokkos::View<double *, MemorySpace> physical_sensitivity(
         "elasticity_3d_physical_sensitivity", n_cells);
       Kokkos::View<double *, MemorySpace> design_sensitivity(
@@ -472,16 +478,36 @@ namespace topd2
         }
       Kokkos::deep_copy(design, host_design);
       Kokkos::deep_copy(cell_volumes, host_volumes);
-      if (sensitivity_filter)
-        Kokkos::deep_copy(design_volume_gradient, cell_volumes);
-      else
-        filter.apply_transpose(cell_volumes, design_volume_gradient);
+      if (projection.enabled && sensitivity_filter)
+        throw std::invalid_argument(
+          "smooth projection requires density filtering, not sensitivity filtering");
+      auto update_volume_gradient = [&]() {
+        if (sensitivity_filter)
+          Kokkos::deep_copy(design_volume_gradient, cell_volumes);
+        else if (projection.enabled)
+          {
+            Kokkos::deep_copy(physical_volume_gradient, cell_volumes);
+            apply_smooth_heaviside_derivative<ExecutionSpace>(
+              unprojected, physical_volume_gradient, current_projection_beta,
+              projection.threshold);
+            filter.apply_transpose(physical_volume_gradient,
+                                   design_volume_gradient);
+          }
+        else
+          filter.apply_transpose(cell_volumes, design_volume_gradient);
+      };
 
       auto evaluate = [&]() {
         if (sensitivity_filter)
-          Kokkos::deep_copy(physical, design);
+          Kokkos::deep_copy(unprojected, design);
         else
-          filter.apply(design, physical);
+          filter.apply(design, unprojected);
+        if (projection.enabled)
+          apply_smooth_heaviside_projection<ExecutionSpace>(
+            unprojected, physical, current_projection_beta,
+            projection.threshold);
+        else
+          Kokkos::deep_copy(physical, unprojected);
         const auto host_physical = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), physical);
         std::vector<double> physical_density(n_cells);
@@ -496,6 +522,10 @@ namespace topd2
         for (std::size_t i = 0; i < n_cells; ++i)
           host_physical_sensitivity(i) = state.sensitivities[i];
         Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
+        if (projection.enabled)
+          apply_smooth_heaviside_derivative<ExecutionSpace>(
+            unprojected, physical_sensitivity, current_projection_beta,
+            projection.threshold);
         if (sensitivity_filter)
           filter.apply_sensitivity(design, physical_sensitivity,
                                    design_sensitivity, minimum_density);
@@ -511,7 +541,13 @@ namespace topd2
         return result;
       };
 
+      if (projection.enabled)
+        correct_projected_design_volume<ExecutionSpace>(
+          filter, design, design, unprojected, physical, cell_volumes,
+          volume_fraction * total_volume, 1.0, minimum_density, 1.0,
+          current_projection_beta, projection.threshold);
       auto current = evaluate();
+      update_volume_gradient();
       ElasticityOptimizationResult result;
       result.initial_compliance = current.compliance;
       result.history.reserve(iterations + 1);
@@ -529,11 +565,26 @@ namespace topd2
                                 material_parameter_value(material_interpolation,
                                                          current_penalty,
                                                          current_ramp_parameter),
+                                projection.enabled ? current_projection_beta : 0.0,
                                 gray_fraction(current.physical_density)});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
+          if (projection.enabled)
+            {
+              current_projection_beta = projection_continuation_beta(
+                projection.beta, projection.beta_final,
+                projection.continuation_iterations, iteration + 1);
+              current = evaluate();
+            }
+          update_volume_gradient();
+          const double optimizer_target_volume = projection.enabled ?
+            projection_linearized_volume_target<ExecutionSpace>(
+              design, design_volume_gradient,
+              physical_volume_fraction(current.physical_density) * total_volume,
+              volume_fraction * total_volume) :
+            volume_fraction * total_volume;
           auto host_sensitivity = Kokkos::create_mirror_view(design_sensitivity);
           for (std::size_t i = 0; i < n_cells; ++i)
             host_sensitivity(i) = current.design_sensitivities[i];
@@ -545,10 +596,15 @@ namespace topd2
                         design_sensitivity,
                         design_volume_gradient,
                         updated,
-                        volume_fraction * total_volume,
+                        optimizer_target_volume,
                         move_limit,
                         minimum_density,
                         1.0);
+          if (projection.enabled)
+            correct_projected_design_volume<ExecutionSpace>(
+              filter, design, updated, unprojected, physical, cell_volumes,
+              volume_fraction * total_volume, move_limit, minimum_density,
+              1.0, current_projection_beta, projection.threshold);
           double maximum_change = 0.0;
           Kokkos::parallel_reduce(
             "elasticity_3d_max_design_change",
@@ -574,6 +630,7 @@ namespace topd2
                                     material_parameter_value(material_interpolation,
                                                              current_penalty,
                                                              current_ramp_parameter),
+                                    projection.enabled ? current_projection_beta : 0.0,
                                     gray_fraction(current.physical_density)});
         }
       result.final_compliance = current.compliance;
@@ -646,7 +703,8 @@ namespace topd2
     const MaterialInterpolation material_interpolation,
     const double ramp_parameter,
     const double ramp_parameter_final,
-    const unsigned int ramp_parameter_continuation_iterations)
+    const unsigned int ramp_parameter_continuation_iterations,
+    const SmoothProjectionOptions &projection)
   {
     if (use_cuda)
       {
@@ -672,7 +730,8 @@ namespace topd2
                                                   material_interpolation,
                                                   ramp_parameter,
                                                   ramp_parameter_final,
-                                                  ramp_parameter_continuation_iterations);
+                                                  ramp_parameter_continuation_iterations,
+                                                  projection);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -698,7 +757,8 @@ namespace topd2
                                                 material_interpolation,
                                                 ramp_parameter,
                                                 ramp_parameter_final,
-                                                ramp_parameter_continuation_iterations);
+                                                ramp_parameter_continuation_iterations,
+                                                projection);
   }
 
   void write_elasticity_density_vtu_3d(

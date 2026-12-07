@@ -50,6 +50,10 @@ DEFAULTS = {
         "iterations": 50,
         "filter_radius": 0.15,
         "design_filter": "two_field_density",
+        "projection_threshold": 0.5,
+        "projection_beta": 1.0,
+        "projection_beta_final": None,
+        "projection_beta_continuation_iterations": 0,
         "move_limit": 0.2,
         "penalty": 3.0,
         "penalty_final": None,
@@ -137,6 +141,8 @@ def load_case(path):
         resolved["optimization"]["penalty_final"] = resolved["optimization"]["penalty"]
     if resolved["optimization"]["ramp_parameter_final"] is None:
         resolved["optimization"]["ramp_parameter_final"] = resolved["optimization"]["ramp_parameter"]
+    if resolved["optimization"]["projection_beta_final"] is None:
+        resolved["optimization"]["projection_beta_final"] = resolved["optimization"]["projection_beta"]
     supported_benchmarks = (
         {"cantilever", "mbb_half"} if resolved["physics"] == "elasticity"
         else {"volume_to_sink"}
@@ -307,6 +313,37 @@ def load_case(path):
         raise CaseConfigError(
             "optimization.design_filter must be one of one_field_sensitivity, "
             "two_field_density, three_field_projected"
+        )
+    if not _finite_number(optimization["projection_threshold"]) or not (
+        0.0 < optimization["projection_threshold"] < 1.0
+    ):
+        raise CaseConfigError(
+            "optimization.projection_threshold must be between 0 and 1"
+        )
+    for key in ("projection_beta", "projection_beta_final"):
+        if not _finite_number(optimization[key]) or optimization[key] <= 0.0:
+            raise CaseConfigError(
+                f"optimization.{key} must be positive and finite"
+            )
+    if (type(optimization["projection_beta_continuation_iterations"]) is not int or
+            optimization["projection_beta_continuation_iterations"] < 0):
+        raise CaseConfigError(
+            "optimization.projection_beta_continuation_iterations must be a non-negative integer"
+        )
+    if (optimization["projection_beta_continuation_iterations"] == 0 and
+            optimization["projection_beta_final"] != optimization["projection_beta"]):
+        raise CaseConfigError(
+            "optimization.projection_beta_final must equal optimization.projection_beta when "
+            "projection_beta_continuation_iterations is zero"
+        )
+    if optimization["design_filter"] != "three_field_projected" and (
+        optimization["projection_threshold"] != 0.5 or
+        optimization["projection_beta"] != 1.0 or
+        optimization["projection_beta_final"] != 1.0 or
+        optimization["projection_beta_continuation_iterations"] != 0
+    ):
+        raise CaseConfigError(
+            "projection settings require design_filter=three_field_projected"
         )
     for key in ("filter_radius", "move_limit"):
         if not _finite_number(optimization[key]) or optimization[key] <= 0:

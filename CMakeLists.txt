@@ -55,6 +55,25 @@ if(BUILD_TESTING)
     sensitivity_filter_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 
+  set(_projection_case_file
+    "${CMAKE_SOURCE_DIR}/cases/projection-elasticity-2d.json")
+  set(_projection_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/projection-elasticity-serial")
+  set(_projection_serial_prefix
+    "${_projection_serial_directory}/projection-elasticity-2d")
+  add_test(NAME projection_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_projection_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_projection_serial_directory}")
+  add_test(NAME projection_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_projection_serial_prefix}")
+  set_tests_properties(projection_case_outputs_serial
+    PROPERTIES DEPENDS projection_case_run_serial)
+  set_tests_properties(projection_case_run_serial projection_case_outputs_serial
+    PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
   set_tests_properties(case_schema case_run_serial PROPERTIES
     ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
@@ -229,6 +248,25 @@ if(BUILD_TESTING)
   set_tests_properties(matrix_free_elasticity_3d_case_run_serial
     matrix_free_elasticity_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_refined_cantilever_case_file
+    "${CMAKE_SOURCE_DIR}/cases/elasticity-cantilever-16x16x32.json")
+  set(_refined_cantilever_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/elasticity-cantilever-16x16x32-serial")
+  set(_refined_cantilever_serial_prefix
+    "${_refined_cantilever_serial_directory}/elasticity-cantilever-16x16x32")
+  add_test(NAME refined_cantilever_3d_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_refined_cantilever_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_refined_cantilever_serial_directory}")
+  add_test(NAME refined_cantilever_3d_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_refined_cantilever_serial_prefix}")
+  set_tests_properties(refined_cantilever_3d_case_outputs_serial
+    PROPERTIES DEPENDS refined_cantilever_3d_case_run_serial)
+  set_tests_properties(refined_cantilever_3d_case_run_serial
+    refined_cantilever_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   add_test(NAME elasticity_3d_operator_parity_serial
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
       "${_elasticity_3d_serial_prefix}.csv"
@@ -307,6 +345,9 @@ if(BUILD_TESTING)
 
   if(Kokkos_ENABLE_CUDA)
     find_package(CUDAToolkit REQUIRED)
+    set_tests_properties(refined_cantilever_3d_case_run_serial
+      refined_cantilever_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
     set_tests_properties(sensitivity_filter_case_run_serial
       sensitivity_filter_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
@@ -325,6 +366,22 @@ if(BUILD_TESTING)
       PROPERTIES DEPENDS sensitivity_filter_case_run_cuda)
     set_tests_properties(sensitivity_filter_case_run_cuda
       sensitivity_filter_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set(_projection_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/projection-elasticity-cuda")
+    set(_projection_cuda_prefix
+      "${_projection_cuda_directory}/projection-elasticity-2d")
+    add_test(NAME projection_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_projection_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_projection_cuda_directory}")
+    add_test(NAME projection_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_projection_cuda_prefix}")
+    set_tests_properties(projection_case_outputs_cuda
+      PROPERTIES DEPENDS projection_case_run_cuda)
+    set_tests_properties(projection_case_run_cuda projection_case_outputs_cuda
+      PROPERTIES ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
     set_tests_properties(heat_mean_temperature_3d_case_run_serial
       heat_mean_temperature_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
@@ -526,6 +583,28 @@ if(BUILD_TESTING)
     set_tests_properties(matrix_free_elasticity_3d_case_run_cuda
       matrix_free_elasticity_3d_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set(_refined_cantilever_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/elasticity-cantilever-16x16x32-cuda")
+    set(_refined_cantilever_cuda_prefix
+      "${_refined_cantilever_cuda_directory}/elasticity-cantilever-16x16x32")
+    add_test(NAME refined_cantilever_3d_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_refined_cantilever_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_refined_cantilever_cuda_directory}")
+    add_test(NAME refined_cantilever_3d_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_refined_cantilever_cuda_prefix}")
+    set_tests_properties(refined_cantilever_3d_case_outputs_cuda
+      PROPERTIES DEPENDS refined_cantilever_3d_case_run_cuda)
+    set_tests_properties(refined_cantilever_3d_case_run_cuda
+      refined_cantilever_3d_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_test(NAME refined_cantilever_3d_backend_parity
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_refined_cantilever_serial_prefix}.csv"
+        "${_refined_cantilever_cuda_prefix}.csv")
+    set_tests_properties(refined_cantilever_3d_backend_parity PROPERTIES
+      DEPENDS "refined_cantilever_3d_case_run_serial;refined_cantilever_3d_case_run_cuda")
     add_test(NAME elasticity_3d_operator_parity_cuda
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
         "${_elasticity_3d_cuda_prefix}.csv"
@@ -598,5 +677,17 @@ if(BUILD_TESTING)
     set_tests_properties(cg_case_run_serial cg_case_outputs_serial PROPERTIES
       ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
+
+  # The executable links the CUDA-enabled Kokkos runtime even for Serial runs.
+  # Give every test process the same dependency search path so a test does not
+  # depend on which case-specific property happened to be set above.
+  get_property(_topd2_tests DIRECTORY PROPERTY TESTS)
+  if(Kokkos_ENABLE_CUDA)
+    set_tests_properties(${_topd2_tests} PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  else()
+    set_tests_properties(${_topd2_tests} PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   endif()
 endif()

@@ -147,6 +147,18 @@ int main(int argc, char **argv)
     topd2::LinearOperatorRepresentation::assembled,
     topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
     topd2::MaterialInterpolation::ramp, 0.4, 2.4, 2);
+  topd2::SmoothProjectionOptions projection;
+  projection.enabled = true;
+  projection.threshold = 0.5;
+  projection.beta = 1.0;
+  projection.beta_final = 5.0;
+  projection.continuation_iterations = 2;
+  const auto projected_result = topd2::optimize_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, 0.4, 8, 1.1, 0.15, use_cuda,
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection);
   if (optimized.final_density.size() != 24 || optimized.history.size() != 4 ||
       std::abs(optimized.final_volume_fraction - 0.4) > 1e-8 ||
       !(optimized.final_objective < optimized.initial_objective) ||
@@ -166,10 +178,21 @@ int main(int argc, char **argv)
       ramp_result.history.front().material_interpolation != "RAMP" ||
       std::abs(ramp_result.history[0].material_parameter - 0.4) > 1e-12 ||
       std::abs(ramp_result.history[1].material_parameter - 1.4) > 1e-12 ||
-      std::abs(ramp_result.history[2].material_parameter - 2.4) > 1e-12)
+      std::abs(ramp_result.history[2].material_parameter - 2.4) > 1e-12 ||
+      projected_result.history.size() != 9 ||
+      std::abs(projected_result.history[0].projection_beta - 1.0) > 1e-12 ||
+      std::abs(projected_result.history[1].projection_beta - 3.0) > 1e-12 ||
+      std::abs(projected_result.history[2].projection_beta - 5.0) > 1e-12 ||
+      std::abs(projected_result.final_volume_fraction - 0.4) > 1e-8)
     {
       std::cerr << "3D heat optimization check failed on "
-                << (use_cuda ? "CUDA" : "Serial") << '\n';
+                << (use_cuda ? "CUDA" : "Serial")
+                << ": history=" << projected_result.history.size()
+                << " volume=" << projected_result.final_volume_fraction;
+      for (const auto &record : projected_result.history)
+        std::cerr << " [beta=" << record.projection_beta
+                  << ", volume=" << record.volume_fraction << ']';
+      std::cerr << '\n';
       exit_code = EXIT_FAILURE;
     }
 

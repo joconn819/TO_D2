@@ -163,11 +163,36 @@ namespace
     if (name == "one_field_sensitivity")
       return true;
     if (name == "three_field_projected")
-      throw std::invalid_argument(
-        "--design-filter three_field_projected is not implemented yet");
+      return false;
     throw std::invalid_argument(
       "--design-filter must be one_field_sensitivity, two_field_density, "
       "or three_field_projected");
+  }
+
+  topd2::SmoothProjectionOptions selected_projection(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto design_filter = options.find("--design-filter");
+    topd2::SmoothProjectionOptions projection;
+    projection.enabled = design_filter != options.end() &&
+                         design_filter->second == "three_field_projected";
+    projection.threshold = optional_finite_number(
+      options, "--projection-threshold", 0.5);
+    projection.beta = optional_finite_number(options, "--projection-beta", 1.0);
+    projection.beta_final = optional_finite_number(
+      options, "--projection-beta-final", projection.beta);
+    projection.continuation_iterations = nonnegative_integer(
+      options, "--projection-beta-continuation-iterations", 0);
+    if (!(projection.threshold > 0.0 && projection.threshold < 1.0) ||
+        !(projection.beta > 0.0) || !(projection.beta_final > 0.0))
+      throw std::invalid_argument("projection threshold and beta values are invalid");
+    if (!projection.enabled &&
+        (projection.threshold != 0.5 || projection.beta != 1.0 ||
+         projection.beta_final != 1.0 ||
+         projection.continuation_iterations != 0))
+      throw std::invalid_argument(
+        "projection settings require --design-filter three_field_projected");
+    return projection;
   }
 }
 
@@ -240,6 +265,7 @@ int main(int argc, char **argv)
         selected_operator_representation(options);
       const auto optimizer = selected_optimizer(options);
       const bool sensitivity_filter = selected_sensitivity_filter(options);
+      const auto projection = selected_projection(options);
       topd2::LinearSolverOptions solver_options;
       solver_options.relative_tolerance = optional_finite_number(
         options, "--solver-tolerance", solver_options.relative_tolerance);
@@ -276,7 +302,8 @@ int main(int argc, char **argv)
                 material_interpolation,
                 ramp_parameter,
                 ramp_parameter_final,
-                ramp_parameter_continuation_iterations);
+                ramp_parameter_continuation_iterations,
+                projection);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(
@@ -303,7 +330,8 @@ int main(int argc, char **argv)
               material_interpolation,
               ramp_parameter,
               ramp_parameter_final,
-              ramp_parameter_continuation_iterations);
+              ramp_parameter_continuation_iterations,
+              projection);
           else if (benchmark == "cantilever")
             result = topd2::optimize_elasticity_cantilever(
               subdivisions_x,
@@ -327,7 +355,8 @@ int main(int argc, char **argv)
               material_interpolation,
               ramp_parameter,
               ramp_parameter_final,
-              ramp_parameter_continuation_iterations);
+              ramp_parameter_continuation_iterations,
+              projection);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           topd2::write_elasticity_optimization_history_csv(
@@ -394,7 +423,8 @@ int main(int argc, char **argv)
                   material_interpolation,
                   ramp_parameter,
                   ramp_parameter_final,
-                  ramp_parameter_continuation_iterations);
+                  ramp_parameter_continuation_iterations,
+                  projection);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -428,7 +458,8 @@ int main(int argc, char **argv)
                     material_interpolation,
                     ramp_parameter,
                     ramp_parameter_final,
-                    ramp_parameter_continuation_iterations);
+                    ramp_parameter_continuation_iterations,
+                    projection);
                 }
               else
                 throw std::invalid_argument(
@@ -462,7 +493,8 @@ int main(int argc, char **argv)
               material_interpolation,
               ramp_parameter,
               ramp_parameter_final,
-              ramp_parameter_continuation_iterations);
+              ramp_parameter_continuation_iterations,
+              projection);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -493,7 +525,8 @@ int main(int argc, char **argv)
                 material_interpolation,
                 ramp_parameter,
                 ramp_parameter_final,
-                ramp_parameter_continuation_iterations);
+                ramp_parameter_continuation_iterations,
+                projection);
             }
           else
             throw std::invalid_argument(

@@ -31,10 +31,6 @@ def main():
     unsupported = []
     if case["formulation"] != "NAND":
         unsupported.append("formulation=NAND")
-    if case["optimization"]["design_filter"] == "three_field_projected":
-        unsupported.append(
-            "optimization.design_filter=three_field_projected is not implemented"
-        )
     if unsupported:
         parser.error("run currently supports " + ", ".join(unsupported))
 
@@ -65,6 +61,13 @@ def main():
         "--iterations", str(case["optimization"]["iterations"]),
         "--filter-radius", str(case["optimization"]["filter_radius"]),
         "--design-filter", case["optimization"]["design_filter"],
+        "--projection-threshold",
+        str(case["optimization"]["projection_threshold"]),
+        "--projection-beta", str(case["optimization"]["projection_beta"]),
+        "--projection-beta-final",
+        str(case["optimization"]["projection_beta_final"]),
+        "--projection-beta-continuation-iterations",
+        str(case["optimization"]["projection_beta_continuation_iterations"]),
         "--move-limit", str(case["optimization"]["move_limit"]),
         "--penalty", str(case["optimization"]["penalty"]),
         "--penalty-final", str(case["optimization"]["penalty_final"]),

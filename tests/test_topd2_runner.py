@@ -10,23 +10,42 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CaseRunnerTests(unittest.TestCase):
-    def test_rejects_projected_filter_until_solver_support_exists(self):
+    def test_forwards_projected_filter_and_projection_settings(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)
             case = json.loads((ROOT / "cases/minimal.json").read_text())
-            case["optimization"]["design_filter"] = "three_field_projected"
+            case["optimization"].update({
+                "design_filter": "three_field_projected",
+                "projection_threshold": 0.45,
+                "projection_beta": 1.0,
+                "projection_beta_final": 8.0,
+                "projection_beta_continuation_iterations": 20,
+            })
             case_path = temporary / "projected-case.json"
             case_path.write_text(json.dumps(case))
+            recorded_arguments = temporary / "arguments.json"
             executable = temporary / "fake-topd2"
-            executable.write_text("#!/bin/sh\nexit 0\n")
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                f"pathlib.Path({str(recorded_arguments)!r}).write_text(json.dumps(sys.argv[1:]))\n"
+            )
             executable.chmod(0o755)
             result = subprocess.run(
                 [sys.executable, str(ROOT / "tools/topd2.py"), "run",
                  str(case_path), "--executable", str(executable)],
                 capture_output=True, text=True, check=False,
             )
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("three_field_projected is not implemented", result.stderr)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            forwarded = json.loads(recorded_arguments.read_text())
+            resolved = dict(zip(forwarded[::2], forwarded[1::2]))
+            self.assertEqual(resolved["--design-filter"], "three_field_projected")
+            self.assertEqual(resolved["--projection-threshold"], "0.45")
+            self.assertEqual(resolved["--projection-beta"], "1.0")
+            self.assertEqual(resolved["--projection-beta-final"], "8.0")
+            self.assertEqual(
+                resolved["--projection-beta-continuation-iterations"], "20"
+            )
 
     def test_forwards_mma_selection_to_the_application(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

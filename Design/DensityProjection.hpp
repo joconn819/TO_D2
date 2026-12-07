@@ -1,0 +1,225 @@
+#pragma once
+
+#include <Kokkos_Core.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+
+namespace topd2
+{
+  struct SmoothProjectionOptions
+  {
+    bool enabled = false;
+    double threshold = 0.5;
+    double beta = 1.0;
+    double beta_final = 1.0;
+    unsigned int continuation_iterations = 0;
+  };
+
+  inline double projection_continuation_beta(
+    const double initial_beta,
+    const double final_beta,
+    const unsigned int continuation_steps,
+    const unsigned int completed_steps)
+  {
+    if (!(std::isfinite(initial_beta) && initial_beta > 0.0) ||
+        !(std::isfinite(final_beta) && final_beta > 0.0))
+      throw std::invalid_argument("projection beta values must be positive and finite");
+    if (continuation_steps == 0)
+      return initial_beta;
+    const double fraction =
+      static_cast<double>(completed_steps < continuation_steps ?
+                            completed_steps : continuation_steps) /
+      static_cast<double>(continuation_steps);
+    return initial_beta + fraction * (final_beta - initial_beta);
+  }
+
+  template <typename ExecutionSpace, typename DesignView, typename GradientView>
+  double projection_linearized_volume_target(const DesignView &design,
+                                              const GradientView &volume_gradient,
+                                              const double current_volume,
+                                              const double target_volume)
+  {
+    if (design.extent(0) == 0 ||
+        design.extent(0) != volume_gradient.extent(0) ||
+        !std::isfinite(current_volume) || !std::isfinite(target_volume))
+      throw std::invalid_argument("invalid projected-volume linearization inputs");
+    double design_dot_gradient = 0.0;
+    Kokkos::parallel_reduce(
+      "projection_volume_linearization",
+      Kokkos::RangePolicy<ExecutionSpace>(0, design.extent(0)),
+      KOKKOS_LAMBDA(const std::size_t i, double &sum) {
+        sum += design(i) * volume_gradient(i);
+      },
+      design_dot_gradient);
+    ExecutionSpace().fence();
+    return design_dot_gradient + target_volume - current_volume;
+  }
+
+  template <typename ExecutionSpace, typename InputView, typename OutputView>
+  void apply_smooth_heaviside_projection(const InputView &filtered_density,
+                                         const OutputView &physical_density,
+                                         const double beta,
+                                         const double threshold);
+
+  template <typename ExecutionSpace,
+            typename Filter,
+            typename DesignView,
+            typename DensityView,
+            typename VolumeView>
+  void correct_projected_design_volume(const Filter &filter,
+                                       const DesignView &original_design,
+                                       const DesignView &candidate_design,
+                                       const DensityView &filtered_density,
+                                       const DensityView &physical_density,
+                                       const VolumeView &cell_volumes,
+                                       const double target_volume,
+                                       const double move_limit,
+                                       const double minimum_density,
+                                       const double maximum_density,
+                                       const double beta,
+                                       const double threshold)
+  {
+    const std::size_t n = candidate_design.extent(0);
+    if (n == 0 || original_design.extent(0) != n ||
+        filtered_density.extent(0) != n || physical_density.extent(0) != n ||
+        cell_volumes.extent(0) != n || !(std::isfinite(target_volume)) ||
+        !(std::isfinite(move_limit) && move_limit > 0.0) ||
+        !(std::isfinite(minimum_density) && std::isfinite(maximum_density) &&
+          minimum_density >= 0.0 && maximum_density > minimum_density) ||
+        !(std::isfinite(beta) && beta > 0.0) ||
+        !(std::isfinite(threshold) && threshold > 0.0 && threshold < 1.0))
+      throw std::invalid_argument("invalid projected-volume correction inputs");
+
+    using MemorySpace = typename DesignView::memory_space;
+    Kokkos::View<double *, MemorySpace> base_design("projection_volume_base", n);
+    Kokkos::View<double *, MemorySpace> lower_bounds("projection_volume_lower", n);
+    Kokkos::View<double *, MemorySpace> upper_bounds("projection_volume_upper", n);
+    const auto host_original = Kokkos::create_mirror_view_and_copy(
+      Kokkos::HostSpace(), original_design);
+    const auto host_candidate = Kokkos::create_mirror_view_and_copy(
+      Kokkos::HostSpace(), candidate_design);
+    auto host_base = Kokkos::create_mirror_view(base_design);
+    auto host_lower = Kokkos::create_mirror_view(lower_bounds);
+    auto host_upper = Kokkos::create_mirror_view(upper_bounds);
+    for (std::size_t i = 0; i < n; ++i)
+      {
+        const double lower = std::max(minimum_density,
+                                      host_original(i) - move_limit);
+        const double upper = std::min(maximum_density,
+                                      host_original(i) + move_limit);
+        host_base(i) = host_candidate(i);
+        host_lower(i) = lower;
+        host_upper(i) = upper;
+      }
+    Kokkos::deep_copy(base_design, host_base);
+    Kokkos::deep_copy(lower_bounds, host_lower);
+    Kokkos::deep_copy(upper_bounds, host_upper);
+
+    auto volume_at_shift = [&](const double shift) {
+      Kokkos::parallel_for(
+        "projected_volume_shift_design",
+        Kokkos::RangePolicy<ExecutionSpace>(0, n),
+        KOKKOS_LAMBDA(const std::size_t i) {
+          candidate_design(i) = fmin(
+            upper_bounds(i),
+            fmax(lower_bounds(i), base_design(i) + shift));
+        });
+      ExecutionSpace().fence();
+      filter.apply(candidate_design, filtered_density);
+      apply_smooth_heaviside_projection<ExecutionSpace>(
+        filtered_density, physical_density, beta, threshold);
+      double volume = 0.0;
+      Kokkos::parallel_reduce(
+        "projected_volume_shift_integral",
+        Kokkos::RangePolicy<ExecutionSpace>(0, n),
+        KOKKOS_LAMBDA(const std::size_t i, double &sum) {
+          sum += physical_density(i) * cell_volumes(i);
+        },
+        volume);
+      ExecutionSpace().fence();
+      return volume;
+    };
+
+    const double lower_shift = -2.0 * maximum_density;
+    const double upper_shift = 2.0 * maximum_density;
+    const double minimum_volume = volume_at_shift(lower_shift);
+    const double maximum_volume = volume_at_shift(upper_shift);
+    const double tolerance = 1e-12 * std::max(1.0, maximum_volume);
+    if (target_volume < minimum_volume - tolerance ||
+        target_volume > maximum_volume + tolerance)
+      throw std::invalid_argument(
+        "projected target volume is infeasible under move limits");
+    double lower = lower_shift;
+    double upper = upper_shift;
+    for (unsigned int iteration = 0; iteration < 48; ++iteration)
+      {
+        const double midpoint = 0.5 * (lower + upper);
+        if (volume_at_shift(midpoint) > target_volume)
+          upper = midpoint;
+        else
+          lower = midpoint;
+      }
+    (void)volume_at_shift(0.5 * (lower + upper));
+  }
+
+  KOKKOS_INLINE_FUNCTION double smooth_heaviside_projection(
+    const double density,
+    const double beta,
+    const double threshold)
+  {
+    const double denominator = Kokkos::tanh(beta * threshold) +
+      Kokkos::tanh(beta * (1.0 - threshold));
+    return (Kokkos::tanh(beta * threshold) +
+            Kokkos::tanh(beta * (density - threshold))) /
+           denominator;
+  }
+
+  KOKKOS_INLINE_FUNCTION double smooth_heaviside_projection_derivative(
+    const double density,
+    const double beta,
+    const double threshold)
+  {
+    const double denominator = Kokkos::tanh(beta * threshold) +
+      Kokkos::tanh(beta * (1.0 - threshold));
+    const double tangent = Kokkos::tanh(beta * (density - threshold));
+    return beta * (1.0 - tangent * tangent) / denominator;
+  }
+
+  template <typename ExecutionSpace, typename InputView, typename OutputView>
+  void apply_smooth_heaviside_projection(const InputView &filtered_density,
+                                         const OutputView &physical_density,
+                                         const double beta,
+                                         const double threshold)
+  {
+    if (filtered_density.extent(0) != physical_density.extent(0))
+      throw std::invalid_argument("projection input and output sizes differ");
+    Kokkos::parallel_for(
+      "apply_smooth_heaviside_projection",
+      Kokkos::RangePolicy<ExecutionSpace>(0, filtered_density.extent(0)),
+      KOKKOS_LAMBDA(const std::size_t i) {
+        physical_density(i) = smooth_heaviside_projection(
+          filtered_density(i), beta, threshold);
+      });
+    ExecutionSpace().fence();
+  }
+
+  template <typename ExecutionSpace, typename DensityView, typename GradientView>
+  void apply_smooth_heaviside_derivative(const DensityView &filtered_density,
+                                         const GradientView &gradient,
+                                         const double beta,
+                                         const double threshold)
+  {
+    if (filtered_density.extent(0) != gradient.extent(0))
+      throw std::invalid_argument("projection gradient sizes differ");
+    Kokkos::parallel_for(
+      "apply_smooth_heaviside_derivative",
+      Kokkos::RangePolicy<ExecutionSpace>(0, filtered_density.extent(0)),
+      KOKKOS_LAMBDA(const std::size_t i) {
+        gradient(i) *= smooth_heaviside_projection_derivative(
+          filtered_density(i), beta, threshold);
+      });
+    ExecutionSpace().fence();
+  }
+}

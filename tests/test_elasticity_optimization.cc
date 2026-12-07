@@ -34,6 +34,18 @@ int run_case(const std::string &backend)
     topd2::LinearOperatorRepresentation::assembled,
     topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
     topd2::MaterialInterpolation::ramp, 0.4, 2.4, 2);
+  topd2::SmoothProjectionOptions projection;
+  projection.enabled = true;
+  projection.threshold = 0.5;
+  projection.beta = 1.0;
+  projection.beta_final = 5.0;
+  projection.continuation_iterations = 2;
+  const auto projected_result = topd2::optimize_elasticity_cantilever(
+    8, 4, 1.0, 0.3, -1.0, 0.4, 2, 0.35, 0.2, backend == "cuda",
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection);
   bool final_density_valid = result.final_density.size() == 32;
   for (const double density : result.final_density)
     final_density_valid = final_density_valid && std::isfinite(density) &&
@@ -74,7 +86,7 @@ int run_case(const std::string &backend)
     {
       if (lines == 0)
         csv_header_valid =
-          line == "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,gray_fraction";
+          line == "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction";
       ++lines;
     }
   csv.close();
@@ -106,6 +118,10 @@ int run_case(const std::string &backend)
       std::abs(ramp_result.history[0].material_parameter - 0.4) > 1e-12 ||
       std::abs(ramp_result.history[1].material_parameter - 1.4) > 1e-12 ||
       std::abs(ramp_result.history[2].material_parameter - 2.4) > 1e-12 ||
+      projected_result.history.size() != 3 ||
+      std::abs(projected_result.history[0].projection_beta - 1.0) > 1e-12 ||
+      std::abs(projected_result.history[1].projection_beta - 3.0) > 1e-12 ||
+      std::abs(projected_result.history[2].projection_beta - 5.0) > 1e-12 ||
       !(sensitivity_result.final_compliance <
         sensitivity_result.initial_compliance) ||
       std::abs(sensitivity_result.final_volume_fraction - 0.4) > 1e-6 ||

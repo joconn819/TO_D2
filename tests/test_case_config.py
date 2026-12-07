@@ -38,6 +38,12 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["optimization"]["ramp_parameter_continuation_iterations"], 0)
         self.assertEqual(case["optimization"]["design_filter"],
                          "two_field_density")
+        self.assertEqual(case["optimization"]["projection_threshold"], 0.5)
+        self.assertEqual(case["optimization"]["projection_beta"], 1.0)
+        self.assertEqual(case["optimization"]["projection_beta_final"], 1.0)
+        self.assertEqual(
+            case["optimization"]["projection_beta_continuation_iterations"], 0
+        )
         self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
 
     def test_accepts_one_field_sensitivity_filtering(self):
@@ -51,10 +57,18 @@ class CaseConfigTests(unittest.TestCase):
     def test_accepts_three_field_choice_for_schema_resolution(self):
         case = load_case(self.write_case({
             "name": "projected-filter",
-            "optimization": {"design_filter": "three_field_projected"},
+            "optimization": {
+                "design_filter": "three_field_projected",
+                "projection_threshold": 0.45,
+                "projection_beta": 1.0,
+                "projection_beta_final": 8.0,
+                "projection_beta_continuation_iterations": 20,
+            },
         }))
         self.assertEqual(case["optimization"]["design_filter"],
                          "three_field_projected")
+        self.assertEqual(case["optimization"]["projection_threshold"], 0.45)
+        self.assertEqual(case["optimization"]["projection_beta_final"], 8.0)
 
     def test_rejects_unknown_design_filter(self):
         with self.assertRaisesRegex(CaseConfigError, "design_filter"):
@@ -62,6 +76,24 @@ class CaseConfigTests(unittest.TestCase):
                 "name": "unknown-filter",
                 "optimization": {"design_filter": "magic_filter"},
             }))
+
+    def test_rejects_invalid_projection_settings(self):
+        invalid = (
+            {"projection_threshold": 0.0},
+            {"projection_threshold": 1.0},
+            {"projection_beta": 0.0},
+            {"projection_beta_final": -2.0,
+             "projection_beta_continuation_iterations": 3},
+            {"projection_beta": 1.0, "projection_beta_final": 4.0},
+            {"projection_beta_continuation_iterations": -1},
+        )
+        for settings in invalid:
+            with self.subTest(settings=settings):
+                with self.assertRaisesRegex(CaseConfigError, "projection"):
+                    load_case(self.write_case({
+                        "name": "invalid-projection",
+                        "optimization": settings,
+                    }))
 
     def test_accepts_heat_case_and_thermal_inputs(self):
         path = self.write_case(
