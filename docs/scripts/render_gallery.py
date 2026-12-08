@@ -212,13 +212,19 @@ def render_2d(points, cells, title, subtitle, scheme, output, load_patch=None):
         center_y, width_y = load_patch
         top = project((max_x, center_y + 0.5 * width_y))[1]
         bottom = project((max_x, center_y - 0.5 * width_y))[1]
-        center = 0.5 * (top + bottom)
-        edge_x = plot[2]
+        edge_x = project((max_x, center_y))[0]
         accent = (197, 91, 54)
-        draw.line((edge_x + 2, top, edge_x + 2, bottom), fill=accent, width=5)
-        draw.line((edge_x + 32, center, edge_x + 5, center), fill=accent, width=4)
-        draw.polygon([(edge_x, center), (edge_x + 10, center - 7),
-                      (edge_x + 10, center + 7)], fill=accent)
+        # Mark only the loaded segment, then show downward traction vectors
+        # distributed along that segment (the boundary itself is vertical).
+        draw.line((edge_x, top, edge_x, bottom), fill=accent, width=5)
+        draw.line((edge_x - 7, top, edge_x + 7, top), fill=accent, width=3)
+        draw.line((edge_x - 7, bottom, edge_x + 7, bottom), fill=accent, width=3)
+        for fraction in (0.25, 0.5, 0.75):
+            y = top + fraction * (bottom - top)
+            x = edge_x - 24
+            draw.line((x, y - 15, x, y + 2), fill=accent, width=3)
+            draw.polygon([(x, y + 8), (x - 6, y - 1), (x + 6, y - 1)],
+                         fill=accent)
     draw.text((88, 842), "Final material density", font=font(17, True),
               fill=(54, 76, 96))
     bx, by, bw, bh = 330, 850, 420, 18
@@ -646,7 +652,7 @@ def main():
             points,
             cells,
             "Stage 1 CPU MVP · 2D elasticity",
-            "80 × 40 cells · final density · centered 20% edge load",
+            "80 × 40 cells · final density · downward force on centered 20% of free edge",
             "elasticity",
             args.output / "mvp-cantilever-solid-density.png",
             load_patch=(0.5, 0.2),
