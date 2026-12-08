@@ -152,6 +152,57 @@ namespace
     return regions;
   }
 
+  std::vector<topd2::HeatLoadCase> heat_load_cases(
+    const std::unordered_map<std::string, std::string> &options,
+    const unsigned int dimension)
+  {
+    const auto found = options.find("--heat-load-cases-json");
+    if (found == options.end())
+      return {};
+    namespace pt = boost::property_tree;
+    std::istringstream input(found->second);
+    pt::ptree root;
+    pt::read_json(input, root);
+    std::vector<topd2::HeatLoadCase> cases;
+    const std::array<std::string, 3> axes{{"x", "y", "z"}};
+    for (const auto &entry : root)
+      {
+        if (!entry.first.empty())
+          throw std::invalid_argument("heat load cases must be a JSON array");
+        const auto &item = entry.second;
+        topd2::HeatLoadCase load_case;
+        load_case.name = item.get<std::string>("name");
+        load_case.weight = item.get<double>("weight");
+        load_case.heat_source = item.get<double>("heat_source");
+        for (const auto &source_entry : item.get_child("source_regions"))
+          {
+            const auto &region = source_entry.second;
+            topd2::HeatSourceRegion value;
+            value.name = region.get<std::string>("name");
+            value.additional_intensity = region.get<double>("intensity");
+            const auto &bounds = region.get_child("bounds");
+            if (bounds.size() != dimension)
+              throw std::invalid_argument(
+                "heat load-case source bounds do not match dimension");
+            for (unsigned int axis = 0; axis < dimension; ++axis)
+              {
+                const auto &interval = bounds.get_child(axes[axis]);
+                if (interval.size() != 2)
+                  throw std::invalid_argument(
+                    "heat source bounds must be two-value intervals");
+                auto value_it = interval.begin();
+                value.lower[axis] = value_it++->second.get_value<double>();
+                value.upper[axis] = value_it->second.get_value<double>();
+              }
+            load_case.source_regions.push_back(std::move(value));
+          }
+        topd2::validate_heat_source_regions(load_case.source_regions, dimension);
+        cases.push_back(std::move(load_case));
+      }
+    topd2::validate_heat_load_cases(cases, dimension);
+    return cases;
+  }
+
   topd2::HeatSinkPatch3D parse_heat_sink_patch_3d(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -274,7 +325,9 @@ namespace
     const unsigned int iterations,
     const std::string &stop_reason,
     const std::vector<topd2::ElasticityLoadCaseResponse> &initial_load_cases = {},
-    const std::vector<topd2::ElasticityLoadCaseResponse> &final_load_cases = {})
+    const std::vector<topd2::ElasticityLoadCaseResponse> &final_load_cases = {},
+    const std::vector<topd2::HeatLoadCaseResponse> &initial_heat_cases = {},
+    const std::vector<topd2::HeatLoadCaseResponse> &final_heat_cases = {})
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -304,6 +357,23 @@ namespace
                    << "\", \"weight\": " << final.weight
                    << ", \"initial_compliance\": " << initial.compliance
                    << ", \"final_compliance\": " << final.compliance << '}';
+          }
+        output << "\n  ]";
+      }
+    else if (!initial_heat_cases.empty() &&
+             initial_heat_cases.size() == final_heat_cases.size())
+      {
+        output << ",\n  \"load_case_responses\": [";
+        for (std::size_t i = 0; i < initial_heat_cases.size(); ++i)
+          {
+            const auto &initial = initial_heat_cases[i];
+            const auto &final = final_heat_cases[i];
+            if (i != 0)
+              output << ',';
+            output << "\n    {\"name\": \"" << final.name
+                   << "\", \"weight\": " << final.weight
+                   << ", \"initial_response\": " << initial.response
+                   << ", \"final_response\": " << final.response << '}';
           }
         output << "\n  ]";
       }
@@ -1508,6 +1578,10 @@ int main(int argc, char **argv)
               "uniform_square_center_sink requires a finite sink interval inside the edge");
           topd2::HeatOptimizationResult result;
           const auto source_regions = heat_source_regions(options, dimension);
+          const auto heat_cases = heat_load_cases(options, dimension);
+          if (!heat_cases.empty() && response_type != "thermal_compliance")
+            throw std::invalid_argument(
+              "heat load cases currently require thermal_compliance response");
           const auto optimization_call_start = Clock::now();
           if (dimension == 3)
             {
@@ -1541,7 +1615,8 @@ int main(int argc, char **argv)
                   minimum_density,
                   minimum_conductivity_ratio,
                   source_regions,
-                  heat_sink_patch_3d);
+                  heat_sink_patch_3d,
+                  heat_cases);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -1617,7 +1692,8 @@ int main(int argc, char **argv)
               change_tolerance,
               minimum_density,
               minimum_conductivity_ratio,
-              source_regions);
+              source_regions,
+              heat_cases);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -1686,7 +1762,9 @@ int main(int argc, char **argv)
           write_optimization_summary_json(
             output_prefix, "heat", result.initial_objective,
             result.final_objective, result.final_volume_fraction,
-            result.iterations, result.stop_reason);
+            result.iterations, result.stop_reason, {}, {},
+            result.initial_load_case_responses,
+            result.final_load_case_responses);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,

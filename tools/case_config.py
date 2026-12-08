@@ -861,10 +861,6 @@ def load_case(path):
             if not math.isclose(total_weight, 1.0, rel_tol=0.0, abs_tol=1e-10):
                 raise CaseConfigError("load.cases weights must sum to one")
     else:
-        if resolved["load"]["cases"]:
-            raise CaseConfigError(
-                "load.cases currently supports elasticity cantilevers only"
-            )
         if not _finite_number(material["thermal_conductivity"]) or material[
             "thermal_conductivity"
         ] <= 0:
@@ -875,6 +871,84 @@ def load_case(path):
             "load"
         ]["heat_source"] <= 0:
             raise CaseConfigError("load.heat_source must be positive and finite")
+        load_cases = resolved["load"]["cases"]
+        if load_cases:
+            if (resolved["benchmark"] not in {
+                    "volume_to_sink", "uniform_square_center_sink"
+                } or response["type"] != "thermal_compliance"):
+                raise CaseConfigError(
+                    "heat load.cases currently requires a thermal_compliance volume_to_sink response"
+                )
+            if "heat_source" in case.get("load", {}) or \
+                    "source_regions" in case.get("load", {}):
+                raise CaseConfigError(
+                    "use either heat load.cases or top-level heat_source/source_regions"
+                )
+            if len(load_cases) < 2:
+                raise CaseConfigError(
+                    "heat load.cases must contain at least two named cases"
+                )
+            names = set()
+            total_weight = 0.0
+            axes = ("x", "y") if dimension == 2 else ("x", "y", "z")
+            for index, load_case in enumerate(load_cases):
+                label = f"load.cases[{index}]"
+                if not isinstance(load_case, dict) or set(load_case) != {
+                    "name", "weight", "heat_source", "source_regions"
+                }:
+                    raise CaseConfigError(
+                        f"{label} must contain name, weight, heat_source, and source_regions"
+                    )
+                name = load_case["name"]
+                if (not isinstance(name, str) or
+                        re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) is None or
+                        name in names):
+                    raise CaseConfigError(f"{label}.name must be a unique identifier")
+                names.add(name)
+                if not _finite_number(load_case["weight"]) or load_case["weight"] <= 0:
+                    raise CaseConfigError(f"{label}.weight must be positive and finite")
+                if not _finite_number(load_case["heat_source"]) or load_case["heat_source"] <= 0:
+                    raise CaseConfigError(f"{label}.heat_source must be positive and finite")
+                regions = load_case["source_regions"]
+                if not isinstance(regions, list):
+                    raise CaseConfigError(f"{label}.source_regions must be a list")
+                region_names = set()
+                for region_index, source_region in enumerate(regions):
+                    region_label = f"{label}.source_regions[{region_index}]"
+                    if not isinstance(source_region, dict) or set(source_region) != {
+                        "name", "bounds", "intensity"
+                    }:
+                        raise CaseConfigError(
+                            f"{region_label} must contain exactly name, bounds, and intensity"
+                        )
+                    region_name = source_region["name"]
+                    if (not isinstance(region_name, str) or not region_name.strip() or
+                            region_name in region_names):
+                        raise CaseConfigError(
+                            f"{region_label}.name must be non-empty and unique"
+                        )
+                    region_names.add(region_name)
+                    if not _finite_number(source_region["intensity"]) or \
+                            source_region["intensity"] <= 0:
+                        raise CaseConfigError(
+                            f"{region_label}.intensity must be positive and finite"
+                        )
+                    bounds = source_region["bounds"]
+                    if not isinstance(bounds, dict) or set(bounds) != set(axes):
+                        raise CaseConfigError(
+                            f"{region_label}.bounds must contain exactly axes {', '.join(axes)}"
+                        )
+                    for axis in axes:
+                        interval = bounds[axis]
+                        if (not isinstance(interval, list) or len(interval) != 2 or
+                                not all(_finite_number(value) for value in interval) or
+                                not 0.0 <= interval[0] < interval[1] <= 1.0):
+                            raise CaseConfigError(
+                                f"{region_label}.bounds.{axis} must be ordered inside [0, 1]"
+                            )
+                total_weight += load_case["weight"]
+            if not math.isclose(total_weight, 1.0, rel_tol=0.0, abs_tol=1e-10):
+                raise CaseConfigError("heat load.cases weights must sum to one")
         if resolved["benchmark"] == "uniform_square_center_sink":
             sink = resolved["load"]["sink"]
             for key in ("center_y", "width_y"):

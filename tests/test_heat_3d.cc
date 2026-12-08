@@ -463,6 +463,27 @@ int main(int argc, char **argv)
     4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda, 0.025);
   const auto simp_mean_025 = topd2::evaluate_heat_mean_temperature_3d(
     4, 3, 2, 1.0, 1.0, design, 1.1, region, use_cuda, 0.025);
+  const std::vector<topd2::HeatLoadCase> weighted_heat_cases{
+    {"upper-source", 0.4, 1.0,
+     {{"upper", {{0.5, 0.5, 0.0}}, {{1.0, 1.0, 1.0}}, 2.0}}},
+    {"lower-source", 0.6, 1.0,
+     {{"lower", {{0.5, 0.0, 0.0}}, {{1.0, 0.5, 1.0}}, 2.0}}}};
+  const auto weighted_sink_evaluator = [&](const std::vector<double> &field) {
+    const auto result = topd2::evaluate_heat_volume_to_sink_3d(
+      4, 3, 2, 1.0, 1.0, field, 1.1, use_cuda, 1e-3,
+      topd2::MaterialInterpolation::simp, 3.0, 3.0, {}, {},
+      weighted_heat_cases);
+    return std::make_pair(result.compliance, result.design_sensitivities);
+  };
+  const double weighted_sink_error = directional_gradient_error(
+    weighted_sink_evaluator, design, direction, epsilon);
+  if (weighted_sink_error > 4e-5)
+    {
+      std::cerr << "3D weighted heat-source gradient check failed on "
+                << (use_cuda ? "CUDA" : "Serial") << ": relative error "
+                << weighted_sink_error << '\n';
+      return EXIT_FAILURE;
+    }
   bool ramp_floor_gradients_valid = true;
   for (const double ramp_parameter : {0.0, 2.4})
     for (const double conductivity_ratio : {0.025, 0.2, 0.8})

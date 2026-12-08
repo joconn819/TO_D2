@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "physics": "heat",
+  "initial_objective": 19.23321954033208,
+  "final_objective": 8.4164935953847611,
+  "volume_fraction": 0.34999999999999964,
+  "iterations": 3,
+  "stop_reason": "iteration_limit",
+  "load_case_responses": [
+    {"name": "upper-heater", "weight": 0.5, "initial_response": 19.23321954033208, "final_response": 8.4164935953847611},
+    {"name": "lower-heater", "weight": 0.5, "initial_response": 19.23321954033208, "final_response": 8.4164935953847611}
+  ]
+}

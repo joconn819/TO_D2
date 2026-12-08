@@ -1,0 +1,84 @@
+{
+  "feature": "weighted additive heat-source cases",
+  "dimension": 2,
+  "mesh_cells": [
+    24,
+    16
+  ],
+  "response": "thermal_compliance",
+  "aggregation": "weighted_sum",
+  "shared_boundary_condition": "common finite cold-sink patch",
+  "cases": [
+    {
+      "name": "upper-heater",
+      "weight": 0.5
+    },
+    {
+      "name": "lower-heater",
+      "weight": 0.5
+    }
+  ],
+  "runs": {
+    "serial": {
+      "initial_objective": 25.232533477447994,
+      "final_objective": 6.6880995730615025,
+      "volume_fraction": 0.3499999999999999,
+      "iterations": 5,
+      "stop_reason": "iteration_limit",
+      "load_case_responses": [
+        {
+          "name": "upper-heater",
+          "weight": 0.5,
+          "initial_response": 25.232533477447987,
+          "final_response": 6.688099573061502
+        },
+        {
+          "name": "lower-heater",
+          "weight": 0.5,
+          "initial_response": 25.232533477448,
+          "final_response": 6.688099573061503
+        }
+      ]
+    },
+    "cuda": {
+      "initial_objective": 25.232533477447994,
+      "final_objective": 6.688099573061509,
+      "volume_fraction": 0.34999999999999976,
+      "iterations": 5,
+      "stop_reason": "iteration_limit",
+      "load_case_responses": [
+        {
+          "name": "upper-heater",
+          "weight": 0.5,
+          "initial_response": 25.232533477448,
+          "final_response": 6.688099573061509
+        },
+        {
+          "name": "lower-heater",
+          "weight": 0.5,
+          "initial_response": 25.232533477447987,
+          "final_response": 6.688099573061509
+        }
+      ]
+    }
+  },
+  "checks": {
+    "serial_cuda_objective_history_and_density_parity": "passed",
+    "case_weighted_response_summary": "passed",
+    "adding_second_source_changes_design": "passed",
+    "finite_difference_weighted_sensitivity": "passed on Serial and CUDA (8x4 smoke models)"
+  },
+  "parity": {
+    "maximum_absolute_density_difference": 0.0,
+    "maximum_absolute_objective_history_difference": 2.842170943040401e-14,
+    "maximum_absolute_single_case_density_difference": 0.1852322816848755
+  },
+  "limitation": "Fixed-budget integration case; not converged or an academic benchmark. Both cases share the same sink and objective; per-case constraints and worst-case aggregation are not implemented.",
+  "artifacts": {
+    "input_case": "case.json",
+    "serial_run": "serial/",
+    "cuda_run": "cuda/",
+    "single_source_reference": "single-source-reference/",
+    "image": "density-2d.png"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "heat-two-source-cases-3d",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 3,
+  "optimizer": "OC",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free",
+  "backend": "serial",
+  "mesh": {"type": "generated_box", "nx": 8, "ny": 6, "nz": 4,
+           "width": 1.0, "height": 1.0, "depth": 1.0},
+  "material": {"thermal_conductivity": 1.0},
+  "load": {
+    "sink_patch_3d": {"face": "x_min", "ranges": {"y": [0.3, 0.7], "z": [0.25, 0.75]}},
+    "cases": [
+      {"name": "upper-heater", "weight": 0.5, "heat_source": 1.0,
+       "source_regions": [{"name": "upper", "bounds": {"x": [0.6, 0.9], "y": [0.6, 0.9], "z": [0.25, 0.75]}, "intensity": 3.0}]},
+      {"name": "lower-heater", "weight": 0.5, "heat_source": 1.0,
+       "source_regions": [{"name": "lower", "bounds": {"x": [0.6, 0.9], "y": [0.1, 0.4], "z": [0.25, 0.75]}, "intensity": 3.0}]}
+    ]
+  },
+  "response": {"type": "thermal_compliance"},
+  "optimization": {"volume_fraction": 0.35, "iterations": 3,
+                     "filter_radius": 0.45, "move_limit": 0.2},
+  "solver_options": {"relative_tolerance": 1e-9, "maximum_iterations": 2000},
+  "realization": {"enabled": false},
+  "outputs": {"directory": "results", "density_field": "final"}
+}

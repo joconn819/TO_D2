@@ -32,6 +32,21 @@ namespace topd2
 
   using HeatSourceRegions = std::vector<HeatSourceRegion>;
 
+  struct HeatLoadCase
+  {
+    std::string name;
+    double weight = 1.0;
+    double heat_source = 1.0;
+    HeatSourceRegions source_regions;
+  };
+
+  struct HeatLoadCaseResponse
+  {
+    std::string name;
+    double weight = 1.0;
+    double response = 0.0;
+  };
+
   inline void validate_heat_source_regions(const HeatSourceRegions &regions,
                                            const unsigned int dimension)
   {
@@ -84,6 +99,30 @@ namespace topd2
           value += region.additional_intensity;
       return value;
     };
+  }
+
+  inline void validate_heat_load_cases(const std::vector<HeatLoadCase> &cases,
+                                      const unsigned int dimension)
+  {
+    if (cases.empty())
+      return;
+    if ((dimension != 2 && dimension != 3) || cases.size() < 2)
+      throw std::invalid_argument(
+        "heat load cases require at least two cases and dimension 2 or 3");
+    std::set<std::string> names;
+    double total_weight = 0.0;
+    for (const auto &item : cases)
+      {
+        if (item.name.empty() || !names.insert(item.name).second ||
+            !(std::isfinite(item.weight) && item.weight > 0.0) ||
+            !(std::isfinite(item.heat_source) && item.heat_source > 0.0))
+          throw std::invalid_argument(
+            "heat load cases need unique names and positive finite weights and sources");
+        validate_heat_source_regions(item.source_regions, dimension);
+        total_weight += item.weight;
+      }
+    if (!std::isfinite(total_weight) || std::abs(total_weight - 1.0) > 1e-10)
+      throw std::invalid_argument("heat load case weights must sum to one");
   }
 
   enum class HeatBoundaryType
@@ -233,6 +272,8 @@ namespace topd2
     std::vector<double> final_density;
     double optimization_loop_seconds = 0.0;
     std::vector<HeatLinearSolveRecord> linear_solve_history;
+    std::vector<HeatLoadCaseResponse> initial_load_case_responses;
+    std::vector<HeatLoadCaseResponse> final_load_case_responses;
   };
 
   struct HeatComplianceResult
@@ -323,7 +364,8 @@ namespace topd2
                                                        double change_tolerance = 0.0,
                                                        double minimum_density = 1e-3,
                                                        double minimum_conductivity_ratio = 1e-3,
-                                                       const HeatSourceRegions &source_regions = {});
+                                                       const HeatSourceRegions &source_regions = {},
+                                                       const std::vector<HeatLoadCase> &load_cases = {});
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -354,7 +396,8 @@ namespace topd2
     double minimum_density = 1e-3,
     double minimum_conductivity_ratio = 1e-3,
     const HeatSourceRegions &source_regions = {},
-    const HeatSinkPatch3D &sink_patch = {});
+                                                       const HeatSinkPatch3D &sink_patch = {},
+                                                       const std::vector<HeatLoadCase> &load_cases = {});
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -430,7 +473,8 @@ namespace topd2
     double penalty = 3.0,
     double ramp_parameter = 3.0,
     const HeatSourceRegions &source_regions = {},
-    const HeatSinkPatch2D &sink_patch = {});
+    const HeatSinkPatch2D &sink_patch = {},
+    const std::vector<HeatLoadCase> &load_cases = {});
   HeatResponseResult evaluate_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -460,7 +504,8 @@ namespace topd2
     double penalty = 3.0,
     double ramp_parameter = 3.0,
     const HeatSourceRegions &source_regions = {},
-    const HeatSinkPatch3D &sink_patch = {});
+    const HeatSinkPatch3D &sink_patch = {},
+    const std::vector<HeatLoadCase> &load_cases = {});
   HeatResponseResult evaluate_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

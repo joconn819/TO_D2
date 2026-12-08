@@ -880,7 +880,6 @@ namespace topd2
       if (!std::isfinite(density) || density < 1e-3 || density > 1.0)
         throw std::invalid_argument(
           "3D heat design densities must be in [1e-3, 1]");
-
     constexpr double minimum_density = 1e-3;
     const double void_conductivity =
       solid_conductivity * minimum_conductivity_ratio;
@@ -979,7 +978,8 @@ namespace topd2
     const double penalty,
     const double ramp_parameter,
     const HeatSourceRegions &source_regions,
-    const HeatSinkPatch3D &sink_patch)
+    const HeatSinkPatch3D &sink_patch,
+    const std::vector<HeatLoadCase> &load_cases)
   {
     const std::size_t n_cells = checked_heat_cell_count_3d(
       subdivisions_x, subdivisions_y, subdivisions_z);
@@ -1003,6 +1003,29 @@ namespace topd2
       if (!std::isfinite(density) || density < 1e-3 || density > 1.0)
         throw std::invalid_argument(
           "3D heat design densities must be in [1e-3, 1]");
+    if (!load_cases.empty())
+      {
+        validate_heat_load_cases(load_cases, 3);
+        if (!source_regions.empty())
+          throw std::invalid_argument(
+            "use either heat load cases or top-level heat source regions");
+        HeatComplianceResult combined;
+        combined.design_sensitivities.assign(design_density.size(), 0.0);
+        for (const auto &load_case : load_cases)
+          {
+            const auto response = evaluate_heat_volume_to_sink_3d(
+              subdivisions_x, subdivisions_y, subdivisions_z,
+              solid_conductivity, load_case.heat_source, design_density,
+              filter_radius, use_cuda, minimum_conductivity_ratio,
+              material_interpolation, penalty, ramp_parameter,
+              load_case.source_regions, sink_patch, {});
+            combined.compliance += load_case.weight * response.compliance;
+            for (std::size_t i = 0; i < combined.design_sensitivities.size(); ++i)
+              combined.design_sensitivities[i] +=
+                load_case.weight * response.design_sensitivities[i];
+          }
+        return combined;
+      }
 
     constexpr double minimum_density = 1e-3;
     const double void_conductivity =
@@ -1111,9 +1134,11 @@ namespace topd2
       const double minimum_density,
       const double minimum_conductivity_ratio,
       const HeatSourceRegions &source_regions,
-      const HeatSinkPatch3D &sink_patch)
+      const HeatSinkPatch3D &sink_patch,
+      const std::vector<HeatLoadCase> &load_cases = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
+      validate_heat_load_cases(load_cases, 3);
       if (nx == 0 || ny == 0 || nz == 0 ||
           !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
           !(std::isfinite(heat_source) && heat_source > 0.0) ||
@@ -1188,6 +1213,7 @@ namespace topd2
       LinearSolveDiagnostics current_state_solve_diagnostics;
       LinearSolveDiagnostics current_adjoint_solve_diagnostics;
       bool current_has_adjoint_solve = false;
+      std::vector<HeatLoadCaseResponse> current_load_case_responses;
       auto update_volume_gradient = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(design_volume_gradient, volumes);
@@ -1246,48 +1272,70 @@ namespace topd2
               physical_density[i], solid_conductivity, void_conductivity,
               current_penalty, current_ramp_parameter, material_interpolation);
           }
-        HeatProblem3D problem;
-        problem.subdivisions_x = nx;
-        problem.subdivisions_y = ny;
-        problem.subdivisions_z = nz;
-        problem.conductivity = solid_conductivity;
-        problem.source = make_heat_source_field_3d(heat_source, source_regions);
-        problem.cell_conductivity = std::move(conductivity);
-        problem.boundaries = sink_patch_boundaries_3d();
-        configure_sink_patch_3d(problem, sink_patch);
-        problem.mean_temperature_region = response_region;
-        problem.linear_solver = solver;
-        problem.operator_representation = operator_representation;
-        problem.linear_solver_options = solver_options;
-        const auto state = solve_heat_3d(problem);
-        current_state_solve_diagnostics = state.state_solve_diagnostics;
-        current_adjoint_solve_diagnostics = state.adjoint_solve_diagnostics;
-        current_has_adjoint_solve = state.has_adjoint_solve;
         const unsigned int evaluation_index = linear_solve_evaluation++;
-        linear_solve_history.push_back({evaluation_index,
-                                        linear_solve_optimization_iteration,
-                                        linear_solve_phase,
-                                        "state_for_response",
-                                        state.state_solve_diagnostics});
-        if (state.has_adjoint_solve)
-          linear_solve_history.push_back({evaluation_index,
-                                          linear_solve_optimization_iteration,
-                                          linear_solve_phase,
-                                          "adjoint_for_mean_temperature",
-                                          state.adjoint_solve_diagnostics});
-
+        std::vector<HeatLoadCase> active_cases = load_cases;
+        if (active_cases.empty())
+          active_cases.push_back({"default", 1.0, heat_source, source_regions});
+        current_load_case_responses.clear();
+        current_load_case_responses.reserve(load_cases.empty() ? 0 : load_cases.size());
+        std::vector<double> aggregate_physical_sensitivity(n_cells, 0.0);
+        double aggregate_response = 0.0;
+        for (const auto &load_case : active_cases)
+          {
+            HeatProblem3D problem;
+            problem.subdivisions_x = nx;
+            problem.subdivisions_y = ny;
+            problem.subdivisions_z = nz;
+            problem.conductivity = solid_conductivity;
+            problem.source = make_heat_source_field_3d(
+              load_case.heat_source, load_case.source_regions);
+            problem.cell_conductivity = conductivity;
+            problem.boundaries = sink_patch_boundaries_3d();
+            configure_sink_patch_3d(problem, sink_patch);
+            problem.mean_temperature_region = response_region;
+            problem.linear_solver = solver;
+            problem.operator_representation = operator_representation;
+            problem.linear_solver_options = solver_options;
+            const auto state = solve_heat_3d(problem);
+            current_state_solve_diagnostics = state.state_solve_diagnostics;
+            current_adjoint_solve_diagnostics = state.adjoint_solve_diagnostics;
+            current_has_adjoint_solve = state.has_adjoint_solve;
+            linear_solve_history.push_back({evaluation_index,
+                                            linear_solve_optimization_iteration,
+                                            linear_solve_phase,
+                                            "state_for_response",
+                                            state.state_solve_diagnostics});
+            if (state.has_adjoint_solve)
+              linear_solve_history.push_back({evaluation_index,
+                                              linear_solve_optimization_iteration,
+                                              linear_solve_phase,
+                                              "adjoint_for_mean_temperature",
+                                              state.adjoint_solve_diagnostics});
+            const double response = response_region.name.empty() ?
+              state.compliance : state.mean_temperature;
+            aggregate_response += load_case.weight * response;
+            if (!load_cases.empty())
+              current_load_case_responses.push_back(
+                {load_case.name, load_case.weight, response});
+            for (std::size_t i = 0; i < n_cells; ++i)
+              {
+                const double conductivity_derivative =
+                  material_stiffness_derivative(
+                    physical_density[i], solid_conductivity,
+                    void_conductivity, current_penalty, current_ramp_parameter,
+                    material_interpolation);
+                const double sensitivity = response_region.name.empty() ?
+                  -conductivity_derivative * state.cell_gradient_energy[i] :
+                  conductivity_derivative *
+                    state.cell_conductivity_sensitivities[i];
+                aggregate_physical_sensitivity[i] +=
+                  load_case.weight * sensitivity;
+              }
+          }
         auto host_physical_sensitivity =
           Kokkos::create_mirror_view(physical_sensitivity);
         for (std::size_t i = 0; i < n_cells; ++i)
-          host_physical_sensitivity(i) = response_region.name.empty() ?
-            -material_stiffness_derivative(
-              physical_density[i], solid_conductivity, void_conductivity,
-              current_penalty, current_ramp_parameter, material_interpolation) *
-              state.cell_gradient_energy[i] :
-            material_stiffness_derivative(
-              physical_density[i], solid_conductivity, void_conductivity,
-              current_penalty, current_ramp_parameter, material_interpolation) *
-              state.cell_conductivity_sensitivities[i];
+          host_physical_sensitivity(i) = aggregate_physical_sensitivity[i];
         Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
         if (projection.enabled)
           apply_smooth_heaviside_derivative<ExecutionSpace>(
@@ -1316,8 +1364,7 @@ namespace topd2
         const auto host_regularization_sensitivity =
           Kokkos::create_mirror_view_and_copy(
             Kokkos::HostSpace(), regularization_sensitivity);
-        const double objective = (response_region.name.empty() ?
-          state.compliance : state.mean_temperature) + regularization_value;
+        const double objective = aggregate_response + regularization_value;
         current_volume_density = std::move(volume_density);
         std::vector<double> design_gradient(n_cells);
         for (std::size_t i = 0; i < n_cells; ++i)
@@ -1337,6 +1384,7 @@ namespace topd2
       update_volume_gradient();
       HeatOptimizationResult result;
       result.initial_objective = current.second.first;
+      result.initial_load_case_responses = current_load_case_responses;
       result.history.reserve(iterations + 1);
       auto volume_fraction_of = [&](const std::vector<double> &density) {
         double volume = 0.0;
@@ -1445,6 +1493,7 @@ namespace topd2
       result.final_volume_fraction = volume_fraction_of(current_volume_density);
       result.iterations = completed_iterations;
       result.final_density = std::move(current.first);
+      result.final_load_case_responses = current_load_case_responses;
       return result;
     }
   }
@@ -1478,8 +1527,10 @@ namespace topd2
     const double minimum_density,
     const double minimum_conductivity_ratio,
     const HeatSourceRegions &source_regions,
-    const HeatSinkPatch3D &sink_patch)
+    const HeatSinkPatch3D &sink_patch,
+    const std::vector<HeatLoadCase> &load_cases)
   {
+    validate_heat_load_cases(load_cases, 3);
     if (use_cuda)
       {
 #if defined(KOKKOS_ENABLE_CUDA)
@@ -1511,7 +1562,8 @@ namespace topd2
                                                        minimum_density,
                                                        minimum_conductivity_ratio,
                                                        source_regions,
-                                                       sink_patch);
+                                                       sink_patch,
+                                                       load_cases);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -1544,7 +1596,8 @@ namespace topd2
                                                      minimum_density,
                                                      minimum_conductivity_ratio,
                                                      source_regions,
-                                                     sink_patch);
+                                                     sink_patch,
+                                                     load_cases);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(

@@ -130,6 +130,39 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case_3d["dimension"], 3)
         self.assertEqual(case_3d["load"]["cases"][0]["patch"]["center_z"], 0.5)
 
+    def test_accepts_weighted_heat_source_cases_in_2d_and_3d(self):
+        for dimension in (2, 3):
+            case = load_case(ROOT / f"cases/heat-two-source-cases-{dimension}d.json")
+            self.assertEqual(case["dimension"], dimension)
+            self.assertEqual(
+                [item["name"] for item in case["load"]["cases"]],
+                ["upper-heater", "lower-heater"],
+            )
+
+    def test_rejects_malformed_heat_load_cases(self):
+        base = json.loads((ROOT / "cases/heat-two-source-cases-2d.json").read_text())
+        invalid = []
+        bad_weight = json.loads(json.dumps(base))
+        bad_weight["load"]["cases"][0]["weight"] = 0.2
+        invalid.append((bad_weight, "weights must sum to one"))
+        bad_response = json.loads(json.dumps(base))
+        bad_response["response"]["type"] = "mean_temperature"
+        bad_response["response"]["region"] = {
+            "name": "heater", "x_min": 0.25, "x_max": 0.75,
+            "y_min": 0.25, "y_max": 0.75,
+        }
+        invalid.append((bad_response, "currently requires a thermal_compliance"))
+        mixed_top_level = json.loads(json.dumps(base))
+        mixed_top_level["load"]["source_regions"] = []
+        invalid.append((mixed_top_level, "either heat load.cases"))
+        bad_bounds = json.loads(json.dumps(base))
+        bad_bounds["load"]["cases"][0]["source_regions"][0]["bounds"]["x"] = [0.9, 0.6]
+        invalid.append((bad_bounds, r"ordered inside \[0, 1\]"))
+        for case, message in invalid:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(self.write_case(case))
+
     def test_rejects_invalid_elasticity_load_case_combinations(self):
         base = json.loads(
             (ROOT / "cases/elasticity-two-load-cantilever-2d.json").read_text()

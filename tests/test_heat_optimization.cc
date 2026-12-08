@@ -272,6 +272,27 @@ namespace
         return EXIT_FAILURE;
       }
 
+    const std::vector<topd2::HeatLoadCase> weighted_heat_cases{
+      {"upper-source", 0.4, 1.0,
+       {{"upper", {{0.55, 0.5, 0.0}}, {{1.0, 1.0, 1.0}}, 2.0}}},
+      {"lower-source", 0.6, 1.0,
+       {{"lower", {{0.55, 0.0, 0.0}}, {{1.0, 0.5, 1.0}}, 2.0}}}};
+    const auto weighted_heat_evaluator = [&](const std::vector<double> &field) {
+      const auto result = topd2::evaluate_heat_volume_to_sink(
+        8, 4, 1.0, 1.0, field, 0.35, use_cuda, 1e-3,
+        topd2::MaterialInterpolation::simp, 3.0, 3.0, {}, {},
+        weighted_heat_cases);
+      return std::make_pair(result.compliance, result.design_sensitivities);
+    };
+    const double weighted_heat_error = directional_gradient_error(
+      weighted_heat_evaluator, density, direction, epsilon);
+    if (weighted_heat_error > 3e-5)
+      {
+        std::cerr << "weighted heat-source gradient check failed on " << backend
+                  << ": relative error " << weighted_heat_error << '\n';
+        return EXIT_FAILURE;
+      }
+
     const topd2::HeatRegion region{"hot-side", 0.5, 1.0, 0.0, 1.0};
     const auto mean_temperature = topd2::evaluate_heat_mean_temperature(
       8, 4, 1.0, 1.0, density, 0.35, region, use_cuda);

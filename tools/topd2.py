@@ -300,6 +300,11 @@ def main():
                 json.dumps(case["load"]["source_regions"], separators=(",", ":")),
             ]
         )
+        if case["load"]["cases"]:
+            command.extend([
+                "--heat-load-cases-json",
+                json.dumps(case["load"]["cases"], separators=(",", ":")),
+            ])
         if case["dimension"] == 2:
             sink = case["load"]["sink"]
             command.extend([
