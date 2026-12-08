@@ -121,7 +121,8 @@ def density_face_rgba(value, scheme):
     return (*palette(value, scheme), round(38 + 95 * value))
 
 
-def isometric_face_specs(points, cells, *, include_internal=True, cutaway=False):
+def isometric_face_specs(points, cells, *, include_internal=True, cutaway=False,
+                         complete_voxels=False):
     """Return isometric voxel faces, with an optional quarter-domain cutaway."""
     records = []
     for ids, value in cells:
@@ -149,16 +150,23 @@ def isometric_face_specs(points, cells, *, include_internal=True, cutaway=False)
     if not active:
         active = retained
 
-    # The camera looks from (-x, -y, +z). Draw those faces for every voxel,
-    # including shared faces: the low alpha lets interior density layers show.
-    directions = ((0, -1), (1, -1), (2, 1))
+    # The camera looks from (-x, -y, +z). Complete-voxel mode draws all six
+    # quadrilateral faces for each cell, so interior cells are full translucent
+    # voxels instead of only exposed parts of the exterior shell.
+    directions = (
+        ((0, -1), (0, 1), (1, -1), (1, 1), (2, -1), (2, 1))
+        if complete_voxels else ((0, -1), (1, -1), (2, 1))
+    )
     face_specs = []
     for key in sorted(active):
         record = index[key]
         (x0, x1), (y0, y1), (z0, z1) = record["bounds"]
         face_vertices = {
             (0, -1): [(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)],
+            (0, 1): [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)],
             (1, -1): [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)],
+            (1, 1): [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)],
+            (2, -1): [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)],
             (2, 1): [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)],
         }
         for axis, step in directions:
@@ -296,7 +304,8 @@ def render_3d_isometric(points, cells, title, subtitle, scheme, output):
                            fill=(255, 255, 255, 255), outline=(225, 232, 238, 255), width=2)
 
     face_specs = isometric_face_specs(
-        points, cells, include_internal=False, cutaway=True
+        points, cells, include_internal=True, cutaway=True,
+        complete_voxels=True,
     )
 
     def raw_project(point):
@@ -332,7 +341,7 @@ def render_3d_isometric(points, cells, title, subtitle, scheme, output):
     draw.text((bx, by + 24), "0 · low", font=font(15), fill=(89, 109, 127, 255))
     draw.text((bx + bw - 79, by + 24), "solid · 1", font=font(15),
               fill=(89, 109, 127, 255))
-    draw.text((875, 858), "Quarter cutaway · interior density exposed", font=font(15),
+    draw.text((875, 858), "Quarter cutaway · filled interior voxels", font=font(15),
               fill=(89, 109, 127, 255))
     image.save(output, optimize=True)
 

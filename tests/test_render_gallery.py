@@ -63,7 +63,7 @@ class GalleryRendererTests(unittest.TestCase):
         self.assertGreater(rgba[3], 0)
         self.assertLess(rgba[3], 255)
 
-    def test_isometric_volume_keeps_internal_faces_visible(self):
+    def test_isometric_volume_draws_complete_voxels(self):
         points = [
             (x, y, z)
             for z in (0.0, 1.0)
@@ -85,16 +85,16 @@ class GalleryRendererTests(unittest.TestCase):
 
         full_volume = isometric_face_specs(
             points, [(cell_ids[0], 0.25), (cell_ids[1], 0.9)],
-            include_internal=True,
+            include_internal=True, complete_voxels=True,
         )
         outer_shell = isometric_face_specs(
             points, [(cell_ids[0], 0.25), (cell_ids[1], 0.9)],
             include_internal=False,
         )
 
-        self.assertEqual(len(full_volume), 6)
+        self.assertEqual(len(full_volume), 12)
         self.assertEqual(len(outer_shell), 5)
-        self.assertEqual(sum(face[2] == 0.9 for face in full_volume), 3)
+        self.assertEqual(sum(face[2] == 0.9 for face in full_volume), 6)
 
     def test_isometric_cutaway_exposes_interior_cross_sections(self):
         points = [
