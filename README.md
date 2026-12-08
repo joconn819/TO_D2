@@ -37,8 +37,9 @@ Serial/CUDA tests. See [PLAN.md](PLAN.md) for the mapping contract and remaining
 work.
 
 The C++ solver adapter in `Solvers/LinearSolver.hpp` provides sparse direct,
-CG-Jacobi, and CG-SSOR methods with residual diagnostics and reusable setup for
-multiple right-hand sides. Cases can select the solver and tolerances. For
+unpreconditioned CG, CG-Jacobi, and CG-SSOR methods with residual diagnostics
+and reusable setup for multiple right-hand sides. The native 2D CPU
+MatrixFree elasticity path also supports CGMG. Cases can select the solver and tolerances. For
 iterative heat solves, `operator_representation: matrix_free` applies the Q1
 cell operator during each multiply and uses a diagonal preconditioner; the
 current matrix-free path supports homogeneous Dirichlet conditions on the

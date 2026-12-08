@@ -21,6 +21,8 @@ def main(output_prefix):
         vtu = None
     assert resolved["name"] == prefix.name
     assert resolved["physics"] in {"elasticity", "heat"}
+    if resolved["name"] == "minimal-cg-elasticity":
+        assert resolved["linear_solver"] == "CG"
     objective_column = "objective" if resolved["physics"] == "heat" else "compliance"
     assert rows[0] == (
         f"iteration,{objective_column},volume_fraction,max_design_change,"
@@ -148,6 +150,8 @@ def main(output_prefix):
             assert math.isfinite(residual) and residual >= 0.0
             assert math.isfinite(float(values[6])) and float(values[6]) >= 0.0
             assert math.isfinite(float(values[7])) and float(values[7]) >= 0.0
+            if resolved["name"] == "minimal-cg-elasticity":
+                assert float(values[6]) == 0.0
             tolerance = resolved["solver_options"]["relative_tolerance"]
             assert residual <= max(10.0 * tolerance, 1e-12)
             if evaluation != previous_evaluation:

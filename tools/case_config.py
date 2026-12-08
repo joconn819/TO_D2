@@ -410,7 +410,7 @@ def load_case(path):
             )
         if resolved["linear_solver"] not in {"CG", "CGJacobi"}:
             raise CaseConfigError(
-                "matrix_free currently requires CGJacobi"
+                "matrix_free currently requires CG or CGJacobi"
             )
     solver_options = resolved["solver_options"]
     if not _finite_number(solver_options["relative_tolerance"]) or not (
