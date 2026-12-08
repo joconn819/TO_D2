@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "analysis": "solid_only_heat_2d",
+  "material_model": "two_dimensional_heat_conduction",
+  "dimensions": [12, 12],
+  "dofs": 133,
+  "retained_cells": 110,
+  "thermal_compliance": 0.7931803882198154,
+  "maximum_temperature": 0.94465950276069399,
+  "generated_heat": 1.0555555555555631,
+  "sink_heat_rate": 1.0555555555550389,
+  "relative_free_residual": 5.0124560600471013e-12,
+  "relative_heat_imbalance": 4.966553484265217e-13
+}

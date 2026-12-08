@@ -22,6 +22,7 @@
 #include <limits>
 #include <map>
 #include <set>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -112,6 +113,43 @@ namespace
     const double default_value)
   {
     return options.count(key) == 0 ? default_value : finite_number(options, key);
+  }
+
+  topd2::HeatSourceRegions heat_source_regions(
+    const std::unordered_map<std::string, std::string> &options,
+    const unsigned int dimension)
+  {
+    const auto found = options.find("--heat-source-regions-json");
+    if (found == options.end())
+      return {};
+    namespace pt = boost::property_tree;
+    std::istringstream input(found->second);
+    pt::ptree root;
+    pt::read_json(input, root);
+    topd2::HeatSourceRegions regions;
+    for (const auto &entry : root)
+      {
+        const auto &region = entry.second;
+        topd2::HeatSourceRegion value;
+        value.name = region.get<std::string>("name");
+        value.additional_intensity = region.get<double>("intensity");
+        const auto &bounds = region.get_child("bounds");
+        const std::array<std::string, 3> axes{{"x", "y", "z"}};
+        if (bounds.size() != dimension)
+          throw std::invalid_argument("heat source region bounds axes do not match dimension");
+        for (unsigned int axis = 0; axis < dimension; ++axis)
+          {
+            const auto &interval = bounds.get_child(axes[axis]);
+            if (interval.size() != 2)
+              throw std::invalid_argument("heat source region bounds must be two-value intervals");
+            auto item = interval.begin();
+            value.lower[axis] = item++->second.get_value<double>();
+            value.upper[axis] = item->second.get_value<double>();
+          }
+        regions.push_back(std::move(value));
+      }
+    topd2::validate_heat_source_regions(regions, dimension);
+    return regions;
   }
 
   void write_application_timing_json(
@@ -834,7 +872,7 @@ namespace
       nx, ny, nz, mask,
       finite_number(options, "--thermal-conductivity"),
       finite_number(options, "--heat-source"), selected_solver(options),
-      solver_options);
+      solver_options, heat_source_regions(options, 3));
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
       std::filesystem::create_directories(output_path.parent_path());
@@ -995,7 +1033,7 @@ namespace
       nx, ny, mask, sink_rows,
       finite_number(options, "--thermal-conductivity"),
       finite_number(options, "--heat-source"), selected_solver(options),
-      solver_options);
+      solver_options, heat_source_regions(options, 2));
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
       std::filesystem::create_directories(output_path.parent_path());
@@ -1340,6 +1378,7 @@ int main(int argc, char **argv)
             throw std::invalid_argument(
               "uniform_square_center_sink requires a finite sink interval inside the edge");
           topd2::HeatOptimizationResult result;
+          const auto source_regions = heat_source_regions(options, dimension);
           const auto optimization_call_start = Clock::now();
           if (dimension == 3)
             {
@@ -1371,7 +1410,8 @@ int main(int argc, char **argv)
                   regularization,
                   change_tolerance,
                   minimum_density,
-                  minimum_conductivity_ratio);
+                  minimum_conductivity_ratio,
+                  source_regions);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -1410,7 +1450,8 @@ int main(int argc, char **argv)
                     regularization,
                     change_tolerance,
                     minimum_density,
-                    minimum_conductivity_ratio);
+                    minimum_conductivity_ratio,
+                    source_regions);
                 }
               else
                 throw std::invalid_argument(
@@ -1445,7 +1486,8 @@ int main(int argc, char **argv)
                 topd2::HeatSinkPatch2D{},
               change_tolerance,
               minimum_density,
-              minimum_conductivity_ratio);
+              minimum_conductivity_ratio,
+              source_regions);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -1481,7 +1523,8 @@ int main(int argc, char **argv)
                 regularization,
                 change_tolerance,
                 minimum_density,
-                minimum_conductivity_ratio);
+                minimum_conductivity_ratio,
+                source_regions);
             }
           else
             throw std::invalid_argument(

@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "description": "Localized additive heat-source region smoke cases. These short integration checks verify source propagation through 2D/3D optimization and solid-only reanalysis; they are not converged academic benchmark results.",
+  "source_region": {
+    "name": "heater",
+    "intensity": 3.0,
+    "bounds_2d": {
+      "x": [
+        0.55,
+        0.9
+      ],
+      "y": [
+        0.35,
+        0.65
+      ]
+    },
+    "bounds_3d": {
+      "x": [
+        0.55,
+        0.9
+      ],
+      "y": [
+        0.3,
+        0.7
+      ],
+      "z": [
+        0.3,
+        0.7
+      ]
+    }
+  },
+  "backend_scope": "CUDA executes Kokkos design kernels; finite-element solves and solid reanalysis run on CPU.",
+  "runs": [
+    {
+      "dimension": 2,
+      "backend": "serial",
+      "iterations": 2,
+      "initial_objective": 737.9129765648498,
+      "final_objective": 189.77010919448747,
+      "final_volume_fraction": 0.10000000000000012,
+      "retained_cells": 110,
+      "generated_heat": 1.0555555555555631,
+      "sink_heat_rate": 1.0555555555550389,
+      "relative_free_residual": 5.012456060047101e-12,
+      "relative_heat_imbalance": 4.966553484265217e-13,
+      "history_file": "2d-serial.csv",
+      "reanalysis_file": "2d-serial.reanalysis.json"
+    },
+    {
+      "dimension": 2,
+      "backend": "cuda",
+      "iterations": 2,
+      "initial_objective": 737.9129765648495,
+      "final_objective": 189.77010919448747,
+      "final_volume_fraction": 0.10000000000000007,
+      "retained_cells": 110,
+      "generated_heat": 1.0555555555555631,
+      "sink_heat_rate": 1.0555555555550389,
+      "relative_free_residual": 5.012456060047101e-12,
+      "relative_heat_imbalance": 4.966553484265217e-13,
+      "history_file": "2d-cuda.csv",
+      "reanalysis_file": "2d-cuda.reanalysis.json"
+    },
+    {
+      "dimension": 3,
+      "backend": "serial",
+      "iterations": 2,
+      "initial_objective": 8.343982271312074,
+      "final_objective": 5.277948698147313,
+      "final_volume_fraction": 0.3999999999999995,
+      "retained_cells": 544,
+      "generated_heat": 0.32523148148148945,
+      "sink_heat_rate": 0.32523148139636215,
+      "relative_free_residual": 1.0958887970169067e-10,
+      "relative_heat_imbalance": 8.512729410270481e-11,
+      "history_file": "3d-serial.csv",
+      "reanalysis_file": "3d-serial.reanalysis.json"
+    },
+    {
+      "dimension": 3,
+      "backend": "cuda",
+      "iterations": 2,
+      "initial_objective": 8.343982271312074,
+      "final_objective": 5.277948698147279,
+      "final_volume_fraction": 0.4000000000000003,
+      "retained_cells": 544,
+      "generated_heat": 0.32523148148148945,
+      "sink_heat_rate": 0.32523148139636215,
+      "relative_free_residual": 1.0958887970169067e-10,
+      "relative_heat_imbalance": 8.512729410270481e-11,
+      "history_file": "3d-cuda.csv",
+      "reanalysis_file": "3d-cuda.reanalysis.json"
+    }
+  ],
+  "verification": "CTest heat_source_region_*: 2D/3D CPU and CUDA optimization+realization/output checks pass; history parity is checked in both dimensions."
+}

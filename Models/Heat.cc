@@ -82,12 +82,13 @@ namespace topd2
       const unsigned int subdivisions_y,
       const double heat_source,
       const std::vector<double> &cell_conductivity,
-      const HeatSinkPatch2D &sink_patch)
+      const HeatSinkPatch2D &sink_patch,
+      const HeatSourceRegions &source_regions = {})
     {
       HeatProblem problem;
       problem.subdivisions_x = subdivisions_x;
       problem.subdivisions_y = subdivisions_y;
-      problem.source = [heat_source](const Point<2> &) { return heat_source; };
+      problem.source = make_heat_source_field_2d(heat_source, source_regions);
       problem.cell_conductivity = cell_conductivity;
       problem.boundaries = {
         {0, HeatBoundaryType::insulated, {}},
@@ -155,7 +156,8 @@ namespace topd2
       const double projection_beta = 1.0,
       const DensityRegularizationOptions &regularization = {},
       const HeatSinkPatch2D &sink_patch = {},
-      const double minimum_density = 1e-3)
+      const double minimum_density = 1e-3,
+      const HeatSourceRegions &source_regions = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
@@ -212,7 +214,8 @@ namespace topd2
                                                  subdivisions_y,
                                                  heat_source,
                                                  cell_conductivity,
-                                                 sink_patch);
+                                                 sink_patch,
+                                                 source_regions);
       problem.mean_temperature_region = mean_temperature_region;
       problem.linear_solver = solver_type;
       problem.operator_representation = operator_representation;
@@ -313,7 +316,8 @@ namespace topd2
       const HeatSinkPatch2D &sink_patch,
       const double change_tolerance,
       const double minimum_density,
-      const double minimum_conductivity_ratio)
+      const double minimum_conductivity_ratio,
+      const HeatSourceRegions &source_regions)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
@@ -418,7 +422,8 @@ namespace topd2
                                                     current_projection_beta,
                                                     regularization,
                                                     sink_patch,
-                                                    minimum_density);
+                                                    minimum_density,
+                                                    source_regions);
         const unsigned int evaluation_index = linear_solve_evaluation++;
         linear_solve_history.push_back({evaluation_index,
                                         linear_solve_optimization_iteration,
@@ -677,9 +682,14 @@ namespace topd2
     const double conductivity,
     const double volumetric_source,
     const LinearSolverType solver_type,
-    const LinearSolverOptions &solver_options)
+    const LinearSolverOptions &solver_options,
+    const HeatSourceRegions &source_regions)
   {
     using namespace dealii;
+    validate_heat_source_regions(source_regions, 2);
+    const auto source_field = make_heat_source_field_2d(volumetric_source,
+                                                        source_regions);
+    double generated_heat = 0.0;
     const std::size_t n_cells = static_cast<std::size_t>(nx) * ny;
     if (nx == 0 || ny == 0 || cell_mask_yx.size() != n_cells ||
         sink_rows.size() != ny ||
@@ -794,19 +804,26 @@ namespace topd2
     Vector<double> solution(dof_handler.n_dofs());
     const QGauss<2> quadrature(2);
     FEValues<2> fe_values(finite_element, quadrature,
-                          update_values | update_gradients | update_JxW_values);
+                          update_values | update_gradients | update_JxW_values |
+                            update_quadrature_points);
     const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
     FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
     Vector<double> cell_rhs(dofs_per_cell);
     std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
+    std::vector<double> source_values(quadrature.size());
     for (const auto &cell : dof_handler.active_cell_iterators())
       {
         fe_values.reinit(cell);
         cell_matrix = 0.0;
         cell_rhs = 0.0;
+        for (const unsigned int q : fe_values.quadrature_point_indices())
+          {
+            source_values[q] = source_field(fe_values.quadrature_point(q));
+            generated_heat += source_values[q] * fe_values.JxW(q);
+          }
         for (const unsigned int i : fe_values.dof_indices())
           for (const unsigned int q : fe_values.quadrature_point_indices())
-            cell_rhs[i] += fe_values.shape_value(i, q) * volumetric_source *
+            cell_rhs[i] += fe_values.shape_value(i, q) * source_values[q] *
               fe_values.JxW(q);
         for (const unsigned int i : fe_values.dof_indices())
           for (const unsigned int j : fe_values.dof_indices())
@@ -837,7 +854,6 @@ namespace topd2
         else
           sink_reaction += residual(dof);
       }
-    const double generated_heat = volumetric_source * retained_cells / n_cells;
     const double sink_heat_rate = -sink_reaction;
     return {static_cast<unsigned int>(dof_handler.n_dofs()), retained_cells,
             unconstrained_rhs * solution, solution.linfty_norm(), generated_heat,
@@ -1277,7 +1293,8 @@ namespace topd2
       const HeatSinkPatch2D &sink_patch,
       const double change_tolerance,
       const double minimum_density,
-      const double minimum_conductivity_ratio)
+      const double minimum_conductivity_ratio,
+      const HeatSourceRegions &source_regions)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1332,7 +1349,8 @@ namespace topd2
                                                    sink_patch,
                                                    change_tolerance,
                                                    minimum_density,
-                                                   minimum_conductivity_ratio);
+                                                   minimum_conductivity_ratio,
+                                                   source_regions);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1363,7 +1381,8 @@ namespace topd2
                                                  sink_patch,
                                                  change_tolerance,
                                                  minimum_density,
-                                                 minimum_conductivity_ratio);
+                                                 minimum_conductivity_ratio,
+                                                 source_regions);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(
@@ -1393,7 +1412,8 @@ namespace topd2
       const DensityRegularizationOptions &regularization,
       const double change_tolerance,
       const double minimum_density,
-      const double minimum_conductivity_ratio)
+      const double minimum_conductivity_ratio,
+      const HeatSourceRegions &source_regions)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1448,7 +1468,8 @@ namespace topd2
                                                    {},
                                                    change_tolerance,
                                                    minimum_density,
-                                                   minimum_conductivity_ratio);
+                                                   minimum_conductivity_ratio,
+                                                   source_regions);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1479,7 +1500,8 @@ namespace topd2
                                                  {},
                                                  change_tolerance,
                                                  minimum_density,
-                                                 minimum_conductivity_ratio);
+                                                 minimum_conductivity_ratio,
+                                                 source_regions);
   }
 
   HeatComplianceResult evaluate_heat_volume_to_sink(
@@ -1493,7 +1515,8 @@ namespace topd2
     const double minimum_conductivity_ratio,
     const MaterialInterpolation material_interpolation,
     const double penalty,
-    const double ramp_parameter)
+    const double ramp_parameter,
+    const HeatSourceRegions &source_regions)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1528,7 +1551,10 @@ namespace topd2
         const auto evaluation = evaluate_heat_design<Kokkos::Cuda>(
           subdivisions_x, subdivisions_y, solid_conductivity,
           minimum_conductivity_ratio, heat_source, design_density, filter,
-          material_interpolation, penalty, ramp_parameter);
+          material_interpolation, penalty, ramp_parameter, {},
+          LinearSolverType::sparse_direct, {},
+          LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, {},
+          1e-3, source_regions);
         return {evaluation.objective, evaluation.sensitivities};
 #else
         throw std::invalid_argument("CUDA heat evaluation requested but unavailable");
@@ -1542,7 +1568,10 @@ namespace topd2
     const auto evaluation = evaluate_heat_design<Kokkos::Serial>(
       subdivisions_x, subdivisions_y, solid_conductivity,
       minimum_conductivity_ratio, heat_source, design_density, filter,
-      material_interpolation, penalty, ramp_parameter);
+      material_interpolation, penalty, ramp_parameter, {},
+      LinearSolverType::sparse_direct, {},
+      LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, {},
+      1e-3, source_regions);
     return {evaluation.objective, evaluation.sensitivities};
   }
 
@@ -1558,7 +1587,8 @@ namespace topd2
     const double minimum_conductivity_ratio,
     const MaterialInterpolation material_interpolation,
     const double penalty,
-    const double ramp_parameter)
+    const double ramp_parameter,
+    const HeatSourceRegions &source_regions)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1598,7 +1628,10 @@ namespace topd2
         const auto evaluation = evaluate_heat_design<Kokkos::Cuda>(
           subdivisions_x, subdivisions_y, solid_conductivity,
           minimum_conductivity_ratio, heat_source, design_density, filter,
-          material_interpolation, penalty, ramp_parameter, region);
+          material_interpolation, penalty, ramp_parameter, region,
+          LinearSolverType::sparse_direct, {},
+          LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, {},
+          1e-3, source_regions);
         return {region.name,
                 evaluation.objective,
                 evaluation.sensitivities};
@@ -1614,7 +1647,10 @@ namespace topd2
     const auto evaluation = evaluate_heat_design<Kokkos::Serial>(
       subdivisions_x, subdivisions_y, solid_conductivity,
       minimum_conductivity_ratio, heat_source, design_density, filter,
-      material_interpolation, penalty, ramp_parameter, region);
+      material_interpolation, penalty, ramp_parameter, region,
+      LinearSolverType::sparse_direct, {},
+      LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, {},
+      1e-3, source_regions);
     return {region.name, evaluation.objective, evaluation.sensitivities};
   }
 

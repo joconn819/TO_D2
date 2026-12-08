@@ -362,6 +362,76 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["response"]["type"], "mean_temperature")
         self.assertEqual(case["response"]["region"]["name"], "hot-side")
 
+    def test_resolves_and_accepts_heat_source_regions_in_2d_and_3d(self):
+        self.assertEqual(
+            load_case(self.write_case({"name": "default-source-regions"}))
+            ["load"]["source_regions"],
+            [],
+        )
+        cases = (
+            ({"name": "heater", "bounds": {"x": [0.2, 0.4],
+                                              "y": [0.3, 0.8]},
+              "intensity": 2.5}, 2),
+            ({"name": "heater", "bounds": {"x": [0.2, 0.4],
+                                              "y": [0.3, 0.8],
+                                              "z": [0.1, 0.9]},
+              "intensity": 2.5}, 3),
+        )
+        for region, dimension in cases:
+            data = {
+                "name": f"heat-source-{dimension}d",
+                "physics": "heat",
+                "dimension": dimension,
+                "mesh": ({"nx": 8, "ny": 4, "width": 1.0, "height": 1.0}
+                         if dimension == 2 else
+                         {"type": "generated_box", "nx": 4, "ny": 4,
+                          "nz": 4, "width": 1.0, "height": 1.0, "depth": 1.0}),
+                "load": {"source_regions": [region]},
+            }
+            with self.subTest(dimension=dimension):
+                case = load_case(self.write_case(data))
+                self.assertEqual(case["load"]["source_regions"], [region])
+
+    def test_rejects_invalid_heat_source_regions(self):
+        base_region = {
+            "name": "heater",
+            "bounds": {"x": [0.2, 0.4], "y": [0.3, 0.8]},
+            "intensity": 2.5,
+        }
+        invalid = (
+            ("not-a-list", "load.source_regions must be a list"),
+            ([dict(base_region, intensity=0.0)], "positive and finite"),
+            ([dict(base_region, intensity=float("inf"))], "positive and finite"),
+            ([dict(base_region, name=" ")], "non-empty and unique"),
+            ([base_region, dict(base_region)], "non-empty and unique"),
+            ([dict(base_region, bounds={"x": [0.2, 0.4], "z": [0.3, 0.8]})],
+             "bounds must contain exactly the axes x, y"),
+            ([dict(base_region, bounds={"x": [0.4, 0.4], "y": [0.3, 0.8]})],
+             "ordered interval"),
+            ([dict(base_region, bounds={"x": [-0.1, 0.4], "y": [0.3, 0.8]})],
+             "ordered interval"),
+        )
+        for regions, message in invalid:
+            with self.subTest(regions=regions):
+                data = {"name": "invalid-source-region", "physics": "heat",
+                        "load": {"source_regions": regions}}
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(self.write_case(data))
+        with self.assertRaisesRegex(CaseConfigError, "heat only"):
+            load_case(self.write_case({
+                "name": "elasticity-source-region",
+                "load": {"source_regions": [base_region]},
+            }))
+        region_3d_missing_z = dict(base_region)
+        with self.assertRaisesRegex(CaseConfigError, "axes x, y, z"):
+            load_case(self.write_case({
+                "name": "heat-3d-source-missing-z", "physics": "heat",
+                "dimension": 3,
+                "mesh": {"type": "generated_box", "nx": 4, "ny": 4,
+                         "nz": 4, "width": 1.0, "height": 1.0, "depth": 1.0},
+                "load": {"source_regions": [region_3d_missing_z]},
+            }))
+
     def test_rejects_3d_region_bounds_on_a_2d_case(self):
         with self.assertRaisesRegex(CaseConfigError, "z bounds require dimension 3"):
             load_case(self.write_case({

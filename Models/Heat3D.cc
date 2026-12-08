@@ -556,9 +556,14 @@ namespace topd2
     const double conductivity,
     const double volumetric_source,
     const LinearSolverType solver_type,
-    const LinearSolverOptions &solver_options)
+    const LinearSolverOptions &solver_options,
+    const HeatSourceRegions &source_regions)
   {
     using namespace dealii;
+    validate_heat_source_regions(source_regions, 3);
+    const auto source_field = make_heat_source_field_3d(volumetric_source,
+                                                        source_regions);
+    double generated_heat = 0.0;
     const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
     if (nx == 0 || ny == 0 || nz == 0 || cell_mask_zyx.size() != n_cells ||
         !(std::isfinite(conductivity) && conductivity > 0.0) ||
@@ -670,20 +675,27 @@ namespace topd2
     Vector<double> solution(dof_handler.n_dofs());
     const QGauss<3> quadrature(2);
     FEValues<3> fe_values(finite_element, quadrature,
-                          update_values | update_gradients | update_JxW_values);
+                          update_values | update_gradients | update_JxW_values |
+                            update_quadrature_points);
     const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
     FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
     Vector<double> cell_rhs(dofs_per_cell);
     std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
+    std::vector<double> source_values(quadrature.size());
     for (const auto &cell : dof_handler.active_cell_iterators())
       {
         fe_values.reinit(cell);
         cell_matrix = 0.0;
         cell_rhs = 0.0;
+        for (const unsigned int q : fe_values.quadrature_point_indices())
+          {
+            source_values[q] = source_field(fe_values.quadrature_point(q));
+            generated_heat += source_values[q] * fe_values.JxW(q);
+          }
         for (const unsigned int i : fe_values.dof_indices())
           for (const unsigned int q : fe_values.quadrature_point_indices())
-            cell_rhs[i] += fe_values.shape_value(i, q) *
-              volumetric_source * fe_values.JxW(q);
+            cell_rhs[i] += fe_values.shape_value(i, q) * source_values[q] *
+              fe_values.JxW(q);
         for (const unsigned int i : fe_values.dof_indices())
           for (const unsigned int j : fe_values.dof_indices())
             for (const unsigned int q : fe_values.quadrature_point_indices())
@@ -717,8 +729,6 @@ namespace topd2
         else
           sink_reaction += residual(dof);
       }
-    const double generated_heat = volumetric_source *
-      static_cast<double>(retained_cells) / static_cast<double>(n_cells);
     const double sink_heat_rate = -sink_reaction;
     return {static_cast<unsigned int>(dof_handler.n_dofs()),
             retained_cells,
@@ -745,7 +755,8 @@ namespace topd2
     const double minimum_conductivity_ratio,
     const MaterialInterpolation material_interpolation,
     const double penalty,
-    const double ramp_parameter)
+    const double ramp_parameter,
+    const HeatSourceRegions &source_regions)
   {
     const std::size_t n_cells = checked_heat_cell_count_3d(
       subdivisions_x, subdivisions_y, subdivisions_z);
@@ -823,9 +834,7 @@ namespace topd2
       problem.subdivisions_y = subdivisions_y;
       problem.subdivisions_z = subdivisions_z;
       problem.conductivity = solid_conductivity;
-      problem.source = [heat_source](const dealii::Point<3> &) {
-        return heat_source;
-      };
+      problem.source = make_heat_source_field_3d(heat_source, source_regions);
       problem.cell_conductivity = std::move(conductivity);
       problem.boundaries = {
         {0, HeatBoundaryType::dirichlet,
@@ -883,7 +892,8 @@ namespace topd2
     const double minimum_conductivity_ratio,
     const MaterialInterpolation material_interpolation,
     const double penalty,
-    const double ramp_parameter)
+    const double ramp_parameter,
+    const HeatSourceRegions &source_regions)
   {
     const std::size_t n_cells = checked_heat_cell_count_3d(
       subdivisions_x, subdivisions_y, subdivisions_z);
@@ -948,9 +958,7 @@ namespace topd2
       problem.subdivisions_y = subdivisions_y;
       problem.subdivisions_z = subdivisions_z;
       problem.conductivity = solid_conductivity;
-      problem.source = [heat_source](const dealii::Point<3> &) {
-        return heat_source;
-      };
+      problem.source = make_heat_source_field_3d(heat_source, source_regions);
       problem.cell_conductivity = std::move(conductivity);
       problem.boundaries = {
         {0, HeatBoundaryType::dirichlet,
@@ -1021,7 +1029,8 @@ namespace topd2
       const DensityRegularizationOptions &regularization,
       const double change_tolerance,
       const double minimum_density,
-      const double minimum_conductivity_ratio)
+      const double minimum_conductivity_ratio,
+      const HeatSourceRegions &source_regions)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 ||
@@ -1161,7 +1170,7 @@ namespace topd2
         problem.subdivisions_y = ny;
         problem.subdivisions_z = nz;
         problem.conductivity = solid_conductivity;
-        problem.source = [heat_source](const Point<3> &) { return heat_source; };
+        problem.source = make_heat_source_field_3d(heat_source, source_regions);
         problem.cell_conductivity = std::move(conductivity);
         problem.boundaries = {
           {0, HeatBoundaryType::dirichlet, [](const Point<3> &) { return 0.0; }},
@@ -1391,7 +1400,8 @@ namespace topd2
     const DensityRegularizationOptions &regularization,
     const double change_tolerance,
     const double minimum_density,
-    const double minimum_conductivity_ratio)
+    const double minimum_conductivity_ratio,
+    const HeatSourceRegions &source_regions)
   {
     if (use_cuda)
       {
@@ -1422,7 +1432,8 @@ namespace topd2
                                                        regularization,
                                                        change_tolerance,
                                                        minimum_density,
-                                                       minimum_conductivity_ratio);
+                                                       minimum_conductivity_ratio,
+                                                       source_regions);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -1453,7 +1464,8 @@ namespace topd2
                                                      regularization,
                                                      change_tolerance,
                                                      minimum_density,
-                                                     minimum_conductivity_ratio);
+                                                     minimum_conductivity_ratio,
+                                                     source_regions);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -1484,7 +1496,8 @@ namespace topd2
     const DensityRegularizationOptions &regularization,
     const double change_tolerance,
     const double minimum_density,
-    const double minimum_conductivity_ratio)
+    const double minimum_conductivity_ratio,
+    const HeatSourceRegions &source_regions)
   {
     if (region.name.empty())
       throw std::invalid_argument(
@@ -1501,7 +1514,7 @@ namespace topd2
           ramp_parameter, ramp_parameter_final,
           ramp_parameter_continuation_iterations, projection,
           regularization, change_tolerance, minimum_density,
-          minimum_conductivity_ratio);
+          minimum_conductivity_ratio, source_regions);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -1516,7 +1529,7 @@ namespace topd2
       ramp_parameter, ramp_parameter_final,
       ramp_parameter_continuation_iterations, projection,
       regularization, change_tolerance, minimum_density,
-      minimum_conductivity_ratio);
+      minimum_conductivity_ratio, source_regions);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,

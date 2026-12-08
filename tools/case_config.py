@@ -44,6 +44,7 @@ DEFAULTS = {
         "vertical_traction": -1.0,
         "point_force": -1.0,
         "heat_source": 1.0,
+        "source_regions": [],
         "patch": {
             "center_y": 0.5,
             "center_z": 0.5,
@@ -254,6 +255,43 @@ def load_case(path):
     if (resolved["dimension"] == 3 and resolved["physics"] == "elasticity" and
             resolved["benchmark"] == "mbb_half"):
         raise CaseConfigError("3D mbb_half elasticity is not implemented yet")
+    source_regions = resolved["load"]["source_regions"]
+    if not isinstance(source_regions, list):
+        raise CaseConfigError("load.source_regions must be a list")
+    if source_regions and resolved["physics"] != "heat":
+        raise CaseConfigError("load.source_regions are supported for heat only")
+    axes = ("x", "y", "z")[:resolved["dimension"]]
+    region_names = set()
+    for index, source_region in enumerate(source_regions):
+        label = f"load.source_regions[{index}]"
+        if not isinstance(source_region, dict) or set(source_region) != {
+            "name", "bounds", "intensity"
+        }:
+            raise CaseConfigError(
+                f"{label} must contain exactly name, bounds, and intensity"
+            )
+        name = source_region["name"]
+        if not isinstance(name, str) or not name.strip() or name in region_names:
+            raise CaseConfigError(
+                f"{label}.name must be non-empty and unique"
+            )
+        region_names.add(name)
+        if (not _finite_number(source_region["intensity"]) or
+                source_region["intensity"] <= 0.0):
+            raise CaseConfigError(f"{label}.intensity must be positive and finite")
+        bounds = source_region["bounds"]
+        if not isinstance(bounds, dict) or set(bounds) != set(axes):
+            raise CaseConfigError(
+                f"{label}.bounds must contain exactly the axes {', '.join(axes)}"
+            )
+        for axis in axes:
+            interval = bounds[axis]
+            if (not isinstance(interval, list) or len(interval) != 2 or
+                    not all(_finite_number(value) for value in interval) or
+                    not 0.0 <= interval[0] < interval[1] <= 1.0):
+                raise CaseConfigError(
+                    f"{label}.bounds.{axis} must be an ordered interval inside [0, 1]"
+                )
     if (resolved["physics"] == "heat" and
             resolved["benchmark"] == "uniform_square_center_sink" and
             resolved["dimension"] != 2):

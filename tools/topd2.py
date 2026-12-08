@@ -291,6 +291,8 @@ def main():
                 "--thermal-conductivity",
                 str(case["material"]["thermal_conductivity"]),
                 "--heat-source", str(case["load"]["heat_source"]),
+                "--heat-source-regions-json",
+                json.dumps(case["load"]["source_regions"], separators=(",", ":")),
             ]
         )
         if case["benchmark"] == "uniform_square_center_sink":
@@ -349,6 +351,8 @@ def main():
                 "--thermal-conductivity",
                 str(case["material"]["thermal_conductivity"]),
                 "--heat-source", str(case["load"]["heat_source"]),
+                "--heat-source-regions-json",
+                json.dumps(case["load"]["source_regions"], separators=(",", ":")),
             ])
         else:
             patch = case["load"]["patch"]
@@ -386,6 +390,8 @@ def main():
             "--thermal-conductivity",
             str(case["material"]["thermal_conductivity"]),
             "--heat-source", str(case["load"]["heat_source"]),
+            "--heat-source-regions-json",
+            json.dumps(case["load"]["source_regions"], separators=(",", ":")),
             "--heat-sink-y-center", str(sink["center_y"]),
             "--heat-sink-y-width", str(sink["width_y"]),
             "--linear-solver", case["linear_solver"],
