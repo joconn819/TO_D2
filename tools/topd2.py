@@ -247,23 +247,33 @@ def main():
         except (OSError, ValueError, RuntimeError) as error:
             print(f"3D voxel realization failed: {error}", file=sys.stderr)
             return 1
-        patch = case["load"]["patch"]
         reanalysis_command = [
             str(executable),
-            "--solid-voxel-record", str(record_path),
             "--solid-output", str(Path(str(output_prefix) + ".reanalysis.json")),
-            "--young-modulus", str(case["material"]["young_modulus"]),
-            "--poisson-ratio", str(case["material"]["poisson_ratio"]),
-            "--vertical-traction", str(case["load"]["vertical_traction"]),
-            "--load-patch-y-center", str(patch["center_y"]),
-            "--load-patch-y-width", str(patch["width_y"]),
-            "--load-patch-z-center", str(patch["center_z"]),
-            "--load-patch-z-width", str(patch["width_z"]),
             "--linear-solver", case["linear_solver"],
             "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
             "--solver-max-iterations",
             str(case["solver_options"]["maximum_iterations"]),
         ]
+        if case["physics"] == "heat":
+            reanalysis_command.extend([
+                "--solid-heat-voxel-record", str(record_path),
+                "--thermal-conductivity",
+                str(case["material"]["thermal_conductivity"]),
+                "--heat-source", str(case["load"]["heat_source"]),
+            ])
+        else:
+            patch = case["load"]["patch"]
+            reanalysis_command.extend([
+                "--solid-voxel-record", str(record_path),
+                "--young-modulus", str(case["material"]["young_modulus"]),
+                "--poisson-ratio", str(case["material"]["poisson_ratio"]),
+                "--vertical-traction", str(case["load"]["vertical_traction"]),
+                "--load-patch-y-center", str(patch["center_y"]),
+                "--load-patch-y-width", str(patch["width_y"]),
+                "--load-patch-z-center", str(patch["center_z"]),
+                "--load-patch-z-width", str(patch["width_z"]),
+            ])
         reanalysis_result = subprocess.run(reanalysis_command, check=False)
         if reanalysis_result.returncode != 0:
             print("3D solid reanalysis failed after voxel export.", file=sys.stderr)

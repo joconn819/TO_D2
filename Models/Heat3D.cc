@@ -16,6 +16,7 @@
 #include <deal.II/grid/grid_generator.h>
 #include <deal.II/lac/affine_constraints.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
+#include <deal.II/numerics/matrix_tools.h>
 #include <deal.II/lac/precondition.h>
 #include <deal.II/lac/sparse_matrix.h>
 #include <deal.II/lac/vector.h>
@@ -29,6 +30,8 @@
 #include <functional>
 #include <iomanip>
 #include <memory>
+#include <queue>
+#include <set>
 #include <stdexcept>
 #include <vector>
 
@@ -501,6 +504,190 @@ namespace topd2
                                 result.prescribed_boundary_flux +
                                 result.computed_boundary_flux;
     return result;
+  }
+
+  HeatSolidReanalysis3DResult solve_heat_solid_mask_3d(
+    const unsigned int nx,
+    const unsigned int ny,
+    const unsigned int nz,
+    const std::vector<unsigned char> &cell_mask_zyx,
+    const double conductivity,
+    const double volumetric_source,
+    const LinearSolverType solver_type,
+    const LinearSolverOptions &solver_options)
+  {
+    using namespace dealii;
+    const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
+    if (nx == 0 || ny == 0 || nz == 0 || cell_mask_zyx.size() != n_cells ||
+        !(std::isfinite(conductivity) && conductivity > 0.0) ||
+        !(std::isfinite(volumetric_source) && volumetric_source > 0.0))
+      throw std::invalid_argument("invalid 3D solid heat reanalysis inputs");
+    if (std::any_of(cell_mask_zyx.begin(), cell_mask_zyx.end(),
+                    [](const unsigned char value) { return value > 1; }))
+      throw std::invalid_argument("3D solid heat mask must be binary");
+    const auto index = [nx, ny](const unsigned int x,
+                                const unsigned int y,
+                                const unsigned int z) {
+      return (static_cast<std::size_t>(z) * ny + y) * nx + x;
+    };
+    unsigned int retained_cells = 0;
+    for (const unsigned char retained : cell_mask_zyx)
+      retained_cells += retained != 0;
+    if (retained_cells == 0)
+      throw std::invalid_argument("3D solid heat mask cannot be empty");
+    for (unsigned int z = 0; z < nz; ++z)
+      for (unsigned int y = 0; y < ny; ++y)
+        if (!cell_mask_zyx[index(0, y, z)])
+          throw std::invalid_argument(
+            "3D solid heat mask must retain the complete x_min sink face");
+
+    std::vector<unsigned char> visited(n_cells, 0);
+    std::queue<std::array<unsigned int, 3>> pending;
+    for (unsigned int z = 0; z < nz; ++z)
+      for (unsigned int y = 0; y < ny; ++y)
+        {
+          const auto sink = index(0, y, z);
+          visited[sink] = 1;
+          pending.push({{0, y, z}});
+        }
+    constexpr std::array<std::array<int, 3>, 6> neighbors{{
+      {{-1, 0, 0}}, {{1, 0, 0}}, {{0, -1, 0}},
+      {{0, 1, 0}}, {{0, 0, -1}}, {{0, 0, 1}}}};
+    while (!pending.empty())
+      {
+        const auto cell = pending.front();
+        pending.pop();
+        for (const auto &offset : neighbors)
+          {
+            const int x = static_cast<int>(cell[0]) + offset[0];
+            const int y = static_cast<int>(cell[1]) + offset[1];
+            const int z = static_cast<int>(cell[2]) + offset[2];
+            if (x < 0 || y < 0 || z < 0 || x >= static_cast<int>(nx) ||
+                y >= static_cast<int>(ny) || z >= static_cast<int>(nz))
+              continue;
+            const auto next = index(static_cast<unsigned int>(x),
+                                    static_cast<unsigned int>(y),
+                                    static_cast<unsigned int>(z));
+            if (cell_mask_zyx[next] && !visited[next])
+              {
+                visited[next] = 1;
+                pending.push({{static_cast<unsigned int>(x),
+                               static_cast<unsigned int>(y),
+                               static_cast<unsigned int>(z)}});
+              }
+          }
+      }
+    for (std::size_t i = 0; i < n_cells; ++i)
+      if (cell_mask_zyx[i] && !visited[i])
+        throw std::invalid_argument(
+          "3D solid heat mask contains material disconnected from the sink");
+
+    Triangulation<3> full_grid;
+    GridGenerator::subdivided_hyper_rectangle(
+      full_grid, {nx, ny, nz}, Point<3>(0.0, 0.0, 0.0),
+      Point<3>(1.0, 1.0, 1.0));
+    std::set<Triangulation<3>::active_cell_iterator> cells_to_remove;
+    for (const auto &cell : full_grid.active_cell_iterators())
+      {
+        const unsigned int x = static_cast<unsigned int>(std::llround(
+          cell->center()[0] * nx - 0.5));
+        const unsigned int y = static_cast<unsigned int>(std::llround(
+          cell->center()[1] * ny - 0.5));
+        const unsigned int z = static_cast<unsigned int>(std::llround(
+          cell->center()[2] * nz - 0.5));
+        if (x >= nx || y >= ny || z >= nz)
+          throw std::runtime_error("could not map 3D heat cell to source mask");
+        if (!cell_mask_zyx[index(x, y, z)])
+          cells_to_remove.insert(cell);
+      }
+    Triangulation<3> triangulation;
+    GridGenerator::create_triangulation_with_removed_cells(
+      full_grid, cells_to_remove, triangulation);
+    for (const auto &cell : triangulation.active_cell_iterators())
+      for (const auto &face : cell->face_iterators())
+        if (face->at_boundary())
+          face->set_boundary_id(std::abs(face->center()[0]) < 1e-12 ? 0 : 1);
+
+    FE_Q<3> finite_element(1);
+    DoFHandler<3> dof_handler(triangulation);
+    dof_handler.distribute_dofs(finite_element);
+    AffineConstraints<double> constraints;
+    DoFTools::make_hanging_node_constraints(dof_handler, constraints);
+    const Functions::ZeroFunction<3> zero_temperature;
+    std::map<types::global_dof_index, double> boundary_values;
+    VectorTools::interpolate_boundary_values(
+      dof_handler, 0, zero_temperature, boundary_values);
+    constraints.close();
+
+    DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
+    DoFTools::make_sparsity_pattern(dof_handler, dynamic_sparsity);
+    SparsityPattern sparsity;
+    sparsity.copy_from(dynamic_sparsity);
+    SparseMatrix<double> matrix(sparsity);
+    Vector<double> rhs(dof_handler.n_dofs());
+    Vector<double> solution(dof_handler.n_dofs());
+    const QGauss<3> quadrature(2);
+    FEValues<3> fe_values(finite_element, quadrature,
+                          update_values | update_gradients | update_JxW_values);
+    const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
+    FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
+    Vector<double> cell_rhs(dofs_per_cell);
+    std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      {
+        fe_values.reinit(cell);
+        cell_matrix = 0.0;
+        cell_rhs = 0.0;
+        for (const unsigned int i : fe_values.dof_indices())
+          for (const unsigned int q : fe_values.quadrature_point_indices())
+            cell_rhs[i] += fe_values.shape_value(i, q) *
+              volumetric_source * fe_values.JxW(q);
+        for (const unsigned int i : fe_values.dof_indices())
+          for (const unsigned int j : fe_values.dof_indices())
+            for (const unsigned int q : fe_values.quadrature_point_indices())
+              {
+                cell_matrix(i, j) += conductivity *
+                  (fe_values.shape_grad(i, q) * fe_values.shape_grad(j, q)) *
+                  fe_values.JxW(q);
+              }
+        cell->get_dof_indices(dof_indices);
+        matrix.add(dof_indices, cell_matrix);
+        rhs.add(dof_indices, cell_rhs);
+      }
+    SparseMatrix<double> unconstrained_matrix(sparsity);
+    unconstrained_matrix.copy_from(matrix);
+    const Vector<double> unconstrained_rhs(rhs);
+    MatrixTools::apply_boundary_values(boundary_values, matrix, solution, rhs);
+    const auto diagnostics = solve_linear_system(
+      matrix, rhs, solution, solver_type, solver_options);
+    (void)diagnostics;
+    Vector<double> residual(dof_handler.n_dofs());
+    unconstrained_matrix.vmult(residual, solution);
+    residual -= unconstrained_rhs;
+    double free_residual_squared = 0.0;
+    double rhs_norm_squared = 0.0;
+    double sink_reaction = 0.0;
+    for (types::global_dof_index dof = 0; dof < dof_handler.n_dofs(); ++dof)
+      {
+        rhs_norm_squared += unconstrained_rhs(dof) * unconstrained_rhs(dof);
+        if (boundary_values.count(dof) == 0)
+          free_residual_squared += residual(dof) * residual(dof);
+        else
+          sink_reaction += residual(dof);
+      }
+    const double generated_heat = volumetric_source *
+      static_cast<double>(retained_cells) / static_cast<double>(n_cells);
+    const double sink_heat_rate = -sink_reaction;
+    return {static_cast<unsigned int>(dof_handler.n_dofs()),
+            retained_cells,
+            unconstrained_rhs * solution,
+            solution.linfty_norm(),
+            generated_heat,
+            sink_heat_rate,
+            std::sqrt(free_residual_squared) /
+              std::max(1.0, std::sqrt(rhs_norm_squared)),
+            std::abs(generated_heat - sink_heat_rate) /
+              std::max(1.0, std::abs(generated_heat))};
   }
 
   HeatResponseResult evaluate_heat_mean_temperature_3d(

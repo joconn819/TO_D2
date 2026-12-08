@@ -200,6 +200,56 @@ class CaseRunnerTests(unittest.TestCase):
             )
             self.assertEqual(reanalysis["analysis"], "solid_only_elasticity_3d")
 
+    def test_runs_3d_heat_voxel_realization_and_sink_reanalysis(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            fixture = write_ascii_hex_vtu(
+                temporary / "heat-fixture.vtu", [0.0] * 8,
+                nx=2, ny=2, nz=2,
+            )
+            case = json.loads(
+                (ROOT / "cases/heat-volume-to-sink-3d-realization.json").read_text()
+            )
+            case.update({"name": "realizable-heat-3d"})
+            case["mesh"].update({"nx": 2, "ny": 2, "nz": 2})
+            case["optimization"]["iterations"] = 1
+            case_path = temporary / "heat-case.json"
+            case_path.write_text(json.dumps(case))
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, shutil, sys\n"
+                "if '--solid-heat-voxel-record' in sys.argv:\n"
+                "  output = pathlib.Path(sys.argv[sys.argv.index('--solid-output') + 1])\n"
+                "  output.write_text(json.dumps({'analysis': 'solid_only_heat_3d',"
+                " 'retained_voxels': 4, 'thermal_compliance': 0.25,"
+                " 'relative_heat_imbalance': 1e-12}))\n"
+                "else:\n"
+                "  prefix = pathlib.Path(sys.argv[sys.argv.index('--output-prefix') + 1])\n"
+                f"  shutil.copyfile({str(fixture)!r}, str(prefix) + '.vtu')\n"
+            )
+            executable.chmod(0o755)
+            output_directory = temporary / "outputs"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(output_directory)],
+                capture_output=True, text=True, check=False,
+            )
+            prefix = output_directory / case["name"]
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(Path(str(prefix) + ".stl").is_file())
+            record = json.loads(
+                Path(str(prefix) + ".realization.json").read_text()
+            )
+            self.assertEqual(record["geometry"]["attachment_added_voxel_count"], 4)
+            self.assertEqual(record["attachments"][0]["kind"], "sink")
+            self.assertTrue(Path(str(prefix) + ".reanalysis.json").is_file())
+            reanalysis = json.loads(
+                Path(str(prefix) + ".reanalysis.json").read_text()
+            )
+            self.assertEqual(reanalysis["analysis"], "solid_only_heat_3d")
+
     def test_forwards_projected_filter_and_projection_settings(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)

@@ -168,8 +168,29 @@ namespace topd2
     std::vector<double> design_sensitivities;
   };
 
+  struct HeatSolidReanalysis3DResult
+  {
+    unsigned int dofs = 0;
+    unsigned int retained_cells = 0;
+    double thermal_compliance = 0.0;
+    double maximum_temperature = 0.0;
+    double generated_heat = 0.0;
+    double sink_heat_rate = 0.0;
+    double relative_free_residual = 0.0;
+    double relative_heat_imbalance = 0.0;
+  };
+
   HeatManufacturedResult solve_heat(const HeatProblem &problem);
   HeatManufacturedResult solve_heat_3d(const HeatProblem3D &problem);
+  HeatSolidReanalysis3DResult solve_heat_solid_mask_3d(
+    unsigned int nx,
+    unsigned int ny,
+    unsigned int nz,
+    const std::vector<unsigned char> &cell_mask_zyx,
+    double conductivity,
+    double volumetric_source,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &options = {});
   HeatManufacturedResult solve_heat_manufactured_solution(unsigned int subdivisions);
   HeatOptimizationResult optimize_heat_volume_to_sink(unsigned int subdivisions_x,
                                                        unsigned int subdivisions_y,

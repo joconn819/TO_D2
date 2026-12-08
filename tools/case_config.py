@@ -382,7 +382,34 @@ def load_case(path):
         raise CaseConfigError("realization.units must be a non-empty string")
     if not isinstance(realization["attachments"], list):
         raise CaseConfigError("realization.attachments must be a list")
-    if realization["enabled"]:
+    heat_3d_realization = (
+        realization["enabled"] and resolved["physics"] == "heat" and
+        dimension == 3 and resolved["benchmark"] == "volume_to_sink" and
+        mesh["type"] == "generated_box"
+    )
+    if heat_3d_realization:
+        attachments = realization["attachments"]
+        if len(attachments) != 1 or not isinstance(attachments[0], dict):
+            raise CaseConfigError(
+                "3D heat realization requires one full-face sink attachment"
+            )
+        sink = attachments[0]
+        if set(sink) != {"name", "kind", "face", "ranges"}:
+            raise CaseConfigError(
+                "3D heat sink attachment must contain name, kind, face, and ranges"
+            )
+        if (not isinstance(sink["name"], str) or not sink["name"].strip() or
+                sink["kind"] != "sink" or sink["face"] != "x_min" or
+                sink["ranges"] != {"y": [0.0, 1.0], "z": [0.0, 1.0]}):
+            raise CaseConfigError(
+                "3D volume-to-sink realization must preserve the full x_min sink face"
+            )
+        if not _finite_number(resolved["load"]["heat_source"]) or \
+                resolved["load"]["heat_source"] <= 0.0:
+            raise CaseConfigError(
+                "3D heat realization requires a positive volumetric heat source"
+            )
+    if realization["enabled"] and not heat_3d_realization:
         supported_mesh = (
             (dimension == 2 and mesh["type"] == "generated_rectangle") or
             (dimension == 3 and mesh["type"] == "generated_box")
@@ -549,11 +576,12 @@ def load_case(path):
             raise CaseConfigError(
                 "3D cantilever realization requires exactly one full support face and one load patch"
             )
-    elif (realization["threshold"] != DEFAULTS["realization"]["threshold"] or
+    elif (not realization["enabled"] and
+          (realization["threshold"] != DEFAULTS["realization"]["threshold"] or
           realization["extrusion_thickness"] !=
           DEFAULTS["realization"]["extrusion_thickness"] or
           realization["units"] != DEFAULTS["realization"]["units"] or
-          realization["attachments"]):
+          realization["attachments"])):
         raise CaseConfigError(
             "realization settings require realization.enabled=true"
         )

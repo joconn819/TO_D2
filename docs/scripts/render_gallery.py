@@ -577,6 +577,11 @@ def main():
         type=Path,
         default=Path("build/stage1-center20-cpu"),
     )
+    parser.add_argument(
+        "--heat-realization-run-dir",
+        type=Path,
+        default=Path("build/heat-volume-to-sink-3d-realization-run"),
+    )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     data_output = args.output / "data"
@@ -657,6 +662,28 @@ def main():
             "elasticity",
             args.output / "mvp-cantilever-solid-density.png",
             load_patch=(0.5, 0.2),
+        )
+    heat_realization_prefix = (
+        args.heat_realization_run_dir / "heat-volume-to-sink-3d-realization"
+    )
+    heat_realization_vtu = Path(str(heat_realization_prefix) + ".vtu")
+    heat_realization_resolved = Path(
+        str(heat_realization_prefix) + ".resolved.json"
+    )
+    if heat_realization_vtu.exists() and heat_realization_resolved.exists():
+        resolved = json.loads(heat_realization_resolved.read_text())
+        points, cells = load_vtu(heat_realization_vtu)
+        mesh = resolved["mesh"]
+        render_3d_voxel_volume(
+            points,
+            cells,
+            "3D heat volume-to-sink design",
+            f"{mesh['nx']} × {mesh['ny']} × {mesh['nz']} · "
+            f"{resolved['optimization']['iterations']} optimization iterations · "
+            f"threshold {resolved['realization']['threshold']}",
+            "thermal",
+            args.output / "heat-volume-to-sink-3d-realization.png",
+            minimum_density=resolved["realization"]["threshold"],
         )
     large_prefix = args.large_run_dir / "elasticity-cantilever-64x32x32-largecpu"
     large_vtu = Path(str(large_prefix) + ".vtu")

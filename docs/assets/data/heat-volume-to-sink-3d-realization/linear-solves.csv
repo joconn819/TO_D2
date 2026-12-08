@@ -1,0 +1,8 @@
+evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual
+0,0,initial_design,state_for_response,12,2.7008171602245749e-14
+1,1,updated_design,state_for_response,28,4.8420019690696393e-09
+2,2,updated_design,state_for_response,28,3.2017017833964204e-09
+3,3,updated_design,state_for_response,28,5.1676850823147396e-09
+4,4,updated_design,state_for_response,28,4.4456143282707801e-09
+5,5,updated_design,state_for_response,28,4.064099702768334e-09
+6,6,updated_design,state_for_response,28,3.1130916267290033e-09

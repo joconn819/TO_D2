@@ -61,6 +61,11 @@ class BoundaryAttachmentResult3D:
         return tuple(item.name for item in self.attachments
                      if item.kind == "load")
 
+    @property
+    def sink_tags(self) -> tuple[str, ...]:
+        return tuple(item.name for item in self.attachments
+                     if item.kind == "sink")
+
 
 def _dimensions(grid: DensityGrid3D) -> dict[str, int]:
     if not isinstance(grid, DensityGrid3D):
@@ -101,8 +106,8 @@ def _validate_attachment(attachment, dimensions):
     if not isinstance(attachment.name, str) or not attachment.name.strip():
         raise ValueError("attachment tag name must be non-empty")
     if (not isinstance(attachment.kind, str) or
-            attachment.kind not in {"support", "load"}):
-        raise ValueError("attachment kind must be support or load")
+            attachment.kind not in {"support", "load", "sink"}):
+        raise ValueError("attachment kind must be support, load, or sink")
     if (not isinstance(attachment.face, str) or
             attachment.face not in _FACE_AXIS_SIDE):
         raise ValueError("attachment face must be one of the six axis boundaries")

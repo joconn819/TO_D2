@@ -68,6 +68,18 @@ class BoundaryAttachments3DTests(unittest.TestCase):
         self.assertEqual(result.added_cells, 6)
         self.assertEqual(result.support_tags, ("clamp",))
 
+    def test_full_sink_face_is_preserved_and_tagged(self):
+        grid = self.grid(nx=2, ny=3, nz=2)
+        result = add_voxel_boundary_attachments(
+            grid,
+            [[[0] * grid.nx for _ in range(grid.ny)] for _ in range(grid.nz)],
+            (self.patch("cold-sink", "sink", "x_min", "y", (0.0, 1.0),
+                        "z", (0.0, 1.0)),),
+        )
+        self.assertEqual(len(result.attachments[0].cells), 6)
+        self.assertEqual(result.attachments[0].added_cells, 6)
+        self.assertEqual(result.sink_tags, ("cold-sink",))
+
     def test_all_six_faces_map_to_the_declared_boundary(self):
         grid = self.grid(nx=2, ny=3, nz=4)
         faces = (

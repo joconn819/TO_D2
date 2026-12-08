@@ -44,6 +44,67 @@ int main(int argc, char **argv)
   problem.mean_temperature_region = {
     "interior-hotspot", 0.25, 0.75, 0.0, 1.0, 0.0, 1.0};
   const auto direct = topd2::solve_heat_3d(problem);
+  std::vector<unsigned char> full_solid(24, 1);
+  const auto solid_direct = topd2::solve_heat_solid_mask_3d(
+    4, 3, 2, full_solid, 1.0, 1.0,
+    topd2::LinearSolverType::sparse_direct);
+  const auto solid_iterative = topd2::solve_heat_solid_mask_3d(
+    4, 3, 2, full_solid, 1.0, 1.0,
+    topd2::LinearSolverType::cg_jacobi);
+  std::vector<unsigned char> perforated_solid = full_solid;
+  perforated_solid[(1 * 3 + 1) * 4 + 2] = 0;
+  const auto solid_perforated = topd2::solve_heat_solid_mask_3d(
+    4, 3, 2, perforated_solid, 1.0, 1.0,
+    topd2::LinearSolverType::cg_jacobi);
+  auto disconnected_solid = std::vector<unsigned char>(24, 0);
+  for (unsigned int z = 0; z < 2; ++z)
+    for (unsigned int y = 0; y < 3; ++y)
+      disconnected_solid[(z * 3 + y) * 4] = 1;
+  disconnected_solid[(1 * 3 + 2) * 4 + 3] = 1;
+  bool rejects_disconnected_solid = false;
+  try
+    {
+      (void)topd2::solve_heat_solid_mask_3d(
+        4, 3, 2, disconnected_solid, 1.0, 1.0);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_disconnected_solid = true;
+    }
+  auto incomplete_sink_solid = full_solid;
+  incomplete_sink_solid[0] = 0;
+  bool rejects_incomplete_sink = false;
+  try
+    {
+      (void)topd2::solve_heat_solid_mask_3d(
+        4, 3, 2, incomplete_sink_solid, 1.0, 1.0);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_incomplete_sink = true;
+    }
+  bool rejects_empty_solid = false;
+  try
+    {
+      (void)topd2::solve_heat_solid_mask_3d(
+        4, 3, 2, std::vector<unsigned char>(24, 0), 1.0, 1.0);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_empty_solid = true;
+    }
+  auto nonbinary_solid = full_solid;
+  nonbinary_solid[0] = 2;
+  bool rejects_nonbinary_solid = false;
+  try
+    {
+      (void)topd2::solve_heat_solid_mask_3d(
+        4, 3, 2, nonbinary_solid, 1.0, 1.0);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_nonbinary_solid = true;
+    }
   problem.linear_solver = topd2::LinearSolverType::cg_jacobi;
   const auto iterative = topd2::solve_heat_3d(problem);
   problem.operator_representation =
@@ -105,6 +166,19 @@ int main(int argc, char **argv)
         1e-9 * std::max(1.0,
                         std::abs(direct.cell_conductivity_sensitivities[i]));
   if (direct.dofs == 0 || !(direct.compliance > 0.0) ||
+      solid_direct.dofs != direct.dofs ||
+      std::abs(solid_direct.thermal_compliance - direct.compliance) > 1e-9 ||
+      std::abs(solid_iterative.thermal_compliance - direct.compliance) > 1e-9 ||
+      std::abs(solid_direct.thermal_compliance -
+               solid_iterative.thermal_compliance) > 1e-9 ||
+      std::abs(solid_direct.generated_heat - 1.0) > 1e-12 ||
+      std::abs(solid_direct.sink_heat_rate - 1.0) > 1e-9 ||
+      solid_direct.relative_free_residual > 1e-9 ||
+      solid_direct.relative_heat_imbalance > 1e-9 ||
+      solid_perforated.retained_cells != 23 ||
+      solid_perforated.relative_heat_imbalance > 1e-9 ||
+      !rejects_disconnected_solid || !rejects_incomplete_sink ||
+      !rejects_empty_solid || !rejects_nonbinary_solid ||
       objective_error > 1e-9 * std::max(1.0, direct.compliance) ||
       matrix_free_objective_error > 1e-9 * std::max(1.0, direct.compliance) ||
       !(direct.mean_temperature > 0.0) || response_error > 1e-9 ||
@@ -113,6 +187,8 @@ int main(int argc, char **argv)
       !rejects_inhomogeneous_dirichlet)
     {
       std::cerr << "3D heat solve mismatch: direct=" << direct.compliance
+                << ", solid=" << solid_direct.thermal_compliance
+                << ", solid iterative=" << solid_iterative.thermal_compliance
                 << ", iterative=" << iterative.compliance
                 << ", matrix-free=" << matrix_free.compliance
                 << ", mean temperature=" << direct.mean_temperature << "/"

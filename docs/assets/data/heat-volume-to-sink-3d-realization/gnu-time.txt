@@ -1,0 +1,23 @@
+	Command being timed: "build/repo-cuda/topd2 --physics heat --benchmark volume_to_sink --dimension 3 --nx 12 --ny 12 --width 1.0 --height 1.0 --volume-fraction 0.4 --iterations 6 --filter-radius 0.2 --design-filter two_field_density --projection-threshold 0.5 --projection-mode single --projection-threshold-offset 0.05 --projection-beta 1.0 --projection-beta-final 1.0 --projection-beta-continuation-iterations 0 --regularization-type none --regularization-weight 0.0 --regularization-length-scale 1.0 --move-limit 0.1 --penalty 3.0 --penalty-final 3.0 --penalty-continuation-iterations 0 --material-interpolation SIMP --ramp-parameter 3.0 --ramp-parameter-final 3.0 --ramp-parameter-continuation-iterations 0 --minimum-density 0.001 --minimum-stiffness-ratio 0.001 --change-tolerance 0.0 --linear-solver CGJacobi --optimizer OC --operator-representation assembled --solver-tolerance 1e-08 --solver-max-iterations 1500 --backend serial --density-output final --output-prefix build/heat-volume-to-sink-3d-realization-run/heat-volume-to-sink-3d-realization --nz 12 --depth 1.0 --response-type thermal_compliance --thermal-conductivity 1.0 --heat-source 1.0"
+	User time (seconds): 0.25
+	System time (seconds): 0.50
+	Percent of CPU this job got: 102%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.73
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 287020
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 12317
+	Voluntary context switches: 1682
+	Involuntary context switches: 8364
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 176
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

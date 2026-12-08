@@ -216,7 +216,8 @@ def _validate_voxel_record(record):
                 set(item) != {"name", "kind", "face", "cells", "added_cells"}):
             raise ValueError("attachment record has an invalid shape")
         _nonempty_text(item["name"], "attachment name")
-        if item["name"] in names or item["kind"] not in {"support", "load"}:
+        if item["name"] in names or item["kind"] not in {
+                "support", "load", "sink"}:
             raise ValueError("attachment names and kinds must be valid and unique")
         names.add(item["name"])
         if not isinstance(item["face"], str) or item["face"] not in {

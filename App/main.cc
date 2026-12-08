@@ -673,6 +673,163 @@ namespace
       throw std::runtime_error("failed writing 3D solid reanalysis output: " +
                                output_path.string());
   }
+
+  void run_solid_heat_voxel_reanalysis(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    namespace pt = boost::property_tree;
+    const std::filesystem::path record_path =
+      required(options, "--solid-heat-voxel-record");
+    pt::ptree record;
+    pt::read_json(record_path.string(), record);
+    if (record.get<unsigned int>("schema_version", 0) != 1 ||
+        record.get<std::string>("format", "") != "TO_D2_VOXEL_REALIZATION")
+      throw std::invalid_argument("unsupported 3D voxel realization record");
+    const auto &mesh = record.get_child("mesh");
+    const auto &dimension_values = mesh.get_child("dimensions");
+    const auto &origin = mesh.get_child("origin");
+    const auto &spacing = mesh.get_child("spacing");
+    const auto &physical = mesh.get_child("physical_dimensions");
+    if (dimension_values.size() != 3 || origin.size() != 3 ||
+        spacing.size() != 3 || physical.size() != 3 ||
+        mesh.get<std::string>("array_order", "") != "density[z][y][x]")
+      throw std::invalid_argument("3D heat realization mesh metadata is invalid");
+    std::array<unsigned int, 3> dimensions{};
+    unsigned int axis = 0;
+    for (const auto &value : dimension_values)
+      dimensions[axis++] = value.second.get_value<unsigned int>();
+    std::array<double, 3> origin_values{};
+    std::array<double, 3> spacing_values{};
+    std::array<double, 3> physical_values{};
+    axis = 0;
+    for (const auto &value : origin)
+      origin_values[axis++] = value.second.get_value<double>();
+    axis = 0;
+    for (const auto &value : spacing)
+      spacing_values[axis++] = value.second.get_value<double>();
+    axis = 0;
+    for (const auto &value : physical)
+      physical_values[axis++] = value.second.get_value<double>();
+    const unsigned int nx = dimensions[0];
+    const unsigned int ny = dimensions[1];
+    const unsigned int nz = dimensions[2];
+    if (nx == 0 || ny == 0 || nz == 0 ||
+        nx > std::numeric_limits<std::size_t>::max() / ny ||
+        static_cast<std::size_t>(nx) * ny >
+          std::numeric_limits<std::size_t>::max() / nz ||
+        std::any_of(origin_values.begin(), origin_values.end(),
+                    [](double value) { return !std::isfinite(value) ||
+                                              std::abs(value) > 1e-12; }) ||
+        std::any_of(spacing_values.begin(), spacing_values.end(),
+                    [](double value) { return !std::isfinite(value) ||
+                                              value <= 0.0; }) ||
+        std::any_of(physical_values.begin(), physical_values.end(),
+                    [](double value) { return !std::isfinite(value); }) ||
+        std::abs(physical_values[0] - 1.0) > 1e-10 ||
+        std::abs(physical_values[1] - 1.0) > 1e-10 ||
+        std::abs(physical_values[2] - 1.0) > 1e-10 ||
+        std::abs(spacing_values[0] - 1.0 / nx) > 1e-10 ||
+        std::abs(spacing_values[1] - 1.0 / ny) > 1e-10 ||
+        std::abs(spacing_values[2] - 1.0 / nz) > 1e-10)
+      throw std::invalid_argument(
+        "3D heat realization must match a zero-origin uniform unit cube");
+    const std::size_t cell_count = static_cast<std::size_t>(nx) * ny * nz;
+    const auto &mask_metadata = record.get_child("mask_artifact");
+    if (mask_metadata.get<std::string>("format", "") != "uint8_binary" ||
+        mask_metadata.get<std::string>("array_order", "") != "mask[z][y][x]" ||
+        mask_metadata.get<std::size_t>("byte_count", 0) != cell_count)
+      throw std::invalid_argument("3D heat realization mask metadata is invalid");
+    const auto mask_path = record_path.parent_path() /
+      mask_metadata.get<std::string>("file");
+    std::ifstream mask_stream(mask_path, std::ios::binary);
+    if (!mask_stream)
+      throw std::runtime_error("cannot open 3D heat realization mask: " +
+                               mask_path.string());
+    const std::vector<unsigned char> mask(
+      std::istreambuf_iterator<char>(mask_stream), {});
+    if (mask.size() != cell_count ||
+        std::any_of(mask.begin(), mask.end(),
+                    [](unsigned char value) { return value > 1; }))
+      throw std::invalid_argument("3D heat realization mask is not binary");
+    const auto mask_index = [nx, ny](unsigned int x, unsigned int y,
+                                     unsigned int z) {
+      return (static_cast<std::size_t>(z) * ny + y) * nx + x;
+    };
+    std::set<std::size_t> sink_cells;
+    unsigned int sink_tags = 0;
+    for (const auto &entry : record.get_child("attachments"))
+      {
+        const auto &attachment = entry.second;
+        if (attachment.get<std::string>("kind", "") != "sink" ||
+            attachment.get<std::string>("face", "") != "x_min")
+          throw std::invalid_argument(
+            "3D heat reanalysis requires an x_min sink attachment");
+        ++sink_tags;
+        const auto &cells = attachment.get_child("cells");
+        for (const auto &cell : cells)
+          {
+            if (cell.second.size() != 3)
+              throw std::invalid_argument(
+                "3D heat sink attachment cells must be integer triplets");
+            std::array<unsigned int, 3> coordinates{};
+            unsigned int coordinate = 0;
+            for (const auto &value : cell.second)
+              coordinates[coordinate++] = value.second.get_value<unsigned int>();
+            const auto x = coordinates[0];
+            const auto y = coordinates[1];
+            const auto z = coordinates[2];
+            if (x != 0 || y >= ny || z >= nz ||
+                !mask[mask_index(x, y, z)] ||
+                !sink_cells.insert(mask_index(x, y, z)).second)
+              throw std::invalid_argument(
+                "3D heat sink attachment cells do not match the mask");
+          }
+      }
+    if (sink_tags != 1 || sink_cells.size() != static_cast<std::size_t>(ny) * nz)
+      throw std::invalid_argument(
+        "3D heat realization must preserve the full x_min sink face");
+    const unsigned int retained = static_cast<unsigned int>(
+      std::count(mask.begin(), mask.end(), static_cast<unsigned char>(1)));
+    if (record.get<unsigned int>("geometry.retained_voxel_count", 0) != retained)
+      throw std::invalid_argument("3D heat voxel count differs from its record");
+
+    topd2::LinearSolverOptions solver_options;
+    solver_options.relative_tolerance = optional_finite_number(
+      options, "--solver-tolerance", solver_options.relative_tolerance);
+    solver_options.maximum_iterations = options.count("--solver-max-iterations") == 0 ?
+      solver_options.maximum_iterations :
+      positive_integer(options, "--solver-max-iterations");
+    const auto result = topd2::solve_heat_solid_mask_3d(
+      nx, ny, nz, mask,
+      finite_number(options, "--thermal-conductivity"),
+      finite_number(options, "--heat-source"), selected_solver(options),
+      solver_options);
+    const std::filesystem::path output_path = required(options, "--solid-output");
+    if (!output_path.parent_path().empty())
+      std::filesystem::create_directories(output_path.parent_path());
+    std::ofstream output(output_path);
+    if (!output)
+      throw std::runtime_error("cannot open 3D heat reanalysis output: " +
+                               output_path.string());
+    output << std::setprecision(17)
+           << "{\n  \"schema_version\": 1,\n"
+           << "  \"analysis\": \"solid_only_heat_3d\",\n"
+           << "  \"material_model\": \"three_dimensional_heat_conduction\",\n"
+           << "  \"dimensions\": [" << nx << ", " << ny << ", " << nz << "],\n"
+           << "  \"dofs\": " << result.dofs << ",\n"
+           << "  \"retained_voxels\": " << result.retained_cells << ",\n"
+           << "  \"thermal_compliance\": " << result.thermal_compliance << ",\n"
+           << "  \"maximum_temperature\": " << result.maximum_temperature << ",\n"
+           << "  \"generated_heat\": " << result.generated_heat << ",\n"
+           << "  \"sink_heat_rate\": " << result.sink_heat_rate << ",\n"
+           << "  \"relative_free_residual\": "
+           << result.relative_free_residual << ",\n"
+           << "  \"relative_heat_imbalance\": "
+           << result.relative_heat_imbalance << "\n}\n";
+    if (!output)
+      throw std::runtime_error("failed writing 3D heat reanalysis output: " +
+                               output_path.string());
+  }
 }
 
 int main(int argc, char **argv)
@@ -683,10 +840,13 @@ int main(int argc, char **argv)
   try
     {
       const auto options = parse_arguments(argc, argv);
-      if (options.count("--solid-profile") != 0 &&
-          options.count("--solid-voxel-record") != 0)
+      const unsigned int solid_modes =
+        (options.count("--solid-profile") != 0) +
+        (options.count("--solid-voxel-record") != 0) +
+        (options.count("--solid-heat-voxel-record") != 0);
+      if (solid_modes > 1)
         throw std::invalid_argument(
-          "choose either 2D --solid-profile or 3D --solid-voxel-record reanalysis");
+          "choose exactly one solid reanalysis input mode");
       if (options.count("--solid-profile") != 0)
         {
           run_solid_reanalysis(options);
@@ -695,6 +855,11 @@ int main(int argc, char **argv)
       if (options.count("--solid-voxel-record") != 0)
         {
           run_solid_voxel_reanalysis(options);
+          return EXIT_SUCCESS;
+        }
+      if (options.count("--solid-heat-voxel-record") != 0)
+        {
+          run_solid_heat_voxel_reanalysis(options);
           return EXIT_SUCCESS;
         }
       const std::string physics = required(options, "--physics");

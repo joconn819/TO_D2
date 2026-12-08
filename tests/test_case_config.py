@@ -105,6 +105,20 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["dimension"], 3)
         self.assertEqual(len(case["realization"]["attachments"]), 2)
 
+    def test_accepts_3d_heat_realization_preserving_cold_sink(self):
+        case = load_case(ROOT / "cases/heat-volume-to-sink-3d-realization.json")
+        self.assertTrue(case["realization"]["enabled"])
+        self.assertEqual(case["realization"]["attachments"][0]["kind"], "sink")
+        self.assertEqual(case["realization"]["attachments"][0]["face"], "x_min")
+
+    def test_rejects_3d_heat_realization_that_does_not_preserve_full_sink_face(self):
+        case = json.loads(
+            (ROOT / "cases/heat-volume-to-sink-3d-realization.json").read_text()
+        )
+        case["realization"]["attachments"][0]["ranges"]["y"] = [0.0, 0.5]
+        with self.assertRaisesRegex(CaseConfigError, "full x_min sink face"):
+            load_case(self.write_case(case))
+
     def test_rejects_3d_realization_without_support_or_matching_load_patch(self):
         support = {"name": "clamp-left", "kind": "support", "face": "x_min",
                    "ranges": {"y": [0.0, 1.0], "z": [0.0, 1.0]}}

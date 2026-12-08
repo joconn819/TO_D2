@@ -341,6 +341,26 @@ if(BUILD_TESTING)
   set_tests_properties(heat_3d_operator_parity_serial PROPERTIES
     DEPENDS "heat_3d_case_run_serial;matrix_free_heat_3d_case_run_serial")
 
+  set(_heat_3d_realization_case_file
+    "${CMAKE_SOURCE_DIR}/cases/heat-volume-to-sink-3d-realization.json")
+  set(_heat_3d_realization_directory
+    "${CMAKE_BINARY_DIR}/case-runs/heat-volume-to-sink-3d-realization")
+  set(_heat_3d_realization_prefix
+    "${_heat_3d_realization_directory}/heat-volume-to-sink-3d-realization")
+  add_test(NAME heat_3d_realization_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_heat_3d_realization_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_heat_3d_realization_directory}")
+  add_test(NAME heat_3d_realization_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_heat_realization_outputs.py"
+      "${_heat_3d_realization_prefix}")
+  set_tests_properties(heat_3d_realization_case_outputs_serial PROPERTIES
+    DEPENDS heat_3d_realization_case_run_serial)
+  set_tests_properties(heat_3d_realization_case_run_serial
+    heat_3d_realization_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
   set(_elasticity_3d_case_file
     "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-3d.json")
   set(_elasticity_3d_serial_directory

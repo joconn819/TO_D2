@@ -1,0 +1,44 @@
+{
+  "name": "heat-volume-to-sink-3d-realization",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 3,
+  "optimizer": "OC",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 12,
+    "ny": 12,
+    "nz": 12,
+    "width": 1.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "material": {"thermal_conductivity": 1.0},
+  "load": {"heat_source": 1.0},
+  "response": {"type": "thermal_compliance"},
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 6,
+    "filter_radius": 0.2,
+    "move_limit": 0.1,
+    "change_tolerance": 0.0
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-8,
+    "maximum_iterations": 1500
+  },
+  "realization": {
+    "enabled": true,
+    "threshold": 0.5,
+    "units": "m",
+    "attachments": [
+      {"name": "cold-sink", "kind": "sink", "face": "x_min",
+       "ranges": {"y": [0.0, 1.0], "z": [0.0, 1.0]}}
+    ]
+  },
+  "outputs": {"directory": "results", "density_field": "final"}
+}

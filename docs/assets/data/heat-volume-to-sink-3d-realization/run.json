@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "case": "heat-volume-to-sink-3d-realization",
+  "physics": "heat",
+  "dimension": 3,
+  "mesh_cells": 1728,
+  "run": {
+    "backend": "serial",
+    "optimizer": "OC",
+    "linear_solver": "CGJacobi",
+    "operator_representation": "assembled",
+    "material_interpolation": "SIMP",
+    "iterations": 6,
+    "initial_thermal_compliance": 5.124347505692208,
+    "final_thermal_compliance": 3.03538152702674,
+    "target_volume_fraction": 0.4,
+    "final_volume_fraction": 0.4000000000000008,
+    "gray_fraction": 1.0,
+    "stopped_on": "six-iteration fixed budget"
+  },
+  "realization": {
+    "threshold": 0.5,
+    "threshold_retained_voxels": 576,
+    "sink_attachment_voxels": 0,
+    "retained_voxels": 576,
+    "closed_surface": true,
+    "surface_area": 3.3333333333333965,
+    "enclosed_volume": 0.33333333333333287
+  },
+  "solid_reanalysis": {
+    "schema_version": 1,
+    "analysis": "solid_only_heat_3d",
+    "material_model": "three_dimensional_heat_conduction",
+    "dimensions": [
+      12,
+      12,
+      12
+    ],
+    "dofs": 845,
+    "retained_voxels": 576,
+    "thermal_compliance": 0.01215277777777776,
+    "maximum_temperature": 0.055555555555555504,
+    "generated_heat": 0.3333333333333333,
+    "sink_heat_rate": 0.33333333333333326,
+    "relative_free_residual": 3.535334584153503e-17,
+    "relative_heat_imbalance": 5.551115123125783e-17
+  },
+  "resources": {
+    "optimization_app_process": {
+      "wall_time": "0:00.73",
+      "peak_rss_bytes": 293908480
+    },
+    "solid_reanalysis_process": {
+      "wall_time": "0:00.57",
+      "peak_rss_bytes": 288837632
+    },
+    "virtual_memory_cap_bytes": 8589934592,
+    "scope": "Separate GNU time measurements for the optimization app process and solid-only reanalysis app process; Python STL/mask export is not included in either measurement."
+  },
+  "artifacts": {
+    "heat-volume-to-sink-3d-realization.csv": "history.csv",
+    "heat-volume-to-sink-3d-realization.linear-solves.csv": "linear-solves.csv",
+    "heat-volume-to-sink-3d-realization.mask.bin": "solid.mask.bin",
+    "heat-volume-to-sink-3d-realization.realization.json": "solid.realization.json",
+    "heat-volume-to-sink-3d-realization.reanalysis.json": "reanalysis.json",
+    "heat-volume-to-sink-3d-realization.resolved.json": "resolved.json",
+    "heat-volume-to-sink-3d-realization.stl": "solid.stl",
+    "heat-volume-to-sink-3d-realization.timing.json": "timing.json",
+    "heat-volume-to-sink-3d-realization.vtu": "density.vtu",
+    "time.txt": "gnu-time.txt",
+    "reanalysis_time": "reanalysis-time.txt"
+  },
+  "build": {
+    "configuration": "Release",
+    "cxx_compiler": "nvcc_wrapper with GCC 15.2 host compiler",
+    "cuda_toolkit": "13.3",
+    "kokkos_execution_backend": "Serial for this run",
+    "finite_element_execution": "CPU"
+  },
+  "source_revision": {
+    "base_commit": "fe35ad9",
+    "working_tree_changes_used_for_run": [
+      "App/main.cc",
+      "Models/Heat.hpp",
+      "Models/Heat3D.cc",
+      "tools/case_config.py",
+      "tools/topd2.py",
+      "realization/boundary_attachments_3d.py",
+      "realization/voxel_realization.py"
+    ]
+  }
+}
