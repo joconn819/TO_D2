@@ -15,7 +15,8 @@ namespace topd2
   {
     sparse_direct,
     cg_jacobi,
-    cg_ssor
+    cg_ssor,
+    cg_mg
   };
 
   enum class LinearOperatorRepresentation

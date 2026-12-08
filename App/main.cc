@@ -38,7 +38,7 @@ namespace
                          "--volume-fraction VF --iterations N --filter-radius R "
                          "--design-filter one_field_sensitivity|two_field_density "
                          "--move-limit M --backend serial|cuda "
-                         "[--linear-solver NAME] "
+                         "[--linear-solver SparseDirectUMFPACK|CG|CGJacobi|CGSSOR|CGMG] "
                          "[--optimizer OC|MMA] "
                          "[--operator-representation assembled|matrix_free|matrix_free_cpu] "
                          "[--density-output final|none] "
@@ -152,6 +152,8 @@ namespace
       return topd2::LinearSolverType::cg_jacobi;
     if (name == "CGSSOR")
       return topd2::LinearSolverType::cg_ssor;
+    if (name == "CGMG")
+      return topd2::LinearSolverType::cg_mg;
     throw std::invalid_argument("unsupported --linear-solver: " + name);
   }
 
@@ -497,6 +499,13 @@ int main(int argc, char **argv)
       const auto height = finite_number(options, "--height");
       const auto depth = dimension == 3 ? finite_number(options, "--depth") : 1.0;
       const std::string benchmark = required(options, "--benchmark");
+      if (physics == "heat" && benchmark != "volume_to_sink" &&
+          benchmark != "uniform_square_center_sink")
+        throw std::invalid_argument("unsupported heat benchmark");
+      if (physics == "heat" && benchmark == "uniform_square_center_sink" &&
+          dimension != 2)
+        throw std::invalid_argument(
+          "uniform_square_center_sink is supported in 2D only");
       const double expected_width = physics == "heat" ? 1.0 :
         benchmark == "mbb_half" ? 3.0 : 2.0;
       if (std::abs(width - expected_width) > 1e-12 ||
@@ -695,6 +704,21 @@ int main(int argc, char **argv)
       else
         {
           const std::string response_type = required(options, "--response-type");
+          if (benchmark == "uniform_square_center_sink" &&
+              response_type != "thermal_compliance")
+            throw std::invalid_argument(
+              "uniform_square_center_sink requires thermal_compliance response");
+          const topd2::HeatSinkPatch2D heat_sink_patch{
+            optional_finite_number(options, "--heat-sink-y-center", 0.5),
+            optional_finite_number(options, "--heat-sink-y-width", 1.0)};
+          if (benchmark == "uniform_square_center_sink" &&
+              !(heat_sink_patch.width_y > 0.0 &&
+                heat_sink_patch.width_y < 1.0 &&
+                heat_sink_patch.center_y >= 0.5 * heat_sink_patch.width_y &&
+                heat_sink_patch.center_y <=
+                  1.0 - 0.5 * heat_sink_patch.width_y))
+            throw std::invalid_argument(
+              "uniform_square_center_sink requires a finite sink interval inside the edge");
           topd2::HeatOptimizationResult result;
           const auto optimization_call_start = Clock::now();
           if (dimension == 3)
@@ -790,7 +814,9 @@ int main(int argc, char **argv)
               ramp_parameter_final,
               ramp_parameter_continuation_iterations,
               projection,
-              regularization);
+              regularization,
+              benchmark == "uniform_square_center_sink" ? heat_sink_patch :
+                topd2::HeatSinkPatch2D{});
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{

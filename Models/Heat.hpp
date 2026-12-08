@@ -38,6 +38,12 @@ namespace topd2
     HeatScalarField3D value;
   };
 
+  struct HeatSinkPatch2D
+  {
+    double center_y = 0.5;
+    double width_y = 1.0;
+  };
+
   struct HeatRegion
   {
     std::string name;
@@ -67,6 +73,10 @@ namespace topd2
     HeatScalarField exact_temperature;
     std::vector<double> cell_conductivity;
     std::vector<HeatBoundaryCondition> boundaries;
+    // Optional override used to assign boundary IDs from a boundary face's
+    // center and its geometric side ID. This supports split boundary segments.
+    std::function<unsigned int(const dealii::Point<2> &, unsigned int)>
+      boundary_id_selector;
     HeatRegion mean_temperature_region;
     LinearSolverType linear_solver = LinearSolverType::sparse_direct;
     LinearOperatorRepresentation operator_representation =
@@ -165,7 +175,8 @@ namespace topd2
                                                        double ramp_parameter_final = -1.0,
                                                        unsigned int ramp_parameter_continuation_iterations = 0,
                                                        const SmoothProjectionOptions &projection = {},
-                                                       const DensityRegularizationOptions &regularization = {});
+                                                       const DensityRegularizationOptions &regularization = {},
+                                                       const HeatSinkPatch2D &sink_patch = {});
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

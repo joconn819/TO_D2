@@ -1,0 +1,37 @@
+{
+  "case": "heat-uniform-square-center-sink-80x80-20-iter",
+  "physics": "heat",
+  "dimension": 2,
+  "mesh": {
+    "depth": 1.0,
+    "height": 1.0,
+    "nx": 80,
+    "ny": 80,
+    "nz": 1,
+    "type": "generated_rectangle",
+    "width": 1.0
+  },
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free",
+  "backend": "serial",
+  "iterations": 20,
+  "initial_objective": 556.2507013907779,
+  "final_objective": 33.65699081280728,
+  "final_volume_fraction": 0.09999999999999516,
+  "gray_fraction": 0.2703125,
+  "timing": {
+    "schema_version": 1,
+    "seconds": {
+      "application_initialization": 0.314658116,
+      "optimization_call": 5.540043383,
+      "optimization_loop": 5.186121291,
+      "output_files": 0.009108287
+    },
+    "scope": {
+      "application_initialization": "CLI parsing, Kokkos initialization, output directory creation, and shared input validation before physics dispatch; excludes response-region validation and finite-element setup",
+      "optimization_call": "physics dispatch through optimize_* return, including response-region validation where applicable, model setup, initial evaluation, optimizer loop, and result finalization",
+      "optimization_loop": "wall time around the model outer iteration loop, including state and adjoint work, sensitivities, updates, and in-memory history rows",
+      "output_files": "history CSV and selected final density VTU write when enabled; excludes stdout summary and this timing JSON write"
+    }
+  }
+}

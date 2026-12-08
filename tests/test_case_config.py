@@ -664,6 +664,61 @@ class CaseConfigTests(unittest.TestCase):
         }))
         self.assertEqual(case["operator_representation"], "matrix_free_cpu")
 
+    def test_accepts_native_cpu_matrix_free_mg_hierarchy(self):
+        case = load_case(self.write_case({
+            "name": "native-matrix-free-elasticity-mg",
+            "physics": "elasticity",
+            "benchmark": "cantilever",
+            "dimension": 2,
+            "backend": "serial",
+            "linear_solver": "CGMG",
+            "operator_representation": "matrix_free_cpu",
+            "mesh": {"type": "generated_rectangle", "nx": 8, "ny": 4,
+                     "width": 2.0, "height": 1.0},
+        }))
+        self.assertEqual(case["linear_solver"], "CGMG")
+        self.assertEqual(case["operator_representation"], "matrix_free_cpu")
+
+    def test_native_cpu_matrix_free_jacobi_keeps_general_mesh_sizes(self):
+        case = load_case(self.write_case({
+            "name": "native-matrix-free-elasticity-jacobi-general-grid",
+            "physics": "elasticity",
+            "benchmark": "cantilever",
+            "dimension": 2,
+            "backend": "serial",
+            "linear_solver": "CGJacobi",
+            "operator_representation": "matrix_free_cpu",
+            "mesh": {"type": "generated_rectangle", "nx": 6, "ny": 3,
+                     "width": 2.0, "height": 1.0},
+        }))
+        self.assertEqual(case["linear_solver"], "CGJacobi")
+
+    def test_rejects_cgmg_without_native_refinement_hierarchy(self):
+        base = {
+            "name": "invalid-matrix-free-mg",
+            "physics": "elasticity",
+            "benchmark": "cantilever",
+            "dimension": 2,
+            "backend": "serial",
+            "linear_solver": "CGMG",
+            "operator_representation": "matrix_free_cpu",
+            "mesh": {"type": "generated_rectangle", "nx": 8, "ny": 4,
+                     "width": 2.0, "height": 1.0},
+        }
+        for overrides in (
+            {"operator_representation": "assembled"},
+            {"operator_representation": "matrix_free"},
+            {"linear_solver": "CG"},
+            {"mesh": {"type": "generated_rectangle", "nx": 6, "ny": 3,
+                      "width": 2.0, "height": 1.0}},
+            {"mesh": {"type": "generated_rectangle", "nx": 10, "ny": 4,
+                      "width": 2.0, "height": 1.0}},
+        ):
+            data = {**base, **overrides}
+            with self.subTest(overrides=overrides):
+                with self.assertRaisesRegex(CaseConfigError, "CGMG"):
+                    load_case(self.write_case(data))
+
     def test_rejects_native_cpu_matrix_free_outside_supported_path(self):
         base = {
             "name": "unsupported-native-matrix-free",
@@ -985,6 +1040,76 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["--response-type"], "mean_temperature")
             self.assertEqual(resolved["--response-region-name"], "hot-side")
             self.assertEqual(resolved["--response-x-min"], "0.5")
+
+    def test_accepts_finite_centered_square_heat_sink(self):
+        case = load_case(self.write_case({
+            "name": "uniform-square-sink",
+            "physics": "heat",
+            "benchmark": "uniform_square_center_sink",
+            "mesh": {"nx": 80, "ny": 80, "width": 1.0, "height": 1.0},
+            "load": {"heat_source": 1.0,
+                     "sink": {"center_y": 0.5, "width_y": 0.05}},
+            "response": {"type": "thermal_compliance"},
+        }))
+        self.assertEqual(case["load"]["sink"],
+                         {"center_y": 0.5, "width_y": 0.05})
+
+    def test_rejects_invalid_finite_centered_heat_sink(self):
+        for sink, dimension in (
+            ({"center_y": 0.5, "width_y": 0.0}, 2),
+            ({"center_y": 0.98, "width_y": 0.1}, 2),
+            ({"center_y": float("nan"), "width_y": 0.1}, 2),
+            ({"center_y": 0.5, "width_y": 0.1}, 3),
+        ):
+            with self.subTest(sink=sink, dimension=dimension):
+                data = {
+                    "name": "bad-square-sink",
+                    "physics": "heat",
+                    "benchmark": "uniform_square_center_sink",
+                    "dimension": dimension,
+                    "mesh": {"type": "generated_box" if dimension == 3 else
+                             "generated_rectangle", "nx": 8, "ny": 8,
+                             "width": 1.0, "height": 1.0,
+                             **({"nz": 8, "depth": 1.0} if dimension == 3 else {})},
+                    "load": {"sink": sink},
+                }
+                with self.assertRaisesRegex(CaseConfigError, "sink|2D"):
+                    load_case(self.write_case(data))
+
+    def test_cli_forwards_centered_heat_sink(self):
+        case_path = self.write_case({
+            "name": "uniform-square-sink",
+            "physics": "heat",
+            "benchmark": "uniform_square_center_sink",
+            "mesh": {"nx": 80, "ny": 80, "width": 1.0, "height": 1.0},
+            "load": {"sink": {"center_y": 0.4, "width_y": 0.05}},
+            "response": {"type": "thermal_compliance"},
+        })
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temp = Path(temporary_directory)
+            capture_path = temp / "args.json"
+            executable = temp / "fake_solver.py"
+            executable.write_text(
+                "#!/usr/bin/env python3\nimport json, os, sys\n"
+                "from pathlib import Path\n"
+                "Path(os.environ['CAPTURE_ARGS']).write_text(json.dumps(sys.argv[1:]))\n",
+                encoding="utf-8",
+            )
+            executable.chmod(0o755)
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(temp / "output")],
+                capture_output=True, text=True,
+                env={**os.environ, "CAPTURE_ARGS": str(capture_path)},
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(capture_path.read_text(encoding="utf-8"))
+            resolved = dict(zip(arguments[::2], arguments[1::2]))
+            self.assertEqual(resolved["--benchmark"],
+                             "uniform_square_center_sink")
+            self.assertEqual(resolved["--heat-sink-y-center"], "0.4")
+            self.assertEqual(resolved["--heat-sink-y-width"], "0.05")
 
     def test_cli_run_forwards_3d_heat_mean_temperature_region(self):
         case_path = self.write_case({

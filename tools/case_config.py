@@ -50,6 +50,10 @@ DEFAULTS = {
             "width_y": 0.2,
             "width_z": 0.2,
         },
+        "sink": {
+            "center_y": 0.5,
+            "width_y": 1.0,
+        },
     },
     "optimization": {
         "volume_fraction": 0.4,
@@ -144,6 +148,20 @@ def load_case(path):
                 resolved["load"]["patch"] = {
                     **DEFAULTS["load"]["patch"], **case[section]["patch"]
                 }
+            if section == "load" and "sink" in case[section]:
+                if not isinstance(case[section]["sink"], dict):
+                    raise CaseConfigError("load.sink must be an object")
+                unknown_sink = set(case[section]["sink"]) - set(
+                    DEFAULTS["load"]["sink"]
+                )
+                if unknown_sink:
+                    raise CaseConfigError(
+                        "unknown load.sink field(s): "
+                        + ", ".join(sorted(unknown_sink))
+                    )
+                resolved["load"]["sink"] = {
+                    **DEFAULTS["load"]["sink"], **case[section]["sink"]
+                }
             if section == "response" and "region" in case[section]:
                 if not isinstance(case[section]["region"], dict):
                     raise CaseConfigError("response.region must be an object")
@@ -177,7 +195,7 @@ def load_case(path):
         resolved["optimization"]["projection_beta_final"] = resolved["optimization"]["projection_beta"]
     supported_benchmarks = (
         {"cantilever", "mbb_half"} if resolved["physics"] == "elasticity"
-        else {"volume_to_sink"}
+        else {"volume_to_sink", "uniform_square_center_sink"}
     )
     if resolved["benchmark"] not in supported_benchmarks:
         raise CaseConfigError(
@@ -191,10 +209,21 @@ def load_case(path):
     if (resolved["dimension"] == 3 and resolved["physics"] == "elasticity" and
             resolved["benchmark"] == "mbb_half"):
         raise CaseConfigError("3D mbb_half elasticity is not implemented yet")
+    if (resolved["physics"] == "heat" and
+            resolved["benchmark"] == "uniform_square_center_sink" and
+            resolved["dimension"] != 2):
+        raise CaseConfigError(
+            "uniform_square_center_sink is supported in 2D only"
+        )
+    if (resolved["physics"] == "heat" and "sink" in case.get("load", {}) and
+            resolved["benchmark"] != "uniform_square_center_sink"):
+        raise CaseConfigError(
+            "load.sink settings require benchmark uniform_square_center_sink"
+        )
     if resolved["operator"] not in {"symmetric", "nonsymmetric"}:
         raise CaseConfigError("operator must be symmetric or nonsymmetric")
     supported_linear_solvers = {
-        "SparseDirectUMFPACK", "CG", "CGJacobi", "CGSSOR"
+        "SparseDirectUMFPACK", "CG", "CGJacobi", "CGSSOR", "CGMG"
     }
     if resolved["linear_solver"] not in supported_linear_solvers:
         raise CaseConfigError(
@@ -220,10 +249,21 @@ def load_case(path):
             raise CaseConfigError(
                 "matrix_free_cpu is supported for 2D elasticity cantilever only"
             )
-        if resolved["linear_solver"] not in {"CG", "CGJacobi"}:
-            raise CaseConfigError("matrix_free_cpu currently requires CGJacobi")
+        if resolved["linear_solver"] not in {"CGJacobi", "CGMG"}:
+            raise CaseConfigError(
+                "matrix_free_cpu requires CGJacobi or CGMG"
+            )
         if resolved["backend"] != "serial":
             raise CaseConfigError("matrix_free_cpu requires the serial backend")
+        if resolved["linear_solver"] == "CGMG":
+            nx = resolved["mesh"]["nx"]
+            ny = resolved["mesh"]["ny"]
+            if nx != 2 * ny or ny < 2 or ny & (ny - 1):
+                raise CaseConfigError(
+                    "CGMG requires matrix_free_cpu with nx=2*ny and power-of-two ny >= 2"
+                )
+    elif resolved["linear_solver"] == "CGMG":
+        raise CaseConfigError("CGMG requires the matrix_free_cpu operator representation")
     if resolved["operator_representation"] == "matrix_free":
         matrix_free_supported = (
             resolved["physics"] == "heat"
@@ -265,6 +305,11 @@ def load_case(path):
         raise CaseConfigError(
             f"response.type for {resolved['physics']} must be one of "
             + ", ".join(sorted(supported_responses))
+        )
+    if (resolved["benchmark"] == "uniform_square_center_sink" and
+            response["type"] != "thermal_compliance"):
+        raise CaseConfigError(
+            "uniform_square_center_sink requires thermal_compliance response"
         )
     region = response["region"]
     if response["type"] == "mean_temperature":
@@ -460,6 +505,17 @@ def load_case(path):
             "load"
         ]["heat_source"] <= 0:
             raise CaseConfigError("load.heat_source must be positive and finite")
+        if resolved["benchmark"] == "uniform_square_center_sink":
+            sink = resolved["load"]["sink"]
+            for key in ("center_y", "width_y"):
+                if not _finite_number(sink[key]):
+                    raise CaseConfigError(f"load.sink.{key} must be finite")
+            if (not 0.0 < sink["width_y"] < 1.0 or
+                    not 0.5 * sink["width_y"] <= sink["center_y"] <=
+                    1.0 - 0.5 * sink["width_y"]):
+                raise CaseConfigError(
+                    "load.sink must be a finite interval contained in the edge"
+                )
 
     optimization = resolved["optimization"]
     volume_fraction = optimization["volume_fraction"]

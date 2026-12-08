@@ -24,6 +24,7 @@
 #include <deal.II/numerics/vector_tools.h>
 
 #include <array>
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -75,7 +76,8 @@ namespace topd2
       const unsigned int subdivisions_x,
       const unsigned int subdivisions_y,
       const double heat_source,
-      const std::vector<double> &cell_conductivity)
+      const std::vector<double> &cell_conductivity,
+      const HeatSinkPatch2D &sink_patch = {})
     {
       HeatProblem problem;
       problem.subdivisions_x = subdivisions_x;
@@ -83,10 +85,34 @@ namespace topd2
       problem.source = [heat_source](const Point<2> &) { return heat_source; };
       problem.cell_conductivity = cell_conductivity;
       problem.boundaries = {
-        {0, HeatBoundaryType::dirichlet, [](const Point<2> &) { return 0.0; }},
+        {0, HeatBoundaryType::insulated, {}},
         {1, HeatBoundaryType::insulated, {}},
         {2, HeatBoundaryType::insulated, {}},
-        {3, HeatBoundaryType::insulated, {}}};
+        {3, HeatBoundaryType::insulated, {}},
+        {4, HeatBoundaryType::dirichlet, [](const Point<2> &) { return 0.0; }}};
+      const double lower = sink_patch.center_y - 0.5 * sink_patch.width_y;
+      const double upper = sink_patch.center_y + 0.5 * sink_patch.width_y;
+      bool any_face_center_selected = false;
+      for (unsigned int i = 0; i < subdivisions_y; ++i)
+        {
+          const double y = (i + 0.5) / subdivisions_y;
+          any_face_center_selected |= y >= lower && y <= upper;
+        }
+      const unsigned int nearest_face = std::min(
+        subdivisions_y - 1,
+        static_cast<unsigned int>(std::max(
+          0.0, std::floor(sink_patch.center_y * subdivisions_y))));
+      const double nearest_center = (nearest_face + 0.5) / subdivisions_y;
+      problem.boundary_id_selector =
+        [lower, upper, nearest_center, any_face_center_selected](
+          const Point<2> &point, const unsigned int geometric_id) {
+          if (geometric_id != 0)
+            return geometric_id;
+          const bool inside = point[1] >= lower && point[1] <= upper;
+          const bool nearest_fallback = !any_face_center_selected &&
+            std::abs(point[1] - nearest_center) <= 1e-12;
+          return inside || nearest_fallback ? 4u : geometric_id;
+        };
       return problem;
     }
 
@@ -118,7 +144,8 @@ namespace topd2
       const double ramp_parameter = 3.0,
       const SmoothProjectionOptions &projection = {},
       const double projection_beta = 1.0,
-      const DensityRegularizationOptions &regularization = {})
+      const DensityRegularizationOptions &regularization = {},
+      const HeatSinkPatch2D &sink_patch = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
@@ -174,7 +201,8 @@ namespace topd2
       auto problem = make_volume_to_sink_problem(subdivisions_x,
                                                  subdivisions_y,
                                                  heat_source,
-                                                 cell_conductivity);
+                                                 cell_conductivity,
+                                                 sink_patch);
       problem.mean_temperature_region = mean_temperature_region;
       problem.linear_solver = solver_type;
       problem.operator_representation = operator_representation;
@@ -267,7 +295,8 @@ namespace topd2
       const double ramp_parameter_final,
       const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
-      const DensityRegularizationOptions &regularization)
+      const DensityRegularizationOptions &regularization,
+      const HeatSinkPatch2D &sink_patch = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
@@ -357,7 +386,8 @@ namespace topd2
                                                     current_ramp_parameter,
                                                     projection,
                                                     current_projection_beta,
-                                                    regularization);
+                                                    regularization,
+                                                    sink_patch);
       };
 
       if (projection.enabled)
@@ -606,12 +636,12 @@ namespace topd2
           throw std::invalid_argument("mean-temperature region bounds must be inside the domain");
       }
 
-    std::array<const HeatBoundaryCondition *, 4> boundary_conditions{};
+    std::array<const HeatBoundaryCondition *, 5> boundary_conditions{};
     bool has_dirichlet_boundary = false;
     for (const auto &condition : problem.boundaries)
       {
         if (condition.boundary_id >= boundary_conditions.size())
-          throw std::invalid_argument("heat boundary id must be in [0, 3]");
+          throw std::invalid_argument("heat boundary id must be in [0, 4]");
         if (boundary_conditions[condition.boundary_id] != nullptr)
           throw std::invalid_argument("heat boundary ids must be unique");
         if (condition.type != HeatBoundaryType::insulated && !condition.value)
@@ -620,8 +650,8 @@ namespace topd2
           has_dirichlet_boundary = true;
         boundary_conditions[condition.boundary_id] = &condition;
       }
-    for (const auto *condition : boundary_conditions)
-      if (condition == nullptr)
+    for (unsigned int id = 0; id < 4; ++id)
+      if (boundary_conditions[id] == nullptr)
         throw std::invalid_argument("heat boundary ids 0 through 3 must all be specified");
     if (!has_dirichlet_boundary)
       throw std::invalid_argument("at least one heat boundary must prescribe temperature");
@@ -635,7 +665,19 @@ namespace topd2
     for (const auto &cell : triangulation.active_cell_iterators())
       for (const auto &face : cell->face_iterators())
         if (face->at_boundary())
-          face->set_boundary_id(boundary_id(face->center()));
+          {
+            const auto geometric_id = boundary_id(face->center());
+            const auto selected_id = problem.boundary_id_selector ?
+              problem.boundary_id_selector(face->center(), geometric_id) :
+              geometric_id;
+            if (selected_id >= boundary_conditions.size())
+              throw std::invalid_argument(
+                "heat boundary selector returned an ID outside [0, 4]");
+            if (boundary_conditions[selected_id] == nullptr)
+              throw std::invalid_argument(
+                "heat boundary selector returned an ID without a condition");
+            face->set_boundary_id(selected_id);
+          }
 
     FE_Q<2> finite_element(1);
     DoFHandler<2> dof_handler(triangulation);
@@ -967,7 +1009,8 @@ namespace topd2
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
-      const DensityRegularizationOptions &regularization)
+      const DensityRegularizationOptions &regularization,
+      const HeatSinkPatch2D &sink_patch)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -978,7 +1021,12 @@ namespace topd2
         !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
         !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
-        !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0))
+        !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
+        !std::isfinite(sink_patch.center_y) ||
+        !std::isfinite(sink_patch.width_y) ||
+        !(sink_patch.width_y > 0.0 && sink_patch.width_y <= 1.0) ||
+        sink_patch.center_y < 0.5 * sink_patch.width_y ||
+        sink_patch.center_y > 1.0 - 0.5 * sink_patch.width_y)
       throw std::invalid_argument("invalid heat optimization parameters");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before heat optimization");
@@ -1008,7 +1056,8 @@ namespace topd2
                                                    ramp_parameter_final,
                                                    ramp_parameter_continuation_iterations,
                                                    projection,
-                                                   regularization);
+                                                   regularization,
+                                                   sink_patch);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1035,7 +1084,8 @@ namespace topd2
                                                  ramp_parameter_final,
                                                  ramp_parameter_continuation_iterations,
                                                  projection,
-                                                 regularization);
+                                                 regularization,
+                                                 sink_patch);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(

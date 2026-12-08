@@ -1,0 +1,44 @@
+{
+  "name": "heat-uniform-square-center-sink-80x80-20-iter",
+  "physics": "heat",
+  "benchmark": "uniform_square_center_sink",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free",
+  "solver_options": {
+    "relative_tolerance": 1e-10,
+    "maximum_iterations": 2000
+  },
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 80,
+    "ny": 80,
+    "width": 1.0,
+    "height": 1.0
+  },
+  "material": {
+    "thermal_conductivity": 1.0
+  },
+  "load": {
+    "heat_source": 1.0,
+    "sink": {
+      "center_y": 0.5,
+      "width_y": 0.05
+    }
+  },
+  "response": {
+    "type": "thermal_compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.1,
+    "iterations": 20,
+    "filter_radius": 0.075,
+    "move_limit": 0.2
+  },
+  "outputs": {
+    "directory": "results"
+  }
+}

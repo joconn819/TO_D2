@@ -13,13 +13,21 @@
 #include <deal.II/fe/fe_values.h>
 #include <deal.II/grid/grid_generator.h>
 #include <deal.II/lac/affine_constraints.h>
+#include <deal.II/lac/diagonal_matrix.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
+#include <deal.II/lac/full_matrix.h>
 #include <deal.II/lac/sparse_direct.h>
 #include <deal.II/lac/sparse_matrix.h>
 #include <deal.II/lac/vector.h>
 #include <deal.II/matrix_free/fe_evaluation.h>
 #include <deal.II/matrix_free/matrix_free.h>
 #include <deal.II/matrix_free/tools.h>
+#include <deal.II/multigrid/mg_constrained_dofs.h>
+#include <deal.II/multigrid/mg_coarse.h>
+#include <deal.II/multigrid/mg_smoother.h>
+#include <deal.II/multigrid/mg_transfer.h>
+#include <deal.II/multigrid/mg_matrix.h>
+#include <deal.II/multigrid/multigrid.h>
 #include <deal.II/numerics/matrix_tools.h>
 #include <deal.II/numerics/data_out.h>
 #include <deal.II/numerics/vector_tools.h>
@@ -95,6 +103,34 @@ namespace topd2
               rows[y] = 1;
           }
       return rows;
+    }
+
+    unsigned int shared_structured_refinement_depth(
+      const unsigned int subdivisions_x,
+      const unsigned int subdivisions_y)
+    {
+      if (subdivisions_y == 0 || subdivisions_x != 2 * subdivisions_y ||
+          (subdivisions_y & (subdivisions_y - 1)) != 0)
+        return 0;
+      unsigned int depth = 0;
+      for (unsigned int n = subdivisions_y; n > 1; n >>= 1)
+        ++depth;
+      return depth;
+    }
+
+    unsigned int structured_cell_index(const Point<2> &center,
+                                       const unsigned int subdivisions_x,
+                                       const unsigned int subdivisions_y)
+    {
+      const double x = std::clamp(center[0], 0.0, 2.0 - 1e-14);
+      const double y = std::clamp(center[1], 0.0, 1.0 - 1e-14);
+      const unsigned int ix = std::min(
+        subdivisions_x - 1,
+        static_cast<unsigned int>(std::floor(x * subdivisions_x / 2.0)));
+      const unsigned int iy = std::min(
+        subdivisions_y - 1,
+        static_cast<unsigned int>(std::floor(y * subdivisions_y)));
+      return ix + subdivisions_x * iy;
     }
 
     class ElasticityMatrixFreeOperator
@@ -364,6 +400,355 @@ namespace topd2
       Vector<double> diagonal_;
     };
 
+    class ElasticityCpuMatrixFreeLevelOperator
+    {
+    public:
+      using Integrator = FEEvaluation<2, 1, 2, 2, double>;
+
+      void initialize(const DoFHandler<2> &dof_handler,
+                      const AffineConstraints<double> &constraints,
+                      const QGauss<2> &quadrature,
+                      const std::vector<double> &cell_young_modulus,
+                      const double poisson_ratio,
+                      const unsigned int level)
+      {
+        dof_handler_ = &dof_handler;
+        constraints_ = &constraints;
+        cell_young_modulus_ = &cell_young_modulus;
+        level_ = level;
+        lambda_unit_ = poisson_ratio /
+          ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
+        mu_unit_ = 1.0 / (2.0 * (1.0 + poisson_ratio));
+        if (cell_young_modulus.size() !=
+            dof_handler.get_triangulation().n_cells(level))
+          throw std::invalid_argument(
+            "MG modulus field does not match level cell count");
+
+        typename MatrixFree<2, double>::AdditionalData additional_data(
+          MatrixFree<2, double>::AdditionalData::none,
+          0,
+          update_gradients | update_JxW_values);
+        additional_data.mg_level = level;
+        matrix_free_data_.reinit(mapping_,
+                                 dof_handler,
+                                 constraints,
+                                 quadrature,
+                                 additional_data);
+        diagonal_.reinit(dof_handler.n_dofs(level));
+        MatrixFreeTools::compute_diagonal(
+          matrix_free_data_,
+          diagonal_,
+          &ElasticityCpuMatrixFreeLevelOperator::local_diagonal,
+          this);
+        for (types::global_dof_index i = 0; i < diagonal_.size(); ++i)
+          if (constraints.is_constrained(i))
+            diagonal_[i] = 1.0;
+      }
+
+      void vmult(Vector<double> &destination,
+                 const Vector<double> &source) const
+      {
+        if (dof_handler_ == nullptr || destination.size() != diagonal_.size() ||
+            source.size() != diagonal_.size())
+          throw std::invalid_argument("invalid MatrixFree MG vector size");
+        matrix_free_data_.cell_loop(
+          &ElasticityCpuMatrixFreeLevelOperator::local_apply,
+          this,
+          destination,
+          source,
+          true);
+        for (types::global_dof_index i = 0; i < diagonal_.size(); ++i)
+          if (constraints_->is_constrained(i))
+            destination[i] = source[i];
+      }
+
+      types::global_dof_index m() const
+      {
+        return diagonal_.size();
+      }
+
+      types::global_dof_index n() const
+      {
+        return diagonal_.size();
+      }
+
+      double el(const unsigned int row, const unsigned int column) const
+      {
+        return row == column ? diagonal_[row] : 0.0;
+      }
+
+      const Vector<double> &diagonal() const
+      {
+        return diagonal_;
+      }
+
+    private:
+      void apply_local_operator(Integrator &phi) const
+      {
+        using VectorizedNumber = VectorizedArray<double>;
+        const unsigned int batch = phi.get_current_cell_index();
+        VectorizedNumber young_modulus = 0.0;
+        const unsigned int active_lanes =
+          matrix_free_data_.n_active_entries_per_cell_batch(batch);
+        for (unsigned int lane = 0; lane < active_lanes; ++lane)
+          {
+            const auto cell = matrix_free_data_.get_cell_iterator(batch, lane);
+            young_modulus[lane] =
+              (*cell_young_modulus_)[cell->index()];
+          }
+
+        phi.evaluate(EvaluationFlags::gradients);
+        for (unsigned int q = 0; q < phi.n_q_points; ++q)
+          {
+            const auto strain = phi.get_symmetric_gradient(q);
+            auto stress = strain * (2.0 * mu_unit_ * young_modulus);
+            const VectorizedNumber volumetric_stress =
+              lambda_unit_ * young_modulus * trace(strain);
+            stress[0][0] += volumetric_stress;
+            stress[1][1] += volumetric_stress;
+            phi.submit_symmetric_gradient(stress, q);
+          }
+        phi.integrate(EvaluationFlags::gradients);
+      }
+
+      void local_apply(
+        const MatrixFree<2, double> &,
+        Vector<double> &destination,
+        const Vector<double> &source,
+        const std::pair<unsigned int, unsigned int> &cell_range) const
+      {
+        Integrator phi(matrix_free_data_);
+        for (unsigned int cell = cell_range.first;
+             cell < cell_range.second;
+             ++cell)
+          {
+            phi.reinit(cell);
+            phi.read_dof_values(source);
+            apply_local_operator(phi);
+            phi.distribute_local_to_global(destination);
+          }
+      }
+
+      void local_diagonal(Integrator &phi) const
+      {
+        apply_local_operator(phi);
+      }
+
+      const DoFHandler<2> *dof_handler_ = nullptr;
+      const AffineConstraints<double> *constraints_ = nullptr;
+      const std::vector<double> *cell_young_modulus_ = nullptr;
+      unsigned int level_ = 0;
+      double lambda_unit_ = 0.0;
+      double mu_unit_ = 0.0;
+      MappingQ1<2> mapping_;
+      MatrixFree<2, double> matrix_free_data_;
+      Vector<double> diagonal_;
+    };
+
+    class ElasticityMGLevelOperator : public EnableObserverPointer
+    {
+    public:
+      void initialize(
+        const ElasticityCpuMatrixFreeLevelOperator &matrix_free_operator)
+      {
+        level_matrix_free_operator_ = &matrix_free_operator;
+        diagonal_ = matrix_free_operator.diagonal();
+      }
+
+      void vmult(Vector<double> &destination,
+                 const Vector<double> &source) const
+      {
+        if (level_matrix_free_operator_ != nullptr)
+          level_matrix_free_operator_->vmult(destination, source);
+        else
+          throw std::logic_error("uninitialized elasticity MG level operator");
+      }
+
+      void Tvmult(Vector<double> &destination,
+                  const Vector<double> &source) const
+      {
+        vmult(destination, source);
+      }
+
+      types::global_dof_index m() const
+      {
+        return diagonal_.size();
+      }
+
+      types::global_dof_index n() const
+      {
+        return diagonal_.size();
+      }
+
+      double el(const unsigned int row, const unsigned int column) const
+      {
+        if (row != column)
+          return 0.0;
+        return diagonal_[row];
+      }
+
+      const Vector<double> &diagonal() const
+      {
+        return diagonal_;
+      }
+
+    private:
+      const ElasticityCpuMatrixFreeLevelOperator *level_matrix_free_operator_ = nullptr;
+      Vector<double> diagonal_;
+    };
+
+    class ElasticityCpuGeometricMGPreconditioner
+    {
+    public:
+      ElasticityCpuGeometricMGPreconditioner(
+        const DoFHandler<2> &dof_handler,
+        const QGauss<2> &quadrature,
+        const double poisson_ratio,
+        const std::vector<double> &cell_young_modulus)
+        : dof_handler_(dof_handler)
+      {
+        if (dof_handler_.get_triangulation().n_global_levels() < 2)
+          throw std::invalid_argument(
+            "CPU MatrixFree geometric MG requires a refined mesh hierarchy");
+        const unsigned int max_level =
+          dof_handler_.get_triangulation().n_global_levels() - 1;
+
+        mg_constrained_dofs_.initialize(dof_handler_);
+        mg_constrained_dofs_.make_zero_boundary_constraints(
+          dof_handler_, std::set<types::boundary_id>{1});
+        transfer_.initialize_constraints(mg_constrained_dofs_);
+
+        level_constraints_.resize(max_level + 1);
+        for (unsigned int level = 0; level <= max_level; ++level)
+          {
+            for (const types::global_dof_index dof_index :
+                 mg_constrained_dofs_.get_boundary_indices(level))
+              level_constraints_[level].constrain_dof_to_zero(dof_index);
+            level_constraints_[level].close();
+          }
+
+        level_modulus_.resize(0, max_level);
+        MGLevelObject<std::vector<unsigned int>> level_cell_counts(0, max_level);
+        for (unsigned int level = 0; level <= max_level; ++level)
+          {
+            level_modulus_[level].assign(
+              dof_handler_.get_triangulation().n_cells(level), 0.0);
+            level_cell_counts[level].assign(
+              dof_handler_.get_triangulation().n_cells(level), 0);
+          }
+        for (const auto &active_cell : dof_handler_.active_cell_iterators())
+          {
+            const double young_modulus =
+              cell_young_modulus[active_cell->active_cell_index()];
+            DoFHandler<2>::cell_iterator ancestor = active_cell;
+            for (int level = static_cast<int>(max_level); level >= 0; --level)
+              {
+                const unsigned int cell_index = ancestor->index();
+                level_modulus_[level][cell_index] += young_modulus;
+                ++level_cell_counts[level][cell_index];
+                if (level > 0)
+                  ancestor = ancestor->parent();
+              }
+          }
+        for (unsigned int level = 0; level <= max_level; ++level)
+          for (unsigned int cell = 0; cell < level_modulus_[level].size(); ++cell)
+            {
+              const unsigned int count = level_cell_counts[level][cell];
+              if (count == 0)
+                throw std::logic_error(
+                  "elasticity MG level cell has no active descendants");
+              level_modulus_[level][cell] /= count;
+            }
+
+        matrix_free_level_operators_.resize(0, max_level);
+        for (unsigned int level = 0; level <= max_level; ++level)
+          matrix_free_level_operators_[level].initialize(
+            dof_handler_,
+            level_constraints_[level],
+            quadrature,
+            level_modulus_[level],
+            poisson_ratio,
+            level);
+        level_operators_.resize(0, max_level);
+        for (unsigned int level = 0; level <= max_level; ++level)
+          level_operators_[level].initialize(matrix_free_level_operators_[level]);
+
+        transfer_.build(dof_handler_);
+        smoother_data_.resize(0, max_level);
+        for (unsigned int level = 0; level <= max_level; ++level)
+          {
+            Vector<double> inverse_diagonal(
+              level_operators_[level].diagonal());
+            for (unsigned int i = 0; i < inverse_diagonal.size(); ++i)
+              {
+                if (!(std::isfinite(inverse_diagonal[i]) &&
+                      inverse_diagonal[i] > 0.0))
+                  throw std::invalid_argument(
+                    "MG Jacobi diagonal must be positive and finite");
+                inverse_diagonal[i] = 1.0 / inverse_diagonal[i];
+              }
+            smoother_data_[level].degree = 3;
+            smoother_data_[level].smoothing_range = 15.0;
+            smoother_data_[level].eig_cg_n_iterations = 8;
+            smoother_data_[level].preconditioner =
+              std::make_shared<DiagonalMatrix<Vector<double>>>(
+                inverse_diagonal);
+          }
+        smoother_.initialize(level_operators_, smoother_data_);
+        smoother_.set_symmetric(true);
+
+        const unsigned int coarse_size = level_operators_[0].m();
+        FullMatrix<double> coarse_matrix(coarse_size, coarse_size);
+        Vector<double> coarse_basis(coarse_size);
+        Vector<double> coarse_image(coarse_size);
+        for (unsigned int column = 0; column < coarse_size; ++column)
+          {
+            coarse_basis = 0.0;
+            coarse_basis[column] = 1.0;
+            level_operators_[0].vmult(coarse_image, coarse_basis);
+            for (unsigned int row = 0; row < coarse_size; ++row)
+              coarse_matrix(row, column) = coarse_image[row];
+          }
+        coarse_solver_.initialize(coarse_matrix);
+
+        mg_matrix_ = std::make_unique<mg::Matrix<Vector<double>>>(
+          level_operators_);
+        multigrid_ = std::make_unique<Multigrid<Vector<double>>>(
+          *mg_matrix_, coarse_solver_, transfer_, smoother_, smoother_);
+        preconditioner_ =
+          std::make_unique<PreconditionMG<
+            2, Vector<double>, MGTransferPrebuilt<Vector<double>>>>(
+            dof_handler_, *multigrid_, transfer_);
+      }
+
+      void vmult(Vector<double> &destination,
+                 const Vector<double> &source) const
+      {
+        preconditioner_->vmult(destination, source);
+      }
+
+    private:
+      using SmootherType =
+        PreconditionChebyshev<ElasticityMGLevelOperator, Vector<double>>;
+      using Smoother = mg::SmootherRelaxation<SmootherType, Vector<double>>;
+
+      const DoFHandler<2> &dof_handler_;
+      MGConstrainedDoFs mg_constrained_dofs_;
+      MGTransferPrebuilt<Vector<double>> transfer_;
+      MGLevelObject<std::vector<double>> level_modulus_;
+      std::vector<AffineConstraints<double>> level_constraints_;
+      MGLevelObject<ElasticityCpuMatrixFreeLevelOperator>
+        matrix_free_level_operators_;
+      MGLevelObject<ElasticityMGLevelOperator> level_operators_;
+      MGLevelObject<typename SmootherType::AdditionalData> smoother_data_;
+      Smoother smoother_;
+      MGCoarseGridHouseholder<double, Vector<double>> coarse_solver_;
+      std::unique_ptr<mg::Matrix<Vector<double>>> mg_matrix_;
+      std::unique_ptr<Multigrid<Vector<double>>> multigrid_;
+      std::unique_ptr<PreconditionMG<
+        2, Vector<double>, MGTransferPrebuilt<Vector<double>>>> preconditioner_;
+    };
+
     DensityElasticityEvaluation
     solve_density_cantilever(const unsigned int subdivisions_x,
                              const unsigned int subdivisions_y,
@@ -397,11 +782,33 @@ namespace topd2
         throw std::invalid_argument("density field does not match cantilever mesh");
 
       Triangulation<2> triangulation;
-      GridGenerator::subdivided_hyper_rectangle(triangulation,
-                                                 {subdivisions_x, subdivisions_y},
-                                                 Point<2>(0.0, 0.0),
-                                                 Point<2>(2.0, 1.0));
-      for (const auto &cell : triangulation.active_cell_iterators())
+      const bool use_matrix_free_mg =
+        operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
+        solver_type == LinearSolverType::cg_mg;
+      if (use_matrix_free_mg)
+        {
+          const unsigned int refinement_depth =
+            shared_structured_refinement_depth(subdivisions_x, subdivisions_y);
+          if (refinement_depth == 0)
+            throw std::invalid_argument(
+              "matrix_free_cpu requires at least one shared global refinement level");
+          const unsigned int factor = 1u << refinement_depth;
+          GridGenerator::subdivided_hyper_rectangle(
+            triangulation,
+            {subdivisions_x / factor, subdivisions_y / factor},
+            Point<2>(0.0, 0.0),
+            Point<2>(2.0, 1.0));
+          triangulation.refine_global(refinement_depth);
+        }
+      else
+        GridGenerator::subdivided_hyper_rectangle(triangulation,
+                                                   {subdivisions_x, subdivisions_y},
+                                                   Point<2>(0.0, 0.0),
+                                                   Point<2>(2.0, 1.0));
+      // Boundary IDs are consumed by both active and multigrid-level DoFs.
+      // Set them on every level before building MGConstrainedDoFs so coarse
+      // operators retain the clamped boundary and have no rigid-body modes.
+      for (const auto &cell : triangulation.cell_iterators())
         for (const auto &face : cell->face_iterators())
           if (face->at_boundary())
             {
@@ -415,6 +822,14 @@ namespace topd2
       FESystem<2> finite_element(FE_Q<2>(1), 2);
       DoFHandler<2> dof_handler(triangulation);
       dof_handler.distribute_dofs(finite_element);
+      if (use_matrix_free_mg)
+        dof_handler.distribute_mg_dofs();
+      std::vector<unsigned int> structured_index_by_active_cell(n_cells);
+      for (const auto &cell : dof_handler.active_cell_iterators())
+        structured_index_by_active_cell[cell->active_cell_index()] =
+          structured_cell_index(cell->center(),
+                                subdivisions_x,
+                                subdivisions_y);
       AffineConstraints<double> constraints;
       DoFTools::make_hanging_node_constraints(dof_handler, constraints);
       VectorTools::interpolate_boundary_values(dof_handler,
@@ -439,11 +854,19 @@ namespace topd2
       else if (operator_representation != LinearOperatorRepresentation::matrix_free &&
                operator_representation != LinearOperatorRepresentation::matrix_free_cpu)
         throw std::invalid_argument("unsupported elasticity operator representation");
-      if ((operator_representation == LinearOperatorRepresentation::matrix_free ||
-           operator_representation == LinearOperatorRepresentation::matrix_free_cpu) &&
-          (solver_type == LinearSolverType::sparse_direct ||
-           solver_type == LinearSolverType::cg_ssor))
-        throw std::invalid_argument("matrix-free elasticity currently requires CG-Jacobi");
+      if (operator_representation == LinearOperatorRepresentation::matrix_free &&
+          solver_type != LinearSolverType::cg_jacobi)
+        throw std::invalid_argument(
+          "legacy matrix-free elasticity currently requires CG-Jacobi");
+      if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
+          solver_type != LinearSolverType::cg_jacobi &&
+          solver_type != LinearSolverType::cg_mg)
+        throw std::invalid_argument(
+          "matrix_free_cpu elasticity requires CG-Jacobi or CGMG");
+      if (solver_type == LinearSolverType::cg_mg &&
+          operator_representation != LinearOperatorRepresentation::matrix_free_cpu)
+        throw std::invalid_argument(
+          "CGMG is supported only with the 2D CPU MatrixFree elasticity path");
       Vector<double> system_rhs(dof_handler.n_dofs());
       Vector<double> solution(dof_handler.n_dofs());
 
@@ -486,7 +909,10 @@ namespace topd2
                     fe_values.JxW(q);
                 }
 
-          const double rho = density[cell->active_cell_index()];
+          const unsigned int active_cell_index = cell->active_cell_index();
+          const unsigned int design_index =
+            structured_index_by_active_cell[active_cell_index];
+          const double rho = density[design_index];
           const double material = material_stiffness(
             rho, young_modulus, young_modulus * void_fraction, penalty,
             ramp_parameter, material_interpolation);
@@ -526,13 +952,20 @@ namespace topd2
                             solution,
                             solver_type,
                             solver_options);
-      else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
+      else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
+               solver_type == LinearSolverType::cg_jacobi)
         {
           std::vector<double> cell_young_modulus(n_cells);
-          for (unsigned int i = 0; i < n_cells; ++i)
-            cell_young_modulus[i] = material_stiffness(
-              density[i], young_modulus, young_modulus * void_fraction, penalty,
-              ramp_parameter, material_interpolation);
+          for (const auto &cell : dof_handler.active_cell_iterators())
+            {
+              const unsigned int active_index = cell->active_cell_index();
+              const unsigned int design_index =
+                structured_index_by_active_cell[active_index];
+              cell_young_modulus[active_index] = material_stiffness(
+                density[design_index], young_modulus,
+                young_modulus * void_fraction, penalty, ramp_parameter,
+                material_interpolation);
+            }
           ElasticityCpuMatrixFreeOperator matrix_free_operator(
             dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
           DiagonalPreconditioner<Vector<double>> preconditioner(
@@ -540,6 +973,33 @@ namespace topd2
           MatrixFreeCGSolver<ElasticityCpuMatrixFreeOperator,
                              Vector<double>,
                              DiagonalPreconditioner<Vector<double>>>
+            linear_solver(matrix_free_operator, preconditioner, solver_options);
+          linear_solver.solve(system_rhs, solution);
+        }
+      else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
+               solver_type == LinearSolverType::cg_mg)
+        {
+          std::vector<double> cell_young_modulus(n_cells);
+          for (const auto &cell : dof_handler.active_cell_iterators())
+            {
+              const unsigned int active_index = cell->active_cell_index();
+              const unsigned int design_index =
+                structured_index_by_active_cell[active_index];
+              cell_young_modulus[active_index] = material_stiffness(
+                density[design_index], young_modulus,
+                young_modulus * void_fraction, penalty, ramp_parameter,
+                material_interpolation);
+            }
+          ElasticityCpuMatrixFreeOperator matrix_free_operator(
+            dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
+          ElasticityCpuGeometricMGPreconditioner preconditioner(
+            dof_handler,
+            quadrature,
+            poisson_ratio,
+            cell_young_modulus);
+          MatrixFreeCGSolver<ElasticityCpuMatrixFreeOperator,
+                             Vector<double>,
+                             ElasticityCpuGeometricMGPreconditioner>
             linear_solver(matrix_free_operator, preconditioner, solver_options);
           linear_solver.solve(system_rhs, solution);
         }
@@ -587,8 +1047,11 @@ namespace topd2
                 }
           unit_cell_matrix.vmult(local_product, local_solution);
           const double unit_energy = local_solution * local_product;
-          const double rho = density[cell->active_cell_index()];
-          evaluation.sensitivities[cell->active_cell_index()] =
+          const unsigned int active_cell_index = cell->active_cell_index();
+          const unsigned int design_index =
+            structured_index_by_active_cell[active_cell_index];
+          const double rho = density[design_index];
+          evaluation.sensitivities[design_index] =
             -material_stiffness_derivative(
               rho, young_modulus, young_modulus * void_fraction, penalty,
               ramp_parameter, material_interpolation) /

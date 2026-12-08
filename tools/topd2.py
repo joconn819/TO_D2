@@ -180,6 +180,12 @@ def main():
                 "--heat-source", str(case["load"]["heat_source"]),
             ]
         )
+        if case["benchmark"] == "uniform_square_center_sink":
+            sink = case["load"]["sink"]
+            command.extend([
+                "--heat-sink-y-center", str(sink["center_y"]),
+                "--heat-sink-y-width", str(sink["width_y"]),
+            ])
         if case["response"]["type"] == "mean_temperature":
             region = case["response"]["region"]
             command.extend(

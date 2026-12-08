@@ -62,6 +62,24 @@ if(BUILD_TESTING)
       run "${_operator_parity_matrix_free_case}"
       --executable "$<TARGET_FILE:topd2>" --backend serial
       --output-dir "${_operator_parity_matrix_free_directory}" --no-realization)
+  set(_operator_parity_matrix_free_mg_case
+    "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-matrixfree-cpu-mg.json")
+  set(_operator_parity_matrix_free_mg_directory
+    "${CMAKE_BINARY_DIR}/case-runs/operator-parity-matrix-free-cpu-mg")
+  set(_operator_parity_matrix_free_mg_prefix
+    "${_operator_parity_matrix_free_mg_directory}/minimal-elasticity-matrixfree-cpu-mg")
+  add_test(NAME matrix_free_cpu_mg_run
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_operator_parity_matrix_free_mg_case}"
+      --executable "$<TARGET_FILE:topd2>" --backend serial
+      --output-dir "${_operator_parity_matrix_free_mg_directory}" --no-realization)
+  add_test(NAME matrix_free_cpu_mg_operator_parity
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/compare_operator_runs.py"
+      "${_operator_parity_assembled_prefix}"
+      "${_operator_parity_matrix_free_mg_prefix}")
+  set_tests_properties(matrix_free_cpu_mg_operator_parity PROPERTIES
+    DEPENDS "matrix_free_cpu_assembled_reference_run;matrix_free_cpu_mg_run")
   add_test(NAME matrix_free_cpu_operator_parity
     COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_SOURCE_DIR}/tests/compare_operator_runs.py"
@@ -70,7 +88,8 @@ if(BUILD_TESTING)
   set_tests_properties(matrix_free_cpu_operator_parity PROPERTIES
     DEPENDS "matrix_free_cpu_assembled_reference_run;matrix_free_cpu_native_run")
   set_tests_properties(matrix_free_cpu_assembled_reference_run
-    matrix_free_cpu_native_run PROPERTIES RESOURCE_LOCK matrix_free_cpu_parity
+    matrix_free_cpu_native_run matrix_free_cpu_mg_run PROPERTIES
+    RESOURCE_LOCK matrix_free_cpu_parity
     ENVIRONMENT "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1"
     ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
@@ -230,6 +249,26 @@ if(BUILD_TESTING)
       "${_heat_serial_prefix}")
   set_tests_properties(heat_case_outputs_serial PROPERTIES DEPENDS heat_case_run_serial)
   set_tests_properties(heat_case_run_serial heat_case_outputs_serial PROPERTIES
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+  set(_heat_center_sink_case_file
+    "${CMAKE_SOURCE_DIR}/cases/heat-uniform-square-center-sink.json")
+  set(_heat_center_sink_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/heat-uniform-square-center-sink-serial")
+  set(_heat_center_sink_serial_prefix
+    "${_heat_center_sink_serial_directory}/heat-uniform-square-center-sink")
+  add_test(NAME heat_uniform_square_center_sink_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_heat_center_sink_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_heat_center_sink_serial_directory}")
+  add_test(NAME heat_uniform_square_center_sink_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_heat_center_sink_serial_prefix}")
+  set_tests_properties(heat_uniform_square_center_sink_case_outputs_serial
+    PROPERTIES DEPENDS heat_uniform_square_center_sink_case_run_serial)
+  set_tests_properties(heat_uniform_square_center_sink_case_run_serial
+    heat_uniform_square_center_sink_case_outputs_serial PROPERTIES
     ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 
