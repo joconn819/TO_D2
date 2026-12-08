@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "initial_objective": 25.554283219600975,
+  "final_objective": 26.78904811988561,
+  "volume_fraction": 0.40000000000000002,
+  "iterations": 8,
+  "stop_reason": "iteration_limit",
+  "load_case_responses": [
+    {"name": "default", "weight": 1, "initial_compliance": 25.554283219600975, "final_compliance": 26.78904811988561}
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "backend": "cuda",
+  "benchmark": "cantilever",
+  "dimension": 2,
+  "formulation": "NAND",
+  "linear_solver": "CGSSOR",
+  "load": {
+    "cases": [],
+    "heat_source": 1.0,
+    "patch": {
+      "center_y": 0.5,
+      "center_z": 0.5,
+      "width_y": 0.2,
+      "width_z": 0.2
+    },
+    "point_force": -1.0,
+    "sink": {
+      "center_y": 0.5,
+      "width_y": 1.0
+    },
+    "sink_patch_3d": {
+      "face": "x_min",
+      "ranges": {
+        "y": [
+          0.0,
+          1.0
+        ],
+        "z": [
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "source_regions": [],
+    "vertical_traction": -1.0
+  },
+  "material": {
+    "poisson_ratio": 0.3,
+    "thermal_conductivity": 1.0,
+    "young_modulus": 1.0
+  },
+  "mesh": {
+    "depth": 1.0,
+    "height": 1.0,
+    "nx": 16,
+    "ny": 8,
+    "nz": 1,
+    "type": "generated_rectangle",
+    "width": 2.0
+  },
+  "name": "test-elasticity-04",
+  "operator": "symmetric",
+  "operator_representation": "assembled",
+  "optimization": {
+    "change_tolerance": 0.0,
+    "design_filter": "two_field_density",
+    "filter_radius": 0.2,
+    "iterations": 8,
+    "material_interpolation": "SIMP",
+    "minimum_conductivity_ratio": 0.001,
+    "minimum_density": 0.001,
+    "minimum_stiffness_ratio": 0.001,
+    "move_limit": 0.2,
+    "penalty": 3.0,
+    "penalty_continuation_iterations": 0,
+    "penalty_final": 3.0,
+    "projection_beta": 1.0,
+    "projection_beta_continuation_iterations": 0,
+    "projection_beta_final": 1.0,
+    "projection_mode": "single",
+    "projection_threshold": 0.5,
+    "projection_threshold_offset": 0.05,
+    "ramp_parameter": 3.0,
+    "ramp_parameter_continuation_iterations": 0,
+    "ramp_parameter_final": 3.0,
+    "regularization_length_scale": 1.0,
+    "regularization_type": "none",
+    "regularization_weight": 0.0,
+    "volume_fraction": 0.4
+  },
+  "optimizer": "OC",
+  "outputs": {
+    "density_field": "final",
+    "directory": "/home/justin/TO_D2/build/case-runs/option-matrix-24/cuda/test-elasticity-04"
+  },
+  "physics": "elasticity",
+  "realization": {
+    "attachments": [],
+    "enabled": false,
+    "extrusion_thickness": 0.05,
+    "threshold": 0.5,
+    "units": "m"
+  },
+  "response": {
+    "region": {
+      "name": "",
+      "x_max": 1.0,
+      "x_min": 0.0,
+      "y_max": 1.0,
+      "y_min": 0.0,
+      "z_max": 1.0,
+      "z_min": 0.0
+    },
+    "type": "compliance"
+  },
+  "schema_version": 1,
+  "solver_options": {
+    "maximum_iterations": 1000,
+    "relative_tolerance": 1e-10
+  }
+}

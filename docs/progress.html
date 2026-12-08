@@ -5,10 +5,10 @@
 <main class="wrap"><section class="section"><div class="callout"><strong>Roadmap status: Stage 1 complete; Stages 2 and 3 underway; Stage 4 underway</strong><br>The <code>minimal-cg</code> case now exercises true unpreconditioned CG on CPU and CUDA, separately from CGJacobi; tests verify solver selection, residuals, and the absence of Jacobi setup. The runner rejects SAND before executable lookup and rechecks backend overrides against operator restrictions. Weighted additive heat sources work in 2D/3D with CPU/CUDA parity and finite-difference gradient checks. These remain integration results; SAND, convergence, and larger refined qualification remain open. CUDA currently covers Kokkos design kernels; finite-element assembly and state solves remain CPU-side.</div></section>
 <section class="section"><div class="grid">
 <article class="card">
-<span class="tag">Stage 2 · identity design mapping</span>
-<h2>Run without density filtering in 2D and 3D</h2>
-<p>Added <code>design_filter: identity</code> with <code>filter_radius: 0</code>, making the physical density and gradient mappings exact copies. Four small heat and elasticity cases pass on CPU Serial and CUDA; the output checks and objective-history parity checks pass for each pair. These runs verify integration, not convergence or scale.</p>
-<p class="muted">See the <a href="plan.html">design mapping status and remaining coverage</a>, the <a href="https://github.com/joconn819/TO_D2/blob/main/cases/test-identity-heat-2d.json">2D case</a>, and the <a href="https://github.com/joconn819/TO_D2/blob/main/PLAN.md">full plan</a>.</p>
+<span class="tag">Stage 2 · option coverage</span>
+<h2>Complete the 24-case CPU/CUDA smoke matrix</h2>
+<p>All 24 cases passed on CPU Serial; 22 CUDA runs and 22 shared-history parity checks passed, with two native deal.II MatrixFree cases correctly skipped on CUDA. The sweep completed in 28.9 seconds under an 8 GiB per-application cap. The four identity-mapping cases exercise heat and elasticity in 2D and 3D. These runs verify integration, not convergence or academic accuracy.</p>
+<p class="muted">See the <a href="results.html#option-matrix-24">suite results and archived run data</a>, <a href="plan.html">remaining scale and academic coverage</a>, and the <a href="https://github.com/joconn819/TO_D2/blob/main/PLAN.md">full plan</a>.</p>
 </article>
 <article class="card">
 <span class="tag">Stage 2 · distinct CG solver</span>

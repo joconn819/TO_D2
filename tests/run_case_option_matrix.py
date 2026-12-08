@@ -23,6 +23,10 @@ PARITY_COLUMNS = (
     "objective", "compliance", "volume_fraction", "max_design_change",
     "material_parameter", "projection_beta", "gray_fraction",
 )
+APPLICATION_SOURCE_PATHS = (
+    "App", "Design", "Models", "Optimizers", "Responses", "Solvers",
+    "cases", "CMakeLists.txt", "tools/case_config.py", "tools/topd2.py",
+)
 
 
 def memory_limit_preexec(limit_bytes):
@@ -30,6 +34,16 @@ def memory_limit_preexec(limit_bytes):
         resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
 
     return apply_limit
+
+
+def application_source_has_worktree_changes():
+    status = subprocess.check_output(
+        ["git", "status", "--porcelain", "--untracked-files=all", "--",
+         *APPLICATION_SOURCE_PATHS],
+        cwd=ROOT,
+        text=True,
+    )
+    return bool(status.strip())
 
 
 def load_history(path):
@@ -193,7 +207,8 @@ def main():
             "base_commit": subprocess.check_output(
                 ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
             ).strip(),
-            "working_tree_changes_included": True,
+            "working_tree_changes_included":
+                application_source_has_worktree_changes(),
         },
         "case_count": total,
         "run_counts": {backend: len(runs) for backend, runs in all_runs.items()},
