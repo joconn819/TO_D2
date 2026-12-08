@@ -2,6 +2,7 @@
 #include "../Models/DesignMetrics.hpp"
 #include "../Models/Heat.hpp"
 #include "../Models/Material.hpp"
+#include "../Optimizers/OptimizerCapabilities.hpp"
 
 #include <Kokkos_Core.hpp>
 
@@ -1141,6 +1142,13 @@ int main(int argc, char **argv)
       const auto operator_representation =
         selected_operator_representation(options);
       const auto optimizer = selected_optimizer(options);
+      topd2::validate_optimizer_request(
+        optimizer,
+        topd2::OptimizationFormulation::nand,
+        1,
+        0,
+        true,
+        true);
       const bool sensitivity_filter = selected_sensitivity_filter(options);
       const auto projection = selected_projection(options);
       const auto regularization = selected_regularization(options);

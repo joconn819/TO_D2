@@ -104,6 +104,43 @@ DEFAULTS = {
     "outputs": {"directory": "results", "density_field": "final"},
 }
 
+# Keep this table aligned with Optimizers/OptimizerCapabilities.hpp. The case
+# runner can currently construct one NAND problem with a single volume bound;
+# future adapters must add explicit capabilities here before case selection.
+OPTIMIZER_CAPABILITIES = {
+    "OC": {
+        "formulations": {"NAND"},
+        "design_variables": {"continuous_density"},
+        "requires_objective_gradient": True,
+        "supports_binary_design": False,
+        "maximum_inequality_constraints": 1,
+        "constraint_kinds": {"volume"},
+        "equality_constraints": False,
+        "requires_hessian": False,
+    },
+    "MMA": {
+        "formulations": {"NAND"},
+        "design_variables": {"continuous_density"},
+        "requires_objective_gradient": True,
+        "supports_binary_design": False,
+        "maximum_inequality_constraints": 1,
+        "constraint_kinds": {"volume"},
+        "equality_constraints": False,
+        "requires_hessian": False,
+    },
+}
+
+
+def optimizer_capabilities(name):
+    """Return declared support for an implemented optimizer or raise clearly."""
+    try:
+        return OPTIMIZER_CAPABILITIES[name]
+    except KeyError as error:
+        raise CaseConfigError(
+            f"optimizer {name!r} is not implemented; available methods: "
+            + ", ".join(sorted(OPTIMIZER_CAPABILITIES))
+        ) from error
+
 ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
 NESTED_FIELDS = {
     "mesh", "material", "load", "optimization", "response", "outputs",
@@ -205,6 +242,13 @@ def load_case(path):
         )
     if resolved["formulation"] not in {"NAND", "SAND"}:
         raise CaseConfigError("formulation must be NAND or SAND")
+    capabilities = optimizer_capabilities(resolved["optimizer"])
+    if resolved["formulation"] not in capabilities["formulations"]:
+        raise CaseConfigError(
+            f"optimizer {resolved['optimizer']} does not support "
+            f"formulation={resolved['formulation']}; supported formulations: "
+            + ", ".join(sorted(capabilities["formulations"]))
+        )
     if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
         raise CaseConfigError("dimension must be 2 or 3")
     if (resolved["dimension"] == 3 and resolved["physics"] == "elasticity" and
@@ -232,8 +276,6 @@ def load_case(path):
         )
     if resolved["linear_solver"].startswith("CG") and resolved["operator"] != "symmetric":
         raise CaseConfigError("CG requires a symmetric operator")
-    if resolved["optimizer"] not in {"OC", "MMA"}:
-        raise CaseConfigError("optimizer must be OC or MMA")
     if resolved["operator_representation"] not in {
         "assembled", "matrix_free", "matrix_free_cpu"
     }:

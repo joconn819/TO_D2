@@ -2,6 +2,7 @@
 
 #include "MovingAsymptotes.hpp"
 #include "OptimalityCriteria.hpp"
+#include "OptimizerCapabilities.hpp"
 #include "OptimizerType.hpp"
 
 #include <stdexcept>
@@ -21,6 +22,12 @@ namespace topd2
                      const double lower_bound,
                      const double upper_bound)
   {
+    validate_optimizer_request(optimizer_type,
+                               OptimizationFormulation::nand,
+                               1,
+                               0,
+                               true,
+                               true);
     if (optimizer_type == OptimizerType::optimality_criteria)
       optimality_criteria.update(design,
                                  objective_gradient,
