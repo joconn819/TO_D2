@@ -2,6 +2,7 @@
 
 #include "OptimizerType.hpp"
 
+#include <array>
 #include <cstddef>
 #include <stdexcept>
 #include <string>
@@ -16,6 +17,7 @@ namespace topd2
 
   struct OptimizerCapabilities
   {
+    OptimizerType type;
     const char *name;
     bool requires_objective_gradient;
     bool supports_continuous_density;
@@ -28,21 +30,14 @@ namespace topd2
     bool volume_constraint_only;
   };
 
+#include "OptimizerCapabilities.generated.hpp"
+
   inline const OptimizerCapabilities &optimizer_capabilities(
     const OptimizerType optimizer)
   {
-    static constexpr OptimizerCapabilities oc{
-      "OC", true, true, false, 1, false, true, false, false, true};
-    static constexpr OptimizerCapabilities mma{
-      "MMA", true, true, false, 1, false, true, false, false, true};
-
-    switch (optimizer)
-      {
-        case OptimizerType::optimality_criteria:
-          return oc;
-        case OptimizerType::moving_asymptotes:
-          return mma;
-      }
+    for (const auto &capabilities : optimizer_capability_registry)
+      if (capabilities.type == optimizer)
+        return capabilities;
     throw std::invalid_argument("unknown optimizer type");
   }
 

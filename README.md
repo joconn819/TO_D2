@@ -158,6 +158,10 @@ python3 tools/topd2.py validate cases/mma-heat-2d.json --explain
 OC and MMA currently accept NAND continuous-density cases with one volume
 inequality. Multi-constraint MMA/GCMMA and other optimizer families remain
 planned and are not aliases for the current MMA update.
+`Optimizers/optimizer_capabilities.json` is the canonical capability source;
+regenerate the C++ table after editing it with
+`python3 tools/generate_optimizer_capabilities.py`. CTest checks that the
+checked-in generated table has no drift.
 
 Rerun only the 2D/3D density-to-solid extraction from a saved density VTU with
 the realization settings and boundary tags in a case file. This does not rerun

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "optimizers": [
+    {
+      "name": "OC",
+      "enum": "optimality_criteria",
+      "formulations": ["NAND"],
+      "design_variables": ["continuous_density"],
+      "requires_objective_gradient": true,
+      "maximum_inequality_constraints": 1,
+      "constraint_kinds": ["volume"],
+      "equality_constraints": false,
+      "requires_hessian": false
+    },
+    {
+      "name": "MMA",
+      "enum": "moving_asymptotes",
+      "formulations": ["NAND"],
+      "design_variables": ["continuous_density"],
+      "requires_objective_gradient": true,
+      "maximum_inequality_constraints": 1,
+      "constraint_kinds": ["volume"],
+      "equality_constraints": false,
+      "requires_hessian": false
+    }
+  ]
+}

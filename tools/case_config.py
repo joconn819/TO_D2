@@ -104,30 +104,30 @@ DEFAULTS = {
     "outputs": {"directory": "results", "density_field": "final"},
 }
 
-# Keep this table aligned with Optimizers/OptimizerCapabilities.hpp. The case
-# runner can currently construct one NAND problem with a single volume bound;
-# future adapters must add explicit capabilities here before case selection.
+_OPTIMIZER_CAPABILITY_FILE = (
+    Path(__file__).resolve().parents[1]
+    / "Optimizers" / "optimizer_capabilities.json"
+)
+_OPTIMIZER_CAPABILITY_DATA = json.loads(
+    _OPTIMIZER_CAPABILITY_FILE.read_text(encoding="utf-8")
+)
+if _OPTIMIZER_CAPABILITY_DATA.get("schema_version") != 1:
+    raise RuntimeError("unsupported optimizer capability schema version")
 OPTIMIZER_CAPABILITIES = {
-    "OC": {
-        "formulations": {"NAND"},
-        "design_variables": {"continuous_density"},
-        "requires_objective_gradient": True,
-        "supports_binary_design": False,
-        "maximum_inequality_constraints": 1,
-        "constraint_kinds": {"volume"},
-        "equality_constraints": False,
-        "requires_hessian": False,
-    },
-    "MMA": {
-        "formulations": {"NAND"},
-        "design_variables": {"continuous_density"},
-        "requires_objective_gradient": True,
-        "supports_binary_design": False,
-        "maximum_inequality_constraints": 1,
-        "constraint_kinds": {"volume"},
-        "equality_constraints": False,
-        "requires_hessian": False,
-    },
+    item["name"]: {
+        "enum": item["enum"],
+        "formulations": set(item["formulations"]),
+        "design_variables": set(item["design_variables"]),
+        "requires_objective_gradient": item["requires_objective_gradient"],
+        "supports_binary_design": "binary_design" in item["design_variables"],
+        "maximum_inequality_constraints": item[
+            "maximum_inequality_constraints"
+        ],
+        "constraint_kinds": set(item["constraint_kinds"]),
+        "equality_constraints": item["equality_constraints"],
+        "requires_hessian": item["requires_hessian"],
+    }
+    for item in _OPTIMIZER_CAPABILITY_DATA["optimizers"]
 }
 
 

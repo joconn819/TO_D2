@@ -17,6 +17,9 @@ deal_ii_setup_target(topd2)
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_test(NAME optimizer_capability_contract
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tools/generate_optimizer_capabilities.py" --check)
   add_test(NAME case_schema
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_case_config.py")
   add_test(NAME backend_parity_script
