@@ -608,6 +608,7 @@ namespace topd2
         const std::vector<double> &cell_young_modulus)
         : dof_handler_(dof_handler)
       {
+        const auto setup_start = std::chrono::steady_clock::now();
         if (dof_handler_.get_triangulation().n_global_levels() < 2)
           throw std::invalid_argument(
             "CPU MatrixFree geometric MG requires a refined mesh hierarchy");
@@ -720,6 +721,8 @@ namespace topd2
           std::make_unique<PreconditionMG<
             2, Vector<double>, MGTransferPrebuilt<Vector<double>>>>(
             dof_handler_, *multigrid_, transfer_);
+        setup_seconds_ = std::chrono::duration<double>(
+          std::chrono::steady_clock::now() - setup_start).count();
       }
 
       void vmult(Vector<double> &destination,
@@ -728,12 +731,18 @@ namespace topd2
         preconditioner_->vmult(destination, source);
       }
 
+      double setup_seconds() const
+      {
+        return setup_seconds_;
+      }
+
     private:
       using SmootherType =
         PreconditionChebyshev<ElasticityMGLevelOperator, Vector<double>>;
       using Smoother = mg::SmootherRelaxation<SmootherType, Vector<double>>;
 
       const DoFHandler<2> &dof_handler_;
+      double setup_seconds_ = 0.0;
       MGConstrainedDoFs mg_constrained_dofs_;
       MGTransferPrebuilt<Vector<double>> transfer_;
       MGLevelObject<std::vector<double>> level_modulus_;
@@ -2832,13 +2841,15 @@ namespace topd2
     if (!output)
       throw std::runtime_error(
         "could not open linear solve history CSV: " + file_path);
-    output << "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n";
+    output << "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual,preconditioner_setup_seconds,preconditioner_apply_seconds\n";
     output << std::setprecision(17);
     for (const auto &record : result.linear_solve_history)
       output << record.evaluation << ',' << record.optimization_iteration << ','
              << record.phase << ",state_for_compliance,"
              << record.state_solve.iterations << ','
-             << record.state_solve.relative_residual << '\n';
+             << record.state_solve.relative_residual << ','
+             << record.state_solve.preconditioner_setup_seconds << ','
+             << record.state_solve.preconditioner_apply_seconds << '\n';
     if (!output)
       throw std::runtime_error(
         "failed while writing linear solve history CSV: " + file_path);

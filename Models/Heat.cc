@@ -1363,13 +1363,15 @@ namespace topd2
     if (!output)
       throw std::runtime_error(
         "could not open heat linear solve history CSV: " + file_path);
-    output << "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n";
+    output << "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual,preconditioner_setup_seconds,preconditioner_apply_seconds\n";
     output << std::setprecision(17);
     for (const auto &record : result.linear_solve_history)
       output << record.evaluation << ',' << record.optimization_iteration << ','
              << record.phase << ',' << record.solve_role << ','
              << record.diagnostics.iterations << ','
-             << record.diagnostics.relative_residual << '\n';
+             << record.diagnostics.relative_residual << ','
+             << record.diagnostics.preconditioner_setup_seconds << ','
+             << record.diagnostics.preconditioner_apply_seconds << '\n';
     if (!output)
       throw std::runtime_error(
         "failed while writing heat linear solve history CSV: " + file_path);

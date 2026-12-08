@@ -502,6 +502,35 @@ class ScaleRunnerTests(unittest.TestCase):
         self.assertEqual(rows[1]["optimization_iteration"], 1)
         self.assertEqual(rows[1]["iterations"], 14)
         self.assertEqual(rows[1]["relative_true_residual"], 2e-10)
+        self.assertIsNone(rows[1]["preconditioner_setup_seconds"])
+
+    def test_linear_solve_history_parser_reads_preconditioner_timings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "linear-solves.csv"
+            path.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,"
+                "relative_true_residual,preconditioner_setup_seconds,"
+                "preconditioner_apply_seconds\n"
+                "0,0,initial_design,state_for_compliance,12,1e-10,0.25,0.5\n"
+                "1,1,updated_design,state_for_compliance,14,2e-10,0,0.75\n",
+                encoding="utf-8",
+            )
+            rows = parse_linear_solve_history(path)
+        self.assertEqual(rows[0]["preconditioner_setup_seconds"], 0.25)
+        self.assertEqual(rows[1]["preconditioner_apply_seconds"], 0.75)
+
+    def test_linear_solve_history_rejects_negative_preconditioner_timing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "linear-solves.csv"
+            path.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,"
+                "relative_true_residual,preconditioner_setup_seconds,"
+                "preconditioner_apply_seconds\n"
+                "0,0,initial_design,state_for_compliance,12,1e-10,-0.1,0.5\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ScaleManifestError, "timing"):
+                parse_linear_solve_history(path)
 
     def test_heat_linear_solve_parser_accepts_state_and_adjoint_rows_per_evaluation(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -540,11 +569,13 @@ class ScaleRunnerTests(unittest.TestCase):
             )
             history = temporary / "linear-solves.csv"
             history.write_text(
-                "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n"
-                "0,0,initial_design,state_for_response,12,1e-10\n"
-                "0,0,initial_design,adjoint_for_mean_temperature,13,2e-10\n"
-                "1,1,updated_design,state_for_response,14,3e-10\n"
-                "1,1,updated_design,adjoint_for_mean_temperature,15,4e-10\n",
+                "evaluation,optimization_iteration,phase,solve_role,iterations,"
+                "relative_true_residual,preconditioner_setup_seconds,"
+                "preconditioner_apply_seconds\n"
+                "0,0,initial_design,state_for_response,12,1e-10,0.25,0.5\n"
+                "0,0,initial_design,adjoint_for_mean_temperature,13,2e-10,0,0.4\n"
+                "1,1,updated_design,state_for_response,14,3e-10,0,0.6\n"
+                "1,1,updated_design,adjoint_for_mean_temperature,15,4e-10,0,0.3\n",
                 encoding="utf-8",
             )
             collected = collect_manifest(manifest, linear_solve_path=history)
@@ -559,6 +590,15 @@ class ScaleRunnerTests(unittest.TestCase):
             self.assertEqual(
                 collected["measurements"]["true_linear_residuals"][
                     "adjoint_for_mean_temperature"]["maximum"], 4e-10
+            )
+            self.assertEqual(
+                collected["measurements"]["preconditioner_setup_seconds"], 0.25
+            )
+            self.assertAlmostEqual(
+                collected["measurements"]["preconditioner_apply_seconds"], 1.8
+            )
+            self.assertNotIn(
+                "preconditioner_setup_seconds", collected["unavailable_metrics"]
             )
             history.write_text(
                 "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n"

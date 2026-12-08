@@ -1,0 +1,31 @@
+{
+  "case": "minimal-heat-matrix-free",
+  "run_id": "preconditioner-timing-smoke",
+  "physics": "heat",
+  "dimension": 2,
+  "mesh": {"nx": 8, "ny": 4, "cell_count": 32},
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free",
+  "backend": "serial",
+  "outer_iterations": 4,
+  "evaluation_count": 5,
+  "optimization_status": "completed; routine smoke case, not a convergence or performance benchmark",
+  "linear_solve_diagnostics": {
+    "role": "state_for_response",
+    "iterations_min": 8,
+    "iterations_max": 8,
+    "maximum_relative_true_residual": 3.2061059002281748e-15,
+    "preconditioner_setup_seconds_total": 0.000001743,
+    "preconditioner_apply_seconds_total": 0.000003836,
+    "timing_scope": "Setup is reported on the first solve per preconditioner instance; apply time accumulates only time inside preconditioner vmult calls for each solve."
+  },
+  "process": {
+    "wall_seconds": 0.57,
+    "peak_host_rss_bytes": 287911936,
+    "virtual_memory_limit_bytes": 8589934592
+  },
+  "artifacts": {
+    "case": "case.json",
+    "linear_solve_history": "linear-solves.csv"
+  }
+}

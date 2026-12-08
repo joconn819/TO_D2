@@ -387,19 +387,24 @@ def parse_history(path, physics):
 
 def parse_linear_solve_history(path, physics="elasticity", require_adjoint=False,
                               allow_adjoint=True):
-    """Validate six-column per-evaluation traces for supported model responses."""
+    """Validate solver traces, accepting archived traces without timing fields."""
     required = {
         "evaluation", "optimization_iteration", "phase", "solve_role",
         "iterations", "relative_true_residual",
     }
+    timing_columns = {
+        "preconditioner_setup_seconds", "preconditioner_apply_seconds",
+    }
     with Path(path).open(newline="", encoding="utf-8") as stream:
         reader = csv.DictReader(stream)
         rows = list(reader)
-        columns = set(reader.fieldnames or [])
-    if not rows or columns != required:
+        columns = frozenset(reader.fieldnames or [])
+    if not rows or columns not in {frozenset(required),
+                                   frozenset(required | timing_columns)}:
         raise ScaleManifestError(
             "linear solve history is empty or has an unexpected schema"
         )
+    has_timing = timing_columns.issubset(columns)
     if physics not in {"elasticity", "heat"}:
         raise ScaleManifestError(
             "linear solve history supports elasticity and heat only"
@@ -422,6 +427,10 @@ def parse_linear_solve_history(path, physics="elasticity", require_adjoint=False
             optimization_iteration = int(row["optimization_iteration"])
             iterations = int(row["iterations"])
             residual = float(row["relative_true_residual"])
+            setup_seconds = (float(row["preconditioner_setup_seconds"])
+                             if has_timing else None)
+            apply_seconds = (float(row["preconditioner_apply_seconds"])
+                             if has_timing else None)
         except (TypeError, ValueError) as error:
             raise ScaleManifestError(
                 "linear solve history contains an invalid numeric value"
@@ -438,9 +447,13 @@ def parse_linear_solve_history(path, physics="elasticity", require_adjoint=False
             raise ScaleManifestError(
                 f"{physics} linear solve history contains an unsupported solve_role"
             )
-        if iterations < 1 or not math.isfinite(residual) or residual < 0.0:
+        if (iterations < 1 or not math.isfinite(residual) or residual < 0.0 or
+                (has_timing and (
+                    not math.isfinite(setup_seconds) or setup_seconds < 0.0 or
+                    not math.isfinite(apply_seconds) or apply_seconds < 0.0
+                ))):
             raise ScaleManifestError(
-                "linear solve iterations and residual must be finite and valid"
+                "linear solve iterations, residual, and timing must be finite and valid"
             )
         parsed_row = {
             "evaluation": evaluation,
@@ -449,6 +462,8 @@ def parse_linear_solve_history(path, physics="elasticity", require_adjoint=False
             "solve_role": row["solve_role"],
             "iterations": iterations,
             "relative_true_residual": residual,
+            "preconditioner_setup_seconds": setup_seconds,
+            "preconditioner_apply_seconds": apply_seconds,
         }
         if current_evaluation is None or evaluation != current_evaluation:
             if current_evaluation is not None:
@@ -553,7 +568,8 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
         "fixed_design_process_seconds": "No standalone fixed-design analysis was run.",
         "state_and_adjoint_iterations": "No per-evaluation solver trace is available for this physics, dimension, or optimization path.",
         "true_linear_residuals": "No per-evaluation recomputed solver residual trace is available for this physics, dimension, or optimization path.",
-        "preconditioner_setup_seconds": "The current app exposes no preconditioner timing.",
+        "preconditioner_setup_seconds": "The trace is archived without preconditioner timing columns, or no compatible solver trace is available.",
+        "preconditioner_apply_seconds": "The trace is archived without preconditioner timing columns, or no compatible solver trace is available.",
         "projection_volume_correction_work": "The current app does not expose projection volume-correction iteration or reduction work.",
         "gradient_evaluation_seconds": "The current app does not time sensitivity or gradient evaluation separately.",
         "optimizer_update_seconds": "The current app does not time optimizer updates separately.",
@@ -723,6 +739,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
             "gradient_evaluation_seconds": None,
             "optimizer_update_seconds": None,
             "preconditioner_setup_seconds": None,
+            "preconditioner_apply_seconds": None,
             "projection_volume_correction_work": None,
             "host_device_transfer_bytes": None,
             "host_device_transfer_seconds": None,
@@ -839,6 +856,18 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
             **residuals_by_role,
         }
         measurements["true_linear_residuals"] = residual_summary
+        setup_times = [row["preconditioner_setup_seconds"] for row in solves]
+        apply_times = [row["preconditioner_apply_seconds"] for row in solves]
+        if all(value is not None for value in setup_times):
+            measurements["preconditioner_setup_seconds"] = sum(setup_times)
+            manifest["unavailable_metrics"].pop(
+                "preconditioner_setup_seconds", None
+            )
+        if all(value is not None for value in apply_times):
+            measurements["preconditioner_apply_seconds"] = sum(apply_times)
+            manifest["unavailable_metrics"].pop(
+                "preconditioner_apply_seconds", None
+            )
         manifest["artifacts"]["linear_solve_history"] = str(
             Path(linear_solve_path).resolve()
         )

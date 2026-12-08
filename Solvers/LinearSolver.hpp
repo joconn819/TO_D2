@@ -6,8 +6,10 @@
 #include <deal.II/lac/sparse_direct.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <stdexcept>
+#include <utility>
 
 namespace topd2
 {
@@ -36,6 +38,34 @@ namespace topd2
   {
     unsigned int iterations = 0;
     double relative_residual = 0.0;
+    double preconditioner_setup_seconds = 0.0;
+    double preconditioner_apply_seconds = 0.0;
+  };
+
+  template <typename PreconditionerType, typename VectorType>
+  class TimedPreconditioner
+  {
+  public:
+    explicit TimedPreconditioner(const PreconditionerType &preconditioner)
+      : preconditioner_(preconditioner)
+    {}
+
+    void vmult(VectorType &destination, const VectorType &source) const
+    {
+      const auto start = std::chrono::steady_clock::now();
+      preconditioner_.vmult(destination, source);
+      apply_seconds_ += std::chrono::duration<double>(
+        std::chrono::steady_clock::now() - start).count();
+    }
+
+    double apply_seconds() const
+    {
+      return apply_seconds_;
+    }
+
+  private:
+    const PreconditionerType &preconditioner_;
+    mutable double apply_seconds_ = 0.0;
   };
 
   template <typename VectorType>
@@ -43,7 +73,8 @@ namespace topd2
   {
   public:
     explicit DiagonalPreconditioner(const VectorType &diagonal)
-      : inverse_diagonal_(diagonal.size())
+      : setup_start_(std::chrono::steady_clock::now())
+      , inverse_diagonal_(diagonal.size())
     {
       for (unsigned int i = 0; i < diagonal.size(); ++i)
         {
@@ -52,6 +83,8 @@ namespace topd2
               "diagonal preconditioner requires positive finite entries");
           inverse_diagonal_[i] = 1.0 / diagonal[i];
         }
+      setup_seconds_ = std::chrono::duration<double>(
+        std::chrono::steady_clock::now() - setup_start_).count();
     }
 
     void vmult(VectorType &destination, const VectorType &source) const
@@ -63,8 +96,15 @@ namespace topd2
         destination[i] = inverse_diagonal_[i] * source[i];
     }
 
+    double setup_seconds() const
+    {
+      return setup_seconds_;
+    }
+
   private:
+    std::chrono::steady_clock::time_point setup_start_;
     VectorType inverse_diagonal_;
+    double setup_seconds_ = 0.0;
   };
 
   // Iterative solve adapter for operators that expose vmult() without storing
@@ -101,22 +141,30 @@ namespace topd2
         options_.maximum_iterations,
         options_.relative_tolerance * std::max(rhs_norm, 1e-30));
       dealii::SolverCG<VectorType> conjugate_gradient(control);
+      TimedPreconditioner<PreconditionerType, VectorType> timed_preconditioner(
+        preconditioner_);
       conjugate_gradient.solve(operator_action_,
                                solution,
                                right_hand_side,
-                               preconditioner_);
+                               timed_preconditioner);
 
       VectorType residual(right_hand_side);
       operator_action_.vmult(residual, solution);
       residual -= right_hand_side;
+      const double setup_seconds = preconditioner_setup_reported_ ? 0.0 :
+        preconditioner_.setup_seconds();
+      preconditioner_setup_reported_ = true;
       return {control.last_step(),
-              residual.l2_norm() / std::max(rhs_norm, 1e-30)};
+              residual.l2_norm() / std::max(rhs_norm, 1e-30),
+              setup_seconds,
+              timed_preconditioner.apply_seconds()};
     }
 
   private:
     const OperatorType &operator_action_;
     const PreconditionerType &preconditioner_;
     LinearSolverOptions options_;
+    mutable bool preconditioner_setup_reported_ = false;
   };
 
   // Keeps the factorization or preconditioner alive for repeated right-hand
@@ -139,10 +187,20 @@ namespace topd2
             direct_solver_.initialize(matrix_);
             break;
           case LinearSolverType::cg_jacobi:
-            jacobi_.initialize(matrix_);
+            {
+              const auto start = std::chrono::steady_clock::now();
+              jacobi_.initialize(matrix_);
+              preconditioner_setup_seconds_ = std::chrono::duration<double>(
+                std::chrono::steady_clock::now() - start).count();
+            }
             break;
           case LinearSolverType::cg_ssor:
-            ssor_.initialize(matrix_, 1.2);
+            {
+              const auto start = std::chrono::steady_clock::now();
+              ssor_.initialize(matrix_, 1.2);
+              preconditioner_setup_seconds_ = std::chrono::duration<double>(
+                std::chrono::steady_clock::now() - start).count();
+            }
             break;
           default:
             throw std::invalid_argument("unsupported linear solver type");
@@ -156,6 +214,7 @@ namespace topd2
         throw std::invalid_argument("linear solver vector sizes do not match");
       solution = 0.0;
       unsigned int iterations = 0;
+      double preconditioner_apply_seconds = 0.0;
       switch (solver_type_)
         {
           case LinearSolverType::sparse_direct:
@@ -163,10 +222,18 @@ namespace topd2
             iterations = 1;
             break;
           case LinearSolverType::cg_jacobi:
-            iterations = solve_cg(right_hand_side, solution, jacobi_);
+            {
+              const auto result = solve_cg(right_hand_side, solution, jacobi_);
+              iterations = result.first;
+              preconditioner_apply_seconds = result.second;
+            }
             break;
           case LinearSolverType::cg_ssor:
-            iterations = solve_cg(right_hand_side, solution, ssor_);
+            {
+              const auto result = solve_cg(right_hand_side, solution, ssor_);
+              iterations = result.first;
+              preconditioner_apply_seconds = result.second;
+            }
             break;
           default:
             throw std::invalid_argument("unsupported linear solver type");
@@ -176,8 +243,13 @@ namespace topd2
       matrix_.vmult(residual, solution);
       residual -= right_hand_side;
       const double rhs_norm = right_hand_side.l2_norm();
+      const double preconditioner_setup_seconds =
+        preconditioner_setup_reported_ ? 0.0 : preconditioner_setup_seconds_;
+      preconditioner_setup_reported_ = true;
       return {iterations,
-              residual.l2_norm() / std::max(rhs_norm, 1e-30)};
+              residual.l2_norm() / std::max(rhs_norm, 1e-30),
+              preconditioner_setup_seconds,
+              preconditioner_apply_seconds};
     }
 
   private:
@@ -191,9 +263,10 @@ namespace topd2
     }
 
     template <typename PreconditionerType>
-    unsigned int solve_cg(const VectorType &right_hand_side,
-                          VectorType &solution,
-                          const PreconditionerType &preconditioner) const
+    std::pair<unsigned int, double>
+    solve_cg(const VectorType &right_hand_side,
+             VectorType &solution,
+             const PreconditionerType &preconditioner) const
     {
       const double rhs_norm = right_hand_side.l2_norm();
       const double absolute_tolerance = options_.relative_tolerance *
@@ -201,16 +274,20 @@ namespace topd2
       dealii::SolverControl control(options_.maximum_iterations,
                                     absolute_tolerance);
       dealii::SolverCG<VectorType> conjugate_gradient(control);
+      TimedPreconditioner<PreconditionerType, VectorType> timed_preconditioner(
+        preconditioner);
       conjugate_gradient.solve(matrix_,
                                solution,
                                right_hand_side,
-                               preconditioner);
-      return control.last_step();
+                               timed_preconditioner);
+      return {control.last_step(), timed_preconditioner.apply_seconds()};
     }
 
     const MatrixType &matrix_;
     LinearSolverType solver_type_;
     LinearSolverOptions options_;
+    double preconditioner_setup_seconds_ = 0.0;
+    bool preconditioner_setup_reported_ = false;
     dealii::SparseDirectUMFPACK direct_solver_;
     dealii::PreconditionJacobi<MatrixType> jacobi_;
     dealii::PreconditionSSOR<MatrixType> ssor_;

@@ -94,7 +94,8 @@ def main(output_prefix):
         solve_rows = solve_path.read_text(encoding="utf-8").splitlines()
         assert solve_rows[0] == (
             "evaluation,optimization_iteration,phase,solve_role,iterations,"
-            "relative_true_residual"
+            "relative_true_residual,preconditioner_setup_seconds,"
+            "preconditioner_apply_seconds"
         )
         assert len(solve_rows) >= len(rows)
         expected_roles = (
@@ -110,7 +111,7 @@ def main(output_prefix):
         groups = []
         for row in solve_rows[1:]:
             values = row.split(",")
-            assert len(values) == 6
+            assert len(values) == 8
             evaluation = int(values[0])
             assert evaluation >= 0
             assert values[2] in {
@@ -120,6 +121,8 @@ def main(output_prefix):
             assert int(values[4]) >= 1
             residual = float(values[5])
             assert math.isfinite(residual) and residual >= 0.0
+            assert math.isfinite(float(values[6])) and float(values[6]) >= 0.0
+            assert math.isfinite(float(values[7])) and float(values[7]) >= 0.0
             tolerance = resolved["solver_options"]["relative_tolerance"]
             assert residual <= max(10.0 * tolerance, 1e-12)
             if evaluation != previous_evaluation:
