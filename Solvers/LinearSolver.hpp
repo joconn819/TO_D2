@@ -21,7 +21,8 @@ namespace topd2
   enum class LinearOperatorRepresentation
   {
     assembled,
-    matrix_free
+    matrix_free,
+    matrix_free_cpu
   };
 
   struct LinearSolverOptions

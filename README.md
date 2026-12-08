@@ -39,6 +39,12 @@ iterative heat solves, `operator_representation: matrix_free` applies the Q1
 cell operator during each multiply and uses a diagonal preconditioner; the
 current matrix-free path supports homogeneous Dirichlet conditions on the
 generated uniform mesh.
+For 2D elasticity cantilevers, `operator_representation: matrix_free_cpu`
+selects the native deal.II `MatrixFree`/`FEEvaluation` operator with a CPU
+CG-Jacobi solve. It is currently restricted to the Serial backend and generated
+2D cantilever meshes; finite-element work remains on the host. A small-mesh
+assembled CG-Jacobi parity case is included to keep its response history and
+final density field checked against the assembled reference.
 Each optimization result includes an iteration history with compliance,
 physical volume fraction, and maximum design change. The history can be written
 to CSV with `write_elasticity_optimization_history_csv`. The final filtered

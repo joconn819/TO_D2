@@ -1,0 +1,50 @@
+{
+  "status": "completed",
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "dimension": 2,
+  "backend": "CPU Serial",
+  "mesh_cells": [
+    8,
+    4
+  ],
+  "cell_count": 32,
+  "optimizer": "OC",
+  "material_interpolation": "SIMP",
+  "simp_penalty": 3.0,
+  "linear_solver": "CG-Jacobi",
+  "iterations_completed": 8,
+  "assembled": {
+    "operator_representation": "assembled",
+    "initial_compliance": 127.21184140793116,
+    "final_compliance": 65.16295251636323,
+    "volume_fraction": 0.4,
+    "timing": {
+      "application_initialization": 0.292581135,
+      "optimization_call": 0.00863307,
+      "optimization_loop": 0.005976039,
+      "output_files": 0.00106085
+    }
+  },
+  "matrix_free_cpu": {
+    "operator_representation": "matrix_free_cpu",
+    "initial_compliance": 127.21184140792793,
+    "final_compliance": 65.16295251636114,
+    "volume_fraction": 0.4000000000000002,
+    "timing": {
+      "application_initialization": 0.158278383,
+      "optimization_call": 0.024274015,
+      "optimization_loop": 0.007761165,
+      "output_files": 0.001181828
+    }
+  },
+  "maximum_history_deltas": {
+    "compliance": 7.474909580196254e-12,
+    "volume_fraction": 2.220446049250313e-16,
+    "max_design_change": 3.262945469373335e-13
+  },
+  "final_density_maximum_absolute_delta": 0.0,
+  "final_density_rms_delta": 0.0,
+  "solver_tolerance": 1e-10,
+  "scope": "Small-mesh operator parity only; does not establish large-mesh convergence or add multigrid."
+}

@@ -17,6 +17,9 @@
 #include <deal.II/lac/sparse_direct.h>
 #include <deal.II/lac/sparse_matrix.h>
 #include <deal.II/lac/vector.h>
+#include <deal.II/matrix_free/fe_evaluation.h>
+#include <deal.II/matrix_free/matrix_free.h>
+#include <deal.II/matrix_free/tools.h>
 #include <deal.II/numerics/matrix_tools.h>
 #include <deal.II/numerics/data_out.h>
 #include <deal.II/numerics/vector_tools.h>
@@ -34,6 +37,7 @@
 #include <memory>
 #include <queue>
 #include <set>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -218,6 +222,148 @@ namespace topd2
       Vector<double> diagonal_;
     };
 
+    // CPU deal.II MatrixFree implementation of the same plane-strain
+    // elasticity operator. This is deliberately separate from the existing
+    // FEValues-based matrix-free path while its action and diagonal are being
+    // validated. The MatrixFree task scheme is serial and its vectors remain
+    // dealii::Vector<double>, so the existing CG-Jacobi adapter can be reused.
+    class ElasticityCpuMatrixFreeOperator
+    {
+    public:
+      ElasticityCpuMatrixFreeOperator(
+        const DoFHandler<2> &dof_handler,
+        const AffineConstraints<double> &constraints,
+        const QGauss<2> &quadrature,
+        const std::vector<double> &cell_young_modulus,
+        const double poisson_ratio)
+        : dof_handler_(dof_handler)
+        , constraints_(constraints)
+        , cell_young_modulus_(cell_young_modulus)
+        , lambda_unit_(poisson_ratio /
+                       ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio)))
+        , mu_unit_(1.0 / (2.0 * (1.0 + poisson_ratio)))
+        , diagonal_(dof_handler.n_dofs())
+      {
+        if (cell_young_modulus_.size() !=
+            dof_handler_.get_triangulation().n_active_cells())
+          throw std::invalid_argument(
+            "cell modulus field does not match elasticity mesh");
+
+        for (types::global_dof_index i = 0; i < dof_handler_.n_dofs(); ++i)
+          if (constraints_.is_constrained(i) &&
+              (constraints_.is_inhomogeneously_constrained(i) ||
+               !constraints_.get_constraint_entries(i)->empty()))
+            throw std::invalid_argument(
+              "CPU MatrixFree elasticity supports homogeneous Dirichlet constraints only");
+
+        typename MatrixFree<2, double>::AdditionalData additional_data(
+          MatrixFree<2, double>::AdditionalData::none,
+          0,
+          update_gradients | update_JxW_values);
+        matrix_free_data_.reinit(mapping_,
+                                 dof_handler_,
+                                 constraints_,
+                                 quadrature,
+                                 additional_data);
+
+        MatrixFreeTools::compute_diagonal(
+          matrix_free_data_,
+          diagonal_,
+          &ElasticityCpuMatrixFreeOperator::local_diagonal,
+          this);
+        for (types::global_dof_index i = 0; i < dof_handler_.n_dofs(); ++i)
+          if (constraints_.is_constrained(i))
+            diagonal_[i] = 1.0;
+      }
+
+      void vmult(Vector<double> &destination,
+                 const Vector<double> &source) const
+      {
+        if (destination.size() != dof_handler_.n_dofs() ||
+            source.size() != dof_handler_.n_dofs())
+          throw std::invalid_argument(
+            "CPU MatrixFree elasticity vector size mismatch");
+        matrix_free_data_.cell_loop(
+          &ElasticityCpuMatrixFreeOperator::local_apply,
+          this,
+          destination,
+          source,
+          true);
+        for (types::global_dof_index i = 0; i < dof_handler_.n_dofs(); ++i)
+          if (constraints_.is_constrained(i))
+            destination[i] = source[i];
+      }
+
+      const Vector<double> &diagonal() const
+      {
+        return diagonal_;
+      }
+
+    private:
+      using Integrator = FEEvaluation<2, 1, 2, 2, double>;
+
+      void apply_local_operator(Integrator &phi) const
+      {
+        using VectorizedNumber = VectorizedArray<double>;
+        const unsigned int cell_batch = phi.get_current_cell_index();
+        VectorizedNumber young_modulus = 0.0;
+        const unsigned int active_lanes =
+          matrix_free_data_.n_active_entries_per_cell_batch(cell_batch);
+        for (unsigned int lane = 0; lane < active_lanes; ++lane)
+          {
+            const auto cell = matrix_free_data_.get_cell_iterator(cell_batch,
+                                                                  lane);
+            young_modulus[lane] =
+              cell_young_modulus_[cell->active_cell_index()];
+          }
+
+        phi.evaluate(EvaluationFlags::gradients);
+        for (unsigned int q = 0; q < phi.n_q_points; ++q)
+          {
+            const auto strain = phi.get_symmetric_gradient(q);
+            auto stress = strain * (2.0 * mu_unit_ * young_modulus);
+            const VectorizedNumber volumetric_stress =
+              lambda_unit_ * young_modulus * trace(strain);
+            stress[0][0] += volumetric_stress;
+            stress[1][1] += volumetric_stress;
+            phi.submit_symmetric_gradient(stress, q);
+          }
+        phi.integrate(EvaluationFlags::gradients);
+      }
+
+      void local_apply(
+        const MatrixFree<2, double> &,
+        Vector<double> &destination,
+        const Vector<double> &source,
+        const std::pair<unsigned int, unsigned int> &cell_range) const
+      {
+        Integrator phi(matrix_free_data_);
+        for (unsigned int cell = cell_range.first;
+             cell < cell_range.second;
+             ++cell)
+          {
+            phi.reinit(cell);
+            phi.read_dof_values(source);
+            apply_local_operator(phi);
+            phi.distribute_local_to_global(destination);
+          }
+      }
+
+      void local_diagonal(Integrator &phi) const
+      {
+        apply_local_operator(phi);
+      }
+
+      const DoFHandler<2> &dof_handler_;
+      const AffineConstraints<double> &constraints_;
+      const std::vector<double> &cell_young_modulus_;
+      double lambda_unit_;
+      double mu_unit_;
+      MappingQ1<2> mapping_;
+      MatrixFree<2, double> matrix_free_data_;
+      Vector<double> diagonal_;
+    };
+
     DensityElasticityEvaluation
     solve_density_cantilever(const unsigned int subdivisions_x,
                              const unsigned int subdivisions_y,
@@ -290,9 +436,11 @@ namespace topd2
           sparsity->copy_from(dynamic_sparsity);
           system_matrix = std::make_unique<SparseMatrix<double>>(*sparsity);
         }
-      else if (operator_representation != LinearOperatorRepresentation::matrix_free)
+      else if (operator_representation != LinearOperatorRepresentation::matrix_free &&
+               operator_representation != LinearOperatorRepresentation::matrix_free_cpu)
         throw std::invalid_argument("unsupported elasticity operator representation");
-      if (operator_representation == LinearOperatorRepresentation::matrix_free &&
+      if ((operator_representation == LinearOperatorRepresentation::matrix_free ||
+           operator_representation == LinearOperatorRepresentation::matrix_free_cpu) &&
           (solver_type == LinearSolverType::sparse_direct ||
            solver_type == LinearSolverType::cg_ssor))
         throw std::invalid_argument("matrix-free elasticity currently requires CG-Jacobi");
@@ -378,6 +526,23 @@ namespace topd2
                             solution,
                             solver_type,
                             solver_options);
+      else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
+        {
+          std::vector<double> cell_young_modulus(n_cells);
+          for (unsigned int i = 0; i < n_cells; ++i)
+            cell_young_modulus[i] = material_stiffness(
+              density[i], young_modulus, young_modulus * void_fraction, penalty,
+              ramp_parameter, material_interpolation);
+          ElasticityCpuMatrixFreeOperator matrix_free_operator(
+            dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
+          DiagonalPreconditioner<Vector<double>> preconditioner(
+            matrix_free_operator.diagonal());
+          MatrixFreeCGSolver<ElasticityCpuMatrixFreeOperator,
+                             Vector<double>,
+                             DiagonalPreconditioner<Vector<double>>>
+            linear_solver(matrix_free_operator, preconditioner, solver_options);
+          linear_solver.solve(system_rhs, solution);
+        }
       else
         {
           std::vector<double> cell_young_modulus(n_cells);
@@ -623,6 +788,10 @@ namespace topd2
                                 const double change_tolerance,
                                 const ElasticityLoadPatch2D &load_patch)
     {
+      if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
+          !std::is_same_v<ExecutionSpace, Kokkos::Serial>)
+        throw std::invalid_argument(
+          "matrix_free_cpu elasticity requires the serial backend");
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
           !(std::isfinite(penalty_final) && penalty_final > 0.0) ||

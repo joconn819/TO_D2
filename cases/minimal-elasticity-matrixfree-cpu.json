@@ -1,0 +1,33 @@
+{
+  "name": "minimal-elasticity-matrixfree-cpu",
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "CGJacobi",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 8,
+    "ny": 4,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 8,
+    "filter_radius": 0.35,
+    "move_limit": 0.2
+  },
+  "outputs": {
+    "directory": "results"
+  },
+  "operator_representation": "matrix_free_cpu"
+}

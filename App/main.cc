@@ -40,7 +40,7 @@ namespace
                          "--move-limit M --backend serial|cuda "
                          "[--linear-solver NAME] "
                          "[--optimizer OC|MMA] "
-                         "[--operator-representation assembled|matrix_free] "
+                         "[--operator-representation assembled|matrix_free|matrix_free_cpu] "
                          "[--density-output final|none] "
                          "--output-prefix PATH\n";
             std::exit(EXIT_SUCCESS);
@@ -164,8 +164,10 @@ namespace
       return topd2::LinearOperatorRepresentation::assembled;
     if (name == "matrix_free")
       return topd2::LinearOperatorRepresentation::matrix_free;
+    if (name == "matrix_free_cpu")
+      return topd2::LinearOperatorRepresentation::matrix_free_cpu;
     throw std::invalid_argument(
-      "--operator-representation must be assembled or matrix_free");
+      "--operator-representation must be assembled, matrix_free, or matrix_free_cpu");
   }
 
   topd2::OptimizerType selected_optimizer(

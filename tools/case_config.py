@@ -204,10 +204,26 @@ def load_case(path):
         raise CaseConfigError("CG requires a symmetric operator")
     if resolved["optimizer"] not in {"OC", "MMA"}:
         raise CaseConfigError("optimizer must be OC or MMA")
-    if resolved["operator_representation"] not in {"assembled", "matrix_free"}:
+    if resolved["operator_representation"] not in {
+        "assembled", "matrix_free", "matrix_free_cpu"
+    }:
         raise CaseConfigError(
-            "operator_representation must be assembled or matrix_free"
+            "operator_representation must be assembled, matrix_free, or matrix_free_cpu"
         )
+    if resolved["operator_representation"] == "matrix_free_cpu":
+        native_matrix_free_supported = (
+            resolved["physics"] == "elasticity"
+            and resolved["dimension"] == 2
+            and resolved["benchmark"] == "cantilever"
+        )
+        if not native_matrix_free_supported:
+            raise CaseConfigError(
+                "matrix_free_cpu is supported for 2D elasticity cantilever only"
+            )
+        if resolved["linear_solver"] not in {"CG", "CGJacobi"}:
+            raise CaseConfigError("matrix_free_cpu currently requires CGJacobi")
+        if resolved["backend"] != "serial":
+            raise CaseConfigError("matrix_free_cpu requires the serial backend")
     if resolved["operator_representation"] == "matrix_free":
         matrix_free_supported = (
             resolved["physics"] == "heat"

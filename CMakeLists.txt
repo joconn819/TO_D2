@@ -40,6 +40,41 @@ if(BUILD_TESTING)
       "${_serial_prefix}")
   set_tests_properties(case_outputs_serial PROPERTIES DEPENDS case_run_serial)
 
+  set(_operator_parity_assembled_case
+    "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-assembled-cg-jacobi.json")
+  set(_operator_parity_matrix_free_case
+    "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-matrixfree-cpu.json")
+  set(_operator_parity_assembled_directory
+    "${CMAKE_BINARY_DIR}/case-runs/operator-parity-assembled")
+  set(_operator_parity_matrix_free_directory
+    "${CMAKE_BINARY_DIR}/case-runs/operator-parity-matrix-free-cpu")
+  set(_operator_parity_assembled_prefix
+    "${_operator_parity_assembled_directory}/minimal-elasticity-assembled-cg-jacobi")
+  set(_operator_parity_matrix_free_prefix
+    "${_operator_parity_matrix_free_directory}/minimal-elasticity-matrixfree-cpu")
+  add_test(NAME matrix_free_cpu_assembled_reference_run
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_operator_parity_assembled_case}"
+      --executable "$<TARGET_FILE:topd2>" --backend serial
+      --output-dir "${_operator_parity_assembled_directory}" --no-realization)
+  add_test(NAME matrix_free_cpu_native_run
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_operator_parity_matrix_free_case}"
+      --executable "$<TARGET_FILE:topd2>" --backend serial
+      --output-dir "${_operator_parity_matrix_free_directory}" --no-realization)
+  add_test(NAME matrix_free_cpu_operator_parity
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/compare_operator_runs.py"
+      "${_operator_parity_assembled_prefix}"
+      "${_operator_parity_matrix_free_prefix}")
+  set_tests_properties(matrix_free_cpu_operator_parity PROPERTIES
+    DEPENDS "matrix_free_cpu_assembled_reference_run;matrix_free_cpu_native_run")
+  set_tests_properties(matrix_free_cpu_assembled_reference_run
+    matrix_free_cpu_native_run PROPERTIES RESOURCE_LOCK matrix_free_cpu_parity
+    ENVIRONMENT "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
   set(_density_none_directory "${CMAKE_BINARY_DIR}/case-runs/density-none-serial")
   set(_density_none_prefix "${_density_none_directory}/minimal-elasticity")
   add_test(NAME density_output_none_case_run_serial

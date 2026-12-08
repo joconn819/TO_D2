@@ -650,6 +650,43 @@ class CaseConfigTests(unittest.TestCase):
         }))
         self.assertEqual(case["operator_representation"], "matrix_free")
 
+    def test_accepts_native_cpu_matrix_free_2d_elasticity(self):
+        case = load_case(self.write_case({
+            "name": "native-matrix-free-elasticity-2d",
+            "physics": "elasticity",
+            "benchmark": "cantilever",
+            "dimension": 2,
+            "backend": "serial",
+            "linear_solver": "CGJacobi",
+            "operator_representation": "matrix_free_cpu",
+            "mesh": {"type": "generated_rectangle", "nx": 4, "ny": 2,
+                     "width": 2.0, "height": 1.0},
+        }))
+        self.assertEqual(case["operator_representation"], "matrix_free_cpu")
+
+    def test_rejects_native_cpu_matrix_free_outside_supported_path(self):
+        base = {
+            "name": "unsupported-native-matrix-free",
+            "physics": "elasticity",
+            "benchmark": "cantilever",
+            "dimension": 2,
+            "backend": "serial",
+            "linear_solver": "CGJacobi",
+            "operator_representation": "matrix_free_cpu",
+            "mesh": {"type": "generated_rectangle", "nx": 4, "ny": 2,
+                     "width": 2.0, "height": 1.0},
+        }
+        for overrides in (
+            {"physics": "heat", "benchmark": "volume_to_sink"},
+            {"dimension": 3},
+            {"backend": "cuda"},
+            {"linear_solver": "SparseDirectUMFPACK"},
+        ):
+            data = {**base, **overrides}
+            with self.subTest(overrides=overrides):
+                with self.assertRaisesRegex(CaseConfigError, "matrix_free_cpu"):
+                    load_case(self.write_case(data))
+
     def test_rejects_matrix_free_for_unsupported_solver_or_physics(self):
         cases = [
             {"linear_solver": "SparseDirectUMFPACK"},
