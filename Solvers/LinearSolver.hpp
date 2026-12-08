@@ -16,6 +16,7 @@ namespace topd2
   enum class LinearSolverType
   {
     sparse_direct,
+    cg,
     cg_jacobi,
     cg_ssor,
     cg_mg
@@ -107,6 +108,21 @@ namespace topd2
     double setup_seconds_ = 0.0;
   };
 
+  template <typename VectorType>
+  class IdentityPreconditioner
+  {
+  public:
+    void vmult(VectorType &destination, const VectorType &source) const
+    {
+      destination = source;
+    }
+
+    double setup_seconds() const
+    {
+      return 0.0;
+    }
+  };
+
   // Iterative solve adapter for operators that expose vmult() without storing
   // a global matrix. The operator and preconditioner stay caller-owned so
   // callers can reuse expensive setup across right-hand sides.
@@ -186,6 +202,8 @@ namespace topd2
           case LinearSolverType::sparse_direct:
             direct_solver_.initialize(matrix_);
             break;
+          case LinearSolverType::cg:
+            break;
           case LinearSolverType::cg_jacobi:
             {
               const auto start = std::chrono::steady_clock::now();
@@ -220,6 +238,13 @@ namespace topd2
           case LinearSolverType::sparse_direct:
             direct_solver_.vmult(solution, right_hand_side);
             iterations = 1;
+            break;
+          case LinearSolverType::cg:
+            {
+              const auto result = solve_cg(right_hand_side, solution, identity_);
+              iterations = result.first;
+              preconditioner_apply_seconds = result.second;
+            }
             break;
           case LinearSolverType::cg_jacobi:
             {
@@ -289,6 +314,7 @@ namespace topd2
     double preconditioner_setup_seconds_ = 0.0;
     bool preconditioner_setup_reported_ = false;
     dealii::SparseDirectUMFPACK direct_solver_;
+    IdentityPreconditioner<VectorType> identity_;
     dealii::PreconditionJacobi<MatrixType> jacobi_;
     dealii::PreconditionSSOR<MatrixType> ssor_;
   };

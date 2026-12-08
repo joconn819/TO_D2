@@ -884,21 +884,41 @@ namespace topd2
           volume_quadrature,
           problem.cell_conductivity,
           problem.conductivity);
-        auto preconditioner =
-          std::make_shared<DiagonalPreconditioner<Vector<double>>>(
-            matrix_free_operator->diagonal());
-        auto linear_solver =
-          std::make_shared<MatrixFreeCGSolver<HeatMatrixFreeOperator,
-                                              Vector<double>,
-                                              DiagonalPreconditioner<Vector<double>>>>(
-            *matrix_free_operator,
-            *preconditioner,
-            problem.linear_solver_options);
-        solve_state = [linear_solver, matrix_free_operator, preconditioner](
-                        const Vector<double> &right_hand_side,
-                        Vector<double> &solution) {
-          return linear_solver->solve(right_hand_side, solution);
-        };
+        if (problem.linear_solver == LinearSolverType::cg)
+          {
+            auto preconditioner =
+              std::make_shared<IdentityPreconditioner<Vector<double>>>();
+            auto linear_solver =
+              std::make_shared<MatrixFreeCGSolver<HeatMatrixFreeOperator,
+                                                  Vector<double>,
+                                                  IdentityPreconditioner<Vector<double>>>>(
+                *matrix_free_operator,
+                *preconditioner,
+                problem.linear_solver_options);
+            solve_state = [linear_solver, matrix_free_operator, preconditioner](
+                            const Vector<double> &right_hand_side,
+                            Vector<double> &solution) {
+              return linear_solver->solve(right_hand_side, solution);
+            };
+          }
+        else
+          {
+            auto preconditioner =
+              std::make_shared<DiagonalPreconditioner<Vector<double>>>(
+                matrix_free_operator->diagonal());
+            auto linear_solver =
+              std::make_shared<MatrixFreeCGSolver<HeatMatrixFreeOperator,
+                                                  Vector<double>,
+                                                  DiagonalPreconditioner<Vector<double>>>>(
+                *matrix_free_operator,
+                *preconditioner,
+                problem.linear_solver_options);
+            solve_state = [linear_solver, matrix_free_operator, preconditioner](
+                            const Vector<double> &right_hand_side,
+                            Vector<double> &solution) {
+              return linear_solver->solve(right_hand_side, solution);
+            };
+          }
       }
     result.state_solve_diagnostics = solve_state(right_hand_side, solution);
     constraints.distribute(solution);

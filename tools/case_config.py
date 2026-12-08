@@ -249,9 +249,9 @@ def load_case(path):
             raise CaseConfigError(
                 "matrix_free_cpu is supported for 2D elasticity cantilever only"
             )
-        if resolved["linear_solver"] not in {"CGJacobi", "CGMG"}:
+        if resolved["linear_solver"] not in {"CG", "CGJacobi", "CGMG"}:
             raise CaseConfigError(
-                "matrix_free_cpu requires CGJacobi or CGMG"
+                "matrix_free_cpu requires CG, CGJacobi, or CGMG"
             )
         if resolved["backend"] != "serial":
             raise CaseConfigError("matrix_free_cpu requires the serial backend")

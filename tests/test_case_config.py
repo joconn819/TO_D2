@@ -666,7 +666,7 @@ class CaseConfigTests(unittest.TestCase):
             load_case(path)
 
     def test_accepts_supported_iterative_solvers_and_solver_options(self):
-        for solver in ("CGJacobi", "CGSSOR"):
+        for solver in ("CG", "CGJacobi", "CGSSOR"):
             path = self.write_case(
                 {
                     "name": "iterative",
@@ -696,6 +696,16 @@ class CaseConfigTests(unittest.TestCase):
         )
         self.assertEqual(case["operator_representation"], "matrix_free")
 
+    def test_accepts_unpreconditioned_cg_for_matrix_free_heat(self):
+        case = load_case(self.write_case({
+            "name": "matrix-free-heat-cg",
+            "physics": "heat",
+            "linear_solver": "CG",
+            "operator_representation": "matrix_free",
+            "mesh": {"width": 1.0, "height": 1.0},
+        }))
+        self.assertEqual(case["linear_solver"], "CG")
+
     def test_accepts_2d_elasticity_matrix_free_cantilever(self):
         case = load_case(self.write_case({
             "name": "matrix-free-elasticity-2d",
@@ -722,6 +732,20 @@ class CaseConfigTests(unittest.TestCase):
                      "width": 2.0, "height": 1.0},
         }))
         self.assertEqual(case["operator_representation"], "matrix_free_cpu")
+
+    def test_accepts_unpreconditioned_cg_for_native_cpu_matrix_free_elasticity(self):
+        case = load_case(self.write_case({
+            "name": "native-matrix-free-elasticity-cg",
+            "physics": "elasticity",
+            "benchmark": "cantilever",
+            "dimension": 2,
+            "backend": "serial",
+            "linear_solver": "CG",
+            "operator_representation": "matrix_free_cpu",
+            "mesh": {"type": "generated_rectangle", "nx": 4, "ny": 2,
+                     "width": 2.0, "height": 1.0},
+        }))
+        self.assertEqual(case["linear_solver"], "CG")
 
     def test_accepts_native_cpu_matrix_free_mg_hierarchy(self):
         case = load_case(self.write_case({
@@ -767,7 +791,6 @@ class CaseConfigTests(unittest.TestCase):
         for overrides in (
             {"operator_representation": "assembled"},
             {"operator_representation": "matrix_free"},
-            {"linear_solver": "CG"},
             {"mesh": {"type": "generated_rectangle", "nx": 6, "ny": 3,
                       "width": 2.0, "height": 1.0}},
             {"mesh": {"type": "generated_rectangle", "nx": 10, "ny": 4,

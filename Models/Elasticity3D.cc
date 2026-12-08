@@ -266,7 +266,7 @@ namespace topd2
           (solver == LinearSolverType::sparse_direct ||
            solver == LinearSolverType::cg_ssor))
         throw std::invalid_argument(
-          "3D matrix-free elasticity currently requires CG-Jacobi");
+          "3D matrix-free elasticity requires CG or CG-Jacobi");
       Vector<double> system_rhs(dof_handler.n_dofs());
       Vector<double> solution(dof_handler.n_dofs());
       DensityElasticityEvaluation3D evaluation;
@@ -399,13 +399,25 @@ namespace topd2
             volume_quadrature,
             cell_young_modulus,
             poisson_ratio);
-          DiagonalPreconditioner<Vector<double>> preconditioner(
-            matrix_free_operator.diagonal());
-          MatrixFreeCGSolver<ElasticityMatrixFreeOperator3D,
-                             Vector<double>,
-                             DiagonalPreconditioner<Vector<double>>>
-            linear_solver(matrix_free_operator, preconditioner, solver_options);
-          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
+          if (solver == LinearSolverType::cg)
+            {
+              IdentityPreconditioner<Vector<double>> preconditioner;
+              MatrixFreeCGSolver<ElasticityMatrixFreeOperator3D,
+                                 Vector<double>,
+                                 IdentityPreconditioner<Vector<double>>>
+                linear_solver(matrix_free_operator, preconditioner, solver_options);
+              evaluation.state_solve = linear_solver.solve(system_rhs, solution);
+            }
+          else
+            {
+              DiagonalPreconditioner<Vector<double>> preconditioner(
+                matrix_free_operator.diagonal());
+              MatrixFreeCGSolver<ElasticityMatrixFreeOperator3D,
+                                 Vector<double>,
+                                 DiagonalPreconditioner<Vector<double>>>
+                linear_solver(matrix_free_operator, preconditioner, solver_options);
+              evaluation.state_solve = linear_solver.solve(system_rhs, solution);
+            }
         }
       constraints.distribute(solution);
 

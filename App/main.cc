@@ -152,7 +152,9 @@ namespace
     const std::string name = found == options.end() ? "SparseDirectUMFPACK" : found->second;
     if (name == "SparseDirectUMFPACK")
       return topd2::LinearSolverType::sparse_direct;
-    if (name == "CG" || name == "CGJacobi")
+    if (name == "CG")
+      return topd2::LinearSolverType::cg;
+    if (name == "CGJacobi")
       return topd2::LinearSolverType::cg_jacobi;
     if (name == "CGSSOR")
       return topd2::LinearSolverType::cg_ssor;

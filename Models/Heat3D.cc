@@ -283,7 +283,7 @@ namespace topd2
         (problem.linear_solver == LinearSolverType::sparse_direct ||
          problem.linear_solver == LinearSolverType::cg_ssor))
       throw std::invalid_argument(
-        "3D matrix-free heat currently requires CG-Jacobi");
+        "3D matrix-free heat requires CG or CG-Jacobi");
     Vector<double> solution(dof_handler.n_dofs());
     Vector<double> rhs(dof_handler.n_dofs());
     Vector<double> response_rhs(dof_handler.n_dofs());
@@ -411,22 +411,43 @@ namespace topd2
                                                      volume_quadrature,
                                                      problem.cell_conductivity,
                                                      problem.conductivity);
-        auto preconditioner =
-          std::make_shared<DiagonalPreconditioner<Vector<double>>>(
-            matrix_free_operator->diagonal());
-        auto linear_solver =
-          std::make_shared<MatrixFreeCGSolver<
-            HeatMatrixFreeOperator3D,
-            Vector<double>,
-            DiagonalPreconditioner<Vector<double>>>>(
-              *matrix_free_operator,
-              *preconditioner,
-              problem.linear_solver_options);
-        solve_state = [linear_solver, matrix_free_operator, preconditioner](
-                        const Vector<double> &source,
-                        Vector<double> &destination) {
-          return linear_solver->solve(source, destination);
-        };
+          if (problem.linear_solver == LinearSolverType::cg)
+            {
+              auto preconditioner =
+                std::make_shared<IdentityPreconditioner<Vector<double>>>();
+              auto linear_solver =
+                std::make_shared<MatrixFreeCGSolver<
+                  HeatMatrixFreeOperator3D,
+                  Vector<double>,
+                  IdentityPreconditioner<Vector<double>>>>(
+                    *matrix_free_operator,
+                    *preconditioner,
+                    problem.linear_solver_options);
+              solve_state = [linear_solver, matrix_free_operator, preconditioner](
+                              const Vector<double> &source,
+                              Vector<double> &destination) {
+                return linear_solver->solve(source, destination);
+              };
+            }
+          else
+            {
+              auto preconditioner =
+                std::make_shared<DiagonalPreconditioner<Vector<double>>>(
+                  matrix_free_operator->diagonal());
+              auto linear_solver =
+                std::make_shared<MatrixFreeCGSolver<
+                  HeatMatrixFreeOperator3D,
+                  Vector<double>,
+                  DiagonalPreconditioner<Vector<double>>>>(
+                    *matrix_free_operator,
+                    *preconditioner,
+                    problem.linear_solver_options);
+              solve_state = [linear_solver, matrix_free_operator, preconditioner](
+                              const Vector<double> &source,
+                              Vector<double> &destination) {
+                return linear_solver->solve(source, destination);
+              };
+            }
       }
     result.state_solve_diagnostics = solve_state(rhs, solution);
     constraints.distribute(solution);

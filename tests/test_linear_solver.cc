@@ -44,6 +44,9 @@ int main()
   Vector<double> direct_solution(size);
   const auto direct = topd2::solve_linear_system(
     matrix, rhs, direct_solution, topd2::LinearSolverType::sparse_direct);
+  Vector<double> cg_none_solution(size);
+  const auto cg_none = topd2::solve_linear_system(
+    matrix, rhs, cg_none_solution, topd2::LinearSolverType::cg);
   Vector<double> cg_solution(size);
   const auto cg = topd2::solve_linear_system(
     matrix, rhs, cg_solution, topd2::LinearSolverType::cg_jacobi);
@@ -52,10 +55,14 @@ int main()
     matrix, rhs, ssor_solution, topd2::LinearSolverType::cg_ssor);
   Vector<double> difference(cg_solution);
   difference -= direct_solution;
+  Vector<double> cg_none_difference(cg_none_solution);
+  cg_none_difference -= direct_solution;
   Vector<double> ssor_difference(ssor_solution);
   ssor_difference -= direct_solution;
 
-  if (difference.l2_norm() > 1e-10 || direct.relative_residual > 1e-12 ||
+  if (difference.l2_norm() > 1e-10 || cg_none_difference.l2_norm() > 1e-10 ||
+      direct.relative_residual > 1e-12 || cg_none.relative_residual > 1e-10 ||
+      cg_none.iterations == 0 ||
       cg.relative_residual > 1e-10 || cg.iterations == 0 ||
       ssor_difference.l2_norm() > 1e-10 || ssor.relative_residual > 1e-10 ||
       ssor.iterations == 0 ||
@@ -64,7 +71,8 @@ int main()
       std::cerr << "linear solver parity/residual check failed: difference="
                 << difference.l2_norm() << ", direct residual="
                 << direct.relative_residual << ", CG residual="
-                << cg.relative_residual << ", CG iterations=" << cg.iterations
+                << cg.relative_residual << ", unpreconditioned CG residual="
+                << cg_none.relative_residual << ", CG iterations=" << cg.iterations
                 << ", SSOR residual=" << ssor.relative_residual
                 << ", SSOR iterations=" << ssor.iterations
                 << '\n';
@@ -118,8 +126,9 @@ int main()
       return EXIT_FAILURE;
     }
 
-  std::cout << "direct and CG-Jacobi agree; relative residuals "
-            << direct.relative_residual << " and " << cg.relative_residual
+  std::cout << "direct, CG, and CG-Jacobi agree; relative residuals "
+            << direct.relative_residual << ", " << cg_none.relative_residual
+            << " and " << cg.relative_residual
             << '\n';
   return EXIT_SUCCESS;
 }

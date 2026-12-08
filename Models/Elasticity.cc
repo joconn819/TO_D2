@@ -865,14 +865,16 @@ namespace topd2
                operator_representation != LinearOperatorRepresentation::matrix_free_cpu)
         throw std::invalid_argument("unsupported elasticity operator representation");
       if (operator_representation == LinearOperatorRepresentation::matrix_free &&
+          solver_type != LinearSolverType::cg &&
           solver_type != LinearSolverType::cg_jacobi)
         throw std::invalid_argument(
-          "legacy matrix-free elasticity currently requires CG-Jacobi");
+          "legacy matrix-free elasticity requires CG or CG-Jacobi");
       if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
+          solver_type != LinearSolverType::cg &&
           solver_type != LinearSolverType::cg_jacobi &&
           solver_type != LinearSolverType::cg_mg)
         throw std::invalid_argument(
-          "matrix_free_cpu elasticity requires CG-Jacobi or CGMG");
+          "matrix_free_cpu elasticity requires CG, CG-Jacobi, or CGMG");
       if (solver_type == LinearSolverType::cg_mg &&
           operator_representation != LinearOperatorRepresentation::matrix_free_cpu)
         throw std::invalid_argument(
@@ -964,6 +966,29 @@ namespace topd2
                                                      solver_type,
                                                      solver_options);
       else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
+               solver_type == LinearSolverType::cg)
+        {
+          std::vector<double> cell_young_modulus(n_cells);
+          for (const auto &cell : dof_handler.active_cell_iterators())
+            {
+              const unsigned int active_index = cell->active_cell_index();
+              const unsigned int design_index =
+                structured_index_by_active_cell[active_index];
+              cell_young_modulus[active_index] = material_stiffness(
+                density[design_index], young_modulus,
+                young_modulus * void_fraction, penalty, ramp_parameter,
+                material_interpolation);
+            }
+          ElasticityCpuMatrixFreeOperator matrix_free_operator(
+            dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
+          IdentityPreconditioner<Vector<double>> preconditioner;
+          MatrixFreeCGSolver<ElasticityCpuMatrixFreeOperator,
+                             Vector<double>,
+                             IdentityPreconditioner<Vector<double>>>
+            linear_solver(matrix_free_operator, preconditioner, solver_options);
+          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
+        }
+      else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
                solver_type == LinearSolverType::cg_jacobi)
         {
           std::vector<double> cell_young_modulus(n_cells);
@@ -1011,6 +1036,22 @@ namespace topd2
           MatrixFreeCGSolver<ElasticityCpuMatrixFreeOperator,
                              Vector<double>,
                              ElasticityCpuGeometricMGPreconditioner>
+            linear_solver(matrix_free_operator, preconditioner, solver_options);
+          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
+        }
+      else if (solver_type == LinearSolverType::cg)
+        {
+          std::vector<double> cell_young_modulus(n_cells);
+          for (unsigned int i = 0; i < n_cells; ++i)
+            cell_young_modulus[i] = material_stiffness(
+              density[i], young_modulus, young_modulus * void_fraction, penalty,
+              ramp_parameter, material_interpolation);
+          ElasticityMatrixFreeOperator matrix_free_operator(
+            dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
+          IdentityPreconditioner<Vector<double>> preconditioner;
+          MatrixFreeCGSolver<ElasticityMatrixFreeOperator,
+                             Vector<double>,
+                             IdentityPreconditioner<Vector<double>>>
             linear_solver(matrix_free_operator, preconditioner, solver_options);
           evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }

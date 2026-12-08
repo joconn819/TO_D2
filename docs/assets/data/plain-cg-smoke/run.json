@@ -1,0 +1,148 @@
+{
+  "objective": "Verify that the case selector CG runs unpreconditioned conjugate gradients, distinct from CGJacobi.",
+  "backend": "serial",
+  "memory_limit_bytes": 8589934592,
+  "scope": "Routine 2D and 3D smoke cases for both physics; these are not large-scale performance comparisons.",
+  "cases": [
+    {
+      "case": "plain-cg-elasticity-2d-3",
+      "physics": "elasticity",
+      "dimension": 2,
+      "operator_representation": "matrix_free",
+      "mesh": {
+        "cell_count": 32,
+        "depth": null,
+        "height": 1.0,
+        "nx": 8,
+        "ny": 4,
+        "nz": null,
+        "width": 2.0
+      },
+      "outer_iteration_budget": 8,
+      "solve_count": 9,
+      "linear_iterations": {
+        "minimum": 45,
+        "mean": 55.666666666666664,
+        "maximum": 60
+      },
+      "maximum_relative_true_residual": 9.950477711153868e-11,
+      "preconditioner_setup_seconds": 0.0,
+      "identity_apply_seconds": 3.4248e-05,
+      "peak_host_rss_bytes": 288378880,
+      "case_file": "plain-cg-elasticity-2d-3.case.json",
+      "linear_solve_trace": "plain-cg-elasticity-2d-3.linear-solves.csv"
+    },
+    {
+      "case": "plain-cg-elasticity-2d-5",
+      "physics": "elasticity",
+      "dimension": 2,
+      "operator_representation": "matrix_free_cpu",
+      "mesh": {
+        "cell_count": 32,
+        "depth": null,
+        "height": 1.0,
+        "nx": 8,
+        "ny": 4,
+        "nz": null,
+        "width": 2.0
+      },
+      "outer_iteration_budget": 8,
+      "solve_count": 9,
+      "linear_iterations": {
+        "minimum": 45,
+        "mean": 55.55555555555556,
+        "maximum": 61
+      },
+      "maximum_relative_true_residual": 8.76288964805259e-11,
+      "preconditioner_setup_seconds": 0.0,
+      "identity_apply_seconds": 2.2885e-05,
+      "peak_host_rss_bytes": 290357248,
+      "case_file": "plain-cg-elasticity-2d-5.case.json",
+      "linear_solve_trace": "plain-cg-elasticity-2d-5.linear-solves.csv"
+    },
+    {
+      "case": "plain-cg-elasticity-3d-4",
+      "physics": "elasticity",
+      "dimension": 3,
+      "operator_representation": "matrix_free",
+      "mesh": {
+        "cell_count": 16,
+        "depth": 1.0,
+        "height": 1.0,
+        "nx": 4,
+        "ny": 2,
+        "nz": 2,
+        "width": 2.0
+      },
+      "outer_iteration_budget": 3,
+      "solve_count": 4,
+      "linear_iterations": {
+        "minimum": 67,
+        "mean": 99.75,
+        "maximum": 116
+      },
+      "maximum_relative_true_residual": 8.014210248572338e-11,
+      "preconditioner_setup_seconds": 0.0,
+      "identity_apply_seconds": 2.307499999999999e-05,
+      "peak_host_rss_bytes": 289456128,
+      "case_file": "plain-cg-elasticity-3d-4.case.json",
+      "linear_solve_trace": "plain-cg-elasticity-3d-4.linear-solves.csv"
+    },
+    {
+      "case": "plain-cg-heat-2d-1",
+      "physics": "heat",
+      "dimension": 2,
+      "operator_representation": "matrix_free",
+      "mesh": {
+        "cell_count": 32,
+        "depth": null,
+        "height": 1.0,
+        "nx": 8,
+        "ny": 4,
+        "nz": null,
+        "width": 1.0
+      },
+      "outer_iteration_budget": 4,
+      "solve_count": 5,
+      "linear_iterations": {
+        "minimum": 24,
+        "mean": 30.8,
+        "maximum": 35
+      },
+      "maximum_relative_true_residual": 8.551964752042421e-11,
+      "preconditioner_setup_seconds": 0.0,
+      "identity_apply_seconds": 1.039e-05,
+      "peak_host_rss_bytes": 287940608,
+      "case_file": "plain-cg-heat-2d-1.case.json",
+      "linear_solve_trace": "plain-cg-heat-2d-1.linear-solves.csv"
+    },
+    {
+      "case": "plain-cg-heat-3d-2",
+      "physics": "heat",
+      "dimension": 3,
+      "operator_representation": "matrix_free",
+      "mesh": {
+        "cell_count": 24,
+        "depth": 1.0,
+        "height": 1.0,
+        "nx": 4,
+        "ny": 3,
+        "nz": 2,
+        "width": 1.0
+      },
+      "outer_iteration_budget": 3,
+      "solve_count": 4,
+      "linear_iterations": {
+        "minimum": 17,
+        "mean": 17.75,
+        "maximum": 19
+      },
+      "maximum_relative_true_residual": 4.257822069942834e-11,
+      "preconditioner_setup_seconds": 0.0,
+      "identity_apply_seconds": 6.321e-06,
+      "peak_host_rss_bytes": 288722944,
+      "case_file": "plain-cg-heat-3d-2.case.json",
+      "linear_solve_trace": "plain-cg-heat-3d-2.linear-solves.csv"
+    }
+  ]
+}
