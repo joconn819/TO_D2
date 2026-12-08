@@ -104,6 +104,37 @@ namespace topd2
     }
 
     template <typename MemorySpace>
+    void apply_density(const Kokkos::View<double *, MemorySpace> &design,
+                       const Kokkos::View<double *, MemorySpace> &filtered,
+                       const double minimum_density = 0.0,
+                       const double maximum_density = 1.0) const
+    {
+      if (design.extent(0) != nx_ * ny_ || filtered.extent(0) != nx_ * ny_)
+        throw std::invalid_argument("density filter vector size mismatch");
+      if (!(std::isfinite(minimum_density) &&
+            std::isfinite(maximum_density) && minimum_density >= 0.0 &&
+            minimum_density <= maximum_density && maximum_density <= 1.0))
+        throw std::invalid_argument("invalid physical density bounds");
+      const auto offsets = row_offsets_;
+      const auto columns = columns_;
+      const auto weights = weights_;
+      const double lower_bound = minimum_density;
+      const double upper_bound = maximum_density;
+      Kokkos::parallel_for(
+        "density_filter_apply_density",
+        Kokkos::RangePolicy<ExecutionSpace>(0, nx_ * ny_),
+        KOKKOS_LAMBDA(const int row) {
+          double value = 0.0;
+          for (int entry = offsets(row); entry < offsets(row + 1); ++entry)
+            value += weights(entry) * design(columns(entry));
+          // The normalized positive weights make this a convex average. Keep
+          // roundoff at the physical density bounds from escaping [0, 1].
+          filtered(row) = fmin(upper_bound, fmax(lower_bound, value));
+        });
+      ExecutionSpace().fence();
+    }
+
+    template <typename MemorySpace>
     void apply_transpose(const Kokkos::View<double *, MemorySpace> &gradient,
                          const Kokkos::View<double *, MemorySpace> &filtered_gradient) const
     {

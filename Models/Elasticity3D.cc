@@ -560,11 +560,7 @@ namespace topd2
         if (sensitivity_filter)
           Kokkos::deep_copy(unprojected, design);
         else
-          filter.apply(design, unprojected);
-        // A normalized positive filter is a convex average. Clamp its output
-        // to the admissible design range to remove floating point excursions
-        // a few ULP past the OC bounds (notably at the minimum density).
-        apply_density_bounds<ExecutionSpace>(unprojected, minimum_density, 1.0);
+          filter.apply_density(design, unprojected, minimum_density, 1.0);
         if (projection.enabled)
           {
             apply_smooth_heaviside_projection<ExecutionSpace>(

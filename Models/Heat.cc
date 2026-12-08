@@ -141,7 +141,7 @@ namespace topd2
       if (sensitivity_filter)
         Kokkos::deep_copy(filtered, design);
       else
-        filter.apply(design, filtered);
+        filter.apply_density(design, filtered);
       const auto thresholds = projection_thresholds(projection);
       if (projection.enabled)
         {
@@ -335,7 +335,7 @@ namespace topd2
         if (sensitivity_filter)
           Kokkos::deep_copy(unprojected, design);
         else
-          filter.apply(design, unprojected);
+          filter.apply_density(design, unprojected, minimum_density, 1.0);
         const auto host_current_design = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), design);
         std::vector<double> current_design(n_cells);

@@ -160,7 +160,8 @@ namespace topd2
             fmax(lower_bounds(i), base_design(i) + shift));
         });
       ExecutionSpace().fence();
-      filter.apply(candidate_design, filtered_density);
+      filter.apply_density(candidate_design, filtered_density,
+                           minimum_density, maximum_density);
       apply_smooth_heaviside_projection<ExecutionSpace>(
         filtered_density, physical_density, beta, threshold);
       double volume = 0.0;

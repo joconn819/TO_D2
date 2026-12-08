@@ -564,8 +564,7 @@ namespace topd2
       for (std::size_t i = 0; i < n_cells; ++i)
         host_design(i) = design_density[i];
       Kokkos::deep_copy(design, host_design);
-      filter.apply(design, physical);
-      apply_density_bounds<ExecutionSpace>(physical, minimum_density, 1.0);
+      filter.apply_density(design, physical, minimum_density, 1.0);
       const auto host_physical = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), physical);
 
@@ -738,8 +737,7 @@ namespace topd2
         if (sensitivity_filter)
           Kokkos::deep_copy(unprojected, design);
         else
-          filter.apply(design, unprojected);
-        apply_density_bounds<ExecutionSpace>(unprojected, minimum_density, 1.0);
+          filter.apply_density(design, unprojected, minimum_density, 1.0);
         if (projection.enabled)
           {
             apply_smooth_heaviside_projection<ExecutionSpace>(
