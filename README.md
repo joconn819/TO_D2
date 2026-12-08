@@ -147,6 +147,18 @@ python3 tools/topd2.py run cases/minimal.json \
   --executable build/app/topd2 --backend serial --output-dir build/results
 ```
 
+Inspect the resolved case and selected optimizer limits before a run. The
+explain report lists gradient/Hessian requirements, supported formulation,
+continuous or binary design representation, and supported inequality types:
+
+```sh
+python3 tools/topd2.py validate cases/mma-heat-2d.json --explain
+```
+
+OC and MMA currently accept NAND continuous-density cases with one volume
+inequality. Multi-constraint MMA/GCMMA and other optimizer families remain
+planned and are not aliases for the current MMA update.
+
 Rerun only the 2D/3D density-to-solid extraction from a saved density VTU with
 the realization settings and boundary tags in a case file. This does not rerun
 optimization or solid reanalysis; use `run` for the full workflow.

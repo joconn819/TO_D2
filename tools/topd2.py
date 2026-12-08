@@ -7,7 +7,7 @@ import sys
 from copy import deepcopy
 from pathlib import Path
 
-from case_config import CaseConfigError, load_case
+from case_config import CaseConfigError, load_case, optimizer_capabilities
 
 REALIZATION_PATH = Path(__file__).resolve().parents[1] / "realization"
 sys.path.insert(0, str(REALIZATION_PATH))
@@ -91,6 +91,10 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     validate = commands.add_parser("validate", help="validate and resolve a case file")
     validate.add_argument("case")
+    validate.add_argument(
+        "--explain", action="store_true",
+        help="include the selected optimizer capabilities in the report",
+    )
     run = commands.add_parser("run", help="run a supported case")
     run.add_argument("case")
     run.add_argument("--executable", required=True, help="path to the compiled TO_D2 app")
@@ -117,7 +121,38 @@ def main():
     except CaseConfigError as error:
         parser.error(str(error))
     if args.command == "validate":
-        print(json.dumps(case, indent=2, sort_keys=True))
+        if args.explain:
+            capabilities = optimizer_capabilities(case["optimizer"])
+            report = {
+                "case": case,
+                "optimizer_capabilities": {
+                    "name": case["optimizer"],
+                    "selected_formulation": case["formulation"],
+                    "selected_design_variables": "continuous_density",
+                    "requires_objective_gradient": capabilities[
+                        "requires_objective_gradient"
+                    ],
+                    "supports_binary_design": capabilities[
+                        "supports_binary_design"
+                    ],
+                    "maximum_inequality_constraints": capabilities[
+                        "maximum_inequality_constraints"
+                    ],
+                    "inequality_constraint_kinds": sorted(
+                        capabilities["constraint_kinds"]
+                    ),
+                    "equality_constraints": capabilities[
+                        "equality_constraints"
+                    ],
+                    "requires_hessian": capabilities["requires_hessian"],
+                    "supported_formulations": sorted(
+                        capabilities["formulations"]
+                    ),
+                },
+            }
+            print(json.dumps(report, indent=2, sort_keys=True))
+        else:
+            print(json.dumps(case, indent=2, sort_keys=True))
         return 0
 
     if args.command == "realize":
