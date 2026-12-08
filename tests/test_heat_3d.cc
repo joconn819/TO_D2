@@ -397,7 +397,7 @@ int main(int argc, char **argv)
     std::max({1e-12, std::abs(finite_difference),
               std::abs(directional_derivative)});
   bool raised_floor_gradients_valid = true;
-  for (const double conductivity_ratio : {0.025, 0.2})
+  for (const double conductivity_ratio : {0.025, 0.2, 0.8})
     {
       const auto raised = topd2::evaluate_heat_mean_temperature_3d(
         4, 3, 2, 1.0, 1.0, design, 1.1, region, use_cuda,
@@ -430,7 +430,7 @@ int main(int argc, char **argv)
   const auto sink_compliance = topd2::evaluate_heat_volume_to_sink_3d(
     4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda);
   bool sink_floor_gradients_valid = true;
-  for (const double conductivity_ratio : {0.025, 0.2})
+  for (const double conductivity_ratio : {0.025, 0.2, 0.8})
     {
       const auto raised = topd2::evaluate_heat_volume_to_sink_3d(
         4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda, conductivity_ratio);
@@ -464,12 +464,13 @@ int main(int argc, char **argv)
   const auto simp_mean_025 = topd2::evaluate_heat_mean_temperature_3d(
     4, 3, 2, 1.0, 1.0, design, 1.1, region, use_cuda, 0.025);
   bool ramp_floor_gradients_valid = true;
-  for (const double conductivity_ratio : {0.025, 0.2})
+  for (const double ramp_parameter : {0.0, 2.4})
+    for (const double conductivity_ratio : {0.025, 0.2, 0.8})
     {
       const auto sink_evaluator = [&](const std::vector<double> &field) {
         const auto result = topd2::evaluate_heat_volume_to_sink_3d(
           4, 3, 2, 1.0, 1.0, field, 1.1, use_cuda, conductivity_ratio,
-          topd2::MaterialInterpolation::ramp, 3.0, 2.4);
+          topd2::MaterialInterpolation::ramp, 3.0, ramp_parameter);
         return std::make_pair(result.compliance,
                               result.design_sensitivities);
       };
@@ -477,7 +478,7 @@ int main(int argc, char **argv)
         const auto result = topd2::evaluate_heat_mean_temperature_3d(
           4, 3, 2, 1.0, 1.0, field, 1.1, region, use_cuda,
           conductivity_ratio, topd2::MaterialInterpolation::ramp, 3.0,
-          2.4);
+          ramp_parameter);
         return std::make_pair(result.mean_temperature,
                               result.design_sensitivities);
       };
@@ -487,21 +488,22 @@ int main(int argc, char **argv)
         mean_evaluator, design, direction, epsilon);
       const auto ramp_sink = topd2::evaluate_heat_volume_to_sink_3d(
         4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda, conductivity_ratio,
-        topd2::MaterialInterpolation::ramp, 3.0, 2.4);
+        topd2::MaterialInterpolation::ramp, 3.0, ramp_parameter);
       const auto ramp_mean = topd2::evaluate_heat_mean_temperature_3d(
         4, 3, 2, 1.0, 1.0, design, 1.1, region, use_cuda,
         conductivity_ratio, topd2::MaterialInterpolation::ramp, 3.0,
-        2.4);
+        ramp_parameter);
       ramp_floor_gradients_valid = ramp_floor_gradients_valid &&
         sink_error <= 4e-5 && mean_error <= 4e-5;
-      if (conductivity_ratio == 0.025)
+      if (conductivity_ratio == 0.025 && ramp_parameter == 2.4)
         ramp_floor_gradients_valid = ramp_floor_gradients_valid &&
           std::abs(ramp_sink.compliance - simp_sink_025.compliance) > 1e-8 &&
           std::abs(ramp_mean.mean_temperature -
                    simp_mean_025.mean_temperature) > 1e-8;
       if (sink_error > 4e-5 || mean_error > 4e-5)
         std::cerr << "3D RAMP sensitivity check failed at ratio "
-                  << conductivity_ratio << " on "
+                  << conductivity_ratio << " and q=" << ramp_parameter
+                  << " on "
                   << (use_cuda ? "CUDA" : "Serial") << ": compliance="
                   << sink_error << ", mean temperature=" << mean_error << '\n';
     }

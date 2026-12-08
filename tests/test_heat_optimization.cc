@@ -39,6 +39,25 @@ namespace
 
   int run_case(const std::string &backend)
   {
+    for (const double density : {0.1, 0.4, 0.9})
+      {
+        const double void_value = 0.025;
+        const double solid_value = 2.0;
+        const double linear_value = void_value +
+          (solid_value - void_value) * density;
+        if (std::abs(topd2::ramp_stiffness(
+                       density, solid_value, void_value, 0.0) -
+                     linear_value) > 1e-14 ||
+            std::abs(topd2::ramp_stiffness_derivative(
+                       density, solid_value, void_value, 0.0) -
+                     (solid_value - void_value)) > 1e-14)
+          {
+            std::cerr << "RAMP q=0 is not the linear interpolation limit on "
+                      << backend << '\n';
+            return EXIT_FAILURE;
+          }
+      }
+
     const double gray_fraction = topd2::gray_fraction({0.0, 0.2, 0.5, 0.9, 1.0});
     const double roundoff_epsilon = std::numeric_limits<double>::epsilon();
     const double boundary_gray_fraction = topd2::gray_fraction(
@@ -281,7 +300,7 @@ namespace
         return EXIT_FAILURE;
       }
 
-    for (const double conductivity_ratio : {0.025, 0.2})
+    for (const double conductivity_ratio : {0.025, 0.2, 0.8})
       {
         const auto floor_evaluation = topd2::evaluate_heat_volume_to_sink(
           8, 4, 1.0, 1.0, density, 0.35, use_cuda, conductivity_ratio);
@@ -346,12 +365,13 @@ namespace
       topd2::MaterialInterpolation::ramp, 3.0, 2.4);
     const auto simp_mean_at_025 = topd2::evaluate_heat_mean_temperature(
       8, 4, 1.0, 1.0, density, 0.35, region, use_cuda, 0.025);
-    for (const double conductivity_ratio : {0.025, 0.2})
+    for (const double ramp_parameter : {0.0, 2.4})
+      for (const double conductivity_ratio : {0.025, 0.2, 0.8})
       {
         const auto compliance_evaluator = [&](const std::vector<double> &field) {
           const auto result = topd2::evaluate_heat_volume_to_sink(
             8, 4, 1.0, 1.0, field, 0.35, use_cuda, conductivity_ratio,
-            topd2::MaterialInterpolation::ramp, 3.0, 2.4);
+            topd2::MaterialInterpolation::ramp, 3.0, ramp_parameter);
           return std::make_pair(result.compliance,
                                 result.design_sensitivities);
         };
@@ -359,7 +379,7 @@ namespace
           const auto result = topd2::evaluate_heat_mean_temperature(
             8, 4, 1.0, 1.0, field, 0.35, region, use_cuda,
             conductivity_ratio, topd2::MaterialInterpolation::ramp, 3.0,
-            2.4);
+            ramp_parameter);
           return std::make_pair(result.mean_temperature,
                                 result.design_sensitivities);
         };
@@ -368,7 +388,7 @@ namespace
         const double mean_error = directional_gradient_error(
           mean_evaluator, density, direction, epsilon);
         if (compliance_error > 3e-5 || mean_error > 3e-5 ||
-            (conductivity_ratio == 0.025 &&
+            (conductivity_ratio == 0.025 && ramp_parameter == 2.4 &&
              (std::abs(ramp_compliance_at_025.compliance -
                        simp_compliance_at_025.compliance) < 1e-8 ||
               std::abs(ramp_mean_at_025.mean_temperature -
@@ -376,6 +396,7 @@ namespace
           {
             std::cerr << "RAMP heat sensitivity check failed on " << backend
                       << " at conductivity ratio " << conductivity_ratio
+                      << " and RAMP q=" << ramp_parameter
                       << ": compliance error=" << compliance_error
                       << ", mean-temperature error=" << mean_error << '\n';
             return EXIT_FAILURE;

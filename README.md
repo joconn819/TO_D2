@@ -258,9 +258,12 @@ finite-difference check, assembled/matrix-free parity, and end-to-end Serial/
 CUDA case tests pass. The 2D response's finite-difference check also runs on
 both backends. Fixed-density compliance evaluators are available in 2D and 3D,
 and all four dimension/response combinations accept the configurable minimum
-conductivity ratio. CPU/CUDA directional finite differences cover ratios 0.025
-and 0.2 for both SIMP and RAMP across the 2D responses and 3D mean temperature
-and volume-to-sink compliance. The
+conductivity ratio. CPU/CUDA directional finite differences cover ratios 0.025,
+0.2, and 0.8 for both SIMP and RAMP across the 2D responses and 3D mean
+temperature and volume-to-sink compliance. RAMP checks include the `q=0`
+linear interpolation limit and `q=2.4`. End-to-end 2D and 3D RAMP cases at
+`q=0` and ratio 0.8 match across CPU/CUDA to 2.3e-16 in objective history
+and 1.2e-16 in volume history. The
 manufactured-solution test checks second-order L2 convergence for an
 all-Dirichlet case and a mixed case using flux and insulated edges. It checks
 source and prescribed-flux integrals and tracks the computed boundary-flux
