@@ -1,0 +1,49 @@
+{
+  "run_id": "elasticity-cantilever-512x256-matrixfree-mg-timed",
+  "source_commit": "396b407b8d350d90c4b1ff9497bea64a6a829d8a",
+  "source_working_tree_dirty": true,
+  "case": "case.json",
+  "physics": "elasticity",
+  "dimension": 2,
+  "mesh": {
+    "cell_count": 131072,
+    "depth": null,
+    "height": 1.0,
+    "nx": 512,
+    "ny": 256,
+    "nz": null,
+    "width": 2.0
+  },
+  "formulation": "NAND",
+  "linear_solver": "CGMG",
+  "operator_representation": "matrix_free_cpu",
+  "backend": "serial",
+  "optimizer": "OC",
+  "iterations": 20,
+  "initial_objective": 22.387255632983695,
+  "final_objective": 3.197691274452369,
+  "final_volume_fraction": 0.39999999999998764,
+  "gray_fraction": 0.14715576171875,
+  "timing": {
+    "app_wall_seconds": 134.03,
+    "optimization_call_seconds": 133.179008718,
+    "optimization_loop_seconds": 95.421931793,
+    "preconditioner_setup_seconds_sum": 7.124860524,
+    "preconditioner_apply_seconds_sum": 61.130588092,
+    "gnu_time_user_seconds": 215.01,
+    "gnu_time_system_seconds": 121.09,
+    "peak_host_rss_bytes": 588713984
+  },
+  "linear_solver_diagnostics": {
+    "evaluation_count": 21,
+    "solve_count": 21,
+    "iterations_min": 9,
+    "iterations_mean": 23.857142857142858,
+    "iterations_max": 34,
+    "relative_true_residual_max": 9.97854212400419e-09,
+    "residual_scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual"
+  },
+  "stopping": "20-iteration fixed budget; final design change reached the 0.1 move limit, so this is not a converged design.",
+  "timing_scope": "Preconditioner setup is summed once per setup over all state solves; apply is cumulative time inside vmult calls. These are not exclusive phase percentages.",
+  "scale_manifest": "scale-manifest.json"
+}
