@@ -145,6 +145,38 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(case["load"]["aggregation"], "worst_case")
             self.assertEqual(len(case["load"]["cases"]), 2)
 
+    def test_accepts_case_specific_heat_sinks_in_2d_and_3d(self):
+        for dimension in (2, 3):
+            case = json.loads(
+                (ROOT / f"cases/heat-two-source-cases-{dimension}d.json").read_text()
+            )
+            sink = {"face": "x_min", "ranges": {"y": [0.2, 0.4]}}
+            if dimension == 3:
+                sink["ranges"]["z"] = [0.3, 0.7]
+            case["load"]["cases"][0]["sink_patch"] = sink
+            resolved = load_case(self.write_case(case))
+            self.assertEqual(resolved["load"]["cases"][0]["sink_patch"], sink)
+            self.assertNotIn("sink_patch", resolved["load"]["cases"][1])
+
+    def test_rejects_malformed_case_specific_heat_sinks(self):
+        base = json.loads((ROOT / "cases/heat-two-source-cases-2d.json").read_text())
+        bad_face = json.loads(json.dumps(base))
+        bad_face["load"]["cases"][0]["sink_patch"] = {
+            "face": "y_min", "ranges": {"y": [0.2, 0.4]}
+        }
+        bad_axis = json.loads(json.dumps(base))
+        bad_axis["load"]["cases"][0]["sink_patch"] = {
+            "face": "x_min", "ranges": {"z": [0.2, 0.4]}
+        }
+        bad_range = json.loads(json.dumps(base))
+        bad_range["load"]["cases"][0]["sink_patch"] = {
+            "face": "x_min", "ranges": {"y": [0.8, 0.2]}
+        }
+        for case in (bad_face, bad_axis, bad_range):
+            with self.subTest(case=case["load"]["cases"][0]["sink_patch"]):
+                with self.assertRaises(CaseConfigError):
+                    load_case(self.write_case(case))
+
     def test_rejects_worst_case_without_heat_load_cases(self):
         base = json.loads((ROOT / "cases/heat-single-source-reference-2d.json").read_text())
         base["load"]["aggregation"] = "worst_case"

@@ -43,7 +43,16 @@
             },
             "intensity": 4.0
           }
-        ]
+        ],
+        "sink_patch": {
+          "face": "x_min",
+          "ranges": {
+            "y": [
+              0.1,
+              0.4
+            ]
+          }
+        }
       },
       {
         "name": "lower-heater",

@@ -1018,12 +1018,20 @@ namespace topd2
         combined.design_sensitivities.assign(design_density.size(), 0.0);
         for (const auto &load_case : load_cases)
           {
+            HeatSinkPatch3D case_sink_patch = sink_patch;
+            if (load_case.has_sink_patch)
+              {
+                case_sink_patch.y_min = load_case.sink_bounds[0];
+                case_sink_patch.y_max = load_case.sink_bounds[1];
+                case_sink_patch.z_min = load_case.sink_bounds[2];
+                case_sink_patch.z_max = load_case.sink_bounds[3];
+              }
             const auto response = evaluate_heat_volume_to_sink_3d(
               subdivisions_x, subdivisions_y, subdivisions_z,
               solid_conductivity, load_case.heat_source, design_density,
               filter_radius, use_cuda, minimum_conductivity_ratio,
               material_interpolation, penalty, ramp_parameter,
-              load_case.source_regions, sink_patch, {});
+              load_case.source_regions, case_sink_patch, {});
             if (aggregation == HeatLoadCaseAggregation::weighted_sum)
               {
                 combined.compliance += load_case.weight * response.compliance;
@@ -1302,6 +1310,14 @@ namespace topd2
           0.0 : -std::numeric_limits<double>::infinity();
         for (const auto &load_case : active_cases)
           {
+            HeatSinkPatch3D case_sink_patch = sink_patch;
+            if (load_case.has_sink_patch)
+              {
+                case_sink_patch.y_min = load_case.sink_bounds[0];
+                case_sink_patch.y_max = load_case.sink_bounds[1];
+                case_sink_patch.z_min = load_case.sink_bounds[2];
+                case_sink_patch.z_max = load_case.sink_bounds[3];
+              }
             HeatProblem3D problem;
             problem.subdivisions_x = nx;
             problem.subdivisions_y = ny;
@@ -1311,7 +1327,7 @@ namespace topd2
               load_case.heat_source, load_case.source_regions);
             problem.cell_conductivity = conductivity;
             problem.boundaries = sink_patch_boundaries_3d();
-            configure_sink_patch_3d(problem, sink_patch);
+            configure_sink_patch_3d(problem, case_sink_patch);
             problem.mean_temperature_region = response_region;
             problem.linear_solver = solver;
             problem.operator_representation = operator_representation;

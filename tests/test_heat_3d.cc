@@ -484,6 +484,37 @@ int main(int argc, char **argv)
                 << weighted_sink_error << '\n';
       return EXIT_FAILURE;
     }
+  auto case_sink_heat_cases = weighted_heat_cases;
+  case_sink_heat_cases[0].has_sink_patch = true;
+  case_sink_heat_cases[0].sink_bounds = {{0.1, 0.45, 0.1, 0.5}};
+  case_sink_heat_cases[1].has_sink_patch = true;
+  case_sink_heat_cases[1].sink_bounds = {{0.55, 0.9, 0.5, 0.9}};
+  const auto case_sink_evaluator = [&](const std::vector<double> &field) {
+    const auto result = topd2::evaluate_heat_volume_to_sink_3d(
+      4, 3, 2, 1.0, 1.0, field, 1.1, use_cuda, 1e-3,
+      topd2::MaterialInterpolation::simp, 3.0, 3.0, {}, {},
+      case_sink_heat_cases);
+    return std::make_pair(result.compliance, result.design_sensitivities);
+  };
+  const double case_sink_gradient_error = directional_gradient_error(
+    case_sink_evaluator, design, direction, epsilon);
+  auto shared_sink_heat_cases = case_sink_heat_cases;
+  for (auto &load_case : shared_sink_heat_cases)
+    load_case.has_sink_patch = false;
+  const auto shared_sink_result = topd2::evaluate_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda, 1e-3,
+    topd2::MaterialInterpolation::simp, 3.0, 3.0, {}, {},
+    shared_sink_heat_cases);
+  const double case_sink_response_change = std::abs(
+    case_sink_evaluator(design).first - shared_sink_result.compliance);
+  if (case_sink_gradient_error > 4e-5 || case_sink_response_change < 1e-6)
+    {
+      std::cerr << "3D case-specific sink heat gradient check failed on "
+                << (use_cuda ? "CUDA" : "Serial") << ": relative error "
+                << case_sink_gradient_error << ", response change vs shared sink "
+                << case_sink_response_change << '\n';
+      return EXIT_FAILURE;
+    }
   auto worst_case_heat_cases = weighted_heat_cases;
   worst_case_heat_cases[0].source_regions[0].additional_intensity = 20.0;
   const auto worst_case_sink_evaluator = [&](const std::vector<double> &field) {

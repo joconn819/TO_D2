@@ -38,6 +38,8 @@ namespace topd2
     double weight = 1.0;
     double heat_source = 1.0;
     HeatSourceRegions source_regions;
+    bool has_sink_patch = false;
+    std::array<double, 4> sink_bounds{{0.0, 1.0, 0.0, 1.0}};
   };
 
   struct HeatLoadCaseResponse
@@ -137,6 +139,22 @@ namespace topd2
           throw std::invalid_argument(
             "heat load cases need unique names and positive finite weights and sources");
         validate_heat_source_regions(item.source_regions, dimension);
+        if (item.has_sink_patch)
+          {
+            if (!(std::isfinite(item.sink_bounds[0]) &&
+                  std::isfinite(item.sink_bounds[1]) &&
+                  item.sink_bounds[0] >= 0.0 && item.sink_bounds[1] <= 1.0 &&
+                  item.sink_bounds[0] < item.sink_bounds[1]))
+              throw std::invalid_argument(
+                "heat load-case sink y bounds must be ordered inside [0, 1]");
+            if (dimension == 3 &&
+                !(std::isfinite(item.sink_bounds[2]) &&
+                  std::isfinite(item.sink_bounds[3]) &&
+                  item.sink_bounds[2] >= 0.0 && item.sink_bounds[3] <= 1.0 &&
+                  item.sink_bounds[2] < item.sink_bounds[3]))
+              throw std::invalid_argument(
+                "heat load-case sink z bounds must be ordered inside [0, 1]");
+          }
         total_weight += item.weight;
       }
     if (!std::isfinite(total_weight) || std::abs(total_weight - 1.0) > 1e-10)

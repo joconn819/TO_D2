@@ -14,8 +14,9 @@ heat-source cases in 2D/3D volume-to-sink problems. Heat cases select
 minimizes the largest case response and uses that case's sensitivity, selecting
 the first declared case on exact ties. Heat case weights must remain positive
 and sum to one in the input schema, but are ignored in `worst_case` mode.
-Elasticity load cases currently support weighted-sum aggregation only. The
-current heat cases share one sink, and per-response constraints remain planned.
+Elasticity load cases currently support weighted-sum aggregation only. Heat cases may override the shared top-level sink with a per-case `x_min`
+patch in either dimension; cases without an override inherit the shared patch.
+Per-response constraints remain planned.
 
 The project overview, detailed roadmap, and gallery of recent 2D/3D optimization
 solves are published on [GitHub Pages](https://joconn819.github.io/TO_D2/).

@@ -2,24 +2,27 @@
   "schema_version": 1,
   "case_family": "heat-worst-case-aggregation",
   "evidence": "fixed-budget integration runs, not converged designs or academic reproductions",
+  "sink_behavior": "A case may override the shared top-level x_min sink with a normalized per-case patch; cases without an override inherit the shared sink.",
   "dimensions": {
     "2d": {
       "grid": "24x16",
       "iterations": 5,
-      "cpu_initial_objective": 29.850373980780812,
-      "cpu_final_objective": 10.094726517918868,
-      "final_worst_case": 10.094726517918868,
-      "serial_cuda_final_objective_abs_difference": 1.7763568394002505e-14,
-      "serial_cuda_history_max_abs_difference": 2.6645352591003757e-14
+      "cpu_initial_objective": 35.321654792766076,
+      "cpu_final_objective": 8.959770018515467,
+      "final_worst_case": 8.959770018515467,
+      "worst_case_active_at_final": "lower-heater",
+      "serial_cuda_final_objective_abs_difference": 1.4210854715202004e-14,
+      "serial_cuda_history_max_abs_difference": 2.1316282072803006e-14
     },
     "3d": {
       "grid": "8x6x4",
       "iterations": 3,
-      "cpu_initial_objective": 21.02947994902202,
-      "cpu_final_objective": 9.154530709646616,
-      "final_worst_case": 9.154530709646616,
-      "serial_cuda_final_objective_abs_difference": 1.5987211554602254e-14,
-      "serial_cuda_history_max_abs_difference": 1.5987211554602254e-14
+      "cpu_initial_objective": 38.3728533502701,
+      "cpu_final_objective": 10.737671699640224,
+      "final_worst_case": 10.737671699640224,
+      "worst_case_active_at_final": "upper-heater",
+      "serial_cuda_final_objective_abs_difference": 3.552713678800501e-14,
+      "serial_cuda_history_max_abs_difference": 3.552713678800501e-14
     }
   },
   "model_tests": {
@@ -31,7 +34,8 @@
     ],
     "checks": [
       "unique-maximum directional finite-difference gradients in 2D and 3D",
-      "exact-tie first-declared-case subgradient in 2D and 3D"
+      "exact-tie first-declared-case subgradient in 2D and 3D",
+      "case-specific sink gradients differ from the shared-sink reference in 2D and 3D"
     ],
     "relative_gradient_tolerance_2d": 3e-05,
     "relative_gradient_tolerance_3d": 4e-05
@@ -41,7 +45,8 @@
       "weighted and worst-case 2D/3D CPU Serial runs",
       "weighted and worst-case 2D/3D CUDA runs",
       "worst-case aggregate and per-case response checks",
-      "CPU/CUDA objective-history and density parity"
+      "CPU/CUDA objective-history and density parity",
+      "case sink override and shared-sink fallback preserved in resolved CPU/CUDA configs"
     ]
   }
 }

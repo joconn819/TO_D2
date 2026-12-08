@@ -231,9 +231,17 @@ namespace topd2
       bool representative_has_adjoint = false;
       for (const auto &load_case : active_cases)
         {
+          HeatSinkPatch2D case_sink_patch = sink_patch;
+          if (load_case.has_sink_patch)
+            {
+              case_sink_patch.center_y =
+                0.5 * (load_case.sink_bounds[0] + load_case.sink_bounds[1]);
+              case_sink_patch.width_y =
+                load_case.sink_bounds[1] - load_case.sink_bounds[0];
+            }
           auto problem = make_volume_to_sink_problem(
             subdivisions_x, subdivisions_y, load_case.heat_source,
-            cell_conductivity, sink_patch, load_case.source_regions);
+            cell_conductivity, case_sink_patch, load_case.source_regions);
           problem.mean_temperature_region = mean_temperature_region;
           problem.linear_solver = solver_type;
           problem.operator_representation = operator_representation;
@@ -1622,11 +1630,19 @@ namespace topd2
         combined.design_sensitivities.assign(design_density.size(), 0.0);
         for (const auto &load_case : load_cases)
           {
+            HeatSinkPatch2D case_sink_patch = sink_patch;
+            if (load_case.has_sink_patch)
+              {
+                case_sink_patch.center_y =
+                  0.5 * (load_case.sink_bounds[0] + load_case.sink_bounds[1]);
+                case_sink_patch.width_y =
+                  load_case.sink_bounds[1] - load_case.sink_bounds[0];
+              }
             const auto response = evaluate_heat_volume_to_sink(
               subdivisions_x, subdivisions_y, solid_conductivity,
               load_case.heat_source, design_density, filter_radius, use_cuda,
               minimum_conductivity_ratio, material_interpolation, penalty,
-              ramp_parameter, load_case.source_regions, sink_patch, {});
+              ramp_parameter, load_case.source_regions, case_sink_patch, {});
             if (aggregation == HeatLoadCaseAggregation::weighted_sum)
               {
                 combined.compliance += load_case.weight * response.compliance;

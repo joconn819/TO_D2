@@ -1,7 +1,7 @@
-# Worst-case heat load aggregation
+# Worst-case heat load aggregation and case-specific sinks
 
-These fixed-budget 2D and 3D integrations minimize the maximum thermal-compliance response among two named additive heat-source cases sharing one design and sink. The active case gradient is used; exact ties select the first case in declaration order. Case weights remain positive and normalized for schema consistency, but are ignored by `worst_case` aggregation.
+The 2D and 3D integrations minimize the maximum thermal compliance across two named additive heat-source cases. Each case may override the shared top-level cold sink with an `x_min` patch; cases without an override inherit the shared sink. The selected maximum response and its matching sensitivity drive each update; exact ties select the first case in declaration order. Case weights remain positive and normalized for input compatibility but are ignored in worst-case mode.
 
-Serial and CUDA design-kernel runs were checked against the reported max response, finite-difference gradients, and backend parity. These are integration checks, not converged designs or academic benchmark reproductions.
+Serial and CUDA design-kernel runs were checked against the reported maximum response, finite-difference gradients, case-specific sink effects, and backend parity. These fixed-budget cases are integration checks, not converged designs or academic benchmark reproductions.
 
-See `manifest.json` for the CPU/CUDA parity deltas and test coverage, plus each dimension’s case JSON, resolved settings, optimization summaries, histories, and density VTUs for reproducible evidence.
+See `manifest.json` for parity deltas and test coverage, plus each dimension’s case JSON, resolved settings, optimization summaries, histories, and density VTUs.

@@ -57,6 +57,14 @@ serial, serial_history, serial_density = load_run(sys.argv[2])
 aggregation = sys.argv[3]
 if serial.get("load_case_aggregation") != aggregation:
     raise SystemExit("heat summary does not identify the requested aggregation")
+resolved = json.loads(Path(str(sys.argv[2]) + ".resolved.json").read_text())
+resolved_cases = resolved["load"]["cases"]
+if aggregation == "worst_case" and not (
+        any("sink_patch" in item for item in resolved_cases) and
+        any("sink_patch" not in item for item in resolved_cases)):
+    raise SystemExit(
+        "worst-case heat test must exercise both a per-case sink and shared-sink fallback"
+    )
 responses = serial.get("load_case_responses", [])
 if len(responses) != 2 or len({item["name"] for item in responses}) != 2:
     raise SystemExit("heat multi-case run must report two uniquely named cases")
@@ -83,6 +91,9 @@ if len(sys.argv) == 5:
     cuda, cuda_history, cuda_density = load_run(sys.argv[4])
     if cuda.get("load_case_aggregation") != aggregation:
         raise SystemExit("CUDA heat summary does not identify the requested aggregation")
+    cuda_resolved = json.loads(Path(str(sys.argv[4]) + ".resolved.json").read_text())
+    if cuda_resolved["load"]["cases"] != resolved_cases:
+        raise SystemExit("CPU/CUDA resolved heat load cases differ")
     if len(serial_density) != len(cuda_density) or max(
             abs(a - b) for a, b in zip(serial_density, cuda_density)) > 2e-6:
         raise SystemExit("CPU/CUDA heat multi-case density parity failed")

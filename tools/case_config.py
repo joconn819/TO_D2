@@ -911,11 +911,15 @@ def load_case(path):
             axes = ("x", "y") if dimension == 2 else ("x", "y", "z")
             for index, load_case in enumerate(load_cases):
                 label = f"load.cases[{index}]"
-                if not isinstance(load_case, dict) or set(load_case) != {
+                required_case_fields = {
                     "name", "weight", "heat_source", "source_regions"
-                }:
+                }
+                if (not isinstance(load_case, dict) or
+                        not required_case_fields.issubset(load_case) or
+                        set(load_case) - required_case_fields - {"sink_patch"}):
                     raise CaseConfigError(
-                        f"{label} must contain name, weight, heat_source, and source_regions"
+                        f"{label} must contain name, weight, heat_source, source_regions, "
+                        "and optional sink_patch"
                     )
                 name = load_case["name"]
                 if (not isinstance(name, str) or
@@ -930,6 +934,29 @@ def load_case(path):
                 regions = load_case["source_regions"]
                 if not isinstance(regions, list):
                     raise CaseConfigError(f"{label}.source_regions must be a list")
+                if "sink_patch" in load_case:
+                    sink_patch = load_case["sink_patch"]
+                    if (not isinstance(sink_patch, dict) or
+                            set(sink_patch) != {"face", "ranges"} or
+                            sink_patch["face"] != "x_min"):
+                        raise CaseConfigError(
+                            f"{label}.sink_patch must contain face=x_min and ranges"
+                        )
+                    expected_sink_axes = {"y"} if dimension == 2 else {"y", "z"}
+                    ranges = sink_patch["ranges"]
+                    if not isinstance(ranges, dict) or set(ranges) != expected_sink_axes:
+                        raise CaseConfigError(
+                            f"{label}.sink_patch.ranges must contain exactly "
+                            f"{', '.join(sorted(expected_sink_axes))}"
+                        )
+                    for axis in sorted(expected_sink_axes):
+                        interval = ranges[axis]
+                        if (not isinstance(interval, list) or len(interval) != 2 or
+                                not all(_finite_number(value) for value in interval) or
+                                not 0.0 <= interval[0] < interval[1] <= 1.0):
+                            raise CaseConfigError(
+                                f"{label}.sink_patch.ranges.{axis} must be ordered inside [0, 1]"
+                            )
                 region_names = set()
                 for region_index, source_region in enumerate(regions):
                     region_label = f"{label}.source_regions[{region_index}]"

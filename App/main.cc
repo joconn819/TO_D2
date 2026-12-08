@@ -196,6 +196,30 @@ namespace
               }
             load_case.source_regions.push_back(std::move(value));
           }
+        if (const auto sink = item.get_child_optional("sink_patch"))
+          {
+            if (sink->size() != 2 || sink->get<std::string>("face") != "x_min")
+              throw std::invalid_argument(
+                "heat load-case sink_patch must name face x_min and ranges");
+            const auto &ranges = sink->get_child("ranges");
+            if (ranges.size() != dimension - 1)
+              throw std::invalid_argument(
+                "heat load-case sink ranges do not match dimension");
+            const std::array<std::string, 2> sink_axes{{"y", "z"}};
+            for (unsigned int axis = 0; axis < dimension - 1; ++axis)
+              {
+                const auto &interval = ranges.get_child(sink_axes[axis]);
+                if (interval.size() != 2)
+                  throw std::invalid_argument(
+                    "heat load-case sink ranges must be two-value intervals");
+                auto value_it = interval.begin();
+                load_case.sink_bounds[2 * axis] =
+                  value_it++->second.get_value<double>();
+                load_case.sink_bounds[2 * axis + 1] =
+                  value_it->second.get_value<double>();
+              }
+            load_case.has_sink_patch = true;
+          }
         topd2::validate_heat_source_regions(load_case.source_regions, dimension);
         cases.push_back(std::move(load_case));
       }
