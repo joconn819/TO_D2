@@ -6,6 +6,12 @@
   "linear_solver": "CGJacobi",
   "load": {
     "heat_source": 1.0,
+    "patch": {
+      "center_y": 0.5,
+      "center_z": 0.5,
+      "width_y": 0.2,
+      "width_z": 0.2
+    },
     "point_force": -1.0,
     "vertical_traction": -1.0
   },
@@ -54,7 +60,8 @@
   },
   "optimizer": "OC",
   "outputs": {
-    "directory": "/home/justin/TO_D2/build/repo-cuda/case-runs/mvp-cantilever-solid"
+    "density_field": "final",
+    "directory": "results"
   },
   "physics": "elasticity",
   "realization": {
@@ -67,11 +74,11 @@
         "start": 0
       },
       {
-        "end": 39,
+        "end": 23,
         "kind": "load",
         "name": "traction-right",
         "side": "right",
-        "start": 0
+        "start": 16
       }
     ],
     "enabled": true,

@@ -369,9 +369,9 @@ def load_case(path):
                     f"{label}.start and end must be an ordered non-negative integer range"
                 )
             extent = mesh["ny"] if side in {"left", "right"} else mesh["nx"]
-            if start != 0 or end != extent - 1:
+            if kind == "support" and (start != 0 or end != extent - 1):
                 raise CaseConfigError(
-                    f"{label} must preserve the full-height {expected_side} boundary "
+                    f"{label} must preserve the full-height support boundary "
                     "for solid reanalysis"
                 )
             if end >= extent:
@@ -431,7 +431,7 @@ def load_case(path):
                 not 0.5 * patch["width_z"] <= patch["center_z"] <=
                 1.0 - 0.5 * patch["width_z"]):
             raise CaseConfigError(
-                "load.patch must be a positive rectangle contained in the centered 3D end face"
+                "load.patch must be a positive region contained in the cantilever end face"
             )
     else:
         if not _finite_number(material["thermal_conductivity"]) or material[

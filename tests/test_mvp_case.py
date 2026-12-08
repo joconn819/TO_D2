@@ -18,6 +18,10 @@ class MvpRealizationCaseTests(unittest.TestCase):
         self.assertEqual(case["dimension"], 2)
         self.assertEqual(case["mesh"]["type"], "generated_rectangle")
         self.assertEqual((case["mesh"]["nx"], case["mesh"]["ny"]), (80, 40))
+        self.assertEqual(case["load"]["patch"], {
+            "center_y": 0.5, "center_z": 0.5,
+            "width_y": 0.2, "width_z": 0.2,
+        })
         self.assertEqual((case["mesh"]["width"], case["mesh"]["height"]),
                          (2.0, 1.0))
         self.assertEqual(case["optimizer"], "OC")
@@ -38,7 +42,7 @@ class MvpRealizationCaseTests(unittest.TestCase):
             {"name": "clamp-left", "kind": "support", "side": "left",
              "start": 0, "end": 39},
             {"name": "traction-right", "kind": "load", "side": "right",
-             "start": 0, "end": 39},
+             "start": 16, "end": 23},
         ])
 
 

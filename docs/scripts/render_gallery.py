@@ -185,7 +185,7 @@ def draw_header(draw, title, subtitle):
     draw.text((72, 94), subtitle, font=font(19), fill=(89, 109, 127))
 
 
-def render_2d(points, cells, title, subtitle, scheme, output):
+def render_2d(points, cells, title, subtitle, scheme, output, load_patch=None):
     image = Image.new("RGB", (1440, 920), (246, 249, 251))
     draw = ImageDraw.Draw(image)
     draw_header(draw, title, subtitle)
@@ -208,6 +208,17 @@ def render_2d(points, cells, title, subtitle, scheme, output):
     for ids, value in cells:
         polygon = [project(points[i]) for i in ids]
         draw.polygon(polygon, fill=palette(value, scheme), outline=(193, 207, 218))
+    if load_patch is not None:
+        center_y, width_y = load_patch
+        top = project((max_x, center_y + 0.5 * width_y))[1]
+        bottom = project((max_x, center_y - 0.5 * width_y))[1]
+        center = 0.5 * (top + bottom)
+        edge_x = plot[2]
+        accent = (197, 91, 54)
+        draw.line((edge_x + 2, top, edge_x + 2, bottom), fill=accent, width=5)
+        draw.line((edge_x + 32, center, edge_x + 5, center), fill=accent, width=4)
+        draw.polygon([(edge_x, center), (edge_x + 10, center - 7),
+                      (edge_x + 10, center + 7)], fill=accent)
     draw.text((88, 842), "Final material density", font=font(17, True),
               fill=(54, 76, 96))
     bx, by, bw, bh = 330, 850, 420, 18
@@ -486,6 +497,11 @@ def main():
             "largecpu-64x32x32-center-patch-20iter-001"
         ),
     )
+    parser.add_argument(
+        "--mvp-run-dir",
+        type=Path,
+        default=Path("build/stage1-center20-cpu"),
+    )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     data_output = args.output / "data"
@@ -554,6 +570,18 @@ def main():
             "Realized cantilever solid",
             "80 × 40 · threshold 0.5",
             args.output / "mvp-cantilever-solid-stl.png",
+        )
+    mvp_vtu = args.mvp_run_dir / "mvp-cantilever-solid.vtu"
+    if mvp_vtu.exists():
+        points, cells = load_vtu(mvp_vtu)
+        render_2d(
+            points,
+            cells,
+            "Stage 1 CPU MVP · 2D elasticity",
+            "80 × 40 cells · final density · centered 20% edge load",
+            "elasticity",
+            args.output / "mvp-cantilever-solid-density.png",
+            load_patch=(0.5, 0.2),
         )
     large_prefix = args.large_run_dir / "elasticity-cantilever-64x32x32-largecpu"
     large_vtu = Path(str(large_prefix) + ".vtu")

@@ -29,6 +29,7 @@
 #include <fstream>
 #include <functional>
 #include <iomanip>
+#include <limits>
 #include <map>
 #include <memory>
 #include <queue>
@@ -63,6 +64,34 @@ namespace topd2
       double compliance = 0.0;
       std::vector<double> sensitivities;
     };
+
+    std::vector<unsigned char> centered_load_rows(
+      const unsigned int subdivisions_y,
+      const ElasticityLoadPatch2D &load_patch)
+    {
+      std::vector<unsigned char> rows(subdivisions_y, 0);
+      double nearest_distance = std::numeric_limits<double>::infinity();
+      for (unsigned int y = 0; y < subdivisions_y; ++y)
+        {
+          const double center = (static_cast<double>(y) + 0.5) /
+            subdivisions_y;
+          const double distance = std::abs(center - load_patch.center_y);
+          nearest_distance = std::min(nearest_distance, distance);
+          if (distance <= 0.5 * load_patch.width_y + 1e-12)
+            rows[y] = 1;
+        }
+      if (std::none_of(rows.begin(), rows.end(),
+                       [](const unsigned char selected) { return selected != 0; }))
+        for (unsigned int y = 0; y < subdivisions_y; ++y)
+          {
+            const double center = (static_cast<double>(y) + 0.5) /
+              subdivisions_y;
+            if (std::abs(std::abs(center - load_patch.center_y) -
+                         nearest_distance) <= 1e-12)
+              rows[y] = 1;
+          }
+      return rows;
+    }
 
     class ElasticityMatrixFreeOperator
     {
@@ -205,10 +234,19 @@ namespace topd2
                                LinearOperatorRepresentation::assembled,
                              const MaterialInterpolation material_interpolation =
                                MaterialInterpolation::simp,
-                             const double ramp_parameter = 3.0)
+                             const double ramp_parameter = 3.0,
+                             const ElasticityLoadPatch2D &load_patch = {})
     {
       using namespace dealii;
+      if (!std::isfinite(load_patch.center_y) ||
+          !std::isfinite(load_patch.width_y) ||
+          !(load_patch.width_y > 0.0 && load_patch.width_y <= 1.0) ||
+          load_patch.center_y - 0.5 * load_patch.width_y < 0.0 ||
+          load_patch.center_y + 0.5 * load_patch.width_y > 1.0)
+        throw std::invalid_argument("invalid 2D cantilever load patch");
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
+      const auto selected_load_rows = centered_load_rows(subdivisions_y,
+                                                         load_patch);
       if (density.size() != n_cells)
         throw std::invalid_argument("density field does not match cantilever mesh");
 
@@ -268,7 +306,8 @@ namespace topd2
                             update_gradients | update_JxW_values);
       FEFaceValues<2> face_values(finite_element,
                                   face_quadrature,
-                                  update_values | update_JxW_values);
+                                  update_values | update_JxW_values |
+                                    update_quadrature_points);
       const FEValuesExtractors::Vector displacement(0);
       const double lambda_unit = poisson_ratio /
         ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
@@ -310,11 +349,14 @@ namespace topd2
             if (face->at_boundary() && face->boundary_id() == 2)
               {
                 face_values.reinit(cell, face);
-                for (unsigned int i = 0; i < dofs_per_cell; ++i)
-                  for (unsigned int q = 0; q < face_quadrature.size(); ++q)
-                    cell_rhs(i) +=
-                      scalar_product(face_values[displacement].value(i, q), traction) *
-                      face_values.JxW(q);
+                const unsigned int row = static_cast<unsigned int>(std::llround(
+                  face->center()[1] * subdivisions_y - 0.5));
+                if (row < subdivisions_y && selected_load_rows[row])
+                  for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                    for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                      cell_rhs(i) +=
+                        scalar_product(face_values[displacement].value(i, q), traction) *
+                        face_values.JxW(q);
               }
 
           cell->get_dof_indices(local_dof_indices);
@@ -578,7 +620,8 @@ namespace topd2
                                 const unsigned int ramp_parameter_continuation_iterations,
                                 const SmoothProjectionOptions &projection,
                                 const DensityRegularizationOptions &regularization,
-                                const double change_tolerance)
+                                const double change_tolerance,
+                                const ElasticityLoadPatch2D &load_patch)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
@@ -682,7 +725,7 @@ namespace topd2
           subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
           vertical_traction, current_penalty, void_fraction, density,
           solver_type, solver_options, operator_representation,
-          material_interpolation, current_ramp_parameter);
+          material_interpolation, current_ramp_parameter, load_patch);
         if (regularization.type != DensityRegularizationType::none)
           {
             const double value =
@@ -1126,7 +1169,8 @@ namespace topd2
                                    const double poisson_ratio,
                                    const double vertical_traction,
                                    const std::vector<double> &design_density,
-                                   const double filter_radius)
+                                   const double filter_radius,
+                                   const ElasticityLoadPatch2D &load_patch)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
@@ -1166,7 +1210,13 @@ namespace topd2
                                                   vertical_traction,
                                                   penalty,
                                                   void_fraction,
-                                                  filtered_density);
+                                                  filtered_density,
+                                                  LinearSolverType::sparse_direct,
+                                                  {},
+                                                  LinearOperatorRepresentation::assembled,
+                                                  MaterialInterpolation::simp,
+                                                  3.0,
+                                                  load_patch);
       auto host_physical_sensitivity =
         Kokkos::create_mirror_view(physical_sensitivity);
       for (unsigned int i = 0; i < n_cells; ++i)
@@ -1512,7 +1562,8 @@ namespace topd2
     const double poisson_ratio,
     const double vertical_traction,
     const LinearSolverType solver_type,
-    const LinearSolverOptions &solver_options)
+    const LinearSolverOptions &solver_options,
+    const ElasticityLoadPatch2D &load_patch)
   {
     using namespace dealii;
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
@@ -1523,6 +1574,14 @@ namespace topd2
         !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
           poisson_ratio < 0.5) || !std::isfinite(vertical_traction))
       throw std::invalid_argument("invalid solid reanalysis mesh or material");
+    if (!std::isfinite(load_patch.center_y) ||
+        !std::isfinite(load_patch.width_y) ||
+        !(load_patch.width_y > 0.0 && load_patch.width_y <= 1.0) ||
+        load_patch.center_y - 0.5 * load_patch.width_y < 0.0 ||
+        load_patch.center_y + 0.5 * load_patch.width_y > 1.0)
+      throw std::invalid_argument("invalid solid reanalysis load patch");
+    const auto selected_load_rows = centered_load_rows(subdivisions_y,
+                                                       load_patch);
 
     unsigned int retained_cells = 0;
     for (const unsigned char value : cell_mask)
@@ -1609,8 +1668,13 @@ namespace topd2
               }
             else if (std::abs(x - width) <= coordinate_tolerance)
               {
-                face->set_boundary_id(2);
-                has_load = true;
+                const unsigned int row = static_cast<unsigned int>(std::llround(
+                  face->center()[1] / height * subdivisions_y - 0.5));
+                if (row < subdivisions_y && selected_load_rows[row])
+                  {
+                    face->set_boundary_id(2);
+                    has_load = true;
+                  }
               }
           }
     if (!has_support || !has_load)
@@ -2004,7 +2068,8 @@ namespace topd2
                                  const unsigned int ramp_parameter_continuation_iterations,
                                  const SmoothProjectionOptions &projection,
                                  const DensityRegularizationOptions &regularization,
-                                 const double change_tolerance)
+                                 const double change_tolerance,
+                                 const ElasticityLoadPatch2D &load_patch)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -2014,6 +2079,12 @@ namespace topd2
         !(std::isfinite(change_tolerance) && change_tolerance >= 0.0 &&
           change_tolerance < 1.0))
       throw std::invalid_argument("invalid elasticity optimization parameters");
+    if (!std::isfinite(load_patch.center_y) ||
+        !std::isfinite(load_patch.width_y) ||
+        !(load_patch.width_y > 0.0 && load_patch.width_y <= 1.0) ||
+        load_patch.center_y - 0.5 * load_patch.width_y < 0.0 ||
+        load_patch.center_y + 0.5 * load_patch.width_y > 1.0)
+      throw std::invalid_argument("invalid 2D cantilever load patch");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before optimization");
 
@@ -2043,7 +2114,8 @@ namespace topd2
                                                           ramp_parameter_continuation_iterations,
                                                           projection,
                                                           regularization,
-                                                          change_tolerance);
+                                                          change_tolerance,
+                                                          load_patch);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -2071,7 +2143,8 @@ namespace topd2
                                                         ramp_parameter_continuation_iterations,
                                                         projection,
                                                         regularization,
-                                                        change_tolerance);
+                                                        change_tolerance,
+                                                        load_patch);
   }
 
   void
@@ -2148,12 +2221,19 @@ namespace topd2
     const double vertical_traction,
     const std::vector<double> &design_density,
     const double filter_radius,
-    const bool use_cuda)
+    const bool use_cuda,
+    const ElasticityLoadPatch2D &load_patch)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || filter_radius <= 0.0 ||
         design_density.size() != subdivisions_x * subdivisions_y)
       throw std::invalid_argument("invalid cantilever compliance evaluation inputs");
+    if (!std::isfinite(load_patch.center_y) ||
+        !std::isfinite(load_patch.width_y) ||
+        !(load_patch.width_y > 0.0 && load_patch.width_y <= 1.0) ||
+        load_patch.center_y - 0.5 * load_patch.width_y < 0.0 ||
+        load_patch.center_y + 0.5 * load_patch.width_y > 1.0)
+      throw std::invalid_argument("invalid 2D cantilever load patch");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before evaluation");
     for (const double density : design_density)
@@ -2170,7 +2250,8 @@ namespace topd2
           poisson_ratio,
           vertical_traction,
           design_density,
-          filter_radius);
+          filter_radius,
+          load_patch);
 #else
         throw std::invalid_argument("CUDA evaluation requested but unavailable");
 #endif
@@ -2181,7 +2262,8 @@ namespace topd2
                                                            poisson_ratio,
                                                            vertical_traction,
                                                            design_density,
-                                                           filter_radius);
+                                                           filter_radius,
+                                                           load_patch);
   }
 
   ElasticityComplianceResult evaluate_elasticity_mbb_compliance(

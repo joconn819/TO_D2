@@ -10,10 +10,16 @@ int main()
   constexpr unsigned int nx = 8;
   constexpr unsigned int ny = 4;
   const std::vector<unsigned char> full_mask(nx * ny, 1);
+  const topd2::ElasticityLoadPatch2D full_edge_patch{0.5, 1.0};
+  const topd2::ElasticityLoadPatch2D center_patch{0.5, 0.2};
   const auto solid = topd2::solve_elasticity_solid_mask(
-    nx, ny, 2.0, 1.0, full_mask, 1.0, 0.3, -1.0);
+    nx, ny, 2.0, 1.0, full_mask, 1.0, 0.3, -1.0,
+    topd2::LinearSolverType::sparse_direct, {}, full_edge_patch);
   const auto reference = topd2::solve_elasticity_cantilever(
     nx, ny, 1.0, 0.3, -1.0);
+  const auto localized = topd2::solve_elasticity_solid_mask(
+    nx, ny, 2.0, 1.0, full_mask, 1.0, 0.3, -1.0,
+    topd2::LinearSolverType::sparse_direct, {}, center_patch);
 
   if (solid.dofs == 0 || solid.retained_cells != nx * ny ||
       !std::isfinite(solid.compliance) || solid.compliance <= 0.0 ||
@@ -21,6 +27,7 @@ int main()
       solid.maximum_displacement <= 0.0 ||
       solid.relative_free_residual > 1e-8 ||
       solid.relative_vertical_force_imbalance > 1e-6 ||
+      std::abs(localized.compliance - solid.compliance) < 1e-8 ||
       std::abs(solid.compliance - reference.compliance) >
         1e-10 * reference.compliance)
     {

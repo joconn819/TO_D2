@@ -854,6 +854,43 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["--load-patch-y-width"], "0.25")
             self.assertEqual(resolved["--load-patch-z-width"], "0.3")
 
+    def test_cli_forwards_2d_cantilever_load_patch(self):
+        case_path = self.write_case({
+            "name": "localized-2d-load",
+            "physics": "elasticity",
+            "dimension": 2,
+            "benchmark": "cantilever",
+            "mesh": {"type": "generated_rectangle", "nx": 8, "ny": 8,
+                     "width": 2.0, "height": 1.0},
+            "load": {"vertical_traction": -2.0,
+                     "patch": {"center_y": 0.5, "width_y": 0.2}},
+        })
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temp = Path(temporary_directory)
+            capture_path = temp / "args.json"
+            fake_executable = temp / "fake_solver.py"
+            fake_executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "from pathlib import Path\n"
+                "Path(os.environ['CAPTURE_ARGS']).write_text(json.dumps(sys.argv[1:]))\n",
+                encoding="utf-8",
+            )
+            fake_executable.chmod(0o755)
+            environment = {**os.environ, "CAPTURE_ARGS": str(capture_path)}
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "topd2.py"), "run",
+                 str(case_path), "--executable", str(fake_executable),
+                 "--output-dir", str(temp / "output")],
+                capture_output=True, text=True, env=environment,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(capture_path.read_text(encoding="utf-8"))
+            resolved = dict(zip(arguments[::2], arguments[1::2]))
+            self.assertEqual(resolved["--load-patch-y-center"], "0.5")
+            self.assertEqual(resolved["--load-patch-y-width"], "0.2")
+            self.assertNotIn("--load-patch-z-center", resolved)
+
     def test_cli_prints_resolved_configuration(self):
         path = self.write_case({"name": "cantilever"})
         result = subprocess.run(

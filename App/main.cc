@@ -345,6 +345,15 @@ namespace
 
     std::vector<unsigned char> supported_rows(ny, 0);
     std::vector<unsigned char> loaded_rows(ny, 0);
+    const double load_patch_center = optional_finite_number(
+      options, "--load-patch-y-center", 0.5);
+    const double load_patch_width = optional_finite_number(
+      options, "--load-patch-y-width", 0.2);
+    if (!std::isfinite(load_patch_center) || !std::isfinite(load_patch_width) ||
+        !(load_patch_width > 0.0 && load_patch_width <= 1.0) ||
+        load_patch_center - 0.5 * load_patch_width < 0.0 ||
+        load_patch_center + 0.5 * load_patch_width > 1.0)
+      throw std::invalid_argument("invalid solid-reanalysis load patch");
     bool support_tag = false;
     bool load_tag = false;
     const auto &attachments = profile.get_child("attachments");
@@ -373,9 +382,12 @@ namespace
             if (x >= nx || y >= ny ||
                 (kind == "support" && x != 0) ||
                 (kind == "load" && x + 1 != nx) ||
+                (kind == "load" &&
+                 std::abs((static_cast<double>(y) + 0.5) / ny -
+                          load_patch_center) > 0.5 * load_patch_width + 1e-12) ||
                 mask[y * nx + x] != 1)
               throw std::invalid_argument(
-                "solid attachment coordinates must be retained boundary cells");
+                "solid attachment cells must be retained support cells or lie in the load patch");
             auto &rows = kind == "support" ? supported_rows : loaded_rows;
             if (rows[y])
               throw std::invalid_argument(
@@ -387,11 +399,11 @@ namespace
       throw std::invalid_argument(
         "solid profile must retain both support and load attachments");
     if (std::find(supported_rows.begin(), supported_rows.end(), 0) !=
-          supported_rows.end() ||
-        std::find(loaded_rows.begin(), loaded_rows.end(), 0) !=
+        supported_rows.end() ||
+        std::find(loaded_rows.begin(), loaded_rows.end(), 1) ==
           loaded_rows.end())
       throw std::invalid_argument(
-        "solid reanalysis currently requires full-height support and load strips");
+        "solid reanalysis requires a full-height support strip and load-patch cells");
 
     topd2::LinearSolverOptions solver_options;
     solver_options.relative_tolerance = optional_finite_number(
@@ -409,7 +421,10 @@ namespace
       finite_number(options, "--poisson-ratio"),
       finite_number(options, "--vertical-traction"),
       selected_solver(options),
-      solver_options);
+      solver_options,
+      topd2::ElasticityLoadPatch2D{
+        load_patch_center,
+        load_patch_width});
 
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
@@ -528,6 +543,9 @@ int main(int argc, char **argv)
         optional_finite_number(options, "--load-patch-z-center", 0.5),
         optional_finite_number(options, "--load-patch-y-width", 0.2),
         optional_finite_number(options, "--load-patch-z-width", 0.2)};
+      const topd2::ElasticityLoadPatch2D load_patch_2d{
+        optional_finite_number(options, "--load-patch-y-center", 0.5),
+        optional_finite_number(options, "--load-patch-y-width", 0.2)};
       const double application_initialization_seconds =
         std::chrono::duration<double>(Clock::now() - application_start).count();
       if (physics == "elasticity")
@@ -621,7 +639,8 @@ int main(int argc, char **argv)
               ramp_parameter_continuation_iterations,
               projection,
               regularization,
-              change_tolerance);
+              change_tolerance,
+              load_patch_2d);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =

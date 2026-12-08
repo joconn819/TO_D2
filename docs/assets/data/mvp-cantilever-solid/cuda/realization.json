@@ -8,8 +8,8 @@
     ]
   },
   "geometry": {
-    "area": 0.8300000000000001,
-    "enclosed_volume": 0.04149999999999938,
+    "area": 0.8287500000000001,
+    "enclosed_volume": 0.04143749999999932,
     "extrusion_thickness": 0.05
   },
   "mesh": {
@@ -27,15 +27,15 @@
   "threshold": 0.5,
   "units": "m",
   "validation": {
-    "attachment_added_area": 0.022500000000000006,
-    "attachment_added_cells": 36,
+    "attachment_added_area": 0.018750000000000003,
+    "attachment_added_cells": 30,
     "boundary_loop_count": 5,
     "consistently_oriented": true,
     "positive_volume": true,
-    "realized_area_fraction": 0.41500000000000004,
-    "retained_density_cells": 1292,
-    "triangle_count": 6668,
-    "volume_relative_error": 1.5215405909772473e-14,
+    "realized_area_fraction": 0.41437500000000005,
+    "retained_density_cells": 1296,
+    "triangle_count": 6556,
+    "volume_relative_error": 1.6577990865443512e-14,
     "watertight": true
   }
 }

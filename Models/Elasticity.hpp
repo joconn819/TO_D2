@@ -19,6 +19,13 @@
 
 namespace topd2
 {
+  // Center and width are fractions of the 2D cantilever's free-edge height.
+  struct ElasticityLoadPatch2D
+  {
+    double center_y = 0.5;
+    double width_y = 0.2;
+  };
+
   // Center and width are fractions of the 3D cantilever's end-face height and
   // depth. The default selects a small patch centered on that face.
   struct ElasticityLoadPatch3D
@@ -107,7 +114,8 @@ namespace topd2
     double poisson_ratio,
     double vertical_traction,
     LinearSolverType solver = LinearSolverType::sparse_direct,
-    const LinearSolverOptions &solver_options = {});
+    const LinearSolverOptions &solver_options = {},
+    const ElasticityLoadPatch2D &load_patch = {});
   ElasticityAnalysisResult solve_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -180,7 +188,8 @@ namespace topd2
                                  unsigned int ramp_parameter_continuation_iterations = 0,
                                  const SmoothProjectionOptions &projection = {},
                                  const DensityRegularizationOptions &regularization = {},
-                                 double change_tolerance = 0.0);
+                                 double change_tolerance = 0.0,
+                                 const ElasticityLoadPatch2D &load_patch = {});
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -231,7 +240,8 @@ namespace topd2
                                              double vertical_traction,
                                              const std::vector<double> &design_density,
                                              double filter_radius,
-                                             bool use_cuda = false);
+                                             bool use_cuda = false,
+                                             const ElasticityLoadPatch2D &load_patch = {});
   ElasticityComplianceResult evaluate_elasticity_mbb_compliance(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

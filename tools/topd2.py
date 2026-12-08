@@ -154,14 +154,17 @@ def main():
     if case["physics"] == "elasticity":
         command.extend(["--young-modulus", str(case["material"]["young_modulus"]),
                         "--poisson-ratio", str(case["material"]["poisson_ratio"])])
-        if case["dimension"] == 3 and case["benchmark"] == "cantilever":
+        if case["benchmark"] == "cantilever":
             patch = case["load"]["patch"]
             command.extend([
                 "--load-patch-y-center", str(patch["center_y"]),
-                "--load-patch-z-center", str(patch["center_z"]),
                 "--load-patch-y-width", str(patch["width_y"]),
-                "--load-patch-z-width", str(patch["width_z"]),
             ])
+            if case["dimension"] == 3:
+                command.extend([
+                    "--load-patch-z-center", str(patch["center_z"]),
+                    "--load-patch-z-width", str(patch["width_z"]),
+                ])
         if case["benchmark"] == "mbb_half":
             command.extend(["--point-force", str(case["load"]["point_force"])])
         else:
@@ -226,6 +229,8 @@ def main():
         "--young-modulus", str(case["material"]["young_modulus"]),
         "--poisson-ratio", str(case["material"]["poisson_ratio"]),
         "--vertical-traction", str(case["load"]["vertical_traction"]),
+        "--load-patch-y-center", str(case["load"]["patch"]["center_y"]),
+        "--load-patch-y-width", str(case["load"]["patch"]["width_y"]),
         "--linear-solver", case["linear_solver"],
         "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
         "--solver-max-iterations",

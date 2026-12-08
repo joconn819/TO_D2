@@ -9,9 +9,24 @@
 #include <iostream>
 #include <iterator>
 #include <string>
+#include <vector>
 
 int run_case(const std::string &backend)
 {
+  const std::vector<double> uniform_density(8 * 4, 0.4);
+  const topd2::ElasticityLoadPatch2D full_edge_patch{0.5, 1.0};
+  const auto center_load = topd2::evaluate_elasticity_cantilever_compliance(
+    8, 4, 1.0, 0.3, -1.0, uniform_density, 0.35, backend == "cuda");
+  const auto full_edge_load = topd2::evaluate_elasticity_cantilever_compliance(
+    8, 4, 1.0, 0.3, -1.0, uniform_density, 0.35, backend == "cuda",
+    full_edge_patch);
+  if (std::abs(center_load.compliance - full_edge_load.compliance) < 1e-8)
+    {
+      std::cerr << "centered 2D load patch matches the full-edge load on "
+                << backend << '\n';
+      return 1;
+    }
+
   const auto result = topd2::optimize_elasticity_cantilever(
     8, 4, 1.0, 0.3, -1.0, 0.4, 8, 0.35, 0.2, backend == "cuda");
   const auto matrix_free_result = topd2::optimize_elasticity_cantilever(
