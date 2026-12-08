@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "seconds": {
-    "application_initialization": 0.29103408800000002,
-    "optimization_call": 128.70248657799999,
-    "optimization_loop": 90.931462046999997,
-    "output_files": 0.18649891699999999
+    "application_initialization": 0.28636042099999998,
+    "optimization_call": 127.885099733,
+    "optimization_loop": 90.205377005000003,
+    "output_files": 0.188947055
   },
   "scope": {
     "application_initialization": "CLI parsing, Kokkos initialization, output directory creation, and shared input validation before physics dispatch; excludes response-region validation and finite-element setup",

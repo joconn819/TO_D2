@@ -78,6 +78,14 @@ namespace topd2
     double       gray_fraction = 0.0;
   };
 
+  struct ElasticityLinearSolveRecord
+  {
+    unsigned int evaluation = 0;
+    unsigned int optimization_iteration = 0;
+    std::string  phase;
+    LinearSolveDiagnostics state_solve;
+  };
+
   struct ElasticityOptimizationResult
   {
     double       initial_compliance = 0.0;
@@ -87,6 +95,7 @@ namespace topd2
     std::vector<ElasticityIterationRecord> history;
     std::vector<double> final_density;
     double optimization_loop_seconds = 0.0;
+    std::vector<ElasticityLinearSolveRecord> linear_solve_history;
   };
 
   struct ElasticityComplianceResult
@@ -225,6 +234,9 @@ namespace topd2
     const std::vector<double> &physical_density,
     const std::string &file_path);
   void write_elasticity_optimization_history_csv(
+    const ElasticityOptimizationResult &result,
+    const std::string &file_path);
+  void write_elasticity_linear_solve_history_csv(
     const ElasticityOptimizationResult &result,
     const std::string &file_path);
   void write_elasticity_density_vtu(unsigned int subdivisions_x,

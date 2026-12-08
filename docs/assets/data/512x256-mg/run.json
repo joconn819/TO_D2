@@ -22,10 +22,10 @@
   "timing": {
     "schema_version": 1,
     "seconds": {
-      "application_initialization": 0.291034088,
-      "optimization_call": 128.702486578,
-      "optimization_loop": 90.931462047,
-      "output_files": 0.186498917
+      "application_initialization": 0.286360421,
+      "optimization_call": 127.885099733,
+      "optimization_loop": 90.205377005,
+      "output_files": 0.188947055
     },
     "scope": {
       "application_initialization": "CLI parsing, Kokkos initialization, output directory creation, and shared input validation before physics dispatch; excludes response-region validation and finite-element setup",
@@ -33,5 +33,22 @@
       "optimization_loop": "wall time around the model outer iteration loop, including state and adjoint work, sensitivities, updates, and in-memory history rows",
       "output_files": "history CSV and selected final density VTU write when enabled; excludes stdout summary and this timing JSON write"
     }
+  },
+  "gnu_time": {
+    "user_seconds": 128.29,
+    "wall_seconds": 128.82,
+    "maximum_resident_set_kib": 574536,
+    "peak_host_rss_bytes": 588324864
+  },
+  "linear_solver_diagnostics": {
+    "evaluation_count": 21,
+    "optimization_iterations": 20,
+    "solve_role": "state_for_compliance",
+    "iterations_min": 9,
+    "iterations_mean": 23.857142857142858,
+    "iterations_max": 34,
+    "relative_true_residual_max": 9.978299130832758e-09,
+    "residual_scope": "recomputed algebraic residual for the constrained system; distinct from the unconstrained free-equilibrium residual",
+    "adjoint": "compliance uses the state solution as its adjoint for this symmetric problem; no separate adjoint solve is performed"
   }
 }

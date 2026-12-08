@@ -75,6 +75,7 @@ namespace topd2
     {
       double compliance = 0.0;
       std::vector<double> sensitivities;
+      LinearSolveDiagnostics state_solve;
     };
 
     std::vector<unsigned char> centered_load_rows(
@@ -869,6 +870,7 @@ namespace topd2
           "CGMG is supported only with the 2D CPU MatrixFree elasticity path");
       Vector<double> system_rhs(dof_handler.n_dofs());
       Vector<double> solution(dof_handler.n_dofs());
+      DensityElasticityEvaluation evaluation;
 
       const QGauss<2> quadrature(2);
       const QGauss<1> face_quadrature(2);
@@ -947,11 +949,11 @@ namespace topd2
         }
 
       if (system_matrix)
-        solve_linear_system(*system_matrix,
-                            system_rhs,
-                            solution,
-                            solver_type,
-                            solver_options);
+        evaluation.state_solve = solve_linear_system(*system_matrix,
+                                                     system_rhs,
+                                                     solution,
+                                                     solver_type,
+                                                     solver_options);
       else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
                solver_type == LinearSolverType::cg_jacobi)
         {
@@ -974,7 +976,7 @@ namespace topd2
                              Vector<double>,
                              DiagonalPreconditioner<Vector<double>>>
             linear_solver(matrix_free_operator, preconditioner, solver_options);
-          linear_solver.solve(system_rhs, solution);
+          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }
       else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
                solver_type == LinearSolverType::cg_mg)
@@ -1001,7 +1003,7 @@ namespace topd2
                              Vector<double>,
                              ElasticityCpuGeometricMGPreconditioner>
             linear_solver(matrix_free_operator, preconditioner, solver_options);
-          linear_solver.solve(system_rhs, solution);
+          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }
       else
         {
@@ -1018,11 +1020,10 @@ namespace topd2
                              Vector<double>,
                              DiagonalPreconditioner<Vector<double>>>
             linear_solver(matrix_free_operator, preconditioner, solver_options);
-          linear_solver.solve(system_rhs, solution);
+          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }
       constraints.distribute(solution);
 
-      DensityElasticityEvaluation evaluation;
       evaluation.compliance = system_rhs * solution;
       evaluation.sensitivities.resize(density.size());
       Vector<double> local_solution(dofs_per_cell);
@@ -1325,6 +1326,11 @@ namespace topd2
           filter.apply_transpose(cell_volume, design_volume_gradient);
       };
 
+      std::vector<ElasticityLinearSolveRecord> linear_solve_history;
+      unsigned int linear_solve_evaluation = 0;
+      unsigned int linear_solve_optimization_iteration = 0;
+      std::string linear_solve_phase = "initial_design";
+
       auto evaluate_current_design = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(unprojected, design);
@@ -1358,6 +1364,10 @@ namespace topd2
           vertical_traction, current_penalty, void_fraction, density,
           solver_type, solver_options, operator_representation,
           material_interpolation, current_ramp_parameter, load_patch);
+        linear_solve_history.push_back({linear_solve_evaluation++,
+                                        linear_solve_optimization_iteration,
+                                        linear_solve_phase,
+                                        evaluation.state_solve});
         if (regularization.type != DensityRegularizationType::none)
           {
             const double value =
@@ -1423,6 +1433,8 @@ namespace topd2
               current_projection_beta = projection_continuation_beta(
                 projection.beta, projection.beta_final,
                 projection.continuation_iterations, iteration + 1);
+              linear_solve_optimization_iteration = iteration + 1;
+              linear_solve_phase = "pre_update_projected_design";
               current_evaluation = evaluate_current_design();
             }
           update_volume_gradient();
@@ -1478,6 +1490,8 @@ namespace topd2
           current_ramp_parameter = ramp_continuation_parameter(
             ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
             iteration + 1);
+          linear_solve_optimization_iteration = iteration + 1;
+          linear_solve_phase = "updated_design";
           current_evaluation = evaluate_current_design();
           history.push_back({iteration + 1,
                              current_evaluation.compliance,
@@ -1503,13 +1517,16 @@ namespace topd2
       std::vector<double> final_density(n_cells);
       for (unsigned int i = 0; i < n_cells; ++i)
         final_density[i] = host_final_density(i);
-      return {initial_compliance,
-              current_evaluation.compliance,
-              current_volume_fraction(),
-              completed_iterations,
-              std::move(history),
-              std::move(final_density),
-              optimization_loop_seconds};
+      ElasticityOptimizationResult result;
+      result.initial_compliance = initial_compliance;
+      result.final_compliance = current_evaluation.compliance;
+      result.final_volume_fraction = current_volume_fraction();
+      result.iterations = completed_iterations;
+      result.history = std::move(history);
+      result.linear_solve_history = std::move(linear_solve_history);
+      result.final_density = std::move(final_density);
+      result.optimization_loop_seconds = optimization_loop_seconds;
+      return result;
     }
 
     template <typename ExecutionSpace>
@@ -1784,13 +1801,15 @@ namespace topd2
       std::vector<double> final_density(n_cells);
       for (unsigned int i = 0; i < n_cells; ++i)
         final_density[i] = host_final_density(i);
-      return {initial_compliance,
-              current.compliance,
-              current_volume_fraction(),
-              completed_iterations,
-              std::move(history),
-              std::move(final_density),
-              optimization_loop_seconds};
+      ElasticityOptimizationResult result;
+      result.initial_compliance = initial_compliance;
+      result.final_compliance = current.compliance;
+      result.final_volume_fraction = current_volume_fraction();
+      result.iterations = completed_iterations;
+      result.history = std::move(history);
+      result.final_density = std::move(final_density);
+      result.optimization_loop_seconds = optimization_loop_seconds;
+      return result;
     }
 
     template <typename ExecutionSpace>
@@ -2799,6 +2818,30 @@ namespace topd2
     if (!output)
       throw std::runtime_error("failed while writing optimization history CSV: " +
                                file_path);
+  }
+
+  void
+  write_elasticity_linear_solve_history_csv(
+    const ElasticityOptimizationResult &result,
+    const std::string &file_path)
+  {
+    if (file_path.empty() || result.linear_solve_history.empty())
+      throw std::invalid_argument(
+        "CSV output path and linear solve history are required");
+    std::ofstream output(file_path);
+    if (!output)
+      throw std::runtime_error(
+        "could not open linear solve history CSV: " + file_path);
+    output << "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n";
+    output << std::setprecision(17);
+    for (const auto &record : result.linear_solve_history)
+      output << record.evaluation << ',' << record.optimization_iteration << ','
+             << record.phase << ",state_for_compliance,"
+             << record.state_solve.iterations << ','
+             << record.state_solve.relative_residual << '\n';
+    if (!output)
+      throw std::runtime_error(
+        "failed while writing linear solve history CSV: " + file_path);
   }
 
   void

@@ -20,6 +20,7 @@ from scale_runner import (  # noqa: E402
     parse_application_timing,
     parse_gnu_time,
     parse_history,
+    parse_linear_solve_history,
 )
 
 
@@ -290,6 +291,9 @@ class ScaleRunnerTests(unittest.TestCase):
                 "'iteration,compliance,volume_fraction,max_design_change,'"
                 "+ 'material_interpolation,material_parameter,projection_beta,gray_fraction\\n'"
                 "+ '0,10,0.4,0,SIMP,3,0,0.5\\n')\n"
+                "pathlib.Path(str(prefix) + '.linear-solves.csv').write_text("
+                "'evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\\n'"
+                "+ '0,0,initial_design,state_for_compliance,12,1e-10\\n')\n"
                 "if density_output == 'final':\n"
                 "    pathlib.Path(str(prefix) + '.vtu').write_text('<VTKFile/>')\n"
             )
@@ -345,6 +349,10 @@ class ScaleRunnerTests(unittest.TestCase):
                 "'iteration,compliance,volume_fraction,max_design_change,'"
                 "+ 'material_interpolation,material_parameter,projection_beta,gray_fraction\\n'"
                 "+ '0,10,0.4,0,SIMP,3,0,0.5\\n1,8,0.4,0.1,SIMP,3,0,0.4\\n')\n"
+                "pathlib.Path(str(prefix) + '.linear-solves.csv').write_text("
+                "'evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\\n'"
+                "+ '0,0,initial_design,state_for_compliance,12,1e-10\\n'"
+                "+ '1,1,updated_design,state_for_compliance,14,2e-10\\n')\n"
                 "if density_output == 'final':\n"
                 "    pathlib.Path(str(prefix) + '.vtu').write_text('<VTKFile/>')\n"
                 "pathlib.Path(str(prefix) + '.timing.json').write_text(json.dumps({"
@@ -395,8 +403,16 @@ class ScaleRunnerTests(unittest.TestCase):
             self.assertEqual(manifest["measurements"]["application_initialization_seconds"], 0.12)
             self.assertEqual(manifest["measurements"]["output_seconds"], 0.08)
             self.assertEqual(manifest["measurements"]["peak_host_rss_bytes"], 2 * 1024 * 1024)
+            self.assertEqual(
+                manifest["measurements"]["state_and_adjoint_iterations"][
+                    "state_for_compliance"]["maximum"], 14
+            )
+            self.assertEqual(
+                manifest["measurements"]["true_linear_residuals"][
+                    "state_for_compliance"]["maximum"], 2e-10
+            )
             for artifact_name in ("resolved_case", "optimization_history", "gnu_time_report",
-                                  "application_timing"):
+                                  "application_timing", "linear_solve_history"):
                 self.assertGreater(manifest["measurements"]["artifact_bytes"][artifact_name], 0)
             self.assertTrue(manifest["protocol"]["optimization_only_skips_realization"])
             self.assertTrue(manifest["protocol"]["optimization_only_skips_density_field"])
@@ -471,6 +487,45 @@ class ScaleRunnerTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(ScaleManifestError, "contiguous"):
                 parse_history(path, "heat")
+
+    def test_linear_solve_history_parser_reads_evaluations_and_residuals(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "linear-solves.csv"
+            path.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n"
+                "0,0,initial_design,state_for_compliance,12,1e-10\n"
+                "1,1,updated_design,state_for_compliance,14,2e-10\n",
+                encoding="utf-8",
+            )
+            rows = parse_linear_solve_history(path)
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[1]["optimization_iteration"], 1)
+        self.assertEqual(rows[1]["iterations"], 14)
+        self.assertEqual(rows[1]["relative_true_residual"], 2e-10)
+
+    def test_linear_solve_history_rejects_invalid_phase(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "linear-solves.csv"
+            path.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n"
+                "0,0,unknown,state_for_compliance,12,1e-10\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ScaleManifestError, "unknown phase"):
+                parse_linear_solve_history(path)
+
+    def test_linear_solve_history_rejects_decreasing_outer_iteration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "linear-solves.csv"
+            path.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n"
+                "0,0,initial_design,state_for_compliance,12,1e-10\n"
+                "1,2,updated_design,state_for_compliance,14,2e-10\n"
+                "2,1,updated_design,state_for_compliance,13,2e-10\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ScaleManifestError, "non-decreasing"):
+                parse_linear_solve_history(path)
 
     def test_reference_case_manifest_records_cell_scale_and_declared_gaps(self):
         case_path = ROOT / "cases/elasticity-cantilever-16x16x32.json"

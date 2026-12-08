@@ -83,6 +83,28 @@ def main(output_prefix):
     ):
         assert math.isfinite(seconds[field]) and seconds[field] >= 0.0
     assert seconds["optimization_loop"] <= seconds["optimization_call"]
+    if (resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
+            resolved["benchmark"] == "cantilever"):
+        solve_path = Path(str(prefix) + ".linear-solves.csv")
+        solve_rows = solve_path.read_text(encoding="utf-8").splitlines()
+        assert solve_rows[0] == (
+            "evaluation,optimization_iteration,phase,solve_role,iterations,"
+            "relative_true_residual"
+        )
+        assert len(solve_rows) >= len(rows)
+        for index, row in enumerate(solve_rows[1:]):
+            values = row.split(",")
+            assert len(values) == 6
+            assert int(values[0]) == index
+            assert values[2] in {
+                "initial_design", "pre_update_projected_design", "updated_design"
+            }
+            assert values[3] == "state_for_compliance"
+            assert int(values[4]) >= 1
+            residual = float(values[5])
+            assert math.isfinite(residual) and residual >= 0.0
+            tolerance = resolved["solver_options"]["relative_tolerance"]
+            assert residual <= max(10.0 * tolerance, 1e-12)
     if resolved["dimension"] == 3 and vtu is not None:
         piece = re.search(r'<Piece\b[^>]*NumberOfCells="(\d+)"', vtu)
         expected_cells = (

@@ -2,9 +2,9 @@
 
 The runner captures whole-process time/RSS and existing response artifacts for
 the optimizer CLI, plus the app's 2D elasticity solid-only reanalysis mode.
-An app timing artifact separates initialization, the model loop, and history/
-density file writes. Finite-element setup, solver internals, and per-iteration
-density output control remain unavailable and are declared in the manifest.
+App timing and per-evaluation 2D elasticity solver traces are collected when
+present. Finite-element setup, heat/3D solver traces, and per-iteration density
+output control remain unavailable and are declared in the manifest.
 """
 
 import argparse
@@ -385,6 +385,69 @@ def parse_history(path, physics):
     return parsed
 
 
+def parse_linear_solve_history(path):
+    """Validate and summarize the per-evaluation 2D elasticity solve trace."""
+    required = {
+        "evaluation", "optimization_iteration", "phase", "solve_role",
+        "iterations", "relative_true_residual",
+    }
+    with Path(path).open(newline="", encoding="utf-8") as stream:
+        reader = csv.DictReader(stream)
+        rows = list(reader)
+        columns = set(reader.fieldnames or [])
+    if not rows or columns != required:
+        raise ScaleManifestError(
+            "linear solve history is empty or has an unexpected schema"
+        )
+    previous_iteration = 0
+    parsed = []
+    for expected_evaluation, row in enumerate(rows):
+        try:
+            evaluation = int(row["evaluation"])
+            optimization_iteration = int(row["optimization_iteration"])
+            iterations = int(row["iterations"])
+            residual = float(row["relative_true_residual"])
+        except (TypeError, ValueError) as error:
+            raise ScaleManifestError(
+                "linear solve history contains an invalid numeric value"
+            ) from error
+        if evaluation != expected_evaluation or optimization_iteration < 0:
+            raise ScaleManifestError(
+                "linear solve evaluation indices must be contiguous and outer iterations non-negative"
+            )
+        if row["phase"] not in {
+            "initial_design", "pre_update_projected_design", "updated_design"
+        }:
+            raise ScaleManifestError("linear solve history contains an unknown phase")
+        if optimization_iteration < previous_iteration:
+            raise ScaleManifestError(
+                "linear solve optimization iterations must be non-decreasing"
+            )
+        if expected_evaluation == 0 and (
+            optimization_iteration != 0 or row["phase"] != "initial_design"
+        ):
+            raise ScaleManifestError(
+                "the first linear solve evaluation must be the initial design"
+            )
+        previous_iteration = optimization_iteration
+        if row["solve_role"] != "state_for_compliance":
+            raise ScaleManifestError(
+                "2D cantilever linear solve history must record its compliance state solve"
+            )
+        if iterations < 1 or not math.isfinite(residual) or residual < 0.0:
+            raise ScaleManifestError(
+                "linear solve iterations and residual must be finite and valid"
+            )
+        parsed.append({
+            "evaluation": evaluation,
+            "optimization_iteration": optimization_iteration,
+            "phase": row["phase"],
+            "iterations": iterations,
+            "relative_true_residual": residual,
+        })
+    return parsed
+
+
 def create_manifest(case_path, run_id, tier, output_cadence="normal",
                     application_executable=None):
     """Create an unexecuted manifest from a validated case file."""
@@ -412,8 +475,8 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
         "optimization_nonloop_seconds": "Not collected until the application writes its phase timing artifact.",
         "fixed_design_solve_seconds": "The app exposes no isolated timing boundary around fixed-design solver work.",
         "fixed_design_process_seconds": "No standalone fixed-design analysis was run.",
-        "state_and_adjoint_iterations": "The current history omits inner linear-solver iteration counts.",
-        "true_linear_residuals": "The current history omits per-solve true residuals.",
+        "state_and_adjoint_iterations": "No per-evaluation solver trace is available for this physics, dimension, or optimization path.",
+        "true_linear_residuals": "No per-evaluation recomputed solver residual trace is available for this physics, dimension, or optimization path.",
         "preconditioner_setup_seconds": "The current app exposes no preconditioner timing.",
         "projection_volume_correction_work": "The current app does not expose projection volume-correction iteration or reduction work.",
         "gradient_evaluation_seconds": "The current app does not time sensitivity or gradient evaluation separately.",
@@ -548,6 +611,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
                 },
                 "output": {
                     "history_cadence": "each_outer_iteration",
+                    "linear_solve_history_cadence": "each_2d_cantilever_evaluation_when_supported",
                     "density_field_cadence": density_output,
                     "timing_source": "application timing JSON around history and selected density-file writes",
                     "realization_toggle": "case_enabled_or_optimization_only_skip",
@@ -561,6 +625,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
             "optimization_only_skips_realization": output_cadence == "optimization_only",
             "current_cli_output": {
                 "optimization_history": "each_outer_iteration",
+                "linear_solve_history": "each_state_evaluation_for_2d_elasticity_cantilevers",
                 "density_field": density_output,
                 "timing_summary": "one_json_file_after_output",
                 "realization": "case_controlled_after_optimization",
@@ -604,7 +669,8 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
 
 
 def collect_manifest(manifest, resolved_path=None, history_path=None,
-                     time_path=None, artifacts=None):
+                     time_path=None, artifacts=None,
+                     linear_solve_path=None):
     """Update a planned manifest with only metrics evidenced by given files."""
     if manifest.get("format") != FORMAT or manifest.get("schema_version") != 1:
         raise ScaleManifestError("unsupported scale manifest format or version")
@@ -630,6 +696,47 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
         manifest["artifacts"]["optimization_history"] = str(Path(history_path).resolve())
         measurements["artifact_bytes"]["optimization_history"] = Path(history_path).stat().st_size
         manifest["unavailable_metrics"].pop("outer_iterations", None)
+    if linear_solve_path is not None:
+        case = manifest.get("case", {})
+        if not (case.get("physics") == "elasticity" and
+                case.get("dimension") == 2 and
+                case.get("benchmark") == "cantilever"):
+            raise ScaleManifestError(
+                "linear solve trace is currently supported for 2D elasticity cantilevers only"
+            )
+        solves = parse_linear_solve_history(linear_solve_path)
+        if (measurements.get("outer_iterations") is not None and
+                len(solves) < measurements["outer_iterations"] + 1):
+            raise ScaleManifestError(
+                "linear solve history omits one or more outer design evaluations"
+            )
+        iterations = [row["iterations"] for row in solves]
+        residuals = [row["relative_true_residual"] for row in solves]
+        measurements["state_and_adjoint_iterations"] = {
+            "evaluation_count": len(solves),
+            "state_for_compliance": {
+                "minimum": min(iterations),
+                "mean": sum(iterations) / len(iterations),
+                "maximum": max(iterations),
+            },
+            "adjoint": "state solution reused for symmetric compliance; no separate solve",
+        }
+        measurements["true_linear_residuals"] = {
+            "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+            "state_for_compliance": {
+                "minimum": min(residuals),
+                "mean": sum(residuals) / len(residuals),
+                "maximum": max(residuals),
+            },
+        }
+        manifest["artifacts"]["linear_solve_history"] = str(
+            Path(linear_solve_path).resolve()
+        )
+        measurements["artifact_bytes"]["linear_solve_history"] = Path(
+            linear_solve_path
+        ).stat().st_size
+        manifest["unavailable_metrics"].pop("state_and_adjoint_iterations", None)
+        manifest["unavailable_metrics"].pop("true_linear_residuals", None)
     for key, artifact_path in (artifacts or {}).items():
         path = Path(artifact_path)
         if path.is_file():
@@ -713,13 +820,16 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
         "runner_stderr": stderr_path,
         "gnu_time_report": time_log,
         "application_timing": Path(str(prefix) + ".timing.json"),
+        "linear_solve_history": Path(str(prefix) + ".linear-solves.csv"),
     }
+    linear_solve_path = Path(str(prefix) + ".linear-solves.csv")
     manifest = collect_manifest(
         manifest,
         resolved_path if resolved_path.is_file() else None,
         history_path if history_path.is_file() else None,
         time_log if use_gnu_time and time_log.is_file() else None,
         artifact_paths,
+        linear_solve_path if linear_solve_path.is_file() else None,
     )
     timing_path = Path(str(prefix) + ".timing.json")
     if timing_path.is_file():
@@ -737,12 +847,21 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
         "app_wall_scope": "GNU time covers the compiled app process, including initialization, all optimizer iterations, and app output.",
         "runner_wall_scope": "perf_counter covers the Python case runner and any requested realization/reanalysis postprocess.",
     }
-    if result.returncode == 0 and history_path.is_file() and resolved_path.is_file():
+    resolved_case = load_case(case_path)
+    requires_linear_solve_trace = (
+        resolved_case["physics"] == "elasticity" and
+        resolved_case["dimension"] == 2 and
+        resolved_case["benchmark"] == "cantilever"
+    )
+    trace_available = linear_solve_path.is_file()
+    if (result.returncode == 0 and history_path.is_file() and
+            resolved_path.is_file() and
+            (not requires_linear_solve_trace or trace_available)):
         manifest["status"] = "completed"
     else:
         manifest["status"] = "failed"
         manifest["execution"]["artifact_error"] = (
-            "app exited nonzero or omitted resolved-case/history output"
+            "app exited nonzero or omitted a required resolved-case, history, or linear-solve trace output"
         )
     if not use_gnu_time:
         manifest["unavailable_metrics"]["elapsed_wall_seconds"] = (
@@ -929,6 +1048,7 @@ def main():
     collect.add_argument("manifest")
     collect.add_argument("--resolved")
     collect.add_argument("--history")
+    collect.add_argument("--linear-solve-history")
     collect.add_argument("--gnu-time-log", help="path to GNU time -v output")
     collect.add_argument("--artifact", action="append", default=[], metavar="NAME=PATH")
     collect.add_argument("--output", required=True)
@@ -965,7 +1085,8 @@ def main():
                 name, value = item.split("=", 1)
                 artifact_map[name] = value
             result = collect_manifest(manifest, args.resolved, args.history,
-                                      args.gnu_time_log, artifact_map)
+                                      args.gnu_time_log, artifact_map,
+                                      args.linear_solve_history)
             output_file = args.output
         elif args.command == "run":
             result = execute_scale_run(
