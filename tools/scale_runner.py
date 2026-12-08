@@ -860,8 +860,8 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
             ).get("change_tolerance", 0.0)
             final_change = history[-1]["max_design_change"]
             supports_change_tolerance = (
-                manifest.get("case", {}).get("physics") == "elasticity" and
-                manifest.get("case", {}).get("dimension") == 2
+                manifest.get("case", {}).get("physics") in {"elasticity", "heat"} and
+                manifest.get("case", {}).get("dimension") in {2, 3}
             )
             should_have_stopped_on_tolerance = (
                 supports_change_tolerance and change_tolerance > 0.0 and

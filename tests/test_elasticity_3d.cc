@@ -170,6 +170,12 @@ int run_case(const std::string &backend)
     topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
     topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection,
     regularization);
+  const auto zero_load_stopped = topd2::optimize_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, 0.0, 0.4, 8, 0.8, 0.15,
+    backend == "cuda", topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {}, 1e-12);
   const double robust_reported_volume = std::accumulate(
     projected_result.final_density.begin(), projected_result.final_density.end(),
     0.0) / projected_result.final_density.size();
@@ -198,6 +204,17 @@ int run_case(const std::string &backend)
       std::abs(ramp_result.history[1].material_parameter - 1.4) > 1e-12 ||
       std::abs(ramp_result.history[2].material_parameter - 2.4) > 1e-12 ||
       projected_result.history.size() != 9 ||
+      zero_load_stopped.iterations != 1 ||
+      zero_load_stopped.stop_reason != "change_tolerance" ||
+      zero_load_stopped.history.size() != 2 ||
+      zero_load_stopped.initial_compliance != 0.0 ||
+      zero_load_stopped.final_compliance != 0.0 ||
+      std::abs(zero_load_stopped.final_volume_fraction - 0.4) > 1e-7 ||
+      !std::all_of(zero_load_stopped.final_density.begin(),
+                   zero_load_stopped.final_density.end(),
+                   [](const double density) {
+                     return std::abs(density - 0.4) <= 1e-12;
+                   }) ||
       std::abs(projected_result.history[0].projection_beta - 1.0) > 1e-12 ||
       std::abs(projected_result.history[1].projection_beta - 3.0) > 1e-12 ||
       std::abs(projected_result.history[2].projection_beta - 5.0) > 1e-12 ||

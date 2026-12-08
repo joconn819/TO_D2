@@ -42,7 +42,8 @@ def main(output_prefix):
     assert summary["iterations"] == completed_iterations
     assert summary["stop_reason"] in {"iteration_limit", "change_tolerance"}
     supports_change_tolerance = (
-        resolved["physics"] == "elasticity" and resolved["dimension"] == 2
+        resolved["physics"] in {"elasticity", "heat"} and
+        resolved["dimension"] in {2, 3}
     )
     expected_stop_reason = (
         "change_tolerance"

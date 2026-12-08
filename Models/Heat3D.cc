@@ -865,7 +865,8 @@ namespace topd2
       const double ramp_parameter_final,
       const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
-      const DensityRegularizationOptions &regularization)
+      const DensityRegularizationOptions &regularization,
+      const double change_tolerance)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 ||
@@ -876,6 +877,8 @@ namespace topd2
           !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
           !(std::isfinite(move_limit) && move_limit > 0.0))
         throw std::invalid_argument("invalid 3D heat optimization inputs");
+      if (!(std::isfinite(change_tolerance) && change_tolerance >= 0.0))
+        throw std::invalid_argument("change tolerance must be finite and nonnegative");
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
       if (n_cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw std::invalid_argument("3D heat optimization grid is too large");
@@ -1106,6 +1109,8 @@ namespace topd2
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       const auto optimization_loop_start = std::chrono::steady_clock::now();
+      unsigned int completed_iterations = 0;
+      result.stop_reason = "iteration_limit";
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
@@ -1175,6 +1180,12 @@ namespace topd2
                                     current_state_solve_diagnostics,
                                     current_adjoint_solve_diagnostics,
                                     current_has_adjoint_solve});
+          completed_iterations = iteration + 1;
+          if (change_tolerance > 0.0 && maximum_change <= change_tolerance)
+            {
+              result.stop_reason = "change_tolerance";
+              break;
+            }
         }
       ExecutionSpace().fence();
       result.optimization_loop_seconds =
@@ -1183,7 +1194,7 @@ namespace topd2
       result.linear_solve_history = std::move(linear_solve_history);
       result.final_objective = current.second.first;
       result.final_volume_fraction = volume_fraction_of(current_volume_density);
-      result.iterations = iterations;
+      result.iterations = completed_iterations;
       result.final_density = std::move(current.first);
       return result;
     }
@@ -1213,7 +1224,8 @@ namespace topd2
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
     const SmoothProjectionOptions &projection,
-    const DensityRegularizationOptions &regularization)
+    const DensityRegularizationOptions &regularization,
+    const double change_tolerance)
   {
     if (use_cuda)
       {
@@ -1241,7 +1253,8 @@ namespace topd2
                                                        ramp_parameter_final,
                                                        ramp_parameter_continuation_iterations,
                                                        projection,
-                                                       regularization);
+                                                       regularization,
+                                                       change_tolerance);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -1269,7 +1282,8 @@ namespace topd2
                                                      ramp_parameter_final,
                                                      ramp_parameter_continuation_iterations,
                                                      projection,
-                                                     regularization);
+                                                     regularization,
+                                                     change_tolerance);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -1297,7 +1311,8 @@ namespace topd2
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
     const SmoothProjectionOptions &projection,
-    const DensityRegularizationOptions &regularization)
+    const DensityRegularizationOptions &regularization,
+    const double change_tolerance)
   {
     if (region.name.empty())
       throw std::invalid_argument(
@@ -1313,7 +1328,7 @@ namespace topd2
           penalty_continuation_iterations, material_interpolation,
           ramp_parameter, ramp_parameter_final,
           ramp_parameter_continuation_iterations, projection,
-          regularization);
+          regularization, change_tolerance);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -1327,7 +1342,7 @@ namespace topd2
       penalty_continuation_iterations, material_interpolation,
       ramp_parameter, ramp_parameter_final,
       ramp_parameter_continuation_iterations, projection,
-      regularization);
+      regularization, change_tolerance);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,

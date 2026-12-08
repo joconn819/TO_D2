@@ -82,7 +82,7 @@ namespace topd2
       const unsigned int subdivisions_y,
       const double heat_source,
       const std::vector<double> &cell_conductivity,
-      const HeatSinkPatch2D &sink_patch = {})
+      const HeatSinkPatch2D &sink_patch)
     {
       HeatProblem problem;
       problem.subdivisions_x = subdivisions_x;
@@ -307,7 +307,8 @@ namespace topd2
       const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
-      const HeatSinkPatch2D &sink_patch = {})
+      const HeatSinkPatch2D &sink_patch,
+      const double change_tolerance)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
@@ -316,6 +317,8 @@ namespace topd2
           !(std::isfinite(ramp_parameter_final) &&
             (ramp_parameter_final == -1.0 || ramp_parameter_final >= 0.0)))
         throw std::invalid_argument("SIMP penalties must be positive and finite");
+      if (!(std::isfinite(change_tolerance) && change_tolerance >= 0.0))
+        throw std::invalid_argument("change tolerance must be finite and nonnegative");
       double current_penalty = penalty;
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
@@ -453,6 +456,8 @@ namespace topd2
       Kokkos::View<double *, MemorySpace> design_sensitivity(
         "heat_optimization_design_sensitivity", n_cells);
       const auto optimization_loop_start = std::chrono::steady_clock::now();
+      unsigned int completed_iterations = 0;
+      result.stop_reason = "iteration_limit";
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
@@ -522,6 +527,12 @@ namespace topd2
                                     current.state_solve_diagnostics,
                                     current.adjoint_solve_diagnostics,
                                     current.has_adjoint_solve});
+          completed_iterations = iteration + 1;
+          if (change_tolerance > 0.0 && max_design_change <= change_tolerance)
+            {
+              result.stop_reason = "change_tolerance";
+              break;
+            }
         }
       ExecutionSpace().fence();
       result.optimization_loop_seconds =
@@ -531,7 +542,7 @@ namespace topd2
 
       result.final_objective = current.objective;
       result.final_volume_fraction = current_volume_fraction();
-      result.iterations = iterations;
+      result.iterations = completed_iterations;
       result.final_density = std::move(current.physical_density);
       return result;
     }
@@ -1250,7 +1261,8 @@ namespace topd2
     const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
-      const HeatSinkPatch2D &sink_patch)
+      const HeatSinkPatch2D &sink_patch,
+      const double change_tolerance)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1262,6 +1274,7 @@ namespace topd2
         !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
         !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
+        !(std::isfinite(change_tolerance) && change_tolerance >= 0.0) ||
         !std::isfinite(sink_patch.center_y) ||
         !std::isfinite(sink_patch.width_y) ||
         !(sink_patch.width_y > 0.0 && sink_patch.width_y <= 1.0) ||
@@ -1297,7 +1310,8 @@ namespace topd2
                                                    ramp_parameter_continuation_iterations,
                                                    projection,
                                                    regularization,
-                                                   sink_patch);
+                                                   sink_patch,
+                                                   change_tolerance);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1325,7 +1339,8 @@ namespace topd2
                                                  ramp_parameter_continuation_iterations,
                                                  projection,
                                                  regularization,
-                                                 sink_patch);
+                                                 sink_patch,
+                                                 change_tolerance);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(
@@ -1352,7 +1367,8 @@ namespace topd2
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
-      const DensityRegularizationOptions &regularization)
+      const DensityRegularizationOptions &regularization,
+      const double change_tolerance)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1364,6 +1380,7 @@ namespace topd2
         !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
         !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
+        !(std::isfinite(change_tolerance) && change_tolerance >= 0.0) ||
         region.name.empty() || !std::isfinite(region.x_min) ||
         !std::isfinite(region.x_max) || !std::isfinite(region.y_min) ||
         !std::isfinite(region.y_max) || region.x_min < 0.0 ||
@@ -1398,7 +1415,9 @@ namespace topd2
                                                    ramp_parameter_final,
                                                    ramp_parameter_continuation_iterations,
                                                    projection,
-                                                   regularization);
+                                                   regularization,
+                                                   {},
+                                                   change_tolerance);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1425,7 +1444,9 @@ namespace topd2
                                                  ramp_parameter_final,
                                                  ramp_parameter_continuation_iterations,
                                                  projection,
-                                                 regularization);
+                                                 regularization,
+                                                 {},
+                                                 change_tolerance);
   }
 
   HeatComplianceResult evaluate_heat_volume_to_sink(

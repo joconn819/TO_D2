@@ -67,6 +67,24 @@ if(BUILD_TESTING)
     "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1" ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 
+  set(_zero_load_3d_case_file
+    "${CMAKE_SOURCE_DIR}/cases/zero-load-cantilever-3d.json")
+  set(_zero_load_3d_directory "${CMAKE_BINARY_DIR}/case-runs/zero-load-oc-3d")
+  set(_zero_load_3d_prefix "${_zero_load_3d_directory}/zero-load-cantilever-3d")
+  add_test(NAME zero_load_oc_3d_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_zero_load_3d_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_zero_load_3d_directory}" --no-realization)
+  add_test(NAME zero_load_oc_3d_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_zero_load_oc.py" "${_zero_load_3d_prefix}")
+  set_tests_properties(zero_load_oc_3d_case_outputs_serial PROPERTIES
+    DEPENDS zero_load_oc_3d_case_run_serial RUN_SERIAL TRUE)
+  set_tests_properties(zero_load_oc_3d_case_run_serial
+    zero_load_oc_3d_case_outputs_serial PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+    "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1" ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
   set(_operator_parity_assembled_case
     "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-assembled-cg-jacobi.json")
   set(_operator_parity_matrix_free_case

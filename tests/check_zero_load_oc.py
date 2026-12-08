@@ -8,8 +8,10 @@ from pathlib import Path
 def main(prefix):
     prefix = Path(prefix)
     resolved = json.loads(Path(str(prefix) + ".resolved.json").read_text())
-    assert resolved["name"] == "zero-load-cantilever-2d"
+    assert resolved["name"].startswith("zero-load-cantilever-")
     assert resolved["load"]["vertical_traction"] == 0.0
+    assert resolved["physics"] == "elasticity"
+    assert resolved["dimension"] in {2, 3}
 
     with Path(str(prefix) + ".csv").open(newline="") as stream:
         history = list(csv.DictReader(stream))

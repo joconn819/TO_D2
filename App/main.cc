@@ -1185,7 +1185,8 @@ int main(int argc, char **argv)
                 ramp_parameter_continuation_iterations,
                 projection,
                 regularization,
-                load_patch);
+                load_patch,
+                change_tolerance);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(
@@ -1346,7 +1347,8 @@ int main(int argc, char **argv)
                   ramp_parameter_final,
                   ramp_parameter_continuation_iterations,
                   projection,
-                  regularization);
+                  regularization,
+                  change_tolerance);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -1382,7 +1384,8 @@ int main(int argc, char **argv)
                     ramp_parameter_final,
                     ramp_parameter_continuation_iterations,
                     projection,
-                    regularization);
+                    regularization,
+                    change_tolerance);
                 }
               else
                 throw std::invalid_argument(
@@ -1414,7 +1417,8 @@ int main(int argc, char **argv)
               projection,
               regularization,
               benchmark == "uniform_square_center_sink" ? heat_sink_patch :
-                topd2::HeatSinkPatch2D{});
+                topd2::HeatSinkPatch2D{},
+              change_tolerance);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -1447,7 +1451,8 @@ int main(int argc, char **argv)
                 ramp_parameter_final,
                 ramp_parameter_continuation_iterations,
                 projection,
-                regularization);
+                regularization,
+                change_tolerance);
             }
           else
             throw std::invalid_argument(

@@ -492,7 +492,8 @@ namespace topd2
       const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
-      const ElasticityLoadPatch3D &load_patch)
+      const ElasticityLoadPatch3D &load_patch,
+      const double change_tolerance)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 || iterations == 0 ||
@@ -503,6 +504,8 @@ namespace topd2
             volume_fraction <= 1.0) ||
           !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
           !(std::isfinite(move_limit) && move_limit > 0.0) ||
+          !(std::isfinite(change_tolerance) && change_tolerance >= 0.0 &&
+            change_tolerance < 1.0) ||
           !(std::isfinite(penalty) && penalty > 0.0) ||
           !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
           !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
@@ -697,6 +700,8 @@ namespace topd2
                                 gray_fraction(current.physical_density)});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      unsigned int completed_iterations = 0;
+      std::string stop_reason = "iteration_limit";
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
@@ -765,6 +770,12 @@ namespace topd2
                                                              current_ramp_parameter),
                                     projection.enabled ? current_projection_beta : 0.0,
                                     gray_fraction(current.physical_density)});
+          completed_iterations = iteration + 1;
+          if (change_tolerance > 0.0 && maximum_change <= change_tolerance)
+            {
+              stop_reason = "change_tolerance";
+              break;
+            }
         }
       ExecutionSpace().fence();
       result.optimization_loop_seconds =
@@ -774,7 +785,8 @@ namespace topd2
       result.final_compliance = current.compliance;
       result.final_volume_fraction =
         physical_volume_fraction(current.volume_density);
-      result.iterations = iterations;
+      result.iterations = completed_iterations;
+      result.stop_reason = stop_reason;
       result.final_density = std::move(current.physical_density);
       return result;
     }
@@ -1136,7 +1148,8 @@ namespace topd2
     const unsigned int ramp_parameter_continuation_iterations,
     const SmoothProjectionOptions &projection,
     const DensityRegularizationOptions &regularization,
-    const ElasticityLoadPatch3D &load_patch)
+    const ElasticityLoadPatch3D &load_patch,
+    const double change_tolerance)
   {
     if (use_cuda)
       {
@@ -1165,7 +1178,8 @@ namespace topd2
                                                   ramp_parameter_continuation_iterations,
                                                   projection,
                                                   regularization,
-                                                  load_patch);
+                                                  load_patch,
+                                                  change_tolerance);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -1194,7 +1208,8 @@ namespace topd2
                                                 ramp_parameter_continuation_iterations,
                                                 projection,
                                                 regularization,
-                                                load_patch);
+                                                load_patch,
+                                                change_tolerance);
   }
 
   void write_elasticity_density_vtu_3d(

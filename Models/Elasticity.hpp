@@ -250,7 +250,8 @@ namespace topd2
     unsigned int ramp_parameter_continuation_iterations = 0,
     const SmoothProjectionOptions &projection = {},
     const DensityRegularizationOptions &regularization = {},
-    const ElasticityLoadPatch3D &load_patch = {});
+    const ElasticityLoadPatch3D &load_patch = {},
+    double change_tolerance = 0.0);
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
