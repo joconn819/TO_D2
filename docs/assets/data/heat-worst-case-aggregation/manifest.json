@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "case_family": "heat-worst-case-aggregation",
+  "evidence": "fixed-budget integration runs, not converged designs or academic reproductions",
+  "dimensions": {
+    "2d": {
+      "grid": "24x16",
+      "iterations": 5,
+      "cpu_initial_objective": 29.850373980780812,
+      "cpu_final_objective": 10.094726517918868,
+      "final_worst_case": 10.094726517918868,
+      "serial_cuda_final_objective_abs_difference": 1.7763568394002505e-14,
+      "serial_cuda_history_max_abs_difference": 2.6645352591003757e-14
+    },
+    "3d": {
+      "grid": "8x6x4",
+      "iterations": 3,
+      "cpu_initial_objective": 21.02947994902202,
+      "cpu_final_objective": 9.154530709646616,
+      "final_worst_case": 9.154530709646616,
+      "serial_cuda_final_objective_abs_difference": 1.5987211554602254e-14,
+      "serial_cuda_history_max_abs_difference": 1.5987211554602254e-14
+    }
+  },
+  "model_tests": {
+    "passed": [
+      "heat_optimization_serial",
+      "heat_optimization_cuda",
+      "heat_3d_serial",
+      "heat_3d_cuda"
+    ],
+    "checks": [
+      "unique-maximum directional finite-difference gradients in 2D and 3D",
+      "exact-tie first-declared-case subgradient in 2D and 3D"
+    ],
+    "relative_gradient_tolerance_2d": 3e-05,
+    "relative_gradient_tolerance_3d": 4e-05
+  },
+  "integration_tests": {
+    "passed": [
+      "weighted and worst-case 2D/3D CPU Serial runs",
+      "weighted and worst-case 2D/3D CUDA runs",
+      "worst-case aggregate and per-case response checks",
+      "CPU/CUDA objective-history and density parity"
+    ]
+  }
+}

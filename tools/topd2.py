@@ -308,6 +308,8 @@ def main():
             command.extend([
                 "--heat-load-cases-json",
                 json.dumps(case["load"]["cases"], separators=(",", ":")),
+                "--heat-case-aggregation",
+                case["load"]["aggregation"],
             ])
         if case["dimension"] == 2:
             sink = case["load"]["sink"]

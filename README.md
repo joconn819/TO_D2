@@ -8,6 +8,15 @@ volume-constrained OC or MMA updates. See [PLAN.md](PLAN.md) for the staged
 research and implementation roadmap, including optimizer methods that remain
 planned.
 
+Named load cases are available for 2D/3D elasticity cantilevers and additive
+heat-source cases in 2D/3D volume-to-sink problems. Heat cases select
+`load.aggregation: weighted_sum` (the default) or `worst_case`; worst-case mode
+minimizes the largest case response and uses that case's sensitivity, selecting
+the first declared case on exact ties. Heat case weights must remain positive
+and sum to one in the input schema, but are ignored in `worst_case` mode.
+Elasticity load cases currently support weighted-sum aggregation only. The
+current heat cases share one sink, and per-response constraints remain planned.
+
 The project overview, detailed roadmap, and gallery of recent 2D/3D optimization
 solves are published on [GitHub Pages](https://joconn819.github.io/TO_D2/).
 

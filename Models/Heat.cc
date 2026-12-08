@@ -160,7 +160,9 @@ namespace topd2
       const HeatSinkPatch2D &sink_patch = {},
       const double minimum_density = 1e-3,
       const HeatSourceRegions &source_regions = {},
-      const std::vector<HeatLoadCase> &load_cases = {})
+      const std::vector<HeatLoadCase> &load_cases = {},
+      const HeatLoadCaseAggregation aggregation =
+        HeatLoadCaseAggregation::weighted_sum)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
@@ -214,13 +216,16 @@ namespace topd2
         }
 
       validate_heat_load_cases(load_cases, 2);
+      validate_heat_load_case_aggregation(aggregation, load_cases);
       std::vector<HeatLoadCase> active_cases = load_cases;
       if (active_cases.empty())
         active_cases.push_back({"default", 1.0, heat_source, source_regions});
       std::vector<double> aggregate_physical_sensitivity(n_cells, 0.0);
       std::vector<HeatLoadCaseResponse> case_responses;
       std::vector<HeatLinearSolveRecord> case_solve_records;
-      double aggregate_response = 0.0;
+      double aggregate_response = aggregation ==
+          HeatLoadCaseAggregation::weighted_sum ?
+        0.0 : -std::numeric_limits<double>::infinity();
       LinearSolveDiagnostics representative_state_solve;
       LinearSolveDiagnostics representative_adjoint_solve;
       bool representative_has_adjoint = false;
@@ -236,7 +241,13 @@ namespace topd2
           const auto state = solve_heat(problem);
           const double response = mean_temperature_region.name.empty() ?
             state.compliance : state.mean_temperature;
-          aggregate_response += load_case.weight * response;
+          const bool selected_worst_case =
+            aggregation == HeatLoadCaseAggregation::worst_case &&
+            response > aggregate_response;
+          if (aggregation == HeatLoadCaseAggregation::weighted_sum)
+            aggregate_response += load_case.weight * response;
+          else if (selected_worst_case)
+            aggregate_response = response;
           representative_state_solve = state.state_solve_diagnostics;
           representative_adjoint_solve = state.adjoint_solve_diagnostics;
           representative_has_adjoint = state.has_adjoint_solve;
@@ -259,8 +270,11 @@ namespace topd2
                   -conductivity_derivative * state.cell_gradient_energy[i] :
                   conductivity_derivative *
                     state.cell_conductivity_sensitivities[i];
-              aggregate_physical_sensitivity[i] +=
-                load_case.weight * physical_sensitivity;
+              if (aggregation == HeatLoadCaseAggregation::weighted_sum)
+                aggregate_physical_sensitivity[i] +=
+                  load_case.weight * physical_sensitivity;
+              else if (selected_worst_case)
+                aggregate_physical_sensitivity[i] = physical_sensitivity;
             }
         }
       auto host_physical_sensitivity =
@@ -352,10 +366,12 @@ namespace topd2
       const double minimum_density,
       const double minimum_conductivity_ratio,
       const HeatSourceRegions &source_regions,
-      const std::vector<HeatLoadCase> &load_cases = {})
+      const std::vector<HeatLoadCase> &load_cases,
+      const HeatLoadCaseAggregation aggregation)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       validate_heat_load_cases(load_cases, 2);
+      validate_heat_load_case_aggregation(aggregation, load_cases);
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
           !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
           !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
@@ -467,7 +483,8 @@ namespace topd2
                                                     sink_patch,
                                                     minimum_density,
                                                     source_regions,
-                                                    load_cases);
+                                                    load_cases,
+                                                    aggregation);
         const unsigned int evaluation_index = linear_solve_evaluation++;
         for (const auto &record : evaluation.load_case_solve_records)
           linear_solve_history.push_back({evaluation_index,
@@ -1336,7 +1353,8 @@ namespace topd2
       const double minimum_density,
       const double minimum_conductivity_ratio,
       const HeatSourceRegions &source_regions,
-      const std::vector<HeatLoadCase> &load_cases)
+      const std::vector<HeatLoadCase> &load_cases,
+      const HeatLoadCaseAggregation aggregation)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1362,6 +1380,7 @@ namespace topd2
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before heat optimization");
     validate_heat_load_cases(load_cases, 2);
+    validate_heat_load_case_aggregation(aggregation, load_cases);
 
     if (use_cuda)
       {
@@ -1394,7 +1413,8 @@ namespace topd2
                                                    minimum_density,
                                                    minimum_conductivity_ratio,
                                                    source_regions,
-                                                   load_cases);
+                                                   load_cases,
+                                                   aggregation);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1427,7 +1447,8 @@ namespace topd2
                                                  minimum_density,
                                                  minimum_conductivity_ratio,
                                                  source_regions,
-                                                 load_cases);
+                                                 load_cases,
+                                                 aggregation);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(
@@ -1515,7 +1536,9 @@ namespace topd2
                                                    change_tolerance,
                                                    minimum_density,
                                                    minimum_conductivity_ratio,
-                                                   source_regions);
+                                                   source_regions,
+                                                   {},
+                                                   HeatLoadCaseAggregation::weighted_sum);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1547,7 +1570,9 @@ namespace topd2
                                                  change_tolerance,
                                                  minimum_density,
                                                  minimum_conductivity_ratio,
-                                                 source_regions);
+                                                 source_regions,
+                                                 {},
+                                                 HeatLoadCaseAggregation::weighted_sum);
   }
 
   HeatComplianceResult evaluate_heat_volume_to_sink(
@@ -1564,7 +1589,8 @@ namespace topd2
     const double ramp_parameter,
     const HeatSourceRegions &source_regions,
     const HeatSinkPatch2D &sink_patch,
-    const std::vector<HeatLoadCase> &load_cases)
+    const std::vector<HeatLoadCase> &load_cases,
+    const HeatLoadCaseAggregation aggregation)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1585,10 +1611,14 @@ namespace topd2
     if (!load_cases.empty())
       {
         validate_heat_load_cases(load_cases, 2);
+        validate_heat_load_case_aggregation(aggregation, load_cases);
         if (!source_regions.empty())
           throw std::invalid_argument(
             "use either heat load cases or top-level heat source regions");
         HeatComplianceResult combined;
+        combined.compliance = aggregation ==
+            HeatLoadCaseAggregation::weighted_sum ?
+          0.0 : -std::numeric_limits<double>::infinity();
         combined.design_sensitivities.assign(design_density.size(), 0.0);
         for (const auto &load_case : load_cases)
           {
@@ -1597,10 +1627,21 @@ namespace topd2
               load_case.heat_source, design_density, filter_radius, use_cuda,
               minimum_conductivity_ratio, material_interpolation, penalty,
               ramp_parameter, load_case.source_regions, sink_patch, {});
-            combined.compliance += load_case.weight * response.compliance;
-            for (std::size_t i = 0; i < combined.design_sensitivities.size(); ++i)
-              combined.design_sensitivities[i] +=
-                load_case.weight * response.design_sensitivities[i];
+            if (aggregation == HeatLoadCaseAggregation::weighted_sum)
+              {
+                combined.compliance += load_case.weight * response.compliance;
+                for (std::size_t i = 0;
+                     i < combined.design_sensitivities.size(); ++i)
+                  combined.design_sensitivities[i] +=
+                    load_case.weight * response.design_sensitivities[i];
+              }
+            else if (response.compliance > combined.compliance)
+              {
+                // First case wins exact ties, yielding a deterministic max
+                // subgradient with no storage for inactive case gradients.
+                combined.compliance = response.compliance;
+                combined.design_sensitivities = response.design_sensitivities;
+              }
           }
         return combined;
       }

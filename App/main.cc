@@ -203,6 +203,20 @@ namespace
     return cases;
   }
 
+  topd2::HeatLoadCaseAggregation heat_load_case_aggregation(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--heat-case-aggregation");
+    const std::string name = found == options.end() ?
+      "weighted_sum" : found->second;
+    if (name == "weighted_sum")
+      return topd2::HeatLoadCaseAggregation::weighted_sum;
+    if (name == "worst_case")
+      return topd2::HeatLoadCaseAggregation::worst_case;
+    throw std::invalid_argument(
+      "--heat-case-aggregation must be weighted_sum or worst_case");
+  }
+
   topd2::HeatSinkPatch3D parse_heat_sink_patch_3d(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -327,7 +341,8 @@ namespace
     const std::vector<topd2::ElasticityLoadCaseResponse> &initial_load_cases = {},
     const std::vector<topd2::ElasticityLoadCaseResponse> &final_load_cases = {},
     const std::vector<topd2::HeatLoadCaseResponse> &initial_heat_cases = {},
-    const std::vector<topd2::HeatLoadCaseResponse> &final_heat_cases = {})
+    const std::vector<topd2::HeatLoadCaseResponse> &final_heat_cases = {},
+    const std::string &heat_case_aggregation = {})
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -343,6 +358,9 @@ namespace
            << "  \"volume_fraction\": " << volume_fraction << ",\n"
            << "  \"iterations\": " << iterations << ",\n"
            << "  \"stop_reason\": \"" << stop_reason << "\"";
+    if (!heat_case_aggregation.empty())
+      output << ",\n  \"load_case_aggregation\": \""
+             << heat_case_aggregation << "\"";
     if (!initial_load_cases.empty() &&
         initial_load_cases.size() == final_load_cases.size())
       {
@@ -1579,6 +1597,8 @@ int main(int argc, char **argv)
           topd2::HeatOptimizationResult result;
           const auto source_regions = heat_source_regions(options, dimension);
           const auto heat_cases = heat_load_cases(options, dimension);
+          const auto aggregation = heat_load_case_aggregation(options);
+          topd2::validate_heat_load_case_aggregation(aggregation, heat_cases);
           if (!heat_cases.empty() && response_type != "thermal_compliance")
             throw std::invalid_argument(
               "heat load cases currently require thermal_compliance response");
@@ -1616,7 +1636,8 @@ int main(int argc, char **argv)
                   minimum_conductivity_ratio,
                   source_regions,
                   heat_sink_patch_3d,
-                  heat_cases);
+                  heat_cases,
+                  aggregation);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -1693,7 +1714,8 @@ int main(int argc, char **argv)
               minimum_density,
               minimum_conductivity_ratio,
               source_regions,
-              heat_cases);
+              heat_cases,
+              aggregation);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -1764,7 +1786,10 @@ int main(int argc, char **argv)
             result.final_objective, result.final_volume_fraction,
             result.iterations, result.stop_reason, {}, {},
             result.initial_load_case_responses,
-            result.final_load_case_responses);
+            result.final_load_case_responses,
+            heat_cases.empty() ? std::string{} :
+              (aggregation == topd2::HeatLoadCaseAggregation::weighted_sum ?
+                 "weighted_sum" : "worst_case"));
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,

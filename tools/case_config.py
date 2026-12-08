@@ -41,6 +41,7 @@ DEFAULTS = {
         "thermal_conductivity": 1.0,
     },
     "load": {
+        "aggregation": "weighted_sum",
         "vertical_traction": -1.0,
         "point_force": -1.0,
         "cases": [],
@@ -771,7 +772,15 @@ def load_case(path):
         )
 
     material = resolved["material"]
+    if resolved["load"]["aggregation"] not in {"weighted_sum", "worst_case"}:
+        raise CaseConfigError(
+            "load.aggregation must be weighted_sum or worst_case"
+        )
     if resolved["physics"] == "elasticity":
+        if resolved["load"]["aggregation"] != "weighted_sum":
+            raise CaseConfigError(
+                "load.aggregation=worst_case is supported only for heat load.cases"
+            )
         if not _finite_number(material["young_modulus"]) or material["young_modulus"] <= 0:
             raise CaseConfigError("material.young_modulus must be positive and finite")
         if not _finite_number(material["poisson_ratio"]) or not (
@@ -865,6 +874,11 @@ def load_case(path):
             if not math.isclose(total_weight, 1.0, rel_tol=0.0, abs_tol=1e-10):
                 raise CaseConfigError("load.cases weights must sum to one")
     else:
+        if (resolved["load"]["aggregation"] == "worst_case" and
+                not resolved["load"]["cases"]):
+            raise CaseConfigError(
+                "load.aggregation=worst_case requires heat load.cases"
+            )
         if not _finite_number(material["thermal_conductivity"]) or material[
             "thermal_conductivity"
         ] <= 0:

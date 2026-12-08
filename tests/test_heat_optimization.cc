@@ -293,6 +293,49 @@ namespace
         return EXIT_FAILURE;
       }
 
+    auto worst_case_heat_cases = weighted_heat_cases;
+    worst_case_heat_cases[0].source_regions[0].additional_intensity = 20.0;
+    const auto worst_case_heat_evaluator = [&](const std::vector<double> &field) {
+      const auto result = topd2::evaluate_heat_volume_to_sink(
+        8, 4, 1.0, 1.0, field, 0.35, use_cuda, 1e-3,
+        topd2::MaterialInterpolation::simp, 3.0, 3.0, {}, {},
+        worst_case_heat_cases, topd2::HeatLoadCaseAggregation::worst_case);
+      return std::make_pair(result.compliance, result.design_sensitivities);
+    };
+    const double worst_case_heat_error = directional_gradient_error(
+      worst_case_heat_evaluator, density, direction, epsilon);
+    if (worst_case_heat_error > 3e-5)
+      {
+        std::cerr << "worst-case heat-source gradient check failed on " << backend
+                  << ": relative error " << worst_case_heat_error << '\n';
+        return EXIT_FAILURE;
+      }
+    auto tied_heat_cases = worst_case_heat_cases;
+    tied_heat_cases[1] = tied_heat_cases[0];
+    tied_heat_cases[1].name = "identical-second-source";
+    tied_heat_cases[1].weight = 1.0 - tied_heat_cases[0].weight;
+    const auto tied_worst_heat = topd2::evaluate_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, density, 0.35, use_cuda, 1e-3,
+      topd2::MaterialInterpolation::simp, 3.0, 3.0, {}, {}, tied_heat_cases,
+      topd2::HeatLoadCaseAggregation::worst_case);
+    const auto first_tied_heat = topd2::evaluate_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, density, 0.35, use_cuda, 1e-3,
+      topd2::MaterialInterpolation::simp, 3.0, 3.0,
+      tied_heat_cases[0].source_regions);
+    double tied_gradient_difference = 0.0;
+    for (std::size_t i = 0; i < density.size(); ++i)
+      tied_gradient_difference = std::max(
+        tied_gradient_difference,
+        std::abs(tied_worst_heat.design_sensitivities[i] -
+                 first_tied_heat.design_sensitivities[i]));
+    if (std::abs(tied_worst_heat.compliance - first_tied_heat.compliance) > 1e-12 ||
+        tied_gradient_difference > 1e-12)
+      {
+        std::cerr << "worst-case exact tie did not select the first declared "
+                  << "heat case on " << backend << '\n';
+        return EXIT_FAILURE;
+      }
+
     const topd2::HeatRegion region{"hot-side", 0.5, 1.0, 0.0, 1.0};
     const auto mean_temperature = topd2::evaluate_heat_mean_temperature(
       8, 4, 1.0, 1.0, density, 0.35, region, use_cuda);

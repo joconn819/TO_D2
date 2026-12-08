@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check weighted heat-source outputs, design change, and CPU/CUDA parity."""
+"""Check aggregated heat-source outputs, design change, and CPU/CUDA parity."""
 import base64
 import csv
 import json
@@ -10,9 +10,10 @@ import sys
 import xml.etree.ElementTree as ET
 import zlib
 
-if len(sys.argv) not in {3, 4}:
+if len(sys.argv) not in {4, 5} or sys.argv[3] not in {"weighted_sum", "worst_case"}:
     raise SystemExit(
-        "usage: check_heat_load_cases.py SINGLE_PREFIX MULTI_SERIAL_PREFIX MULTI_CUDA_PREFIX"
+        "usage: check_heat_load_cases.py SINGLE_PREFIX MULTI_SERIAL_PREFIX "
+        "AGGREGATION [MULTI_CUDA_PREFIX]"
     )
 
 
@@ -53,6 +54,9 @@ def load_run(prefix):
 
 single, single_history, single_density = load_run(sys.argv[1])
 serial, serial_history, serial_density = load_run(sys.argv[2])
+aggregation = sys.argv[3]
+if serial.get("load_case_aggregation") != aggregation:
+    raise SystemExit("heat summary does not identify the requested aggregation")
 responses = serial.get("load_case_responses", [])
 if len(responses) != 2 or len({item["name"] for item in responses}) != 2:
     raise SystemExit("heat multi-case run must report two uniquely named cases")
@@ -61,9 +65,11 @@ if not math.isclose(sum(item["weight"] for item in responses), 1.0,
     raise SystemExit("heat case weights do not sum to one")
 for summary, key in ((serial, "initial_objective"), (serial, "final_objective")):
     field = "initial_response" if key == "initial_objective" else "final_response"
-    weighted = sum(item["weight"] * item[field] for item in responses)
-    if not math.isclose(weighted, summary[key], rel_tol=1e-9, abs_tol=1e-10):
-        raise SystemExit(f"reported weighted heat response does not match {key}")
+    aggregate = (sum(item["weight"] * item[field] for item in responses)
+                 if aggregation == "weighted_sum"
+                 else max(item[field] for item in responses))
+    if not math.isclose(aggregate, summary[key], rel_tol=1e-9, abs_tol=1e-10):
+        raise SystemExit(f"reported {aggregation} heat response does not match {key}")
 if (not math.isclose(float(serial_history[0]["objective"]), serial["initial_objective"],
                      rel_tol=1e-10, abs_tol=1e-10) or
         not math.isclose(float(serial_history[-1]["objective"]), serial["final_objective"],
@@ -73,8 +79,10 @@ if len(single_density) != len(serial_density):
     raise SystemExit("single and multi-case density fields have different sizes")
 if max(abs(a - b) for a, b in zip(single_density, serial_density)) <= 1e-3:
     raise SystemExit("adding a second heat source case did not change the design")
-if len(sys.argv) == 4:
-    cuda, cuda_history, cuda_density = load_run(sys.argv[3])
+if len(sys.argv) == 5:
+    cuda, cuda_history, cuda_density = load_run(sys.argv[4])
+    if cuda.get("load_case_aggregation") != aggregation:
+        raise SystemExit("CUDA heat summary does not identify the requested aggregation")
     if len(serial_density) != len(cuda_density) or max(
             abs(a - b) for a, b in zip(serial_density, cuda_density)) > 2e-6:
         raise SystemExit("CPU/CUDA heat multi-case density parity failed")
@@ -82,4 +90,4 @@ if len(sys.argv) == 4:
             abs(float(a["objective"]) - float(b["objective"]))
             for a, b in zip(serial_history, cuda_history)) > 1e-8:
         raise SystemExit("CPU/CUDA heat multi-case objective parity failed")
-print("weighted heat-source responses, design change, and CPU/CUDA parity validated")
+print(f"{aggregation} heat-source responses, design change, and CPU/CUDA parity validated")

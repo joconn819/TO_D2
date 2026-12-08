@@ -139,6 +139,30 @@ class CaseConfigTests(unittest.TestCase):
                 ["upper-heater", "lower-heater"],
             )
 
+    def test_accepts_worst_case_heat_aggregation_in_2d_and_3d(self):
+        for dimension in (2, 3):
+            case = load_case(ROOT / f"cases/heat-worst-case-sources-{dimension}d.json")
+            self.assertEqual(case["load"]["aggregation"], "worst_case")
+            self.assertEqual(len(case["load"]["cases"]), 2)
+
+    def test_rejects_worst_case_without_heat_load_cases(self):
+        base = json.loads((ROOT / "cases/heat-single-source-reference-2d.json").read_text())
+        base["load"]["aggregation"] = "worst_case"
+        with self.assertRaisesRegex(CaseConfigError, "requires heat load.cases"):
+            load_case(self.write_case(base))
+        malformed = json.loads(
+            (ROOT / "cases/heat-two-source-cases-2d.json").read_text()
+        )
+        malformed["load"]["aggregation"] = "average"
+        with self.assertRaisesRegex(CaseConfigError, "must be weighted_sum or worst_case"):
+            load_case(self.write_case(malformed))
+        elasticity = json.loads(
+            (ROOT / "cases/elasticity-two-load-cantilever-2d.json").read_text()
+        )
+        elasticity["load"]["aggregation"] = "worst_case"
+        with self.assertRaisesRegex(CaseConfigError, "only for heat load.cases"):
+            load_case(self.write_case(elasticity))
+
     def test_rejects_malformed_heat_load_cases(self):
         base = json.loads((ROOT / "cases/heat-two-source-cases-2d.json").read_text())
         invalid = []

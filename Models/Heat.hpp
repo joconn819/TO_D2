@@ -47,6 +47,24 @@ namespace topd2
     double response = 0.0;
   };
 
+  enum class HeatLoadCaseAggregation
+  {
+    weighted_sum,
+    worst_case
+  };
+
+  inline void validate_heat_load_case_aggregation(
+    const HeatLoadCaseAggregation aggregation,
+    const std::vector<HeatLoadCase> &cases)
+  {
+    if (aggregation != HeatLoadCaseAggregation::weighted_sum &&
+        aggregation != HeatLoadCaseAggregation::worst_case)
+      throw std::invalid_argument("unsupported heat load-case aggregation");
+    if (aggregation == HeatLoadCaseAggregation::worst_case && cases.size() < 2)
+      throw std::invalid_argument(
+        "worst_case aggregation requires at least two heat load cases");
+  }
+
   inline void validate_heat_source_regions(const HeatSourceRegions &regions,
                                            const unsigned int dimension)
   {
@@ -365,7 +383,8 @@ namespace topd2
                                                        double minimum_density = 1e-3,
                                                        double minimum_conductivity_ratio = 1e-3,
                                                        const HeatSourceRegions &source_regions = {},
-                                                       const std::vector<HeatLoadCase> &load_cases = {});
+                                                       const std::vector<HeatLoadCase> &load_cases = {},
+                                                       HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum);
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -397,7 +416,8 @@ namespace topd2
     double minimum_conductivity_ratio = 1e-3,
     const HeatSourceRegions &source_regions = {},
                                                        const HeatSinkPatch3D &sink_patch = {},
-                                                       const std::vector<HeatLoadCase> &load_cases = {});
+    const std::vector<HeatLoadCase> &load_cases = {},
+    HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum);
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -474,7 +494,8 @@ namespace topd2
     double ramp_parameter = 3.0,
     const HeatSourceRegions &source_regions = {},
     const HeatSinkPatch2D &sink_patch = {},
-    const std::vector<HeatLoadCase> &load_cases = {});
+    const std::vector<HeatLoadCase> &load_cases = {},
+    HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum);
   HeatResponseResult evaluate_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -505,7 +526,8 @@ namespace topd2
     double ramp_parameter = 3.0,
     const HeatSourceRegions &source_regions = {},
     const HeatSinkPatch3D &sink_patch = {},
-    const std::vector<HeatLoadCase> &load_cases = {});
+    const std::vector<HeatLoadCase> &load_cases = {},
+    HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum);
   HeatResponseResult evaluate_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

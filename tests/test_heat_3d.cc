@@ -484,6 +484,49 @@ int main(int argc, char **argv)
                 << weighted_sink_error << '\n';
       return EXIT_FAILURE;
     }
+  auto worst_case_heat_cases = weighted_heat_cases;
+  worst_case_heat_cases[0].source_regions[0].additional_intensity = 20.0;
+  const auto worst_case_sink_evaluator = [&](const std::vector<double> &field) {
+    const auto result = topd2::evaluate_heat_volume_to_sink_3d(
+      4, 3, 2, 1.0, 1.0, field, 1.1, use_cuda, 1e-3,
+      topd2::MaterialInterpolation::simp, 3.0, 3.0, {}, {},
+      worst_case_heat_cases, topd2::HeatLoadCaseAggregation::worst_case);
+    return std::make_pair(result.compliance, result.design_sensitivities);
+  };
+  const double worst_case_sink_error = directional_gradient_error(
+    worst_case_sink_evaluator, design, direction, epsilon);
+  if (worst_case_sink_error > 4e-5)
+    {
+      std::cerr << "3D worst-case heat-source gradient check failed on "
+                << (use_cuda ? "CUDA" : "Serial") << ": relative error "
+                << worst_case_sink_error << '\n';
+      return EXIT_FAILURE;
+    }
+  auto tied_heat_cases = worst_case_heat_cases;
+  tied_heat_cases[1] = tied_heat_cases[0];
+  tied_heat_cases[1].name = "identical-second-source";
+  tied_heat_cases[1].weight = 1.0 - tied_heat_cases[0].weight;
+  const auto tied_worst_sink = topd2::evaluate_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda, 1e-3,
+    topd2::MaterialInterpolation::simp, 3.0, 3.0, {}, {}, tied_heat_cases,
+    topd2::HeatLoadCaseAggregation::worst_case);
+  const auto first_tied_sink = topd2::evaluate_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda, 1e-3,
+    topd2::MaterialInterpolation::simp, 3.0, 3.0,
+    tied_heat_cases[0].source_regions);
+  double tied_sink_gradient_difference = 0.0;
+  for (std::size_t i = 0; i < design.size(); ++i)
+    tied_sink_gradient_difference = std::max(
+      tied_sink_gradient_difference,
+      std::abs(tied_worst_sink.design_sensitivities[i] -
+               first_tied_sink.design_sensitivities[i]));
+  if (std::abs(tied_worst_sink.compliance - first_tied_sink.compliance) > 1e-12 ||
+      tied_sink_gradient_difference > 1e-12)
+    {
+      std::cerr << "3D worst-case exact tie did not select the first declared "
+                << "heat case on " << (use_cuda ? "CUDA" : "Serial") << '\n';
+      return EXIT_FAILURE;
+    }
   bool ramp_floor_gradients_valid = true;
   for (const double ramp_parameter : {0.0, 2.4})
     for (const double conductivity_ratio : {0.025, 0.2, 0.8})
