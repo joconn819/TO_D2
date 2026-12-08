@@ -33,5 +33,24 @@
       "optimization_loop": "wall time around the model outer iteration loop, including state and adjoint work, sensitivities, updates, and in-memory history rows",
       "output_files": "history CSV and selected final density VTU write when enabled; excludes stdout summary and this timing JSON write"
     }
+  },
+  "solver_diagnostics": {
+    "artifact": "linear-solves.csv",
+    "evaluation_count": 21,
+    "solve_role": "state_for_response",
+    "linear_solver": "CGJacobi",
+    "iterations": {
+      "minimum": 240,
+      "mean": 253.38095238095238,
+      "maximum": 261
+    },
+    "relative_true_residual": {
+      "minimum": 7.182402000340541e-11,
+      "mean": 8.904207583516891e-11,
+      "maximum": 9.965223546374493e-11,
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual"
+    },
+    "configured_relative_tolerance": 1e-10,
+    "adjoint": "not applicable for thermal_compliance; no separate adjoint solve"
   }
 }

@@ -385,8 +385,9 @@ def parse_history(path, physics):
     return parsed
 
 
-def parse_linear_solve_history(path):
-    """Validate and summarize the per-evaluation 2D elasticity solve trace."""
+def parse_linear_solve_history(path, physics="elasticity", require_adjoint=False,
+                              allow_adjoint=True):
+    """Validate six-column per-evaluation traces for supported 2D physics."""
     required = {
         "evaluation", "optimization_iteration", "phase", "solve_role",
         "iterations", "relative_true_residual",
@@ -399,9 +400,23 @@ def parse_linear_solve_history(path):
         raise ScaleManifestError(
             "linear solve history is empty or has an unexpected schema"
         )
+    if physics not in {"elasticity", "heat"}:
+        raise ScaleManifestError(
+            "linear solve history supports 2D elasticity and heat only"
+        )
+    expected_state_role = (
+        "state_for_compliance" if physics == "elasticity" else "state_for_response"
+    )
+    allowed_roles = {expected_state_role}
+    if physics == "heat":
+        allowed_roles.add("adjoint_for_mean_temperature")
+
     previous_iteration = 0
     parsed = []
-    for expected_evaluation, row in enumerate(rows):
+    evaluation_rows = []
+    current_evaluation = None
+    next_evaluation = 0
+    for row in rows:
         try:
             evaluation = int(row["evaluation"])
             optimization_iteration = int(row["optimization_iteration"])
@@ -411,41 +426,102 @@ def parse_linear_solve_history(path):
             raise ScaleManifestError(
                 "linear solve history contains an invalid numeric value"
             ) from error
-        if evaluation != expected_evaluation or optimization_iteration < 0:
+        if evaluation < 0 or optimization_iteration < 0:
             raise ScaleManifestError(
-                "linear solve evaluation indices must be contiguous and outer iterations non-negative"
+                "linear solve evaluation indices and outer iterations must be non-negative"
             )
         if row["phase"] not in {
             "initial_design", "pre_update_projected_design", "updated_design"
         }:
             raise ScaleManifestError("linear solve history contains an unknown phase")
-        if optimization_iteration < previous_iteration:
+        if row["solve_role"] not in allowed_roles:
             raise ScaleManifestError(
-                "linear solve optimization iterations must be non-decreasing"
-            )
-        if expected_evaluation == 0 and (
-            optimization_iteration != 0 or row["phase"] != "initial_design"
-        ):
-            raise ScaleManifestError(
-                "the first linear solve evaluation must be the initial design"
-            )
-        previous_iteration = optimization_iteration
-        if row["solve_role"] != "state_for_compliance":
-            raise ScaleManifestError(
-                "2D cantilever linear solve history must record its compliance state solve"
+                f"{physics} linear solve history contains an unsupported solve_role"
             )
         if iterations < 1 or not math.isfinite(residual) or residual < 0.0:
             raise ScaleManifestError(
                 "linear solve iterations and residual must be finite and valid"
             )
-        parsed.append({
+        parsed_row = {
             "evaluation": evaluation,
             "optimization_iteration": optimization_iteration,
             "phase": row["phase"],
+            "solve_role": row["solve_role"],
             "iterations": iterations,
             "relative_true_residual": residual,
-        })
+        }
+        if current_evaluation is None or evaluation != current_evaluation:
+            if current_evaluation is not None:
+                _validate_linear_solve_evaluation(
+                    evaluation_rows, expected_state_role, physics, require_adjoint,
+                    allow_adjoint,
+                )
+                previous_iteration = evaluation_rows[0]["optimization_iteration"]
+            if evaluation != next_evaluation:
+                raise ScaleManifestError(
+                    "linear solve evaluation indices must be contiguous"
+                )
+            if current_evaluation is not None and optimization_iteration < previous_iteration:
+                raise ScaleManifestError(
+                    "linear solve optimization iterations must be non-decreasing"
+                )
+            if current_evaluation is None and (
+                evaluation != 0 or optimization_iteration != 0 or
+                row["phase"] != "initial_design"
+            ):
+                raise ScaleManifestError(
+                    "the first linear solve evaluation must be the initial design"
+                )
+            current_evaluation = evaluation
+            evaluation_rows = []
+            next_evaluation += 1
+        elif (optimization_iteration != evaluation_rows[0]["optimization_iteration"] or
+              row["phase"] != evaluation_rows[0]["phase"]):
+            raise ScaleManifestError(
+                "all linear solves for an evaluation must share its iteration and phase"
+            )
+        if any(item["solve_role"] == row["solve_role"] for item in evaluation_rows):
+            raise ScaleManifestError(
+                "linear solve history has duplicate solve roles for an evaluation"
+            )
+        if (row["solve_role"] == expected_state_role and evaluation_rows and
+                evaluation_rows[0]["solve_role"] == "adjoint_for_mean_temperature"):
+            raise ScaleManifestError(
+                "the state solve must precede the mean-temperature adjoint solve"
+            )
+        evaluation_rows.append(parsed_row)
+        parsed.append(parsed_row)
+    _validate_linear_solve_evaluation(
+        evaluation_rows, expected_state_role, physics, require_adjoint,
+        allow_adjoint,
+    )
     return parsed
+
+
+def _validate_linear_solve_evaluation(rows, expected_state_role, physics,
+                                      require_adjoint=False,
+                                      allow_adjoint=True):
+    roles = [row["solve_role"] for row in rows]
+    if roles.count(expected_state_role) != 1:
+        raise ScaleManifestError(
+            f"each {physics} evaluation must have exactly one {expected_state_role} row"
+        )
+    if physics == "elasticity" and len(rows) != 1:
+        raise ScaleManifestError(
+            "each elasticity evaluation must have one compliance state row"
+        )
+    if physics == "heat" and len(rows) not in {1, 2}:
+        raise ScaleManifestError(
+            "each heat evaluation must have a state row and at most one adjoint row"
+        )
+    if physics == "heat" and require_adjoint and "adjoint_for_mean_temperature" not in roles:
+        raise ScaleManifestError(
+            "each mean-temperature evaluation must have an adjoint solve row"
+        )
+    if physics == "heat" and not allow_adjoint and "adjoint_for_mean_temperature" in roles:
+        raise ScaleManifestError(
+            "thermal-compliance evaluations must not have an adjoint solve row"
+        )
 
 
 def create_manifest(case_path, run_id, tier, output_cadence="normal",
@@ -611,7 +687,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
                 },
                 "output": {
                     "history_cadence": "each_outer_iteration",
-                    "linear_solve_history_cadence": "each_2d_cantilever_evaluation_when_supported",
+                    "linear_solve_history_cadence": "each_2d_elasticity_or_heat_evaluation_when_supported",
                     "density_field_cadence": density_output,
                     "timing_source": "application timing JSON around history and selected density-file writes",
                     "realization_toggle": "case_enabled_or_optimization_only_skip",
@@ -625,7 +701,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
             "optimization_only_skips_realization": output_cadence == "optimization_only",
             "current_cli_output": {
                 "optimization_history": "each_outer_iteration",
-                "linear_solve_history": "each_state_evaluation_for_2d_elasticity_cantilevers",
+                "linear_solve_history": "each_state_and_optional_adjoint_solve_for_2d_elasticity_cantilevers_and_2d_heat",
                 "density_field": density_output,
                 "timing_summary": "one_json_file_after_output",
                 "realization": "case_controlled_after_optimization",
@@ -698,37 +774,71 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
         manifest["unavailable_metrics"].pop("outer_iterations", None)
     if linear_solve_path is not None:
         case = manifest.get("case", {})
-        if not (case.get("physics") == "elasticity" and
-                case.get("dimension") == 2 and
-                case.get("benchmark") == "cantilever"):
+        supported_case = (
+            case.get("dimension") == 2 and
+            ((case.get("physics") == "elasticity" and
+              case.get("benchmark") == "cantilever") or
+             case.get("physics") == "heat")
+        )
+        if not supported_case:
             raise ScaleManifestError(
-                "linear solve trace is currently supported for 2D elasticity cantilevers only"
+                "linear solve trace is currently supported for 2D elasticity cantilevers and 2D heat"
             )
-        solves = parse_linear_solve_history(linear_solve_path)
+        response_type = case.get("settings", {}).get("response", {}).get("type")
+        require_adjoint = case["physics"] == "heat" and response_type == "mean_temperature"
+        allow_adjoint = not (
+            case["physics"] == "heat" and response_type == "thermal_compliance"
+        )
+        if case["physics"] == "heat" and response_type not in {
+            "mean_temperature", "thermal_compliance"
+        }:
+            raise ScaleManifestError(
+                "2D heat solve history requires a recognized response type"
+            )
+        solves = parse_linear_solve_history(
+            linear_solve_path,
+            physics=case["physics"],
+            require_adjoint=require_adjoint,
+            allow_adjoint=allow_adjoint,
+        )
+        evaluation_count = len({row["evaluation"] for row in solves})
         if (measurements.get("outer_iterations") is not None and
-                len(solves) < measurements["outer_iterations"] + 1):
+                evaluation_count < measurements["outer_iterations"] + 1):
             raise ScaleManifestError(
                 "linear solve history omits one or more outer design evaluations"
             )
-        iterations = [row["iterations"] for row in solves]
-        residuals = [row["relative_true_residual"] for row in solves]
-        measurements["state_and_adjoint_iterations"] = {
-            "evaluation_count": len(solves),
-            "state_for_compliance": {
-                "minimum": min(iterations),
-                "mean": sum(iterations) / len(iterations),
-                "maximum": max(iterations),
-            },
-            "adjoint": "state solution reused for symmetric compliance; no separate solve",
+        iterations_by_role = {}
+        residuals_by_role = {}
+        for role in dict.fromkeys(row["solve_role"] for row in solves):
+            role_rows = [row for row in solves if row["solve_role"] == role]
+            role_iterations = [row["iterations"] for row in role_rows]
+            role_residuals = [row["relative_true_residual"] for row in role_rows]
+            iterations_by_role[role] = {
+                "solve_count": len(role_rows),
+                "minimum": min(role_iterations),
+                "mean": sum(role_iterations) / len(role_iterations),
+                "maximum": max(role_iterations),
+            }
+            residuals_by_role[role] = {
+                "solve_count": len(role_rows),
+                "minimum": min(role_residuals),
+                "mean": sum(role_residuals) / len(role_residuals),
+                "maximum": max(role_residuals),
+            }
+        iteration_summary = {
+            "evaluation_count": evaluation_count,
+            **iterations_by_role,
         }
-        measurements["true_linear_residuals"] = {
+        if case["physics"] == "elasticity":
+            iteration_summary["adjoint"] = (
+                "state solution reused for symmetric compliance; no separate solve"
+            )
+        measurements["state_and_adjoint_iterations"] = iteration_summary
+        residual_summary = {
             "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
-            "state_for_compliance": {
-                "minimum": min(residuals),
-                "mean": sum(residuals) / len(residuals),
-                "maximum": max(residuals),
-            },
+            **residuals_by_role,
         }
+        measurements["true_linear_residuals"] = residual_summary
         manifest["artifacts"]["linear_solve_history"] = str(
             Path(linear_solve_path).resolve()
         )
@@ -849,9 +959,10 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
     }
     resolved_case = load_case(case_path)
     requires_linear_solve_trace = (
-        resolved_case["physics"] == "elasticity" and
         resolved_case["dimension"] == 2 and
-        resolved_case["benchmark"] == "cantilever"
+        ((resolved_case["physics"] == "elasticity" and
+          resolved_case["benchmark"] == "cantilever") or
+         resolved_case["physics"] == "heat")
     )
     trace_available = linear_solve_path.is_file()
     if (result.returncode == 0 and history_path.is_file() and

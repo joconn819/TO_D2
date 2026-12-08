@@ -83,8 +83,13 @@ def main(output_prefix):
     ):
         assert math.isfinite(seconds[field]) and seconds[field] >= 0.0
     assert seconds["optimization_loop"] <= seconds["optimization_call"]
-    if (resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
-            resolved["benchmark"] == "cantilever"):
+    requires_solve_trace = (
+        (resolved["physics"] == "elasticity" and
+         resolved["dimension"] == 2 and
+         resolved.get("benchmark") == "cantilever") or
+        (resolved["physics"] == "heat" and resolved["dimension"] == 2)
+    )
+    if requires_solve_trace:
         solve_path = Path(str(prefix) + ".linear-solves.csv")
         solve_rows = solve_path.read_text(encoding="utf-8").splitlines()
         assert solve_rows[0] == (
@@ -92,19 +97,51 @@ def main(output_prefix):
             "relative_true_residual"
         )
         assert len(solve_rows) >= len(rows)
-        for index, row in enumerate(solve_rows[1:]):
+        expected_roles = (
+            {"state_for_compliance"}
+            if resolved["physics"] == "elasticity" else
+            {"state_for_response"}
+        )
+        if (resolved["physics"] == "heat" and
+                resolved.get("response", {}).get("type") == "mean_temperature"):
+            expected_roles.add("adjoint_for_mean_temperature")
+        previous_evaluation = -1
+        group = {}
+        groups = []
+        for row in solve_rows[1:]:
             values = row.split(",")
             assert len(values) == 6
-            assert int(values[0]) == index
+            evaluation = int(values[0])
+            assert evaluation >= 0
             assert values[2] in {
                 "initial_design", "pre_update_projected_design", "updated_design"
             }
-            assert values[3] == "state_for_compliance"
+            assert values[3] in expected_roles
             assert int(values[4]) >= 1
             residual = float(values[5])
             assert math.isfinite(residual) and residual >= 0.0
             tolerance = resolved["solver_options"]["relative_tolerance"]
             assert residual <= max(10.0 * tolerance, 1e-12)
+            if evaluation != previous_evaluation:
+                if group:
+                    groups.append(group)
+                assert evaluation == previous_evaluation + 1
+                group = {
+                    "optimization_iteration": int(values[1]),
+                    "phase": values[2],
+                    "roles": set(),
+                }
+                previous_evaluation = evaluation
+            assert int(values[1]) == group["optimization_iteration"]
+            assert values[2] == group["phase"]
+            assert values[3] not in group["roles"]
+            group["roles"].add(values[3])
+        if group:
+            groups.append(group)
+        assert groups
+        assert groups[0]["optimization_iteration"] == 0
+        assert groups[0]["phase"] == "initial_design"
+        assert all(group["roles"] == expected_roles for group in groups)
     if resolved["dimension"] == 3 and vtu is not None:
         piece = re.search(r'<Piece\b[^>]*NumberOfCells="(\d+)"', vtu)
         expected_cells = (

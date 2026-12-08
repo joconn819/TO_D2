@@ -112,6 +112,11 @@ namespace topd2
     std::vector<double> cell_gradient_energy;
     double       mean_temperature = 0.0;
     std::vector<double> cell_conductivity_sensitivities;
+    // Algebraic residual diagnostics for the constrained systems actually
+    // solved. These are distinct from any free-equilibrium residual checks.
+    LinearSolveDiagnostics state_solve_diagnostics;
+    LinearSolveDiagnostics adjoint_solve_diagnostics;
+    bool has_adjoint_solve = false;
   };
 
   struct HeatOptimizationRecord
@@ -124,6 +129,18 @@ namespace topd2
     double       material_parameter = 3.0;
     double       projection_beta = 0.0;
     double       gray_fraction = 0.0;
+    LinearSolveDiagnostics state_solve_diagnostics;
+    LinearSolveDiagnostics adjoint_solve_diagnostics;
+    bool has_adjoint_solve = false;
+  };
+
+  struct HeatLinearSolveRecord
+  {
+    unsigned int evaluation = 0;
+    unsigned int optimization_iteration = 0;
+    std::string phase;
+    std::string solve_role;
+    LinearSolveDiagnostics diagnostics;
   };
 
   struct HeatOptimizationResult
@@ -135,6 +152,7 @@ namespace topd2
     std::vector<HeatOptimizationRecord> history;
     std::vector<double> final_density;
     double optimization_loop_seconds = 0.0;
+    std::vector<HeatLinearSolveRecord> linear_solve_history;
   };
 
   struct HeatComplianceResult
@@ -284,6 +302,8 @@ namespace topd2
     bool use_cuda = false);
   void write_heat_optimization_history_csv(const HeatOptimizationResult &result,
                                            const std::string &file_path);
+  void write_heat_linear_solve_history_csv(const HeatOptimizationResult &result,
+                                            const std::string &file_path);
   void write_heat_density_vtu(unsigned int subdivisions_x,
                               unsigned int subdivisions_y,
                               const std::vector<double> &physical_density,

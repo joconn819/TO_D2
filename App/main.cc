@@ -863,6 +863,9 @@ int main(int argc, char **argv)
           const auto output_start = Clock::now();
           topd2::write_heat_optimization_history_csv(
             result, output_prefix.string() + ".csv");
+          if (!result.linear_solve_history.empty())
+            topd2::write_heat_linear_solve_history_csv(
+              result, output_prefix.string() + ".linear-solves.csv");
           if (density_output == "final")
             if (dimension == 2)
               topd2::write_heat_density_vtu(

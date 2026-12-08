@@ -122,6 +122,9 @@ namespace topd2
       std::vector<double> sensitivities;
       std::vector<double> physical_density;
       std::vector<double> volume_density;
+      LinearSolveDiagnostics state_solve_diagnostics;
+      LinearSolveDiagnostics adjoint_solve_diagnostics;
+      bool has_adjoint_solve = false;
     };
 
     template <typename ExecutionSpace>
@@ -254,6 +257,9 @@ namespace topd2
       evaluation.objective = mean_temperature_region.name.empty() ?
         state.compliance + regularization_value :
         state.mean_temperature + regularization_value;
+      evaluation.state_solve_diagnostics = state.state_solve_diagnostics;
+      evaluation.adjoint_solve_diagnostics = state.adjoint_solve_diagnostics;
+      evaluation.has_adjoint_solve = state.has_adjoint_solve;
       evaluation.sensitivities.resize(n_cells);
       const auto host_reported = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), reported);
@@ -360,6 +366,10 @@ namespace topd2
           filter.apply_transpose(cell_volume, design_volume_gradient);
       };
 
+      std::vector<HeatLinearSolveRecord> linear_solve_history;
+      unsigned int linear_solve_evaluation = 0;
+      unsigned int linear_solve_optimization_iteration = 0;
+      std::string linear_solve_phase = "initial_design";
       auto evaluate_current_design = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(unprojected, design);
@@ -370,7 +380,7 @@ namespace topd2
         std::vector<double> current_design(n_cells);
         for (unsigned int i = 0; i < n_cells; ++i)
           current_design[i] = host_current_design(i);
-        return evaluate_heat_design<ExecutionSpace>(subdivisions_x,
+        auto evaluation = evaluate_heat_design<ExecutionSpace>(subdivisions_x,
                                                     subdivisions_y,
                                                     solid_conductivity,
                                                     heat_source,
@@ -388,6 +398,19 @@ namespace topd2
                                                     current_projection_beta,
                                                     regularization,
                                                     sink_patch);
+        const unsigned int evaluation_index = linear_solve_evaluation++;
+        linear_solve_history.push_back({evaluation_index,
+                                        linear_solve_optimization_iteration,
+                                        linear_solve_phase,
+                                        "state_for_response",
+                                        evaluation.state_solve_diagnostics});
+        if (evaluation.has_adjoint_solve)
+          linear_solve_history.push_back({evaluation_index,
+                                          linear_solve_optimization_iteration,
+                                          linear_solve_phase,
+                                          "adjoint_for_mean_temperature",
+                                          evaluation.adjoint_solve_diagnostics});
+        return evaluation;
       };
 
       if (projection.enabled)
@@ -415,7 +438,10 @@ namespace topd2
                                                          current_penalty,
                                                          current_ramp_parameter),
                                 projection.enabled ? current_projection_beta : 0.0,
-                                gray_fraction(current.physical_density)});
+                                gray_fraction(current.physical_density),
+                                current.state_solve_diagnostics,
+                                current.adjoint_solve_diagnostics,
+                                current.has_adjoint_solve});
 
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
@@ -429,6 +455,8 @@ namespace topd2
               current_projection_beta = projection_continuation_beta(
                 projection.beta, projection.beta_final,
                 projection.continuation_iterations, iteration + 1);
+              linear_solve_optimization_iteration = iteration + 1;
+              linear_solve_phase = "pre_update_projected_design";
               current = evaluate_current_design();
             }
           update_volume_gradient();
@@ -473,6 +501,8 @@ namespace topd2
           current_ramp_parameter = ramp_continuation_parameter(
             ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
             iteration + 1);
+          linear_solve_optimization_iteration = iteration + 1;
+          linear_solve_phase = "updated_design";
           current = evaluate_current_design();
           result.history.push_back({iteration + 1,
                                     current.objective,
@@ -483,12 +513,16 @@ namespace topd2
                                                              current_penalty,
                                                              current_ramp_parameter),
                                     projection.enabled ? current_projection_beta : 0.0,
-                                    gray_fraction(current.physical_density)});
+                                    gray_fraction(current.physical_density),
+                                    current.state_solve_diagnostics,
+                                    current.adjoint_solve_diagnostics,
+                                    current.has_adjoint_solve});
         }
       ExecutionSpace().fence();
       result.optimization_loop_seconds =
         std::chrono::duration<double>(std::chrono::steady_clock::now() -
                                       optimization_loop_start).count();
+      result.linear_solve_history = std::move(linear_solve_history);
 
       result.final_objective = current.objective;
       result.final_volume_fraction = current_volume_fraction();
@@ -866,7 +900,7 @@ namespace topd2
           return linear_solver->solve(right_hand_side, solution);
         };
       }
-    solve_state(right_hand_side, solution);
+    result.state_solve_diagnostics = solve_state(right_hand_side, solution);
     constraints.distribute(solution);
 
     result.dofs = dof_handler.n_dofs();
@@ -891,7 +925,9 @@ namespace topd2
           }
         result.mean_temperature = temperature_integral / response_region_volume;
         Vector<double> adjoint(dof_handler.n_dofs());
-        solve_state(response_right_hand_side, adjoint);
+        result.adjoint_solve_diagnostics =
+          solve_state(response_right_hand_side, adjoint);
+        result.has_adjoint_solve = true;
         constraints.distribute(adjoint);
         result.cell_conductivity_sensitivities.assign(
           triangulation.n_active_cells(), 0.0);
@@ -1315,6 +1351,28 @@ namespace topd2
              << ',' << record.projection_beta << ',' << record.gray_fraction << '\n';
     if (!output)
       throw std::runtime_error("failed while writing heat history CSV: " + file_path);
+  }
+
+  void write_heat_linear_solve_history_csv(const HeatOptimizationResult &result,
+                                            const std::string &file_path)
+  {
+    if (file_path.empty() || result.linear_solve_history.empty())
+      throw std::invalid_argument(
+        "CSV output path and heat linear solve history are required");
+    std::ofstream output(file_path);
+    if (!output)
+      throw std::runtime_error(
+        "could not open heat linear solve history CSV: " + file_path);
+    output << "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n";
+    output << std::setprecision(17);
+    for (const auto &record : result.linear_solve_history)
+      output << record.evaluation << ',' << record.optimization_iteration << ','
+             << record.phase << ',' << record.solve_role << ','
+             << record.diagnostics.iterations << ','
+             << record.diagnostics.relative_residual << '\n';
+    if (!output)
+      throw std::runtime_error(
+        "failed while writing heat linear solve history CSV: " + file_path);
   }
 
   void write_heat_density_vtu(const unsigned int subdivisions_x,

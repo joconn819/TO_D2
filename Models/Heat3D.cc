@@ -868,7 +868,7 @@ namespace topd2
                                                          current_penalty,
                                                          current_ramp_parameter),
                                 projection.enabled ? current_projection_beta : 0.0,
-                                gray_fraction(current.first)});
+                                gray_fraction(current.first), {}, {}, false});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       const auto optimization_loop_start = std::chrono::steady_clock::now();
@@ -933,7 +933,7 @@ namespace topd2
                                                              current_penalty,
                                                              current_ramp_parameter),
                                     projection.enabled ? current_projection_beta : 0.0,
-                                    gray_fraction(current.first)});
+                                    gray_fraction(current.first), {}, {}, false});
         }
       ExecutionSpace().fence();
       result.optimization_loop_seconds =
