@@ -5,6 +5,12 @@
 <main class="wrap"><section class="section"><div class="callout"><strong>Roadmap status: Stage 1 complete; Stages 2 and 3 underway; Stage 4 underway</strong><br>The <code>minimal-cg</code> case now exercises true unpreconditioned CG on CPU and CUDA, separately from CGJacobi; tests verify solver selection, residuals, and the absence of Jacobi setup. The runner rejects SAND before executable lookup and rechecks backend overrides against operator restrictions. Weighted additive heat sources work in 2D/3D with CPU/CUDA parity and finite-difference gradient checks. These remain integration results; SAND, convergence, and larger refined qualification remain open. CUDA currently covers Kokkos design kernels; finite-element assembly and state solves remain CPU-side.</div></section>
 <section class="section"><div class="grid">
 <article class="card">
+<span class="tag">Stage 4 · optimizer roadmap</span>
+<h2>Expand selectable optimization methods</h2>
+<p>The roadmap now explicitly stages MMA and GCMMA, BESO and ESO, and classical trust-region, SQP, and interior-point methods. It also names projected-gradient, augmented-Lagrangian, BFGS/L-BFGS, and pattern-search as future candidates, each requiring a declared capability contract before support is claimed.</p>
+<p class="muted">See the <a href="plan.html">optimizer roadmap and capability limits</a> and <a href="https://github.com/joconn819/TO_D2/blob/main/PLAN.md">full plan</a>.</p>
+</article>
+<article class="card">
 <span class="tag">Stage 2 · distinct CG solver</span>
 <h2>Verify unpreconditioned CG on CPU and CUDA</h2>
 <p>The <code>minimal-cg</code> case now selects unpreconditioned <code>CG</code>, while other solver cases continue to exercise <code>CGJacobi</code>. CPU Serial and CUDA app runs pass the shared output checker, including resolved solver selection, true residual tolerances, and zero preconditioner setup for CG.</p>
@@ -15,12 +21,6 @@
 <h2>Reject incompatible run overrides before launch</h2>
 <p>Case loading rejects SAND for the current NAND-only optimizers. The runner now rechecks backend compatibility after command-line overrides, so a Serial-only native matrix-free case cannot be switched to CUDA. Regression tests prove both requests fail before application lookup/invocation or output creation.</p>
 <p class="muted">See the <a href="plan.html">known issues and roadmap</a> and the <a href="https://github.com/joconn819/TO_D2/blob/main/PLAN.md">full plan</a>.</p>
-</article>
-<article class="card">
-<span class="tag">Stage 4 · weighted heat cases</span>
-<h2>Optimize one 2D/3D design for multiple heat sources</h2>
-<p>Named upper and lower additive heat-source cases now share one design, thermal-compliance objective, and finite sink boundary. State solves run sequentially; per-case responses and weighted sensitivities are accumulated before one shared volume update. The 24×16 2D and 8×6×4 3D Serial/CUDA cases pass response-summary, design-change, density/history parity, and weighted-gradient finite-difference checks. These five- and three-iteration runs verify integration, not convergence.</p>
-<p class="muted">See the <a href="assets/data/heat-source-cases-2d/manifest.json">2D manifest</a>, <a href="assets/data/heat-source-cases-3d/manifest.json">3D manifest</a>, <a href="results.html#heat-weighted-source-cases">density gallery and run data</a>, and <a href="plan.html">remaining Stage 4 work</a>.</p>
 </article>
 </div></div></section></main>
 <footer><div class="wrap"><a href="plan.html">Full roadmap and known issues</a> · <a href="results.html">Optimization results</a></div></footer></body></html>
