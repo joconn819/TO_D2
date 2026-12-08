@@ -10,6 +10,7 @@
 
 #include <cmath>
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -17,6 +18,9 @@
 #include <iomanip>
 #include <iostream>
 #include <iterator>
+#include <limits>
+#include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -453,6 +457,222 @@ namespace
       throw std::runtime_error("failed writing solid reanalysis output: " +
                                output_path.string());
   }
+
+  void run_solid_voxel_reanalysis(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    namespace pt = boost::property_tree;
+    const std::filesystem::path record_path =
+      required(options, "--solid-voxel-record");
+    pt::ptree record;
+    pt::read_json(record_path.string(), record);
+    if (record.get<unsigned int>("schema_version", 0) != 1 ||
+        record.get<std::string>("format", "") != "TO_D2_VOXEL_REALIZATION")
+      throw std::invalid_argument("unsupported 3D voxel realization record");
+
+    const auto &mesh = record.get_child("mesh");
+    const auto read_triplet = [](const pt::ptree &values,
+                                 const std::string &label) {
+      if (values.size() != 3)
+        throw std::invalid_argument(label + " must contain exactly 3 values");
+      std::array<double, 3> result{};
+      unsigned int axis = 0;
+      for (const auto &value : values)
+        result[axis++] = value.second.get_value<double>();
+      return result;
+    };
+    const auto read_dimensions = [](const pt::ptree &values) {
+      if (values.size() != 3)
+        throw std::invalid_argument("3D realization dimensions must have length 3");
+      std::array<unsigned int, 3> result{};
+      unsigned int axis = 0;
+      for (const auto &value : values)
+        result[axis++] = value.second.get_value<unsigned int>();
+      return result;
+    };
+    const auto dimensions = read_dimensions(mesh.get_child("dimensions"));
+    const auto origin = read_triplet(mesh.get_child("origin"), "mesh origin");
+    const auto spacing = read_triplet(mesh.get_child("spacing"), "mesh spacing");
+    const auto physical_dimensions = read_triplet(
+      mesh.get_child("physical_dimensions"), "mesh physical dimensions");
+    if (dimensions[0] == 0 || dimensions[1] == 0 || dimensions[2] == 0 ||
+        mesh.get<std::string>("array_order", "") != "density[z][y][x]" ||
+        !std::isfinite(origin[0]) || !std::isfinite(origin[1]) ||
+        !std::isfinite(origin[2]) ||
+        std::abs(origin[0]) > 1e-12 || std::abs(origin[1]) > 1e-12 ||
+        std::abs(origin[2]) > 1e-12 ||
+        !std::isfinite(spacing[0]) || !std::isfinite(spacing[1]) ||
+        !std::isfinite(spacing[2]) || spacing[0] <= 0.0 ||
+        spacing[1] <= 0.0 || spacing[2] <= 0.0 ||
+        !std::isfinite(physical_dimensions[0]) ||
+        !std::isfinite(physical_dimensions[1]) ||
+        !std::isfinite(physical_dimensions[2]) ||
+        std::abs(physical_dimensions[0] - 2.0) > 1e-10 ||
+        std::abs(physical_dimensions[1] - 1.0) > 1e-10 ||
+        std::abs(physical_dimensions[2] - 1.0) > 1e-10 ||
+        std::abs(spacing[0] - 2.0 / dimensions[0]) > 1e-10 ||
+        std::abs(spacing[1] - 1.0 / dimensions[1]) > 1e-10 ||
+        std::abs(spacing[2] - 1.0 / dimensions[2]) > 1e-10)
+      throw std::invalid_argument(
+        "3D realization must match a zero-origin uniform 2×1×1 grid");
+    const std::size_t nx = dimensions[0];
+    const std::size_t ny = dimensions[1];
+    const std::size_t nz = dimensions[2];
+    if (nx > std::numeric_limits<std::size_t>::max() / ny ||
+        nx * ny > std::numeric_limits<std::size_t>::max() / nz)
+      throw std::invalid_argument("3D realization grid size overflows this platform");
+    const std::size_t cell_count = nx * ny * nz;
+
+    const auto &mask_metadata = record.get_child("mask_artifact");
+    const std::filesystem::path mask_path =
+      record_path.parent_path() / mask_metadata.get<std::string>("file");
+    if (mask_metadata.get<std::string>("format", "") != "uint8_binary" ||
+        mask_metadata.get<std::string>("array_order", "") != "mask[z][y][x]" ||
+        mask_metadata.get<std::size_t>("byte_count", 0) != cell_count)
+      throw std::invalid_argument("3D realization mask metadata is inconsistent");
+    std::ifstream mask_stream(mask_path, std::ios::binary);
+    if (!mask_stream)
+      throw std::runtime_error("cannot open 3D realization mask: " +
+                               mask_path.string());
+    const std::vector<unsigned char> mask(
+      std::istreambuf_iterator<char>(mask_stream), {});
+    if (mask.size() != cell_count ||
+        std::any_of(mask.begin(), mask.end(),
+                    [](const unsigned char value) { return value > 1; }))
+      throw std::invalid_argument(
+        "3D realization mask has an invalid size or non-binary values");
+    const auto mask_index = [dimensions](const unsigned int x,
+                                         const unsigned int y,
+                                         const unsigned int z) {
+      return (static_cast<std::size_t>(z) * dimensions[1] + y) *
+        dimensions[0] + x;
+    };
+    const auto patch = topd2::ElasticityLoadPatch3D{
+      optional_finite_number(options, "--load-patch-y-center", 0.5),
+      optional_finite_number(options, "--load-patch-z-center", 0.5),
+      optional_finite_number(options, "--load-patch-y-width", 0.2),
+      optional_finite_number(options, "--load-patch-z-width", 0.2)};
+    const auto selected_axis_cells = [](const unsigned int count,
+                                        const double center,
+                                        const double width) {
+      if (!std::isfinite(center) || !std::isfinite(width) || width <= 0.0 ||
+          width > 1.0 || center < 0.5 * width ||
+          center > 1.0 - 0.5 * width)
+        throw std::invalid_argument("invalid centered 3D load patch");
+      std::vector<unsigned int> selected;
+      const double low = center - 0.5 * width;
+      const double high = center + 0.5 * width;
+      for (unsigned int i = 0; i < count; ++i)
+        {
+          const double cell_center = (i + 0.5) / count;
+          if (cell_center >= low && cell_center <= high)
+            selected.push_back(i);
+        }
+      if (selected.empty())
+        selected.push_back(std::min(
+          count - 1, static_cast<unsigned int>(center * count)));
+      return selected;
+    };
+    const auto selected_y = selected_axis_cells(dimensions[1], patch.center_y,
+                                                 patch.width_y);
+    const auto selected_z = selected_axis_cells(dimensions[2], patch.center_z,
+                                                 patch.width_z);
+    std::set<std::size_t> support_cells;
+    std::set<std::size_t> load_cells;
+    unsigned int support_tags = 0;
+    unsigned int load_tags = 0;
+    for (const auto &attachment : record.get_child("attachments"))
+      {
+        const auto &value = attachment.second;
+        const std::string kind = value.get<std::string>("kind", "");
+        const std::string face = value.get<std::string>("face", "");
+        auto &target = kind == "support" ? support_cells : load_cells;
+        if (kind == "support" && face == "x_min")
+          ++support_tags;
+        else if (kind == "load" && face == "x_max")
+          ++load_tags;
+        else
+          throw std::invalid_argument(
+            "3D cantilever realization requires x_min support and x_max load tags");
+        const auto &cells = value.get_child("cells");
+        if (cells.empty())
+          throw std::invalid_argument("3D realization attachment has no cells");
+        for (const auto &cell : cells)
+          {
+            const auto coordinates = read_dimensions(cell.second);
+            const unsigned int x = coordinates[0];
+            const unsigned int y = coordinates[1];
+            const unsigned int z = coordinates[2];
+            if (x >= dimensions[0] || y >= dimensions[1] ||
+                z >= dimensions[2] || (kind == "support" && x != 0) ||
+                (kind == "load" && x + 1 != dimensions[0]) ||
+                !mask[mask_index(x, y, z)] ||
+                !target.insert(mask_index(x, y, z)).second)
+              throw std::invalid_argument(
+                "3D realization attachment coordinates do not match the mask");
+          }
+      }
+    std::set<std::size_t> expected_support;
+    for (unsigned int z = 0; z < dimensions[2]; ++z)
+      for (unsigned int y = 0; y < dimensions[1]; ++y)
+        expected_support.insert(mask_index(0, y, z));
+    std::set<std::size_t> expected_load;
+    for (const unsigned int z : selected_z)
+      for (const unsigned int y : selected_y)
+        expected_load.insert(mask_index(dimensions[0] - 1, y, z));
+    if (support_tags != 1 || load_tags != 1 ||
+        support_cells != expected_support || load_cells != expected_load)
+      throw std::invalid_argument(
+        "3D realization attachment tags do not preserve the full clamp and centered load patch");
+    const unsigned int retained_cells = static_cast<unsigned int>(
+      std::count(mask.begin(), mask.end(), static_cast<unsigned char>(1)));
+    if (record.get<unsigned int>("geometry.retained_voxel_count", 0) !=
+        retained_cells)
+      throw std::invalid_argument(
+        "3D realization mask count does not match its record");
+
+    topd2::LinearSolverOptions solver_options;
+    solver_options.relative_tolerance = optional_finite_number(
+      options, "--solver-tolerance", solver_options.relative_tolerance);
+    solver_options.maximum_iterations =
+      options.count("--solver-max-iterations") == 0 ?
+        solver_options.maximum_iterations :
+        positive_integer(options, "--solver-max-iterations");
+    const auto result = topd2::solve_elasticity_solid_mask_3d(
+      dimensions[0], dimensions[1], dimensions[2], mask,
+      finite_number(options, "--young-modulus"),
+      finite_number(options, "--poisson-ratio"),
+      finite_number(options, "--vertical-traction"),
+      selected_solver(options), solver_options, patch);
+    const std::filesystem::path output_path = required(options, "--solid-output");
+    if (!output_path.parent_path().empty())
+      std::filesystem::create_directories(output_path.parent_path());
+    std::ofstream output(output_path);
+    if (!output)
+      throw std::runtime_error("cannot open 3D solid reanalysis output: " +
+                               output_path.string());
+    output << std::setprecision(17)
+           << "{\n  \"schema_version\": 1,\n"
+           << "  \"analysis\": \"solid_only_elasticity_3d\",\n"
+           << "  \"material_model\": \"three_dimensional_linear_elasticity\",\n"
+           << "  \"dimensions\": [" << dimensions[0] << ", "
+           << dimensions[1] << ", " << dimensions[2] << "],\n"
+           << "  \"dofs\": " << result.dofs << ",\n"
+           << "  \"retained_voxels\": " << result.retained_cells << ",\n"
+           << "  \"compliance\": " << result.compliance << ",\n"
+           << "  \"maximum_displacement\": " << result.maximum_displacement << ",\n"
+           << "  \"applied_vertical_force\": "
+           << result.applied_vertical_force << ",\n"
+           << "  \"vertical_support_reaction\": "
+           << result.vertical_support_reaction << ",\n"
+           << "  \"relative_free_residual\": "
+           << result.relative_free_residual << ",\n"
+           << "  \"relative_vertical_force_imbalance\": "
+           << result.relative_vertical_force_imbalance << "\n}\n";
+    if (!output)
+      throw std::runtime_error("failed writing 3D solid reanalysis output: " +
+                               output_path.string());
+  }
 }
 
 int main(int argc, char **argv)
@@ -463,9 +683,18 @@ int main(int argc, char **argv)
   try
     {
       const auto options = parse_arguments(argc, argv);
+      if (options.count("--solid-profile") != 0 &&
+          options.count("--solid-voxel-record") != 0)
+        throw std::invalid_argument(
+          "choose either 2D --solid-profile or 3D --solid-voxel-record reanalysis");
       if (options.count("--solid-profile") != 0)
         {
           run_solid_reanalysis(options);
+          return EXIT_SUCCESS;
+        }
+      if (options.count("--solid-voxel-record") != 0)
+        {
+          run_solid_voxel_reanalysis(options);
           return EXIT_SUCCESS;
         }
       const std::string physics = required(options, "--physics");

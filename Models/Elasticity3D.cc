@@ -21,15 +21,20 @@
 #include <deal.II/lac/sparse_matrix.h>
 #include <deal.II/lac/vector.h>
 #include <deal.II/numerics/data_out.h>
+#include <deal.II/numerics/matrix_tools.h>
 #include <deal.II/numerics/vector_tools.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <fstream>
 #include <functional>
 #include <limits>
+#include <map>
 #include <memory>
+#include <queue>
+#include <set>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -803,6 +808,294 @@ namespace topd2
     DoFHandler<3> dof_handler(triangulation);
     dof_handler.distribute_dofs(finite_element);
     return {static_cast<unsigned int>(dof_handler.n_dofs()), result.compliance};
+  }
+
+  ElasticitySolidReanalysis3DResult solve_elasticity_solid_mask_3d(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const unsigned int subdivisions_z,
+    const std::vector<unsigned char> &cell_mask_zyx,
+    const double young_modulus,
+    const double poisson_ratio,
+    const double vertical_traction,
+    const LinearSolverType solver_type,
+    const LinearSolverOptions &solver_options,
+    const ElasticityLoadPatch3D &load_patch)
+  {
+    using namespace dealii;
+    const std::size_t nx = subdivisions_x;
+    const std::size_t ny = subdivisions_y;
+    const std::size_t nz = subdivisions_z;
+    if (nx == 0 || ny == 0 || nz == 0 ||
+        nx > std::numeric_limits<std::size_t>::max() / ny ||
+        nx * ny > std::numeric_limits<std::size_t>::max() / nz ||
+        cell_mask_zyx.size() != nx * ny * nz ||
+        !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
+        !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
+          poisson_ratio < 0.5) || !std::isfinite(vertical_traction))
+      throw std::invalid_argument("invalid 3D solid reanalysis mesh or material");
+    if (!(std::isfinite(load_patch.center_y) &&
+          std::isfinite(load_patch.center_z) &&
+          std::isfinite(load_patch.width_y) &&
+          std::isfinite(load_patch.width_z) && load_patch.width_y > 0.0 &&
+          load_patch.width_y <= 1.0 && load_patch.width_z > 0.0 &&
+          load_patch.width_z <= 1.0 &&
+          load_patch.center_y >= 0.5 * load_patch.width_y &&
+          load_patch.center_y <= 1.0 - 0.5 * load_patch.width_y &&
+          load_patch.center_z >= 0.5 * load_patch.width_z &&
+          load_patch.center_z <= 1.0 - 0.5 * load_patch.width_z))
+      throw std::invalid_argument("invalid 3D solid reanalysis load patch");
+
+    unsigned int retained_cells = 0;
+    for (const unsigned char value : cell_mask_zyx)
+      {
+        if (value > 1)
+          throw std::invalid_argument(
+            "3D solid reanalysis mask must contain only 0 or 1");
+        retained_cells += value;
+      }
+    if (retained_cells == 0)
+      throw std::invalid_argument("3D solid reanalysis mask is empty");
+
+    const auto index = [subdivisions_x, subdivisions_y](
+                         const unsigned int x,
+                         const unsigned int y,
+                         const unsigned int z) {
+      return (static_cast<std::size_t>(z) * subdivisions_y + y) *
+        subdivisions_x + x;
+    };
+    std::vector<unsigned char> visited(cell_mask_zyx.size(), 0);
+    const auto first_solid = std::find(cell_mask_zyx.begin(),
+                                       cell_mask_zyx.end(),
+                                       static_cast<unsigned char>(1));
+    std::queue<std::array<unsigned int, 3>> pending;
+    const std::size_t first_index = static_cast<std::size_t>(
+      std::distance(cell_mask_zyx.begin(), first_solid));
+    const unsigned int first_x = first_index % subdivisions_x;
+    const unsigned int first_y =
+      (first_index / subdivisions_x) % subdivisions_y;
+    const unsigned int first_z =
+      first_index / (static_cast<std::size_t>(subdivisions_x) * subdivisions_y);
+    pending.push({{first_x, first_y, first_z}});
+    visited[first_index] = 1;
+    unsigned int connected_cells = 0;
+    constexpr std::array<std::array<int, 3>, 6> offsets = {{
+      {{-1, 0, 0}}, {{1, 0, 0}}, {{0, -1, 0}},
+      {{0, 1, 0}}, {{0, 0, -1}}, {{0, 0, 1}}}};
+    while (!pending.empty())
+      {
+        const auto cell = pending.front();
+        pending.pop();
+        ++connected_cells;
+        for (const auto &offset : offsets)
+          {
+            const int x = static_cast<int>(cell[0]) + offset[0];
+            const int y = static_cast<int>(cell[1]) + offset[1];
+            const int z = static_cast<int>(cell[2]) + offset[2];
+            if (x < 0 || y < 0 || z < 0 ||
+                x >= static_cast<int>(subdivisions_x) ||
+                y >= static_cast<int>(subdivisions_y) ||
+                z >= static_cast<int>(subdivisions_z))
+              continue;
+            const std::size_t neighbor = index(
+              static_cast<unsigned int>(x), static_cast<unsigned int>(y),
+              static_cast<unsigned int>(z));
+            if (cell_mask_zyx[neighbor] && !visited[neighbor])
+              {
+                visited[neighbor] = 1;
+                pending.push({{static_cast<unsigned int>(x),
+                               static_cast<unsigned int>(y),
+                               static_cast<unsigned int>(z)}});
+              }
+          }
+      }
+    if (connected_cells != retained_cells)
+      throw std::invalid_argument(
+        "3D solid reanalysis mask must be face-connected");
+
+    std::vector<unsigned char> loaded_y(subdivisions_y, 0);
+    std::vector<unsigned char> loaded_z(subdivisions_z, 0);
+    const double y_min = load_patch.center_y - 0.5 * load_patch.width_y;
+    const double y_max = load_patch.center_y + 0.5 * load_patch.width_y;
+    const double z_min = load_patch.center_z - 0.5 * load_patch.width_z;
+    const double z_max = load_patch.center_z + 0.5 * load_patch.width_z;
+    for (unsigned int y = 0; y < subdivisions_y; ++y)
+      {
+        const double center = (y + 0.5) / subdivisions_y;
+        loaded_y[y] = center >= y_min && center <= y_max;
+      }
+    for (unsigned int z = 0; z < subdivisions_z; ++z)
+      {
+        const double center = (z + 0.5) / subdivisions_z;
+        loaded_z[z] = center >= z_min && center <= z_max;
+      }
+    if (std::none_of(loaded_y.begin(), loaded_y.end(),
+                     [](const unsigned char selected) { return selected != 0; }))
+      loaded_y[std::min(subdivisions_y - 1,
+                        static_cast<unsigned int>(load_patch.center_y * subdivisions_y))] = 1;
+    if (std::none_of(loaded_z.begin(), loaded_z.end(),
+                     [](const unsigned char selected) { return selected != 0; }))
+      loaded_z[std::min(subdivisions_z - 1,
+                        static_cast<unsigned int>(load_patch.center_z * subdivisions_z))] = 1;
+    bool has_support = false;
+    bool has_load = false;
+    constexpr double width = 2.0;
+    constexpr double height = 1.0;
+    constexpr double depth = 1.0;
+    constexpr double coordinate_tolerance = 1e-12;
+    Triangulation<3> full_grid;
+    GridGenerator::subdivided_hyper_rectangle(
+      full_grid,
+      {subdivisions_x, subdivisions_y, subdivisions_z},
+      Point<3>(0.0, 0.0, 0.0), Point<3>(width, height, depth));
+    std::set<Triangulation<3>::active_cell_iterator> cells_to_remove;
+    for (const auto &cell : full_grid.active_cell_iterators())
+      {
+        const unsigned int x = static_cast<unsigned int>(std::llround(
+          cell->center()[0] / width * subdivisions_x - 0.5));
+        const unsigned int y = static_cast<unsigned int>(std::llround(
+          cell->center()[1] / height * subdivisions_y - 0.5));
+        const unsigned int z = static_cast<unsigned int>(std::llround(
+          cell->center()[2] / depth * subdivisions_z - 0.5));
+        if (x >= subdivisions_x || y >= subdivisions_y || z >= subdivisions_z)
+          throw std::runtime_error("could not map 3D solid cell to source mask");
+        if (!cell_mask_zyx[index(x, y, z)])
+          cells_to_remove.insert(cell);
+      }
+    Triangulation<3> triangulation;
+    GridGenerator::create_triangulation_with_removed_cells(
+      full_grid, cells_to_remove, triangulation);
+    for (const auto &cell : triangulation.active_cell_iterators())
+      for (const auto &face : cell->face_iterators())
+        if (face->at_boundary())
+          {
+            const double x = face->center()[0];
+            if (std::abs(x) <= coordinate_tolerance)
+              {
+                face->set_boundary_id(1);
+                has_support = true;
+              }
+            else if (std::abs(x - width) <= coordinate_tolerance)
+              {
+                const unsigned int y = std::min(
+                  subdivisions_y - 1,
+                  static_cast<unsigned int>(face->center()[1] * subdivisions_y));
+                const unsigned int z = std::min(
+                  subdivisions_z - 1,
+                  static_cast<unsigned int>(face->center()[2] * subdivisions_z));
+                if (loaded_y[y] && loaded_z[z])
+                  {
+                    face->set_boundary_id(2);
+                    has_load = true;
+                  }
+              }
+          }
+    if (!has_support || !has_load)
+      throw std::invalid_argument(
+        "3D solid reanalysis must retain the clamp and centered load patch");
+
+    FESystem<3> finite_element(FE_Q<3>(1), 3);
+    DoFHandler<3> dof_handler(triangulation);
+    dof_handler.distribute_dofs(finite_element);
+    DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
+    DoFTools::make_sparsity_pattern(dof_handler, dynamic_sparsity);
+    SparsityPattern sparsity;
+    sparsity.copy_from(dynamic_sparsity);
+    SparseMatrix<double> system_matrix(sparsity);
+    Vector<double> system_rhs(dof_handler.n_dofs());
+    Vector<double> solution(dof_handler.n_dofs());
+    const QGauss<3> volume_quadrature(2);
+    const QGauss<2> face_quadrature(2);
+    FEValues<3> fe_values(finite_element, volume_quadrature,
+                          update_gradients | update_JxW_values);
+    FEFaceValues<3> face_values(finite_element, face_quadrature,
+                                update_values | update_JxW_values);
+    const FEValuesExtractors::Vector displacement(0);
+    const double lambda = young_modulus * poisson_ratio /
+      ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
+    const double mu = young_modulus / (2.0 * (1.0 + poisson_ratio));
+    const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
+    FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
+    Vector<double> cell_rhs(dofs_per_cell);
+    std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
+    Tensor<1, 3> traction;
+    traction[1] = vertical_traction;
+    double applied_vertical_force = 0.0;
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      {
+        fe_values.reinit(cell);
+        cell_matrix = 0.0;
+        cell_rhs = 0.0;
+        for (const unsigned int i : fe_values.dof_indices())
+          for (const unsigned int j : fe_values.dof_indices())
+            for (const unsigned int q : fe_values.quadrature_point_indices())
+              {
+                const auto strain_i =
+                  fe_values[displacement].symmetric_gradient(i, q);
+                const auto strain_j =
+                  fe_values[displacement].symmetric_gradient(j, q);
+                cell_matrix(i, j) +=
+                  (2.0 * mu * scalar_product(strain_i, strain_j) +
+                   lambda * trace(strain_i) * trace(strain_j)) *
+                  fe_values.JxW(q);
+              }
+        for (const auto &face : cell->face_iterators())
+          if (face->at_boundary() && face->boundary_id() == 2)
+            {
+              face_values.reinit(cell, face);
+              for (const unsigned int q : face_values.quadrature_point_indices())
+                applied_vertical_force += vertical_traction * face_values.JxW(q);
+              for (const unsigned int i : face_values.dof_indices())
+                for (const unsigned int q : face_values.quadrature_point_indices())
+                  cell_rhs(i) +=
+                    scalar_product(face_values[displacement].value(i, q), traction) *
+                    face_values.JxW(q);
+            }
+        cell->get_dof_indices(dof_indices);
+        system_matrix.add(dof_indices, cell_matrix);
+        system_rhs.add(dof_indices, cell_rhs);
+      }
+    std::map<types::global_dof_index, double> boundary_values;
+    const Functions::ZeroFunction<3> zero_displacement(3);
+    VectorTools::interpolate_boundary_values(
+      dof_handler, 1, zero_displacement, boundary_values);
+    const IndexSet y_dofs = DoFTools::extract_dofs(
+      dof_handler, finite_element.component_mask(FEValuesExtractors::Scalar(1)));
+    SparseMatrix<double> unconstrained_matrix(sparsity);
+    unconstrained_matrix.copy_from(system_matrix);
+    const Vector<double> unconstrained_rhs(system_rhs);
+    MatrixTools::apply_boundary_values(boundary_values,
+                                       system_matrix,
+                                       solution,
+                                       system_rhs);
+    solve_linear_system(system_matrix, system_rhs, solution,
+                        solver_type, solver_options);
+    Vector<double> residual(dof_handler.n_dofs());
+    unconstrained_matrix.vmult(residual, solution);
+    residual -= unconstrained_rhs;
+    double free_residual_squared = 0.0;
+    double load_norm_squared = 0.0;
+    double vertical_support_reaction = 0.0;
+    for (types::global_dof_index dof = 0; dof < dof_handler.n_dofs(); ++dof)
+      {
+        load_norm_squared += unconstrained_rhs(dof) * unconstrained_rhs(dof);
+        if (boundary_values.count(dof) == 0)
+          free_residual_squared += residual(dof) * residual(dof);
+        else if (y_dofs.is_element(dof))
+          vertical_support_reaction += residual(dof);
+      }
+    const double relative_free_residual = std::sqrt(free_residual_squared) /
+      std::max(1.0, std::sqrt(load_norm_squared));
+    const double force_scale = std::max(1.0, std::abs(applied_vertical_force));
+    return {static_cast<unsigned int>(dof_handler.n_dofs()),
+            retained_cells,
+            unconstrained_rhs * solution,
+            solution.linfty_norm(),
+            applied_vertical_force,
+            vertical_support_reaction,
+            relative_free_residual,
+            std::abs(vertical_support_reaction + applied_vertical_force) /
+              force_scale};
   }
 
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(

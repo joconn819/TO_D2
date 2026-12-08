@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <stdexcept>
 #include <string>
 
 int run_case(const std::string &backend)
@@ -37,6 +38,82 @@ int run_case(const std::string &backend)
         1e-8 * std::max(1.0, direct.compliance))
     {
       std::cerr << "3D elasticity direct/CG parity or localized-load check failed\n";
+      return EXIT_FAILURE;
+    }
+
+  constexpr unsigned int solid_nx = 4;
+  constexpr unsigned int solid_ny = 2;
+  constexpr unsigned int solid_nz = 2;
+  std::vector<unsigned char> full_solid_mask(
+    solid_nx * solid_ny * solid_nz, 1);
+  const auto solid_direct = topd2::solve_elasticity_solid_mask_3d(
+    solid_nx, solid_ny, solid_nz, full_solid_mask, 1.0, 0.3, -1.0);
+  const auto solid_iterative = topd2::solve_elasticity_solid_mask_3d(
+    solid_nx, solid_ny, solid_nz, full_solid_mask, 1.0, 0.3, -1.0,
+    topd2::LinearSolverType::cg_jacobi);
+  if (solid_direct.dofs != direct.dofs ||
+      solid_direct.retained_cells != full_solid_mask.size() ||
+      std::abs(solid_direct.compliance - direct.compliance) >
+        1e-10 * std::max(1.0, direct.compliance) ||
+      std::abs(solid_direct.compliance - solid_iterative.compliance) >
+        1e-8 * std::max(1.0, solid_direct.compliance) ||
+      solid_direct.maximum_displacement <= 0.0 ||
+      solid_direct.relative_free_residual > 1e-8 ||
+      solid_direct.relative_vertical_force_imbalance > 1e-6 ||
+      std::abs(solid_direct.vertical_support_reaction +
+               solid_direct.applied_vertical_force) > 1e-6)
+    {
+      std::cerr << "3D solid reanalysis direct/iterative checks failed: "
+                << solid_direct.compliance << " vs " << direct.compliance
+                << ", residual=" << solid_direct.relative_free_residual
+                << ", force imbalance="
+                << solid_direct.relative_vertical_force_imbalance << '\n';
+      return EXIT_FAILURE;
+    }
+
+  std::vector<unsigned char> perforated_mask = full_solid_mask;
+  perforated_mask[1] = 0; // One interior void, still face-connected.
+  const auto perforated_solid = topd2::solve_elasticity_solid_mask_3d(
+    solid_nx, solid_ny, solid_nz, perforated_mask, 1.0, 0.3, -1.0);
+  if (perforated_solid.retained_cells != full_solid_mask.size() - 1 ||
+      perforated_solid.compliance <= 0.0 ||
+      perforated_solid.relative_free_residual > 1e-8 ||
+      perforated_solid.relative_vertical_force_imbalance > 1e-6)
+    {
+      std::cerr << "3D perforated solid reanalysis failed\n";
+      return EXIT_FAILURE;
+    }
+
+  const auto rejects_mask = [&](const std::vector<unsigned char> &mask) {
+    try
+      {
+        (void)topd2::solve_elasticity_solid_mask_3d(
+          solid_nx, solid_ny, solid_nz, mask, 1.0, 0.3, -1.0);
+      }
+    catch (const std::invalid_argument &)
+      {
+        return true;
+      }
+    return false;
+  };
+  std::vector<unsigned char> empty_solid_mask(full_solid_mask.size(), 0);
+  std::vector<unsigned char> invalid_solid_mask = full_solid_mask;
+  invalid_solid_mask[0] = 2;
+  std::vector<unsigned char> disconnected_solid_mask(full_solid_mask.size(), 0);
+  disconnected_solid_mask[0] = 1;
+  disconnected_solid_mask[13] = 1; // Point contact only.
+  std::vector<unsigned char> support_missing_mask(full_solid_mask.size(), 0);
+  support_missing_mask[solid_nx * solid_ny + solid_nx + solid_nx - 1] = 1;
+  std::vector<unsigned char> load_missing_mask(full_solid_mask.size(), 0);
+  for (unsigned int z = 0; z < solid_nz; ++z)
+    for (unsigned int y = 0; y < solid_ny; ++y)
+      load_missing_mask[(z * solid_ny + y) * solid_nx] = 1;
+  if (!rejects_mask(empty_solid_mask) || !rejects_mask(invalid_solid_mask) ||
+      !rejects_mask(disconnected_solid_mask) ||
+      !rejects_mask(support_missing_mask) ||
+      !rejects_mask(load_missing_mask))
+    {
+      std::cerr << "3D solid reanalysis accepted an invalid mask\n";
       return EXIT_FAILURE;
     }
 

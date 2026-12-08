@@ -653,7 +653,7 @@ def main():
             points,
             cells,
             "Stage 1 CPU MVP · 2D elasticity",
-            "80 × 40 cells · final density · downward force on centered 20% of free edge",
+            "80 × 40 cells · final density before threshold realization · centered 20% edge load",
             "elasticity",
             args.output / "mvp-cantilever-solid-density.png",
             load_patch=(0.5, 0.2),

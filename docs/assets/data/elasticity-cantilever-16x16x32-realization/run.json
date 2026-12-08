@@ -136,14 +136,13 @@
     "system_time_seconds": 45.33,
     "user_time_seconds": 231.99
   },
-  "independent_3d_solid_reanalysis": "not implemented",
   "optimization": {
     "final_compliance": 0.19951539520585576,
     "final_gray_fraction": 0.34375,
     "final_maximum_change": 0.10000000000000003,
     "final_volume_fraction": 0.4000000000000183,
     "initial_compliance": 1.3369604816522243,
-    "iterations": 16,
+    "iterations": 15,
     "status": "fixed-budget baseline; final change remained at move limit"
   },
   "realization": {
@@ -157,6 +156,28 @@
     "vertex_manifold": true,
     "volume_relative_error": 0.0,
     "watertight": true
+  },
+  "solid_reanalysis": {
+    "analysis": "solid_only_elasticity_3d",
+    "applied_vertical_force": -0.046875,
+    "compliance": 0.1521408869678417,
+    "dimensions": [
+      16,
+      16,
+      32
+    ],
+    "dofs": 15168,
+    "elapsed_wall_time": "0:01.07",
+    "material_model": "three_dimensional_linear_elasticity",
+    "maximum_displacement": 3.2861564406412715,
+    "maximum_resident_set_kib": 304288,
+    "memory_limit_virtual_kib": 8388608,
+    "relative_free_residual": 7.683817160048263e-11,
+    "relative_vertical_force_imbalance": 1.5190952662447188e-11,
+    "retained_voxels": 3560,
+    "schema_version": 1,
+    "vertical_support_reaction": 0.04687500001519095,
+    "wall_time": "mm:ss or m:ss): 0:01.07"
   },
   "solver_diagnostics": {
     "maximum_iterations": 332,

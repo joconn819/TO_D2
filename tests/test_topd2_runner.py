@@ -163,9 +163,14 @@ class CaseRunnerTests(unittest.TestCase):
             executable = temporary / "fake-topd2"
             executable.write_text(
                 "#!/usr/bin/env python3\n"
-                "import pathlib, shutil, sys\n"
-                "prefix = pathlib.Path(sys.argv[sys.argv.index('--output-prefix') + 1])\n"
-                f"shutil.copyfile({str(fixture)!r}, str(prefix) + '.vtu')\n"
+                "import json, pathlib, shutil, sys\n"
+                "if '--solid-voxel-record' in sys.argv:\n"
+                "  output = pathlib.Path(sys.argv[sys.argv.index('--solid-output') + 1])\n"
+                "  output.write_text(json.dumps({'analysis': 'solid_only_elasticity_3d',"
+                " 'retained_voxels': 5, 'compliance': 2.0}))\n"
+                "else:\n"
+                "  prefix = pathlib.Path(sys.argv[sys.argv.index('--output-prefix') + 1])\n"
+                f"  shutil.copyfile({str(fixture)!r}, str(prefix) + '.vtu')\n"
             )
             executable.chmod(0o755)
             output_directory = temporary / "outputs"
@@ -179,7 +184,7 @@ class CaseRunnerTests(unittest.TestCase):
 
             prefix = output_directory / case["name"]
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn("independent 3D solid reanalysis is not yet implemented",
+            self.assertIn("3D voxel STL, binary mask, and solid reanalysis exported",
                           result.stderr)
             self.assertTrue(Path(str(prefix) + ".stl").is_file())
             record_path = Path(str(prefix) + ".realization.json")
@@ -190,7 +195,10 @@ class CaseRunnerTests(unittest.TestCase):
             self.assertEqual(record["geometry"]["attachment_added_voxel_count"], 5)
             self.assertEqual([item["name"] for item in record["attachments"]],
                              ["clamp-left", "centered-load"])
-            self.assertFalse(Path(str(prefix) + ".reanalysis.json").exists())
+            reanalysis = json.loads(
+                Path(str(prefix) + ".reanalysis.json").read_text()
+            )
+            self.assertEqual(reanalysis["analysis"], "solid_only_elasticity_3d")
 
     def test_forwards_projected_filter_and_projection_settings(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

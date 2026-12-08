@@ -14,7 +14,10 @@ sys.path.insert(0, str(REALIZATION_PATH))
 from boundary_attachments import BoundaryAttachment  # noqa: E402
 from boundary_attachments_3d import BoundaryAttachment3D  # noqa: E402
 from realization_pipeline import realize_vtu_to_solid  # noqa: E402
-from voxel_realization import realize_vtu_to_voxel_solid  # noqa: E402
+from voxel_realization import (  # noqa: E402
+    read_voxel_realization_record,
+    realize_vtu_to_voxel_solid,
+)
 
 
 def _case_realization_attachments(case):
@@ -228,23 +231,45 @@ def main():
 
     if case["dimension"] == 3:
         try:
+            record_path = Path(str(output_prefix) + ".realization.json")
             realize_vtu_to_voxel_solid(
                 Path(str(output_prefix) + ".vtu"),
                 stl_path=Path(str(output_prefix) + ".stl"),
-                record_path=Path(str(output_prefix) + ".realization.json"),
+                record_path=record_path,
                 mask_path=Path(str(output_prefix) + ".mask.bin"),
                 source_run_id=case["name"],
                 units=case["realization"]["units"],
                 threshold=case["realization"]["threshold"],
                 attachments=_case_voxel_attachments_3d(case),
             )
+            # Verify the sidecar hash before handing the mask to the C++ solver.
+            read_voxel_realization_record(record_path)
         except (OSError, ValueError, RuntimeError) as error:
             print(f"3D voxel realization failed: {error}", file=sys.stderr)
             return 1
-        print(
-            "3D voxel STL and binary mask exported; independent 3D solid "
-            "reanalysis is not yet implemented.", file=sys.stderr
-        )
+        patch = case["load"]["patch"]
+        reanalysis_command = [
+            str(executable),
+            "--solid-voxel-record", str(record_path),
+            "--solid-output", str(Path(str(output_prefix) + ".reanalysis.json")),
+            "--young-modulus", str(case["material"]["young_modulus"]),
+            "--poisson-ratio", str(case["material"]["poisson_ratio"]),
+            "--vertical-traction", str(case["load"]["vertical_traction"]),
+            "--load-patch-y-center", str(patch["center_y"]),
+            "--load-patch-y-width", str(patch["width_y"]),
+            "--load-patch-z-center", str(patch["center_z"]),
+            "--load-patch-z-width", str(patch["width_z"]),
+            "--linear-solver", case["linear_solver"],
+            "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
+            "--solver-max-iterations",
+            str(case["solver_options"]["maximum_iterations"]),
+        ]
+        reanalysis_result = subprocess.run(reanalysis_command, check=False)
+        if reanalysis_result.returncode != 0:
+            print("3D solid reanalysis failed after voxel export.", file=sys.stderr)
+            return reanalysis_result.returncode
+        print("3D voxel STL, binary mask, and solid reanalysis exported.",
+              file=sys.stderr)
         return 0
 
     try:

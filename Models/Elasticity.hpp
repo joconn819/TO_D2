@@ -58,6 +58,18 @@ namespace topd2
     double       relative_vertical_force_imbalance = 0.0;
   };
 
+  struct ElasticitySolidReanalysis3DResult
+  {
+    unsigned int dofs = 0;
+    unsigned int retained_cells = 0;
+    double       compliance = 0.0;
+    double       maximum_displacement = 0.0;
+    double       applied_vertical_force = 0.0;
+    double       vertical_support_reaction = 0.0;
+    double       relative_free_residual = 0.0;
+    double       relative_vertical_force_imbalance = 0.0;
+  };
+
   struct ElasticityMBBResult
   {
     unsigned int dofs = 0;
@@ -136,6 +148,17 @@ namespace topd2
     const LinearSolverOptions &solver_options = {},
     LinearOperatorRepresentation operator_representation =
       LinearOperatorRepresentation::assembled,
+    const ElasticityLoadPatch3D &load_patch = {});
+  ElasticitySolidReanalysis3DResult solve_elasticity_solid_mask_3d(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    unsigned int subdivisions_z,
+    const std::vector<unsigned char> &cell_mask_zyx,
+    double young_modulus,
+    double poisson_ratio,
+    double vertical_traction,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {},
     const ElasticityLoadPatch3D &load_patch = {});
   ElasticityMBBResult solve_elasticity_mbb_half_beam(unsigned int subdivisions_x,
                                                      unsigned int subdivisions_y,
