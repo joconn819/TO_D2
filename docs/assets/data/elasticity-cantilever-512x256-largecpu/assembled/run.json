@@ -1,0 +1,53 @@
+{
+  "run_id": "elasticity-cantilever-512x256-assembled-ssor-20iter-03",
+  "status": "completed",
+  "tier": "large_cpu",
+  "source_commit": "424c0379566b8d7d4d960503ed8975ceb425da32",
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "dimension": 2,
+  "backend": "CPU Serial",
+  "mesh_cells": [
+    512,
+    256
+  ],
+  "cell_count": 131072,
+  "load_patch": {
+    "center_y": 0.5,
+    "width_y": 0.2,
+    "direction": "vertical traction -1.0"
+  },
+  "filter_radius_physical": 0.01875,
+  "filter_radius_cell_widths": {
+    "x": 4.8,
+    "y": 4.8
+  },
+  "optimizer": "OC",
+  "material_interpolation": "SIMP",
+  "simp_penalty": 3.0,
+  "linear_solver": "CG-SSOR",
+  "operator_representation": "assembled",
+  "solver_relative_tolerance": 1e-08,
+  "solver_maximum_iterations": 3000,
+  "iterations_completed": 20,
+  "initial_compliance": 22.387255633084635,
+  "final_compliance": 3.197691274389515,
+  "compliance_reduction_percent": 85.7164659804757,
+  "final_volume_fraction": 0.399999999999997,
+  "gray_fraction": 0.14715576171875,
+  "final_max_design_change": 0.10000000000000003,
+  "app_wall_seconds": 338.03,
+  "optimization_loop_seconds": 293.146494942,
+  "peak_host_rss_bytes": 588300288,
+  "density_vtu_bytes": 2745743,
+  "notes": [
+    "Twenty fixed-budget iterations completed; the maximum design change remained at the 0.1 move limit, so this is a scale baseline rather than a converged design.",
+    "Final density values remained within their physical bounds after adding the bounded-density filter operation for roundoff-safe convex filtering.",
+    "The matrix-free CG-Jacobi probe on the same mesh failed to converge at 1,500 iterations (residual 0.00814235); the scalable matrix-free 2D preconditioner remains open.",
+    "The full run used the 12 GiB virtual-memory cap; no realization or solid reanalysis was performed."
+  ],
+  "application_initialization_seconds": 0.273053423,
+  "optimization_call_seconds": 337.215190183,
+  "optimization_nonloop_seconds": 44.068695241,
+  "output_files_seconds": 0.141881665
+}

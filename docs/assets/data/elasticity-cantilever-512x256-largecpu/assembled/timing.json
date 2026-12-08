@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "seconds": {
+    "application_initialization": 0.27305342300000002,
+    "optimization_call": 337.215190183,
+    "optimization_loop": 293.146494942,
+    "output_files": 0.14188166499999999
+  },
+  "scope": {
+    "application_initialization": "CLI parsing, Kokkos initialization, output directory creation, and shared input validation before physics dispatch; excludes response-region validation and finite-element setup",
+    "optimization_call": "physics dispatch through optimize_* return, including response-region validation where applicable, model setup, initial evaluation, optimizer loop, and result finalization",
+    "optimization_loop": "wall time around the model outer iteration loop, including state and adjoint work, sensitivities, updates, and in-memory history rows",
+    "output_files": "history CSV and selected final density VTU write when enabled; excludes stdout summary and this timing JSON write"
+  }
+}

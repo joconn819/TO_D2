@@ -1,0 +1,43 @@
+{
+  "name": "elasticity-cantilever-512x256-assembled-ssor-probe",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "CGSSOR",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 512,
+    "ny": 256,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {
+      "center_y": 0.5,
+      "width_y": 0.2
+    }
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 2,
+    "filter_radius": 0.01875,
+    "move_limit": 0.1
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-08,
+    "maximum_iterations": 1500
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  }
+}

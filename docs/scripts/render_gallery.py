@@ -205,9 +205,10 @@ def render_2d(points, cells, title, subtitle, scheme, output, load_patch=None):
         return (ox + (point[0] - min_x) * scale,
                 oy + (max_y - point[1]) * scale)
 
+    cell_outline = (193, 207, 218) if len(cells) <= 5000 else None
     for ids, value in cells:
         polygon = [project(points[i]) for i in ids]
-        draw.polygon(polygon, fill=palette(value, scheme), outline=(193, 207, 218))
+        draw.polygon(polygon, fill=palette(value, scheme), outline=cell_outline)
     if load_patch is not None:
         center_y, width_y = load_patch
         top = project((max_x, center_y + 0.5 * width_y))[1]

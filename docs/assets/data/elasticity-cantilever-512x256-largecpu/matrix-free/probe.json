@@ -1,0 +1,27 @@
+{
+  "status": "failed_solver_convergence",
+  "tier": "large_cpu_probe",
+  "run_id": "el2d512-mfree-probe-2iter-01",
+  "physics": "elasticity",
+  "dimension": 2,
+  "mesh_cells": [
+    512,
+    256
+  ],
+  "optimizer_outer_iteration_budget": 2,
+  "linear_solver": "CG-Jacobi",
+  "operator_representation": "matrix_free",
+  "maximum_iterations": 1500,
+  "relative_tolerance": 1e-08,
+  "failure": "CG reached its 1,500-iteration cap with residual 0.00814235.",
+  "wall_seconds": 148.56,
+  "peak_host_rss_bytes": 588312576,
+  "load_patch": {
+    "center_y": 0.5,
+    "width_y": 0.2,
+    "vertical_traction": -1.0
+  },
+  "notes": [
+    "This probe failed before completing its requested optimization iterations. It is evidence of a solver convergence limitation, not an accepted result."
+  ]
+}

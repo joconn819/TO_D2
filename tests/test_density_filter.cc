@@ -45,6 +45,9 @@ int check_filter(const char *backend)
   Kokkos::deep_copy(design_times_gradient, h_design_times_gradient);
 
   filter.apply(constant, constant_filtered);
+  Kokkos::View<double *, MemorySpace> bounded_density(
+    "bounded_density", cells);
+  filter.apply_density(constant, bounded_density, 0.1, 0.9);
   filter.apply(design, filtered);
   filter.apply(design_times_gradient, expected_sensitivity);
   filter.apply_sensitivity(design, gradient, sensitivity_filtered, 1e-6);
@@ -55,6 +58,8 @@ int check_filter(const char *backend)
     Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), filtered_gradient);
   const auto h_constant_filtered = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), constant_filtered);
+  const auto h_bounded_density = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), bounded_density);
   const auto h_gradient_copy = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), gradient);
   const auto h_sensitivity_filtered = Kokkos::create_mirror_view_and_copy(
@@ -64,6 +69,7 @@ int check_filter(const char *backend)
   double output_dot = 0.0;
   double input_dot = 0.0;
   bool constant_preserved = true;
+  bool density_bounds_preserved = true;
   bool sensitivity_matches = true;
   for (int i = 0; i < cells; ++i)
     {
@@ -71,6 +77,10 @@ int check_filter(const char *backend)
       input_dot += h_design(i) * h_filtered_gradient(i);
       constant_preserved = constant_preserved &&
                            std::abs(h_constant_filtered(i) - 0.4) < 1e-12;
+      density_bounds_preserved = density_bounds_preserved &&
+                                 h_bounded_density(i) >= 0.1 &&
+                                 h_bounded_density(i) <= 0.9 &&
+                                 std::abs(h_bounded_density(i) - 0.4) < 1e-12;
       sensitivity_matches = sensitivity_matches &&
         std::abs(h_sensitivity_filtered(i) -
                  h_expected_sensitivity(i) / std::max(h_design(i), 1e-6)) <
@@ -88,7 +98,8 @@ int check_filter(const char *backend)
       rejects_zero_minimum_density = true;
     }
 
-  if (!constant_preserved || !sensitivity_matches ||
+  if (!constant_preserved || !density_bounds_preserved ||
+      !sensitivity_matches ||
       !rejects_zero_minimum_density ||
       std::abs(output_dot - input_dot) > 1e-12 ||
       !(h_filtered(4) > h_filtered(1) && h_filtered(1) > 0.0) ||
@@ -96,6 +107,7 @@ int check_filter(const char *backend)
     {
       std::cerr << "density filter check failed on " << backend << '\n';
       std::cerr << "constant=" << constant_preserved
+                << " density-bounds=" << density_bounds_preserved
                 << " sensitivity=" << sensitivity_matches
                 << " invalid-minimum=" << rejects_zero_minimum_density
                 << " transpose-error=" << std::abs(output_dot - input_dot)

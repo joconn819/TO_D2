@@ -79,8 +79,7 @@ int check_filter(const char *backend)
       rejects_zero_minimum_density = true;
     }
   Kokkos::deep_copy(design, 1.0);
-  filter.apply(design, filtered);
-  topd2::apply_density_bounds<ExecutionSpace>(filtered, 1e-3, 1.0);
+  filter.apply_density(design, filtered, 1e-3, 1.0);
   const auto host_solid_filtered = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), filtered);
   bool solid_density_is_bounded = true;
@@ -93,8 +92,7 @@ int check_filter(const char *backend)
         std::abs(host_solid_filtered(i) - 1.0) <= 1e-14;
     }
   Kokkos::deep_copy(design, 1e-3);
-  filter.apply(design, filtered);
-  topd2::apply_density_bounds<ExecutionSpace>(filtered, 1e-3, 1.0);
+  filter.apply_density(design, filtered, 1e-3, 1.0);
   const auto host_void_filtered = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), filtered);
   bool void_density_is_bounded = true;
