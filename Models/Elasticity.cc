@@ -1351,6 +1351,15 @@ namespace topd2
       if (!(std::isfinite(change_tolerance) && change_tolerance >= 0.0 &&
             change_tolerance < 1.0))
         throw std::invalid_argument("change tolerance must be finite and in [0, 1)");
+      topd2::validate_optimizer_design_mapping(
+        optimizer_type, filter_radius, sensitivity_filter, projection.enabled,
+        regularization.type != topd2::DensityRegularizationType::none,
+        minimum_density,
+        (material_interpolation == topd2::MaterialInterpolation::simp &&
+         penalty == 1.0 && penalty_final == 1.0) ||
+          (material_interpolation == topd2::MaterialInterpolation::ramp &&
+           ramp_parameter == 0.0 &&
+           (ramp_parameter_final == 0.0 || ramp_parameter_final == -1.0)));
       double current_penalty = penalty;
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
@@ -1384,7 +1393,8 @@ namespace topd2
       auto host_cell_volume = Kokkos::create_mirror_view(cell_volume);
       for (unsigned int i = 0; i < n_cells; ++i)
         {
-          host_design(i) = volume_fraction;
+          host_design(i) = optimizer_type == topd2::OptimizerType::bidirectional_evolution ?
+            1.0 : volume_fraction;
           host_cell_volume(i) = cell_area;
         }
       Kokkos::deep_copy(design, host_design);
@@ -1524,6 +1534,7 @@ namespace topd2
                          current_gray_fraction()});
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      topd2::BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       unsigned int completed_iterations = 0;
       std::string stop_reason = "iteration_limit";
       const auto optimization_loop_start = std::chrono::steady_clock::now();
@@ -1553,14 +1564,40 @@ namespace topd2
               unprojected, physical_sensitivity, current_projection_beta,
               thresholds.eroded);
           if (sensitivity_filter)
-            filter.apply_sensitivity(design, physical_sensitivity,
-                                     design_sensitivity,
-                                     std::max(minimum_density, 1e-3));
+            {
+              if (optimizer_type == OptimizerType::bidirectional_evolution)
+                filter.apply(physical_sensitivity, design_sensitivity);
+              else
+              filter.apply_sensitivity(design, physical_sensitivity,
+                                       design_sensitivity,
+                                       std::max(minimum_density, 1e-3));
+            }
           else
             filter.apply_transpose(physical_sensitivity, design_sensitivity);
+          if (optimizer_type == topd2::OptimizerType::bidirectional_evolution)
+            {
+              const auto &patch = load_cases.front().patch;
+              auto host_design_sensitivity =
+                Kokkos::create_mirror_view_and_copy(
+                  Kokkos::HostSpace(), design_sensitivity);
+              for (unsigned int i = 0; i < n_cells; ++i)
+                {
+                  const unsigned int x = i % subdivisions_x;
+                  const unsigned int y = i / subdivisions_x;
+                  const double center_y = (y + 0.5) * dy;
+                  const bool clamp_cell = x == 0;
+                  const bool load_cell = x + 1 == subdivisions_x &&
+                    std::abs(center_y - patch.center_y) <=
+                      0.5 * patch.width_y + 1e-12;
+                  if (clamp_cell || load_cell)
+                    host_design_sensitivity(i) = -1e30;
+                }
+              Kokkos::deep_copy(design_sensitivity, host_design_sensitivity);
+            }
           topd2::update_design(optimizer_type,
                                optimality_criteria,
                                moving_asymptotes,
+                               bidirectional_evolution,
                                design,
                                design_sensitivity,
                                design_volume_gradient,
@@ -1576,13 +1613,25 @@ namespace topd2
               minimum_density, 1.0, current_projection_beta,
               thresholds.dilated);
           double max_design_change = 0.0;
-          Kokkos::parallel_reduce(
-            "oc_max_design_change",
-            Kokkos::RangePolicy<ExecutionSpace>(0, n_cells),
-            KOKKOS_LAMBDA(const unsigned int i, double &maximum) {
-              maximum = fmax(maximum, fabs(updated_design(i) - design(i)));
-            },
-            Kokkos::Max<double>(max_design_change));
+          if (optimizer_type == OptimizerType::bidirectional_evolution)
+            {
+              Kokkos::parallel_reduce(
+                "beso_fractional_design_change",
+                Kokkos::RangePolicy<ExecutionSpace>(0, n_cells),
+                KOKKOS_LAMBDA(const unsigned int i, double &changed) {
+                  changed += updated_design(i) != design(i) ? 1.0 : 0.0;
+                },
+                max_design_change);
+              max_design_change /= n_cells;
+            }
+          else
+            Kokkos::parallel_reduce(
+              "oc_max_design_change",
+              Kokkos::RangePolicy<ExecutionSpace>(0, n_cells),
+              KOKKOS_LAMBDA(const unsigned int i, double &maximum) {
+                maximum = fmax(maximum, fabs(updated_design(i) - design(i)));
+              },
+              Kokkos::Max<double>(max_design_change));
           ExecutionSpace().fence();
           Kokkos::deep_copy(design, updated_design);
           current_penalty = simp_continuation_penalty(
@@ -1665,6 +1714,18 @@ namespace topd2
       const DensityRegularizationOptions &regularization)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (optimizer_type == topd2::OptimizerType::bidirectional_evolution)
+        throw std::invalid_argument(
+          "BESO currently supports cantilever elasticity only; half-MBB is unsupported");
+      topd2::validate_optimizer_design_mapping(
+        optimizer_type, filter_radius, sensitivity_filter, projection.enabled,
+        regularization.type != topd2::DensityRegularizationType::none,
+        minimum_density,
+        (material_interpolation == topd2::MaterialInterpolation::simp &&
+         penalty == 1.0 && penalty_final == 1.0) ||
+          (material_interpolation == topd2::MaterialInterpolation::ramp &&
+           ramp_parameter == 0.0 &&
+           (ramp_parameter_final == 0.0 || ramp_parameter_final == -1.0)));
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
           !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
           !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
@@ -1705,7 +1766,8 @@ namespace topd2
       auto host_cell_volume = Kokkos::create_mirror_view(cell_volume);
       for (unsigned int i = 0; i < n_cells; ++i)
         {
-          host_design(i) = volume_fraction;
+          host_design(i) = optimizer_type == topd2::OptimizerType::bidirectional_evolution ?
+            1.0 : volume_fraction;
           host_cell_volume(i) = cell_area;
         }
       Kokkos::deep_copy(design, host_design);
@@ -1819,6 +1881,7 @@ namespace topd2
                          current_gray_fraction()});
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      topd2::BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       unsigned int completed_iterations = 0;
       std::string stop_reason = "iteration_limit";
       const auto optimization_loop_start = std::chrono::steady_clock::now();
@@ -1846,14 +1909,20 @@ namespace topd2
               unprojected, physical_sensitivity, current_projection_beta,
               thresholds.eroded);
           if (sensitivity_filter)
-            filter.apply_sensitivity(design, physical_sensitivity,
-                                     design_sensitivity,
-                                     std::max(minimum_density, 1e-3));
+            {
+              if (optimizer_type == OptimizerType::bidirectional_evolution)
+                filter.apply(physical_sensitivity, design_sensitivity);
+              else
+              filter.apply_sensitivity(design, physical_sensitivity,
+                                       design_sensitivity,
+                                       std::max(minimum_density, 1e-3));
+            }
           else
             filter.apply_transpose(physical_sensitivity, design_sensitivity);
           topd2::update_design(optimizer_type,
                                optimality_criteria,
                                moving_asymptotes,
+                               bidirectional_evolution,
                                design,
                                design_sensitivity,
                                design_volume_gradient,
@@ -2862,6 +2931,26 @@ namespace topd2
     if (active_load_cases.empty())
       active_load_cases.push_back({"default", 1.0, vertical_traction, load_patch});
     validate_elasticity_load_cases(active_load_cases);
+    if (optimizer_type == OptimizerType::bidirectional_evolution)
+      {
+        if (active_load_cases.size() != 1)
+          throw std::invalid_argument("BESO currently requires one cantilever load case");
+        const auto &patch = active_load_cases.front().patch;
+        std::size_t passive_cells = subdivisions_y;
+        for (unsigned int y = 0; y < subdivisions_y; ++y)
+          {
+            const double center_y =
+              (static_cast<double>(y) + 0.5) / subdivisions_y;
+            if (std::abs(center_y - patch.center_y) <=
+                0.5 * patch.width_y + 1e-12)
+              ++passive_cells;
+          }
+        const auto target_cells = static_cast<std::size_t>(std::floor(
+          volume_fraction * subdivisions_x * subdivisions_y + 1e-12));
+        if (target_cells < passive_cells)
+          throw std::invalid_argument(
+            "BESO target volume is smaller than its required clamp and load attachment cells");
+      }
 
     if (use_cuda)
       {

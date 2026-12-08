@@ -501,6 +501,17 @@ namespace topd2
       const double minimum_density)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (optimizer_type == OptimizerType::bidirectional_evolution)
+        throw std::invalid_argument("BESO currently supports 2D elasticity only");
+      validate_optimizer_design_mapping(
+        optimizer_type, filter_radius, sensitivity_filter, projection.enabled,
+        regularization.type != DensityRegularizationType::none,
+        minimum_density,
+        (material_interpolation == MaterialInterpolation::simp &&
+         penalty == 1.0 && penalty_final == 1.0) ||
+          (material_interpolation == MaterialInterpolation::ramp &&
+           ramp_parameter == 0.0 &&
+           (ramp_parameter_final == 0.0 || ramp_parameter_final == -1.0)));
       if (nx == 0 || ny == 0 || nz == 0 || iterations == 0 ||
           !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
           !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
@@ -591,7 +602,8 @@ namespace topd2
       auto host_volumes = Kokkos::create_mirror_view(cell_volumes);
       for (std::size_t i = 0; i < n_cells; ++i)
         {
-          host_design(i) = volume_fraction;
+          host_design(i) = optimizer_type == OptimizerType::bidirectional_evolution ?
+            1.0 : volume_fraction;
           host_volumes(i) = cell_volume;
         }
       Kokkos::deep_copy(design, host_design);
@@ -692,7 +704,10 @@ namespace topd2
           apply_smooth_heaviside_derivative_with_floor<ExecutionSpace>(
             unprojected, physical, physical_sensitivity,
             current_projection_beta, thresholds.eroded, minimum_density);
-        if (sensitivity_filter)
+        if (sensitivity_filter &&
+            optimizer_type == OptimizerType::bidirectional_evolution)
+          filter.apply_transpose(physical_sensitivity, design_sensitivity);
+        else if (sensitivity_filter)
           filter.apply_sensitivity(design, physical_sensitivity,
                                    design_sensitivity, minimum_density);
         else
@@ -755,6 +770,7 @@ namespace topd2
                                 gray_fraction(current.physical_density)});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       unsigned int completed_iterations = 0;
       std::string stop_reason = "iteration_limit";
       const auto optimization_loop_start = std::chrono::steady_clock::now();
@@ -783,6 +799,7 @@ namespace topd2
           update_design(optimizer_type,
                         optimality_criteria,
                         moving_asymptotes,
+                        bidirectional_evolution,
                         design,
                         design_sensitivity,
                         design_volume_gradient,

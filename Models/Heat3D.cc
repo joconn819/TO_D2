@@ -1165,6 +1165,17 @@ namespace topd2
       const std::vector<HeatResponseConstraint> &response_constraints)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (optimizer_type == OptimizerType::bidirectional_evolution)
+        throw std::invalid_argument("BESO currently supports elasticity only");
+      validate_optimizer_design_mapping(
+        optimizer_type, filter_radius, sensitivity_filter, projection.enabled,
+        regularization.type != DensityRegularizationType::none,
+        minimum_density,
+        (material_interpolation == MaterialInterpolation::simp &&
+         penalty == 1.0 && penalty_final == 1.0) ||
+          (material_interpolation == MaterialInterpolation::ramp &&
+           ramp_parameter == 0.0 &&
+           (ramp_parameter_final == 0.0 || ramp_parameter_final == -1.0)));
       validate_heat_load_cases(load_cases, 3);
       validate_heat_load_case_aggregation(aggregation, load_cases);
       if (response_constraints.size() > 1 ||
@@ -1252,7 +1263,8 @@ namespace topd2
       auto host_volumes = Kokkos::create_mirror_view(volumes);
       for (std::size_t i = 0; i < n_cells; ++i)
         {
-          host_design(i) = volume_fraction;
+          host_design(i) = optimizer_type == OptimizerType::bidirectional_evolution ?
+            1.0 : volume_fraction;
           host_volumes(i) = cell_volume;
         }
       Kokkos::deep_copy(design, host_design);
@@ -1549,6 +1561,7 @@ namespace topd2
                                 current_has_adjoint_solve});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       ConstrainedMovingAsymptotes<ExecutionSpace>
         constrained_moving_asymptotes;
       const auto optimization_loop_start = std::chrono::steady_clock::now();
@@ -1579,6 +1592,7 @@ namespace topd2
             update_design(optimizer_type,
                           optimality_criteria,
                           moving_asymptotes,
+                          bidirectional_evolution,
                           design,
                           design_sensitivity,
                           design_volume_gradient,

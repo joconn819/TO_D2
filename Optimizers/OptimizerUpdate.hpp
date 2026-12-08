@@ -1,16 +1,36 @@
 #pragma once
 
 #include "MovingAsymptotes.hpp"
+#include "BidirectionalEvolution.hpp"
 #include "ConstrainedMovingAsymptotes.hpp"
 #include "OptimalityCriteria.hpp"
 #include "OptimizerCapabilities.hpp"
 #include "OptimizerType.hpp"
 
 #include <stdexcept>
+#include <cmath>
 #include <vector>
 
 namespace topd2
 {
+  inline void validate_optimizer_design_mapping(
+    const OptimizerType optimizer_type,
+    const double filter_radius,
+    const bool sensitivity_filter,
+    const bool projection_enabled,
+    const bool regularization_enabled,
+    const double minimum_density,
+    const bool linear_material_law)
+  {
+    if (optimizer_type == OptimizerType::bidirectional_evolution &&
+        (!std::isfinite(filter_radius) || filter_radius < 0.0 ||
+         (filter_radius != 0.0 && !sensitivity_filter) || projection_enabled ||
+         regularization_enabled || minimum_density != 0.0 ||
+         !linear_material_law))
+      throw std::invalid_argument(
+        "BESO currently requires identity or one-field sensitivity mapping, linear material interpolation, no projection or regularization, and minimum_density=0");
+  }
+
   template <typename ExecutionSpace, typename DesignView>
   void update_design_with_constraints(
     const OptimizerType optimizer_type,
@@ -48,6 +68,7 @@ namespace topd2
   void update_design(OptimizerType optimizer_type,
                      OptimalityCriteria<ExecutionSpace> &optimality_criteria,
                      MovingAsymptotes<ExecutionSpace> &moving_asymptotes,
+                     BidirectionalEvolution<ExecutionSpace> &bidirectional_evolution,
                      const DesignView &design,
                      const DesignView &objective_gradient,
                      const DesignView &volume_gradient,
@@ -61,7 +82,7 @@ namespace topd2
                                OptimizationFormulation::nand,
                                1,
                                0,
-                               true,
+                               optimizer_type != OptimizerType::bidirectional_evolution,
                                true);
     if (optimizer_type == OptimizerType::optimality_criteria)
       optimality_criteria.update(design,
@@ -81,7 +102,46 @@ namespace topd2
                                move_limit,
                                lower_bound,
                                upper_bound);
+    else if (optimizer_type == OptimizerType::bidirectional_evolution)
+      bidirectional_evolution.update(design,
+                                     objective_gradient,
+                                     volume_gradient,
+                                     updated,
+                                     maximum_volume,
+                                     move_limit,
+                                     lower_bound,
+                                     upper_bound);
     else
       throw std::invalid_argument("unsupported optimizer type");
+  }
+
+  // Preserve the original two-optimizer API for small clients and focused
+  // OC/MMA checks while model paths opt into the explicit BESO adapter.
+  template <typename ExecutionSpace, typename DesignView>
+  void update_design(OptimizerType optimizer_type,
+                     OptimalityCriteria<ExecutionSpace> &optimality_criteria,
+                     MovingAsymptotes<ExecutionSpace> &moving_asymptotes,
+                     const DesignView &design,
+                     const DesignView &objective_gradient,
+                     const DesignView &volume_gradient,
+                     const DesignView &updated,
+                     const double maximum_volume,
+                     const double move_limit,
+                     const double lower_bound,
+                     const double upper_bound)
+  {
+    BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
+    update_design(optimizer_type,
+                  optimality_criteria,
+                  moving_asymptotes,
+                  bidirectional_evolution,
+                  design,
+                  objective_gradient,
+                  volume_gradient,
+                  updated,
+                  maximum_volume,
+                  move_limit,
+                  lower_bound,
+                  upper_bound);
   }
 }

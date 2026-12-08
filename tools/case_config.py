@@ -125,6 +125,9 @@ OPTIMIZER_CAPABILITIES = {
     item["name"]: {
         "enum": item["enum"],
         "formulations": set(item["formulations"]),
+        "supported_physics": set(item.get("supported_physics", [])),
+        "dimensions": set(item.get("dimensions", [])),
+        "benchmarks": set(item.get("benchmarks", [])),
         "design_variables": set(item["design_variables"]),
         "requires_objective_gradient": item["requires_objective_gradient"],
         "supports_binary_design": "binary_design" in item["design_variables"],
@@ -281,6 +284,36 @@ def load_case(path):
             f"formulation={resolved['formulation']}; supported formulations: "
             + ", ".join(sorted(capabilities["formulations"]))
         )
+    if resolved["optimizer"] == "BESO":
+        opt = resolved["optimization"]
+        if (resolved["physics"] not in capabilities["supported_physics"] or
+                resolved["dimension"] not in capabilities["dimensions"] or
+                resolved["benchmark"] not in capabilities["benchmarks"] or
+                resolved["load"]["cases"] or
+                resolved["response"]["type"] != "compliance"):
+            raise CaseConfigError(
+                "BESO currently supports only single-load compliance optimization "
+                "for 2D elasticity cantilevers"
+            )
+        linear_interpolation = (
+            (opt["material_interpolation"] == "SIMP" and
+             opt["penalty"] == 1.0 and opt["penalty_final"] == 1.0) or
+            (opt["material_interpolation"] == "RAMP" and
+             opt["ramp_parameter"] == 0.0 and
+             opt["ramp_parameter_final"] == 0.0)
+        )
+        if (opt["design_filter"] not in {"identity", "one_field_sensitivity"} or
+                opt["regularization_type"] != "none" or
+                opt["minimum_density"] != 0.0 or not linear_interpolation):
+            raise CaseConfigError(
+                "BESO currently requires identity or one_field_sensitivity mapping, "
+                "no regularization, minimum_density=0, and linear SIMP (p=1) "
+                "or linear RAMP (q=0)"
+            )
+        if opt["change_tolerance"] != 0.0:
+            raise CaseConfigError(
+                "BESO currently uses a fixed iteration budget; change_tolerance must be zero"
+            )
     if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
         raise CaseConfigError("dimension must be 2 or 3")
     if (resolved["dimension"] == 3 and resolved["physics"] == "elasticity" and
@@ -556,6 +589,25 @@ def load_case(path):
     for key in (("nx", "ny", "nz") if dimension == 3 else ("nx", "ny")):
         if type(mesh[key]) is not int or mesh[key] <= 0:
             raise CaseConfigError(f"mesh.{key} must be a positive integer")
+    if resolved["optimizer"] == "BESO":
+        nx, ny = mesh["nx"], mesh["ny"]
+        if nx * ny < 100:
+            raise CaseConfigError(
+                "BESO currently requires at least 100 cells so its discrete update can exchange elements"
+            )
+        patch = resolved["load"]["patch"]
+        passive_load_rows = sum(
+            abs((row + 0.5) / ny - patch["center_y"]) <=
+            0.5 * patch["width_y"] + 1e-12
+            for row in range(ny)
+        )
+        target_cells = math.floor(
+            resolved["optimization"]["volume_fraction"] * nx * ny + 1e-12
+        )
+        if target_cells < ny + passive_load_rows:
+            raise CaseConfigError(
+                "BESO target volume is smaller than its required clamp and load attachment cells"
+            )
     for key in (("width", "height", "depth") if dimension == 3 else ("width", "height")):
         if not _finite_number(mesh[key]) or mesh[key] <= 0:
             raise CaseConfigError(f"mesh.{key} must be a positive finite number")

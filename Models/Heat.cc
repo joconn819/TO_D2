@@ -166,7 +166,8 @@ namespace topd2
       const std::vector<HeatLoadCase> &load_cases = {},
       const HeatLoadCaseAggregation aggregation =
         HeatLoadCaseAggregation::weighted_sum,
-      const std::vector<HeatResponseConstraint> &constraints = {})
+      const std::vector<HeatResponseConstraint> &constraints = {},
+      const bool binary_evolution = false)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
@@ -309,7 +310,9 @@ namespace topd2
         apply_smooth_heaviside_derivative<ExecutionSpace>(
           filtered, physical_sensitivity, projection_beta,
           thresholds.eroded);
-      if (sensitivity_filter)
+      if (sensitivity_filter && binary_evolution)
+        filter.apply(physical_sensitivity, design_sensitivity);
+      else if (sensitivity_filter)
         filter.apply_sensitivity(
           design, physical_sensitivity, design_sensitivity,
           std::max(minimum_density, std::numeric_limits<double>::epsilon()));
@@ -437,6 +440,17 @@ namespace topd2
       const std::vector<HeatResponseConstraint> &constraints = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (optimizer_type == OptimizerType::bidirectional_evolution)
+        throw std::invalid_argument("BESO currently supports elasticity only");
+      validate_optimizer_design_mapping(
+        optimizer_type, filter_radius, sensitivity_filter, projection.enabled,
+        regularization.type != DensityRegularizationType::none,
+        minimum_density,
+        (material_interpolation == MaterialInterpolation::simp &&
+         penalty == 1.0 && penalty_final == 1.0) ||
+          (material_interpolation == MaterialInterpolation::ramp &&
+           ramp_parameter == 0.0 &&
+           (ramp_parameter_final == 0.0 || ramp_parameter_final == -1.0)));
       validate_heat_load_cases(load_cases, 2);
       validate_heat_load_case_aggregation(aggregation, load_cases);
       if (!constraints.empty())
@@ -519,7 +533,8 @@ namespace topd2
       auto host_cell_volume = Kokkos::create_mirror_view(cell_volume);
       for (unsigned int i = 0; i < n_cells; ++i)
         {
-          host_design(i) = volume_fraction;
+          host_design(i) = optimizer_type == OptimizerType::bidirectional_evolution ?
+            1.0 : volume_fraction;
           host_cell_volume(i) = cell_area;
         }
       Kokkos::deep_copy(design, host_design);
@@ -577,7 +592,9 @@ namespace topd2
                                                     source_regions,
                                                     load_cases,
                                                     aggregation,
-                                                    constraints);
+                                                    constraints,
+                                                    optimizer_type ==
+                                                      OptimizerType::bidirectional_evolution);
         const unsigned int evaluation_index = linear_solve_evaluation++;
         for (const auto &record : evaluation.load_case_solve_records)
           linear_solve_history.push_back({evaluation_index,
@@ -623,6 +640,7 @@ namespace topd2
 
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       ConstrainedMovingAsymptotes<ExecutionSpace>
         constrained_moving_asymptotes;
       Kokkos::View<double *, MemorySpace> design_sensitivity(
@@ -657,6 +675,7 @@ namespace topd2
             update_design(optimizer_type,
                          optimality_criteria,
                          moving_asymptotes,
+                         bidirectional_evolution,
                          design,
                          design_sensitivity,
                          design_volume_gradient,

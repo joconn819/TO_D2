@@ -128,7 +128,11 @@ def main():
                 "optimizer_capabilities": {
                     "name": case["optimizer"],
                     "selected_formulation": case["formulation"],
-                    "selected_design_variables": "continuous_density",
+                    "selected_design_variables": (
+                        "binary_design" if capabilities["supports_binary_design"]
+                        and "continuous_density" not in capabilities["design_variables"]
+                        else "continuous_density"
+                    ),
                     "requires_objective_gradient": capabilities[
                         "requires_objective_gradient"
                     ],
@@ -147,6 +151,13 @@ def main():
                     "requires_hessian": capabilities["requires_hessian"],
                     "supported_formulations": sorted(
                         capabilities["formulations"]
+                    ),
+                    "domain_restrictions": (
+                        None if not capabilities["supported_physics"] else {
+                            "physics": sorted(capabilities["supported_physics"]),
+                            "dimensions": sorted(capabilities["dimensions"]),
+                            "benchmarks": sorted(capabilities["benchmarks"]),
+                        }
                     ),
                 },
             }

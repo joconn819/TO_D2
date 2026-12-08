@@ -4,9 +4,10 @@ TO_D2 is a research code for topology optimization with deal.II finite elements
 and Kokkos portable kernels. The current prototype includes end-to-end 2D
 elastic cantilever and heat optimization cases, plus 3D elastic cantilever and
 heat volume-to-sink cases. They use SIMP, selectable density mappings, and
-volume-constrained OC or MMA updates. See [PLAN.md](PLAN.md) for the staged
-research and implementation roadmap, including optimizer methods that remain
-planned.
+volume-constrained OC and MMA updates. An experimental BESO binary-update
+prototype is currently limited to single-load 2D elasticity cantilevers and has
+not produced a qualified design. See [PLAN.md](PLAN.md) for the staged roadmap
+and the remaining optimizer methods.
 
 Named load cases are available for 2D/3D elasticity cantilevers and additive
 heat-source cases in 2D/3D volume-to-sink problems. Heat cases select
@@ -172,11 +173,14 @@ python3 tools/topd2.py validate cases/mma-heat-2d.json --explain
 ```
 
 OC currently accepts NAND continuous-density cases with one volume
-inequality. MMA accepts the volume bound plus one differentiable
-mean-temperature upper bound for thermal-compliance heat cases in 2D and 3D.
-That response-constraint path currently requires one load case. GCMMA and the
-other optimizer families remain planned and are not aliases for the current
-MMA update.
+inequality. BESO is an experimental prototype for single-load 2D elasticity
+cantilevers. It requires binary identity or one-field sensitivity mapping,
+linear SIMP (p=1) or RAMP (q=0), no regularization, zero density lower bound,
+and a uniform mesh. Its first 64×32, 80-update case reached volume 0.3999 but
+it reached volume 0.399902 with a fragmented topology and a strongly nonmonotone history, ending at compliance 20.269938. Its initial compliance 1.258040 is from a full-solid, over-volume design and is not a matched comparison. This is unqualified implementation evidence, not a research result. MMA accepts the volume bound
+plus one differentiable mean-temperature upper bound for thermal-compliance heat
+cases in 2D and 3D, currently for one load case. GCMMA, ESO, trust-region, SQP,
+and interior-point methods remain planned and are not aliases for existing updates.
 `Optimizers/optimizer_capabilities.json` is the canonical capability source;
 regenerate the C++ table after editing it with
 `python3 tools/generate_optimizer_capabilities.py`. CTest checks that the

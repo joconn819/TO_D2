@@ -45,7 +45,7 @@ namespace
                          "--design-filter one_field_sensitivity|two_field_density "
                          "--move-limit M --backend serial|cuda "
                          "[--linear-solver SparseDirectUMFPACK|CG|CGJacobi|CGSSOR|CGMG] "
-                         "[--optimizer OC|MMA] "
+                         "[--optimizer OC|MMA|BESO] "
                          "[--operator-representation assembled|matrix_free|matrix_free_cpu] "
                          "[--density-output final|none] "
                          "--output-prefix PATH\n";
@@ -519,7 +519,9 @@ namespace
       return topd2::OptimizerType::optimality_criteria;
     if (name == "MMA")
       return topd2::OptimizerType::moving_asymptotes;
-    throw std::invalid_argument("--optimizer must be OC or MMA");
+    if (name == "BESO")
+      return topd2::OptimizerType::bidirectional_evolution;
+    throw std::invalid_argument("--optimizer must be OC, MMA, or BESO");
   }
 
   topd2::MaterialInterpolation selected_material_interpolation(
@@ -1454,12 +1456,16 @@ int main(int argc, char **argv)
       const auto operator_representation =
         selected_operator_representation(options);
       const auto optimizer = selected_optimizer(options);
+      if (optimizer == topd2::OptimizerType::bidirectional_evolution &&
+          (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
+        throw std::invalid_argument(
+          "BESO currently supports only 2D elasticity cantilevers");
       topd2::validate_optimizer_request(
         optimizer,
         topd2::OptimizationFormulation::nand,
         1,
         0,
-        true,
+        optimizer != topd2::OptimizerType::bidirectional_evolution,
         true);
       const bool sensitivity_filter = selected_sensitivity_filter(options);
       const auto projection = selected_projection(options);

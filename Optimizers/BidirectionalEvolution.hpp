@@ -1,0 +1,131 @@
+#pragma once
+
+#include <Kokkos_Core.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+#include <vector>
+
+namespace topd2
+{
+  // A volume-controlled bidirectional evolutionary update for uniform-cell
+  // meshes. Sensitivities are ranked per unit volume. Ties are resolved by
+  // cell index so CPU and CUDA produce the same binary design.
+  template <typename ExecutionSpace>
+  class BidirectionalEvolution
+  {
+  public:
+    using MemorySpace = typename ExecutionSpace::memory_space;
+    using View = Kokkos::View<double *, MemorySpace>;
+
+    void update(const View &design,
+                const View &objective_gradient,
+                const View &volume_gradient,
+                const View &updated,
+                const double target_volume,
+                const double move_limit,
+                const double lower_bound,
+                const double upper_bound)
+    {
+      const std::size_t n = design.extent(0);
+      if (n == 0 || objective_gradient.extent(0) != n ||
+          volume_gradient.extent(0) != n || updated.extent(0) != n ||
+          design.data() == updated.data() ||
+          !(std::isfinite(target_volume) && target_volume >= 0.0) ||
+          !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
+          lower_bound != 0.0 || upper_bound != 1.0)
+        throw std::invalid_argument("invalid BESO update inputs");
+
+      const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
+      const auto df = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), objective_gradient);
+      const auto dv = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), volume_gradient);
+      std::vector<double> score(n);
+      std::vector<unsigned char> active(n);
+      double cell_volume = 0.0;
+      for (std::size_t i = 0; i < n; ++i)
+        {
+          if (!(std::isfinite(x(i)) && x(i) >= 0.0 && x(i) <= 1.0 &&
+                std::isfinite(df(i)) && std::isfinite(dv(i)) && dv(i) > 0.0))
+            throw std::invalid_argument("BESO requires finite sensitivities and positive cell volumes");
+          if (i == 0)
+            cell_volume = dv(i);
+          else if (std::abs(dv(i) - cell_volume) >
+                   1e-10 * std::max(1.0, cell_volume))
+            throw std::invalid_argument("BESO currently requires uniform cell volumes");
+          const double current_score = -df(i) / dv(i);
+          score[i] = initialized_scores_ && previous_scores_.size() == n ?
+            0.5 * (current_score + previous_scores_[i]) : current_score;
+          active[i] = x(i) >= 0.5 ? 1 : 0;
+        }
+      previous_scores_ = score;
+      initialized_scores_ = true;
+
+      const std::size_t target_count = std::min(
+        n, static_cast<std::size_t>(std::floor(target_volume / cell_volume + 1e-12)));
+      // Binary updates need a much smaller discrete step than the continuous
+      // move limit. Cap each update at 2% of the mesh, even when users select
+      // a larger continuous move limit.
+      const double discrete_rate = std::min(move_limit, 0.02);
+      const std::size_t maximum_changes = std::max<std::size_t>(
+        2, static_cast<std::size_t>(
+             std::floor(discrete_rate * static_cast<double>(n) + 1e-12)));
+      std::vector<std::size_t> by_score(n);
+      for (std::size_t i = 0; i < n; ++i)
+        by_score[i] = i;
+      std::stable_sort(by_score.begin(), by_score.end(), [&](const auto a, const auto b) {
+        return score[a] == score[b] ? a < b : score[a] > score[b];
+      });
+
+      std::vector<unsigned char> desired(n, 0);
+      for (std::size_t rank = 0; rank < target_count; ++rank)
+        desired[by_score[rank]] = 1;
+
+      std::vector<std::size_t> add, remove;
+      for (std::size_t i = 0; i < n; ++i)
+        if (desired[i] && !active[i]) add.push_back(i);
+        else if (!desired[i] && active[i]) remove.push_back(i);
+      std::stable_sort(add.begin(), add.end(), [&](const auto a, const auto b) {
+        return score[a] == score[b] ? a < b : score[a] > score[b];
+      });
+      std::stable_sort(remove.begin(), remove.end(), [&](const auto a, const auto b) {
+        return score[a] == score[b] ? a < b : score[a] < score[b];
+      });
+      // The best-score target set is reached gradually, with the move budget
+      // counted as changed cell volume. A swap consumes two cell changes.
+      std::size_t budget = maximum_changes;
+      const auto current_count = static_cast<std::size_t>(
+        std::count(active.begin(), active.end(), static_cast<unsigned char>(1)));
+      if (current_count < target_count)
+        {
+          const auto count = std::min({target_count - current_count, add.size(), budget});
+          for (std::size_t k = 0; k < count; ++k) active[add[k]] = 1;
+        }
+      else if (current_count > target_count)
+        {
+          const auto count = std::min({current_count - target_count, remove.size(), budget});
+          for (std::size_t k = 0; k < count; ++k) active[remove[k]] = 0;
+        }
+      else
+        {
+          const auto swaps = std::min(add.size(), budget / 2);
+          for (std::size_t k = 0; k < swaps; ++k)
+            if (score[add[k]] > score[remove[k]])
+              {
+                active[add[k]] = 1;
+                active[remove[k]] = 0;
+              }
+        }
+
+      auto host_updated = Kokkos::create_mirror_view(updated);
+      for (std::size_t i = 0; i < n; ++i)
+        host_updated(i) = active[i] ? 1.0 : 0.0;
+      Kokkos::deep_copy(updated, host_updated);
+      ExecutionSpace().fence();
+    }
+
+  private:
+    std::vector<double> previous_scores_;
+    bool initialized_scores_ = false;
+  };
+}
