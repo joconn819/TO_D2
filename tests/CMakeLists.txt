@@ -155,6 +155,8 @@ set_tests_properties(heat_3d_serial PROPERTIES ENVIRONMENT_MODIFICATION
 set_tests_properties(heat_optimization_serial PROPERTIES ENVIRONMENT_MODIFICATION
   "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 if(Kokkos_ENABLE_CUDA)
+  set_tests_properties(heat_solid_reanalysis_2d PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   set_tests_properties(heat_manufactured PROPERTIES ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   add_test(NAME heat_3d_cuda COMMAND heat_3d cuda)

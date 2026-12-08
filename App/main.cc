@@ -152,6 +152,31 @@ namespace
     return regions;
   }
 
+  topd2::HeatSinkPatch3D parse_heat_sink_patch_3d(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    return {optional_finite_number(options, "--heat-sink-y-min", 0.0),
+            optional_finite_number(options, "--heat-sink-y-max", 1.0),
+            optional_finite_number(options, "--heat-sink-z-min", 0.0),
+            optional_finite_number(options, "--heat-sink-z-max", 1.0)};
+  }
+
+  std::vector<unsigned int> selected_patch_indices(
+    const unsigned int count, const double lower, const double upper)
+  {
+    std::vector<unsigned int> selected;
+    for (unsigned int i = 0; i < count; ++i)
+      {
+        const double center = (i + 0.5) / count;
+        if (lower <= center && center <= upper)
+          selected.push_back(i);
+      }
+    if (selected.empty())
+      selected.push_back(std::min(count - 1,
+        static_cast<unsigned int>(0.5 * (lower + upper) * count)));
+    return selected;
+  }
+
   void write_application_timing_json(
     const std::filesystem::path &output_prefix,
     const double application_initialization_seconds,
@@ -824,6 +849,15 @@ namespace
                                      unsigned int z) {
       return (static_cast<std::size_t>(z) * ny + y) * nx + x;
     };
+    const auto sink_patch = parse_heat_sink_patch_3d(options);
+    const auto sink_y = selected_patch_indices(
+      ny, sink_patch.y_min, sink_patch.y_max);
+    const auto sink_z = selected_patch_indices(
+      nz, sink_patch.z_min, sink_patch.z_max);
+    std::set<std::size_t> expected_sink_cells;
+    for (const unsigned int z : sink_z)
+      for (const unsigned int y : sink_y)
+        expected_sink_cells.insert(mask_index(0, y, z));
     std::set<std::size_t> sink_cells;
     unsigned int sink_tags = 0;
     for (const auto &entry : record.get_child("attachments"))
@@ -854,9 +888,9 @@ namespace
                 "3D heat sink attachment cells do not match the mask");
           }
       }
-    if (sink_tags != 1 || sink_cells.size() != static_cast<std::size_t>(ny) * nz)
+    if (sink_tags != 1 || sink_cells != expected_sink_cells)
       throw std::invalid_argument(
-        "3D heat realization must preserve the full x_min sink face");
+        "3D heat realization sink attachment does not match the configured x_min patch");
     const unsigned int retained = static_cast<unsigned int>(
       std::count(mask.begin(), mask.end(), static_cast<unsigned char>(1)));
     if (record.get<unsigned int>("geometry.retained_voxel_count", 0) != retained)
@@ -872,7 +906,7 @@ namespace
       nx, ny, nz, mask,
       finite_number(options, "--thermal-conductivity"),
       finite_number(options, "--heat-source"), selected_solver(options),
-      solver_options, heat_source_regions(options, 3));
+      solver_options, heat_source_regions(options, 3), sink_patch);
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
       std::filesystem::create_directories(output_path.parent_path());
@@ -1369,6 +1403,8 @@ int main(int argc, char **argv)
           const topd2::HeatSinkPatch2D heat_sink_patch{
             optional_finite_number(options, "--heat-sink-y-center", 0.5),
             optional_finite_number(options, "--heat-sink-y-width", 1.0)};
+          const topd2::HeatSinkPatch3D heat_sink_patch_3d =
+            parse_heat_sink_patch_3d(options);
           if (benchmark == "uniform_square_center_sink" &&
               !(heat_sink_patch.width_y > 0.0 &&
                 heat_sink_patch.width_y < 1.0 &&
@@ -1411,7 +1447,8 @@ int main(int argc, char **argv)
                   change_tolerance,
                   minimum_density,
                   minimum_conductivity_ratio,
-                  source_regions);
+                  source_regions,
+                  heat_sink_patch_3d);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -1451,7 +1488,8 @@ int main(int argc, char **argv)
                     change_tolerance,
                     minimum_density,
                     minimum_conductivity_ratio,
-                    source_regions);
+                    source_regions,
+                    heat_sink_patch_3d);
                 }
               else
                 throw std::invalid_argument(
@@ -1482,8 +1520,7 @@ int main(int argc, char **argv)
               ramp_parameter_continuation_iterations,
               projection,
               regularization,
-              benchmark == "uniform_square_center_sink" ? heat_sink_patch :
-                topd2::HeatSinkPatch2D{},
+              heat_sink_patch,
               change_tolerance,
               minimum_density,
               minimum_conductivity_ratio,
@@ -1524,7 +1561,8 @@ int main(int argc, char **argv)
                 change_tolerance,
                 minimum_density,
                 minimum_conductivity_ratio,
-                source_regions);
+                source_regions,
+                heat_sink_patch);
             }
           else
             throw std::invalid_argument(

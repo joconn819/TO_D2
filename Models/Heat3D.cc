@@ -78,6 +78,62 @@ namespace topd2
       throw std::logic_error("unit-cube face has no boundary id");
     }
 
+    std::vector<bool> selected_axis_cells(const unsigned int count,
+                                          const double lower,
+                                          const double upper)
+    {
+      std::vector<bool> selected(count, false);
+      for (unsigned int i = 0; i < count; ++i)
+        {
+          const double center = (i + 0.5) / count;
+          selected[i] = lower <= center && center <= upper;
+        }
+      if (std::none_of(selected.begin(), selected.end(),
+                       [](const bool value) { return value; }))
+        selected[std::min(count - 1, static_cast<unsigned int>(
+          0.5 * (lower + upper) * count))] = true;
+      return selected;
+    }
+
+    void configure_sink_patch_3d(HeatProblem3D &problem,
+                                 const HeatSinkPatch3D &patch)
+    {
+      if (!(std::isfinite(patch.y_min) && std::isfinite(patch.y_max) &&
+            std::isfinite(patch.z_min) && std::isfinite(patch.z_max) &&
+            0.0 <= patch.y_min && patch.y_min < patch.y_max &&
+            patch.y_max <= 1.0 && 0.0 <= patch.z_min &&
+            patch.z_min < patch.z_max && patch.z_max <= 1.0))
+        throw std::invalid_argument(
+          "3D heat sink patch ranges must be ordered inside [0, 1]");
+      const auto selected_y = selected_axis_cells(
+        problem.subdivisions_y, patch.y_min, patch.y_max);
+      const auto selected_z = selected_axis_cells(
+        problem.subdivisions_z, patch.z_min, patch.z_max);
+      problem.boundary_id_selector =
+        [selected_y, selected_z](const Point<3> &point,
+                                 const unsigned int geometric_id) {
+          if (geometric_id != 0)
+            return geometric_id;
+          const auto y = std::min(selected_y.size() - 1,
+            static_cast<std::size_t>(point[1] * selected_y.size()));
+          const auto z = std::min(selected_z.size() - 1,
+            static_cast<std::size_t>(point[2] * selected_z.size()));
+          return selected_y[y] && selected_z[z] ? 6u : 0u;
+        };
+    }
+
+    std::vector<HeatBoundaryCondition3D> sink_patch_boundaries_3d()
+    {
+      return {{0, HeatBoundaryType::insulated, {}},
+              {1, HeatBoundaryType::insulated, {}},
+              {2, HeatBoundaryType::insulated, {}},
+              {3, HeatBoundaryType::insulated, {}},
+              {4, HeatBoundaryType::insulated, {}},
+              {5, HeatBoundaryType::insulated, {}},
+              {6, HeatBoundaryType::dirichlet,
+               [](const Point<3> &) { return 0.0; }}};
+    }
+
     std::size_t checked_heat_cell_count_3d(const unsigned int nx,
                                            const unsigned int ny,
                                            const unsigned int nz)
@@ -234,14 +290,14 @@ namespace topd2
             "3D mean-temperature region bounds must be inside the domain");
       }
 
-    std::array<const HeatBoundaryCondition3D *, 6> boundaries{};
+    std::array<const HeatBoundaryCondition3D *, 7> boundaries{};
     bool has_dirichlet = false;
     for (const auto &condition : problem.boundaries)
       {
         if (condition.boundary_id >= boundaries.size() ||
             boundaries[condition.boundary_id] != nullptr)
           throw std::invalid_argument(
-            "3D heat boundary ids must be unique values in [0, 5]");
+            "3D heat boundary ids must be unique values in [0, 6]");
         if (condition.type != HeatBoundaryType::insulated && !condition.value)
           throw std::invalid_argument(
             "3D heat Dirichlet and flux boundaries require a value field");
@@ -249,9 +305,12 @@ namespace topd2
           condition.type == HeatBoundaryType::dirichlet;
         boundaries[condition.boundary_id] = &condition;
       }
-    for (const auto *condition : boundaries)
-      if (condition == nullptr)
+    for (unsigned int id = 0; id < 6; ++id)
+      if (boundaries[id] == nullptr)
         throw std::invalid_argument("all six 3D heat boundary ids are required");
+    if (problem.boundary_id_selector && boundaries[6] == nullptr)
+      throw std::invalid_argument(
+        "3D heat boundary selector requires boundary id 6");
     if (!has_dirichlet)
       throw std::invalid_argument("3D heat requires at least one Dirichlet face");
 
@@ -264,7 +323,16 @@ namespace topd2
     for (const auto &cell : triangulation.active_cell_iterators())
       for (const auto &face : cell->face_iterators())
         if (face->at_boundary())
-          face->set_boundary_id(cube_boundary_id(face->center()));
+          {
+            const unsigned int geometric_id = cube_boundary_id(face->center());
+            const unsigned int selected_id = problem.boundary_id_selector ?
+              problem.boundary_id_selector(face->center(), geometric_id) :
+              geometric_id;
+            if (selected_id >= boundaries.size() || boundaries[selected_id] == nullptr)
+              throw std::invalid_argument(
+                "3D heat boundary selector returned an undefined ID");
+            face->set_boundary_id(selected_id);
+          }
 
     FE_Q<3> finite_element(1);
     DoFHandler<3> dof_handler(triangulation);
@@ -272,7 +340,8 @@ namespace topd2
     AffineConstraints<double> constraints;
     DoFTools::make_hanging_node_constraints(dof_handler, constraints);
     for (const auto *condition : boundaries)
-      if (condition->type == HeatBoundaryType::dirichlet)
+      if (condition != nullptr &&
+          condition->type == HeatBoundaryType::dirichlet)
         {
           HeatFunction3D boundary_value(condition->value);
           VectorTools::interpolate_boundary_values(dof_handler,
@@ -557,7 +626,8 @@ namespace topd2
     const double volumetric_source,
     const LinearSolverType solver_type,
     const LinearSolverOptions &solver_options,
-    const HeatSourceRegions &source_regions)
+    const HeatSourceRegions &source_regions,
+    const HeatSinkPatch3D &sink_patch)
   {
     using namespace dealii;
     validate_heat_source_regions(source_regions, 3);
@@ -577,6 +647,15 @@ namespace topd2
                                 const unsigned int z) {
       return (static_cast<std::size_t>(z) * ny + y) * nx + x;
     };
+    HeatProblem3D patch_validation;
+    patch_validation.subdivisions_y = ny;
+    patch_validation.subdivisions_z = nz;
+    configure_sink_patch_3d(patch_validation, sink_patch);
+    const auto selected_y = selected_axis_cells(ny, sink_patch.y_min,
+                                                sink_patch.y_max);
+    const auto selected_z = selected_axis_cells(nz, sink_patch.z_min,
+                                                sink_patch.z_max);
+    std::vector<std::array<unsigned int, 3>> sink_cells;
     unsigned int retained_cells = 0;
     for (const unsigned char retained : cell_mask_zyx)
       retained_cells += retained != 0;
@@ -584,19 +663,22 @@ namespace topd2
       throw std::invalid_argument("3D solid heat mask cannot be empty");
     for (unsigned int z = 0; z < nz; ++z)
       for (unsigned int y = 0; y < ny; ++y)
-        if (!cell_mask_zyx[index(0, y, z)])
-          throw std::invalid_argument(
-            "3D solid heat mask must retain the complete x_min sink face");
+        if (selected_y[y] && selected_z[z])
+          {
+            if (!cell_mask_zyx[index(0, y, z)])
+              throw std::invalid_argument(
+                "3D solid heat mask must retain every configured sink cell");
+            sink_cells.push_back({{0, y, z}});
+          }
 
     std::vector<unsigned char> visited(n_cells, 0);
     std::queue<std::array<unsigned int, 3>> pending;
-    for (unsigned int z = 0; z < nz; ++z)
-      for (unsigned int y = 0; y < ny; ++y)
-        {
-          const auto sink = index(0, y, z);
-          visited[sink] = 1;
-          pending.push({{0, y, z}});
-        }
+    for (const auto &cell : sink_cells)
+      {
+        const auto sink = index(cell[0], cell[1], cell[2]);
+        visited[sink] = 1;
+        pending.push(cell);
+      }
     constexpr std::array<std::array<int, 3>, 6> neighbors{{
       {{-1, 0, 0}}, {{1, 0, 0}}, {{0, -1, 0}},
       {{0, 1, 0}}, {{0, 0, -1}}, {{0, 0, 1}}}};
@@ -653,7 +735,15 @@ namespace topd2
     for (const auto &cell : triangulation.active_cell_iterators())
       for (const auto &face : cell->face_iterators())
         if (face->at_boundary())
-          face->set_boundary_id(std::abs(face->center()[0]) < 1e-12 ? 0 : 1);
+          {
+            const bool x_min = std::abs(face->center()[0]) < 1e-12;
+            const unsigned int y = std::min(
+              ny - 1, static_cast<unsigned int>(face->center()[1] * ny));
+            const unsigned int z = std::min(
+              nz - 1, static_cast<unsigned int>(face->center()[2] * nz));
+            face->set_boundary_id(x_min && selected_y[y] && selected_z[z] ?
+                                    6 : (x_min ? 0 : 1));
+          }
 
     FE_Q<3> finite_element(1);
     DoFHandler<3> dof_handler(triangulation);
@@ -663,7 +753,7 @@ namespace topd2
     const Functions::ZeroFunction<3> zero_temperature;
     std::map<types::global_dof_index, double> boundary_values;
     VectorTools::interpolate_boundary_values(
-      dof_handler, 0, zero_temperature, boundary_values);
+      dof_handler, 6, zero_temperature, boundary_values);
     constraints.close();
 
     DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
@@ -756,7 +846,8 @@ namespace topd2
     const MaterialInterpolation material_interpolation,
     const double penalty,
     const double ramp_parameter,
-    const HeatSourceRegions &source_regions)
+    const HeatSourceRegions &source_regions,
+    const HeatSinkPatch3D &sink_patch)
   {
     const std::size_t n_cells = checked_heat_cell_count_3d(
       subdivisions_x, subdivisions_y, subdivisions_z);
@@ -836,14 +927,8 @@ namespace topd2
       problem.conductivity = solid_conductivity;
       problem.source = make_heat_source_field_3d(heat_source, source_regions);
       problem.cell_conductivity = std::move(conductivity);
-      problem.boundaries = {
-        {0, HeatBoundaryType::dirichlet,
-         [](const dealii::Point<3> &) { return 0.0; }},
-        {1, HeatBoundaryType::insulated, {}},
-        {2, HeatBoundaryType::insulated, {}},
-        {3, HeatBoundaryType::insulated, {}},
-        {4, HeatBoundaryType::insulated, {}},
-        {5, HeatBoundaryType::insulated, {}}};
+      problem.boundaries = sink_patch_boundaries_3d();
+      configure_sink_patch_3d(problem, sink_patch);
       problem.mean_temperature_region = region;
       const auto state = solve_heat_3d(problem);
       auto host_physical_sensitivity =
@@ -893,7 +978,8 @@ namespace topd2
     const MaterialInterpolation material_interpolation,
     const double penalty,
     const double ramp_parameter,
-    const HeatSourceRegions &source_regions)
+    const HeatSourceRegions &source_regions,
+    const HeatSinkPatch3D &sink_patch)
   {
     const std::size_t n_cells = checked_heat_cell_count_3d(
       subdivisions_x, subdivisions_y, subdivisions_z);
@@ -960,14 +1046,8 @@ namespace topd2
       problem.conductivity = solid_conductivity;
       problem.source = make_heat_source_field_3d(heat_source, source_regions);
       problem.cell_conductivity = std::move(conductivity);
-      problem.boundaries = {
-        {0, HeatBoundaryType::dirichlet,
-         [](const dealii::Point<3> &) { return 0.0; }},
-        {1, HeatBoundaryType::insulated, {}},
-        {2, HeatBoundaryType::insulated, {}},
-        {3, HeatBoundaryType::insulated, {}},
-        {4, HeatBoundaryType::insulated, {}},
-        {5, HeatBoundaryType::insulated, {}}};
+      problem.boundaries = sink_patch_boundaries_3d();
+      configure_sink_patch_3d(problem, sink_patch);
       const auto state = solve_heat_3d(problem);
       auto host_physical_sensitivity =
         Kokkos::create_mirror_view(physical_sensitivity);
@@ -1030,7 +1110,8 @@ namespace topd2
       const double change_tolerance,
       const double minimum_density,
       const double minimum_conductivity_ratio,
-      const HeatSourceRegions &source_regions)
+      const HeatSourceRegions &source_regions,
+      const HeatSinkPatch3D &sink_patch)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 ||
@@ -1172,13 +1253,8 @@ namespace topd2
         problem.conductivity = solid_conductivity;
         problem.source = make_heat_source_field_3d(heat_source, source_regions);
         problem.cell_conductivity = std::move(conductivity);
-        problem.boundaries = {
-          {0, HeatBoundaryType::dirichlet, [](const Point<3> &) { return 0.0; }},
-          {1, HeatBoundaryType::insulated, {}},
-          {2, HeatBoundaryType::insulated, {}},
-          {3, HeatBoundaryType::insulated, {}},
-          {4, HeatBoundaryType::insulated, {}},
-          {5, HeatBoundaryType::insulated, {}}};
+        problem.boundaries = sink_patch_boundaries_3d();
+        configure_sink_patch_3d(problem, sink_patch);
         problem.mean_temperature_region = response_region;
         problem.linear_solver = solver;
         problem.operator_representation = operator_representation;
@@ -1401,7 +1477,8 @@ namespace topd2
     const double change_tolerance,
     const double minimum_density,
     const double minimum_conductivity_ratio,
-    const HeatSourceRegions &source_regions)
+    const HeatSourceRegions &source_regions,
+    const HeatSinkPatch3D &sink_patch)
   {
     if (use_cuda)
       {
@@ -1433,7 +1510,8 @@ namespace topd2
                                                        change_tolerance,
                                                        minimum_density,
                                                        minimum_conductivity_ratio,
-                                                       source_regions);
+                                                       source_regions,
+                                                       sink_patch);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -1465,7 +1543,8 @@ namespace topd2
                                                      change_tolerance,
                                                      minimum_density,
                                                      minimum_conductivity_ratio,
-                                                     source_regions);
+                                                     source_regions,
+                                                     sink_patch);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -1497,7 +1576,8 @@ namespace topd2
     const double change_tolerance,
     const double minimum_density,
     const double minimum_conductivity_ratio,
-    const HeatSourceRegions &source_regions)
+    const HeatSourceRegions &source_regions,
+    const HeatSinkPatch3D &sink_patch)
   {
     if (region.name.empty())
       throw std::invalid_argument(
@@ -1514,7 +1594,7 @@ namespace topd2
           ramp_parameter, ramp_parameter_final,
           ramp_parameter_continuation_iterations, projection,
           regularization, change_tolerance, minimum_density,
-          minimum_conductivity_ratio, source_regions);
+          minimum_conductivity_ratio, source_regions, sink_patch);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -1529,7 +1609,7 @@ namespace topd2
       ramp_parameter, ramp_parameter_final,
       ramp_parameter_continuation_iterations, projection,
       regularization, change_tolerance, minimum_density,
-      minimum_conductivity_ratio, source_regions);
+      minimum_conductivity_ratio, source_regions, sink_patch);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,

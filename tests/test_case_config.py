@@ -111,12 +111,21 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["realization"]["attachments"][0]["kind"], "sink")
         self.assertEqual(case["realization"]["attachments"][0]["face"], "x_min")
 
-    def test_rejects_3d_heat_realization_that_does_not_preserve_full_sink_face(self):
+    def test_accepts_finite_localized_heat_sink_realization_cases(self):
+        case_2d = load_case(ROOT / "cases/heat-local-sink-2d-realization.json")
+        self.assertEqual(case_2d["load"]["sink"]["width_y"], 0.25)
+        case_3d = load_case(ROOT / "cases/heat-local-sink-3d-realization.json")
+        self.assertEqual(
+            case_3d["load"]["sink_patch_3d"]["ranges"],
+            {"y": [0.25, 0.75], "z": [0.25, 0.75]},
+        )
+
+    def test_rejects_3d_heat_realization_that_does_not_match_configured_sink_patch(self):
         case = json.loads(
             (ROOT / "cases/heat-volume-to-sink-3d-realization.json").read_text()
         )
         case["realization"]["attachments"][0]["ranges"]["y"] = [0.0, 0.5]
-        with self.assertRaisesRegex(CaseConfigError, "full x_min sink face"):
+        with self.assertRaisesRegex(CaseConfigError, "match load.sink_patch_3d"):
             load_case(self.write_case(case))
 
     def test_rejects_3d_realization_without_support_or_matching_load_patch(self):

@@ -1,0 +1,246 @@
+{
+  "attachments": [
+    {
+      "added_cells": 0,
+      "cells": [
+        [
+          0,
+          3,
+          3
+        ],
+        [
+          0,
+          3,
+          4
+        ],
+        [
+          0,
+          3,
+          5
+        ],
+        [
+          0,
+          3,
+          6
+        ],
+        [
+          0,
+          3,
+          7
+        ],
+        [
+          0,
+          3,
+          8
+        ],
+        [
+          0,
+          4,
+          3
+        ],
+        [
+          0,
+          4,
+          4
+        ],
+        [
+          0,
+          4,
+          5
+        ],
+        [
+          0,
+          4,
+          6
+        ],
+        [
+          0,
+          4,
+          7
+        ],
+        [
+          0,
+          4,
+          8
+        ],
+        [
+          0,
+          5,
+          3
+        ],
+        [
+          0,
+          5,
+          4
+        ],
+        [
+          0,
+          5,
+          5
+        ],
+        [
+          0,
+          5,
+          6
+        ],
+        [
+          0,
+          5,
+          7
+        ],
+        [
+          0,
+          5,
+          8
+        ],
+        [
+          0,
+          6,
+          3
+        ],
+        [
+          0,
+          6,
+          4
+        ],
+        [
+          0,
+          6,
+          5
+        ],
+        [
+          0,
+          6,
+          6
+        ],
+        [
+          0,
+          6,
+          7
+        ],
+        [
+          0,
+          6,
+          8
+        ],
+        [
+          0,
+          7,
+          3
+        ],
+        [
+          0,
+          7,
+          4
+        ],
+        [
+          0,
+          7,
+          5
+        ],
+        [
+          0,
+          7,
+          6
+        ],
+        [
+          0,
+          7,
+          7
+        ],
+        [
+          0,
+          7,
+          8
+        ],
+        [
+          0,
+          8,
+          3
+        ],
+        [
+          0,
+          8,
+          4
+        ],
+        [
+          0,
+          8,
+          5
+        ],
+        [
+          0,
+          8,
+          6
+        ],
+        [
+          0,
+          8,
+          7
+        ],
+        [
+          0,
+          8,
+          8
+        ]
+      ],
+      "face": "x_min",
+      "kind": "sink",
+      "name": "localized-cold-sink"
+    }
+  ],
+  "format": "TO_D2_VOXEL_REALIZATION",
+  "geometry": {
+    "attachment_added_voxel_count": 0,
+    "boundary_triangle_count": 832,
+    "enclosed_volume": 0.26157407407407346,
+    "retained_voxel_count": 452,
+    "surface_area": 2.8888888888889395,
+    "threshold_retained_voxel_count": 452
+  },
+  "mask_artifact": {
+    "array_order": "mask[z][y][x]",
+    "byte_count": 1728,
+    "file": "heat-local-sink-3d-realization.mask.bin",
+    "format": "uint8_binary",
+    "sha256": "2942e48066b1578b16718a67c89ecf4b2464e07e0f0d4daef440aa22b953eeb9"
+  },
+  "mesh": {
+    "array_order": "density[z][y][x]",
+    "dimensions": [
+      12,
+      12,
+      12
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "physical_dimensions": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "spacing": [
+      0.08333333333333333,
+      0.08333333333333333,
+      0.08333333333333333
+    ]
+  },
+  "method": "thresholded_grid_aligned_voxel_boundary",
+  "schema_version": 1,
+  "source_field": "density",
+  "source_run_id": "heat-local-sink-3d-realization",
+  "threshold": 0.5,
+  "threshold_operator": "greater_than_or_equal_to",
+  "units": "m",
+  "validation": {
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "thresholded_cells_equal_surface_volume": true,
+    "vertex_manifold": true,
+    "volume_relative_error": 2.1221962240622467e-15,
+    "watertight": true
+  }
+}

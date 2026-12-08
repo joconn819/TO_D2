@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "purpose": "CPU/CUDA integration smoke results for finite heat-sink patches; these fixed-budget runs verify wiring and solid-only heat balance, not convergence or academic benchmark accuracy.",
+  "dimensions": {
+    "2d": {
+      "case": "case-2d.json",
+      "runs": {
+        "serial": {
+          "grid": {
+            "depth": 1.0,
+            "height": 1.0,
+            "nx": 24,
+            "ny": 16,
+            "nz": 1,
+            "type": "generated_rectangle",
+            "width": 1.0
+          },
+          "optimizer_iterations": 4,
+          "stop_reason": "iteration_limit",
+          "initial_objective": 9.439717656245552,
+          "final_objective": 2.941611868722031,
+          "volume_fraction": 0.39999999999999974,
+          "solid_dofs": 141,
+          "retained_cells": 116,
+          "generated_heat": 0.30208333333333337,
+          "sink_heat_rate": 0.30208333333333626,
+          "relative_free_residual": 1.0514575780702516e-10,
+          "relative_heat_imbalance": 2.886579864025407e-15,
+          "optimization_call_seconds": 0.009426652,
+          "artifact_directory": "2d/serial/"
+        },
+        "cuda": {
+          "grid": {
+            "depth": 1.0,
+            "height": 1.0,
+            "nx": 24,
+            "ny": 16,
+            "nz": 1,
+            "type": "generated_rectangle",
+            "width": 1.0
+          },
+          "optimizer_iterations": 4,
+          "stop_reason": "iteration_limit",
+          "initial_objective": 9.43971765624567,
+          "final_objective": 2.941611868722015,
+          "volume_fraction": 0.4000000000000001,
+          "solid_dofs": 141,
+          "retained_cells": 116,
+          "generated_heat": 0.30208333333333337,
+          "sink_heat_rate": 0.30208333333333626,
+          "relative_free_residual": 1.0514575780702516e-10,
+          "relative_heat_imbalance": 2.886579864025407e-15,
+          "optimization_call_seconds": 0.015803555,
+          "artifact_directory": "2d/cuda/"
+        }
+      },
+      "max_cpu_cuda_objective_history_difference": 1.1723955140041653e-13
+    },
+    "3d": {
+      "case": "case-3d.json",
+      "runs": {
+        "serial": {
+          "grid": {
+            "depth": 1.0,
+            "height": 1.0,
+            "nx": 12,
+            "ny": 12,
+            "nz": 12,
+            "type": "generated_box",
+            "width": 1.0
+          },
+          "optimizer_iterations": 4,
+          "stop_reason": "iteration_limit",
+          "initial_objective": 8.765482598514948,
+          "final_objective": 3.03105708950406,
+          "volume_fraction": 0.3999999999999994,
+          "solid_dofs": 688,
+          "retained_cells": 452,
+          "generated_heat": 0.26157407407408034,
+          "sink_heat_rate": 0.26157407407407335,
+          "relative_free_residual": 4.9392900285949705e-11,
+          "relative_heat_imbalance": 6.994405055138486e-15,
+          "optimization_call_seconds": 0.067987318,
+          "artifact_directory": "3d/serial/"
+        },
+        "cuda": {
+          "grid": {
+            "depth": 1.0,
+            "height": 1.0,
+            "nx": 12,
+            "ny": 12,
+            "nz": 12,
+            "type": "generated_box",
+            "width": 1.0
+          },
+          "optimizer_iterations": 4,
+          "stop_reason": "iteration_limit",
+          "initial_objective": 8.765482598514884,
+          "final_objective": 3.0310570895040536,
+          "volume_fraction": 0.39999999999999997,
+          "solid_dofs": 688,
+          "retained_cells": 452,
+          "generated_heat": 0.26157407407408034,
+          "sink_heat_rate": 0.26157407407407335,
+          "relative_free_residual": 4.9392900285949705e-11,
+          "relative_heat_imbalance": 6.994405055138486e-15,
+          "optimization_call_seconds": 0.067122268,
+          "artifact_directory": "3d/cuda/"
+        }
+      },
+      "max_cpu_cuda_objective_history_difference": 6.394884621840902e-14
+    }
+  }
+}

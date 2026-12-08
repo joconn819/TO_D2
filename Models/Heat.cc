@@ -326,6 +326,13 @@ namespace topd2
           !(std::isfinite(ramp_parameter_final) &&
             (ramp_parameter_final == -1.0 || ramp_parameter_final >= 0.0)))
         throw std::invalid_argument("SIMP penalties must be positive and finite");
+      if (!std::isfinite(sink_patch.center_y) ||
+          !std::isfinite(sink_patch.width_y) ||
+          !(sink_patch.width_y > 0.0 && sink_patch.width_y <= 1.0) ||
+          sink_patch.center_y < 0.5 * sink_patch.width_y ||
+          sink_patch.center_y > 1.0 - 0.5 * sink_patch.width_y)
+        throw std::invalid_argument(
+          "heat sink interval must be finite and contained in the left edge");
       if (!(std::isfinite(change_tolerance) && change_tolerance >= 0.0))
         throw std::invalid_argument("change tolerance must be finite and nonnegative");
       if (!(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
@@ -1413,7 +1420,8 @@ namespace topd2
       const double change_tolerance,
       const double minimum_density,
       const double minimum_conductivity_ratio,
-      const HeatSourceRegions &source_regions)
+      const HeatSourceRegions &source_regions,
+      const HeatSinkPatch2D &sink_patch)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1465,7 +1473,7 @@ namespace topd2
                                                    ramp_parameter_continuation_iterations,
                                                    projection,
                                                    regularization,
-                                                   {},
+                                                   sink_patch,
                                                    change_tolerance,
                                                    minimum_density,
                                                    minimum_conductivity_ratio,
@@ -1497,7 +1505,7 @@ namespace topd2
                                                  ramp_parameter_continuation_iterations,
                                                  projection,
                                                  regularization,
-                                                 {},
+                                                 sink_patch,
                                                  change_tolerance,
                                                  minimum_density,
                                                  minimum_conductivity_ratio,
@@ -1516,7 +1524,8 @@ namespace topd2
     const MaterialInterpolation material_interpolation,
     const double penalty,
     const double ramp_parameter,
-    const HeatSourceRegions &source_regions)
+    const HeatSourceRegions &source_regions,
+    const HeatSinkPatch2D &sink_patch)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1553,7 +1562,7 @@ namespace topd2
           minimum_conductivity_ratio, heat_source, design_density, filter,
           material_interpolation, penalty, ramp_parameter, {},
           LinearSolverType::sparse_direct, {},
-          LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, {},
+          LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
           1e-3, source_regions);
         return {evaluation.objective, evaluation.sensitivities};
 #else
@@ -1570,7 +1579,7 @@ namespace topd2
       minimum_conductivity_ratio, heat_source, design_density, filter,
       material_interpolation, penalty, ramp_parameter, {},
       LinearSolverType::sparse_direct, {},
-      LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, {},
+      LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
       1e-3, source_regions);
     return {evaluation.objective, evaluation.sensitivities};
   }
@@ -1588,7 +1597,8 @@ namespace topd2
     const MaterialInterpolation material_interpolation,
     const double penalty,
     const double ramp_parameter,
-    const HeatSourceRegions &source_regions)
+    const HeatSourceRegions &source_regions,
+    const HeatSinkPatch2D &sink_patch)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1630,7 +1640,7 @@ namespace topd2
           minimum_conductivity_ratio, heat_source, design_density, filter,
           material_interpolation, penalty, ramp_parameter, region,
           LinearSolverType::sparse_direct, {},
-          LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, {},
+          LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
           1e-3, source_regions);
         return {region.name,
                 evaluation.objective,
@@ -1649,7 +1659,7 @@ namespace topd2
       minimum_conductivity_ratio, heat_source, design_density, filter,
       material_interpolation, penalty, ramp_parameter, region,
       LinearSolverType::sparse_direct, {},
-      LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, {},
+      LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
       1e-3, source_regions);
     return {region.name, evaluation.objective, evaluation.sensitivities};
   }

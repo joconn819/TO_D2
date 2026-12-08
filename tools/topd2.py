@@ -295,11 +295,19 @@ def main():
                 json.dumps(case["load"]["source_regions"], separators=(",", ":")),
             ]
         )
-        if case["benchmark"] == "uniform_square_center_sink":
+        if case["dimension"] == 2:
             sink = case["load"]["sink"]
             command.extend([
                 "--heat-sink-y-center", str(sink["center_y"]),
                 "--heat-sink-y-width", str(sink["width_y"]),
+            ])
+        else:
+            ranges = case["load"]["sink_patch_3d"]["ranges"]
+            command.extend([
+                "--heat-sink-y-min", str(ranges["y"][0]),
+                "--heat-sink-y-max", str(ranges["y"][1]),
+                "--heat-sink-z-min", str(ranges["z"][0]),
+                "--heat-sink-z-max", str(ranges["z"][1]),
             ])
         if case["response"]["type"] == "mean_temperature":
             region = case["response"]["region"]
@@ -353,6 +361,14 @@ def main():
                 "--heat-source", str(case["load"]["heat_source"]),
                 "--heat-source-regions-json",
                 json.dumps(case["load"]["source_regions"], separators=(",", ":")),
+                "--heat-sink-y-min",
+                str(case["load"]["sink_patch_3d"]["ranges"]["y"][0]),
+                "--heat-sink-y-max",
+                str(case["load"]["sink_patch_3d"]["ranges"]["y"][1]),
+                "--heat-sink-z-min",
+                str(case["load"]["sink_patch_3d"]["ranges"]["z"][0]),
+                "--heat-sink-z-max",
+                str(case["load"]["sink_patch_3d"]["ranges"]["z"][1]),
             ])
         else:
             patch = case["load"]["patch"]

@@ -55,6 +55,10 @@ DEFAULTS = {
             "center_y": 0.5,
             "width_y": 1.0,
         },
+        "sink_patch_3d": {
+            "face": "x_min",
+            "ranges": {"y": [0.0, 1.0], "z": [0.0, 1.0]},
+        },
     },
     "optimization": {
         "volume_fraction": 0.4,
@@ -201,6 +205,19 @@ def load_case(path):
                 resolved["load"]["sink"] = {
                     **DEFAULTS["load"]["sink"], **case[section]["sink"]
                 }
+            if section == "load" and "sink_patch_3d" in case[section]:
+                patch = case[section]["sink_patch_3d"]
+                if not isinstance(patch, dict) or set(patch) != {"face", "ranges"}:
+                    raise CaseConfigError(
+                        "load.sink_patch_3d must contain face and ranges"
+                    )
+                if not isinstance(patch["ranges"], dict):
+                    raise CaseConfigError("load.sink_patch_3d.ranges must be an object")
+                resolved["load"]["sink_patch_3d"] = {
+                    "face": patch["face"],
+                    "ranges": {**DEFAULTS["load"]["sink_patch_3d"]["ranges"],
+                               **patch["ranges"]},
+                }
             if section == "response" and "region" in case[section]:
                 if not isinstance(case[section]["region"], dict):
                     raise CaseConfigError("response.region must be an object")
@@ -298,11 +315,37 @@ def load_case(path):
         raise CaseConfigError(
             "uniform_square_center_sink is supported in 2D only"
         )
-    if (resolved["physics"] == "heat" and "sink" in case.get("load", {}) and
-            resolved["benchmark"] != "uniform_square_center_sink"):
-        raise CaseConfigError(
-            "load.sink settings require benchmark uniform_square_center_sink"
-        )
+    if "sink" in case.get("load", {}):
+        sink = resolved["load"]["sink"]
+        if resolved["physics"] != "heat" or resolved["dimension"] != 2:
+            raise CaseConfigError("load.sink is supported for 2D heat cases only")
+        if (not _finite_number(sink["center_y"]) or
+                not _finite_number(sink["width_y"]) or
+                not 0.0 < sink["width_y"] <= 1.0 or
+                not 0.5 * sink["width_y"] <= sink["center_y"] <=
+                1.0 - 0.5 * sink["width_y"]):
+            raise CaseConfigError("load.sink must be an interval contained in the left edge")
+        if (resolved["benchmark"] == "uniform_square_center_sink" and
+                sink["width_y"] >= 1.0):
+            raise CaseConfigError(
+                "uniform_square_center_sink requires a finite sink interval inside the edge"
+            )
+    if "sink_patch_3d" in case.get("load", {}):
+        patch = resolved["load"]["sink_patch_3d"]
+        if resolved["physics"] != "heat" or resolved["dimension"] != 3:
+            raise CaseConfigError("load.sink_patch_3d is supported for 3D heat cases only")
+        if patch["face"] != "x_min":
+            raise CaseConfigError("load.sink_patch_3d.face must be x_min")
+        if set(patch["ranges"]) != {"y", "z"}:
+            raise CaseConfigError("load.sink_patch_3d.ranges must contain y and z")
+        for axis in ("y", "z"):
+            interval = patch["ranges"][axis]
+            if (not isinstance(interval, list) or len(interval) != 2 or
+                    not all(_finite_number(value) for value in interval) or
+                    not 0.0 <= interval[0] < interval[1] <= 1.0):
+                raise CaseConfigError(
+                    f"load.sink_patch_3d.ranges.{axis} must be ordered inside [0, 1]"
+                )
     if resolved["operator"] not in {"symmetric", "nonsymmetric"}:
         raise CaseConfigError("operator must be symmetric or nonsymmetric")
     supported_linear_solvers = {
@@ -487,9 +530,9 @@ def load_case(path):
             )
         if (not isinstance(sink["name"], str) or not sink["name"].strip() or
                 sink["kind"] != "sink" or sink["face"] != "x_min" or
-                sink["ranges"] != {"y": [0.0, 1.0], "z": [0.0, 1.0]}):
+                sink["ranges"] != resolved["load"]["sink_patch_3d"]["ranges"]):
             raise CaseConfigError(
-                "3D volume-to-sink realization must preserve the full x_min sink face"
+                "3D heat realization sink attachment must match load.sink_patch_3d"
             )
         if not _finite_number(resolved["load"]["heat_source"]) or \
                 resolved["load"]["heat_source"] <= 0.0:

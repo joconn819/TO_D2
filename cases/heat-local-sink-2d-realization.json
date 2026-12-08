@@ -1,0 +1,45 @@
+{
+  "name": "heat-local-sink-2d-realization",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 24,
+    "ny": 16,
+    "width": 1.0,
+    "height": 1.0
+  },
+  "material": {"thermal_conductivity": 1.0},
+  "load": {
+    "heat_source": 1.0,
+    "sink": {"center_y": 0.5, "width_y": 0.25}
+  },
+  "response": {"type": "thermal_compliance"},
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 4,
+    "filter_radius": 0.2,
+    "move_limit": 0.1,
+    "change_tolerance": 0.0
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-8,
+    "maximum_iterations": 1000
+  },
+  "realization": {
+    "enabled": true,
+    "threshold": 0.5,
+    "units": "m",
+    "attachments": [
+      {"name": "localized-cold-sink", "kind": "sink", "side": "left",
+       "start": 6, "end": 9}
+    ]
+  },
+  "outputs": {"directory": "results", "density_field": "final"}
+}

@@ -113,6 +113,14 @@ namespace topd2
     double width_y = 1.0;
   };
 
+  struct HeatSinkPatch3D
+  {
+    double y_min = 0.0;
+    double y_max = 1.0;
+    double z_min = 0.0;
+    double z_max = 1.0;
+  };
+
   struct HeatRegion
   {
     std::string name;
@@ -162,6 +170,8 @@ namespace topd2
     HeatScalarField3D source;
     std::vector<double> cell_conductivity;
     std::vector<HeatBoundaryCondition3D> boundaries;
+    std::function<unsigned int(const dealii::Point<3> &, unsigned int)>
+      boundary_id_selector;
     HeatRegion3D mean_temperature_region;
     LinearSolverType linear_solver = LinearSolverType::sparse_direct;
     LinearOperatorRepresentation operator_representation =
@@ -283,7 +293,8 @@ namespace topd2
     double volumetric_source,
     LinearSolverType solver = LinearSolverType::sparse_direct,
     const LinearSolverOptions &options = {},
-    const HeatSourceRegions &source_regions = {});
+    const HeatSourceRegions &source_regions = {},
+    const HeatSinkPatch3D &sink_patch = {});
   HeatManufacturedResult solve_heat_manufactured_solution(unsigned int subdivisions);
   HeatOptimizationResult optimize_heat_volume_to_sink(unsigned int subdivisions_x,
                                                        unsigned int subdivisions_y,
@@ -342,7 +353,8 @@ namespace topd2
     double change_tolerance = 0.0,
     double minimum_density = 1e-3,
     double minimum_conductivity_ratio = 1e-3,
-    const HeatSourceRegions &source_regions = {});
+    const HeatSourceRegions &source_regions = {},
+    const HeatSinkPatch3D &sink_patch = {});
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -373,7 +385,8 @@ namespace topd2
     double change_tolerance = 0.0,
     double minimum_density = 1e-3,
     double minimum_conductivity_ratio = 1e-3,
-    const HeatSourceRegions &source_regions = {});
+    const HeatSourceRegions &source_regions = {},
+    const HeatSinkPatch3D &sink_patch = {});
   HeatOptimizationResult optimize_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -402,7 +415,8 @@ namespace topd2
     double change_tolerance = 0.0,
     double minimum_density = 1e-3,
     double minimum_conductivity_ratio = 1e-3,
-    const HeatSourceRegions &source_regions = {});
+    const HeatSourceRegions &source_regions = {},
+    const HeatSinkPatch2D &sink_patch = {});
   HeatComplianceResult evaluate_heat_volume_to_sink(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -415,7 +429,8 @@ namespace topd2
     MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
     double penalty = 3.0,
     double ramp_parameter = 3.0,
-    const HeatSourceRegions &source_regions = {});
+    const HeatSourceRegions &source_regions = {},
+    const HeatSinkPatch2D &sink_patch = {});
   HeatResponseResult evaluate_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -429,7 +444,8 @@ namespace topd2
     MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
     double penalty = 3.0,
     double ramp_parameter = 3.0,
-    const HeatSourceRegions &source_regions = {});
+    const HeatSourceRegions &source_regions = {},
+    const HeatSinkPatch2D &sink_patch = {});
   HeatComplianceResult evaluate_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -443,7 +459,8 @@ namespace topd2
     MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
     double penalty = 3.0,
     double ramp_parameter = 3.0,
-    const HeatSourceRegions &source_regions = {});
+    const HeatSourceRegions &source_regions = {},
+    const HeatSinkPatch3D &sink_patch = {});
   HeatResponseResult evaluate_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -458,7 +475,8 @@ namespace topd2
     MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
     double penalty = 3.0,
     double ramp_parameter = 3.0,
-    const HeatSourceRegions &source_regions = {});
+    const HeatSourceRegions &source_regions = {},
+    const HeatSinkPatch3D &sink_patch = {});
   void write_heat_optimization_history_csv(const HeatOptimizationResult &result,
                                            const std::string &file_path);
   void write_heat_linear_solve_history_csv(const HeatOptimizationResult &result,

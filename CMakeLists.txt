@@ -430,6 +430,33 @@ if(BUILD_TESTING)
     heat_2d_realization_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 
+  foreach(_localized_sink_dimension IN ITEMS 2 3)
+    set(_localized_sink_case_file
+      "${CMAKE_SOURCE_DIR}/cases/heat-local-sink-${_localized_sink_dimension}d-realization.json")
+    set(_localized_sink_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-local-sink-${_localized_sink_dimension}d-serial")
+    set(_localized_sink_prefix
+      "${_localized_sink_directory}/heat-local-sink-${_localized_sink_dimension}d-realization")
+    add_test(NAME heat_local_sink_${_localized_sink_dimension}d_case_run_serial
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_localized_sink_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend serial --output-dir "${_localized_sink_directory}")
+    add_test(NAME heat_local_sink_${_localized_sink_dimension}d_case_outputs_serial
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_sink_outputs.py"
+        "${_localized_sink_dimension}" "${_localized_sink_prefix}")
+    set_tests_properties(
+      heat_local_sink_${_localized_sink_dimension}d_case_run_serial
+      heat_local_sink_${_localized_sink_dimension}d_case_outputs_serial
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+      "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1" ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set_tests_properties(
+      heat_local_sink_${_localized_sink_dimension}d_case_outputs_serial
+      PROPERTIES DEPENDS
+      heat_local_sink_${_localized_sink_dimension}d_case_run_serial)
+  endforeach()
+
   foreach(_source_region_dimension IN ITEMS 2 3)
     set(_source_region_case_file
       "${CMAKE_SOURCE_DIR}/cases/heat-source-region-${_source_region_dimension}d-realization.json")
@@ -617,6 +644,42 @@ if(BUILD_TESTING)
     set_tests_properties(heat_2d_realization_case_run_cuda
       heat_2d_realization_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    foreach(_localized_sink_dimension IN ITEMS 2 3)
+      set(_localized_sink_case_file
+        "${CMAKE_SOURCE_DIR}/cases/heat-local-sink-${_localized_sink_dimension}d-realization.json")
+      set(_localized_sink_directory
+        "${CMAKE_BINARY_DIR}/case-runs/heat-local-sink-${_localized_sink_dimension}d-cuda")
+      set(_localized_sink_prefix
+        "${_localized_sink_directory}/heat-local-sink-${_localized_sink_dimension}d-realization")
+      add_test(NAME heat_local_sink_${_localized_sink_dimension}d_case_run_cuda
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+          run "${_localized_sink_case_file}" --executable "$<TARGET_FILE:topd2>"
+          --backend cuda --output-dir "${_localized_sink_directory}")
+      add_test(NAME heat_local_sink_${_localized_sink_dimension}d_case_outputs_cuda
+        COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_SOURCE_DIR}/tests/check_heat_sink_outputs.py"
+          "${_localized_sink_dimension}" "${_localized_sink_prefix}")
+      set_tests_properties(
+        heat_local_sink_${_localized_sink_dimension}d_case_run_cuda
+        heat_local_sink_${_localized_sink_dimension}d_case_outputs_cuda
+        PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+        "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1" ENVIRONMENT_MODIFICATION
+        "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+      set_tests_properties(
+        heat_local_sink_${_localized_sink_dimension}d_case_outputs_cuda
+        PROPERTIES DEPENDS
+        heat_local_sink_${_localized_sink_dimension}d_case_run_cuda)
+      set(_localized_sink_serial_prefix
+        "${CMAKE_BINARY_DIR}/case-runs/heat-local-sink-${_localized_sink_dimension}d-serial/heat-local-sink-${_localized_sink_dimension}d-realization")
+      add_test(NAME heat_local_sink_${_localized_sink_dimension}d_backend_parity
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+          "${_localized_sink_serial_prefix}.csv"
+          "${_localized_sink_prefix}.csv")
+      set_tests_properties(
+        heat_local_sink_${_localized_sink_dimension}d_backend_parity
+        PROPERTIES RUN_SERIAL TRUE DEPENDS
+        "heat_local_sink_${_localized_sink_dimension}d_case_run_serial;heat_local_sink_${_localized_sink_dimension}d_case_run_cuda")
+    endforeach()
     foreach(_source_region_dimension IN ITEMS 2 3)
       set(_source_region_case_file
         "${CMAKE_SOURCE_DIR}/cases/heat-source-region-${_source_region_dimension}d-realization.json")
