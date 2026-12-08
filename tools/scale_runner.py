@@ -92,6 +92,151 @@ def _source_revision():
     return {"commit": revision, "working_tree_dirty": bool(changes)}
 
 
+def _cmake_cache_entries(path):
+    entries = {}
+    try:
+        lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return entries
+    for line in lines:
+        if not line or line.startswith(("#", "//")) or ":" not in line:
+            continue
+        key, remainder = line.split(":", 1)
+        _, separator, value = remainder.partition("=")
+        if separator:
+            entries[key] = value
+    return entries
+
+
+def _cmake_variable(path, name):
+    try:
+        contents = Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    match = re.search(
+        rf'^\s*set\(\s*{re.escape(name)}\s+"([^"]*)"\s*\)',
+        contents,
+        flags=re.MULTILINE,
+    )
+    return match.group(1) if match else None
+
+
+def _package_version(config_directory, filename):
+    if not config_directory or config_directory.endswith("-NOTFOUND"):
+        return None
+    version_file = Path(config_directory) / filename
+    try:
+        contents = version_file.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    match = re.search(
+        r'^\s*set\(\s*PACKAGE_VERSION\s+"([^"]+)"\s*\)',
+        contents,
+        flags=re.MULTILINE,
+    )
+    return match.group(1) if match else None
+
+
+def _build_metadata(application_executable):
+    """Read reproducible build facts from an executable's matching CMake tree.
+
+    Missing or mismatched metadata remains unavailable. The runner never
+    guesses package versions from the current Python environment.
+    """
+    result = {
+        "source": None,
+        "compiler": None,
+        "dependency_versions": None,
+        "build_mode": None,
+        "build_generator": None,
+    }
+    if application_executable is None:
+        return result
+
+    executable = Path(application_executable).resolve()
+    repository = Path(__file__).resolve().parents[1]
+    cache_path = next(
+        (directory / "CMakeCache.txt"
+         for directory in executable.parents
+         if (directory / "CMakeCache.txt").is_file()),
+        None,
+    )
+    if cache_path is None:
+        return result
+    build_directory = cache_path.parent
+    cache = _cmake_cache_entries(cache_path)
+    source_directory = cache.get("CMAKE_HOME_DIRECTORY")
+    if not source_directory or Path(source_directory).resolve() != repository:
+        return result
+
+    result["source"] = str(cache_path)
+    result["dependency_versions"] = {}
+    compiler_path = cache.get("CMAKE_CXX_COMPILER")
+    if compiler_path:
+        compiler_path = Path(compiler_path)
+        if not compiler_path.is_absolute():
+            compiler_path = build_directory / compiler_path
+        compiler_path = compiler_path.resolve()
+        compiler_metadata_files = sorted(
+            (build_directory / "CMakeFiles").glob("*/CMakeCXXCompiler.cmake")
+        )
+        compiler_id = None
+        compiler_version = None
+        version_source = None
+        for metadata_file in compiler_metadata_files:
+            compiler_id = _cmake_variable(metadata_file, "CMAKE_CXX_COMPILER_ID")
+            compiler_version = _cmake_variable(
+                metadata_file, "CMAKE_CXX_COMPILER_VERSION"
+            )
+            if compiler_id or compiler_version:
+                version_source = "CMakeFiles/CMakeCXXCompiler.cmake"
+                break
+        if compiler_version is None and compiler_path.is_file():
+            try:
+                version_result = subprocess.run(
+                    [str(compiler_path), "--version"],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                version_result = None
+            if version_result is not None and version_result.returncode == 0:
+                version_text = version_result.stdout or version_result.stderr
+                first_line = next(
+                    (line.strip() for line in version_text.splitlines() if line.strip()),
+                    None,
+                )
+                if first_line:
+                    compiler_version = first_line
+                    version_source = "compiler --version"
+        result["compiler"] = {
+            "path": str(compiler_path),
+            "id": compiler_id,
+            "version": compiler_version,
+            "version_source": version_source,
+        }
+
+    for name, directory_key, version_file in (
+        ("deal.II", "deal.II_DIR", "deal.IIConfigVersion.cmake"),
+        ("Kokkos", "Kokkos_DIR", "KokkosConfigVersion.cmake"),
+    ):
+        version = _package_version(cache.get(directory_key), version_file)
+        if version is not None:
+            result["dependency_versions"][name] = version
+    if not result["dependency_versions"]:
+        result["dependency_versions"] = None
+
+    build_mode = cache.get("CMAKE_BUILD_TYPE", "").strip()
+    if build_mode:
+        result["build_mode"] = build_mode
+    build_generator = cache.get("CMAKE_GENERATOR", "").strip()
+    if build_generator:
+        result["build_generator"] = build_generator
+    return result
+
+
 def _cpu_model():
     processor = platform.processor().strip()
     if processor:
@@ -224,7 +369,8 @@ def parse_history(path, physics):
     return parsed
 
 
-def create_manifest(case_path, run_id, tier, output_cadence="normal"):
+def create_manifest(case_path, run_id, tier, output_cadence="normal",
+                    application_executable=None):
     """Create an unexecuted manifest from a validated case file."""
     if tier not in TIERS:
         raise ScaleManifestError(f"tier must be one of {', '.join(sorted(TIERS))}")
@@ -262,9 +408,10 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal"):
         "output_seconds": "Not collected until the application writes its phase timing artifact.",
         "realization_seconds": "The Python postprocess does not yet write a separate realization timing record.",
         "cpu_model": "No CPU model identifier was available from platform metadata or /proc/cpuinfo.",
-        "compiler": "The current case/resolved artifacts do not record compiler identity.",
-        "dependency_versions": "The current case/resolved artifacts do not record dependency revisions.",
-        "build_mode": "The current case/resolved artifacts do not record build mode.",
+        "compiler": "No matching CMake compiler metadata or usable compiler version is available beside the application executable.",
+        "dependency_versions": "No deal.II or Kokkos package versions could be read from the matching build's CMake package files.",
+        "build_mode": "The matching CMake cache does not define a single-configuration build mode.",
+        "build_generator": "The matching CMake cache does not record its generator.",
         "thread_count": "Requested and effective solver thread counts are not recorded in the case artifacts.",
         "optimization_loop_seconds": "Not collected until the application writes its phase timing artifact.",
         "elapsed_wall_seconds": "Not collected until GNU time output is supplied.",
@@ -274,6 +421,32 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal"):
     }
     if cpu_model is not None:
         unavailable.pop("cpu_model", None)
+    build_metadata = _build_metadata(application_executable)
+    compiler = build_metadata["compiler"]
+    dependency_versions = build_metadata["dependency_versions"]
+    build_mode = build_metadata["build_mode"]
+    build_generator = build_metadata["build_generator"]
+    if compiler and compiler["id"] and compiler["version"]:
+        unavailable.pop("compiler", None)
+    elif compiler:
+        unavailable["compiler"] = (
+            "Compiler path was captured, but its ID or version was unavailable "
+            "from CMake compiler metadata and a bounded --version query."
+        )
+    if dependency_versions:
+        missing_dependencies = sorted({"deal.II", "Kokkos"} - set(dependency_versions))
+        if not missing_dependencies:
+            unavailable.pop("dependency_versions", None)
+        else:
+            unavailable["dependency_versions"] = (
+                "Captured available package versions; could not resolve: "
+                + ", ".join(missing_dependencies)
+                + "."
+            )
+    if build_mode:
+        unavailable.pop("build_mode", None)
+    if build_generator:
+        unavailable.pop("build_generator", None)
     return {
         "format": FORMAT,
         "schema_version": 1,
@@ -296,9 +469,11 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal"):
             },
             "cpu_model": cpu_model,
             "thread_count": None,
-            "compiler": None,
-            "dependency_versions": None,
-            "build_mode": None,
+            "compiler": compiler,
+            "dependency_versions": dependency_versions,
+            "build_mode": build_mode,
+            "build_generator": build_generator,
+            "build_metadata_source": build_metadata["source"],
         },
         "case": {
             "source_path": str(path),
@@ -462,7 +637,13 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
     executable_path = Path(executable).resolve()
     if not executable_path.is_file():
         raise ScaleManifestError(f"application executable not found: {executable_path}")
-    manifest = create_manifest(case_path, run_id, tier, output_cadence)
+    manifest = create_manifest(
+        case_path,
+        run_id,
+        tier,
+        output_cadence,
+        application_executable=executable_path,
+    )
     time_executable = Path(gnu_time).resolve() if gnu_time else Path("/usr/bin/time")
     if gnu_time and not time_executable.is_file():
         raise ScaleManifestError(f"GNU time executable not found: {time_executable}")
@@ -580,7 +761,9 @@ def execute_fixed_design_run(case_path, profile_path, executable, run_id, tier,
     time_executable = Path(gnu_time).resolve() if gnu_time else Path("/usr/bin/time")
     if gnu_time and not time_executable.is_file():
         raise ScaleManifestError(f"GNU time executable not found: {time_executable}")
-    manifest = create_manifest(case_file, run_id, tier)
+    manifest = create_manifest(
+        case_file, run_id, tier, application_executable=executable_path
+    )
     manifest["protocol"]["execution_mode"] = "fixed_design_cli"
     manifest["protocol"]["stages"] = ["setup", "fixed_design_solve", "output"]
     manifest["protocol"]["stage_capabilities"]["fixed_design_solve"] = {

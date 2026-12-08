@@ -39,9 +39,21 @@
         "thread_environment": {"type": "object", "additionalProperties": {"type": "string"}},
         "cpu_model": {"type": ["string", "null"]},
         "thread_count": {"type": ["integer", "null"], "minimum": 1},
-        "compiler": {"type": ["string", "null"]},
+        "compiler": {
+          "type": ["object", "string", "null"],
+          "required": ["path", "id", "version", "version_source"],
+          "properties": {
+            "path": {"type": "string"},
+            "id": {"type": ["string", "null"]},
+            "version": {"type": ["string", "null"]},
+            "version_source": {"type": ["string", "null"]}
+          },
+          "additionalProperties": false
+        },
         "dependency_versions": {"type": ["object", "null"]},
-        "build_mode": {"type": ["string", "null"]}
+        "build_mode": {"type": ["string", "null"]},
+        "build_generator": {"type": ["string", "null"]},
+        "build_metadata_source": {"type": ["string", "null"]}
       },
       "additionalProperties": false
     },

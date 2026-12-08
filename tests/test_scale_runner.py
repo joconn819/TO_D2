@@ -24,6 +24,123 @@ from scale_runner import (  # noqa: E402
 
 
 class ScaleRunnerTests(unittest.TestCase):
+    def test_manifest_captures_compiler_dependencies_and_build_mode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            build = temporary / "build"
+            app = build / "bin" / "topd2"
+            app.parent.mkdir(parents=True)
+            app.write_text("fake executable", encoding="utf-8")
+            compiler = temporary / "fake-cxx"
+            compiler.write_text(
+                "#!/bin/sh\nprintf '%s\\n' 'Example C++ compiler 12.3.4'\n",
+                encoding="utf-8",
+            )
+            compiler.chmod(0o755)
+            compiler_metadata = build / "CMakeFiles" / "3.29.0" / "CMakeCXXCompiler.cmake"
+            compiler_metadata.parent.mkdir(parents=True)
+            compiler_metadata.write_text(
+                'set(CMAKE_CXX_COMPILER_ID "GNU")\n'
+                'set(CMAKE_CXX_COMPILER_VERSION "12.3.4")\n',
+                encoding="utf-8",
+            )
+            dealii_dir = temporary / "deps" / "deal.II"
+            kokkos_dir = temporary / "deps" / "Kokkos"
+            dealii_dir.mkdir(parents=True)
+            kokkos_dir.mkdir(parents=True)
+            (dealii_dir / "deal.IIConfigVersion.cmake").write_text(
+                'set(PACKAGE_VERSION "9.9.0")\n', encoding="utf-8"
+            )
+            (kokkos_dir / "KokkosConfigVersion.cmake").write_text(
+                'set(PACKAGE_VERSION "5.3.1")\n', encoding="utf-8"
+            )
+            (build / "CMakeCache.txt").write_text(
+                "CMAKE_CXX_COMPILER:FILEPATH=" + str(compiler) + "\n"
+                "CMAKE_BUILD_TYPE:STRING=RelWithDebInfo\n"
+                "CMAKE_GENERATOR:INTERNAL=Unix Makefiles\n"
+                "CMAKE_HOME_DIRECTORY:INTERNAL=" + str(ROOT) + "\n"
+                "deal.II_DIR:PATH=" + str(dealii_dir) + "\n"
+                "Kokkos_DIR:PATH=" + str(kokkos_dir) + "\n",
+                encoding="utf-8",
+            )
+
+            manifest = create_manifest(
+                ROOT / "cases/minimal.json",
+                "build-metadata-001",
+                "routine",
+                application_executable=app,
+            )
+
+        environment = manifest["environment"]
+        self.assertEqual(environment["compiler"]["path"], str(compiler.resolve()))
+        self.assertEqual(environment["compiler"]["id"], "GNU")
+        self.assertEqual(environment["compiler"]["version"], "12.3.4")
+        self.assertEqual(environment["dependency_versions"], {
+            "deal.II": "9.9.0",
+            "Kokkos": "5.3.1",
+        })
+        self.assertEqual(environment["build_mode"], "RelWithDebInfo")
+        self.assertEqual(environment["build_generator"], "Unix Makefiles")
+        self.assertNotIn("compiler", manifest["unavailable_metrics"])
+        self.assertNotIn("dependency_versions", manifest["unavailable_metrics"])
+        self.assertNotIn("build_mode", manifest["unavailable_metrics"])
+        self.assertNotIn("build_generator", manifest["unavailable_metrics"])
+
+    def test_manifest_ignores_cmake_cache_for_another_source_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            build = temporary / "unrelated-build"
+            app = build / "topd2"
+            app.parent.mkdir(parents=True)
+            app.write_text("unrelated executable", encoding="utf-8")
+            (build / "CMakeCache.txt").write_text(
+                "CMAKE_HOME_DIRECTORY:INTERNAL=/tmp/another-project\n"
+                "CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/c++\n"
+                "CMAKE_BUILD_TYPE:STRING=Release\n",
+                encoding="utf-8",
+            )
+            manifest = create_manifest(
+                ROOT / "cases/minimal.json",
+                "unrelated-build-001",
+                "routine",
+                application_executable=app,
+            )
+
+        self.assertIsNone(manifest["environment"]["compiler"])
+        self.assertIsNone(manifest["environment"]["build_mode"])
+        self.assertIsNone(manifest["environment"]["build_metadata_source"])
+        self.assertIn("compiler", manifest["unavailable_metrics"])
+        self.assertIn("build_mode", manifest["unavailable_metrics"])
+
+    def test_failed_compiler_version_query_is_not_recorded_as_a_version(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            build = temporary / "build"
+            app = build / "topd2"
+            app.parent.mkdir(parents=True)
+            app.write_text("fake executable", encoding="utf-8")
+            compiler = temporary / "broken-wrapper"
+            compiler.write_text(
+                "#!/bin/sh\necho 'nvcc: command not found' >&2\nexit 127\n",
+                encoding="utf-8",
+            )
+            compiler.chmod(0o755)
+            (build / "CMakeCache.txt").write_text(
+                "CMAKE_HOME_DIRECTORY:INTERNAL=" + str(ROOT) + "\n"
+                "CMAKE_CXX_COMPILER:FILEPATH=" + str(compiler) + "\n",
+                encoding="utf-8",
+            )
+            manifest = create_manifest(
+                ROOT / "cases/minimal.json",
+                "failed-version-query-001",
+                "routine",
+                application_executable=app,
+            )
+
+        self.assertIsNone(manifest["environment"]["compiler"]["version"])
+        self.assertIsNone(manifest["environment"]["compiler"]["version_source"])
+        self.assertIn("compiler", manifest["unavailable_metrics"])
+
     def test_application_timing_parser_preserves_honest_phase_scopes(self):
         payload = {
             "schema_version": 1,
@@ -384,6 +501,11 @@ class ScaleRunnerTests(unittest.TestCase):
         self.assertEqual(manifest["protocol"]["execution_mode"], "artifact_collection_only")
         self.assertTrue(manifest["protocol"]["output_cadence_supported_by_current_cli"])
         self.assertIsNone(manifest["environment"]["compiler"])
+        self.assertIsNone(manifest["environment"]["dependency_versions"])
+        self.assertIsNone(manifest["environment"]["build_mode"])
+        self.assertIn("compiler", manifest["unavailable_metrics"])
+        self.assertIn("dependency_versions", manifest["unavailable_metrics"])
+        self.assertIn("build_mode", manifest["unavailable_metrics"])
 
     def test_collection_records_only_provided_artifact_metrics(self):
         with tempfile.TemporaryDirectory() as directory:

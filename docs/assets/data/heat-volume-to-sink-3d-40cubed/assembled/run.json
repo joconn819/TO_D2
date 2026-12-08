@@ -1,0 +1,60 @@
+{
+  "run_id": "heat3d40-assembled-serial-density-01",
+  "status": "completed",
+  "tier": "large_cpu",
+  "source_commit": "5ce7b4aad3850f3502166eac426fe41da5401c5b",
+  "physics": "heat",
+  "formulation": "NAND",
+  "dimension": 3,
+  "backend": "CPU Serial",
+  "mesh_cells": [
+    40,
+    40,
+    40
+  ],
+  "cell_count": 64000,
+  "optimizer": "OC",
+  "material_interpolation": "SIMP",
+  "simp_penalty": 3.0,
+  "linear_solver": "CG-Jacobi",
+  "operator_representation": "assembled",
+  "filter_radius_physical": 0.15,
+  "filter_radius_cell_widths": {
+    "x": 6.0,
+    "y": 6.0,
+    "z": 6.0
+  },
+  "iterations_completed": 20,
+  "initial_objective": 5.132457342614144,
+  "final_objective": 2.9100989239844917,
+  "objective_reduction_percent": 43.30008552000406,
+  "final_volume_fraction": 0.40000000000000335,
+  "gray_fraction": 0.949,
+  "final_max_design_change": 0.09999999999999998,
+  "app_wall_seconds": 19.87,
+  "optimization_loop_seconds": 16.844927404,
+  "peak_host_rss_bytes": 1421418496,
+  "density_vtu_bytes": 2826376,
+  "environment": {
+    "thread_count": 1,
+    "backend_note": "Kokkos Serial design kernels; CPU finite-element solve",
+    "compiler": {
+      "path": "build/kokkos-5.3/bin/nvcc_wrapper",
+      "id": "GNU",
+      "version": "15.2.0",
+      "version_source": "CMakeFiles/CMakeCXXCompiler.cmake"
+    },
+    "dependency_versions": {
+      "deal.II": "9.9.0",
+      "Kokkos": "5.3.1"
+    },
+    "build_mode": "Release",
+    "build_generator": "Unix Makefiles",
+    "build_metadata_source": "build/repo-cuda/CMakeCache.txt"
+  },
+  "notes": [
+    "20-iteration large-tier baseline, not converged: final maximum design change reached the 0.1 move limit.",
+    "Optimization-only pair skipped density export; assembled repeat wrote the published final density VTU.",
+    "True linear residual and state iteration counts are not yet instrumented."
+  ]
+}

@@ -122,7 +122,7 @@ def density_face_rgba(value, scheme):
 
 
 def isometric_face_specs(points, cells, *, include_internal=True, cutaway=False,
-                         complete_voxels=False):
+                         complete_voxels=False, minimum_density=0.08):
     """Return isometric voxel faces, with an optional quarter-domain cutaway."""
     records = []
     for ids, value in cells:
@@ -146,7 +146,7 @@ def isometric_face_specs(points, cells, *, include_internal=True, cutaway=False,
         if not retained:
             retained = set(index)
     active = {key for key, record in index.items()
-              if key in retained and record["value"] >= 0.08}
+              if key in retained and record["value"] >= minimum_density}
     if not active:
         active = retained
 
@@ -302,6 +302,74 @@ def render_3d_slices(points, cells, title, subtitle, scheme, output):
         draw.line((bx + x, by, bx + x, by + bh),
                   fill=palette(x / (bw - 1), scheme))
     draw.text((bx + bw + 14, by), "Solid", font=font(15), fill=(89, 109, 127))
+    image.save(output, optimize=True)
+
+
+def render_3d_voxel_volume(points, cells, title, subtitle, scheme, output,
+                           minimum_density=0.08):
+    """Render an isometric quarter-cutaway with filled hexahedral cell faces."""
+    image = Image.new("RGB", (1440, 920), (246, 249, 251))
+    draw = ImageDraw.Draw(image)
+    draw_header(draw, title, subtitle + " · isometric whole-voxel cutaway")
+    panel = (58, 145, 1382, 830)
+    draw.rounded_rectangle(panel, radius=24, fill=(255, 255, 255),
+                           outline=(225, 232, 238), width=2)
+    faces = isometric_face_specs(
+        points, cells, include_internal=True, cutaway=True,
+        complete_voxels=True, minimum_density=minimum_density,
+    )
+    if not faces:
+        raise ValueError("3D voxel renderer found no cells above density 0.08")
+
+    def project(point):
+        x, y, z = point
+        return (math.sqrt(3.0) * 0.5 * (x - y),
+                0.5 * (x + y) - math.sqrt(2.0 / 3.0) * z)
+
+    projected = [project(point) for _, polygon, _ in faces for point in polygon]
+    min_u = min(point[0] for point in projected)
+    max_u = max(point[0] for point in projected)
+    min_v = min(point[1] for point in projected)
+    max_v = max(point[1] for point in projected)
+    panel_width, panel_height = panel[2] - panel[0], panel[3] - panel[1]
+    scale = min((panel_width - 120) / (max_u - min_u),
+                (panel_height - 100) / (max_v - min_v))
+    offset_x = panel[0] + 0.5 * (panel_width - (max_u - min_u) * scale)
+    offset_y = panel[1] + 0.5 * (panel_height - (max_v - min_v) * scale)
+
+    def screen(point):
+        u, v = project(point)
+        return (offset_x + (u - min_u) * scale,
+                offset_y + (max_v - v) * scale)
+
+    overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    voxel_draw = ImageDraw.Draw(overlay, "RGBA")
+    # The face-spec depth is computed for the (-x, -y, +z) camera. Painter's
+    # order leaves the near voxel faces on top while the cut reveals interior.
+    for depth, polygon, value in sorted(faces, key=lambda item: item[0]):
+        if len(polygon) < 3:
+            continue
+        p0, p1, p2 = polygon[:3]
+        a = tuple(p1[i] - p0[i] for i in range(3))
+        b = tuple(p2[i] - p0[i] for i in range(3))
+        normal_z = a[0] * b[1] - a[1] * b[0]
+        brightness = 1.0 if normal_z >= 0.0 else 0.72
+        color = tuple(round(channel * brightness)
+                      for channel in palette(value, scheme))
+        screen_polygon = [screen(point) for point in polygon]
+        voxel_draw.polygon(screen_polygon, fill=(*color, 242),
+                           outline=(234, 241, 246, 42))
+    image = Image.alpha_composite(image.convert("RGBA"), overlay).convert("RGB")
+    draw = ImageDraw.Draw(image)
+    draw.text((84, 858), "Low density", font=font(15), fill=(89, 109, 127))
+    bx, by, bw, bh = 202, 852, 300, 18
+    for x in range(bw):
+        draw.line((bx + x, by, bx + x, by + bh),
+                  fill=palette(x / (bw - 1), scheme))
+    draw.text((bx + bw + 14, by), "Solid", font=font(15), fill=(89, 109, 127))
+    draw.text((785, 858),
+              f"Filled voxels · density ≥ {minimum_density:g} · quarter cut",
+              font=font(15), fill=(89, 109, 127))
     image.save(output, optimize=True)
 
 
