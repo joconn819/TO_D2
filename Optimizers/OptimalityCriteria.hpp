@@ -55,6 +55,31 @@ namespace topd2
           target_volume > feasible_maximum + volume_tolerance)
         throw std::invalid_argument("OC target volume is infeasible under move limits");
 
+      double descent_measure = 0.0;
+      double current_volume = 0.0;
+      Kokkos::parallel_reduce(
+        "oc_descent_measure",
+        Kokkos::RangePolicy<ExecutionSpace>(0, n),
+        KOKKOS_LAMBDA(const std::size_t i, double &sum) {
+          sum += fmax(-sensitivity(i), 0.0) * cell_volume(i);
+        },
+        descent_measure);
+      Kokkos::parallel_reduce(
+        "oc_current_volume",
+        Kokkos::RangePolicy<ExecutionSpace>(0, n),
+        KOKKOS_LAMBDA(const std::size_t i, double &sum) {
+          sum += design(i) * cell_volume(i);
+        },
+        current_volume);
+      ExecutionSpace().fence();
+      if (descent_measure == 0.0 &&
+          std::abs(current_volume - target_volume) <= volume_tolerance)
+        {
+          Kokkos::deep_copy(updated, design);
+          ExecutionSpace().fence();
+          return;
+        }
+
       auto trial_volume = [&](const double multiplier) {
         double volume = 0.0;
         Kokkos::parallel_reduce(

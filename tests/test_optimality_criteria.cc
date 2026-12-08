@@ -61,6 +61,20 @@ int check_oc(const char *backend)
                 << total_volume << '\n';
       return EXIT_FAILURE;
     }
+
+  for (int i = 0; i < 4; ++i)
+    h_sensitivity(i) = 0.0;
+  Kokkos::deep_copy(sensitivity, h_sensitivity);
+  optimizer.update(design, sensitivity, cell_volume, updated, 2.0, 0.2);
+  const auto h_zero_gradient_update =
+    Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), updated);
+  for (int i = 0; i < 4; ++i)
+    if (h_zero_gradient_update(i) != h_design(i))
+      {
+        std::cerr << "OC changed a feasible design with zero descent gradient on "
+                  << backend << '\n';
+        return EXIT_FAILURE;
+      }
   return EXIT_SUCCESS;
 }
 
