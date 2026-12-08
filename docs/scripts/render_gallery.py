@@ -116,9 +116,60 @@ def palette(value, scheme):
 
 
 def density_face_rgba(value, scheme):
-    """Return density color with partial opacity to reveal the 3D form."""
+    """Return density color with enough transparency to expose inner cells."""
     value = max(0.0, min(1.0, float(value)))
-    return (*palette(value, scheme), round(52 + 150 * value))
+    return (*palette(value, scheme), round(38 + 95 * value))
+
+
+def isometric_face_specs(points, cells, *, include_internal=True, cutaway=False):
+    """Return isometric voxel faces, with an optional quarter-domain cutaway."""
+    records = []
+    for ids, value in cells:
+        vertices = [points[i] for i in ids]
+        bounds = tuple((min(p[axis] for p in vertices),
+                        max(p[axis] for p in vertices)) for axis in range(3))
+        center = tuple((lo + hi) * 0.5 for lo, hi in bounds)
+        records.append({"bounds": bounds, "center": center, "value": value})
+    if not records:
+        raise ValueError("3D isometric renderer requires at least one cell")
+    axes = [sorted({record["center"][axis] for record in records}) for axis in range(3)]
+    axis_indices = [{value: index for index, value in enumerate(axis)} for axis in axes]
+    index = {tuple(axis_indices[axis][record["center"][axis]] for axis in range(3)): record
+             for record in records}
+    retained = set(index)
+    if cutaway:
+        cut_x = max(1, len(axes[0]) // 2)
+        cut_y = max(1, len(axes[1]) // 2)
+        retained = {key for key in index
+                    if not (key[0] < cut_x and key[1] < cut_y)}
+        if not retained:
+            retained = set(index)
+    active = {key for key, record in index.items()
+              if key in retained and record["value"] >= 0.08}
+    if not active:
+        active = retained
+
+    # The camera looks from (-x, -y, +z). Draw those faces for every voxel,
+    # including shared faces: the low alpha lets interior density layers show.
+    directions = ((0, -1), (1, -1), (2, 1))
+    face_specs = []
+    for key in sorted(active):
+        record = index[key]
+        (x0, x1), (y0, y1), (z0, z1) = record["bounds"]
+        face_vertices = {
+            (0, -1): [(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)],
+            (1, -1): [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)],
+            (2, 1): [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)],
+        }
+        for axis, step in directions:
+            neighbor = list(key)
+            neighbor[axis] += step
+            if not include_internal and tuple(neighbor) in active:
+                continue
+            polygon = face_vertices[(axis, step)]
+            depth = sum(-p[0] - p[1] + p[2] for p in polygon) / len(polygon)
+            face_specs.append((depth, polygon, record["value"]))
+    return face_specs
 
 
 def draw_header(draw, title, subtitle):
@@ -236,51 +287,17 @@ def render_3d_slices(points, cells, title, subtitle, scheme, output):
 
 
 def render_3d_isometric(points, cells, title, subtitle, scheme, output):
-    """Render exposed density faces in an isometric view with translucent fills."""
+    """Render a translucent isometric cutaway that exposes interior density."""
     image = Image.new("RGB", (1440, 920), (246, 249, 251))
     draw_header(ImageDraw.Draw(image), title,
-                subtitle + " · isometric translucent density")
+                subtitle + " · isometric quarter-cutaway")
     draw = ImageDraw.Draw(image, "RGBA")
     draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
                            fill=(255, 255, 255, 255), outline=(225, 232, 238, 255), width=2)
 
-    # The output meshes are structured axis-aligned hexahedra. Index cells by
-    # their center coordinates so only exposed faces of the density envelope
-    # are drawn; translucent front faces then reveal the opposite shell.
-    records = []
-    for ids, value in cells:
-        vertices = [points[i] for i in ids]
-        bounds = tuple((min(p[axis] for p in vertices),
-                        max(p[axis] for p in vertices)) for axis in range(3))
-        center = tuple((lo + hi) * 0.5 for lo, hi in bounds)
-        records.append({"bounds": bounds, "center": center, "value": value})
-    axes = [sorted({record["center"][axis] for record in records}) for axis in range(3)]
-    index = {tuple(axes[axis].index(record["center"][axis]) for axis in range(3)): record
-             for record in records}
-    active = {key for key, record in index.items() if record["value"] >= 0.08}
-    if not active:
-        active = set(index)
-
-    # These three outward faces are visible from the chosen (-x, -y, +z)
-    # isometric camera. Shared faces are omitted to keep the drawing readable.
-    directions = ((0, -1), (1, -1), (2, 1))
-    face_specs = []
-    for key in active:
-        record = index[key]
-        (x0, x1), (y0, y1), (z0, z1) = record["bounds"]
-        face_vertices = {
-            (0, -1): [(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)],
-            (1, -1): [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)],
-            (2, 1): [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)],
-        }
-        for axis, step in directions:
-            neighbor = list(key)
-            neighbor[axis] += step
-            if tuple(neighbor) in active:
-                continue
-            polygon = face_vertices[(axis, step)]
-            depth = sum(-p[0] - p[1] + p[2] for p in polygon) / len(polygon)
-            face_specs.append((depth, polygon, record["value"]))
+    face_specs = isometric_face_specs(
+        points, cells, include_internal=False, cutaway=True
+    )
 
     def raw_project(point):
         return (math.sqrt(3.0) * 0.5 * (point[0] - point[1]),
@@ -315,7 +332,7 @@ def render_3d_isometric(points, cells, title, subtitle, scheme, output):
     draw.text((bx, by + 24), "0 · low", font=font(15), fill=(89, 109, 127, 255))
     draw.text((bx + bw - 79, by + 24), "solid · 1", font=font(15),
               fill=(89, 109, 127, 255))
-    draw.text((875, 858), "Isometric camera · translucent faces", font=font(15),
+    draw.text((875, 858), "Quarter cutaway · interior density exposed", font=font(15),
               fill=(89, 109, 127, 255))
     image.save(output, optimize=True)
 

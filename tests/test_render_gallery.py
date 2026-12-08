@@ -11,6 +11,7 @@ from PIL import Image
 from render_gallery import (
     density_face_rgba,
     horizontal_slice_polygon,
+    isometric_face_specs,
     palette,
     render_3d_isometric,
     render_3d_slices,
@@ -61,6 +62,67 @@ class GalleryRendererTests(unittest.TestCase):
         self.assertEqual(rgba[:3], palette(0.8, "elasticity"))
         self.assertGreater(rgba[3], 0)
         self.assertLess(rgba[3], 255)
+
+    def test_isometric_volume_keeps_internal_faces_visible(self):
+        points = [
+            (x, y, z)
+            for z in (0.0, 1.0)
+            for y in (0.0, 1.0)
+            for x in (0.0, 1.0, 2.0)
+        ]
+        def point_id(x, y, z):
+            return int(z) * 6 + int(y) * 3 + int(x)
+        cell_ids = [
+            [point_id(x, y, z) for z, y, x in (
+                (0, 0, 0), (0, 0, 1), (0, 1, 1), (0, 1, 0),
+                (1, 0, 0), (1, 0, 1), (1, 1, 1), (1, 1, 0),
+            )],
+            [point_id(x, y, z) for z, y, x in (
+                (0, 0, 1), (0, 0, 2), (0, 1, 2), (0, 1, 1),
+                (1, 0, 1), (1, 0, 2), (1, 1, 2), (1, 1, 1),
+            )],
+        ]
+
+        full_volume = isometric_face_specs(
+            points, [(cell_ids[0], 0.25), (cell_ids[1], 0.9)],
+            include_internal=True,
+        )
+        outer_shell = isometric_face_specs(
+            points, [(cell_ids[0], 0.25), (cell_ids[1], 0.9)],
+            include_internal=False,
+        )
+
+        self.assertEqual(len(full_volume), 6)
+        self.assertEqual(len(outer_shell), 5)
+        self.assertEqual(sum(face[2] == 0.9 for face in full_volume), 3)
+
+    def test_isometric_cutaway_exposes_interior_cross_sections(self):
+        points = [
+            (float(x), float(y), float(z))
+            for z in range(2)
+            for y in range(3)
+            for x in range(3)
+        ]
+        def point_id(x, y, z):
+            return z * 9 + y * 3 + x
+        cells = []
+        for y in range(2):
+            for x in range(2):
+                ids = [point_id(x, y, 0), point_id(x + 1, y, 0),
+                       point_id(x + 1, y + 1, 0), point_id(x, y + 1, 0),
+                       point_id(x, y, 1), point_id(x + 1, y, 1),
+                       point_id(x + 1, y + 1, 1), point_id(x, y + 1, 1)]
+                cells.append((ids, 0.25 + 0.2 * (x + 2 * y)))
+
+        cut_faces = isometric_face_specs(
+            points, cells, include_internal=False, cutaway=True
+        )
+
+        self.assertEqual(len(cut_faces), 7)
+        self.assertTrue(any(all(point[0] == 1.0 for point in face[1])
+                            for face in cut_faces))
+        self.assertTrue(any(all(point[1] == 1.0 for point in face[1])
+                            for face in cut_faces))
 
     def test_isometric_renderer_draws_a_transparent_hex_cell(self):
         points = [
