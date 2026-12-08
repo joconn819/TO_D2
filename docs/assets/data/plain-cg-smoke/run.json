@@ -1,11 +1,26 @@
 {
   "objective": "Verify that the case selector CG runs unpreconditioned conjugate gradients, distinct from CGJacobi.",
-  "backend": "serial",
-  "memory_limit_bytes": 8589934592,
-  "scope": "Routine 2D and 3D smoke cases for both physics; these are not large-scale performance comparisons.",
+  "scope": "Routine 2D and 3D heat and elasticity smoke cases. Finite-element solves are CPU-side; CUDA selects Kokkos design kernels.",
+  "cpu_memory_limit_bytes": 8589934592,
+  "cuda_memory_limit_bytes": 17179869184,
+  "cuda_device": "NVIDIA GeForce RTX 4060 Laptop GPU (8,188 MiB reported VRAM)",
+  "cpu_cuda_parity": {
+    "compared_case": "plain-cg-heat-2d",
+    "compared_fields": [
+      "objective",
+      "volume_fraction",
+      "max_design_change"
+    ],
+    "maximum_absolute_difference": {
+      "objective": 2.438049762076844e-13,
+      "volume_fraction": 1.6653345369377348e-16,
+      "max_design_change": 1.1528555887707626e-12
+    }
+  },
   "cases": [
     {
       "case": "plain-cg-elasticity-2d-3",
+      "backend": "serial",
       "physics": "elasticity",
       "dimension": 2,
       "operator_representation": "matrix_free",
@@ -34,6 +49,7 @@
     },
     {
       "case": "plain-cg-elasticity-2d-5",
+      "backend": "serial",
       "physics": "elasticity",
       "dimension": 2,
       "operator_representation": "matrix_free_cpu",
@@ -62,6 +78,7 @@
     },
     {
       "case": "plain-cg-elasticity-3d-4",
+      "backend": "serial",
       "physics": "elasticity",
       "dimension": 3,
       "operator_representation": "matrix_free",
@@ -90,6 +107,7 @@
     },
     {
       "case": "plain-cg-heat-2d-1",
+      "backend": "serial",
       "physics": "heat",
       "dimension": 2,
       "operator_representation": "matrix_free",
@@ -118,6 +136,7 @@
     },
     {
       "case": "plain-cg-heat-3d-2",
+      "backend": "serial",
       "physics": "heat",
       "dimension": 3,
       "operator_representation": "matrix_free",
@@ -143,6 +162,37 @@
       "peak_host_rss_bytes": 288722944,
       "case_file": "plain-cg-heat-3d-2.case.json",
       "linear_solve_trace": "plain-cg-heat-3d-2.linear-solves.csv"
+    },
+    {
+      "case": "plain-cg-heat-2d-cuda",
+      "backend": "cuda",
+      "physics": "heat",
+      "dimension": 2,
+      "operator_representation": "matrix_free",
+      "mesh": {
+        "cell_count": 32,
+        "depth": null,
+        "height": 1.0,
+        "nx": 8,
+        "ny": 4,
+        "nz": null,
+        "width": 1.0
+      },
+      "outer_iteration_budget": 4,
+      "solve_count": 5,
+      "linear_iterations": {
+        "minimum": 24,
+        "mean": 30.8,
+        "maximum": 34
+      },
+      "maximum_relative_true_residual": 6.551981828611765e-11,
+      "preconditioner_setup_seconds": 0.0,
+      "identity_apply_seconds": 1.1040000000000001e-05,
+      "peak_host_rss_bytes": 291696640,
+      "virtual_memory_limit_bytes": 17179869184,
+      "case_file": "plain-cg-heat-2d-cuda.case.json",
+      "linear_solve_trace": "plain-cg-heat-2d-cuda.linear-solves.csv",
+      "optimization_history": "plain-cg-heat-2d-cuda.history.csv"
     }
   ]
 }
