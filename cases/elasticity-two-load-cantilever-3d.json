@@ -1,0 +1,45 @@
+{
+  "name": "elasticity-two-load-cantilever-3d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 3,
+  "optimizer": "OC",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 8,
+    "ny": 4,
+    "nz": 4,
+    "width": 2.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "material": {"young_modulus": 1.0, "poisson_ratio": 0.3},
+  "load": {
+    "cases": [
+      {"name": "upper-edge", "weight": 0.5, "vertical_traction": -1.0,
+       "patch": {"center_y": 0.75, "center_z": 0.5,
+                  "width_y": 0.2, "width_z": 0.4}},
+      {"name": "lower-edge", "weight": 0.5, "vertical_traction": -1.0,
+       "patch": {"center_y": 0.25, "center_z": 0.5,
+                  "width_y": 0.2, "width_z": 0.4}}
+    ]
+  },
+  "response": {"type": "compliance"},
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 4,
+    "filter_radius": 0.35,
+    "move_limit": 0.2,
+    "change_tolerance": 0.0
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-9,
+    "maximum_iterations": 2000
+  },
+  "realization": {"enabled": false},
+  "outputs": {"directory": "results", "density_field": "final"}
+}

@@ -34,6 +34,7 @@
 #include <map>
 #include <memory>
 #include <queue>
+#include <regex>
 #include <set>
 #include <stdexcept>
 #include <utility>
@@ -464,6 +465,7 @@ namespace topd2
       std::vector<double> volume_density;
       std::vector<double> design_sensitivities;
       LinearSolveDiagnostics state_solve;
+      std::vector<ElasticityLoadCaseResponse> load_case_responses;
     };
 
     template <typename ExecutionSpace>
@@ -493,6 +495,7 @@ namespace topd2
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
       const ElasticityLoadPatch3D &load_patch,
+      const std::vector<ElasticityLoadCase3D> &load_cases,
       const double change_tolerance,
       const double minimum_stiffness_ratio,
       const double minimum_density)
@@ -520,6 +523,36 @@ namespace topd2
         throw std::invalid_argument("invalid 3D elasticity optimization inputs");
       if (!Kokkos::is_initialized())
         throw std::logic_error("Kokkos must be initialized before optimization");
+      double total_load_weight = 0.0;
+      std::set<std::string> load_case_names;
+      static const std::regex valid_load_case_name(
+        "[A-Za-z0-9][A-Za-z0-9_.-]*");
+      for (const auto &load_case : load_cases)
+        {
+          const auto &patch = load_case.patch;
+          if (!std::regex_match(load_case.name, valid_load_case_name) ||
+              !load_case_names.insert(load_case.name).second ||
+              !(std::isfinite(load_case.weight) && load_case.weight > 0.0) ||
+              !std::isfinite(load_case.vertical_traction) ||
+              !(std::isfinite(patch.center_y) && std::isfinite(patch.center_z) &&
+                std::isfinite(patch.width_y) && std::isfinite(patch.width_z) &&
+                patch.width_y > 0.0 && patch.width_y <= 1.0 &&
+                patch.width_z > 0.0 && patch.width_z <= 1.0 &&
+                patch.center_y >= 0.5 * patch.width_y &&
+                patch.center_y <= 1.0 - 0.5 * patch.width_y &&
+                patch.center_z >= 0.5 * patch.width_z &&
+                patch.center_z <= 1.0 - 0.5 * patch.width_z))
+            throw std::invalid_argument("invalid 3D elasticity load case");
+          total_load_weight += load_case.weight;
+        }
+      if (!load_cases.empty() &&
+          (!std::isfinite(total_load_weight) ||
+           std::abs(total_load_weight - 1.0) > 1e-10))
+        throw std::invalid_argument("3D elasticity load case weights must sum to one");
+      std::vector<ElasticityLoadCase3D> active_load_cases = load_cases;
+      if (active_load_cases.empty())
+        active_load_cases.push_back(
+          {"default", 1.0, vertical_traction, load_patch});
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
       if (n_cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw std::invalid_argument("3D elasticity grid is too large");
@@ -626,19 +659,34 @@ namespace topd2
             reported_density[i] = host_reported(i);
             volume_density[i] = host_volume(i);
           }
-        const auto state = evaluate_cantilever_3d(
-          nx, ny, nz, young_modulus, poisson_ratio, vertical_traction,
-          current_penalty, void_fraction, physical_density, solver, solver_options,
-          operator_representation, material_interpolation, current_ramp_parameter,
-          load_patch);
-        linear_solve_history.push_back({linear_solve_evaluation++,
-                                        linear_solve_optimization_iteration,
-                                        linear_solve_phase,
-                                        state.state_solve});
+        std::vector<double> aggregate_sensitivities(n_cells, 0.0);
+        std::vector<ElasticityLoadCaseResponse> case_responses;
+        case_responses.reserve(active_load_cases.size());
+        double aggregate_compliance = 0.0;
+        LinearSolveDiagnostics representative_solve;
+        for (const auto &load_case : active_load_cases)
+          {
+            const auto state = evaluate_cantilever_3d(
+              nx, ny, nz, young_modulus, poisson_ratio,
+              load_case.vertical_traction, current_penalty, void_fraction,
+              physical_density, solver, solver_options, operator_representation,
+              material_interpolation, current_ramp_parameter, load_case.patch);
+            linear_solve_history.push_back({linear_solve_evaluation++,
+                                            linear_solve_optimization_iteration,
+                                            linear_solve_phase,
+                                            state.state_solve});
+            representative_solve = state.state_solve;
+            aggregate_compliance += load_case.weight * state.compliance;
+            for (std::size_t i = 0; i < n_cells; ++i)
+              aggregate_sensitivities[i] +=
+                load_case.weight * state.sensitivities[i];
+            case_responses.push_back(
+              {load_case.name, load_case.weight, state.compliance});
+          }
         auto host_physical_sensitivity =
           Kokkos::create_mirror_view(physical_sensitivity);
         for (std::size_t i = 0; i < n_cells; ++i)
-          host_physical_sensitivity(i) = state.sensitivities[i];
+          host_physical_sensitivity(i) = aggregate_sensitivities[i];
         Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
         if (projection.enabled)
           apply_smooth_heaviside_derivative_with_floor<ExecutionSpace>(
@@ -666,8 +714,9 @@ namespace topd2
           Kokkos::create_mirror_view_and_copy(
             Kokkos::HostSpace(), regularization_sensitivity);
         OptimizationEvaluation3D result;
-        result.compliance = state.compliance + regularization_value;
-        result.state_solve = state.state_solve;
+        result.compliance = aggregate_compliance + regularization_value;
+        result.state_solve = representative_solve;
+        result.load_case_responses = std::move(case_responses);
         result.physical_density = std::move(reported_density);
         result.volume_density = std::move(volume_density);
         result.design_sensitivities.resize(n_cells);
@@ -686,6 +735,7 @@ namespace topd2
       update_volume_gradient();
       ElasticityOptimizationResult result;
       result.initial_compliance = current.compliance;
+      result.initial_load_case_responses = current.load_case_responses;
       result.history.reserve(iterations + 1);
       auto physical_volume_fraction = [&](const std::vector<double> &densities) {
         double volume = 0.0;
@@ -793,6 +843,105 @@ namespace topd2
       result.iterations = completed_iterations;
       result.stop_reason = stop_reason;
       result.final_density = std::move(current.physical_density);
+      result.final_load_case_responses = current.load_case_responses;
+      return result;
+    }
+
+    template <typename ExecutionSpace>
+    ElasticityComplianceResult evaluate_multi_load_compliance_3d(
+      const unsigned int nx,
+      const unsigned int ny,
+      const unsigned int nz,
+      const double young_modulus,
+      const double poisson_ratio,
+      const std::vector<ElasticityLoadCase3D> &load_cases,
+      const std::vector<double> &design_density,
+      const double filter_radius)
+    {
+      using MemorySpace = typename ExecutionSpace::memory_space;
+      const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
+      if (nx == 0 || ny == 0 || nz == 0 || load_cases.size() < 2 ||
+          design_density.size() != n_cells ||
+          !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
+          !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
+            poisson_ratio < 0.5) ||
+          !(std::isfinite(filter_radius) && filter_radius > 0.0))
+        throw std::invalid_argument("invalid 3D multi-load compliance inputs");
+      std::set<std::string> names;
+      double weight_sum = 0.0;
+      static const std::regex valid_name(
+        "[A-Za-z0-9][A-Za-z0-9_.-]*");
+      for (const auto &load_case : load_cases)
+        {
+          const auto &patch = load_case.patch;
+          if (!std::regex_match(load_case.name, valid_name) ||
+              !names.insert(load_case.name).second ||
+              !(std::isfinite(load_case.weight) && load_case.weight > 0.0) ||
+              !std::isfinite(load_case.vertical_traction) ||
+              !(std::isfinite(patch.center_y) && std::isfinite(patch.center_z) &&
+                std::isfinite(patch.width_y) && std::isfinite(patch.width_z) &&
+                patch.width_y > 0.0 && patch.width_y <= 1.0 &&
+                patch.width_z > 0.0 && patch.width_z <= 1.0 &&
+                patch.center_y >= 0.5 * patch.width_y &&
+                patch.center_y <= 1.0 - 0.5 * patch.width_y &&
+                patch.center_z >= 0.5 * patch.width_z &&
+                patch.center_z <= 1.0 - 0.5 * patch.width_z))
+            throw std::invalid_argument("invalid 3D elasticity load case");
+          weight_sum += load_case.weight;
+        }
+      if (!std::isfinite(weight_sum) || std::abs(weight_sum - 1.0) > 1e-10)
+        throw std::invalid_argument("3D elasticity load case weights must sum to one");
+      for (const double density : design_density)
+        if (!(std::isfinite(density) && density >= 1e-3 && density <= 1.0))
+          throw std::invalid_argument("3D design densities must be in [1e-3, 1]");
+      if (!Kokkos::is_initialized())
+        throw std::logic_error("Kokkos must be initialized before evaluation");
+
+      DensityFilter3D<ExecutionSpace> filter(
+        nx, ny, nz, 2.0 / nx, 1.0 / ny, 1.0 / nz, filter_radius);
+      Kokkos::View<double *, MemorySpace> design("multi_load_eval_design", n_cells);
+      Kokkos::View<double *, MemorySpace> physical("multi_load_eval_physical", n_cells);
+      Kokkos::View<double *, MemorySpace> physical_sensitivity(
+        "multi_load_eval_physical_sensitivity", n_cells);
+      Kokkos::View<double *, MemorySpace> design_sensitivity(
+        "multi_load_eval_design_sensitivity", n_cells);
+      auto host_design = Kokkos::create_mirror_view(design);
+      for (std::size_t i = 0; i < n_cells; ++i)
+        host_design(i) = design_density[i];
+      Kokkos::deep_copy(design, host_design);
+      filter.apply_density(design, physical, 1e-3, 1.0);
+      const auto host_physical = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), physical);
+      std::vector<double> physical_density(n_cells);
+      for (std::size_t i = 0; i < n_cells; ++i)
+        physical_density[i] = host_physical(i);
+
+      std::vector<double> aggregate_sensitivity(n_cells, 0.0);
+      ElasticityComplianceResult result;
+      for (const auto &load_case : load_cases)
+        {
+          const auto state = evaluate_cantilever_3d(
+            nx, ny, nz, young_modulus, poisson_ratio,
+            load_case.vertical_traction, 3.0, 1e-3, physical_density,
+            LinearSolverType::sparse_direct, {},
+            LinearOperatorRepresentation::assembled,
+            MaterialInterpolation::simp, 3.0, load_case.patch);
+          result.compliance += load_case.weight * state.compliance;
+          for (std::size_t i = 0; i < n_cells; ++i)
+            aggregate_sensitivity[i] +=
+              load_case.weight * state.sensitivities[i];
+        }
+      auto host_physical_sensitivity =
+        Kokkos::create_mirror_view(physical_sensitivity);
+      for (std::size_t i = 0; i < n_cells; ++i)
+        host_physical_sensitivity(i) = aggregate_sensitivity[i];
+      Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
+      filter.apply_transpose(physical_sensitivity, design_sensitivity);
+      const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), design_sensitivity);
+      result.design_sensitivities.resize(n_cells);
+      for (std::size_t i = 0; i < n_cells; ++i)
+        result.design_sensitivities[i] = host_design_sensitivity(i);
       return result;
     }
   }
@@ -1156,7 +1305,8 @@ namespace topd2
     const ElasticityLoadPatch3D &load_patch,
     const double change_tolerance,
     const double minimum_stiffness_ratio,
-    const double minimum_density)
+    const double minimum_density,
+    const std::vector<ElasticityLoadCase3D> &load_cases)
   {
     if (use_cuda)
       {
@@ -1186,6 +1336,7 @@ namespace topd2
                                                   projection,
                                                   regularization,
                                                   load_patch,
+                                                  load_cases,
                                                   change_tolerance,
                                                   minimum_stiffness_ratio,
                                                   minimum_density);
@@ -1218,9 +1369,37 @@ namespace topd2
                                                 projection,
                                                 regularization,
                                                 load_patch,
+                                                load_cases,
                                                 change_tolerance,
                                                 minimum_stiffness_ratio,
                                                 minimum_density);
+  }
+
+  ElasticityComplianceResult
+  evaluate_elasticity_cantilever_compliance_multi_3d(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const unsigned int subdivisions_z,
+    const double young_modulus,
+    const double poisson_ratio,
+    const std::vector<ElasticityLoadCase3D> &load_cases,
+    const std::vector<double> &design_density,
+    const double filter_radius,
+    const bool use_cuda)
+  {
+    if (use_cuda)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        return evaluate_multi_load_compliance_3d<Kokkos::Cuda>(
+          subdivisions_x, subdivisions_y, subdivisions_z, young_modulus,
+          poisson_ratio, load_cases, design_density, filter_radius);
+#else
+        throw std::invalid_argument("CUDA evaluation requested but unavailable");
+#endif
+      }
+    return evaluate_multi_load_compliance_3d<Kokkos::Serial>(
+      subdivisions_x, subdivisions_y, subdivisions_z, young_modulus,
+      poisson_ratio, load_cases, design_density, filter_radius);
   }
 
   void write_elasticity_density_vtu_3d(

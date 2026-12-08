@@ -518,6 +518,40 @@ if(BUILD_TESTING)
   set_tests_properties(elasticity_two_load_2d_case_outputs_serial PROPERTIES
     DEPENDS "elasticity_single_load_reference_2d_case_run;elasticity_two_load_2d_case_run_serial")
 
+  set(_multi_load_3d_single_case_file
+    "${CMAKE_SOURCE_DIR}/cases/elasticity-single-load-cantilever-reference-3d.json")
+  set(_multi_load_3d_case_file
+    "${CMAKE_SOURCE_DIR}/cases/elasticity-two-load-cantilever-3d.json")
+  set(_multi_load_3d_single_directory
+    "${CMAKE_BINARY_DIR}/case-runs/elasticity-single-load-reference-3d")
+  set(_multi_load_3d_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/elasticity-two-load-3d-serial")
+  set(_multi_load_3d_single_prefix
+    "${_multi_load_3d_single_directory}/elasticity-single-load-cantilever-reference-3d")
+  set(_multi_load_3d_serial_prefix
+    "${_multi_load_3d_serial_directory}/elasticity-two-load-cantilever-3d")
+  add_test(NAME elasticity_single_load_reference_3d_case_run
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_multi_load_3d_single_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_multi_load_3d_single_directory}")
+  add_test(NAME elasticity_two_load_3d_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_multi_load_3d_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_multi_load_3d_serial_directory}")
+  add_test(NAME elasticity_two_load_3d_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_multi_load_outputs.py"
+      "${_multi_load_3d_single_prefix}" "${_multi_load_3d_serial_prefix}")
+  set_tests_properties(
+    elasticity_single_load_reference_3d_case_run
+    elasticity_two_load_3d_case_run_serial
+    elasticity_two_load_3d_case_outputs_serial
+    PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+    "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1" ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  set_tests_properties(elasticity_two_load_3d_case_outputs_serial PROPERTIES
+    DEPENDS "elasticity_single_load_reference_3d_case_run;elasticity_two_load_3d_case_run_serial")
+
   set(_elasticity_3d_case_file
     "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-3d.json")
   set(_elasticity_3d_serial_directory
@@ -735,6 +769,27 @@ if(BUILD_TESTING)
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
     set_tests_properties(elasticity_two_load_2d_case_outputs_cuda PROPERTIES
       DEPENDS "elasticity_single_load_reference_2d_case_run;elasticity_two_load_2d_case_run_serial;elasticity_two_load_2d_case_run_cuda")
+    set(_multi_load_3d_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/elasticity-two-load-3d-cuda")
+    set(_multi_load_3d_cuda_prefix
+      "${_multi_load_3d_cuda_directory}/elasticity-two-load-cantilever-3d")
+    add_test(NAME elasticity_two_load_3d_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_multi_load_3d_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_multi_load_3d_cuda_directory}")
+    add_test(NAME elasticity_two_load_3d_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_multi_load_outputs.py"
+        "${_multi_load_3d_single_prefix}" "${_multi_load_3d_serial_prefix}"
+        "${_multi_load_3d_cuda_prefix}")
+    set_tests_properties(
+      elasticity_two_load_3d_case_run_cuda
+      elasticity_two_load_3d_case_outputs_cuda
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+      "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1" ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set_tests_properties(elasticity_two_load_3d_case_outputs_cuda PROPERTIES
+      DEPENDS "elasticity_single_load_reference_3d_case_run;elasticity_two_load_3d_case_run_serial;elasticity_two_load_3d_case_run_cuda")
     foreach(_source_region_dimension IN ITEMS 2 3)
       set(_source_region_case_file
         "${CMAKE_SOURCE_DIR}/cases/heat-source-region-${_source_region_dimension}d-realization.json")

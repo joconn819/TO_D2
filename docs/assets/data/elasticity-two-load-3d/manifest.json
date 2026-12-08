@@ -1,0 +1,40 @@
+{
+  "status": "verified fixed-budget integration case",
+  "mesh_cells": [
+    8,
+    4,
+    4
+  ],
+  "iterations": 4,
+  "objective_aggregation": "weighted sum",
+  "load_cases": [
+    {
+      "name": "upper-edge",
+      "weight": 0.5,
+      "initial_compliance": 9.00688143296042,
+      "final_compliance": 4.628121333105106
+    },
+    {
+      "name": "lower-edge",
+      "weight": 0.5,
+      "initial_compliance": 8.655047125821458,
+      "final_compliance": 4.531328057651151
+    }
+  ],
+  "two_load_cpu": {
+    "initial_objective": 8.830964279390939,
+    "final_objective": 4.579724695378129,
+    "stop_reason": "iteration_limit"
+  },
+  "two_load_cuda": {
+    "initial_objective": 8.830964279390939,
+    "final_objective": 4.579724695380317,
+    "stop_reason": "iteration_limit"
+  },
+  "single_load_reference": {
+    "initial_objective": 9.00688143296042,
+    "final_objective": 4.483266368655663,
+    "stop_reason": "iteration_limit"
+  },
+  "limits": "Four-iteration integration check; not converged. Multi-load aggregation currently supports cantilever compliance in 2D/3D elasticity only."
+}

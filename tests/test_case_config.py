@@ -126,6 +126,9 @@ class CaseConfigTests(unittest.TestCase):
             [item["name"] for item in case["load"]["cases"]],
             ["upper-edge", "lower-edge"],
         )
+        case_3d = load_case(ROOT / "cases/elasticity-two-load-cantilever-3d.json")
+        self.assertEqual(case_3d["dimension"], 3)
+        self.assertEqual(case_3d["load"]["cases"][0]["patch"]["center_z"], 0.5)
 
     def test_rejects_invalid_elasticity_load_case_combinations(self):
         base = json.loads(
@@ -141,11 +144,11 @@ class CaseConfigTests(unittest.TestCase):
         mixed_loads = json.loads(json.dumps(base))
         mixed_loads["load"]["vertical_traction"] = -1.0
         invalid_cases.append((mixed_loads, "either load.cases"))
-        unsupported_dimension = json.loads(json.dumps(base))
-        unsupported_dimension["dimension"] = 3
-        unsupported_dimension["mesh"].update({"type": "generated_box", "nz": 4,
-                                                "depth": 1.0})
-        invalid_cases.append((unsupported_dimension, "2D elasticity cantilevers"))
+        malformed_3d_patch = json.loads(
+            (ROOT / "cases/elasticity-two-load-cantilever-3d.json").read_text()
+        )
+        malformed_3d_patch["load"]["cases"][0]["patch"].pop("center_z")
+        invalid_cases.append((malformed_3d_patch, "patch must contain center_y, center_z"))
         for case, message in invalid_cases:
             with self.subTest(message=message):
                 with self.assertRaisesRegex(CaseConfigError, message):

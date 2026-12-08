@@ -796,10 +796,10 @@ def load_case(path):
             )
         load_cases = resolved["load"]["cases"]
         if load_cases:
-            if (resolved["dimension"] != 2 or
+            if (resolved["dimension"] not in (2, 3) or
                     resolved["benchmark"] != "cantilever"):
                 raise CaseConfigError(
-                    "load.cases currently supports 2D elasticity cantilevers only"
+                    "load.cases currently supports 2D and 3D elasticity cantilevers only"
                 )
             if len(load_cases) < 2:
                 raise CaseConfigError(
@@ -838,27 +838,32 @@ def load_case(path):
                         f"load.cases[{index}].vertical_traction must be finite"
                     )
                 case_patch = load_case["patch"]
-                if not isinstance(case_patch, dict) or set(case_patch) != {
-                    "center_y", "width_y"
-                }:
+                patch_fields = {"center_y", "width_y"} if resolved[
+                    "dimension"] == 2 else {
+                        "center_y", "center_z", "width_y", "width_z"
+                    }
+                if not isinstance(case_patch, dict) or set(case_patch) != patch_fields:
                     raise CaseConfigError(
-                        f"load.cases[{index}].patch must contain center_y and width_y"
+                        f"load.cases[{index}].patch must contain "
+                        + ", ".join(sorted(patch_fields))
                     )
-                center = case_patch["center_y"]
-                width = case_patch["width_y"]
-                if (not _finite_number(center) or not _finite_number(width) or
-                        not 0.0 < width <= 1.0 or
-                        not 0.5 * width <= center <= 1.0 - 0.5 * width):
-                    raise CaseConfigError(
-                        f"load.cases[{index}].patch must be a finite interval inside [0, 1]"
-                    )
+                axes = ("y",) if resolved["dimension"] == 2 else ("y", "z")
+                for axis in axes:
+                    center = case_patch[f"center_{axis}"]
+                    width = case_patch[f"width_{axis}"]
+                    if (not _finite_number(center) or not _finite_number(width) or
+                            not 0.0 < width <= 1.0 or
+                            not 0.5 * width <= center <= 1.0 - 0.5 * width):
+                        raise CaseConfigError(
+                            f"load.cases[{index}].patch {axis} interval must be inside [0, 1]"
+                        )
                 total_weight += weight
             if not math.isclose(total_weight, 1.0, rel_tol=0.0, abs_tol=1e-10):
                 raise CaseConfigError("load.cases weights must sum to one")
     else:
         if resolved["load"]["cases"]:
             raise CaseConfigError(
-                "load.cases currently supports 2D elasticity cantilevers only"
+                "load.cases currently supports elasticity cantilevers only"
             )
         if not _finite_number(material["thermal_conductivity"]) or material[
             "thermal_conductivity"

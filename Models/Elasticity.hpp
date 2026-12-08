@@ -51,6 +51,14 @@ namespace topd2
     double width_z = 0.2;
   };
 
+  struct ElasticityLoadCase3D
+  {
+    std::string name;
+    double weight = 1.0;
+    double vertical_traction = -1.0;
+    ElasticityLoadPatch3D patch;
+  };
+
   struct ElasticityPatchResult
   {
     unsigned int dofs = 0;
@@ -273,7 +281,8 @@ namespace topd2
     const ElasticityLoadPatch3D &load_patch = {},
     double change_tolerance = 0.0,
     double minimum_stiffness_ratio = 1e-3,
-    double minimum_density = 1e-3);
+    double minimum_density = 1e-3,
+    const std::vector<ElasticityLoadCase3D> &load_cases = {});
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -307,6 +316,16 @@ namespace topd2
     double young_modulus,
     double poisson_ratio,
     const std::vector<ElasticityLoadCase2D> &load_cases,
+    const std::vector<double> &design_density,
+    double filter_radius,
+    bool use_cuda = false);
+  ElasticityComplianceResult evaluate_elasticity_cantilever_compliance_multi_3d(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    unsigned int subdivisions_z,
+    double young_modulus,
+    double poisson_ratio,
+    const std::vector<ElasticityLoadCase3D> &load_cases,
     const std::vector<double> &design_density,
     double filter_radius,
     bool use_cuda = false);

@@ -120,6 +120,50 @@ int run_case(const std::string &backend)
   const auto optimized = topd2::optimize_elasticity_cantilever_3d(
     4, 2, 2, 1.0, 0.3, -1.0, 0.4, 3, 0.8, 0.15,
     backend == "cuda");
+  const std::vector<topd2::ElasticityLoadCase3D> weighted_loads{
+    {"upper", 0.5, -1.0, {0.75, 0.5, 0.25, 0.5}},
+    {"lower", 0.5, -1.0, {0.25, 0.5, 0.25, 0.5}},
+  };
+  std::vector<double> derivative_design(4 * 4 * 3, 0.58);
+  std::vector<double> direction(derivative_design.size());
+  double direction_norm = 0.0;
+  for (std::size_t i = 0; i < direction.size(); ++i)
+    {
+      direction[i] = std::sin(0.71 * static_cast<double>(i + 1));
+      direction_norm += direction[i] * direction[i];
+    }
+  direction_norm = std::sqrt(direction_norm);
+  for (double &value : direction)
+    value /= direction_norm;
+  const auto multi_load_base =
+    topd2::evaluate_elasticity_cantilever_compliance_multi_3d(
+      4, 4, 3, 1.0, 0.3, weighted_loads, derivative_design, 0.6,
+      backend == "cuda");
+  constexpr double derivative_step = 1e-6;
+  auto derivative_plus_design = derivative_design;
+  auto derivative_minus_design = derivative_design;
+  double predicted_directional_derivative = 0.0;
+  for (std::size_t i = 0; i < direction.size(); ++i)
+    {
+      derivative_plus_design[i] += derivative_step * direction[i];
+      derivative_minus_design[i] -= derivative_step * direction[i];
+      predicted_directional_derivative +=
+        multi_load_base.design_sensitivities[i] * direction[i];
+    }
+  const auto multi_load_plus =
+    topd2::evaluate_elasticity_cantilever_compliance_multi_3d(
+      4, 4, 3, 1.0, 0.3, weighted_loads, derivative_plus_design, 0.6,
+      backend == "cuda");
+  const auto multi_load_minus =
+    topd2::evaluate_elasticity_cantilever_compliance_multi_3d(
+      4, 4, 3, 1.0, 0.3, weighted_loads, derivative_minus_design, 0.6,
+      backend == "cuda");
+  const double finite_difference_directional_derivative =
+    (multi_load_plus.compliance - multi_load_minus.compliance) /
+    (2.0 * derivative_step);
+  const double multi_load_gradient_error = std::abs(
+    finite_difference_directional_derivative - predicted_directional_derivative) /
+    std::max(1.0, std::abs(finite_difference_directional_derivative));
   const auto matrix_free_optimized = topd2::optimize_elasticity_cantilever_3d(
     4, 2, 2, 1.0, 0.3, -1.0, 0.4, 3, 0.8, 0.15,
     backend == "cuda", topd2::LinearSolverType::cg_jacobi, {},
@@ -240,11 +284,14 @@ int run_case(const std::string &backend)
       robust_reported_volume >= 0.4 - 1e-5 ||
       std::abs(regularized_result.final_compliance -
                projected_result.final_compliance) < 1e-8 ||
-      std::abs(regularized_result.final_volume_fraction - 0.4) > 1e-7)
+      std::abs(regularized_result.final_volume_fraction - 0.4) > 1e-7 ||
+      multi_load_base.design_sensitivities.size() != derivative_design.size() ||
+      multi_load_gradient_error > 3e-5)
     {
       std::cerr << "3D elasticity optimization failed on " << backend
                 << ": history=" << projected_result.history.size()
-                << " volume=" << projected_result.final_volume_fraction;
+                << " volume=" << projected_result.final_volume_fraction
+                << " multi-load gradient error=" << multi_load_gradient_error;
       for (const auto &record : projected_result.history)
         std::cerr << " [beta=" << record.projection_beta
                   << ", volume=" << record.volume_fraction << ']';

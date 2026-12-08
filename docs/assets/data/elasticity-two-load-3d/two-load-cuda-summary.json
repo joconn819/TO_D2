@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "initial_objective": 8.8309642793909386,
+  "final_objective": 4.5797246953803166,
+  "volume_fraction": 0.40000000000000013,
+  "iterations": 4,
+  "stop_reason": "iteration_limit",
+  "load_case_responses": [
+    {"name": "upper-edge", "weight": 0.5, "initial_compliance": 9.0068814329604194, "final_compliance": 4.6281213331049731},
+    {"name": "lower-edge", "weight": 0.5, "initial_compliance": 8.6550471258214579, "final_compliance": 4.53132805765566}
+  ]
+}

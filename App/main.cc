@@ -188,6 +188,35 @@ namespace
     return load_cases;
   }
 
+  std::vector<topd2::ElasticityLoadCase3D> elasticity_load_cases_3d(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--elasticity-load-cases-json");
+    if (found == options.end())
+      return {};
+    namespace pt = boost::property_tree;
+    std::istringstream input(found->second);
+    pt::ptree root;
+    pt::read_json(input, root);
+    std::vector<topd2::ElasticityLoadCase3D> load_cases;
+    for (const auto &entry : root)
+      {
+        if (!entry.first.empty())
+          throw std::invalid_argument(
+            "elasticity load cases must be a JSON array");
+        const auto &item = entry.second;
+        const auto &patch = item.get_child("patch");
+        load_cases.push_back({item.get<std::string>("name"),
+                              item.get<double>("weight"),
+                              item.get<double>("vertical_traction"),
+                              {patch.get<double>("center_y"),
+                               patch.get<double>("center_z"),
+                               patch.get<double>("width_y"),
+                               patch.get<double>("width_z")}});
+      }
+    return load_cases;
+  }
+
   std::vector<unsigned int> selected_patch_indices(
     const unsigned int count, const double lower, const double upper)
   {
@@ -1284,12 +1313,19 @@ int main(int argc, char **argv)
       const topd2::ElasticityLoadPatch2D load_patch_2d{
         optional_finite_number(options, "--load-patch-y-center", 0.5),
         optional_finite_number(options, "--load-patch-y-width", 0.2)};
-      const auto elasticity_load_cases =
-        ::elasticity_load_cases(options);
-      if (!elasticity_load_cases.empty() &&
-          (dimension != 2 || benchmark != "cantilever"))
+      const auto elasticity_load_cases = dimension == 2 ?
+        ::elasticity_load_cases(options) :
+        std::vector<topd2::ElasticityLoadCase2D>{};
+      const auto elasticity_load_cases_3d = dimension == 3 ?
+        ::elasticity_load_cases_3d(options) :
+        std::vector<topd2::ElasticityLoadCase3D>{};
+      if ((!elasticity_load_cases.empty() && dimension != 2) ||
+          (!elasticity_load_cases_3d.empty() && dimension != 3) ||
+          (benchmark != "cantilever" &&
+           (!elasticity_load_cases.empty() ||
+            !elasticity_load_cases_3d.empty())))
         throw std::invalid_argument(
-          "named load cases currently require a 2D cantilever");
+          "named elasticity load cases require a cantilever in their declared dimension");
       const double application_initialization_seconds =
         std::chrono::duration<double>(Clock::now() - application_start).count();
       if (physics == "elasticity")
@@ -1330,7 +1366,8 @@ int main(int argc, char **argv)
                 load_patch,
                 change_tolerance,
                 minimum_stiffness_ratio,
-                minimum_density);
+                minimum_density,
+                elasticity_load_cases_3d);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(
