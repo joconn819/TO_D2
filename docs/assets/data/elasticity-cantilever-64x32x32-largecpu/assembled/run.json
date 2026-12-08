@@ -1,0 +1,76 @@
+{
+  "run_id": "el3d64-assembled-20iter-01",
+  "status": "completed",
+  "tier": "large_cpu",
+  "source_commit": "af72b9193cb7957051055671f880fa7640ac5ca5",
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "dimension": 3,
+  "backend": "CPU Serial",
+  "mesh_cells": [
+    64,
+    32,
+    32
+  ],
+  "cell_count": 65536,
+  "load_patch": {
+    "center_y": 0.5,
+    "center_z": 0.5,
+    "width_y": 0.2,
+    "width_z": 0.2
+  },
+  "filter_radius_physical": 0.15,
+  "filter_radius_cell_widths": {
+    "x": 4.8,
+    "y": 4.8,
+    "z": 4.8
+  },
+  "optimizer": "OC",
+  "material_interpolation": "SIMP",
+  "simp_penalty": 3.0,
+  "linear_solver": "CG-Jacobi",
+  "operator_representation": "assembled",
+  "iterations_completed": 20,
+  "initial_compliance": 0.7806814851139205,
+  "final_compliance": 0.11276233361203788,
+  "compliance_reduction_percent": 85.55591034728035,
+  "final_volume_fraction": 0.40000000000003866,
+  "gray_fraction": 0.33807373046875,
+  "final_max_design_change": 0.10000000000000003,
+  "app_wall_seconds": 281.28,
+  "app_wall_hms": "4:41.28",
+  "optimization_loop_seconds": 266.368585412,
+  "peak_host_rss_bytes": 944173056,
+  "density_vtu_bytes": 2739660,
+  "environment": {
+    "cpu_model": "AMD Ryzen 7 7435HS",
+    "logical_cpu_count": 16,
+    "thread_count": 1,
+    "compiler": {
+      "path": "build/kokkos-5.3/bin/nvcc_wrapper",
+      "id": "GNU",
+      "version": "15.2.0",
+      "version_source": "CMakeFiles/CMakeCXXCompiler.cmake"
+    },
+    "dependency_versions": {
+      "deal.II": "9.9.0-pre",
+      "Kokkos": "5.3.1"
+    },
+    "build_mode": "Release",
+    "build_generator": "Unix Makefiles",
+    "cuda_kernels_used": false
+  },
+  "comparison_to_matrix_free": {
+    "max_history_compliance_delta": 3.261169112533935e-12,
+    "max_history_volume_fraction_delta": 1.1046719095020308e-14,
+    "max_history_design_change_delta": 0.0,
+    "max_density_cell_delta": 7.450580596923828e-09,
+    "density_cell_rms_delta": 5.869588785667494e-11
+  },
+  "notes": [
+    "Same 64\u00d732\u00d732 case and inputs as the matrix-free run; only operator representation changed.",
+    "Twenty outer iterations ended at the 0.1 move limit; this is a scale baseline, not a converged design.",
+    "Finite-element assembly and solve used CPU; Kokkos Serial executed design kernels.",
+    "True linear residual and state iteration counts are not yet instrumented."
+  ]
+}

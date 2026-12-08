@@ -44,10 +44,19 @@ class ScaleRunnerTests(unittest.TestCase):
                 'set(CMAKE_CXX_COMPILER_VERSION "12.3.4")\n',
                 encoding="utf-8",
             )
-            dealii_dir = temporary / "deps" / "deal.II"
+            dealii_prefix = temporary / "dealii-install"
+            dealii_dir = dealii_prefix / "lib" / "cmake" / "deal.II"
             kokkos_dir = temporary / "deps" / "Kokkos"
             dealii_dir.mkdir(parents=True)
             kokkos_dir.mkdir(parents=True)
+            dealii_header = (
+                dealii_prefix / "include" / "deal.II" / "base" / "config.h"
+            )
+            dealii_header.parent.mkdir(parents=True)
+            dealii_header.write_text(
+                '#define DEAL_II_PACKAGE_VERSION "9.9.0-pre"\n',
+                encoding="utf-8",
+            )
             (dealii_dir / "deal.IIConfigVersion.cmake").write_text(
                 'set(PACKAGE_VERSION "9.9.0")\n', encoding="utf-8"
             )
@@ -76,7 +85,7 @@ class ScaleRunnerTests(unittest.TestCase):
         self.assertEqual(environment["compiler"]["id"], "GNU")
         self.assertEqual(environment["compiler"]["version"], "12.3.4")
         self.assertEqual(environment["dependency_versions"], {
-            "deal.II": "9.9.0",
+            "deal.II": "9.9.0-pre",
             "Kokkos": "5.3.1",
         })
         self.assertEqual(environment["build_mode"], "RelWithDebInfo")

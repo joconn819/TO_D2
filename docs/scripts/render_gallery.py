@@ -655,13 +655,14 @@ def main():
     large_vtu = Path(str(large_prefix) + ".vtu")
     if large_vtu.exists():
         points, cells = load_vtu(large_vtu)
-        render_3d_isometric(
+        render_3d_voxel_volume(
             points,
             cells,
-            "Large 3D elastic cantilever",
-            "64 × 32 × 32 · 20 iterations · centered load patch",
+            "Large CPU · 3D elasticity cantilever",
+            "64 × 32 × 32 · 20 iterations · assembled/matrix-free comparison",
             "elasticity",
             args.output / "elasticity-cantilever-64x32x32-largecpu.png",
+            minimum_density=0.08,
         )
     (args.output / "results.json").write_text(
         json.dumps(results, indent=2) + "\n", encoding="utf-8"

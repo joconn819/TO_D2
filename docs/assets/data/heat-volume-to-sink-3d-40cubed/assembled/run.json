@@ -45,7 +45,7 @@
       "version_source": "CMakeFiles/CMakeCXXCompiler.cmake"
     },
     "dependency_versions": {
-      "deal.II": "9.9.0",
+      "deal.II": "9.9.0-pre",
       "Kokkos": "5.3.1"
     },
     "build_mode": "Release",

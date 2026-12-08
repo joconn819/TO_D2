@@ -124,6 +124,22 @@ def _cmake_variable(path, name):
 def _package_version(config_directory, filename):
     if not config_directory or config_directory.endswith("-NOTFOUND"):
         return None
+    if filename == "deal.IIConfigVersion.cmake":
+        # The installed CMake compatibility file can lag the deal.II headers
+        # by a prerelease suffix. Prefer the version compiled into deal.II.
+        prefix = Path(config_directory).resolve().parents[2]
+        config_header = prefix / "include" / "deal.II" / "base" / "config.h"
+        try:
+            contents = config_header.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            contents = ""
+        match = re.search(
+            r'^\s*#\s*define\s+DEAL_II_PACKAGE_VERSION\s+"([^"]+)"',
+            contents,
+            flags=re.MULTILINE,
+        )
+        if match:
+            return match.group(1)
     version_file = Path(config_directory) / filename
     try:
         contents = version_file.read_text(encoding="utf-8", errors="replace")

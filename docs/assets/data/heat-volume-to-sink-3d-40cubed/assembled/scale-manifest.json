@@ -209,7 +209,7 @@
     "cpu_model": "AMD Ryzen 7 7435HS",
     "dependency_versions": {
       "Kokkos": "5.3.1",
-      "deal.II": "9.9.0"
+      "deal.II": "9.9.0-pre"
     },
     "hostname": "local-workstation",
     "logical_cpu_count": 16,
