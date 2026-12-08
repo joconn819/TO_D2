@@ -23,6 +23,16 @@ if(BUILD_TESTING)
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_backend_parity.py")
   add_test(NAME case_runner
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_topd2_runner.py")
+  add_test(NAME realization_pipeline
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_realization_pipeline.py")
+  add_test(NAME realization_profile
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_realization_profile.py")
+  add_test(NAME realization_acceptance
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_realization_acceptance.py")
+  add_test(NAME realization_record
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_realization_record.py")
+  add_test(NAME boundary_attachments_2d
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_boundary_attachments.py")
   add_test(NAME scale_manifest_parser
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_scale_runner.py")
   add_test(NAME gallery_renderer

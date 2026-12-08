@@ -13,6 +13,75 @@ from test_voxel_surface import write_ascii_hex_vtu
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_realize_command_reuses_saved_2d_density_field(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            density_field = write_fixture(temporary / "saved-density.vtu")
+            case = json.loads((ROOT / "cases/minimal.json").read_text())
+            case["name"] = "realize-existing-field"
+            case["mesh"].update({"nx": 2, "ny": 1, "width": 2.0, "height": 1.0})
+            case["realization"] = {
+                "enabled": True,
+                "threshold": 0.5,
+                "extrusion_thickness": 0.05,
+                "units": "m",
+                "attachments": [
+                    {"name": "clamp", "kind": "support", "side": "left",
+                     "start": 0, "end": 0},
+                    {"name": "load", "kind": "load", "side": "right",
+                     "start": 0, "end": 0},
+                ],
+            }
+            case_path = temporary / "case.json"
+            case_path.write_text(json.dumps(case))
+            output_directory = temporary / "realized"
+
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "realize",
+                 str(case_path), "--density-field", str(density_field),
+                 "--output-dir", str(output_directory), "--source-run-id",
+                 "original-optimization-run"],
+                capture_output=True, text=True, check=False,
+            )
+
+            prefix = output_directory / case["name"]
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(Path(str(prefix) + ".profile.json").is_file())
+            self.assertTrue(Path(str(prefix) + ".stl").is_file())
+            record = json.loads(Path(str(prefix) + ".realization.json").read_text())
+            self.assertEqual(record["source_run_id"], "original-optimization-run")
+
+    def test_realize_command_exports_3d_voxel_artifacts(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            density_field = write_ascii_hex_vtu(
+                temporary / "saved-density-3d.vtu", [0.0] * 8,
+                nx=2, ny=2, nz=2,
+            )
+            case = json.loads(
+                (ROOT / "cases/elasticity-cantilever-16x16x32-realization.json")
+                .read_text()
+            )
+            case["name"] = "realize-existing-3d-field"
+            case["mesh"].update({"nx": 2, "ny": 2, "nz": 2})
+            case_path = temporary / "case-3d.json"
+            case_path.write_text(json.dumps(case))
+            output_directory = temporary / "realized"
+
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "realize",
+                 str(case_path), "--density-field", str(density_field),
+                 "--output-dir", str(output_directory)],
+                capture_output=True, text=True, check=False,
+            )
+
+            prefix = output_directory / case["name"]
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(Path(str(prefix) + ".stl").is_file())
+            self.assertTrue(Path(str(prefix) + ".mask.bin").is_file())
+            record = json.loads(Path(str(prefix) + ".realization.json").read_text())
+            self.assertEqual(record["mesh"]["dimensions"], [2, 2, 2])
+
     def test_optimization_only_mode_disables_case_realization(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)

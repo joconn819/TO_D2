@@ -53,6 +53,39 @@ def _case_voxel_attachments_3d(case):
     )
 
 
+def _realize_density_field(case, density_field, output_prefix, source_run_id=None):
+    """Extract and validate the configured solid from an existing density VTU."""
+    source_run_id = source_run_id or case["name"]
+    output_prefix = Path(output_prefix)
+    if case["dimension"] == 3:
+        record_path = Path(str(output_prefix) + ".realization.json")
+        result = realize_vtu_to_voxel_solid(
+            density_field,
+            stl_path=Path(str(output_prefix) + ".stl"),
+            record_path=record_path,
+            mask_path=Path(str(output_prefix) + ".mask.bin"),
+            source_run_id=source_run_id,
+            units=case["realization"]["units"],
+            threshold=case["realization"]["threshold"],
+            attachments=_case_voxel_attachments_3d(case),
+        )
+        read_voxel_realization_record(record_path)
+        return result
+
+    return realize_vtu_to_solid(
+        density_field,
+        profile_path=Path(str(output_prefix) + ".profile.json"),
+        stl_path=Path(str(output_prefix) + ".stl"),
+        record_path=Path(str(output_prefix) + ".realization.json"),
+        source_run_id=source_run_id,
+        units=case["realization"]["units"],
+        threshold=case["realization"]["threshold"],
+        thickness=case["realization"]["extrusion_thickness"],
+        attachments=_case_realization_attachments(case),
+        physics=case["physics"],
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(prog="topd2")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -69,6 +102,15 @@ def main():
                      help="skip case-configured geometry export and any supported solid reanalysis")
     run.add_argument("--gnu-time", help="GNU time executable used to measure the app process")
     run.add_argument("--gnu-time-log", help="path for GNU time -v output")
+    realize = commands.add_parser(
+        "realize", help="rerun density-to-solid export from an existing VTU field"
+    )
+    realize.add_argument("case", help="case JSON containing realization settings")
+    realize.add_argument("--density-field", required=True,
+                         help="saved density VTU to realize")
+    realize.add_argument("--output-dir", help="override the case output directory")
+    realize.add_argument("--source-run-id",
+                         help="provenance ID for the density field (defaults to case name)")
     args = parser.parse_args()
     try:
         case = load_case(args.case)
@@ -76,6 +118,24 @@ def main():
         parser.error(str(error))
     if args.command == "validate":
         print(json.dumps(case, indent=2, sort_keys=True))
+        return 0
+
+    if args.command == "realize":
+        if not case["realization"]["enabled"]:
+            parser.error("realize requires realization.enabled=true in the case")
+        density_field = Path(args.density_field)
+        if not density_field.is_file():
+            parser.error(f"density field not found: {density_field}")
+        output_directory = Path(args.output_dir or case["outputs"]["directory"])
+        output_directory.mkdir(parents=True, exist_ok=True)
+        output_prefix = output_directory / case["name"]
+        try:
+            _realize_density_field(
+                case, density_field, output_prefix, args.source_run_id
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            parser.error(f"realization failed: {error}")
+        print(f"Realization exported from {density_field} to {output_prefix}")
         return 0
 
     unsupported = []
@@ -230,20 +290,11 @@ def main():
         return application_result.returncode
 
     if case["dimension"] == 3:
+        record_path = Path(str(output_prefix) + ".realization.json")
         try:
-            record_path = Path(str(output_prefix) + ".realization.json")
-            realize_vtu_to_voxel_solid(
-                Path(str(output_prefix) + ".vtu"),
-                stl_path=Path(str(output_prefix) + ".stl"),
-                record_path=record_path,
-                mask_path=Path(str(output_prefix) + ".mask.bin"),
-                source_run_id=case["name"],
-                units=case["realization"]["units"],
-                threshold=case["realization"]["threshold"],
-                attachments=_case_voxel_attachments_3d(case),
+            _realize_density_field(
+                case, Path(str(output_prefix) + ".vtu"), output_prefix
             )
-            # Verify the sidecar hash before handing the mask to the C++ solver.
-            read_voxel_realization_record(record_path)
         except (OSError, ValueError, RuntimeError) as error:
             print(f"3D voxel realization failed: {error}", file=sys.stderr)
             return 1
@@ -283,17 +334,8 @@ def main():
         return 0
 
     try:
-        realize_vtu_to_solid(
-            Path(str(output_prefix) + ".vtu"),
-            profile_path=Path(str(output_prefix) + ".profile.json"),
-            stl_path=Path(str(output_prefix) + ".stl"),
-            record_path=Path(str(output_prefix) + ".realization.json"),
-            source_run_id=case["name"],
-            units=case["realization"]["units"],
-            threshold=case["realization"]["threshold"],
-            thickness=case["realization"]["extrusion_thickness"],
-            attachments=_case_realization_attachments(case),
-            physics=case["physics"],
+        _realize_density_field(
+            case, Path(str(output_prefix) + ".vtu"), output_prefix
         )
     except (OSError, ValueError, RuntimeError) as error:
         print(f"realization failed: {error}", file=sys.stderr)

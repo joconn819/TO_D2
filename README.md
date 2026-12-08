@@ -3,18 +3,22 @@
 TO_D2 is a research code for topology optimization with deal.II finite elements
 and Kokkos portable kernels. The current prototype includes end-to-end 2D
 elastic cantilever and heat optimization cases, plus 3D elastic cantilever and
-heat volume-to-sink cases. Each uses SIMP, density filtering, and a
-volume-constrained Optimality Criteria update. See [PLAN.md](PLAN.md) for the
-staged research and implementation roadmap.
+heat volume-to-sink cases. They use SIMP, selectable density mappings, and
+volume-constrained OC or MMA updates. See [PLAN.md](PLAN.md) for the staged
+research and implementation roadmap, including optimizer methods that remain
+planned.
 
 The project overview, detailed roadmap, and gallery of recent 2D/3D optimization
 solves are published on [GitHub Pages](https://joconn819.github.io/TO_D2/).
 
 Finite-element assembly and state solves currently run on the CPU. Elasticity
-uses assembled operators; heat supports assembled direct and CG solves, plus a
-matrix-free CG-Jacobi path. The design filter, sensitivity transpose, and OC
-update can run with Kokkos Serial or CUDA, so CUDA accelerates those repeated
-design kernels rather than the finite-element solve.
+supports assembled operators and matrix-free iterative paths: a host FEValues
+operator for cantilevers in 2D and 3D, plus native deal.II MatrixFree for 2D
+elastic cantilevers on Serial. Heat supports assembled direct and iterative
+solves and matrix-free CG-Jacobi in both dimensions. The design filter,
+sensitivity transpose, and OC/MMA updates can run with Kokkos Serial or CUDA,
+so CUDA accelerates those repeated design kernels rather than the finite-element
+solve.
 
 Cases select `optimization.design_filter` as `one_field_sensitivity`,
 `two_field_density`, or `three_field_projected`; two-field density filtering
@@ -52,6 +56,11 @@ density field is included in the result and can be exported as cell data in
 VTU with `write_elasticity_density_vtu`. The run summary also reports
 `gray_fraction`, the share of physical-density cells strictly between 0.1 and
 0.9; values at either threshold count as solid or void for this metric.
+Set `optimization.change_tolerance` to a positive value to stop when the
+maximum design change reaches that tolerance. This stopping rule is supported
+for elasticity and heat in 2D and 3D; zero disables it. The optimization summary
+and scale manifest record whether the run stopped at the tolerance or at its
+iteration limit.
 SIMP continuation is selected with `optimization.penalty` as the starting
 exponent, `optimization.penalty_final` as the ending exponent, and
 `optimization.penalty_continuation_iterations` as the number of iterations
@@ -132,6 +141,21 @@ on memory-constrained machines. Run a case manually with:
 python3 tools/topd2.py run cases/minimal.json \
   --executable build/app/topd2 --backend serial --output-dir build/results
 ```
+
+Rerun only the 2D/3D density-to-solid extraction from a saved density VTU with
+the realization settings and boundary tags in a case file. This does not rerun
+optimization or solid reanalysis; use `run` for the full workflow.
+
+```sh
+python3 tools/topd2.py realize cases/mvp-cantilever-solid.json \
+  --density-field build/results/mvp-cantilever-solid.vtu \
+  --output-dir build/replayed-realization \
+  --source-run-id mvp-cpu-verified-001
+```
+
+For 3D cases the command writes the STL, binary mask, and realization record;
+2D cases also write the planar profile. The source run ID is recorded in the
+provenance record and defaults to the case name.
 
 Run the heat volume-to-sink example through the same command path with:
 
