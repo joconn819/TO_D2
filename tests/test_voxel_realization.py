@@ -31,6 +31,7 @@ class VoxelRealizationTests(unittest.TestCase):
                     density_path,
                     stl_path=destination / "solid.stl",
                     record_path=destination / "solid.realization.json",
+                    mask_path=destination / "solid.mask.bin",
                     source_run_id="box-reference-001",
                     units="mm",
                     threshold=0.5,
@@ -52,11 +53,34 @@ class VoxelRealizationTests(unittest.TestCase):
             self.assertEqual(record["mesh"]["physical_dimensions"], [2.0, 1.0, 1.0])
             self.assertEqual(record["geometry"]["retained_voxel_count"], 1)
             self.assertEqual(record["geometry"]["boundary_triangle_count"], 12)
+            self.assertEqual(record["mask_artifact"]["file"], "solid.mask.bin")
+            self.assertEqual((root / "first" / "solid.mask.bin").read_bytes(),
+                             bytes((1, 0)))
             self.assertAlmostEqual(record["geometry"]["enclosed_volume"], 1.0)
             self.assertAlmostEqual(record["geometry"]["surface_area"], 6.0)
             self.assertEqual(record["validation"]["volume_relative_error"], 0.0)
             stl_surface = read_ascii_stl(root / "first" / "solid.stl")
             self.assertAlmostEqual(validate_closed_surface(stl_surface), 1.0)
+
+    def test_record_reader_rejects_corrupt_mask_sidecar(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            density_path = write_ascii_hex_vtu(root / "density.vtu", [1.0], nx=1)
+            realize_vtu_to_voxel_solid(
+                density_path,
+                stl_path=root / "solid.stl",
+                record_path=root / "solid.realization.json",
+                mask_path=root / "solid.mask.bin",
+                source_run_id="mask-check",
+                units="m",
+            )
+            self.assertEqual(
+                read_voxel_realization_record(root / "solid.realization.json")
+                ["mask_artifact"]["byte_count"], 1
+            )
+            (root / "solid.mask.bin").write_bytes(b"\x00")
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                read_voxel_realization_record(root / "solid.realization.json")
 
     def test_physical_origin_and_anisotropic_cell_spacing_are_preserved(self):
         with tempfile.TemporaryDirectory() as directory:

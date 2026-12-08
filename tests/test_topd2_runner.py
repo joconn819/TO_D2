@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 from test_density_input import write_fixture
+from test_voxel_surface import write_ascii_hex_vtu
 
 
 class CaseRunnerTests(unittest.TestCase):
@@ -135,6 +136,61 @@ class CaseRunnerTests(unittest.TestCase):
             self.assertTrue(Path(str(prefix) + ".stl").is_file())
             self.assertTrue(Path(str(prefix) + ".realization.json").is_file())
             self.assertTrue(Path(str(prefix) + ".reanalysis.json").is_file())
+
+    def test_runs_3d_voxel_realization_with_boundary_attachments(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            fixture = write_ascii_hex_vtu(
+                temporary / "fixture.vtu", [0.0] * 8, nx=2, ny=2, nz=2
+            )
+            case = json.loads((ROOT / "cases/elasticity-cantilever-16x16x32.json").read_text())
+            case.update({"name": "realizable-cantilever-3d", "dimension": 3})
+            case["mesh"].update({"nx": 2, "ny": 2, "nz": 2})
+            case["optimization"]["iterations"] = 1
+            case["realization"] = {
+                "enabled": True,
+                "threshold": 0.5,
+                "units": "m",
+                "attachments": [
+                    {"name": "clamp-left", "kind": "support", "face": "x_min",
+                     "ranges": {"y": [0.0, 1.0], "z": [0.0, 1.0]}},
+                    {"name": "centered-load", "kind": "load", "face": "x_max",
+                     "ranges": {"y": [0.4, 0.6], "z": [0.4, 0.6]}},
+                ],
+            }
+            case_path = temporary / "realizable-case-3d.json"
+            case_path.write_text(json.dumps(case))
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, shutil, sys\n"
+                "prefix = pathlib.Path(sys.argv[sys.argv.index('--output-prefix') + 1])\n"
+                f"shutil.copyfile({str(fixture)!r}, str(prefix) + '.vtu')\n"
+            )
+            executable.chmod(0o755)
+            output_directory = temporary / "outputs"
+
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(output_directory)],
+                capture_output=True, text=True, check=False,
+            )
+
+            prefix = output_directory / case["name"]
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("independent 3D solid reanalysis is not yet implemented",
+                          result.stderr)
+            self.assertTrue(Path(str(prefix) + ".stl").is_file())
+            record_path = Path(str(prefix) + ".realization.json")
+            self.assertTrue(record_path.is_file())
+            self.assertTrue(Path(str(prefix) + ".mask.bin").is_file())
+            record = json.loads(record_path.read_text())
+            self.assertEqual(record["geometry"]["threshold_retained_voxel_count"], 0)
+            self.assertEqual(record["geometry"]["attachment_added_voxel_count"], 5)
+            self.assertEqual([item["name"] for item in record["attachments"]],
+                             ["clamp-left", "centered-load"])
+            self.assertFalse(Path(str(prefix) + ".reanalysis.json").exists())
 
     def test_forwards_projected_filter_and_projection_settings(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

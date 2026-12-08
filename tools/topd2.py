@@ -12,7 +12,9 @@ from case_config import CaseConfigError, load_case
 REALIZATION_PATH = Path(__file__).resolve().parents[1] / "realization"
 sys.path.insert(0, str(REALIZATION_PATH))
 from boundary_attachments import BoundaryAttachment  # noqa: E402
+from boundary_attachments_3d import BoundaryAttachment3D  # noqa: E402
 from realization_pipeline import realize_vtu_to_solid  # noqa: E402
+from voxel_realization import realize_vtu_to_voxel_solid  # noqa: E402
 
 
 def _case_realization_attachments(case):
@@ -37,6 +39,17 @@ def _case_realization_attachments(case):
     return tuple(result)
 
 
+def _case_voxel_attachments_3d(case):
+    """Convert normalized case face regions into validated 3D tags."""
+    return tuple(
+        BoundaryAttachment3D(
+            item["name"], item["kind"], item["face"],
+            {axis: tuple(interval) for axis, interval in item["ranges"].items()},
+        )
+        for item in case["realization"]["attachments"]
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(prog="topd2")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -50,7 +63,7 @@ def main():
     run.add_argument("--density-output", choices=("final", "none"),
                      help="override final density-field output selection")
     run.add_argument("--no-realization", action="store_true",
-                     help="skip realization and solid reanalysis after optimization")
+                     help="skip case-configured geometry export and any supported solid reanalysis")
     run.add_argument("--gnu-time", help="GNU time executable used to measure the app process")
     run.add_argument("--gnu-time-log", help="path for GNU time -v output")
     args = parser.parse_args()
@@ -212,6 +225,27 @@ def main():
     if (application_result.returncode != 0 or args.no_realization or
             not case["realization"]["enabled"]):
         return application_result.returncode
+
+    if case["dimension"] == 3:
+        try:
+            realize_vtu_to_voxel_solid(
+                Path(str(output_prefix) + ".vtu"),
+                stl_path=Path(str(output_prefix) + ".stl"),
+                record_path=Path(str(output_prefix) + ".realization.json"),
+                mask_path=Path(str(output_prefix) + ".mask.bin"),
+                source_run_id=case["name"],
+                units=case["realization"]["units"],
+                threshold=case["realization"]["threshold"],
+                attachments=_case_voxel_attachments_3d(case),
+            )
+        except (OSError, ValueError, RuntimeError) as error:
+            print(f"3D voxel realization failed: {error}", file=sys.stderr)
+            return 1
+        print(
+            "3D voxel STL and binary mask exported; independent 3D solid "
+            "reanalysis is not yet implemented.", file=sys.stderr
+        )
+        return 0
 
     try:
         realize_vtu_to_solid(

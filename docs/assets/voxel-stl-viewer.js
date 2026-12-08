@@ -2,8 +2,7 @@ import * as THREE from 'three';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const root = document.querySelector('#voxel-stl-viewer');
-if (root) {
+for (const root of document.querySelectorAll('.stl-viewer[data-stl]')) {
   const canvasHost = root.querySelector('.stl-canvas');
   const status = root.querySelector('.stl-status');
   const opacityControl = root.querySelector('.stl-opacity');

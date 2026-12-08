@@ -1,0 +1,17 @@
+evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual
+0,0,initial_design,state_for_compliance,320,9.8902190145393998e-09
+1,1,updated_design,state_for_compliance,328,9.8180690960484254e-09
+2,2,updated_design,state_for_compliance,331,9.675730030762129e-09
+3,3,updated_design,state_for_compliance,332,8.8278950315311267e-09
+4,4,updated_design,state_for_compliance,329,8.6597449508289574e-09
+5,5,updated_design,state_for_compliance,327,9.0211478947765457e-09
+6,6,updated_design,state_for_compliance,322,8.4038231018266102e-09
+7,7,updated_design,state_for_compliance,317,9.1795188694717669e-09
+8,8,updated_design,state_for_compliance,312,9.7815203238818512e-09
+9,9,updated_design,state_for_compliance,306,8.5894666456860569e-09
+10,10,updated_design,state_for_compliance,308,9.6651426214052372e-09
+11,11,updated_design,state_for_compliance,306,7.9118593080346615e-09
+12,12,updated_design,state_for_compliance,305,8.0781327843694253e-09
+13,13,updated_design,state_for_compliance,305,7.5705296948515909e-09
+14,14,updated_design,state_for_compliance,305,7.5072770070468092e-09
+15,15,updated_design,state_for_compliance,304,8.5591298329047029e-09

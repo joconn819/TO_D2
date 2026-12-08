@@ -31,6 +31,11 @@ if(BUILD_TESTING)
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_voxel_surface.py")
   add_test(NAME voxel_realization_record
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_voxel_realization.py")
+  add_test(NAME boundary_attachments_3d
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_boundary_attachments_3d.py")
+  add_test(NAME case_validate_3d_realization
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      validate "${CMAKE_SOURCE_DIR}/cases/elasticity-cantilever-16x16x32-realization.json")
 
   set(_case_file "${CMAKE_SOURCE_DIR}/cases/minimal.json")
   set(_serial_directory "${CMAKE_BINARY_DIR}/case-runs/serial")

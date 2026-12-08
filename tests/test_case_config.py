@@ -84,6 +84,51 @@ class CaseConfigTests(unittest.TestCase):
         self.assertTrue(case["realization"]["enabled"])
         self.assertEqual(len(case["realization"]["attachments"]), 2)
 
+    def test_accepts_3d_cantilever_realization_with_matching_boundary_patches(self):
+        case = load_case(self.write_case({
+            "name": "realizable-cantilever-3d",
+            "dimension": 3,
+            "mesh": {"type": "generated_box", "nx": 8, "ny": 8, "nz": 8,
+                     "width": 2.0, "height": 1.0, "depth": 1.0},
+            "realization": {
+                "enabled": True,
+                "threshold": 0.5,
+                "units": "m",
+                "attachments": [
+                    {"name": "clamp-left", "kind": "support", "face": "x_min",
+                     "ranges": {"y": [0.0, 1.0], "z": [0.0, 1.0]}},
+                    {"name": "centered-load", "kind": "load", "face": "x_max",
+                     "ranges": {"y": [0.4, 0.6], "z": [0.4, 0.6]}},
+                ],
+            },
+        }))
+        self.assertEqual(case["dimension"], 3)
+        self.assertEqual(len(case["realization"]["attachments"]), 2)
+
+    def test_rejects_3d_realization_without_support_or_matching_load_patch(self):
+        support = {"name": "clamp-left", "kind": "support", "face": "x_min",
+                   "ranges": {"y": [0.0, 1.0], "z": [0.0, 1.0]}}
+        load = {"name": "centered-load", "kind": "load", "face": "x_max",
+                "ranges": {"y": [0.4, 0.6], "z": [0.4, 0.6]}}
+        invalid = (
+            [support],
+            [dict(support, ranges={"y": [0.0, 0.5], "z": [0.0, 1.0]}), load],
+            [support, dict(load, ranges={"y": [0.3, 0.7], "z": [0.4, 0.6]})],
+            [support, dict(load, face="y_max")],
+        )
+        for attachments in invalid:
+            with self.subTest(attachments=attachments):
+                with self.assertRaisesRegex(CaseConfigError, "realization"):
+                    load_case(self.write_case({
+                        "name": "invalid-realization-3d",
+                        "dimension": 3,
+                        "mesh": {"type": "generated_box", "nx": 8, "ny": 8,
+                                 "nz": 8, "width": 2.0, "height": 1.0,
+                                 "depth": 1.0},
+                        "realization": {"enabled": True,
+                                        "attachments": attachments},
+                    }))
+
     def test_rejects_invalid_realization_scope_or_tags(self):
         valid_support = {
             "name": "clamp-left", "kind": "support", "side": "left",

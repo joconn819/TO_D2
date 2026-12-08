@@ -383,11 +383,14 @@ def load_case(path):
     if not isinstance(realization["attachments"], list):
         raise CaseConfigError("realization.attachments must be a list")
     if realization["enabled"]:
+        supported_mesh = (
+            (dimension == 2 and mesh["type"] == "generated_rectangle") or
+            (dimension == 3 and mesh["type"] == "generated_box")
+        )
         if not (resolved["physics"] == "elasticity" and
-                resolved["benchmark"] == "cantilever" and dimension == 2 and
-                mesh["type"] == "generated_rectangle"):
+                resolved["benchmark"] == "cantilever" and supported_mesh):
             raise CaseConfigError(
-                "realization is currently supported for 2D generated elasticity cantilevers"
+                "realization is currently supported for generated elasticity cantilevers in 2D or 3D"
             )
         if not realization["attachments"]:
             raise CaseConfigError(
@@ -400,11 +403,17 @@ def load_case(path):
             label = f"realization.attachments[{index}]"
             if not isinstance(attachment, dict):
                 raise CaseConfigError(f"{label} must be an object")
-            required_fields = {"name", "kind", "side", "start", "end"}
+            required_fields = (
+                {"name", "kind", "side", "start", "end"}
+                if dimension == 2 else
+                {"name", "kind", "face", "ranges"}
+            )
             if set(attachment) != required_fields:
-                raise CaseConfigError(
-                    f"{label} must contain name, kind, side, start, and end"
+                shape = (
+                    "name, kind, side, start, and end" if dimension == 2 else
+                    "name, kind, face, and ranges"
                 )
+                raise CaseConfigError(f"{label} must contain {shape}")
             name = attachment["name"]
             if not isinstance(name, str) or not name.strip() or name in seen_names:
                 raise CaseConfigError(f"{label}.name must be a unique non-empty string")
@@ -413,49 +422,132 @@ def load_case(path):
             if kind not in {"support", "load"}:
                 raise CaseConfigError(f"{label}.kind must be support or load")
             attachment_kinds.add(kind)
-            side = attachment["side"]
-            if side not in {"left", "right", "bottom", "top"}:
-                raise CaseConfigError(
-                    f"{label}.side must be left, right, bottom, or top"
-                )
-            expected_side = "left" if kind == "support" else "right"
-            if side != expected_side:
-                raise CaseConfigError(
-                    f"{label} must place {kind} attachments on the {expected_side} boundary"
-                )
-            start, end = attachment["start"], attachment["end"]
-            if (type(start) is not int or type(end) is not int or start < 0 or
-                    end < start):
-                raise CaseConfigError(
-                    f"{label}.start and end must be an ordered non-negative integer range"
-                )
-            extent = mesh["ny"] if side in {"left", "right"} else mesh["nx"]
-            if kind == "support" and (start != 0 or end != extent - 1):
-                raise CaseConfigError(
-                    f"{label} must preserve the full-height support boundary "
-                    "for solid reanalysis"
-                )
-            if end >= extent:
-                raise CaseConfigError(
-                    f"{label} range exceeds the {side} boundary cell count"
-                )
-            for position in range(start, end + 1):
-                if side == "left":
-                    cell = (0, position)
-                elif side == "right":
-                    cell = (mesh["nx"] - 1, position)
-                elif side == "bottom":
-                    cell = (position, 0)
-                else:
-                    cell = (position, mesh["ny"] - 1)
-                if cell in claimed_cells:
+            if dimension == 2:
+                side = attachment["side"]
+                if side not in {"left", "right", "bottom", "top"}:
                     raise CaseConfigError(
-                        f"{label} overlaps another attachment boundary segment"
+                        f"{label}.side must be left, right, bottom, or top"
                     )
-                claimed_cells.add(cell)
+                expected_side = "left" if kind == "support" else "right"
+                if side != expected_side:
+                    raise CaseConfigError(
+                        f"{label} must place {kind} attachments on the {expected_side} boundary"
+                    )
+                start, end = attachment["start"], attachment["end"]
+                if (type(start) is not int or type(end) is not int or start < 0 or
+                        end < start):
+                    raise CaseConfigError(
+                        f"{label}.start and end must be an ordered non-negative integer range"
+                    )
+                extent = mesh["ny"] if side in {"left", "right"} else mesh["nx"]
+                if kind == "support" and (start != 0 or end != extent - 1):
+                    raise CaseConfigError(
+                        f"{label} must preserve the full-height support boundary "
+                        "for solid reanalysis"
+                    )
+                if end >= extent:
+                    raise CaseConfigError(
+                        f"{label} range exceeds the {side} boundary cell count"
+                    )
+                for position in range(start, end + 1):
+                    if side == "left":
+                        cell = (0, position)
+                    elif side == "right":
+                        cell = (mesh["nx"] - 1, position)
+                    elif side == "bottom":
+                        cell = (position, 0)
+                    else:
+                        cell = (position, mesh["ny"] - 1)
+                    if cell in claimed_cells:
+                        raise CaseConfigError(
+                            f"{label} overlaps another attachment boundary segment"
+                        )
+                    claimed_cells.add(cell)
+            else:
+                face = attachment["face"]
+                expected_face = "x_min" if kind == "support" else "x_max"
+                if face != expected_face:
+                    raise CaseConfigError(
+                        f"{label} must place {kind} attachments on the {expected_face} face"
+                    )
+                ranges = attachment["ranges"]
+                if not isinstance(ranges, dict) or set(ranges) != {"y", "z"}:
+                    raise CaseConfigError(
+                        f"{label}.ranges must contain normalized y and z intervals"
+                    )
+                for axis in ("y", "z"):
+                    interval = ranges[axis]
+                    if (not isinstance(interval, list) or len(interval) != 2 or
+                            any(not _finite_number(value) for value in interval) or
+                            not 0.0 <= interval[0] < interval[1] <= 1.0):
+                        raise CaseConfigError(
+                            f"{label}.ranges.{axis} must be an ordered interval in [0, 1]"
+                        )
+                    if kind == "support" and interval != [0, 1]:
+                        raise CaseConfigError(
+                            f"{label} must preserve the full x_min support face"
+                        )
+                patch = resolved["load"]["patch"]
+                patch_keys = ("center_y", "center_z", "width_y", "width_z")
+                if any(not _finite_number(patch[key]) for key in patch_keys):
+                    raise CaseConfigError(
+                        "load.patch values must be finite before 3D realization"
+                    )
+                if (not 0.0 < patch["width_y"] <= 1.0 or
+                        not 0.0 < patch["width_z"] <= 1.0 or
+                        not 0.5 * patch["width_y"] <= patch["center_y"] <=
+                        1.0 - 0.5 * patch["width_y"] or
+                        not 0.5 * patch["width_z"] <= patch["center_z"] <=
+                        1.0 - 0.5 * patch["width_z"]):
+                    raise CaseConfigError(
+                        "load.patch must be a positive region contained in the 3D end face"
+                    )
+                expected_ranges = {
+                    "y": [patch["center_y"] - 0.5 * patch["width_y"],
+                          patch["center_y"] + 0.5 * patch["width_y"]],
+                    "z": [patch["center_z"] - 0.5 * patch["width_z"],
+                          patch["center_z"] + 0.5 * patch["width_z"]],
+                }
+                if kind == "load" and any(
+                    any(not math.isclose(actual, expected, rel_tol=0.0,
+                                         abs_tol=1e-12)
+                        for actual, expected in zip(ranges[axis], expected_ranges[axis]))
+                    for axis in ("y", "z")
+                ):
+                    raise CaseConfigError(
+                        f"{label} ranges must match the cantilever load patch"
+                    )
+                counts = {"y": mesh["ny"], "z": mesh["nz"]}
+                indices = {}
+                for axis in ("y", "z"):
+                    low, high = ranges[axis]
+                    count = counts[axis]
+                    indices[axis] = [index for index in range(count)
+                                     if low <= (index + 0.5) / count <= high]
+                    if not indices[axis]:
+                        center = 0.5 * (low + high)
+                        indices[axis] = [min(count - 1, int(center * count))]
+                x = 0 if face == "x_min" else mesh["nx"] - 1
+                for y in indices["y"]:
+                    for z in indices["z"]:
+                        cell = (x, y, z)
+                        if cell in claimed_cells:
+                            raise CaseConfigError(
+                                f"{label} overlaps another attachment boundary region"
+                            )
+                        claimed_cells.add(cell)
         if attachment_kinds != {"support", "load"}:
             raise CaseConfigError(
                 "realization requires at least one support and one load attachment"
+            )
+        if dimension == 3 and (
+            sum(item.get("kind") == "support"
+                for item in realization["attachments"] if isinstance(item, dict)) != 1 or
+            sum(item.get("kind") == "load"
+                for item in realization["attachments"] if isinstance(item, dict)) != 1
+        ):
+            raise CaseConfigError(
+                "3D cantilever realization requires exactly one full support face and one load patch"
             )
     elif (realization["threshold"] != DEFAULTS["realization"]["threshold"] or
           realization["extrusion_thickness"] !=
