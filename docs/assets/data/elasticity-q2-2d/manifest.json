@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "polynomial_degree": 2,
+  "dimension": 2,
+  "operator_representation": "assembled",
+  "linear_solver": "SparseDirectUMFPACK",
+  "iterations": 4,
+  "volume_fraction": 0.4,
+  "estimated_unconstrained_dofs_per_case": 306,
+  "cases": {
+    "cantilever": {
+      "mesh_cells": [8, 4],
+      "initial_compliance": 133.53025040341191,
+      "final_compliance": 74.993284489310668,
+      "cpu_cuda_history_max_abs_difference": 5.684341886080802e-12,
+      "cpu_serial": "passed",
+      "cuda": "passed",
+      "history_parity": "passed"
+    },
+    "half_mbb": {
+      "mesh_cells": [8, 4],
+      "initial_compliance": 1896.3856015211177,
+      "final_compliance": 895.81189208670196,
+      "cpu_cuda_history_max_abs_difference": 1.7536194718554616e-9,
+      "cpu_serial": "passed",
+      "cuda": "passed",
+      "history_parity": "passed"
+    }
+  },
+  "limitations": [
+    "fixed-budget integration runs, not convergence studies",
+    "Q2 currently supports assembled 2D optimization only",
+    "3D and matrix-free Q2 are not implemented",
+    "standalone elasticity analysis and solid reanalysis remain Q1"
+  ]
+}

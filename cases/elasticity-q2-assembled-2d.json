@@ -1,0 +1,24 @@
+{
+  "name": "elasticity-q2-assembled-2d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "dimension": 2,
+  "discretization": {"polynomial_degree": 2},
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 8,
+    "ny": 4,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 4,
+    "filter_radius": 0.3,
+    "design_filter": "one_field_sensitivity"
+  },
+  "realization": {"enabled": false},
+  "outputs": {"density_field": "final"}
+}

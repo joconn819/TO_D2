@@ -35,6 +35,24 @@ class ScaleRunnerTests(unittest.TestCase):
             "polynomial_degree": 2,
             "estimated_unconstrained_dofs": 221,
         })
+        elasticity_manifest = create_manifest(
+            ROOT / "cases/elasticity-q2-assembled-2d.json",
+            "q2-elasticity-manifest-001",
+            "routine",
+        )
+        self.assertEqual(
+            elasticity_manifest["case"]["discretization"]["estimated_unconstrained_dofs"],
+            306,
+        )
+        mbb_manifest = create_manifest(
+            ROOT / "cases/elasticity-q2-mbb-assembled-2d.json",
+            "q2-mbb-manifest-001",
+            "routine",
+        )
+        self.assertEqual(
+            mbb_manifest["case"]["discretization"]["estimated_unconstrained_dofs"],
+            306,
+        )
 
     def test_manifest_captures_compiler_dependencies_and_build_mode(self):
         with tempfile.TemporaryDirectory() as directory:

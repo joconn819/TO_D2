@@ -810,9 +810,16 @@ namespace topd2
                              const MaterialInterpolation material_interpolation =
                                MaterialInterpolation::simp,
                              const double ramp_parameter = 3.0,
-                             const ElasticityLoadPatch2D &load_patch = {})
+                             const ElasticityLoadPatch2D &load_patch = {},
+                             const unsigned int polynomial_degree = 1)
     {
       using namespace dealii;
+      if (polynomial_degree < 1 || polynomial_degree > 2)
+        throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
+      if (polynomial_degree > 1 &&
+          operator_representation != LinearOperatorRepresentation::assembled)
+        throw std::invalid_argument(
+          "Q2 elasticity currently requires the assembled operator");
       if (!std::isfinite(load_patch.center_y) ||
           !std::isfinite(load_patch.width_y) ||
           !(load_patch.width_y > 0.0 && load_patch.width_y <= 1.0) ||
@@ -863,7 +870,7 @@ namespace topd2
                 face->set_boundary_id(2);
             }
 
-      FESystem<2> finite_element(FE_Q<2>(1), 2);
+      FESystem<2> finite_element(FE_Q<2>(polynomial_degree), 2);
       DoFHandler<2> dof_handler(triangulation);
       dof_handler.distribute_dofs(finite_element);
       if (use_matrix_free_mg)
@@ -917,8 +924,8 @@ namespace topd2
       Vector<double> solution(dof_handler.n_dofs());
       DensityElasticityEvaluation evaluation;
 
-      const QGauss<2> quadrature(2);
-      const QGauss<1> face_quadrature(2);
+      const QGauss<2> quadrature(polynomial_degree + 1);
+      const QGauss<1> face_quadrature(polynomial_degree + 1);
       FEValues<2> fe_values(finite_element,
                             quadrature,
                             update_gradients | update_JxW_values);
@@ -1159,7 +1166,8 @@ namespace topd2
                       const LinearSolverOptions &solver_options = {},
                       const MaterialInterpolation material_interpolation =
                         MaterialInterpolation::simp,
-                      const double ramp_parameter = 3.0)
+                      const double ramp_parameter = 3.0,
+                      const unsigned int polynomial_degree = 1)
     {
       using namespace dealii;
       if (density.size() !=
@@ -1169,6 +1177,8 @@ namespace topd2
       constexpr double width = 3.0;
       constexpr double height = 1.0;
       constexpr double tolerance = 1e-12;
+      if (polynomial_degree < 1 || polynomial_degree > 2)
+        throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
       Triangulation<2> triangulation;
       GridGenerator::subdivided_hyper_rectangle(triangulation,
                                                  {subdivisions_x, subdivisions_y},
@@ -1179,7 +1189,7 @@ namespace topd2
           if (face->at_boundary() && std::abs(face->center()[0]) < tolerance)
             face->set_boundary_id(1);
 
-      FESystem<2> finite_element(FE_Q<2>(1), 2);
+      FESystem<2> finite_element(FE_Q<2>(polynomial_degree), 2);
       DoFHandler<2> dof_handler(triangulation);
       dof_handler.distribute_dofs(finite_element);
       const FEValuesExtractors::Scalar x_displacement(0);
@@ -1222,7 +1232,7 @@ namespace topd2
       SparseMatrix<double> system_matrix(sparsity);
       Vector<double> system_rhs(dof_handler.n_dofs());
       Vector<double> solution(dof_handler.n_dofs());
-      const QGauss<2> quadrature(2);
+      const QGauss<2> quadrature(polynomial_degree + 1);
       FEValues<2> fe_values(finite_element,
                             quadrature,
                             update_gradients | update_JxW_values);
@@ -1335,8 +1345,14 @@ namespace topd2
                                 const double change_tolerance,
                                 const std::vector<ElasticityLoadCase2D> &load_cases,
                                 const double minimum_stiffness_ratio,
-                                const double minimum_density)
+                                const double minimum_density,
+                                const unsigned int polynomial_degree)
     {
+      if (polynomial_degree < 1 || polynomial_degree > 2 ||
+          (polynomial_degree > 1 &&
+           operator_representation != LinearOperatorRepresentation::assembled))
+        throw std::invalid_argument(
+          "Q2 elasticity currently requires an assembled 2D operator");
       if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
           !std::is_same_v<ExecutionSpace, Kokkos::Serial>)
         throw std::invalid_argument(
@@ -1463,7 +1479,8 @@ namespace topd2
               subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
               load_case.vertical_traction, current_penalty, void_fraction,
               density, solver_type, solver_options, operator_representation,
-              material_interpolation, current_ramp_parameter, load_case.patch);
+              material_interpolation, current_ramp_parameter, load_case.patch,
+              polynomial_degree);
             evaluation.compliance += load_case.weight *
               load_evaluation.compliance;
             for (unsigned int i = 0; i < n_cells; ++i)
@@ -1711,8 +1728,11 @@ namespace topd2
       const double ramp_parameter_final,
       const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
-      const DensityRegularizationOptions &regularization)
+      const DensityRegularizationOptions &regularization,
+      const unsigned int polynomial_degree)
     {
+      if (polynomial_degree < 1 || polynomial_degree > 2)
+        throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (optimizer_type == topd2::OptimizerType::bidirectional_evolution)
         throw std::invalid_argument(
@@ -1825,7 +1845,7 @@ namespace topd2
           subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
           current_penalty, void_fraction, point_load, physical_density,
           solver_type, solver_options, material_interpolation,
-          current_ramp_parameter);
+          current_ramp_parameter, polynomial_degree);
         if (regularization.type != DensityRegularizationType::none)
           {
             const double value =
@@ -2794,7 +2814,8 @@ namespace topd2
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
     const SmoothProjectionOptions &projection,
-    const DensityRegularizationOptions &regularization)
+    const DensityRegularizationOptions &regularization,
+    const unsigned int polynomial_degree)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
@@ -2812,7 +2833,8 @@ namespace topd2
         !(std::isfinite(change_tolerance) && change_tolerance >= 0.0 &&
           change_tolerance < 1.0) ||
         !(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
-          minimum_density < volume_fraction))
+          minimum_density < volume_fraction) ||
+        polynomial_degree < 1 || polynomial_degree > 2)
       throw std::invalid_argument("invalid half-MBB optimization parameters");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before optimization");
@@ -2843,7 +2865,8 @@ namespace topd2
                                                   ramp_parameter_final,
                                                   ramp_parameter_continuation_iterations,
                                                   projection,
-                                                  regularization);
+                                                  regularization,
+                                                  polynomial_degree);
 #else
         throw std::invalid_argument("CUDA MBB optimization requested but unavailable");
 #endif
@@ -2872,7 +2895,8 @@ namespace topd2
                                                 ramp_parameter_final,
                                                 ramp_parameter_continuation_iterations,
                                                 projection,
-                                                regularization);
+                                                regularization,
+                                                polynomial_degree);
   }
 
   ElasticityOptimizationResult
@@ -2904,7 +2928,8 @@ namespace topd2
                                  const ElasticityLoadPatch2D &load_patch,
                                  const double minimum_stiffness_ratio,
                                  const double minimum_density,
-                                 const std::vector<ElasticityLoadCase2D> &load_cases)
+                                 const std::vector<ElasticityLoadCase2D> &load_cases,
+                                 const unsigned int polynomial_degree)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -2916,7 +2941,10 @@ namespace topd2
         !(std::isfinite(minimum_stiffness_ratio) &&
           minimum_stiffness_ratio > 0.0 && minimum_stiffness_ratio < 1.0) ||
         !(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
-          minimum_density < volume_fraction))
+          minimum_density < volume_fraction) ||
+        polynomial_degree < 1 || polynomial_degree > 2 ||
+        (polynomial_degree > 1 &&
+         operator_representation != LinearOperatorRepresentation::assembled))
       throw std::invalid_argument("invalid elasticity optimization parameters");
     if (!std::isfinite(load_patch.center_y) ||
         !std::isfinite(load_patch.width_y) ||
@@ -2980,7 +3008,8 @@ namespace topd2
                                                           change_tolerance,
                                                           active_load_cases,
                                                           minimum_stiffness_ratio,
-                                                          minimum_density);
+                                                          minimum_density,
+                                                          polynomial_degree);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -3010,7 +3039,8 @@ namespace topd2
                                                         change_tolerance,
                                                         active_load_cases,
                                                         minimum_stiffness_ratio,
-                                                        minimum_density);
+                                                        minimum_density,
+                                                        polynomial_degree);
   }
 
   void

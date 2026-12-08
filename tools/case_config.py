@@ -462,13 +462,16 @@ def load_case(path):
             "discretization.polynomial_degree must be 1 or 2"
         )
     if degree == 2 and not (
-        resolved["physics"] == "heat" and
-        resolved["dimension"] == 2 and
-        resolved["benchmark"] == "volume_to_sink" and
+        resolved["dimension"] == 2 and (
+            (resolved["physics"] == "heat" and
+             resolved["benchmark"] == "volume_to_sink") or
+            (resolved["physics"] == "elasticity" and
+             resolved["benchmark"] in {"cantilever", "mbb_half"})
+        ) and
         resolved["operator_representation"] == "assembled"
     ):
         raise CaseConfigError(
-            "polynomial degree 2 is currently supported for assembled 2D volume-to-sink heat only"
+            "polynomial degree 2 is currently supported for assembled 2D heat and elasticity cases only"
         )
     solver_options = resolved["solver_options"]
     if not _finite_number(solver_options["relative_tolerance"]) or not (

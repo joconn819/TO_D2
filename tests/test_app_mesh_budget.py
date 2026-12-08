@@ -41,6 +41,9 @@ def main(executable):
         q2_matrix_free[q2_matrix_free.index("--nx") + 1] = "8"
         q2_matrix_free[q2_matrix_free.index("--ny") + 1] = "6"
         q2_matrix_free[q2_matrix_free.index("assembled")] = "matrix_free"
+        q2_matrix_free[q2_matrix_free.index("heat")] = "elasticity"
+        q2_matrix_free[q2_matrix_free.index("volume_to_sink")] = "cantilever"
+        q2_matrix_free[q2_matrix_free.index("1")] = "2"
         q2_matrix_free.extend(["--fe-degree", "2"])
         result = subprocess.run(
             q2_matrix_free, capture_output=True, text=True, check=False

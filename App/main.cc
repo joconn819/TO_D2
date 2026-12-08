@@ -1481,13 +1481,16 @@ int main(int argc, char **argv)
           "mesh exceeds the memory-aware cell-count preflight limit");
       const auto operator_representation =
         selected_operator_representation(options);
+      const bool q2_heat_case = physics == "heat" && dimension == 2 &&
+        benchmark == "volume_to_sink";
+      const bool q2_elasticity_case = physics == "elasticity" && dimension == 2 &&
+        (benchmark == "cantilever" || benchmark == "mbb_half");
       if (polynomial_degree > 1 &&
-          (physics != "heat" || dimension != 2 ||
-           benchmark != "volume_to_sink" ||
+          (!(q2_heat_case || q2_elasticity_case) ||
            operator_representation !=
              topd2::LinearOperatorRepresentation::assembled))
         throw std::invalid_argument(
-          "Q2 is currently supported only for 2D volume-to-sink heat with assembled operators");
+          "Q2 is currently supported only for assembled 2D heat and elasticity cases");
       const auto optimizer = selected_optimizer(options);
       if (optimizer == topd2::OptimizerType::bidirectional_evolution &&
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
@@ -1599,7 +1602,8 @@ int main(int argc, char **argv)
               ramp_parameter_final,
               ramp_parameter_continuation_iterations,
               projection,
-              regularization);
+              regularization,
+              polynomial_degree);
           else if (benchmark == "cantilever")
             result = topd2::optimize_elasticity_cantilever(
               subdivisions_x,
@@ -1630,7 +1634,8 @@ int main(int argc, char **argv)
               load_patch_2d,
               minimum_stiffness_ratio,
               minimum_density,
-              elasticity_load_cases);
+              elasticity_load_cases,
+              polynomial_degree);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =

@@ -1473,6 +1473,52 @@ if(BUILD_TESTING)
         "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
     endif()
 
+    set(_q2_elasticity_cases
+      elasticity-q2-assembled-2d
+      elasticity-q2-mbb-assembled-2d)
+    foreach(_q2_case_name IN LISTS _q2_elasticity_cases)
+      set(_q2_case_file "${CMAKE_SOURCE_DIR}/cases/${_q2_case_name}.json")
+      set(_q2_serial_directory
+        "${CMAKE_BINARY_DIR}/case-runs/${_q2_case_name}-serial")
+      set(_q2_serial_prefix "${_q2_serial_directory}/${_q2_case_name}")
+      add_test(NAME "${_q2_case_name}_run_serial"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+          run "${_q2_case_file}" --executable "$<TARGET_FILE:topd2>"
+          --backend serial --output-dir "${_q2_serial_directory}" --no-realization)
+      add_test(NAME "${_q2_case_name}_outputs_serial"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+          "${_q2_serial_prefix}")
+      set_tests_properties("${_q2_case_name}_outputs_serial" PROPERTIES
+        DEPENDS "${_q2_case_name}_run_serial")
+      set_tests_properties("${_q2_case_name}_run_serial"
+        "${_q2_case_name}_outputs_serial" PROPERTIES RUN_SERIAL TRUE
+        ENVIRONMENT "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1")
+      if(Kokkos_ENABLE_CUDA)
+        set(_q2_cuda_directory
+          "${CMAKE_BINARY_DIR}/case-runs/${_q2_case_name}-cuda")
+        set(_q2_cuda_prefix "${_q2_cuda_directory}/${_q2_case_name}")
+        add_test(NAME "${_q2_case_name}_run_cuda"
+          COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+            run "${_q2_case_file}" --executable "$<TARGET_FILE:topd2>"
+            --backend cuda --output-dir "${_q2_cuda_directory}" --no-realization)
+        add_test(NAME "${_q2_case_name}_outputs_cuda"
+          COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+            "${_q2_cuda_prefix}")
+        set_tests_properties("${_q2_case_name}_outputs_cuda" PROPERTIES
+          DEPENDS "${_q2_case_name}_run_cuda")
+        add_test(NAME "${_q2_case_name}_backend_parity"
+          COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+            "${_q2_serial_prefix}.csv" "${_q2_cuda_prefix}.csv")
+        set_tests_properties("${_q2_case_name}_backend_parity" PROPERTIES
+          DEPENDS "${_q2_case_name}_run_serial;${_q2_case_name}_run_cuda")
+        set_tests_properties("${_q2_case_name}_run_cuda"
+          "${_q2_case_name}_outputs_cuda" "${_q2_case_name}_backend_parity"
+          PROPERTIES RUN_SERIAL TRUE
+          ENVIRONMENT "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+      endif()
+    endforeach()
+
     set(_case_matrix_backends serial)
     if(Kokkos_ENABLE_CUDA)
       list(APPEND _case_matrix_backends cuda)

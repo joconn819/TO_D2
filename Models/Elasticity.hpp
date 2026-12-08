@@ -219,7 +219,8 @@ namespace topd2
     double ramp_parameter_final = -1.0,
     unsigned int ramp_parameter_continuation_iterations = 0,
     const SmoothProjectionOptions &projection = {},
-    const DensityRegularizationOptions &regularization = {});
+    const DensityRegularizationOptions &regularization = {},
+    unsigned int polynomial_degree = 1);
   ElasticityOptimizationResult
   optimize_elasticity_cantilever(unsigned int subdivisions_x,
                                  unsigned int subdivisions_y,
@@ -250,7 +251,8 @@ namespace topd2
                                  const ElasticityLoadPatch2D &load_patch = {},
                                  double minimum_stiffness_ratio = 1e-3,
                                  double minimum_density = 1e-3,
-                                 const std::vector<ElasticityLoadCase2D> &load_cases = {});
+                                 const std::vector<ElasticityLoadCase2D> &load_cases = {},
+                                 unsigned int polynomial_degree = 1);
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

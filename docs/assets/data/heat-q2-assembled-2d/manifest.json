@@ -8,13 +8,16 @@
   "polynomial_degree": 2,
   "operator_representation": "assembled",
   "linear_solver": "SparseDirectUMFPACK",
-  "mesh_cells": [8, 6],
+  "mesh_cells": [
+    8,
+    6
+  ],
   "estimated_unconstrained_dofs": 221,
   "iterations": 4,
   "volume_fraction": 0.4,
   "initial_objective": 5.133259414397788,
   "final_objective": 3.214497750520324,
-  "cpu_cuda_history_max_abs_difference": 0.0,
+  "cpu_cuda_history_max_abs_difference": 7.549516567451064e-15,
   "verification": {
     "cpu_serial_run": "passed",
     "cuda_run": "passed",
@@ -24,7 +27,8 @@
   },
   "limitations": [
     "fixed-budget smoke run, not a convergence study",
-    "Q2 is currently supported only for assembled 2D volume-to-sink heat",
+    "this artifact covers the assembled 2D volume-to-sink heat case",
+    "Q2 elasticity, 3D, matrix-free operators, and mesh transfer have separate or planned coverage",
     "finite-element assembly and state solves remain on the CPU"
   ]
 }
