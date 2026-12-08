@@ -1,0 +1,37 @@
+{
+  "name": "test-heat-09",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 3,
+  "optimizer": "OC",
+  "linear_solver": "SparseDirectUMFPACK",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 4,
+    "ny": 3,
+    "width": 1.0,
+    "height": 1.0,
+    "nz": 2,
+    "depth": 1.0
+  },
+  "material": {
+    "thermal_conductivity": 1.0
+  },
+  "load": {
+    "heat_source": 1.0
+  },
+  "response": {
+    "type": "thermal_compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 3,
+    "filter_radius": 1.0,
+    "move_limit": 0.2
+  },
+  "outputs": {
+    "directory": "results"
+  }
+}

@@ -900,6 +900,21 @@ if(BUILD_TESTING)
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   endif()
 
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(_case_matrix_backends serial)
+    if(Kokkos_ENABLE_CUDA)
+      list(APPEND _case_matrix_backends cuda)
+    endif()
+    add_test(NAME optimization_case_option_matrix
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_case_option_matrix.py"
+        --executable "$<TARGET_FILE:topd2>"
+        --output-dir "${CMAKE_BINARY_DIR}/case-runs/optimization-case-option-matrix"
+        --backends ${_case_matrix_backends}
+        --summary-json "${CMAKE_BINARY_DIR}/case-runs/optimization-case-option-matrix/summary.json")
+    set_tests_properties(optimization_case_option_matrix PROPERTIES RUN_SERIAL TRUE)
+  endif()
+
   # The executable links the CUDA-enabled Kokkos runtime even for Serial runs.
   # Give every test process the same dependency search path so a test does not
   # depend on which case-specific property happened to be set above.

@@ -121,8 +121,12 @@ ctest --test-dir build/app --output-on-failure
 ```
 
 The root build includes end-to-end Serial and CUDA runs of the 2D and 3D smoke
-cases when CUDA is enabled in Kokkos. Keep build parallelism at one job on
-memory-constrained machines. Run a case manually with:
+cases when CUDA is enabled in Kokkos. It also registers the bounded-memory
+optimization option matrix: 20 small cases run on Serial, 18 CUDA-compatible
+cases run on CUDA, and all 18 shared histories are checked for parity. Two
+native deal.II MatrixFree CGMG cases are CPU-only. These are integration
+smokes, not academic reference benchmarks. Keep build parallelism at one job
+on memory-constrained machines. Run a case manually with:
 
 ```sh
 python3 tools/topd2.py run cases/minimal.json \

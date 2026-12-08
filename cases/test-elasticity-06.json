@@ -1,0 +1,34 @@
+{
+  "name": "test-elasticity-06",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "CGMG",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 32,
+    "ny": 16,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 10,
+    "filter_radius": 0.14,
+    "move_limit": 0.2
+  },
+  "outputs": {
+    "directory": "results"
+  },
+  "operator_representation": "matrix_free_cpu"
+}
