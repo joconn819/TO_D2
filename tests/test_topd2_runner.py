@@ -12,6 +12,77 @@ from test_density_input import write_fixture
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_optimization_only_mode_disables_case_realization(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case = json.loads((ROOT / "cases/minimal.json").read_text())
+            case["name"] = "skip-realization"
+            case["realization"] = {
+                "enabled": True,
+                "threshold": 0.5,
+                "extrusion_thickness": 0.05,
+                "units": "m",
+                "attachments": [
+                    {"name": "support", "kind": "support", "side": "left",
+                     "start": 0, "end": 3},
+                    {"name": "load", "kind": "load", "side": "right",
+                     "start": 0, "end": 3},
+                ],
+            }
+            case_path = temporary / "case.json"
+            case_path.write_text(json.dumps(case))
+            executable = temporary / "fake-topd2"
+            executable.write_text("#!/usr/bin/env python3\n")
+            executable.chmod(0o755)
+
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(temporary / "out"), "--no-realization"],
+                capture_output=True, text=True, check=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            resolved = json.loads(
+                (temporary / "out/skip-realization.resolved.json").read_text()
+            )
+            self.assertFalse(resolved["realization"]["enabled"])
+            self.assertFalse((temporary / "out/skip-realization.profile.json").exists())
+
+    def test_forwards_application_to_gnu_time_wrapper(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case = json.loads((ROOT / "cases/minimal.json").read_text())
+            case_path = temporary / "case.json"
+            case_path.write_text(json.dumps(case))
+            executable = temporary / "fake-topd2"
+            executable.write_text("#!/usr/bin/env python3\n")
+            executable.chmod(0o755)
+            gnu_time = temporary / "fake-time"
+            gnu_time.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, subprocess, sys\n"
+                "assert sys.argv[1] == '-v' and sys.argv[2] == '-o'\n"
+                "pathlib.Path(sys.argv[3]).write_text("
+                "'Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.25\\n'"
+                "+ 'Maximum resident set size (kbytes): 42\\n')\n"
+                "raise SystemExit(subprocess.run(sys.argv[4:]).returncode)\n"
+            )
+            gnu_time.chmod(0o755)
+            time_log = temporary / "gnu-time.txt"
+
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(temporary / "out"), "--gnu-time",
+                 str(gnu_time), "--gnu-time-log", str(time_log)],
+                capture_output=True, text=True, check=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(time_log.is_file())
+            self.assertIn("Maximum resident set size", time_log.read_text())
+
     def test_runs_realization_after_successful_2d_cantilever_app(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)

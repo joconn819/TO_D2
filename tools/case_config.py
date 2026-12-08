@@ -44,6 +44,12 @@ DEFAULTS = {
         "vertical_traction": -1.0,
         "point_force": -1.0,
         "heat_source": 1.0,
+        "patch": {
+            "center_y": 0.5,
+            "center_z": 0.5,
+            "width_y": 0.2,
+            "width_z": 0.2,
+        },
     },
     "optimization": {
         "volume_fraction": 0.4,
@@ -124,6 +130,20 @@ def load_case(path):
                     f"unknown {section} field(s): {', '.join(sorted(unknown_nested))}"
                 )
             resolved[section].update(case[section])
+            if section == "load" and "patch" in case[section]:
+                if not isinstance(case[section]["patch"], dict):
+                    raise CaseConfigError("load.patch must be an object")
+                unknown_patch = set(case[section]["patch"]) - set(
+                    DEFAULTS["load"]["patch"]
+                )
+                if unknown_patch:
+                    raise CaseConfigError(
+                        "unknown load.patch field(s): "
+                        + ", ".join(sorted(unknown_patch))
+                    )
+                resolved["load"]["patch"] = {
+                    **DEFAULTS["load"]["patch"], **case[section]["patch"]
+                }
             if section == "response" and "region" in case[section]:
                 if not isinstance(case[section]["region"], dict):
                     raise CaseConfigError("response.region must be an object")
@@ -400,6 +420,19 @@ def load_case(path):
                 raise CaseConfigError("load.point_force must be finite and negative")
         elif not _finite_number(resolved["load"]["vertical_traction"]):
             raise CaseConfigError("load.vertical_traction must be finite")
+        patch = resolved["load"]["patch"]
+        for key in ("center_y", "center_z", "width_y", "width_z"):
+            if not _finite_number(patch[key]):
+                raise CaseConfigError(f"load.patch.{key} must be finite")
+        if (not 0.0 < patch["width_y"] <= 1.0 or
+                not 0.0 < patch["width_z"] <= 1.0 or
+                not 0.5 * patch["width_y"] <= patch["center_y"] <=
+                1.0 - 0.5 * patch["width_y"] or
+                not 0.5 * patch["width_z"] <= patch["center_z"] <=
+                1.0 - 0.5 * patch["width_z"]):
+            raise CaseConfigError(
+                "load.patch must be a positive rectangle contained in the centered 3D end face"
+            )
     else:
         if not _finite_number(material["thermal_conductivity"]) or material[
             "thermal_conductivity"

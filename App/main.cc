@@ -483,6 +483,11 @@ int main(int argc, char **argv)
         options, "--solver-tolerance", solver_options.relative_tolerance);
       solver_options.maximum_iterations = options.count("--solver-max-iterations") == 0 ?
         solver_options.maximum_iterations : positive_integer(options, "--solver-max-iterations");
+      const topd2::ElasticityLoadPatch3D load_patch{
+        optional_finite_number(options, "--load-patch-y-center", 0.5),
+        optional_finite_number(options, "--load-patch-z-center", 0.5),
+        optional_finite_number(options, "--load-patch-y-width", 0.2),
+        optional_finite_number(options, "--load-patch-z-width", 0.2)};
       if (physics == "elasticity")
         {
           topd2::ElasticityOptimizationResult result;
@@ -516,7 +521,8 @@ int main(int argc, char **argv)
                 ramp_parameter_final,
                 ramp_parameter_continuation_iterations,
                 projection,
-                regularization);
+                regularization,
+                load_patch);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(

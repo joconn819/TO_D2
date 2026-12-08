@@ -154,6 +154,13 @@ The cases `minimal-elasticity-matrix-free.json`,
 `minimal-heat-3d-matrix-free.json` exercise these paths. Arbitrary box extents
 and broader benchmark coverage remain in progress.
 
+The 3D elasticity cantilever applies its end-face traction to a centered patch
+instead of the whole face. `load.patch` sets the normalized `center_y`,
+`center_z`, `width_y`, and `width_z` of that patch. The mesh selects face cells
+by their centers and falls back to the nearest center cell if the patch is
+narrower than the local mesh spacing. The 16×16×32 reference case uses a 20%
+by 20% centered patch.
+
 Run the 3D heat optimization case on either backend with:
 
 ```sh

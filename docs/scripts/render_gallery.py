@@ -295,56 +295,135 @@ def render_3d_slices(points, cells, title, subtitle, scheme, output):
 
 
 def render_3d_isometric(points, cells, title, subtitle, scheme, output):
-    """Render a translucent isometric cutaway that exposes interior density."""
-    image = Image.new("RGB", (1440, 920), (246, 249, 251))
-    draw_header(ImageDraw.Draw(image), title,
-                subtitle + " · isometric quarter-cutaway")
-    draw = ImageDraw.Draw(image, "RGBA")
-    draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
-                           fill=(255, 255, 255, 255), outline=(225, 232, 238, 255), width=2)
+    """Render hexahedral density cells with VTK's depth-buffered 3D camera."""
+    try:
+        import numpy as np
+        import pyvista as pv
+    except ImportError as error:
+        raise RuntimeError(
+            "3D gallery rendering requires PyVista; install "
+            "docs/requirements-visualization.txt"
+        ) from error
 
-    # Draw exposed voxel faces only. Internal coplanar faces obscure one another
-    # in a painter's algorithm and make the volume look like a wireframe grid.
-    # The cut surfaces expose the interior while each visible face remains filled.
-    face_specs = isometric_face_specs(
-        points, cells, include_internal=False, cutaway=True,
-        complete_voxels=False,
+    connectivity = []
+    density = []
+    for ids, value in cells:
+        if len(ids) != 8:
+            raise ValueError("3D density rendering requires hexahedral cells")
+        connectivity.extend((8, *(int(index) for index in ids)))
+        density.append(float(value))
+    grid = pv.UnstructuredGrid(
+        np.asarray(connectivity, dtype=np.int64),
+        np.full(len(cells), pv.CellType.HEXAHEDRON, dtype=np.uint8),
+        np.asarray(points, dtype=float),
     )
+    grid.cell_data["density"] = np.asarray(density, dtype=float)
+    centers = grid.cell_centers().points
+    xmin, xmax, ymin, ymax, _, _ = grid.bounds
+    keep = grid.cell_data["density"] >= 0.08
+    keep &= ~((centers[:, 0] < 0.5 * (xmin + xmax)) &
+              (centers[:, 1] < 0.5 * (ymin + ymax)))
+    if not np.any(keep):
+        keep = grid.cell_data["density"] >= 0.08
+    if not np.any(keep):
+        raise ValueError("3D renderer found no density cells above 0.08")
+    surface = grid.extract_cells(keep).extract_surface(
+        algorithm="dataset_surface"
+    ).compute_normals(auto_orient_normals=True, consistent_normals=True)
 
-    def raw_project(point):
-        return (math.sqrt(3.0) * 0.5 * (point[0] - point[1]),
-                0.5 * (point[0] + point[1]) - point[2])
+    colors = [
+        "#" + "".join(f"{channel:02x}" for channel in palette(i / 255, scheme))
+        for i in range(256)
+    ]
+    plotter = pv.Plotter(off_screen=True, window_size=(1324, 685))
+    plotter.set_background("white")
+    plotter.add_mesh(
+        surface,
+        scalars="density",
+        cmap=colors,
+        clim=(0.0, 1.0),
+        opacity=0.93,
+        show_edges=False,
+        show_scalar_bar=False,
+        smooth_shading=False,
+        ambient=0.25,
+        diffuse=0.74,
+        specular=0.15,
+        specular_power=18,
+    )
+    plotter.view_isometric()
+    plotter.camera.parallel_projection = True
+    plotter.camera.zoom(1.1)
+    plotter.enable_anti_aliasing("ssaa")
+    pixels = plotter.screenshot(return_img=True)
+    plotter.close()
 
-    projected = [raw_project(point) for _, polygon, _ in face_specs for point in polygon]
-    if not projected:
-        raise ValueError("3D isometric renderer found no visible density faces")
-    min_u, max_u = min(p[0] for p in projected), max(p[0] for p in projected)
-    min_v, max_v = min(p[1] for p in projected), max(p[1] for p in projected)
-    plot = (145, 205, 1295, 755)
-    scale = min((plot[2] - plot[0]) / max(max_u - min_u, 1e-12),
-                (plot[3] - plot[1]) / max(max_v - min_v, 1e-12))
-    used_w, used_h = (max_u - min_u) * scale, (max_v - min_v) * scale
-    ox = plot[0] + ((plot[2] - plot[0]) - used_w) * 0.5
-    oy = plot[1] + ((plot[3] - plot[1]) - used_h) * 0.5
-
-    def project(point):
-        u, v = raw_project(point)
-        return (ox + (u - min_u) * scale, oy + (max_v - v) * scale)
-
-    for _, polygon, value in sorted(face_specs, key=lambda item: item[0]):
-        draw.polygon([project(point) for point in polygon],
-                     fill=density_face_rgba(value, scheme))
-
-    draw.text((86, 858), "Density", font=font(15, True), fill=(54, 76, 96, 255))
+    image = Image.new("RGB", (1440, 920), (246, 249, 251))
+    draw = ImageDraw.Draw(image)
+    draw_header(draw, title, subtitle + " · PyVista/VTK isometric cutaway")
+    draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
+                           fill=(255, 255, 255), outline=(225, 232, 238), width=2)
+    panel = Image.fromarray(pixels[:, :, :3])
+    image.paste(panel, (59, 146))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
+                           outline=(225, 232, 238), width=2)
+    draw.text((86, 858), "Density", font=font(15, True), fill=(54, 76, 96))
     bx, by, bw, bh = 180, 852, 340, 18
     for x in range(bw):
         draw.line((bx + x, by, bx + x, by + bh),
-                  fill=(*palette(x / (bw - 1), scheme), 255))
-    draw.text((bx, by + 24), "0 · low", font=font(15), fill=(89, 109, 127, 255))
+                  fill=palette(x / (bw - 1), scheme))
+    draw.text((bx, by + 24), "0 · low", font=font(15), fill=(89, 109, 127))
     draw.text((bx + bw - 79, by + 24), "solid · 1", font=font(15),
-              fill=(89, 109, 127, 255))
-    draw.text((875, 858), "Quarter cutaway · filled voxel faces", font=font(15),
-              fill=(89, 109, 127, 255))
+              fill=(89, 109, 127))
+    draw.text((875, 858), "Cells below density 0.08 hidden · cut opens two faces",
+              font=font(15), fill=(89, 109, 127))
+    image.save(output, optimize=True)
+
+
+def render_stl_isometric(stl_path, title, subtitle, output):
+    """Render a realized part directly from its STL mesh using PyVista/VTK."""
+    try:
+        import pyvista as pv
+    except ImportError as error:
+        raise RuntimeError(
+            "STL preview rendering requires PyVista; install "
+            "docs/requirements-visualization.txt"
+        ) from error
+    mesh = pv.read(stl_path)
+    if not isinstance(mesh, pv.PolyData) or mesh.n_cells == 0:
+        raise ValueError(f"STL contains no renderable triangles: {stl_path}")
+    plotter = pv.Plotter(off_screen=True, window_size=(1324, 685))
+    plotter.set_background("white")
+    plotter.add_mesh(
+        mesh,
+        color="#2b6e9b",
+        opacity=1.0,
+        show_edges=False,
+        smooth_shading=True,
+        ambient=0.28,
+        diffuse=0.7,
+        specular=0.25,
+        specular_power=24,
+    )
+    plotter.view_isometric()
+    plotter.camera.parallel_projection = True
+    plotter.camera.zoom(1.1)
+    plotter.enable_anti_aliasing("ssaa")
+    pixels = plotter.screenshot(return_img=True)
+    plotter.close()
+
+    image = Image.new("RGB", (1440, 920), (246, 249, 251))
+    draw = ImageDraw.Draw(image)
+    draw_header(draw, title, subtitle + " · STL · PyVista/VTK isometric view")
+    draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
+                           fill=(255, 255, 255), outline=(225, 232, 238), width=2)
+    image.paste(Image.fromarray(pixels[:, :, :3]), (59, 146))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
+                           outline=(225, 232, 238), width=2)
+    draw.text((86, 858), "Realized solid", font=font(15, True), fill=(54, 76, 96))
+    draw.text((875, 858), subtitle, font=font(15), fill=(89, 109, 127))
     image.save(output, optimize=True)
 
 
@@ -394,6 +473,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs-root", type=Path, default=Path("build/gallery-runs"))
     parser.add_argument("--output", type=Path, default=Path("docs/assets"))
+    parser.add_argument(
+        "--reference-run-dir",
+        type=Path,
+        default=Path("build/stage2-scale-runs/ref-16x16x32-15iter-center-patch-001"),
+    )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     data_output = args.output / "data"
@@ -444,6 +528,25 @@ def main():
         })
         run_paths[name] = prefix
     render_convergence(run_paths, args.output / "convergence.png")
+    reference_vtu = args.reference_run_dir / "elasticity-cantilever-16x16x32-15iter.vtu"
+    if reference_vtu.exists():
+        points, cells = load_vtu(reference_vtu)
+        render_3d_isometric(
+            points,
+            cells,
+            "Refined 3D elastic cantilever",
+            "16 × 16 × 32 · 15 iterations · centered load patch",
+            "elasticity",
+            args.output / "elasticity-cantilever-16x16x32-center-load.png",
+        )
+    stl_path = data_output / "mvp-cantilever-solid/cpu/solid.stl"
+    if stl_path.exists():
+        render_stl_isometric(
+            stl_path,
+            "Realized cantilever solid",
+            "80 × 40 · threshold 0.5",
+            args.output / "mvp-cantilever-solid-stl.png",
+        )
     (args.output / "results.json").write_text(
         json.dumps(results, indent=2) + "\n", encoding="utf-8"
     )

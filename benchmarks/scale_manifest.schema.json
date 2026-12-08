@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://to-d2.github.io/schema/scale-manifest-v1.json",
+  "title": "TO_D2 scale run manifest",
+  "type": "object",
+  "required": [
+    "format", "schema_version", "run_id", "tier", "acceptance_tiers", "created_utc", "status",
+    "source", "environment", "case", "protocol", "measurements", "unavailable_metrics", "artifacts"
+  ],
+  "properties": {
+    "format": {"const": "TO_D2_SCALE_MANIFEST"},
+    "schema_version": {"const": 1},
+    "run_id": {"type": "string", "minLength": 1},
+    "tier": {"enum": ["routine", "reference", "large_cpu", "stretch"]},
+    "acceptance_tiers": {"type": "object"},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "status": {"enum": ["planned", "collected", "completed", "fixed_design_completed", "failed"]},
+    "source": {
+      "type": "object",
+      "required": ["commit", "working_tree_dirty"],
+      "properties": {
+        "commit": {"type": ["string", "null"]},
+        "working_tree_dirty": {"type": ["boolean", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "hostname", "platform", "logical_cpu_count", "cpu_model", "thread_count",
+        "process_cpu_affinity_count", "thread_environment", "compiler",
+        "dependency_versions", "build_mode"
+      ],
+      "properties": {
+        "hostname": {"type": "string"},
+        "platform": {"type": "string"},
+        "logical_cpu_count": {"type": ["integer", "null"], "minimum": 1},
+        "process_cpu_affinity_count": {"type": ["integer", "null"], "minimum": 1},
+        "thread_environment": {"type": "object", "additionalProperties": {"type": "string"}},
+        "cpu_model": {"type": ["string", "null"]},
+        "thread_count": {"type": ["integer", "null"], "minimum": 1},
+        "compiler": {"type": ["string", "null"]},
+        "dependency_versions": {"type": ["object", "null"]},
+        "build_mode": {"type": ["string", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "case": {
+      "type": "object",
+      "required": [
+        "source_path", "sha256", "name", "physics", "benchmark", "formulation",
+        "dimension", "backend", "optimizer", "linear_solver",
+        "operator_representation", "settings", "mesh", "filter", "optimization"
+      ],
+      "properties": {
+        "source_path": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "name": {"type": "string"},
+        "physics": {"enum": ["elasticity", "heat"]},
+        "benchmark": {"type": "string"},
+        "formulation": {"type": "string"},
+        "dimension": {"enum": [2, 3]},
+        "backend": {"type": "string"},
+        "optimizer": {"type": "string"},
+        "linear_solver": {"type": "string"},
+        "operator_representation": {"type": "string"},
+        "settings": {"type": "object"},
+        "mesh": {
+          "type": "object",
+          "required": ["nx", "ny", "nz", "cell_count", "width", "height", "depth"],
+          "properties": {
+            "nx": {"type": "integer", "minimum": 1},
+            "ny": {"type": "integer", "minimum": 1},
+            "nz": {"type": ["integer", "null"], "minimum": 1},
+            "cell_count": {"type": "integer", "minimum": 1},
+            "width": {"type": "number", "exclusiveMinimum": 0},
+            "height": {"type": "number", "exclusiveMinimum": 0},
+            "depth": {"type": ["number", "null"], "exclusiveMinimum": 0}
+          },
+          "additionalProperties": false
+        },
+        "filter": {
+          "type": "object",
+          "required": ["radius_physical", "radius_in_cell_widths", "neighbor_count"],
+          "properties": {
+            "radius_physical": {"type": "number", "exclusiveMinimum": 0},
+            "radius_in_cell_widths": {
+              "type": "object",
+              "additionalProperties": {"type": "number", "exclusiveMinimum": 0}
+            },
+            "neighbor_count": {"type": ["integer", "null"], "minimum": 0}
+          },
+          "additionalProperties": false
+        },
+        "optimization": {
+          "type": "object",
+          "required": ["maximum_outer_iterations", "volume_fraction", "change_tolerance"],
+          "properties": {
+            "maximum_outer_iterations": {"type": "integer", "minimum": 1},
+            "volume_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+            "change_tolerance": {"type": "number", "minimum": 0, "exclusiveMaximum": 1}
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "protocol": {
+      "type": "object",
+      "required": [
+        "execution_mode", "stages", "stage_capabilities", "requested_output_cadence",
+        "output_cadence_supported_by_current_cli", "output_cadence_limit",
+        "optimization_only_skips_realization", "current_cli_output"
+      ],
+      "properties": {
+        "execution_mode": {"enum": ["artifact_collection_only", "optimization_cli", "fixed_design_cli"]},
+        "stages": {
+          "type": "array",
+          "items": {"enum": ["setup", "fixed_design_solve", "optimization_loop", "output"]},
+          "uniqueItems": true
+        },
+        "stage_capabilities": {"type": "object"},
+        "requested_output_cadence": {"enum": ["optimization_only", "normal"]},
+        "output_cadence_supported_by_current_cli": {"type": "boolean"},
+        "output_cadence_limit": {"type": "string"},
+        "optimization_only_skips_realization": {"type": "boolean"},
+        "optimization_only_skips_realization": {"type": "boolean"},
+        "current_cli_output": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "measurements": {
+      "type": "object",
+      "required": [
+        "cell_count", "elapsed_wall_seconds", "runner_wall_seconds", "peak_host_rss_bytes",
+        "setup_seconds", "fixed_design_solve_seconds", "optimization_loop_seconds",
+        "gradient_evaluation_seconds", "optimizer_update_seconds", "preconditioner_setup_seconds",
+        "projection_volume_correction_work", "host_device_transfer_bytes",
+        "host_device_transfer_seconds", "device_memory_bytes", "output_seconds",
+        "realization_seconds", "filter_neighbor_count", "state_and_adjoint_iterations",
+        "true_linear_residuals", "degrees_of_freedom", "outer_iterations", "initial_objective",
+        "final_objective", "final_volume_fraction", "artifact_bytes", "fixed_design_process_seconds",
+        "fixed_design"
+      ],
+      "properties": {
+        "cell_count": {"type": "integer", "minimum": 1},
+        "elapsed_wall_seconds": {"type": ["number", "null"], "minimum": 0},
+        "runner_wall_seconds": {"type": ["number", "null"], "minimum": 0},
+        "peak_host_rss_bytes": {"type": ["integer", "null"], "minimum": 0},
+        "setup_seconds": {"type": ["number", "null"], "minimum": 0},
+        "fixed_design_solve_seconds": {"type": ["number", "null"], "minimum": 0},
+        "fixed_design_process_seconds": {"type": ["number", "null"], "minimum": 0},
+        "fixed_design": {
+          "type": ["object", "null"],
+          "required": ["retained_cells", "compliance", "maximum_displacement", "relative_free_residual", "relative_vertical_force_imbalance"],
+          "properties": {
+            "retained_cells": {"type": "integer", "minimum": 0},
+            "compliance": {"type": "number"},
+            "maximum_displacement": {"type": "number", "minimum": 0},
+            "relative_free_residual": {"type": "number", "minimum": 0},
+            "relative_vertical_force_imbalance": {"type": "number", "minimum": 0}
+          },
+          "additionalProperties": false
+        },
+        "optimization_loop_seconds": {"type": ["number", "null"], "minimum": 0},
+        "gradient_evaluation_seconds": {"type": ["number", "null"], "minimum": 0},
+        "optimizer_update_seconds": {"type": ["number", "null"], "minimum": 0},
+        "preconditioner_setup_seconds": {"type": ["number", "null"], "minimum": 0},
+        "projection_volume_correction_work": {"type": ["integer", "null"], "minimum": 0},
+        "host_device_transfer_bytes": {"type": ["integer", "null"], "minimum": 0},
+        "host_device_transfer_seconds": {"type": ["number", "null"], "minimum": 0},
+        "device_memory_bytes": {"type": ["integer", "null"], "minimum": 0},
+        "output_seconds": {"type": ["number", "null"], "minimum": 0},
+        "realization_seconds": {"type": ["number", "null"], "minimum": 0},
+        "filter_neighbor_count": {"type": ["integer", "null"], "minimum": 0},
+        "state_and_adjoint_iterations": {"type": ["object", "null"]},
+        "true_linear_residuals": {"type": ["object", "null"]},
+        "degrees_of_freedom": {"type": ["integer", "null"], "minimum": 0},
+        "outer_iterations": {"type": ["integer", "null"], "minimum": 0},
+        "initial_objective": {"type": ["number", "null"]},
+        "final_objective": {"type": ["number", "null"]},
+        "final_volume_fraction": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "artifact_bytes": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
+      },
+      "additionalProperties": false
+    },
+    "unavailable_metrics": {
+      "type": "object",
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "artifacts": {"type": "object", "additionalProperties": {"type": "string"}},
+    "fixed_design_input": {
+      "type": "object",
+      "required": ["profile_path", "profile_sha256"],
+      "properties": {
+        "profile_path": {"type": "string"},
+        "profile_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      },
+      "additionalProperties": false
+    },
+    "execution": {
+      "type": "object",
+      "required": [
+        "command", "application_executable", "application_sha256", "gnu_time_executable", "started_utc",
+        "finished_utc", "exit_code", "app_wall_scope", "runner_wall_scope"
+      ],
+      "properties": {
+        "stage": {"enum": ["fixed_design_solve"]},
+        "command": {"type": "array", "items": {"type": "string"}},
+        "application_executable": {"type": "string"},
+        "application_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "gnu_time_executable": {"type": ["string", "null"]},
+        "started_utc": {"type": "string", "format": "date-time"},
+        "finished_utc": {"type": "string", "format": "date-time"},
+        "exit_code": {"type": "integer"},
+        "app_wall_scope": {"type": "string"},
+        "runner_wall_scope": {"type": "string"},
+        "artifact_error": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

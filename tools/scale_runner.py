@@ -1,0 +1,728 @@
+"""Run optimization cases and collect reproducible scale-run manifests.
+
+The runner can execute the current optimization CLI, capture its whole-process
+time/RSS, and collect existing output artifacts. Stage timings and fixed-design
+solves stay explicitly unavailable until the application exports those paths.
+"""
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import os
+import platform
+import re
+import socket
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from case_config import CaseConfigError, load_case
+
+
+FORMAT = "TO_D2_SCALE_MANIFEST"
+TIERS = {"routine", "reference", "large_cpu", "stretch"}
+ACCEPTANCE_TIERS = {
+    "routine": {"purpose": "checked-in cases and switch checks"},
+    "reference": {
+        "2d_cells": 3200,
+        "2d_mesh_nx_ny": [80, 40],
+        "elasticity_3d_cells": 8192,
+        "elasticity_3d_mesh_nx_ny_nz": [16, 16, 32],
+        "purpose": "direct/iterative parity, derivatives, and debugging",
+    },
+    "large_cpu": {
+        "2d_cells": 131072,
+        "2d_mesh_nx_ny": [512, 256],
+        "elasticity_3d_cells": 65536,
+        "elasticity_3d_mesh_nx_ny_nz": [64, 32, 32],
+        "heat_3d_cells": 64000,
+        "heat_3d_mesh_nx_ny_nz": [40, 40, 40],
+        "max_host_rss_bytes": 48 * 1024**3,
+        "max_wall_seconds_for_20_iterations": 3600,
+        "purpose": "CPU scale gate with assembled and matrix-free iterative paths",
+    },
+    "stretch": {
+        "2d_cells": 524288,
+        "2d_mesh_nx_ny": [1024, 512],
+        "elasticity_3d_cells": 524288,
+        "elasticity_3d_mesh_nx_ny_nz": [128, 64, 64],
+        "heat_3d_cells": 512000,
+        "heat_3d_mesh_nx_ny_nz": [80, 80, 80],
+        "purpose": "locate memory, convergence, and runtime limits",
+    },
+}
+TIME_RSS_PATTERN = re.compile(r"Maximum resident set size \(kbytes\):\s*(\d+)")
+TIME_ELAPSED_PATTERN = re.compile(
+    r"Elapsed \(wall clock\) time \(h:mm:ss or m:ss\):\s*([\d:.]+)"
+)
+
+
+class ScaleManifestError(ValueError):
+    """Raised for invalid scale manifests or artifacts."""
+
+
+def _sha256(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _source_revision():
+    """Return the checked-out revision and whether tracked/untracked changes exist."""
+    repository = Path(__file__).resolve().parents[1]
+    try:
+        revision = subprocess.run(
+            ["git", "-C", str(repository), "rev-parse", "HEAD"],
+            check=True, capture_output=True, text=True,
+        ).stdout.strip()
+        changes = subprocess.run(
+            ["git", "-C", str(repository), "status", "--porcelain"],
+            check=True, capture_output=True, text=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return {"commit": None, "working_tree_dirty": None}
+    return {"commit": revision, "working_tree_dirty": bool(changes)}
+
+
+def _cpu_model():
+    processor = platform.processor().strip()
+    if processor:
+        return processor
+    cpuinfo = Path("/proc/cpuinfo")
+    try:
+        for line in cpuinfo.read_text(encoding="utf-8", errors="replace").splitlines():
+            key, separator, value = line.partition(":")
+            if separator and key.strip().lower() in {"model name", "hardware"}:
+                return value.strip()
+    except OSError:
+        pass
+    return None
+
+
+def _cell_count(case):
+    mesh = case["mesh"]
+    count = mesh["nx"] * mesh["ny"]
+    if case["dimension"] == 3:
+        count *= mesh["nz"]
+    return count
+
+
+def _filter_radius_in_cell_widths(case):
+    mesh = case["mesh"]
+    radius = case["optimization"]["filter_radius"]
+    widths = {
+        "x": mesh["width"] / mesh["nx"],
+        "y": mesh["height"] / mesh["ny"],
+    }
+    if case["dimension"] == 3:
+        widths["z"] = mesh["depth"] / mesh["nz"]
+    return {axis: radius / width for axis, width in widths.items()}
+
+
+def parse_gnu_time(text):
+    """Parse total process elapsed time and peak host RSS from GNU time -v."""
+    elapsed_match = TIME_ELAPSED_PATTERN.search(text)
+    rss_match = TIME_RSS_PATTERN.search(text)
+    if not elapsed_match and not rss_match:
+        raise ScaleManifestError("GNU time output contains no supported measurements")
+    result = {"elapsed_wall_seconds": None, "peak_host_rss_bytes": None}
+    if elapsed_match:
+        parts = elapsed_match.group(1).split(":")
+        try:
+            seconds = float(parts[-1])
+            if len(parts) == 2:
+                seconds += 60 * int(parts[0])
+            elif len(parts) == 3:
+                seconds += 60 * int(parts[1]) + 3600 * int(parts[0])
+            else:
+                raise ValueError
+        except ValueError as error:
+            raise ScaleManifestError("invalid elapsed time in GNU time output") from error
+        if not math.isfinite(seconds):
+            raise ScaleManifestError("elapsed time must be finite")
+        result["elapsed_wall_seconds"] = seconds
+    if rss_match:
+        result["peak_host_rss_bytes"] = int(rss_match.group(1)) * 1024
+    return result
+
+
+def parse_history(path, physics):
+    """Read available outer-loop response values from the app history CSV."""
+    with Path(path).open(newline="", encoding="utf-8") as stream:
+        reader = csv.DictReader(stream)
+        rows = list(reader)
+        columns = reader.fieldnames or []
+    objective_column = "compliance" if physics == "elasticity" else "objective"
+    required = {"iteration", objective_column, "volume_fraction", "max_design_change"}
+    if not required.issubset(columns) or not rows:
+        raise ScaleManifestError("history CSV is missing required outer-loop columns")
+    parsed = []
+    for expected_iteration, row in enumerate(rows):
+        try:
+            iteration = int(row["iteration"])
+            objective = float(row[objective_column])
+            volume = float(row["volume_fraction"])
+            change = float(row["max_design_change"])
+        except (TypeError, ValueError) as error:
+            raise ScaleManifestError("history CSV contains an invalid numeric value") from error
+        if iteration != expected_iteration:
+            raise ScaleManifestError("history iterations must start at zero and be contiguous")
+        if not all(math.isfinite(value) for value in (objective, volume, change)):
+            raise ScaleManifestError("history values must be finite")
+        parsed.append({
+            "iteration": iteration,
+            "objective": objective,
+            "volume_fraction": volume,
+            "max_design_change": change,
+        })
+    return parsed
+
+
+def create_manifest(case_path, run_id, tier, output_cadence="normal"):
+    """Create an unexecuted manifest from a validated case file."""
+    if tier not in TIERS:
+        raise ScaleManifestError(f"tier must be one of {', '.join(sorted(TIERS))}")
+    if not run_id or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", run_id):
+        raise ScaleManifestError("run_id must contain only letters, digits, dot, underscore, or dash")
+    if output_cadence not in {"optimization_only", "normal"}:
+        raise ScaleManifestError("output cadence must be optimization_only or normal")
+    path = Path(case_path).resolve()
+    case = load_case(path)
+    mesh = case["mesh"]
+    radii_in_cells = _filter_radius_in_cell_widths(case)
+    cpu_model = _cpu_model()
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    unavailable = {
+        "degrees_of_freedom": "The current app does not write the finite-element DOF count.",
+        "filter_neighbor_count": "The current app does not report filter stencil or neighbor counts.",
+        "setup_seconds": "The current app exposes no setup-only timing boundary.",
+        "fixed_design_solve_seconds": "The app exposes no isolated timing boundary around fixed-design solver work.",
+        "fixed_design_process_seconds": "No standalone fixed-design analysis was run.",
+        "state_and_adjoint_iterations": "The current history omits inner linear-solver iteration counts.",
+        "true_linear_residuals": "The current history omits per-solve true residuals.",
+        "preconditioner_setup_seconds": "The current app exposes no preconditioner timing.",
+        "projection_volume_correction_work": "The current app does not expose projection volume-correction iteration or reduction work.",
+        "gradient_evaluation_seconds": "The current app does not time sensitivity or gradient evaluation separately.",
+        "optimizer_update_seconds": "The current app does not time optimizer updates separately.",
+        "host_device_transfer_bytes": "The current app does not report bytes transferred between host and device.",
+        "host_device_transfer_seconds": "The current app does not time host/device transfers.",
+        "device_memory_bytes": "The current app does not report peak device memory.",
+        "output_seconds": "The current app does not time output separately.",
+        "realization_seconds": "The Python postprocess does not yet write a separate realization timing record.",
+        "cpu_model": "No CPU model identifier was available from platform metadata or /proc/cpuinfo.",
+        "compiler": "The current case/resolved artifacts do not record compiler identity.",
+        "dependency_versions": "The current case/resolved artifacts do not record dependency revisions.",
+        "build_mode": "The current case/resolved artifacts do not record build mode.",
+        "thread_count": "Requested and effective solver thread counts are not recorded in the case artifacts.",
+        "optimization_loop_seconds": "The current app reports no loop-only timing; GNU time measures the whole process.",
+        "elapsed_wall_seconds": "Not collected until GNU time output is supplied.",
+        "peak_host_rss_bytes": "Not collected until GNU time output is supplied.",
+        "runner_wall_seconds": "Not yet collected by the scale run command.",
+        "outer_iterations": "Not collected until optimization history is supplied.",
+    }
+    if cpu_model is not None:
+        unavailable.pop("cpu_model", None)
+    return {
+        "format": FORMAT,
+        "schema_version": 1,
+        "run_id": run_id,
+        "tier": tier,
+        "acceptance_tiers": ACCEPTANCE_TIERS,
+        "created_utc": now,
+        "status": "planned",
+        "source": _source_revision(),
+        "environment": {
+            "hostname": socket.gethostname(),
+            "platform": platform.platform(),
+            "logical_cpu_count": os.cpu_count(),
+            "process_cpu_affinity_count": len(os.sched_getaffinity(0))
+            if hasattr(os, "sched_getaffinity") else None,
+            "thread_environment": {
+                key: os.environ[key]
+                for key in ("OMP_NUM_THREADS", "DEAL_II_NUM_THREADS", "KOKKOS_NUM_THREADS")
+                if key in os.environ
+            },
+            "cpu_model": cpu_model,
+            "thread_count": None,
+            "compiler": None,
+            "dependency_versions": None,
+            "build_mode": None,
+        },
+        "case": {
+            "source_path": str(path),
+            "sha256": _sha256(path),
+            "name": case["name"],
+            "physics": case["physics"],
+            "benchmark": case["benchmark"],
+            "formulation": case["formulation"],
+            "dimension": case["dimension"],
+            "backend": case["backend"],
+            "optimizer": case["optimizer"],
+            "linear_solver": case["linear_solver"],
+            "operator_representation": case["operator_representation"],
+            "settings": case,
+            "mesh": {
+                "nx": mesh["nx"],
+                "ny": mesh["ny"],
+                "nz": mesh["nz"] if case["dimension"] == 3 else None,
+                "cell_count": _cell_count(case),
+                "width": mesh["width"],
+                "height": mesh["height"],
+                "depth": mesh["depth"] if case["dimension"] == 3 else None,
+            },
+            "filter": {
+                "radius_physical": case["optimization"]["filter_radius"],
+                "radius_in_cell_widths": radii_in_cells,
+                "neighbor_count": None,
+            },
+            "optimization": {
+                "maximum_outer_iterations": case["optimization"]["iterations"],
+                "volume_fraction": case["optimization"]["volume_fraction"],
+                "change_tolerance": case["optimization"].get("change_tolerance", 0.0),
+            },
+        },
+        "protocol": {
+            "execution_mode": "artifact_collection_only",
+            "stages": ["setup", "fixed_design_solve", "optimization_loop", "output"],
+            "stage_capabilities": {
+                "setup": {
+                    "execution": "included_in_app_process",
+                    "separate_timing": False,
+                    "reason": "The CLI has no setup-only execution boundary.",
+                },
+                "fixed_design_solve": {
+                    "execution": "optimizer_initial_state_or_2d_solid_profile_reanalysis",
+                    "response_source": "iteration_zero_history_or_solid_reanalysis_json",
+                    "separate_mode_or_timing": False,
+                    "reason": "Standalone solid-only reanalysis is available for 2D elasticity; fixed-density solves and isolated solve timing are not.",
+                },
+                "optimization_loop": {
+                    "execution": "full_case_run",
+                    "iteration_source": "optimization_history_csv",
+                    "separate_timing": False,
+                    "reason": "GNU time measures the full app process including setup and output.",
+                },
+                "output": {
+                    "history_cadence": "each_outer_iteration",
+                    "density_field_cadence": "final_only",
+                    "realization_toggle": "case_enabled_or_optimization_only_skip",
+                    "per_iteration_density_control": False,
+                },
+            },
+            "requested_output_cadence": output_cadence,
+            "output_cadence_supported_by_current_cli": False,
+            "output_cadence_limit": "The runner can skip realization, but the app always writes each history row and the final density field.",
+            "optimization_only_skips_realization": output_cadence == "optimization_only",
+            "current_cli_output": {
+                "optimization_history": "each_outer_iteration",
+                "density_field": "final_only",
+                "realization": "case_controlled_after_optimization",
+            },
+        },
+        "measurements": {
+            "cell_count": _cell_count(case),
+            "elapsed_wall_seconds": None,
+            "runner_wall_seconds": None,
+            "peak_host_rss_bytes": None,
+            "setup_seconds": None,
+            "fixed_design_solve_seconds": None,
+            "fixed_design_process_seconds": None,
+            "fixed_design": None,
+            "optimization_loop_seconds": None,
+            "gradient_evaluation_seconds": None,
+            "optimizer_update_seconds": None,
+            "preconditioner_setup_seconds": None,
+            "projection_volume_correction_work": None,
+            "host_device_transfer_bytes": None,
+            "host_device_transfer_seconds": None,
+            "device_memory_bytes": None,
+            "output_seconds": None,
+            "realization_seconds": None,
+            "filter_neighbor_count": None,
+            "state_and_adjoint_iterations": None,
+            "true_linear_residuals": None,
+            "degrees_of_freedom": None,
+            "outer_iterations": None,
+            "initial_objective": None,
+            "final_objective": None,
+            "final_volume_fraction": None,
+            "artifact_bytes": {},
+        },
+        "unavailable_metrics": unavailable,
+        "artifacts": {},
+    }
+
+
+def collect_manifest(manifest, resolved_path=None, history_path=None,
+                     time_path=None, artifacts=None):
+    """Update a planned manifest with only metrics evidenced by given files."""
+    if manifest.get("format") != FORMAT or manifest.get("schema_version") != 1:
+        raise ScaleManifestError("unsupported scale manifest format or version")
+    measurements = manifest["measurements"]
+    if time_path is not None:
+        timing = parse_gnu_time(Path(time_path).read_text(encoding="utf-8", errors="replace"))
+        for key, value in timing.items():
+            if value is not None:
+                measurements[key] = value
+                manifest["unavailable_metrics"].pop(key, None)
+    if resolved_path is not None:
+        resolved = json.loads(Path(resolved_path).read_text(encoding="utf-8"))
+        if resolved.get("name") != manifest["case"]["name"]:
+            raise ScaleManifestError("resolved case name does not match manifest")
+        manifest["artifacts"]["resolved_case"] = str(Path(resolved_path).resolve())
+        measurements["artifact_bytes"]["resolved_case"] = Path(resolved_path).stat().st_size
+    if history_path is not None:
+        history = parse_history(history_path, manifest["case"]["physics"])
+        measurements["outer_iterations"] = history[-1]["iteration"]
+        measurements["initial_objective"] = history[0]["objective"]
+        measurements["final_objective"] = history[-1]["objective"]
+        measurements["final_volume_fraction"] = history[-1]["volume_fraction"]
+        manifest["artifacts"]["optimization_history"] = str(Path(history_path).resolve())
+        measurements["artifact_bytes"]["optimization_history"] = Path(history_path).stat().st_size
+        manifest["unavailable_metrics"].pop("outer_iterations", None)
+    for key, artifact_path in (artifacts or {}).items():
+        path = Path(artifact_path)
+        if path.is_file():
+            manifest["artifacts"][key] = str(path.resolve())
+            measurements["artifact_bytes"][key] = path.stat().st_size
+    if measurements["outer_iterations"] is not None:
+        manifest["status"] = "collected"
+    return manifest
+
+
+def execute_scale_run(case_path, executable, run_id, tier, output_dir,
+                      output_cadence="normal", gnu_time=None):
+    """Run the current optimization CLI and collect process/artifact evidence.
+
+    GNU time wraps the compiled app itself through tools/topd2.py, so its peak
+    RSS and elapsed time include app setup, the complete optimizer, and app
+    output. They do not split those phases or include Python realization.
+    """
+    executable_path = Path(executable).resolve()
+    if not executable_path.is_file():
+        raise ScaleManifestError(f"application executable not found: {executable_path}")
+    manifest = create_manifest(case_path, run_id, tier, output_cadence)
+    time_executable = Path(gnu_time).resolve() if gnu_time else Path("/usr/bin/time")
+    if gnu_time and not time_executable.is_file():
+        raise ScaleManifestError(f"GNU time executable not found: {time_executable}")
+    output_root = Path(output_dir).resolve()
+    output_path = output_root / run_id
+    if output_path.exists() and any(output_path.iterdir()):
+        raise ScaleManifestError(
+            f"run output directory already exists and is not empty: {output_path}"
+        )
+    output_path.mkdir(parents=True, exist_ok=True)
+    manifest["protocol"]["execution_mode"] = "optimization_cli"
+    prefix = output_path / manifest["case"]["name"]
+    time_log = output_path / f"{run_id}.gnu-time.txt"
+    stdout_path = output_path / f"{run_id}.stdout.log"
+    stderr_path = output_path / f"{run_id}.stderr.log"
+    command = [
+        sys.executable,
+        str(Path(__file__).resolve().with_name("topd2.py")),
+        "run",
+        str(Path(case_path).resolve()),
+        "--executable",
+        str(executable_path),
+        "--output-dir",
+        str(output_path),
+    ]
+    use_gnu_time = time_executable.is_file()
+    if use_gnu_time:
+        command.extend(["--gnu-time", str(time_executable), "--gnu-time-log", str(time_log)])
+    if output_cadence == "optimization_only":
+        command.append("--no-realization")
+
+    started_utc = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    start = time.perf_counter()
+    with stdout_path.open("w", encoding="utf-8") as stdout_stream, \
+            stderr_path.open("w", encoding="utf-8") as stderr_stream:
+        result = subprocess.run(command, stdout=stdout_stream, stderr=stderr_stream,
+                                check=False)
+    runner_wall_seconds = time.perf_counter() - start
+    manifest["measurements"]["runner_wall_seconds"] = runner_wall_seconds
+    manifest["unavailable_metrics"].pop("runner_wall_seconds", None)
+
+    resolved_path = Path(str(prefix) + ".resolved.json")
+    history_path = Path(str(prefix) + ".csv")
+    artifact_paths = {
+        "density_field": Path(str(prefix) + ".vtu"),
+        "realized_profile": Path(str(prefix) + ".profile.json"),
+        "realized_surface": Path(str(prefix) + ".stl"),
+        "realization_record": Path(str(prefix) + ".realization.json"),
+        "solid_reanalysis": Path(str(prefix) + ".reanalysis.json"),
+        "runner_stdout": stdout_path,
+        "runner_stderr": stderr_path,
+        "gnu_time_report": time_log,
+    }
+    manifest = collect_manifest(
+        manifest,
+        resolved_path if resolved_path.is_file() else None,
+        history_path if history_path.is_file() else None,
+        time_log if use_gnu_time and time_log.is_file() else None,
+        artifact_paths,
+    )
+    manifest["execution"] = {
+        "command": command,
+        "application_executable": str(executable_path),
+        "application_sha256": _sha256(executable_path),
+        "gnu_time_executable": str(time_executable) if use_gnu_time else None,
+        "started_utc": started_utc,
+        "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "exit_code": result.returncode,
+        "app_wall_scope": "GNU time covers the compiled app process, including initialization, all optimizer iterations, and app output.",
+        "runner_wall_scope": "perf_counter covers the Python case runner and any requested realization/reanalysis postprocess.",
+    }
+    if result.returncode == 0 and history_path.is_file() and resolved_path.is_file():
+        manifest["status"] = "completed"
+    else:
+        manifest["status"] = "failed"
+        manifest["execution"]["artifact_error"] = (
+            "app exited nonzero or omitted resolved-case/history output"
+        )
+    if not use_gnu_time:
+        manifest["unavailable_metrics"]["elapsed_wall_seconds"] = (
+            "GNU time was unavailable; runner_wall_seconds is a broader fallback measure."
+        )
+        manifest["unavailable_metrics"]["peak_host_rss_bytes"] = (
+            "GNU time was unavailable, so peak host RSS was not captured."
+        )
+    return manifest
+
+
+def execute_fixed_design_run(case_path, profile_path, executable, run_id, tier,
+                             output_dir, gnu_time=None):
+    """Run the app's 2D solid-profile reanalysis and collect its JSON response.
+
+    GNU time measures the whole app process, including startup, mesh/setup,
+    solve, and JSON writing. The app does not expose an isolated solve timer,
+    so ``fixed_design_solve_seconds`` remains unavailable.
+    """
+    case_file = Path(case_path).resolve()
+    profile_file = Path(profile_path).resolve()
+    executable_path = Path(executable).resolve()
+    if not executable_path.is_file():
+        raise ScaleManifestError(f"application executable not found: {executable_path}")
+    if not profile_file.is_file():
+        raise ScaleManifestError(f"solid profile not found: {profile_file}")
+    case = load_case(case_file)
+    if case["physics"] != "elasticity" or case["dimension"] != 2:
+        raise ScaleManifestError("fixed-design CLI currently supports 2D elasticity only")
+    if case["benchmark"] != "cantilever":
+        raise ScaleManifestError("fixed-design CLI currently supports cantilever cases only")
+    time_executable = Path(gnu_time).resolve() if gnu_time else Path("/usr/bin/time")
+    if gnu_time and not time_executable.is_file():
+        raise ScaleManifestError(f"GNU time executable not found: {time_executable}")
+    manifest = create_manifest(case_file, run_id, tier)
+    manifest["protocol"]["execution_mode"] = "fixed_design_cli"
+    manifest["protocol"]["stages"] = ["setup", "fixed_design_solve", "output"]
+    manifest["protocol"]["stage_capabilities"]["fixed_design_solve"] = {
+        "execution": "standalone_solid_profile_reanalysis",
+        "response_source": "solid_reanalysis_json",
+        "separate_mode_or_timing": True,
+        "process_timing_scope": "startup_setup_solve_and_json_output",
+        "reason": "The CLI exposes solid-only reanalysis but not an isolated solve timer.",
+    }
+    manifest["protocol"]["output_cadence_limit"] = (
+        "Fixed-design mode writes one JSON response; no cadence setting applies."
+    )
+    manifest["protocol"]["current_cli_output"] = {"solid_reanalysis": "one_json_record"}
+    manifest["protocol"]["optimization_only_skips_realization"] = False
+    manifest["protocol"]["requested_output_cadence"] = "normal"
+    manifest["fixed_design_input"] = {
+        "profile_path": str(profile_file),
+        "profile_sha256": _sha256(profile_file),
+    }
+
+    output_root = Path(output_dir).resolve()
+    output_path = output_root / run_id
+    if output_path.exists() and any(output_path.iterdir()):
+        raise ScaleManifestError(
+            f"run output directory already exists and is not empty: {output_path}"
+        )
+    output_path.mkdir(parents=True, exist_ok=True)
+    response_path = output_path / f"{run_id}.solid-reanalysis.json"
+    time_log = output_path / f"{run_id}.gnu-time.txt"
+    stdout_path = output_path / f"{run_id}.stdout.log"
+    stderr_path = output_path / f"{run_id}.stderr.log"
+    command = [
+        str(executable_path), "--solid-profile", str(profile_file),
+        "--solid-output", str(response_path),
+        "--young-modulus", str(case["material"]["young_modulus"]),
+        "--poisson-ratio", str(case["material"]["poisson_ratio"]),
+        "--vertical-traction", str(case["load"]["vertical_traction"]),
+        "--linear-solver", case["linear_solver"],
+        "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
+        "--solver-max-iterations", str(case["solver_options"]["maximum_iterations"]),
+    ]
+    use_gnu_time = time_executable.is_file()
+    wrapped_command = ([str(time_executable), "-v", "-o", str(time_log)] + command
+                       if use_gnu_time else command)
+    started_utc = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    start = time.perf_counter()
+    with stdout_path.open("w", encoding="utf-8") as stdout_stream, \
+            stderr_path.open("w", encoding="utf-8") as stderr_stream:
+        result = subprocess.run(wrapped_command, stdout=stdout_stream,
+                                stderr=stderr_stream, check=False)
+    runner_wall_seconds = time.perf_counter() - start
+    measurements = manifest["measurements"]
+    measurements["runner_wall_seconds"] = runner_wall_seconds
+    measurements["fixed_design_solve_seconds"] = None
+    manifest["unavailable_metrics"].pop("runner_wall_seconds", None)
+    if result.returncode == 0 and response_path.is_file():
+        try:
+            response = json.loads(response_path.read_text(encoding="utf-8"))
+            required = ("dofs", "retained_cells", "compliance", "maximum_displacement",
+                        "relative_free_residual", "relative_vertical_force_imbalance")
+            if any(key not in response for key in required):
+                raise ScaleManifestError("solid reanalysis JSON is missing response fields")
+            for key in required[2:]:
+                if not math.isfinite(float(response[key])):
+                    raise ScaleManifestError("solid reanalysis response must be finite")
+            measurements["degrees_of_freedom"] = int(response["dofs"])
+            measurements["fixed_design"] = {
+                "retained_cells": int(response["retained_cells"]),
+                "compliance": float(response["compliance"]),
+                "maximum_displacement": float(response["maximum_displacement"]),
+                "relative_free_residual": float(response["relative_free_residual"]),
+                "relative_vertical_force_imbalance": float(
+                    response["relative_vertical_force_imbalance"]),
+            }
+            manifest["unavailable_metrics"].pop("degrees_of_freedom", None)
+        except (OSError, json.JSONDecodeError) as error:
+            raise ScaleManifestError("cannot read solid reanalysis JSON") from error
+    timing_available = False
+    if use_gnu_time and time_log.is_file():
+        timing = parse_gnu_time(time_log.read_text(encoding="utf-8", errors="replace"))
+        if timing["elapsed_wall_seconds"] is not None:
+            measurements["fixed_design_process_seconds"] = timing["elapsed_wall_seconds"]
+            measurements["elapsed_wall_seconds"] = timing["elapsed_wall_seconds"]
+            manifest["unavailable_metrics"].pop("fixed_design_process_seconds", None)
+            manifest["unavailable_metrics"].pop("elapsed_wall_seconds", None)
+            timing_available = True
+        if timing["peak_host_rss_bytes"] is not None:
+            measurements["peak_host_rss_bytes"] = timing["peak_host_rss_bytes"]
+            manifest["unavailable_metrics"].pop("peak_host_rss_bytes", None)
+    manifest["artifacts"].update({
+        "solid_profile": str(profile_file),
+        "solid_reanalysis": str(response_path),
+        "runner_stdout": str(stdout_path),
+        "runner_stderr": str(stderr_path),
+    })
+    if use_gnu_time and time_log.is_file():
+        manifest["artifacts"]["gnu_time_report"] = str(time_log)
+    for name, path in (("solid_profile", profile_file), ("solid_reanalysis", response_path),
+                       ("runner_stdout", stdout_path), ("runner_stderr", stderr_path),
+                       ("gnu_time_report", time_log)):
+        if path.is_file():
+            measurements["artifact_bytes"][name] = path.stat().st_size
+    manifest["execution"] = {
+        "stage": "fixed_design_solve",
+        "command": wrapped_command,
+        "application_executable": str(executable_path),
+        "application_sha256": _sha256(executable_path),
+        "gnu_time_executable": str(time_executable) if use_gnu_time else None,
+        "started_utc": started_utc,
+        "finished_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "exit_code": result.returncode,
+        "app_wall_scope": "Whole solid reanalysis app process: startup, setup, solve, and JSON output.",
+        "runner_wall_scope": "perf_counter around the wrapped solid reanalysis process.",
+    }
+    manifest["status"] = "fixed_design_completed" if (
+        result.returncode == 0 and response_path.is_file()
+        and measurements["fixed_design"] is not None
+    ) else "failed"
+    if manifest["status"] == "failed":
+        manifest["execution"]["artifact_error"] = (
+            "solid reanalysis exited nonzero or omitted valid response JSON"
+        )
+    if not timing_available:
+        manifest["unavailable_metrics"]["fixed_design_process_seconds"] = (
+            "GNU time did not provide whole-process elapsed time."
+        )
+    if measurements["peak_host_rss_bytes"] is None:
+        manifest["unavailable_metrics"]["peak_host_rss_bytes"] = (
+            "GNU time did not provide peak host RSS."
+        )
+    return manifest
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="scale-runner")
+    commands = parser.add_subparsers(dest="command", required=True)
+    create = commands.add_parser("create", help="create a planned scale manifest")
+    create.add_argument("case")
+    create.add_argument("--run-id", required=True)
+    create.add_argument("--tier", choices=sorted(TIERS), required=True)
+    create.add_argument("--output-cadence", choices=("optimization_only", "normal"),
+                        default="normal")
+    create.add_argument("--output", required=True)
+    collect = commands.add_parser("collect", help="collect measurements from existing artifacts")
+    collect.add_argument("manifest")
+    collect.add_argument("--resolved")
+    collect.add_argument("--history")
+    collect.add_argument("--gnu-time-log", help="path to GNU time -v output")
+    collect.add_argument("--artifact", action="append", default=[], metavar="NAME=PATH")
+    collect.add_argument("--output", required=True)
+    run = commands.add_parser("run", help="run a case and collect its scale manifest")
+    run.add_argument("case")
+    run.add_argument("--executable", required=True)
+    run.add_argument("--run-id", required=True)
+    run.add_argument("--tier", choices=sorted(TIERS), required=True)
+    run.add_argument("--output-dir", required=True)
+    run.add_argument("--output-cadence", choices=("optimization_only", "normal"),
+                     default="normal")
+    run.add_argument("--gnu-time", help="GNU time executable; defaults to /usr/bin/time")
+    run.add_argument("--manifest-output", required=True)
+    fixed = commands.add_parser("fixed-design", help="run solid-only fixed-design reanalysis")
+    fixed.add_argument("case")
+    fixed.add_argument("profile")
+    fixed.add_argument("--executable", required=True)
+    fixed.add_argument("--run-id", required=True)
+    fixed.add_argument("--tier", choices=sorted(TIERS), required=True)
+    fixed.add_argument("--output-dir", required=True)
+    fixed.add_argument("--gnu-time", help="GNU time executable; defaults to /usr/bin/time")
+    fixed.add_argument("--manifest-output", required=True)
+    args = parser.parse_args()
+    try:
+        if args.command == "create":
+            result = create_manifest(args.case, args.run_id, args.tier, args.output_cadence)
+            output_file = args.output
+        elif args.command == "collect":
+            manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
+            artifact_map = {}
+            for item in args.artifact:
+                if "=" not in item:
+                    raise ScaleManifestError("--artifact must use NAME=PATH")
+                name, value = item.split("=", 1)
+                artifact_map[name] = value
+            result = collect_manifest(manifest, args.resolved, args.history,
+                                      args.gnu_time_log, artifact_map)
+            output_file = args.output
+        elif args.command == "run":
+            result = execute_scale_run(
+                args.case, args.executable, args.run_id, args.tier,
+                args.output_dir, args.output_cadence, args.gnu_time,
+            )
+            output_file = args.manifest_output
+        else:
+            result = execute_fixed_design_run(
+                args.case, args.profile, args.executable, args.run_id, args.tier,
+                args.output_dir, args.gnu_time,
+            )
+            output_file = args.manifest_output
+        Path(output_file).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n",
+                                     encoding="utf-8")
+    except (CaseConfigError, OSError, json.JSONDecodeError, ScaleManifestError) as error:
+        parser.error(str(error))
+    return 0 if result["status"] != "failed" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

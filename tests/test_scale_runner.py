@@ -1,0 +1,311 @@
+"""Unit tests for the scale manifest contract and artifact parsers."""
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+
+from scale_runner import (  # noqa: E402
+    ACCEPTANCE_TIERS,
+    ScaleManifestError,
+    collect_manifest,
+    create_manifest,
+    execute_fixed_design_run,
+    execute_scale_run,
+    parse_gnu_time,
+    parse_history,
+)
+
+
+class ScaleRunnerTests(unittest.TestCase):
+    def test_fixed_design_command_records_solid_reanalysis_metrics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            profile = temporary / "solid.profile.json"
+            profile.write_text(json.dumps({"format": "TO_D2_PLANAR_PROFILE"}))
+            fake_app = temporary / "fake-topd2"
+            fake_app.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                "output = pathlib.Path(sys.argv[sys.argv.index('--solid-output') + 1])\n"
+                "output.write_text(json.dumps({'dofs': 30, 'retained_cells': 12,"
+                " 'compliance': 4.5, 'maximum_displacement': 0.25,"
+                " 'relative_free_residual': 1e-10,"
+                " 'relative_vertical_force_imbalance': 1e-11}))\n"
+            )
+            fake_app.chmod(0o755)
+            fake_time = temporary / "fake-time"
+            fake_time.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, subprocess, sys\n"
+                "pathlib.Path(sys.argv[3]).write_text("
+                "'Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.30\\n'"
+                "+ 'Maximum resident set size (kbytes): 128\\n')\n"
+                "raise SystemExit(subprocess.run(sys.argv[4:]).returncode)\n"
+            )
+            fake_time.chmod(0o755)
+
+            manifest = execute_fixed_design_run(
+                ROOT / "cases/minimal.json", profile, fake_app,
+                "fixed-reference-01", "reference", temporary / "fixed-runs",
+                gnu_time=fake_time,
+            )
+
+        self.assertEqual(manifest["status"], "fixed_design_completed")
+        self.assertEqual(manifest["execution"]["stage"], "fixed_design_solve")
+        self.assertEqual(manifest["measurements"]["fixed_design_process_seconds"], 0.3)
+        self.assertEqual(manifest["measurements"]["peak_host_rss_bytes"], 128 * 1024)
+        self.assertEqual(manifest["measurements"]["degrees_of_freedom"], 30)
+        self.assertEqual(manifest["measurements"]["fixed_design"]["retained_cells"], 12)
+        self.assertRegex(manifest["fixed_design_input"]["profile_sha256"], r"^[a-f0-9]{64}$")
+        self.assertEqual(manifest["measurements"]["elapsed_wall_seconds"], 0.3)
+        self.assertIsNone(manifest["measurements"]["setup_seconds"])
+        self.assertIsNone(manifest["measurements"]["fixed_design_solve_seconds"])
+        self.assertIn("setup_seconds", manifest["unavailable_metrics"])
+        self.assertIn("fixed_design_solve_seconds", manifest["unavailable_metrics"])
+
+    def test_public_run_command_writes_isolated_manifest_and_outputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            fake_app = temporary / "fake-topd2"
+            fake_app.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, sys\n"
+                "prefix = pathlib.Path(sys.argv[sys.argv.index('--output-prefix') + 1])\n"
+                "pathlib.Path(str(prefix) + '.csv').write_text("
+                "'iteration,compliance,volume_fraction,max_design_change,'"
+                "+ 'material_interpolation,material_parameter,projection_beta,gray_fraction\\n'"
+                "+ '0,10,0.4,0,SIMP,3,0,0.5\\n')\n"
+                "pathlib.Path(str(prefix) + '.vtu').write_text('<VTKFile/>')\n"
+            )
+            fake_app.chmod(0o755)
+            fake_time = temporary / "fake-time"
+            fake_time.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, subprocess, sys\n"
+                "pathlib.Path(sys.argv[3]).write_text("
+                "'Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.10\\n'"
+                "+ 'Maximum resident set size (kbytes): 16\\n')\n"
+                "raise SystemExit(subprocess.run(sys.argv[4:]).returncode)\n"
+            )
+            fake_time.chmod(0o755)
+            manifest_path = temporary / "manifest.json"
+            run_root = temporary / "runs"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/scale_runner.py"), "run",
+                 str(ROOT / "cases/minimal.json"), "--executable", str(fake_app),
+                 "--run-id", "cli-run-01", "--tier", "reference",
+                 "--output-dir", str(run_root), "--output-cadence", "optimization_only",
+                 "--gnu-time", str(fake_time), "--manifest-output", str(manifest_path)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            case_output = run_root / "cli-run-01" / "minimal-elasticity"
+            self.assertTrue(Path(str(case_output) + ".csv").is_file())
+            self.assertTrue(Path(str(case_output) + ".vtu").is_file())
+            self.assertEqual(manifest["status"], "completed")
+            self.assertEqual(manifest["run_id"], "cli-run-01")
+
+    def test_execute_wraps_app_without_launching_a_real_solver(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            fake_app = temporary / "fake-topd2"
+            fake_app.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, sys\n"
+                "prefix = pathlib.Path(sys.argv[sys.argv.index('--output-prefix') + 1])\n"
+                "pathlib.Path(str(prefix) + '.csv').write_text("
+                "'iteration,compliance,volume_fraction,max_design_change,'"
+                "+ 'material_interpolation,material_parameter,projection_beta,gray_fraction\\n'"
+                "+ '0,10,0.4,0,SIMP,3,0,0.5\\n1,8,0.4,0.1,SIMP,3,0,0.4\\n')\n"
+                "pathlib.Path(str(prefix) + '.vtu').write_text('<VTKFile/>')\n"
+            )
+            fake_app.chmod(0o755)
+            fake_time = temporary / "fake-time"
+            fake_time.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, subprocess, sys\n"
+                "pathlib.Path(sys.argv[3]).write_text("
+                "'Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.50\\n'"
+                "+ 'Maximum resident set size (kbytes): 2048\\n')\n"
+                "raise SystemExit(subprocess.run(sys.argv[4:]).returncode)\n"
+            )
+            fake_time.chmod(0o755)
+
+            manifest = execute_scale_run(
+                ROOT / "cases/minimal.json",
+                fake_app,
+                "fake-reference-run",
+                "reference",
+                temporary / "run-output",
+                output_cadence="optimization_only",
+                gnu_time=fake_time,
+            )
+            with self.assertRaisesRegex(ScaleManifestError, "already exists"):
+                execute_scale_run(
+                    ROOT / "cases/minimal.json",
+                    fake_app,
+                    "fake-reference-run",
+                    "reference",
+                    temporary / "run-output",
+                    output_cadence="optimization_only",
+                    gnu_time=fake_time,
+                )
+
+        self.assertEqual(manifest["status"], "completed")
+        self.assertEqual(manifest["execution"]["exit_code"], 0)
+        self.assertRegex(manifest["execution"]["application_sha256"], r"^[a-f0-9]{64}$")
+        self.assertIn("working_tree_dirty", manifest["source"])
+        self.assertIn("logical_cpu_count", manifest["environment"])
+        self.assertEqual(manifest["measurements"]["outer_iterations"], 1)
+        self.assertEqual(manifest["measurements"]["elapsed_wall_seconds"], 0.5)
+        self.assertEqual(manifest["measurements"]["peak_host_rss_bytes"], 2 * 1024 * 1024)
+        for artifact_name in ("resolved_case", "optimization_history", "gnu_time_report"):
+            self.assertGreater(manifest["measurements"]["artifact_bytes"][artifact_name], 0)
+        self.assertTrue(manifest["protocol"]["optimization_only_skips_realization"])
+        self.assertIsNone(manifest["measurements"]["fixed_design_solve_seconds"])
+
+    def test_gnu_time_parser_reads_elapsed_and_peak_rss(self):
+        result = parse_gnu_time(
+            "Elapsed (wall clock) time (h:mm:ss or m:ss): 1:02:03.25\n"
+            "Maximum resident set size (kbytes): 4096\n"
+        )
+        self.assertEqual(result["elapsed_wall_seconds"], 3723.25)
+        self.assertEqual(result["peak_host_rss_bytes"], 4 * 1024 * 1024)
+
+    def test_gnu_time_parser_accepts_partial_metrics(self):
+        result = parse_gnu_time("Maximum resident set size (kbytes): 12\n")
+        self.assertIsNone(result["elapsed_wall_seconds"])
+        self.assertEqual(result["peak_host_rss_bytes"], 12 * 1024)
+
+    def test_collection_keeps_unreported_timing_metric_unavailable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            time_path = Path(directory) / "time.txt"
+            time_path.write_text("Maximum resident set size (kbytes): 12\n")
+            manifest = create_manifest(
+                ROOT / "cases/elasticity-cantilever-16x16x32.json",
+                "partial-time-001", "reference",
+            )
+            collected = collect_manifest(manifest, time_path=time_path)
+        self.assertEqual(collected["measurements"]["peak_host_rss_bytes"], 12 * 1024)
+        self.assertIn("elapsed_wall_seconds", collected["unavailable_metrics"])
+
+    def test_history_parser_reads_outer_responses_without_inner_solver_claims(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "history.csv"
+            path.write_text(
+                "iteration,compliance,volume_fraction,max_design_change,"
+                "material_interpolation,material_parameter,projection_beta,gray_fraction\n"
+                "0,10.0,0.4,0.0,SIMP,3.0,0.0,0.5\n"
+                "1,8.0,0.4,0.1,SIMP,3.0,0.0,0.4\n",
+                encoding="utf-8",
+            )
+            rows = parse_history(path, "elasticity")
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[-1]["iteration"], 1)
+        self.assertEqual(rows[-1]["objective"], 8.0)
+
+    def test_history_parser_rejects_noncontiguous_iterations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "history.csv"
+            path.write_text(
+                "iteration,objective,volume_fraction,max_design_change\n"
+                "0,1,0.4,0\n2,0.5,0.4,0.1\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ScaleManifestError, "contiguous"):
+                parse_history(path, "heat")
+
+    def test_reference_case_manifest_records_cell_scale_and_declared_gaps(self):
+        case_path = ROOT / "cases/elasticity-cantilever-16x16x32.json"
+        manifest = create_manifest(case_path, "reference-smoke-001", "reference")
+        self.assertEqual(manifest["case"]["mesh"]["cell_count"], 8192)
+        self.assertEqual(manifest["case"]["settings"]["name"], case_path.stem)
+        self.assertEqual(
+            manifest["case"]["filter"]["radius_in_cell_widths"],
+            {"x": 1.2, "y": 2.4, "z": 4.8},
+        )
+        self.assertEqual(manifest["acceptance_tiers"], ACCEPTANCE_TIERS)
+        self.assertEqual(ACCEPTANCE_TIERS["reference"]["2d_mesh_nx_ny"], [80, 40])
+        self.assertEqual(
+            ACCEPTANCE_TIERS["large_cpu"]["elasticity_3d_mesh_nx_ny_nz"],
+            [64, 32, 32],
+        )
+        self.assertEqual(
+            ACCEPTANCE_TIERS["large_cpu"]["heat_3d_mesh_nx_ny_nz"],
+            [40, 40, 40],
+        )
+        self.assertEqual(
+            ACCEPTANCE_TIERS["stretch"]["2d_mesh_nx_ny"], [1024, 512]
+        )
+        self.assertIn("degrees_of_freedom", manifest["unavailable_metrics"])
+        self.assertIn("setup_seconds", manifest["unavailable_metrics"])
+        self.assertIsNone(manifest["measurements"]["optimization_loop_seconds"])
+        self.assertFalse(
+            manifest["protocol"]["stage_capabilities"]["fixed_design_solve"][
+                "separate_mode_or_timing"
+            ]
+        )
+        self.assertFalse(
+            manifest["protocol"]["stage_capabilities"]["output"][
+                "per_iteration_density_control"
+            ]
+        )
+        self.assertEqual(manifest["protocol"]["execution_mode"], "artifact_collection_only")
+        self.assertFalse(manifest["protocol"]["output_cadence_supported_by_current_cli"])
+        self.assertIsNone(manifest["environment"]["compiler"])
+
+    def test_collection_records_only_provided_artifact_metrics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            manifest = create_manifest(
+                ROOT / "cases/elasticity-cantilever-16x16x32.json",
+                "collect-smoke-001", "reference",
+            )
+            history = temporary / "history.csv"
+            history.write_text(
+                "iteration,compliance,volume_fraction,max_design_change,"
+                "material_interpolation,material_parameter,projection_beta,gray_fraction\n"
+                "0,12.0,0.4,0.0,SIMP,3.0,0.0,0.3\n"
+                "1,10.0,0.4,0.05,SIMP,3.0,0.0,0.25\n"
+                "2,9.0,0.4,0.02,SIMP,3.0,0.0,0.2\n",
+                encoding="utf-8",
+            )
+            timing = temporary / "time.txt"
+            timing.write_text(
+                "Elapsed (wall clock) time (h:mm:ss or m:ss): 0:02.50\n"
+                "Maximum resident set size (kbytes): 1024\n",
+                encoding="utf-8",
+            )
+            density = temporary / "density.vtu"
+            density.write_bytes(b"tiny fixture")
+            collected = collect_manifest(
+                manifest,
+                history_path=history,
+                time_path=timing,
+                artifacts={"density_field": density},
+            )
+        self.assertEqual(collected["status"], "collected")
+        self.assertEqual(collected["measurements"]["outer_iterations"], 2)
+        self.assertEqual(collected["measurements"]["initial_objective"], 12.0)
+        self.assertEqual(collected["measurements"]["final_objective"], 9.0)
+        self.assertEqual(collected["measurements"]["elapsed_wall_seconds"], 2.5)
+        self.assertEqual(collected["measurements"]["peak_host_rss_bytes"], 1024 * 1024)
+        self.assertEqual(collected["measurements"]["artifact_bytes"]["density_field"], 12)
+        self.assertIsNone(collected["measurements"]["setup_seconds"])
+        self.assertIn("fixed_design_solve_seconds", collected["unavailable_metrics"])
+
+    def test_schema_is_valid_json_and_versions_the_manifest(self):
+        schema = json.loads((ROOT / "benchmarks/scale_manifest.schema.json").read_text())
+        self.assertEqual(schema["properties"]["format"]["const"], "TO_D2_SCALE_MANIFEST")
+        self.assertEqual(schema["properties"]["schema_version"]["const"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

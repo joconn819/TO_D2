@@ -21,7 +21,13 @@
     "poisson_ratio": 0.3
   },
   "load": {
-    "vertical_traction": -1.0
+    "vertical_traction": -1.0,
+    "patch": {
+      "center_y": 0.5,
+      "center_z": 0.5,
+      "width_y": 0.2,
+      "width_z": 0.2
+    }
   },
   "optimization": {
     "volume_fraction": 0.4,

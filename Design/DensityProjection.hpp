@@ -269,6 +269,24 @@ namespace topd2
     ExecutionSpace().fence();
   }
 
+  template <typename ExecutionSpace, typename DensityView>
+  void apply_density_bounds(const DensityView &density,
+                            const double minimum_density,
+                            const double maximum_density)
+  {
+    if (!(std::isfinite(minimum_density) && std::isfinite(maximum_density) &&
+          minimum_density >= 0.0 && maximum_density > minimum_density))
+      throw std::invalid_argument("invalid density bounds");
+    Kokkos::parallel_for(
+      "apply_density_bounds",
+      Kokkos::RangePolicy<ExecutionSpace>(0, density.extent(0)),
+      KOKKOS_LAMBDA(const std::size_t i) {
+        density(i) = fmin(maximum_density,
+                          fmax(minimum_density, density(i)));
+      });
+    ExecutionSpace().fence();
+  }
+
   template <typename ExecutionSpace,
             typename FilteredView,
             typename ProjectedView,

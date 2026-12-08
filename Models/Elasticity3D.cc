@@ -183,7 +183,8 @@ namespace topd2
       const LinearOperatorRepresentation operator_representation,
       const MaterialInterpolation material_interpolation =
         MaterialInterpolation::simp,
-      const double ramp_parameter = 3.0)
+      const double ramp_parameter = 3.0,
+      const ElasticityLoadPatch3D &load_patch = {})
     {
       using namespace dealii;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
@@ -193,7 +194,17 @@ namespace topd2
             poisson_ratio < 0.5) || !std::isfinite(vertical_traction) ||
           !(std::isfinite(penalty) && penalty > 0.0) ||
           !(std::isfinite(void_fraction) && void_fraction > 0.0 &&
-            void_fraction < 1.0))
+            void_fraction < 1.0) ||
+          !(std::isfinite(load_patch.center_y) &&
+            std::isfinite(load_patch.center_z) &&
+            std::isfinite(load_patch.width_y) &&
+            std::isfinite(load_patch.width_z) && load_patch.width_y > 0.0 &&
+            load_patch.width_y <= 1.0 && load_patch.width_z > 0.0 &&
+            load_patch.width_z <= 1.0 &&
+            load_patch.center_y >= 0.5 * load_patch.width_y &&
+            load_patch.center_y <= 1.0 - 0.5 * load_patch.width_y &&
+            load_patch.center_z >= 0.5 * load_patch.width_z &&
+            load_patch.center_z <= 1.0 - 0.5 * load_patch.width_z))
         throw std::invalid_argument("invalid 3D elasticity cantilever inputs");
       for (const double value : density)
         if (!(std::isfinite(value) && value >= 0.001 && value <= 1.0))
@@ -271,6 +282,35 @@ namespace topd2
       std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
       Tensor<1, 3> traction;
       traction[1] = vertical_traction;
+      const double patch_y_min = load_patch.center_y - 0.5 * load_patch.width_y;
+      const double patch_y_max = load_patch.center_y + 0.5 * load_patch.width_y;
+      const double patch_z_min = load_patch.center_z - 0.5 * load_patch.width_z;
+      const double patch_z_max = load_patch.center_z + 0.5 * load_patch.width_z;
+      std::vector<unsigned char> loaded_y_rows(ny, 0);
+      std::vector<unsigned char> loaded_z_layers(nz, 0);
+      for (unsigned int y = 0; y < ny; ++y)
+        {
+          const double center = (y + 0.5) / ny;
+          if (center >= patch_y_min && center <= patch_y_max)
+            loaded_y_rows[y] = 1;
+        }
+      for (unsigned int z = 0; z < nz; ++z)
+        {
+          const double center = (z + 0.5) / nz;
+          if (center >= patch_z_min && center <= patch_z_max)
+            loaded_z_layers[z] = 1;
+        }
+      // A patch narrower than the mesh still selects the nearest face cell,
+      // so coarse reference grids retain a nonzero, centered load.
+      if (std::none_of(loaded_y_rows.begin(), loaded_y_rows.end(),
+                       [](const unsigned char selected) { return selected != 0; }))
+        loaded_y_rows[std::min(ny - 1,
+                               static_cast<unsigned int>(load_patch.center_y * ny))] = 1;
+      if (std::none_of(loaded_z_layers.begin(), loaded_z_layers.end(),
+                       [](const unsigned char selected) { return selected != 0; }))
+        loaded_z_layers[std::min(nz - 1,
+                                 static_cast<unsigned int>(load_patch.center_z * nz))] = 1;
+      unsigned int loaded_face_cells = 0;
 
       for (const auto &cell : dof_handler.active_cell_iterators())
         {
@@ -300,8 +340,15 @@ namespace topd2
               cell_matrix.equ(material / young_modulus, unit_cell_matrix);
             }
           for (const auto &face : cell->face_iterators())
-            if (face->at_boundary() && face->boundary_id() == 2)
+            if (face->at_boundary() && face->boundary_id() == 2 &&
+                loaded_y_rows[std::min(
+                  ny - 1,
+                  static_cast<unsigned int>(face->center()[1] * ny))] &&
+                loaded_z_layers[std::min(
+                  nz - 1,
+                  static_cast<unsigned int>(face->center()[2] * nz))])
               {
+                ++loaded_face_cells;
                 face_values.reinit(cell, face);
                 for (const unsigned int i : face_values.dof_indices())
                   for (const unsigned int q : face_values.quadrature_point_indices())
@@ -321,6 +368,9 @@ namespace topd2
                                                    dof_indices,
                                                    system_rhs);
         }
+      if (loaded_face_cells == 0)
+        throw std::invalid_argument(
+          "3D cantilever load patch contains no face cells at this mesh resolution");
 
       if (system_matrix)
         {
@@ -421,7 +471,8 @@ namespace topd2
       const double ramp_parameter_final,
       const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
-      const DensityRegularizationOptions &regularization)
+      const DensityRegularizationOptions &regularization,
+      const ElasticityLoadPatch3D &load_patch)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 || iterations == 0 ||
@@ -509,6 +560,10 @@ namespace topd2
           Kokkos::deep_copy(unprojected, design);
         else
           filter.apply(design, unprojected);
+        // A normalized positive filter is a convex average. Clamp its output
+        // to the admissible design range to remove floating point excursions
+        // a few ULP past the OC bounds (notably at the minimum density).
+        apply_density_bounds<ExecutionSpace>(unprojected, minimum_density, 1.0);
         if (projection.enabled)
           {
             apply_smooth_heaviside_projection<ExecutionSpace>(
@@ -546,7 +601,8 @@ namespace topd2
         const auto state = evaluate_cantilever_3d(
           nx, ny, nz, young_modulus, poisson_ratio, vertical_traction,
           current_penalty, void_fraction, physical_density, solver, solver_options,
-          operator_representation, material_interpolation, current_ramp_parameter);
+          operator_representation, material_interpolation, current_ramp_parameter,
+          load_patch);
         auto host_physical_sensitivity =
           Kokkos::create_mirror_view(physical_sensitivity);
         for (std::size_t i = 0; i < n_cells; ++i)
@@ -698,7 +754,8 @@ namespace topd2
     const double vertical_traction,
     const LinearSolverType solver,
     const LinearSolverOptions &solver_options,
-    const LinearOperatorRepresentation operator_representation)
+    const LinearOperatorRepresentation operator_representation,
+    const ElasticityLoadPatch3D &load_patch)
   {
     const std::size_t n_cells = static_cast<std::size_t>(subdivisions_x) *
       subdivisions_y * subdivisions_z;
@@ -714,7 +771,10 @@ namespace topd2
                                                density,
                                                solver,
                                                solver_options,
-                                               operator_representation);
+                                               operator_representation,
+                                               MaterialInterpolation::simp,
+                                               3.0,
+                                               load_patch);
     using namespace dealii;
     Triangulation<3> triangulation;
     GridGenerator::subdivided_hyper_rectangle(
@@ -752,7 +812,8 @@ namespace topd2
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
     const SmoothProjectionOptions &projection,
-    const DensityRegularizationOptions &regularization)
+    const DensityRegularizationOptions &regularization,
+    const ElasticityLoadPatch3D &load_patch)
   {
     if (use_cuda)
       {
@@ -780,7 +841,8 @@ namespace topd2
                                                   ramp_parameter_final,
                                                   ramp_parameter_continuation_iterations,
                                                   projection,
-                                                  regularization);
+                                                  regularization,
+                                                  load_patch);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -808,7 +870,8 @@ namespace topd2
                                                 ramp_parameter_final,
                                                 ramp_parameter_continuation_iterations,
                                                 projection,
-                                                regularization);
+                                                regularization,
+                                                load_patch);
   }
 
   void write_elasticity_density_vtu_3d(

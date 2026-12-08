@@ -405,6 +405,22 @@ class CaseConfigTests(unittest.TestCase):
             "operator_representation": "matrix_free",
         }))
         self.assertEqual(case["operator_representation"], "matrix_free")
+        self.assertEqual(case["load"]["patch"], {
+            "center_y": 0.5, "center_z": 0.5,
+            "width_y": 0.2, "width_z": 0.2,
+        })
+
+    def test_rejects_3d_load_patch_outside_the_end_face(self):
+        with self.assertRaisesRegex(CaseConfigError, "load.patch"):
+            load_case(self.write_case({
+                "name": "off-face-load",
+                "physics": "elasticity",
+                "dimension": 3,
+                "benchmark": "cantilever",
+                "mesh": {"type": "generated_box", "nx": 4, "ny": 4, "nz": 4,
+                         "width": 2.0, "height": 1.0, "depth": 1.0},
+                "load": {"patch": {"center_y": 0.95, "width_y": 0.2}},
+            }))
 
     def test_rejects_3d_half_mbb_until_a_3d_support_model_exists(self):
         with self.assertRaisesRegex(CaseConfigError, "3D mbb_half"):
@@ -787,6 +803,45 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["--dimension"], "3")
             self.assertEqual(resolved["--nz"], "4")
             self.assertEqual(resolved["--depth"], "1.0")
+
+    def test_cli_forwards_3d_cantilever_load_patch(self):
+        case_path = self.write_case({
+            "name": "localized-3d-load",
+            "physics": "elasticity",
+            "dimension": 3,
+            "benchmark": "cantilever",
+            "mesh": {"type": "generated_box", "nx": 8, "ny": 8, "nz": 8,
+                     "width": 2.0, "height": 1.0, "depth": 1.0},
+            "load": {"vertical_traction": -2.0,
+                     "patch": {"center_y": 0.45, "center_z": 0.55,
+                               "width_y": 0.25, "width_z": 0.3}},
+        })
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temp = Path(temporary_directory)
+            capture_path = temp / "args.json"
+            fake_executable = temp / "fake_solver.py"
+            fake_executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "from pathlib import Path\n"
+                "Path(os.environ['CAPTURE_ARGS']).write_text(json.dumps(sys.argv[1:]))\n",
+                encoding="utf-8",
+            )
+            fake_executable.chmod(0o755)
+            environment = {**os.environ, "CAPTURE_ARGS": str(capture_path)}
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "topd2.py"), "run",
+                 str(case_path), "--executable", str(fake_executable),
+                 "--output-dir", str(temp / "output")],
+                capture_output=True, text=True, env=environment,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(capture_path.read_text(encoding="utf-8"))
+            resolved = dict(zip(arguments[::2], arguments[1::2]))
+            self.assertEqual(resolved["--load-patch-y-center"], "0.45")
+            self.assertEqual(resolved["--load-patch-z-center"], "0.55")
+            self.assertEqual(resolved["--load-patch-y-width"], "0.25")
+            self.assertEqual(resolved["--load-patch-z-width"], "0.3")
 
     def test_cli_prints_resolved_configuration(self):
         path = self.write_case({"name": "cantilever"})

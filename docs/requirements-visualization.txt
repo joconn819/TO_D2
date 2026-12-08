@@ -1,0 +1,2 @@
+# PyVista/VTK used to render density VTU files and realized STL meshes for docs.
+pyvista==0.49.2

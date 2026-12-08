@@ -1,4 +1,5 @@
 #include "../Design/DensityFilter3D.hpp"
+#include "../Design/DensityProjection.hpp"
 
 #include <cmath>
 #include <cstdlib>
@@ -77,14 +78,48 @@ int check_filter(const char *backend)
     {
       rejects_zero_minimum_density = true;
     }
+  Kokkos::deep_copy(design, 1.0);
+  filter.apply(design, filtered);
+  topd2::apply_density_bounds<ExecutionSpace>(filtered, 1e-3, 1.0);
+  const auto host_solid_filtered = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), filtered);
+  bool solid_density_is_bounded = true;
+  bool solid_density_is_preserved = true;
+  for (int i = 0; i < cells; ++i)
+    {
+      solid_density_is_bounded = solid_density_is_bounded &&
+        host_solid_filtered(i) <= 1.0;
+      solid_density_is_preserved = solid_density_is_preserved &&
+        std::abs(host_solid_filtered(i) - 1.0) <= 1e-14;
+    }
+  Kokkos::deep_copy(design, 1e-3);
+  filter.apply(design, filtered);
+  topd2::apply_density_bounds<ExecutionSpace>(filtered, 1e-3, 1.0);
+  const auto host_void_filtered = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), filtered);
+  bool void_density_is_bounded = true;
+  bool void_density_is_preserved = true;
+  for (int i = 0; i < cells; ++i)
+    {
+      void_density_is_bounded = void_density_is_bounded &&
+        host_void_filtered(i) >= 1e-3;
+      void_density_is_preserved = void_density_is_preserved &&
+        std::abs(host_void_filtered(i) - 1e-3) <= 1e-14;
+    }
   if (std::abs(lhs - rhs) > 1e-12 || !sensitivity_matches ||
       !rejects_zero_minimum_density ||
+      !solid_density_is_bounded || !solid_density_is_preserved ||
+      !void_density_is_bounded || !void_density_is_preserved ||
       !(host_filtered(4) > 0.0) ||
       !std::isfinite(host_filtered_gradient(4)))
     {
       std::cerr << "3D density filter transpose check failed on " << backend
                 << ": sensitivity=" << sensitivity_matches
                 << " invalid-minimum=" << rejects_zero_minimum_density
+                << " solid-density-bounded=" << solid_density_is_bounded
+                << " solid-density-preserved=" << solid_density_is_preserved
+                << " void-density-bounded=" << void_density_is_bounded
+                << " void-density-preserved=" << void_density_is_preserved
                 << " transpose-error=" << std::abs(lhs - rhs)
                 << " neighborhood=" << host_filtered(4)
                 << " gradient=" << host_filtered_gradient(4) << '\n';

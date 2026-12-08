@@ -19,6 +19,16 @@
 
 namespace topd2
 {
+  // Center and width are fractions of the 3D cantilever's end-face height and
+  // depth. The default selects a small patch centered on that face.
+  struct ElasticityLoadPatch3D
+  {
+    double center_y = 0.5;
+    double center_z = 0.5;
+    double width_y = 0.2;
+    double width_z = 0.2;
+  };
+
   struct ElasticityPatchResult
   {
     unsigned int dofs = 0;
@@ -107,7 +117,8 @@ namespace topd2
     LinearSolverType solver = LinearSolverType::sparse_direct,
     const LinearSolverOptions &solver_options = {},
     LinearOperatorRepresentation operator_representation =
-      LinearOperatorRepresentation::assembled);
+      LinearOperatorRepresentation::assembled,
+    const ElasticityLoadPatch3D &load_patch = {});
   ElasticityMBBResult solve_elasticity_mbb_half_beam(unsigned int subdivisions_x,
                                                      unsigned int subdivisions_y,
                                                      double young_modulus,
@@ -195,7 +206,8 @@ namespace topd2
     double ramp_parameter_final = -1.0,
     unsigned int ramp_parameter_continuation_iterations = 0,
     const SmoothProjectionOptions &projection = {},
-    const DensityRegularizationOptions &regularization = {});
+    const DensityRegularizationOptions &regularization = {},
+    const ElasticityLoadPatch3D &load_patch = {});
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

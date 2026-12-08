@@ -13,6 +13,8 @@
 
 int run_case(const std::string &backend)
 {
+  const topd2::ElasticityLoadPatch3D full_face_patch{
+    0.5, 0.5, 1.0, 1.0};
   const auto direct = topd2::solve_elasticity_cantilever_3d(
     4, 2, 2, 1.0, 0.3, -1.0);
   const auto iterative = topd2::solve_elasticity_cantilever_3d(
@@ -22,13 +24,19 @@ int run_case(const std::string &backend)
     4, 2, 2, 1.0, 0.3, -1.0,
     topd2::LinearSolverType::cg_jacobi, {},
     topd2::LinearOperatorRepresentation::matrix_free);
+  const auto full_face_direct = topd2::solve_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, -1.0,
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled, full_face_patch);
   if (direct.dofs == 0 || !(direct.compliance > 0.0) ||
       std::abs(direct.compliance - iterative.compliance) >
         1e-8 * std::max(1.0, direct.compliance) ||
       std::abs(direct.compliance - matrix_free.compliance) >
+        1e-8 * std::max(1.0, direct.compliance) ||
+      std::abs(direct.compliance - full_face_direct.compliance) <
         1e-8 * std::max(1.0, direct.compliance))
     {
-      std::cerr << "3D elasticity direct/CG state parity failed\n";
+      std::cerr << "3D elasticity direct/CG parity or localized-load check failed\n";
       return EXIT_FAILURE;
     }
 

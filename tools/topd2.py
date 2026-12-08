@@ -47,6 +47,10 @@ def main():
     run.add_argument("--executable", required=True, help="path to the compiled TO_D2 app")
     run.add_argument("--output-dir", help="override the case output directory")
     run.add_argument("--backend", choices=("serial", "cuda"), help="override case backend")
+    run.add_argument("--no-realization", action="store_true",
+                     help="skip realization and solid reanalysis after optimization")
+    run.add_argument("--gnu-time", help="GNU time executable used to measure the app process")
+    run.add_argument("--gnu-time-log", help="path for GNU time -v output")
     args = parser.parse_args()
     try:
         case = load_case(args.case)
@@ -69,6 +73,8 @@ def main():
     output_directory.mkdir(parents=True, exist_ok=True)
     resolved_case = deepcopy(case)
     resolved_case["backend"] = args.backend or case["backend"]
+    if args.no_realization:
+        resolved_case["realization"]["enabled"] = False
     resolved_case["outputs"]["directory"] = str(output_directory)
     output_prefix = output_directory / case["name"]
     resolved_path = Path(str(output_prefix) + ".resolved.json")
@@ -136,6 +142,14 @@ def main():
     if case["physics"] == "elasticity":
         command.extend(["--young-modulus", str(case["material"]["young_modulus"]),
                         "--poisson-ratio", str(case["material"]["poisson_ratio"])])
+        if case["dimension"] == 3 and case["benchmark"] == "cantilever":
+            patch = case["load"]["patch"]
+            command.extend([
+                "--load-patch-y-center", str(patch["center_y"]),
+                "--load-patch-z-center", str(patch["center_z"]),
+                "--load-patch-y-width", str(patch["width_y"]),
+                "--load-patch-z-width", str(patch["width_z"]),
+            ])
         if case["benchmark"] == "mbb_half":
             command.extend(["--point-force", str(case["load"]["point_force"])])
         else:
@@ -167,8 +181,15 @@ def main():
                     ["--response-z-min", str(region["z_min"]),
                      "--response-z-max", str(region["z_max"])]
                 )
-    application_result = subprocess.run(command, check=False)
-    if application_result.returncode != 0 or not case["realization"]["enabled"]:
+    if bool(args.gnu_time) != bool(args.gnu_time_log):
+        parser.error("--gnu-time and --gnu-time-log must be provided together")
+    if args.gnu_time:
+        timed_command = [args.gnu_time, "-v", "-o", args.gnu_time_log, *command]
+        application_result = subprocess.run(timed_command, check=False)
+    else:
+        application_result = subprocess.run(command, check=False)
+    if (application_result.returncode != 0 or args.no_realization or
+            not case["realization"]["enabled"]):
         return application_result.returncode
 
     try:
