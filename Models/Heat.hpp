@@ -124,6 +124,7 @@ namespace topd2
     unsigned int iterations = 0;
     std::vector<HeatOptimizationRecord> history;
     std::vector<double> final_density;
+    double optimization_loop_seconds = 0.0;
   };
 
   struct HeatComplianceResult

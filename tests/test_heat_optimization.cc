@@ -73,6 +73,8 @@ namespace
     if (!(result.final_objective < result.initial_objective) ||
         std::abs(result.final_volume_fraction - 0.4) > 1e-6 ||
         result.iterations != 8 || result.history.size() != result.iterations + 1 ||
+        !std::isfinite(result.optimization_loop_seconds) ||
+        !(result.optimization_loop_seconds > 0.0) ||
         result.final_density.size() != 32 ||
         !(sensitivity_result.final_objective <
           sensitivity_result.initial_objective) ||

@@ -24,6 +24,7 @@
 #include <deal.II/numerics/vector_tools.h>
 
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
@@ -390,6 +391,7 @@ namespace topd2
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       Kokkos::View<double *, MemorySpace> design_sensitivity(
         "heat_optimization_design_sensitivity", n_cells);
+      const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
@@ -453,6 +455,10 @@ namespace topd2
                                     projection.enabled ? current_projection_beta : 0.0,
                                     gray_fraction(current.physical_density)});
         }
+      ExecutionSpace().fence();
+      result.optimization_loop_seconds =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                      optimization_loop_start).count();
 
       result.final_objective = current.objective;
       result.final_volume_fraction = current_volume_fraction();

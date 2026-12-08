@@ -24,6 +24,7 @@
 #include <stdexcept>
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <functional>
@@ -739,6 +740,7 @@ namespace topd2
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       unsigned int completed_iterations = 0;
+      const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
@@ -816,6 +818,10 @@ namespace topd2
           if (change_tolerance > 0.0 && max_design_change <= change_tolerance)
             break;
         }
+      ExecutionSpace().fence();
+      const double optimization_loop_seconds =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                      optimization_loop_start).count();
 
       const auto host_final_density = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), reported);
@@ -827,7 +833,8 @@ namespace topd2
               current_volume_fraction(),
               completed_iterations,
               std::move(history),
-              std::move(final_density)};
+              std::move(final_density),
+              optimization_loop_seconds};
     }
 
     template <typename ExecutionSpace>
@@ -1014,6 +1021,7 @@ namespace topd2
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       unsigned int completed_iterations = 0;
+      const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
@@ -1091,6 +1099,10 @@ namespace topd2
           if (change_tolerance > 0.0 && max_design_change <= change_tolerance)
             break;
         }
+      ExecutionSpace().fence();
+      const double optimization_loop_seconds =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                      optimization_loop_start).count();
 
       const auto host_final_density = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), reported);
@@ -1102,7 +1114,8 @@ namespace topd2
               current_volume_fraction(),
               completed_iterations,
               std::move(history),
-              std::move(final_density)};
+              std::move(final_density),
+              optimization_loop_seconds};
     }
 
     template <typename ExecutionSpace>

@@ -177,6 +177,8 @@ int main(int argc, char **argv)
     projected_result.final_density.begin(), projected_result.final_density.end(),
     0.0) / projected_result.final_density.size();
   if (optimized.final_density.size() != 24 || optimized.history.size() != 4 ||
+      !std::isfinite(optimized.optimization_loop_seconds) ||
+      !(optimized.optimization_loop_seconds > 0.0) ||
       std::abs(optimized.final_volume_fraction - 0.4) > 1e-8 ||
       !(optimized.final_objective < optimized.initial_objective) ||
       matrix_free_optimized.final_density.size() != 24 ||
@@ -273,6 +275,8 @@ int main(int argc, char **argv)
         mean_temperature_optimization.initial_objective) ||
       std::abs(mean_temperature_optimization.final_volume_fraction - 0.4) > 1e-8 ||
       mean_temperature_optimization.iterations != 3 ||
+      !std::isfinite(mean_temperature_optimization.optimization_loop_seconds) ||
+      !(mean_temperature_optimization.optimization_loop_seconds > 0.0) ||
       !(direct.mean_temperature > 0.0) ||
       direct.cell_conductivity_sensitivities.size() != 24)
     {

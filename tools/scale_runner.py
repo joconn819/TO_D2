@@ -2,8 +2,9 @@
 
 The runner captures whole-process time/RSS and existing response artifacts for
 the optimizer CLI, plus the app's 2D elasticity solid-only reanalysis mode.
-Setup-only and solver-only timings remain unavailable, as does per-iteration
-density output control; the manifest records these limits explicitly.
+An app timing artifact separates initialization, the model loop, and history/
+density file writes. Finite-element setup, solver internals, and per-iteration
+density output control remain unavailable and are declared in the manifest.
 """
 
 import argparse
@@ -153,6 +154,44 @@ def parse_gnu_time(text):
     return result
 
 
+def parse_application_timing(path):
+    """Parse app-reported phase timings with explicit boundaries.
+
+    ``optimization_call_seconds`` includes all optimizer setup and finalization;
+    only the internal iteration-loop duration can be separated from it.
+    """
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ScaleManifestError("cannot read application timing JSON") from error
+    if payload.get("schema_version") != 1:
+        raise ScaleManifestError("unsupported application timing schema version")
+    seconds = payload.get("seconds")
+    if not isinstance(seconds, dict):
+        raise ScaleManifestError("application timing JSON must contain a seconds object")
+    names = {
+        "application_initialization": "application_initialization_seconds",
+        "optimization_call": "optimization_call_seconds",
+        "optimization_loop": "optimization_loop_seconds",
+        "output_files": "output_seconds",
+    }
+    result = {}
+    for source, destination in names.items():
+        value = seconds.get(source)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                or not math.isfinite(value) or value < 0:
+            raise ScaleManifestError(f"application timing {source} must be finite and non-negative")
+        result[destination] = float(value)
+    tolerance = max(1e-9, result["optimization_call_seconds"] * 1e-9)
+    if result["optimization_loop_seconds"] > result["optimization_call_seconds"] + tolerance:
+        raise ScaleManifestError("optimization loop time exceeds optimizer call time")
+    result["optimization_nonloop_seconds"] = max(
+        0.0,
+        result["optimization_call_seconds"] - result["optimization_loop_seconds"],
+    )
+    return result
+
+
 def parse_history(path, physics):
     """Read available outer-loop response values from the app history CSV."""
     with Path(path).open(newline="", encoding="utf-8") as stream:
@@ -203,6 +242,9 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal"):
         "degrees_of_freedom": "The current app does not write the finite-element DOF count.",
         "filter_neighbor_count": "The current app does not report filter stencil or neighbor counts.",
         "setup_seconds": "The current app exposes no setup-only timing boundary.",
+        "application_initialization_seconds": "Not collected until the application writes its phase timing artifact.",
+        "optimization_call_seconds": "Not collected until the application writes its phase timing artifact.",
+        "optimization_nonloop_seconds": "Not collected until the application writes its phase timing artifact.",
         "fixed_design_solve_seconds": "The app exposes no isolated timing boundary around fixed-design solver work.",
         "fixed_design_process_seconds": "No standalone fixed-design analysis was run.",
         "state_and_adjoint_iterations": "The current history omits inner linear-solver iteration counts.",
@@ -214,14 +256,14 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal"):
         "host_device_transfer_bytes": "The current app does not report bytes transferred between host and device.",
         "host_device_transfer_seconds": "The current app does not time host/device transfers.",
         "device_memory_bytes": "The current app does not report peak device memory.",
-        "output_seconds": "The current app does not time output separately.",
+        "output_seconds": "Not collected until the application writes its phase timing artifact.",
         "realization_seconds": "The Python postprocess does not yet write a separate realization timing record.",
         "cpu_model": "No CPU model identifier was available from platform metadata or /proc/cpuinfo.",
         "compiler": "The current case/resolved artifacts do not record compiler identity.",
         "dependency_versions": "The current case/resolved artifacts do not record dependency revisions.",
         "build_mode": "The current case/resolved artifacts do not record build mode.",
         "thread_count": "Requested and effective solver thread counts are not recorded in the case artifacts.",
-        "optimization_loop_seconds": "The current app reports no loop-only timing; GNU time measures the whole process.",
+        "optimization_loop_seconds": "Not collected until the application writes its phase timing artifact.",
         "elapsed_wall_seconds": "Not collected until GNU time output is supplied.",
         "peak_host_rss_bytes": "Not collected until GNU time output is supplied.",
         "runner_wall_seconds": "Not yet collected by the scale run command.",
@@ -295,7 +337,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal"):
                 "setup": {
                     "execution": "included_in_app_process",
                     "separate_timing": False,
-                    "reason": "The CLI has no setup-only execution boundary.",
+                    "reason": "Application initialization is timed, but finite-element and filter setup remains inside the optimizer call and is not separately isolated.",
                 },
                 "fixed_design_solve": {
                     "execution": "optimizer_initial_state_or_2d_solid_profile_reanalysis",
@@ -306,12 +348,14 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal"):
                 "optimization_loop": {
                     "execution": "full_case_run",
                     "iteration_source": "optimization_history_csv",
-                    "separate_timing": False,
-                    "reason": "GNU time measures the full app process including setup and output.",
+                    "separate_timing": True,
+                    "timing_source": "application timing JSON around the model outer loop",
+                    "reason": "The loop timer includes state/adjoint work, sensitivities, updates, and in-memory history; optimizer setup/finalization remain outside it.",
                 },
                 "output": {
                     "history_cadence": "each_outer_iteration",
                     "density_field_cadence": "final_only",
+                    "timing_source": "application timing JSON around history and density file writes",
                     "realization_toggle": "case_enabled_or_optimization_only_skip",
                     "per_iteration_density_control": False,
                 },
@@ -323,6 +367,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal"):
             "current_cli_output": {
                 "optimization_history": "each_outer_iteration",
                 "density_field": "final_only",
+                "timing_summary": "one_json_file_after_output",
                 "realization": "case_controlled_after_optimization",
             },
         },
@@ -332,6 +377,9 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal"):
             "runner_wall_seconds": None,
             "peak_host_rss_bytes": None,
             "setup_seconds": None,
+            "application_initialization_seconds": None,
+            "optimization_call_seconds": None,
+            "optimization_nonloop_seconds": None,
             "fixed_design_solve_seconds": None,
             "fixed_design_process_seconds": None,
             "fixed_design": None,
@@ -403,7 +451,9 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
 
     GNU time wraps the compiled app itself through tools/topd2.py, so its peak
     RSS and elapsed time include app setup, the complete optimizer, and app
-    output. They do not split those phases or include Python realization.
+    output. The app timing JSON separately records initialization, the full
+    optimizer call, the model iteration loop, and history/VTU file writes.
+    Neither source splits finite-element setup or includes Python realization.
     """
     executable_path = Path(executable).resolve()
     if not executable_path.is_file():
@@ -461,6 +511,7 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
         "runner_stdout": stdout_path,
         "runner_stderr": stderr_path,
         "gnu_time_report": time_log,
+        "application_timing": Path(str(prefix) + ".timing.json"),
     }
     manifest = collect_manifest(
         manifest,
@@ -469,6 +520,11 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
         time_log if use_gnu_time and time_log.is_file() else None,
         artifact_paths,
     )
+    timing_path = Path(str(prefix) + ".timing.json")
+    if timing_path.is_file():
+        for key, value in parse_application_timing(timing_path).items():
+            manifest["measurements"][key] = value
+            manifest["unavailable_metrics"].pop(key, None)
     manifest["execution"] = {
         "command": command,
         "application_executable": str(executable_path),

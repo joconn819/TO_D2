@@ -23,6 +23,7 @@
 #include <deal.II/numerics/vector_tools.h>
 
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <functional>
@@ -872,6 +873,7 @@ namespace topd2
                                 gray_fraction(current.first)});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
@@ -935,6 +937,10 @@ namespace topd2
                                     projection.enabled ? current_projection_beta : 0.0,
                                     gray_fraction(current.first)});
         }
+      ExecutionSpace().fence();
+      result.optimization_loop_seconds =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                      optimization_loop_start).count();
       result.final_objective = current.second.first;
       result.final_volume_fraction = volume_fraction_of(current_volume_density);
       result.iterations = iterations;

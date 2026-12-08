@@ -17,12 +17,49 @@ from scale_runner import (  # noqa: E402
     create_manifest,
     execute_fixed_design_run,
     execute_scale_run,
+    parse_application_timing,
     parse_gnu_time,
     parse_history,
 )
 
 
 class ScaleRunnerTests(unittest.TestCase):
+    def test_application_timing_parser_preserves_honest_phase_scopes(self):
+        payload = {
+            "schema_version": 1,
+            "seconds": {
+                "application_initialization": 0.12,
+                "optimization_call": 8.5,
+                "optimization_loop": 7.75,
+                "output_files": 0.08,
+            },
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "timing.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            values = parse_application_timing(path)
+
+        self.assertEqual(values["application_initialization_seconds"], 0.12)
+        self.assertEqual(values["optimization_call_seconds"], 8.5)
+        self.assertEqual(values["optimization_loop_seconds"], 7.75)
+        self.assertEqual(values["optimization_nonloop_seconds"], 0.75)
+        self.assertEqual(values["output_seconds"], 0.08)
+
+    def test_application_timing_parser_rejects_loop_longer_than_optimizer_call(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "timing.json"
+            path.write_text(json.dumps({
+                "schema_version": 1,
+                "seconds": {
+                    "application_initialization": 0.1,
+                    "optimization_call": 1.0,
+                    "optimization_loop": 2.0,
+                    "output_files": 0.1,
+                },
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ScaleManifestError, "exceeds optimizer call"):
+                parse_application_timing(path)
+
     def test_public_fixed_design_command_writes_profile_reanalysis_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             temporary = Path(directory)
@@ -120,7 +157,7 @@ class ScaleRunnerTests(unittest.TestCase):
             fake_app = temporary / "fake-topd2"
             fake_app.write_text(
                 "#!/usr/bin/env python3\n"
-                "import pathlib, sys\n"
+                "import json, pathlib, sys\n"
                 "prefix = pathlib.Path(sys.argv[sys.argv.index('--output-prefix') + 1])\n"
                 "pathlib.Path(str(prefix) + '.csv').write_text("
                 "'iteration,compliance,volume_fraction,max_design_change,'"
@@ -163,13 +200,16 @@ class ScaleRunnerTests(unittest.TestCase):
             fake_app = temporary / "fake-topd2"
             fake_app.write_text(
                 "#!/usr/bin/env python3\n"
-                "import pathlib, sys\n"
+                "import json, pathlib, sys\n"
                 "prefix = pathlib.Path(sys.argv[sys.argv.index('--output-prefix') + 1])\n"
                 "pathlib.Path(str(prefix) + '.csv').write_text("
                 "'iteration,compliance,volume_fraction,max_design_change,'"
                 "+ 'material_interpolation,material_parameter,projection_beta,gray_fraction\\n'"
                 "+ '0,10,0.4,0,SIMP,3,0,0.5\\n1,8,0.4,0.1,SIMP,3,0,0.4\\n')\n"
                 "pathlib.Path(str(prefix) + '.vtu').write_text('<VTKFile/>')\n"
+                "pathlib.Path(str(prefix) + '.timing.json').write_text(json.dumps({"
+                "'schema_version': 1, 'seconds': {'application_initialization': 0.12,"
+                "'optimization_call': 8.5, 'optimization_loop': 7.75, 'output_files': 0.08}}))\n"
             )
             fake_app.chmod(0o755)
             fake_time = temporary / "fake-time"
@@ -210,8 +250,13 @@ class ScaleRunnerTests(unittest.TestCase):
         self.assertIn("logical_cpu_count", manifest["environment"])
         self.assertEqual(manifest["measurements"]["outer_iterations"], 1)
         self.assertEqual(manifest["measurements"]["elapsed_wall_seconds"], 0.5)
+        self.assertEqual(manifest["measurements"]["optimization_loop_seconds"], 7.75)
+        self.assertEqual(manifest["measurements"]["optimization_nonloop_seconds"], 0.75)
+        self.assertEqual(manifest["measurements"]["application_initialization_seconds"], 0.12)
+        self.assertEqual(manifest["measurements"]["output_seconds"], 0.08)
         self.assertEqual(manifest["measurements"]["peak_host_rss_bytes"], 2 * 1024 * 1024)
-        for artifact_name in ("resolved_case", "optimization_history", "gnu_time_report"):
+        for artifact_name in ("resolved_case", "optimization_history", "gnu_time_report",
+                              "application_timing"):
             self.assertGreater(manifest["measurements"]["artifact_bytes"][artifact_name], 0)
         self.assertTrue(manifest["protocol"]["optimization_only_skips_realization"])
         self.assertIsNone(manifest["measurements"]["fixed_design_solve_seconds"])

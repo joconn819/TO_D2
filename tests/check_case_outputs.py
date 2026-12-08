@@ -10,6 +10,7 @@ def main(output_prefix):
     resolved = json.loads(Path(str(prefix) + ".resolved.json").read_text(encoding="utf-8"))
     history_path = Path(str(prefix) + ".csv")
     density_path = Path(str(prefix) + ".vtu")
+    timing_path = Path(str(prefix) + ".timing.json")
     rows = history_path.read_text(encoding="utf-8").splitlines()
     vtu = density_path.read_text(encoding="utf-8")
     assert resolved["name"] == prefix.name
@@ -64,6 +65,17 @@ def main(output_prefix):
             expected_beta = 0.0
         assert math.isclose(float(values[6]), expected_beta, rel_tol=1e-12)
     assert "<VTKFile" in vtu and 'Name="density"' in vtu
+    timing = json.loads(timing_path.read_text(encoding="utf-8"))
+    assert timing["schema_version"] == 1
+    seconds = timing["seconds"]
+    for field in (
+        "application_initialization",
+        "optimization_call",
+        "optimization_loop",
+        "output_files",
+    ):
+        assert math.isfinite(seconds[field]) and seconds[field] >= 0.0
+    assert seconds["optimization_loop"] <= seconds["optimization_call"]
     if resolved["dimension"] == 3:
         piece = re.search(r'<Piece\b[^>]*NumberOfCells="(\d+)"', vtu)
         expected_cells = (

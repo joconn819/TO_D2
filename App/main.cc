@@ -10,6 +10,7 @@
 
 #include <cmath>
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -105,6 +106,38 @@ namespace
     const double default_value)
   {
     return options.count(key) == 0 ? default_value : finite_number(options, key);
+  }
+
+  void write_application_timing_json(
+    const std::filesystem::path &output_prefix,
+    const double application_initialization_seconds,
+    const double optimization_call_seconds,
+    const double optimization_loop_seconds,
+    const double output_seconds)
+  {
+    const std::filesystem::path path = output_prefix.string() + ".timing.json";
+    std::ofstream output(path);
+    if (!output)
+      throw std::runtime_error("cannot open application timing output: " +
+                               path.string());
+    output << std::setprecision(17)
+           << "{\n  \"schema_version\": 1,\n  \"seconds\": {\n"
+           << "    \"application_initialization\": "
+           << application_initialization_seconds << ",\n"
+           << "    \"optimization_call\": " << optimization_call_seconds
+           << ",\n"
+           << "    \"optimization_loop\": " << optimization_loop_seconds
+           << ",\n"
+           << "    \"output_files\": " << output_seconds << "\n  },\n"
+           << "  \"scope\": {\n"
+           << "    \"application_initialization\": \"CLI parsing, Kokkos initialization, output directory creation, and shared input validation before physics dispatch; excludes response-region validation and finite-element setup\",\n"
+           << "    \"optimization_call\": \"physics dispatch through optimize_* return, including response-region validation where applicable, model setup, initial evaluation, optimizer loop, and result finalization\",\n"
+           << "    \"optimization_loop\": \"wall time around the model outer iteration loop, including state and adjoint work, sensitivities, updates, and in-memory history rows\",\n"
+           << "    \"output_files\": \"history CSV and final density VTU writes; excludes stdout summary and this timing JSON write\"\n"
+           << "  }\n}\n";
+    if (!output)
+      throw std::runtime_error("failed writing application timing output: " +
+                               path.string());
   }
 
   topd2::LinearSolverType selected_solver(
@@ -404,6 +437,8 @@ namespace
 
 int main(int argc, char **argv)
 {
+  using Clock = std::chrono::steady_clock;
+  const auto application_start = Clock::now();
   bool kokkos_initialized = false;
   try
     {
@@ -488,9 +523,12 @@ int main(int argc, char **argv)
         optional_finite_number(options, "--load-patch-z-center", 0.5),
         optional_finite_number(options, "--load-patch-y-width", 0.2),
         optional_finite_number(options, "--load-patch-z-width", 0.2)};
+      const double application_initialization_seconds =
+        std::chrono::duration<double>(Clock::now() - application_start).count();
       if (physics == "elasticity")
         {
           topd2::ElasticityOptimizationResult result;
+          const auto optimization_call_start = Clock::now();
           if (dimension == 3)
             {
               if (benchmark != "cantilever")
@@ -581,6 +619,10 @@ int main(int argc, char **argv)
               change_tolerance);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
+          const double optimization_call_seconds =
+            std::chrono::duration<double>(Clock::now() -
+                                          optimization_call_start).count();
+          const auto output_start = Clock::now();
           topd2::write_elasticity_optimization_history_csv(
             result, output_prefix.string() + ".csv");
           if (dimension == 3)
@@ -597,6 +639,13 @@ int main(int argc, char **argv)
               result.final_density,
               output_prefix.string() + ".vtu",
               width);
+          const double output_seconds =
+            std::chrono::duration<double>(Clock::now() - output_start).count();
+          write_application_timing_json(output_prefix,
+                                         application_initialization_seconds,
+                                         optimization_call_seconds,
+                                         result.optimization_loop_seconds,
+                                         output_seconds);
           std::cout << "{\"initial_compliance\":" << result.initial_compliance
                     << ",\"final_compliance\":" << result.final_compliance
                     << ",\"volume_fraction\":" << result.final_volume_fraction
@@ -620,6 +669,7 @@ int main(int argc, char **argv)
         {
           const std::string response_type = required(options, "--response-type");
           topd2::HeatOptimizationResult result;
+          const auto optimization_call_start = Clock::now();
           if (dimension == 3)
             {
               if (response_type == "thermal_compliance")
@@ -688,12 +738,6 @@ int main(int argc, char **argv)
               else
                 throw std::invalid_argument(
                   "--response-type must be thermal_compliance or mean_temperature");
-              topd2::write_heat_density_vtu_3d(
-                subdivisions_x,
-                subdivisions_y,
-                subdivisions_z,
-                result.final_density,
-                output_prefix.string() + ".vtu");
             }
           else if (response_type == "thermal_compliance")
             result = topd2::optimize_heat_volume_to_sink(
@@ -757,6 +801,10 @@ int main(int argc, char **argv)
           else
             throw std::invalid_argument(
               "--response-type must be thermal_compliance or mean_temperature");
+          const double optimization_call_seconds =
+            std::chrono::duration<double>(Clock::now() -
+                                          optimization_call_start).count();
+          const auto output_start = Clock::now();
           topd2::write_heat_optimization_history_csv(
             result, output_prefix.string() + ".csv");
           if (dimension == 2)
@@ -765,6 +813,20 @@ int main(int argc, char **argv)
               subdivisions_y,
               result.final_density,
               output_prefix.string() + ".vtu");
+          else
+            topd2::write_heat_density_vtu_3d(
+              subdivisions_x,
+              subdivisions_y,
+              subdivisions_z,
+              result.final_density,
+              output_prefix.string() + ".vtu");
+          const double output_seconds =
+            std::chrono::duration<double>(Clock::now() - output_start).count();
+          write_application_timing_json(output_prefix,
+                                         application_initialization_seconds,
+                                         optimization_call_seconds,
+                                         result.optimization_loop_seconds,
+                                         output_seconds);
           std::cout << "{\"response_type\":\"" << response_type
                     << "\",\"initial_objective\":" << result.initial_objective
                     << ",\"final_objective\":" << result.final_objective

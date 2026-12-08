@@ -138,6 +138,8 @@ int run_case(const std::string &backend)
   if (!(result.final_compliance < result.initial_compliance) ||
       std::abs(result.final_volume_fraction - 0.4) > 1e-6 ||
       result.iterations != 8 || !history_valid || !csv_header_valid ||
+      !std::isfinite(result.optimization_loop_seconds) ||
+      !(result.optimization_loop_seconds > 0.0) ||
       lines != result.iterations + 2 || !final_density_valid || !vtu_valid ||
       std::abs(matrix_free_result.final_compliance - result.final_compliance) >
         1e-8 * std::max(1.0, result.final_compliance) ||

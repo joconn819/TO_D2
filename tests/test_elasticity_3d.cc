@@ -97,6 +97,8 @@ int run_case(const std::string &backend)
     projected_result.final_density.begin(), projected_result.final_density.end(),
     0.0) / projected_result.final_density.size();
   if (optimized.final_density.size() != 16 || optimized.history.size() != 4 ||
+      !std::isfinite(optimized.optimization_loop_seconds) ||
+      !(optimized.optimization_loop_seconds > 0.0) ||
       std::abs(optimized.final_volume_fraction - 0.4) > 1e-7 ||
       !(optimized.final_compliance < optimized.initial_compliance) ||
       matrix_free_optimized.final_density.size() != 16 ||

@@ -148,6 +148,9 @@
         "runner_wall_seconds": {"type": ["number", "null"], "minimum": 0},
         "peak_host_rss_bytes": {"type": ["integer", "null"], "minimum": 0},
         "setup_seconds": {"type": ["number", "null"], "minimum": 0},
+        "application_initialization_seconds": {"type": ["number", "null"], "minimum": 0},
+        "optimization_call_seconds": {"type": ["number", "null"], "minimum": 0},
+        "optimization_nonloop_seconds": {"type": ["number", "null"], "minimum": 0},
         "fixed_design_solve_seconds": {"type": ["number", "null"], "minimum": 0},
         "fixed_design_process_seconds": {"type": ["number", "null"], "minimum": 0},
         "fixed_design": {

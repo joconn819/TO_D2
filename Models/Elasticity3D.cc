@@ -24,6 +24,7 @@
 #include <deal.II/numerics/vector_tools.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <functional>
@@ -672,6 +673,7 @@ namespace topd2
                                 gray_fraction(current.physical_density)});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
@@ -736,6 +738,10 @@ namespace topd2
                                     projection.enabled ? current_projection_beta : 0.0,
                                     gray_fraction(current.physical_density)});
         }
+      ExecutionSpace().fence();
+      result.optimization_loop_seconds =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                      optimization_loop_start).count();
       result.final_compliance = current.compliance;
       result.final_volume_fraction =
         physical_volume_fraction(current.volume_density);
