@@ -47,6 +47,8 @@ def main():
     run.add_argument("--executable", required=True, help="path to the compiled TO_D2 app")
     run.add_argument("--output-dir", help="override the case output directory")
     run.add_argument("--backend", choices=("serial", "cuda"), help="override case backend")
+    run.add_argument("--density-output", choices=("final", "none"),
+                     help="override final density-field output selection")
     run.add_argument("--no-realization", action="store_true",
                      help="skip realization and solid reanalysis after optimization")
     run.add_argument("--gnu-time", help="GNU time executable used to measure the app process")
@@ -73,8 +75,17 @@ def main():
     output_directory.mkdir(parents=True, exist_ok=True)
     resolved_case = deepcopy(case)
     resolved_case["backend"] = args.backend or case["backend"]
+    resolved_case["outputs"]["density_field"] = (
+        args.density_output or case["outputs"]["density_field"]
+    )
     if args.no_realization:
         resolved_case["realization"]["enabled"] = False
+    if (resolved_case["outputs"]["density_field"] == "none" and
+            resolved_case["realization"]["enabled"]):
+        parser.error(
+            "density output cannot be disabled while realization is enabled; "
+            "use --no-realization to run optimization only"
+        )
     resolved_case["outputs"]["directory"] = str(output_directory)
     output_prefix = output_directory / case["name"]
     resolved_path = Path(str(output_prefix) + ".resolved.json")
@@ -134,6 +145,7 @@ def main():
         "--solver-max-iterations",
         str(case["solver_options"]["maximum_iterations"]),
         "--backend", resolved_case["backend"],
+        "--density-output", resolved_case["outputs"]["density_field"],
         "--output-prefix", str(output_prefix),
     ]
     if case["dimension"] == 3:

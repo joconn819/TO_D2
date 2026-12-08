@@ -40,6 +40,22 @@ if(BUILD_TESTING)
       "${_serial_prefix}")
   set_tests_properties(case_outputs_serial PROPERTIES DEPENDS case_run_serial)
 
+  set(_density_none_directory "${CMAKE_BINARY_DIR}/case-runs/density-none-serial")
+  set(_density_none_prefix "${_density_none_directory}/minimal-elasticity")
+  add_test(NAME density_output_none_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_density_none_directory}"
+      --density-output none)
+  add_test(NAME density_output_none_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_density_none_prefix}")
+  set_tests_properties(density_output_none_case_outputs_serial PROPERTIES
+    DEPENDS density_output_none_case_run_serial)
+  set_tests_properties(density_output_none_case_run_serial
+    density_output_none_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
   set(_sensitivity_filter_case_file
     "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-sensitivity.json")
   set(_sensitivity_filter_serial_directory
@@ -376,6 +392,9 @@ if(BUILD_TESTING)
 
   if(Kokkos_ENABLE_CUDA)
     find_package(CUDAToolkit REQUIRED)
+    set_tests_properties(density_output_none_case_run_serial
+      density_output_none_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
     set(_mvp_solid_cuda_directory
       "${CMAKE_BINARY_DIR}/case-runs/mvp-cantilever-solid-cuda")
     set(_mvp_solid_cuda_prefix

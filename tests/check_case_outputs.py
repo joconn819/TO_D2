@@ -12,7 +12,13 @@ def main(output_prefix):
     density_path = Path(str(prefix) + ".vtu")
     timing_path = Path(str(prefix) + ".timing.json")
     rows = history_path.read_text(encoding="utf-8").splitlines()
-    vtu = density_path.read_text(encoding="utf-8")
+    density_output = resolved.get("outputs", {}).get("density_field", "final")
+    assert density_output in {"final", "none"}
+    if density_output == "final":
+        vtu = density_path.read_text(encoding="utf-8")
+    else:
+        assert not density_path.exists()
+        vtu = None
     assert resolved["name"] == prefix.name
     assert resolved["physics"] in {"elasticity", "heat"}
     objective_column = "objective" if resolved["physics"] == "heat" else "compliance"
@@ -64,7 +70,8 @@ def main(output_prefix):
         else:
             expected_beta = 0.0
         assert math.isclose(float(values[6]), expected_beta, rel_tol=1e-12)
-    assert "<VTKFile" in vtu and 'Name="density"' in vtu
+    if vtu is not None:
+        assert "<VTKFile" in vtu and 'Name="density"' in vtu
     timing = json.loads(timing_path.read_text(encoding="utf-8"))
     assert timing["schema_version"] == 1
     seconds = timing["seconds"]
@@ -76,7 +83,7 @@ def main(output_prefix):
     ):
         assert math.isfinite(seconds[field]) and seconds[field] >= 0.0
     assert seconds["optimization_loop"] <= seconds["optimization_call"]
-    if resolved["dimension"] == 3:
+    if resolved["dimension"] == 3 and vtu is not None:
         piece = re.search(r'<Piece\b[^>]*NumberOfCells="(\d+)"', vtu)
         expected_cells = (
             resolved["mesh"]["nx"]

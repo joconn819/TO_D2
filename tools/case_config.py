@@ -96,7 +96,7 @@ DEFAULTS = {
         "units": "m",
         "attachments": [],
     },
-    "outputs": {"directory": "results"},
+    "outputs": {"directory": "results", "density_field": "final"},
 }
 
 ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
@@ -606,6 +606,10 @@ def load_case(path):
         "outputs"
     ]["directory"].strip():
         raise CaseConfigError("outputs.directory must be a non-empty string")
+    if not isinstance(resolved["outputs"]["density_field"], str) or resolved[
+        "outputs"
+    ]["density_field"] not in {"final", "none"}:
+        raise CaseConfigError("outputs.density_field must be final or none")
     return resolved
 
 

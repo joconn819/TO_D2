@@ -236,6 +236,9 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal"):
     case = load_case(path)
     mesh = case["mesh"]
     radii_in_cells = _filter_radius_in_cell_widths(case)
+    density_output = "none" if output_cadence == "optimization_only" else case[
+        "outputs"
+    ]["density_field"]
     cpu_model = _cpu_model()
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     unavailable = {
@@ -354,19 +357,20 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal"):
                 },
                 "output": {
                     "history_cadence": "each_outer_iteration",
-                    "density_field_cadence": "final_only",
-                    "timing_source": "application timing JSON around history and density file writes",
+                    "density_field_cadence": density_output,
+                    "timing_source": "application timing JSON around history and selected density-file writes",
                     "realization_toggle": "case_enabled_or_optimization_only_skip",
                     "per_iteration_density_control": False,
                 },
             },
             "requested_output_cadence": output_cadence,
-            "output_cadence_supported_by_current_cli": False,
-            "output_cadence_limit": "The runner can skip realization, but the app always writes each history row and the final density field.",
+            "output_cadence_supported_by_current_cli": True,
+            "output_cadence_limit": "History is written every outer iteration. The final density field can be written once or omitted; per-iteration density output is unsupported.",
+            "optimization_only_skips_density_field": output_cadence == "optimization_only",
             "optimization_only_skips_realization": output_cadence == "optimization_only",
             "current_cli_output": {
                 "optimization_history": "each_outer_iteration",
-                "density_field": "final_only",
+                "density_field": density_output,
                 "timing_summary": "one_json_file_after_output",
                 "realization": "case_controlled_after_optimization",
             },
@@ -488,7 +492,7 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
     if use_gnu_time:
         command.extend(["--gnu-time", str(time_executable), "--gnu-time-log", str(time_log)])
     if output_cadence == "optimization_only":
-        command.append("--no-realization")
+        command.extend(["--no-realization", "--density-output", "none"])
 
     started_utc = datetime.now(timezone.utc).isoformat(timespec="seconds")
     start = time.perf_counter()
@@ -589,8 +593,10 @@ def execute_fixed_design_run(case_path, profile_path, executable, run_id, tier,
     manifest["protocol"]["output_cadence_limit"] = (
         "Fixed-design mode writes one JSON response; no cadence setting applies."
     )
+    manifest["protocol"]["output_cadence_supported_by_current_cli"] = False
     manifest["protocol"]["current_cli_output"] = {"solid_reanalysis": "one_json_record"}
     manifest["protocol"]["optimization_only_skips_realization"] = False
+    manifest["protocol"]["optimization_only_skips_density_field"] = False
     manifest["protocol"]["requested_output_cadence"] = "normal"
     manifest["fixed_design_input"] = {
         "profile_path": str(profile_file),

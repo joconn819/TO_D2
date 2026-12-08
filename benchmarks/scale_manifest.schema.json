@@ -123,7 +123,7 @@
         "requested_output_cadence": {"enum": ["optimization_only", "normal"]},
         "output_cadence_supported_by_current_cli": {"type": "boolean"},
         "output_cadence_limit": {"type": "string"},
-        "optimization_only_skips_realization": {"type": "boolean"},
+        "optimization_only_skips_density_field": {"type": "boolean"},
         "optimization_only_skips_realization": {"type": "boolean"},
         "current_cli_output": {"type": "object"}
       },

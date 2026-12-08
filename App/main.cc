@@ -41,6 +41,7 @@ namespace
                          "[--linear-solver NAME] "
                          "[--optimizer OC|MMA] "
                          "[--operator-representation assembled|matrix_free] "
+                         "[--density-output final|none] "
                          "--output-prefix PATH\n";
             std::exit(EXIT_SUCCESS);
           }
@@ -133,7 +134,7 @@ namespace
            << "    \"application_initialization\": \"CLI parsing, Kokkos initialization, output directory creation, and shared input validation before physics dispatch; excludes response-region validation and finite-element setup\",\n"
            << "    \"optimization_call\": \"physics dispatch through optimize_* return, including response-region validation where applicable, model setup, initial evaluation, optimizer loop, and result finalization\",\n"
            << "    \"optimization_loop\": \"wall time around the model outer iteration loop, including state and adjoint work, sensitivities, updates, and in-memory history rows\",\n"
-           << "    \"output_files\": \"history CSV and final density VTU writes; excludes stdout summary and this timing JSON write\"\n"
+           << "    \"output_files\": \"history CSV and selected final density VTU write when enabled; excludes stdout summary and this timing JSON write\"\n"
            << "  }\n}\n";
     if (!output)
       throw std::runtime_error("failed writing application timing output: " +
@@ -458,6 +459,10 @@ int main(int argc, char **argv)
       const std::filesystem::path output_prefix = required(options, "--output-prefix");
       if (output_prefix.empty())
         throw std::invalid_argument("--output-prefix cannot be empty");
+      const std::string density_output = options.count("--density-output") == 0 ?
+        "final" : required(options, "--density-output");
+      if (density_output != "final" && density_output != "none")
+        throw std::invalid_argument("--density-output must be final or none");
 
       Kokkos::initialize();
       kokkos_initialized = true;
@@ -625,20 +630,21 @@ int main(int argc, char **argv)
           const auto output_start = Clock::now();
           topd2::write_elasticity_optimization_history_csv(
             result, output_prefix.string() + ".csv");
-          if (dimension == 3)
-            topd2::write_elasticity_density_vtu_3d(
-              subdivisions_x,
-              subdivisions_y,
-              subdivisions_z,
-              result.final_density,
-              output_prefix.string() + ".vtu");
-          else
-            topd2::write_elasticity_density_vtu(
-              subdivisions_x,
-              subdivisions_y,
-              result.final_density,
-              output_prefix.string() + ".vtu",
-              width);
+          if (density_output == "final")
+            if (dimension == 3)
+              topd2::write_elasticity_density_vtu_3d(
+                subdivisions_x,
+                subdivisions_y,
+                subdivisions_z,
+                result.final_density,
+                output_prefix.string() + ".vtu");
+            else
+              topd2::write_elasticity_density_vtu(
+                subdivisions_x,
+                subdivisions_y,
+                result.final_density,
+                output_prefix.string() + ".vtu",
+                width);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,
@@ -807,19 +813,20 @@ int main(int argc, char **argv)
           const auto output_start = Clock::now();
           topd2::write_heat_optimization_history_csv(
             result, output_prefix.string() + ".csv");
-          if (dimension == 2)
-            topd2::write_heat_density_vtu(
-              subdivisions_x,
-              subdivisions_y,
-              result.final_density,
-              output_prefix.string() + ".vtu");
-          else
-            topd2::write_heat_density_vtu_3d(
-              subdivisions_x,
-              subdivisions_y,
-              subdivisions_z,
-              result.final_density,
-              output_prefix.string() + ".vtu");
+          if (density_output == "final")
+            if (dimension == 2)
+              topd2::write_heat_density_vtu(
+                subdivisions_x,
+                subdivisions_y,
+                result.final_density,
+                output_prefix.string() + ".vtu");
+            else
+              topd2::write_heat_density_vtu_3d(
+                subdivisions_x,
+                subdivisions_y,
+                subdivisions_z,
+                result.final_density,
+                output_prefix.string() + ".vtu");
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,

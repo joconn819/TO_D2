@@ -159,11 +159,13 @@ class ScaleRunnerTests(unittest.TestCase):
                 "#!/usr/bin/env python3\n"
                 "import json, pathlib, sys\n"
                 "prefix = pathlib.Path(sys.argv[sys.argv.index('--output-prefix') + 1])\n"
+                "density_output = sys.argv[sys.argv.index('--density-output') + 1]\n"
                 "pathlib.Path(str(prefix) + '.csv').write_text("
                 "'iteration,compliance,volume_fraction,max_design_change,'"
                 "+ 'material_interpolation,material_parameter,projection_beta,gray_fraction\\n'"
                 "+ '0,10,0.4,0,SIMP,3,0,0.5\\n')\n"
-                "pathlib.Path(str(prefix) + '.vtu').write_text('<VTKFile/>')\n"
+                "if density_output == 'final':\n"
+                "    pathlib.Path(str(prefix) + '.vtu').write_text('<VTKFile/>')\n"
             )
             fake_app.chmod(0o755)
             fake_time = temporary / "fake-time"
@@ -190,7 +192,17 @@ class ScaleRunnerTests(unittest.TestCase):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             case_output = run_root / "cli-run-01" / "minimal-elasticity"
             self.assertTrue(Path(str(case_output) + ".csv").is_file())
-            self.assertTrue(Path(str(case_output) + ".vtu").is_file())
+            self.assertFalse(Path(str(case_output) + ".vtu").exists())
+            resolved_case = json.loads(
+                Path(str(case_output) + ".resolved.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(resolved_case["outputs"]["density_field"], "none")
+            self.assertTrue(manifest["protocol"]["optimization_only_skips_density_field"])
+            self.assertTrue(manifest["protocol"]["optimization_only_skips_realization"])
+            self.assertEqual(manifest["protocol"]["current_cli_output"]["optimization_history"],
+                             "each_outer_iteration")
+            self.assertFalse(manifest["protocol"]["stage_capabilities"]["output"]
+                             ["per_iteration_density_control"])
             self.assertEqual(manifest["status"], "completed")
             self.assertEqual(manifest["run_id"], "cli-run-01")
 
@@ -202,11 +214,13 @@ class ScaleRunnerTests(unittest.TestCase):
                 "#!/usr/bin/env python3\n"
                 "import json, pathlib, sys\n"
                 "prefix = pathlib.Path(sys.argv[sys.argv.index('--output-prefix') + 1])\n"
+                "density_output = sys.argv[sys.argv.index('--density-output') + 1]\n"
                 "pathlib.Path(str(prefix) + '.csv').write_text("
                 "'iteration,compliance,volume_fraction,max_design_change,'"
                 "+ 'material_interpolation,material_parameter,projection_beta,gray_fraction\\n'"
                 "+ '0,10,0.4,0,SIMP,3,0,0.5\\n1,8,0.4,0.1,SIMP,3,0,0.4\\n')\n"
-                "pathlib.Path(str(prefix) + '.vtu').write_text('<VTKFile/>')\n"
+                "if density_output == 'final':\n"
+                "    pathlib.Path(str(prefix) + '.vtu').write_text('<VTKFile/>')\n"
                 "pathlib.Path(str(prefix) + '.timing.json').write_text(json.dumps({"
                 "'schema_version': 1, 'seconds': {'application_initialization': 0.12,"
                 "'optimization_call': 8.5, 'optimization_loop': 7.75, 'output_files': 0.08}}))\n"
@@ -243,23 +257,43 @@ class ScaleRunnerTests(unittest.TestCase):
                     gnu_time=fake_time,
                 )
 
-        self.assertEqual(manifest["status"], "completed")
-        self.assertEqual(manifest["execution"]["exit_code"], 0)
-        self.assertRegex(manifest["execution"]["application_sha256"], r"^[a-f0-9]{64}$")
-        self.assertIn("working_tree_dirty", manifest["source"])
-        self.assertIn("logical_cpu_count", manifest["environment"])
-        self.assertEqual(manifest["measurements"]["outer_iterations"], 1)
-        self.assertEqual(manifest["measurements"]["elapsed_wall_seconds"], 0.5)
-        self.assertEqual(manifest["measurements"]["optimization_loop_seconds"], 7.75)
-        self.assertEqual(manifest["measurements"]["optimization_nonloop_seconds"], 0.75)
-        self.assertEqual(manifest["measurements"]["application_initialization_seconds"], 0.12)
-        self.assertEqual(manifest["measurements"]["output_seconds"], 0.08)
-        self.assertEqual(manifest["measurements"]["peak_host_rss_bytes"], 2 * 1024 * 1024)
-        for artifact_name in ("resolved_case", "optimization_history", "gnu_time_report",
-                              "application_timing"):
-            self.assertGreater(manifest["measurements"]["artifact_bytes"][artifact_name], 0)
-        self.assertTrue(manifest["protocol"]["optimization_only_skips_realization"])
-        self.assertIsNone(manifest["measurements"]["fixed_design_solve_seconds"])
+            self.assertEqual(manifest["status"], "completed")
+            self.assertEqual(manifest["execution"]["exit_code"], 0)
+            self.assertRegex(manifest["execution"]["application_sha256"], r"^[a-f0-9]{64}$")
+            self.assertIn("working_tree_dirty", manifest["source"])
+            self.assertIn("logical_cpu_count", manifest["environment"])
+            self.assertEqual(manifest["measurements"]["outer_iterations"], 1)
+            self.assertEqual(manifest["measurements"]["elapsed_wall_seconds"], 0.5)
+            self.assertEqual(manifest["measurements"]["optimization_loop_seconds"], 7.75)
+            self.assertEqual(manifest["measurements"]["optimization_nonloop_seconds"], 0.75)
+            self.assertEqual(manifest["measurements"]["application_initialization_seconds"], 0.12)
+            self.assertEqual(manifest["measurements"]["output_seconds"], 0.08)
+            self.assertEqual(manifest["measurements"]["peak_host_rss_bytes"], 2 * 1024 * 1024)
+            for artifact_name in ("resolved_case", "optimization_history", "gnu_time_report",
+                                  "application_timing"):
+                self.assertGreater(manifest["measurements"]["artifact_bytes"][artifact_name], 0)
+            self.assertTrue(manifest["protocol"]["optimization_only_skips_realization"])
+            self.assertTrue(manifest["protocol"]["optimization_only_skips_density_field"])
+            self.assertIsNone(manifest["measurements"]["fixed_design_solve_seconds"])
+            self.assertFalse((temporary / "run-output" / "fake-reference-run" /
+                              "minimal-elasticity.vtu").exists())
+
+            normal_manifest = execute_scale_run(
+                ROOT / "cases/minimal.json",
+                fake_app,
+                "fake-normal-run",
+                "reference",
+                temporary / "normal-output",
+                output_cadence="normal",
+                gnu_time=fake_time,
+            )
+            normal_prefix = temporary / "normal-output" / "fake-normal-run" / "minimal-elasticity"
+            self.assertTrue(Path(str(normal_prefix) + ".vtu").is_file())
+            normal_resolved = json.loads(
+                Path(str(normal_prefix) + ".resolved.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(normal_resolved["outputs"]["density_field"], "final")
+            self.assertFalse(normal_manifest["protocol"]["optimization_only_skips_density_field"])
 
     def test_gnu_time_parser_reads_elapsed_and_peak_rss(self):
         result = parse_gnu_time(
@@ -348,7 +382,7 @@ class ScaleRunnerTests(unittest.TestCase):
             ]
         )
         self.assertEqual(manifest["protocol"]["execution_mode"], "artifact_collection_only")
-        self.assertFalse(manifest["protocol"]["output_cadence_supported_by_current_cli"])
+        self.assertTrue(manifest["protocol"]["output_cadence_supported_by_current_cli"])
         self.assertIsNone(manifest["environment"]["compiler"])
 
     def test_collection_records_only_provided_artifact_metrics(self):

@@ -54,7 +54,15 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["realization"]["extrusion_thickness"], 0.05)
         self.assertEqual(case["realization"]["units"], "m")
         self.assertEqual(case["realization"]["attachments"], [])
+        self.assertEqual(case["outputs"]["density_field"], "final")
         self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
+
+    def test_rejects_unsupported_density_output_selection(self):
+        with self.assertRaisesRegex(CaseConfigError, "outputs.density_field"):
+            load_case(self.write_case({
+                "name": "bad-output",
+                "outputs": {"density_field": "per_iteration"},
+            }))
 
     def test_accepts_2d_cantilever_realization_attachments(self):
         case = load_case(self.write_case({
@@ -690,6 +698,7 @@ class CaseConfigTests(unittest.TestCase):
                 "response": {"type": "thermal_compliance"},
                 "linear_solver": "CGJacobi",
                 "operator_representation": "matrix_free",
+                "outputs": {"density_field": "none"},
                 "solver_options": {
                     "relative_tolerance": 1e-9,
                     "maximum_iterations": 250,
@@ -731,6 +740,7 @@ class CaseConfigTests(unittest.TestCase):
             self.assertTrue(resolved_path.is_file())
             resolved_case = json.loads(resolved_path.read_text(encoding="utf-8"))
             self.assertEqual(resolved_case["backend"], "cuda")
+            self.assertEqual(resolved_case["outputs"]["density_field"], "none")
             self.assertEqual(resolved_case["mesh"]["nx"], 6)
             self.assertEqual(resolved_case["operator_representation"], "matrix_free")
             arguments = json.loads(capture_path.read_text(encoding="utf-8"))
@@ -746,6 +756,7 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["--linear-solver"], "CGJacobi")
             self.assertEqual(resolved["--solver-tolerance"], "1e-09")
             self.assertEqual(resolved["--solver-max-iterations"], "250")
+            self.assertEqual(resolved["--density-output"], "none")
             self.assertEqual(
                 resolved["--output-prefix"],
                 str(output_directory / "cli.heat"),
