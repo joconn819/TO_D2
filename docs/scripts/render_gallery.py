@@ -116,9 +116,9 @@ def palette(value, scheme):
 
 
 def density_face_rgba(value, scheme):
-    """Return density color with enough transparency to expose inner cells."""
+    """Return a nearly opaque density color for readable filled voxel faces."""
     value = max(0.0, min(1.0, float(value)))
-    return (*palette(value, scheme), round(38 + 95 * value))
+    return (*palette(value, scheme), round(205 + 42 * value))
 
 
 def isometric_face_specs(points, cells, *, include_internal=True, cutaway=False,
@@ -303,9 +303,12 @@ def render_3d_isometric(points, cells, title, subtitle, scheme, output):
     draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
                            fill=(255, 255, 255, 255), outline=(225, 232, 238, 255), width=2)
 
+    # Draw exposed voxel faces only. Internal coplanar faces obscure one another
+    # in a painter's algorithm and make the volume look like a wireframe grid.
+    # The cut surfaces expose the interior while each visible face remains filled.
     face_specs = isometric_face_specs(
-        points, cells, include_internal=True, cutaway=True,
-        complete_voxels=True,
+        points, cells, include_internal=False, cutaway=True,
+        complete_voxels=False,
     )
 
     def raw_project(point):
@@ -330,8 +333,7 @@ def render_3d_isometric(points, cells, title, subtitle, scheme, output):
 
     for _, polygon, value in sorted(face_specs, key=lambda item: item[0]):
         draw.polygon([project(point) for point in polygon],
-                     fill=density_face_rgba(value, scheme),
-                     outline=(70, 88, 104, 105))
+                     fill=density_face_rgba(value, scheme))
 
     draw.text((86, 858), "Density", font=font(15, True), fill=(54, 76, 96, 255))
     bx, by, bw, bh = 180, 852, 340, 18
@@ -341,7 +343,7 @@ def render_3d_isometric(points, cells, title, subtitle, scheme, output):
     draw.text((bx, by + 24), "0 · low", font=font(15), fill=(89, 109, 127, 255))
     draw.text((bx + bw - 79, by + 24), "solid · 1", font=font(15),
               fill=(89, 109, 127, 255))
-    draw.text((875, 858), "Quarter cutaway · filled interior voxels", font=font(15),
+    draw.text((875, 858), "Quarter cutaway · filled voxel faces", font=font(15),
               fill=(89, 109, 127, 255))
     image.save(output, optimize=True)
 
