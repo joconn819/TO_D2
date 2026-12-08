@@ -273,6 +273,16 @@ def _cell_count(case):
     return math.prod(mesh["effective_subdivisions"])
 
 
+def _estimated_unconstrained_dofs(case):
+    degree = case["discretization"]["polynomial_degree"]
+    polynomial_nodes = [degree * n + 1
+                        for n in case["mesh"]["effective_subdivisions"]]
+    count = math.prod(polynomial_nodes)
+    if case["physics"] == "elasticity":
+        count *= case["dimension"]
+    return count
+
+
 def _filter_radius_in_cell_widths(case):
     mesh = case["mesh"]
     nx, ny = mesh["effective_subdivisions"][:2]
@@ -549,6 +559,8 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
     path = Path(case_path).resolve()
     case = load_case(path)
     mesh = case["mesh"]
+    degree = case["discretization"]["polynomial_degree"]
+    estimated_dofs = _estimated_unconstrained_dofs(case)
     radii_in_cells = _filter_radius_in_cell_widths(case)
     density_output = "none" if output_cadence == "optimization_only" else case[
         "outputs"
@@ -657,6 +669,10 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
             "optimizer": case["optimizer"],
             "linear_solver": case["linear_solver"],
             "operator_representation": case["operator_representation"],
+            "discretization": {
+                "polynomial_degree": degree,
+                "estimated_unconstrained_dofs": estimated_dofs,
+            },
             "settings": case,
             "mesh": {
                 "nx": mesh["effective_subdivisions"][0],

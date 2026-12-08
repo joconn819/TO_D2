@@ -41,6 +41,7 @@ namespace
           {
             std::cout << "topd2 --physics elasticity|heat --dimension 2|3 "
                          "--nx N --ny N [--nz N] "
+                         "[--fe-degree 1|2] "
                          "[physics-specific material and load options] "
                          "--volume-fraction VF --iterations N --filter-radius R "
                          "--design-filter one_field_sensitivity|two_field_density "
@@ -1402,6 +1403,10 @@ int main(int argc, char **argv)
       const auto subdivisions_y = positive_integer(options, "--ny");
       const auto subdivisions_z = dimension == 3 ?
         positive_integer(options, "--nz") : 1;
+      const unsigned int polynomial_degree = options.count("--fe-degree") == 0 ?
+        1 : positive_integer(options, "--fe-degree");
+      if (polynomial_degree < 1 || polynomial_degree > 2)
+        throw std::invalid_argument("--fe-degree must be 1 or 2");
       const auto width = finite_number(options, "--width");
       const auto height = finite_number(options, "--height");
       const auto depth = dimension == 3 ? finite_number(options, "--depth") : 1.0;
@@ -1454,9 +1459,11 @@ int main(int argc, char **argv)
       const auto change_tolerance = optional_finite_number(
         options, "--change-tolerance", 0.0);
       const topd2::LinearSolverType linear_solver = selected_solver(options);
-      const std::uint64_t maximum_cells = dimension == 2 ?
+      const std::uint64_t base_maximum_cells = dimension == 2 ?
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 8192 : 65536);
+      const std::uint64_t maximum_cells = polynomial_degree == 2 ?
+        base_maximum_cells / 4 : base_maximum_cells;
       std::uint64_t cell_count = subdivisions_x;
       if (subdivisions_y > maximum_cells / cell_count)
         throw std::invalid_argument(
@@ -1474,6 +1481,13 @@ int main(int argc, char **argv)
           "mesh exceeds the memory-aware cell-count preflight limit");
       const auto operator_representation =
         selected_operator_representation(options);
+      if (polynomial_degree > 1 &&
+          (physics != "heat" || dimension != 2 ||
+           benchmark != "volume_to_sink" ||
+           operator_representation !=
+             topd2::LinearOperatorRepresentation::assembled))
+        throw std::invalid_argument(
+          "Q2 is currently supported only for 2D volume-to-sink heat with assembled operators");
       const auto optimizer = selected_optimizer(options);
       if (optimizer == topd2::OptimizerType::bidirectional_evolution &&
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
@@ -1820,7 +1834,8 @@ int main(int argc, char **argv)
               source_regions,
               heat_cases,
               aggregation,
-              response_constraints);
+              response_constraints,
+              polynomial_degree);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{

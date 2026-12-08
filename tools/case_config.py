@@ -20,6 +20,9 @@ DEFAULTS = {
     "optimizer": "OC",
     "linear_solver": "SparseDirectUMFPACK",
     "operator_representation": "assembled",
+    "discretization": {
+        "polynomial_degree": 1,
+    },
     "solver_options": {
         "relative_tolerance": 1e-10,
         "maximum_iterations": 1000,
@@ -453,6 +456,20 @@ def load_case(path):
             raise CaseConfigError(
                 "matrix_free currently requires CG or CGJacobi"
             )
+    degree = resolved["discretization"]["polynomial_degree"]
+    if type(degree) is not int or degree not in {1, 2}:
+        raise CaseConfigError(
+            "discretization.polynomial_degree must be 1 or 2"
+        )
+    if degree == 2 and not (
+        resolved["physics"] == "heat" and
+        resolved["dimension"] == 2 and
+        resolved["benchmark"] == "volume_to_sink" and
+        resolved["operator_representation"] == "assembled"
+    ):
+        raise CaseConfigError(
+            "polynomial degree 2 is currently supported for assembled 2D volume-to-sink heat only"
+        )
     solver_options = resolved["solver_options"]
     if not _finite_number(solver_options["relative_tolerance"]) or not (
         0.0 < solver_options["relative_tolerance"] < 1.0
@@ -608,10 +625,17 @@ def load_case(path):
         8192 if direct_solver else
         65536
     )
+    if degree == 2:
+        # Q2 has nine local scalar basis functions per 2D cell versus four
+        # for Q1. Keep its assembled sparse-system budget at one quarter of
+        # the existing Q1 cell budget until degree-aware memory measurements
+        # are available.
+        maximum_cells = min(maximum_cells, maximum_cells // 4)
     if effective_cell_count > maximum_cells:
         raise CaseConfigError(
             f"refined mesh has {effective_cell_count} cells, above the "
-            f"preflight limit of {maximum_cells} for this dimension and solver; "
+            f"preflight limit of {maximum_cells} for polynomial degree {degree}, "
+            "dimension, and solver; "
             "reduce mesh.refinement_level or use a supported iterative solver"
         )
     # A uniform structured h-refinement level subdivides every input cell by

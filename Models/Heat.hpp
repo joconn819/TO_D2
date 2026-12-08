@@ -233,6 +233,7 @@ namespace topd2
   {
     unsigned int subdivisions_x = 1;
     unsigned int subdivisions_y = 1;
+    unsigned int polynomial_degree = 1;
     double       conductivity = 1.0;
     HeatScalarField source;
     HeatScalarField exact_temperature;
@@ -418,7 +419,8 @@ namespace topd2
                                                        const HeatSourceRegions &source_regions = {},
                                                        const std::vector<HeatLoadCase> &load_cases = {},
                                                        HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
-                                                       const std::vector<HeatResponseConstraint> &constraints = {});
+                                                       const std::vector<HeatResponseConstraint> &constraints = {},
+                                                       unsigned int polynomial_degree = 1);
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

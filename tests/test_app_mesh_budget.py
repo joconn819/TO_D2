@@ -26,6 +26,31 @@ def main(executable):
                 f"status={result.returncode}, stderr={result.stderr!r}"
             )
 
+        q2_budget = command.copy()
+        q2_budget[q2_budget.index("--nx") + 1] = "200"
+        q2_budget[q2_budget.index("--ny") + 1] = "200"
+        q2_budget.extend(["--fe-degree", "2"])
+        result = subprocess.run(q2_budget, capture_output=True, text=True, check=False)
+        if result.returncode == 0 or "memory-aware cell-count preflight limit" not in result.stderr:
+            raise SystemExit(
+                "compiled CLI did not apply the Q2 mesh budget: "
+                f"status={result.returncode}, stderr={result.stderr!r}"
+            )
+
+        q2_matrix_free = command.copy()
+        q2_matrix_free[q2_matrix_free.index("--nx") + 1] = "8"
+        q2_matrix_free[q2_matrix_free.index("--ny") + 1] = "6"
+        q2_matrix_free[q2_matrix_free.index("assembled")] = "matrix_free"
+        q2_matrix_free.extend(["--fe-degree", "2"])
+        result = subprocess.run(
+            q2_matrix_free, capture_output=True, text=True, check=False
+        )
+        if result.returncode == 0 or "Q2 is currently supported only" not in result.stderr:
+            raise SystemExit(
+                "compiled CLI did not reject Q2 with a matrix-free operator: "
+                f"status={result.returncode}, stderr={result.stderr!r}"
+            )
+
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:

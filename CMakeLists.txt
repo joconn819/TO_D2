@@ -1429,6 +1429,50 @@ if(BUILD_TESTING)
       endif()
     endforeach()
 
+    set(_q2_heat_case_file
+      "${CMAKE_SOURCE_DIR}/cases/heat-q2-assembled-2d.json")
+    set(_q2_heat_serial_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-q2-assembled-2d-serial")
+    set(_q2_heat_serial_prefix
+      "${_q2_heat_serial_directory}/heat-q2-assembled-2d")
+    add_test(NAME heat_q2_assembled_2d_run_serial
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_q2_heat_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend serial --output-dir "${_q2_heat_serial_directory}" --no-realization)
+    add_test(NAME heat_q2_assembled_2d_outputs_serial
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_q2_heat_serial_prefix}")
+    set_tests_properties(heat_q2_assembled_2d_outputs_serial PROPERTIES
+      DEPENDS heat_q2_assembled_2d_run_serial)
+    set_tests_properties(heat_q2_assembled_2d_run_serial
+      heat_q2_assembled_2d_outputs_serial PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1")
+    if(Kokkos_ENABLE_CUDA)
+      set(_q2_heat_cuda_directory
+        "${CMAKE_BINARY_DIR}/case-runs/heat-q2-assembled-2d-cuda")
+      set(_q2_heat_cuda_prefix
+        "${_q2_heat_cuda_directory}/heat-q2-assembled-2d")
+      add_test(NAME heat_q2_assembled_2d_run_cuda
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+          run "${_q2_heat_case_file}" --executable "$<TARGET_FILE:topd2>"
+          --backend cuda --output-dir "${_q2_heat_cuda_directory}" --no-realization)
+      add_test(NAME heat_q2_assembled_2d_outputs_cuda
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+          "${_q2_heat_cuda_prefix}")
+      set_tests_properties(heat_q2_assembled_2d_outputs_cuda PROPERTIES
+        DEPENDS heat_q2_assembled_2d_run_cuda)
+      add_test(NAME heat_q2_assembled_2d_backend_parity
+        COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+          "${_q2_heat_serial_prefix}.csv" "${_q2_heat_cuda_prefix}.csv")
+      set_tests_properties(heat_q2_assembled_2d_backend_parity PROPERTIES
+        DEPENDS "heat_q2_assembled_2d_run_serial;heat_q2_assembled_2d_run_cuda")
+      set_tests_properties(heat_q2_assembled_2d_run_cuda
+        heat_q2_assembled_2d_outputs_cuda heat_q2_assembled_2d_backend_parity
+        PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+        "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+    endif()
+
     set(_case_matrix_backends serial)
     if(Kokkos_ENABLE_CUDA)
       list(APPEND _case_matrix_backends cuda)

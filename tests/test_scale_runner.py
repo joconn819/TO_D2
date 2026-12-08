@@ -25,6 +25,17 @@ from scale_runner import (  # noqa: E402
 
 
 class ScaleRunnerTests(unittest.TestCase):
+    def test_manifest_records_polynomial_degree_and_estimated_dofs(self):
+        manifest = create_manifest(
+            ROOT / "cases/heat-q2-assembled-2d.json",
+            "q2-manifest-001",
+            "routine",
+        )
+        self.assertEqual(manifest["case"]["discretization"], {
+            "polynomial_degree": 2,
+            "estimated_unconstrained_dofs": 221,
+        })
+
     def test_manifest_captures_compiler_dependencies_and_build_mode(self):
         with tempfile.TemporaryDirectory() as directory:
             temporary = Path(directory)

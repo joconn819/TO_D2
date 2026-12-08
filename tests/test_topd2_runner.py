@@ -18,6 +18,35 @@ from test_voxel_surface import write_ascii_hex_vtu
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_q2_heat_degree_is_forwarded_to_application(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case_path = temporary / "q2-heat.json"
+            case_path.write_text(json.dumps({
+                "name": "q2-heat",
+                "physics": "heat",
+                "discretization": {"polynomial_degree": 2},
+                "mesh": {"nx": 4, "ny": 3,
+                         "width": 1.0, "height": 1.0},
+            }))
+            recorded_arguments = temporary / "arguments.json"
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                f"pathlib.Path({str(recorded_arguments)!r}).write_text(json.dumps(sys.argv[1:]))\n"
+            )
+            executable.chmod(0o755)
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            forwarded = json.loads(recorded_arguments.read_text())
+            resolved = dict(zip(forwarded[::2], forwarded[1::2]))
+            self.assertEqual(resolved["--fe-degree"], "2")
+
     def test_refined_2d_attachments_cover_the_same_base_cells(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             case_path = Path(temporary_directory) / "refined-attachments.json"

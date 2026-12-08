@@ -57,7 +57,48 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["realization"]["attachments"], [])
         self.assertEqual(case["outputs"]["density_field"], "final")
         self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
+        self.assertEqual(case["discretization"]["polynomial_degree"], 1)
         self.assertEqual(case["constraints"], [])
+
+    def test_polynomial_degree_q2_is_limited_to_assembled_2d_heat(self):
+        q2_heat = load_case(self.write_case({
+            "name": "q2-heat",
+            "physics": "heat",
+            "discretization": {"polynomial_degree": 2},
+            "mesh": {"nx": 8, "ny": 4, "width": 1.0, "height": 1.0},
+        }))
+        self.assertEqual(q2_heat["discretization"]["polynomial_degree"], 2)
+
+        invalid_cases = [
+            {"discretization": {"polynomial_degree": 0}},
+            {"discretization": {"polynomial_degree": 3}},
+            {"discretization": {"polynomial_degree": 2},
+             "operator_representation": "matrix_free"},
+            {"discretization": {"polynomial_degree": 2},
+             "benchmark": "uniform_square_center_sink"},
+            {"discretization": {"polynomial_degree": 2},
+             "physics": "elasticity"},
+            {"discretization": {"polynomial_degree": 2},
+             "dimension": 3,
+             "mesh": {"type": "generated_box", "nx": 2, "ny": 2,
+                      "nz": 2, "width": 1.0, "height": 1.0,
+                      "depth": 1.0}},
+        ]
+        for index, settings in enumerate(invalid_cases):
+            case = {"name": f"invalid-q2-{index}", "physics": "heat",
+                    "mesh": {"width": 1.0, "height": 1.0}}
+            case.update(settings)
+            with self.subTest(case=index), self.assertRaises(CaseConfigError):
+                load_case(self.write_case(case))
+
+        with self.assertRaisesRegex(CaseConfigError, "preflight limit"):
+            load_case(self.write_case({
+                "name": "q2-budget",
+                "physics": "heat",
+                "discretization": {"polynomial_degree": 2},
+                "mesh": {"nx": 128, "ny": 128,
+                         "width": 1.0, "height": 1.0},
+            }))
 
     def test_accepts_heat_mean_temperature_inequality_constraint(self):
         case = load_case(self.write_case({

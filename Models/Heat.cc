@@ -167,7 +167,8 @@ namespace topd2
       const HeatLoadCaseAggregation aggregation =
         HeatLoadCaseAggregation::weighted_sum,
       const std::vector<HeatResponseConstraint> &constraints = {},
-      const bool binary_evolution = false)
+      const bool binary_evolution = false,
+      const unsigned int polynomial_degree = 1)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
@@ -259,6 +260,7 @@ namespace topd2
           problem.linear_solver = solver_type;
           problem.operator_representation = operator_representation;
           problem.linear_solver_options = solver_options;
+          problem.polynomial_degree = polynomial_degree;
           const auto state = solve_heat(problem);
           const double response = mean_temperature_region.name.empty() ?
             state.compliance : state.mean_temperature;
@@ -437,11 +439,18 @@ namespace topd2
       const HeatSourceRegions &source_regions,
       const std::vector<HeatLoadCase> &load_cases,
       const HeatLoadCaseAggregation aggregation,
-      const std::vector<HeatResponseConstraint> &constraints = {})
+      const std::vector<HeatResponseConstraint> &constraints = {},
+      const unsigned int polynomial_degree = 1)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (optimizer_type == OptimizerType::bidirectional_evolution)
         throw std::invalid_argument("BESO currently supports elasticity only");
+      if (polynomial_degree < 1 || polynomial_degree > 2)
+        throw std::invalid_argument("heat polynomial degree must be 1 or 2");
+      if (polynomial_degree > 1 &&
+          operator_representation != LinearOperatorRepresentation::assembled)
+        throw std::invalid_argument(
+          "Q2 heat currently requires the assembled operator");
       validate_optimizer_design_mapping(
         optimizer_type, filter_radius, sensitivity_filter, projection.enabled,
         regularization.type != DensityRegularizationType::none,
@@ -594,7 +603,8 @@ namespace topd2
                                                     aggregation,
                                                     constraints,
                                                     optimizer_type ==
-                                                      OptimizerType::bidirectional_evolution);
+                                                      OptimizerType::bidirectional_evolution,
+                                                    polynomial_degree);
         const unsigned int evaluation_index = linear_solve_evaluation++;
         for (const auto &record : evaluation.load_case_solve_records)
           linear_solve_history.push_back({evaluation_index,
@@ -1142,7 +1152,12 @@ namespace topd2
             face->set_boundary_id(selected_id);
           }
 
-    FE_Q<2> finite_element(1);
+    if (problem.polynomial_degree < 1 || problem.polynomial_degree > 2)
+      throw std::invalid_argument("heat polynomial degree must be 1 or 2");
+    if (problem.polynomial_degree > 1 &&
+        problem.operator_representation != LinearOperatorRepresentation::assembled)
+      throw std::invalid_argument("Q2 heat requires the assembled operator");
+    FE_Q<2> finite_element(problem.polynomial_degree);
     DoFHandler<2> dof_handler(triangulation);
     dof_handler.distribute_dofs(finite_element);
 
@@ -1186,8 +1201,8 @@ namespace topd2
     Vector<double>       right_hand_side(dof_handler.n_dofs());
     Vector<double>       response_right_hand_side(dof_handler.n_dofs());
 
-    QGauss<2> volume_quadrature(2);
-    QGauss<1> face_quadrature(2);
+    QGauss<2> volume_quadrature(problem.polynomial_degree + 1);
+    QGauss<1> face_quadrature(problem.polynomial_degree + 1);
     FEValues<2> fe_values(finite_element,
                           volume_quadrature,
                           update_values | update_gradients |
@@ -1502,7 +1517,8 @@ namespace topd2
       const HeatSourceRegions &source_regions,
       const std::vector<HeatLoadCase> &load_cases,
     const HeatLoadCaseAggregation aggregation,
-    const std::vector<HeatResponseConstraint> &constraints)
+    const std::vector<HeatResponseConstraint> &constraints,
+    const unsigned int polynomial_degree)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1519,6 +1535,9 @@ namespace topd2
           minimum_density < volume_fraction) ||
         !(std::isfinite(minimum_conductivity_ratio) &&
           minimum_conductivity_ratio > 0.0 && minimum_conductivity_ratio < 1.0) ||
+        polynomial_degree < 1 || polynomial_degree > 2 ||
+        (polynomial_degree > 1 &&
+         operator_representation != LinearOperatorRepresentation::assembled) ||
         !std::isfinite(sink_patch.center_y) ||
         !std::isfinite(sink_patch.width_y) ||
         !(sink_patch.width_y > 0.0 && sink_patch.width_y <= 1.0) ||
@@ -1563,7 +1582,8 @@ namespace topd2
                                                    source_regions,
                                                    load_cases,
                                                    aggregation,
-                                                   constraints);
+                                                   constraints,
+                                                   polynomial_degree);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1598,7 +1618,8 @@ namespace topd2
                                                  source_regions,
                                                  load_cases,
                                                  aggregation,
-                                                 constraints);
+                                                 constraints,
+                                                 polynomial_degree);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(

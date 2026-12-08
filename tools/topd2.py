@@ -226,6 +226,7 @@ def main():
         "--physics", case["physics"],
         "--benchmark", case["benchmark"],
         "--dimension", str(case["dimension"]),
+        "--fe-degree", str(case["discretization"]["polynomial_degree"]),
         "--nx", str(case["mesh"]["effective_subdivisions"][0]),
         "--ny", str(case["mesh"]["effective_subdivisions"][1]),
         "--width", str(case["mesh"]["width"]),
