@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -21,7 +22,13 @@ namespace topd2
         if (!std::isfinite(density) || density < 0.0 || density > 1.0)
           throw std::invalid_argument(
             "physical density values must be finite and in [0, 1]");
-        if (density > lower_threshold && density < upper_threshold)
+        // Treat roundoff at either cutoff as the cutoff itself. This keeps
+        // the reported gray fraction stable when equivalent CPU and GPU
+        // filter reductions differ by a few ulps.
+        constexpr double threshold_roundoff =
+          64.0 * std::numeric_limits<double>::epsilon();
+        if (density > lower_threshold + threshold_roundoff &&
+            density < upper_threshold - threshold_roundoff)
           ++gray_cells;
       }
     return static_cast<double>(gray_cells) /

@@ -128,6 +128,16 @@ add_executable(heat_manufactured
   test_heat_manufactured.cc
   ../Models/Heat.cc)
 deal_ii_setup_target(heat_manufactured)
+add_test(NAME heat_manufactured COMMAND heat_manufactured)
+set_tests_properties(heat_manufactured PROPERTIES ENVIRONMENT_MODIFICATION
+  "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+add_executable(heat_solid_reanalysis_2d
+  test_heat_solid_reanalysis_2d.cc
+  ../Models/Heat.cc)
+deal_ii_setup_target(heat_solid_reanalysis_2d)
+add_test(NAME heat_solid_reanalysis_2d COMMAND heat_solid_reanalysis_2d)
+set_tests_properties(heat_solid_reanalysis_2d PROPERTIES ENVIRONMENT_MODIFICATION
+  "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 add_executable(heat_3d
   test_heat_3d.cc
   ../Models/Heat3D.cc)
@@ -136,7 +146,6 @@ add_executable(heat_optimization
   test_heat_optimization.cc
   ../Models/Heat.cc)
 deal_ii_setup_target(heat_optimization)
-add_test(NAME heat_manufactured COMMAND heat_manufactured)
 add_test(NAME heat_3d_serial COMMAND heat_3d serial)
 add_test(NAME heat_optimization_serial COMMAND heat_optimization serial)
 set_tests_properties(heat_manufactured PROPERTIES ENVIRONMENT_MODIFICATION

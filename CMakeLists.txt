@@ -361,6 +361,26 @@ if(BUILD_TESTING)
     heat_3d_realization_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 
+  set(_heat_2d_realization_case_file
+    "${CMAKE_SOURCE_DIR}/cases/heat-uniform-square-center-sink-80x80-realization.json")
+  set(_heat_2d_realization_directory
+    "${CMAKE_BINARY_DIR}/case-runs/heat-uniform-square-center-sink-80x80-realization")
+  set(_heat_2d_realization_prefix
+    "${_heat_2d_realization_directory}/heat-uniform-square-center-sink-80x80-realization")
+  add_test(NAME heat_2d_realization_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_heat_2d_realization_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_heat_2d_realization_directory}")
+  add_test(NAME heat_2d_realization_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_heat_realization_2d_outputs.py"
+      "${_heat_2d_realization_prefix}")
+  set_tests_properties(heat_2d_realization_case_outputs_serial PROPERTIES
+    DEPENDS heat_2d_realization_case_run_serial)
+  set_tests_properties(heat_2d_realization_case_run_serial
+    heat_2d_realization_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
   set(_elasticity_3d_case_file
     "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-3d.json")
   set(_elasticity_3d_serial_directory
@@ -497,6 +517,29 @@ if(BUILD_TESTING)
     find_package(CUDAToolkit REQUIRED)
     set_tests_properties(density_output_none_case_run_serial
       density_output_none_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set(_heat_2d_realization_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-uniform-square-center-sink-80x80-realization-cuda")
+    set(_heat_2d_realization_cuda_prefix
+      "${_heat_2d_realization_cuda_directory}/heat-uniform-square-center-sink-80x80-realization")
+    add_test(NAME heat_2d_realization_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_heat_2d_realization_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_heat_2d_realization_cuda_directory}")
+    add_test(NAME heat_2d_realization_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_realization_2d_outputs.py"
+        "${_heat_2d_realization_cuda_prefix}")
+    set_tests_properties(heat_2d_realization_case_outputs_cuda PROPERTIES
+      DEPENDS heat_2d_realization_case_run_cuda)
+    add_test(NAME heat_2d_realization_backend_parity
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_heat_2d_realization_prefix}.csv"
+        "${_heat_2d_realization_cuda_prefix}.csv")
+    set_tests_properties(heat_2d_realization_backend_parity PROPERTIES
+      DEPENDS "heat_2d_realization_case_run_serial;heat_2d_realization_case_run_cuda")
+    set_tests_properties(heat_2d_realization_case_run_cuda
+      heat_2d_realization_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
     set(_mvp_solid_cuda_directory
       "${CMAKE_BINARY_DIR}/case-runs/mvp-cantilever-solid-cuda")

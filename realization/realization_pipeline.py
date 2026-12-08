@@ -49,6 +49,7 @@ def _profile_document(
         "source_run_id": source_run_id,
         "coordinate_frame": "local_cartesian",
         "units": units,
+        "mesh_dimensions": [profile.nx, profile.ny],
         "origin": list(profile.origin),
         "spacing": list(profile.spacing),
         "dimensions": list(profile.dimensions),
@@ -80,6 +81,7 @@ def realize_vtu_to_solid(
     threshold: float,
     thickness: float,
     attachments,
+    physics: str = "elasticity",
 ) -> RealizationResult:
     """Create a closed profile, watertight STL, and provenance record.
 
@@ -95,10 +97,15 @@ def realize_vtu_to_solid(
     if not math.isfinite(thickness) or thickness <= 0.0:
         raise ValueError("extrusion thickness must be positive and finite")
 
+    if physics not in {"elasticity", "heat"}:
+        raise ValueError("realization physics must be elasticity or heat")
     density_profile = profile_from_vtu(input_path, threshold)
     attached = add_boundary_attachments(density_profile, attachments)
-    if not attached.support_tags or not attached.load_tags:
-        raise ValueError("realization requires both support and load attachments")
+    if physics == "heat":
+        if (not attached.sink_tags or attached.support_tags or attached.load_tags):
+            raise ValueError("heat realization requires sink attachments only")
+    elif not attached.support_tags or not attached.load_tags or attached.sink_tags:
+        raise ValueError("elasticity realization requires support and load attachments")
     surface = extrude_planar_profile(attached.profile, thickness)
     enclosed_volume = validate_closed_surface(surface)
     expected_volume = attached.profile.area * thickness
@@ -110,30 +117,60 @@ def realize_vtu_to_solid(
 
     domain_area = (attached.profile.dimensions[0] *
                    attached.profile.dimensions[1])
-    record = build_realization_record(
-        source_run_id=source_run_id,
-        units=units,
-        threshold=threshold,
-        mesh_dimensions=(attached.profile.nx, attached.profile.ny),
-        mesh_spacing=attached.profile.spacing,
-        support_tags=attached.support_tags,
-        load_tags=attached.load_tags,
-        extrusion_thickness=thickness,
-        realized_area=attached.profile.area,
-        enclosed_volume=enclosed_volume,
-        validation_metrics={
-            "watertight": True,
-            "consistently_oriented": True,
-            "positive_volume": True,
-            "volume_relative_error": relative_volume_error,
-            "retained_density_cells": density_profile.retained_cells,
-            "attachment_added_cells": attached.added_cells,
-            "attachment_added_area": attached.added_area,
-            "realized_area_fraction": attached.profile.area / domain_area,
-            "triangle_count": len(surface.triangles),
-            "boundary_loop_count": len(attached.profile.loops),
-        },
-    )
+    validation_metrics = {
+        "watertight": True,
+        "consistently_oriented": True,
+        "positive_volume": True,
+        "volume_relative_error": relative_volume_error,
+        "retained_density_cells": density_profile.retained_cells,
+        "attachment_added_cells": attached.added_cells,
+        "attachment_added_area": attached.added_area,
+        "realized_area_fraction": attached.profile.area / domain_area,
+        "triangle_count": len(surface.triangles),
+        "boundary_loop_count": len(attached.profile.loops),
+    }
+    if physics == "heat":
+        record = {
+            "schema_version": 1,
+            "format": "TO_D2_HEAT_REALIZATION_2D",
+            "analysis_dimension": 2,
+            "source_run_id": source_run_id,
+            "source_field": "density",
+            "units": units,
+            "threshold": threshold,
+            "threshold_operator": "greater_than_or_equal_to",
+            "mesh": {
+                "dimensions": [attached.profile.nx, attached.profile.ny],
+                "origin": list(attached.profile.origin),
+                "spacing": list(attached.profile.spacing),
+                "physical_dimensions": list(attached.profile.dimensions),
+                "array_order": "mask[y][x]",
+            },
+            "geometry": {
+                "retained_cell_count": attached.profile.retained_cells,
+                "threshold_retained_cell_count": density_profile.retained_cells,
+                "attachment_added_cell_count": attached.added_cells,
+                "area": attached.profile.area,
+                "extrusion_thickness": thickness,
+                "enclosed_volume": enclosed_volume,
+            },
+            "sink_tags": list(attached.sink_tags),
+            "validation": validation_metrics,
+        }
+    else:
+        record = build_realization_record(
+            source_run_id=source_run_id,
+            units=units,
+            threshold=threshold,
+            mesh_dimensions=(attached.profile.nx, attached.profile.ny),
+            mesh_spacing=attached.profile.spacing,
+            support_tags=attached.support_tags,
+            load_tags=attached.load_tags,
+            extrusion_thickness=thickness,
+            realized_area=attached.profile.area,
+            enclosed_volume=enclosed_volume,
+            validation_metrics=validation_metrics,
+        )
     profile_document = _profile_document(
         attached.profile, source_run_id, units, attached.attachments
     )
@@ -146,7 +183,13 @@ def realize_vtu_to_solid(
         encoding="utf-8",
     )
     write_ascii_stl(surface, stl_destination)
-    write_realization_record(record_destination, record)
+    if physics == "heat":
+        record_destination.write_text(
+            json.dumps(record, indent=2, sort_keys=True, allow_nan=False) + "\n",
+            encoding="utf-8",
+        )
+    else:
+        write_realization_record(record_destination, record)
     return RealizationResult(
         profile=attached.profile,
         attachments=attached,

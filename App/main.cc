@@ -832,6 +832,167 @@ namespace
       throw std::runtime_error("failed writing 3D heat reanalysis output: " +
                                output_path.string());
   }
+
+  void run_solid_heat_profile_reanalysis(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    namespace pt = boost::property_tree;
+    const std::filesystem::path profile_path =
+      required(options, "--solid-heat-profile");
+    pt::ptree profile;
+    pt::read_json(profile_path.string(), profile);
+    if (profile.get<unsigned int>("schema_version", 0) != 1 ||
+        profile.get<std::string>("format", "") != "TO_D2_PLANAR_PROFILE")
+      throw std::invalid_argument("unsupported 2D heat profile format");
+    const auto &origin = profile.get_child("origin");
+    const auto &spacing = profile.get_child("spacing");
+    const auto &physical = profile.get_child("dimensions");
+    const auto &dimension_values = profile.get_child("mesh_dimensions");
+    if (origin.size() != 2 || spacing.size() != 2 || physical.size() != 2 ||
+        dimension_values.size() != 2)
+      throw std::invalid_argument("2D heat profile mesh metadata is invalid");
+    std::array<double, 2> origin_values{};
+    std::array<double, 2> spacing_values{};
+    std::array<double, 2> physical_values{};
+    std::array<unsigned int, 2> mesh_dimensions{};
+    unsigned int axis = 0;
+    for (const auto &value : origin)
+      origin_values[axis++] = value.second.get_value<double>();
+    axis = 0;
+    for (const auto &value : spacing)
+      spacing_values[axis++] = value.second.get_value<double>();
+    axis = 0;
+    for (const auto &value : physical)
+      physical_values[axis++] = value.second.get_value<double>();
+    axis = 0;
+    for (const auto &value : dimension_values)
+      mesh_dimensions[axis++] = value.second.get_value<unsigned int>();
+    const unsigned int nx = mesh_dimensions[0];
+    const unsigned int ny = mesh_dimensions[1];
+    if (nx == 0 || ny == 0 ||
+        std::any_of(origin_values.begin(), origin_values.end(),
+                    [](double value) { return !std::isfinite(value) ||
+                                              std::abs(value) > 1e-12; }) ||
+        std::abs(spacing_values[0] - 1.0 / nx) > 1e-10 ||
+        std::abs(spacing_values[1] - 1.0 / ny) > 1e-10 ||
+        std::abs(physical_values[0] - 1.0) > 1e-10 ||
+        std::abs(physical_values[1] - 1.0) > 1e-10)
+      throw std::invalid_argument(
+        "2D heat reanalysis requires a zero-origin unit-square profile");
+
+    std::vector<unsigned char> mask(static_cast<std::size_t>(nx) * ny, 0);
+    const auto &mask_rows = profile.get_child("mask");
+    if (mask_rows.size() != ny)
+      throw std::invalid_argument("2D heat profile mask height is invalid");
+    unsigned int y = 0;
+    for (const auto &row : mask_rows)
+      {
+        if (row.second.size() != nx)
+          throw std::invalid_argument("2D heat profile mask width is invalid");
+        unsigned int x = 0;
+        for (const auto &cell : row.second)
+          {
+            const unsigned int value = cell.second.get_value<unsigned int>();
+            if (value > 1)
+              throw std::invalid_argument("2D heat profile mask is not binary");
+            mask[static_cast<std::size_t>(y) * nx + x++] =
+              static_cast<unsigned char>(value);
+          }
+        ++y;
+      }
+    std::vector<unsigned char> sink_rows(ny, 0);
+    unsigned int sink_tags = 0;
+    for (const auto &entry : profile.get_child("attachments"))
+      {
+        const auto &attachment = entry.second;
+        if (attachment.get<std::string>("kind", "") != "sink" ||
+            attachment.get<std::string>("side", "") != "left")
+          throw std::invalid_argument(
+            "2D heat reanalysis requires a left-edge sink attachment");
+        ++sink_tags;
+        for (const auto &cell : attachment.get_child("cells"))
+          {
+            if (cell.second.size() != 2)
+              throw std::invalid_argument(
+                "2D heat sink cells must be integer pairs");
+            std::array<unsigned int, 2> coordinates{};
+            unsigned int coordinate = 0;
+            for (const auto &value : cell.second)
+              coordinates[coordinate++] = value.second.get_value<unsigned int>();
+            const auto x = coordinates[0];
+            const auto row = coordinates[1];
+            if (x != 0 || row >= ny || sink_rows[row] ||
+                !mask[static_cast<std::size_t>(row) * nx])
+              throw std::invalid_argument(
+                "2D heat sink attachment cells do not match the profile mask");
+            sink_rows[row] = 1;
+          }
+      }
+    if (sink_tags != 1)
+      throw std::invalid_argument("2D heat profile must contain exactly one sink tag");
+
+    const double sink_center = optional_finite_number(
+      options, "--heat-sink-y-center", 0.5);
+    const double sink_width = optional_finite_number(
+      options, "--heat-sink-y-width", 1.0);
+    if (!(sink_width > 0.0 && sink_width <= 1.0 &&
+          sink_center >= 0.5 * sink_width &&
+          sink_center <= 1.0 - 0.5 * sink_width))
+      throw std::invalid_argument("2D heat sink interval must lie inside the edge");
+    const double lower = sink_center - 0.5 * sink_width;
+    const double upper = sink_center + 0.5 * sink_width;
+    std::vector<unsigned char> expected_sink_rows(ny, 0);
+    bool any_sink_center = false;
+    for (unsigned int row = 0; row < ny; ++row)
+      {
+        const double center = (row + 0.5) / ny;
+        expected_sink_rows[row] = center >= lower && center <= upper;
+        any_sink_center |= expected_sink_rows[row] != 0;
+      }
+    if (!any_sink_center)
+      expected_sink_rows[std::min(
+        ny - 1, static_cast<unsigned int>(sink_center * ny))] = 1;
+    if (expected_sink_rows != sink_rows)
+      throw std::invalid_argument(
+        "2D heat profile sink rows do not match the configured sink interval");
+
+    topd2::LinearSolverOptions solver_options;
+    solver_options.relative_tolerance = optional_finite_number(
+      options, "--solver-tolerance", solver_options.relative_tolerance);
+    solver_options.maximum_iterations = options.count("--solver-max-iterations") == 0 ?
+      solver_options.maximum_iterations :
+      positive_integer(options, "--solver-max-iterations");
+    const auto result = topd2::solve_heat_solid_mask_2d(
+      nx, ny, mask, sink_rows,
+      finite_number(options, "--thermal-conductivity"),
+      finite_number(options, "--heat-source"), selected_solver(options),
+      solver_options);
+    const std::filesystem::path output_path = required(options, "--solid-output");
+    if (!output_path.parent_path().empty())
+      std::filesystem::create_directories(output_path.parent_path());
+    std::ofstream output(output_path);
+    if (!output)
+      throw std::runtime_error("cannot open 2D heat reanalysis output: " +
+                               output_path.string());
+    output << std::setprecision(17)
+           << "{\n  \"schema_version\": 1,\n"
+           << "  \"analysis\": \"solid_only_heat_2d\",\n"
+           << "  \"material_model\": \"two_dimensional_heat_conduction\",\n"
+           << "  \"dimensions\": [" << nx << ", " << ny << "],\n"
+           << "  \"dofs\": " << result.dofs << ",\n"
+           << "  \"retained_cells\": " << result.retained_cells << ",\n"
+           << "  \"thermal_compliance\": " << result.thermal_compliance << ",\n"
+           << "  \"maximum_temperature\": " << result.maximum_temperature << ",\n"
+           << "  \"generated_heat\": " << result.generated_heat << ",\n"
+           << "  \"sink_heat_rate\": " << result.sink_heat_rate << ",\n"
+           << "  \"relative_free_residual\": "
+           << result.relative_free_residual << ",\n"
+           << "  \"relative_heat_imbalance\": "
+           << result.relative_heat_imbalance << "\n}\n";
+    if (!output)
+      throw std::runtime_error("failed writing 2D heat reanalysis output: " +
+                               output_path.string());
+  }
 }
 
 int main(int argc, char **argv)
@@ -844,6 +1005,7 @@ int main(int argc, char **argv)
       const auto options = parse_arguments(argc, argv);
       const unsigned int solid_modes =
         (options.count("--solid-profile") != 0) +
+        (options.count("--solid-heat-profile") != 0) +
         (options.count("--solid-voxel-record") != 0) +
         (options.count("--solid-heat-voxel-record") != 0);
       if (solid_modes > 1)
@@ -852,6 +1014,11 @@ int main(int argc, char **argv)
       if (options.count("--solid-profile") != 0)
         {
           run_solid_reanalysis(options);
+          return EXIT_SUCCESS;
+        }
+      if (options.count("--solid-heat-profile") != 0)
+        {
+          run_solid_heat_profile_reanalysis(options);
           return EXIT_SUCCESS;
         }
       if (options.count("--solid-voxel-record") != 0)

@@ -1,4 +1,4 @@
-"""Explicit one-cell strips that preserve supports and loads in realizations."""
+"""Explicit one-cell strips that preserve boundary conditions in realizations."""
 
 from dataclasses import dataclass
 import math
@@ -37,6 +37,10 @@ class BoundaryAttachmentResult:
     def load_tags(self) -> tuple[str, ...]:
         return tuple(item.name for item in self.attachments if item.kind == "load")
 
+    @property
+    def sink_tags(self) -> tuple[str, ...]:
+        return tuple(item.name for item in self.attachments if item.kind == "sink")
+
 
 def _validate_attachment(
     attachment: BoundaryAttachment, nx: int, ny: int
@@ -45,8 +49,8 @@ def _validate_attachment(
         raise ValueError("attachments must be BoundaryAttachment values")
     if not isinstance(attachment.name, str) or not attachment.name.strip():
         raise ValueError("attachment tag name must be non-empty")
-    if attachment.kind not in {"support", "load"}:
-        raise ValueError("attachment kind must be support or load")
+    if attachment.kind not in {"support", "load", "sink"}:
+        raise ValueError("attachment kind must be support, load, or sink")
     if attachment.side not in {"left", "right", "bottom", "top"}:
         raise ValueError("attachment side must be left, right, bottom, or top")
     if not attachment.cells:

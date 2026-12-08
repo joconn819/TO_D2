@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <numeric>
 #include <string>
 #include <vector>
@@ -16,7 +17,12 @@ namespace
   int run_case(const std::string &backend)
   {
     const double gray_fraction = topd2::gray_fraction({0.0, 0.2, 0.5, 0.9, 1.0});
-    if (std::abs(gray_fraction - 0.4) > 1e-12)
+    const double roundoff_epsilon = std::numeric_limits<double>::epsilon();
+    const double boundary_gray_fraction = topd2::gray_fraction(
+      {0.1 + 8.0 * roundoff_epsilon, 0.1 + 128.0 * roundoff_epsilon, 0.5,
+       0.9 - 128.0 * roundoff_epsilon, 0.9 - 8.0 * roundoff_epsilon});
+    if (std::abs(gray_fraction - 0.4) > 1e-12 ||
+        std::abs(boundary_gray_fraction - 0.6) > 1e-12)
       {
         std::cerr << "gray-fraction metric failed on " << backend << '\n';
         return EXIT_FAILURE;

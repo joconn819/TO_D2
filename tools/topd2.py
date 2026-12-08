@@ -293,24 +293,42 @@ def main():
             threshold=case["realization"]["threshold"],
             thickness=case["realization"]["extrusion_thickness"],
             attachments=_case_realization_attachments(case),
+            physics=case["physics"],
         )
     except (OSError, ValueError, RuntimeError) as error:
         print(f"realization failed: {error}", file=sys.stderr)
         return 1
-    reanalysis_command = [
-        str(executable),
-        "--solid-profile", str(Path(str(output_prefix) + ".profile.json")),
-        "--solid-output", str(Path(str(output_prefix) + ".reanalysis.json")),
-        "--young-modulus", str(case["material"]["young_modulus"]),
-        "--poisson-ratio", str(case["material"]["poisson_ratio"]),
-        "--vertical-traction", str(case["load"]["vertical_traction"]),
-        "--load-patch-y-center", str(case["load"]["patch"]["center_y"]),
-        "--load-patch-y-width", str(case["load"]["patch"]["width_y"]),
-        "--linear-solver", case["linear_solver"],
-        "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
-        "--solver-max-iterations",
-        str(case["solver_options"]["maximum_iterations"]),
-    ]
+    if case["physics"] == "heat":
+        sink = case["load"]["sink"]
+        reanalysis_command = [
+            str(executable),
+            "--solid-heat-profile", str(Path(str(output_prefix) + ".profile.json")),
+            "--solid-output", str(Path(str(output_prefix) + ".reanalysis.json")),
+            "--thermal-conductivity",
+            str(case["material"]["thermal_conductivity"]),
+            "--heat-source", str(case["load"]["heat_source"]),
+            "--heat-sink-y-center", str(sink["center_y"]),
+            "--heat-sink-y-width", str(sink["width_y"]),
+            "--linear-solver", case["linear_solver"],
+            "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
+            "--solver-max-iterations",
+            str(case["solver_options"]["maximum_iterations"]),
+        ]
+    else:
+        reanalysis_command = [
+            str(executable),
+            "--solid-profile", str(Path(str(output_prefix) + ".profile.json")),
+            "--solid-output", str(Path(str(output_prefix) + ".reanalysis.json")),
+            "--young-modulus", str(case["material"]["young_modulus"]),
+            "--poisson-ratio", str(case["material"]["poisson_ratio"]),
+            "--vertical-traction", str(case["load"]["vertical_traction"]),
+            "--load-patch-y-center", str(case["load"]["patch"]["center_y"]),
+            "--load-patch-y-width", str(case["load"]["patch"]["width_y"]),
+            "--linear-solver", case["linear_solver"],
+            "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
+            "--solver-max-iterations",
+            str(case["solver_options"]["maximum_iterations"]),
+        ]
     reanalysis_result = subprocess.run(reanalysis_command, check=False)
     if reanalysis_result.returncode != 0:
         return reanalysis_result.returncode

@@ -180,8 +180,29 @@ namespace topd2
     double relative_heat_imbalance = 0.0;
   };
 
+  struct HeatSolidReanalysis2DResult
+  {
+    unsigned int dofs = 0;
+    unsigned int retained_cells = 0;
+    double thermal_compliance = 0.0;
+    double maximum_temperature = 0.0;
+    double generated_heat = 0.0;
+    double sink_heat_rate = 0.0;
+    double relative_free_residual = 0.0;
+    double relative_heat_imbalance = 0.0;
+  };
+
   HeatManufacturedResult solve_heat(const HeatProblem &problem);
   HeatManufacturedResult solve_heat_3d(const HeatProblem3D &problem);
+  HeatSolidReanalysis2DResult solve_heat_solid_mask_2d(
+    unsigned int nx,
+    unsigned int ny,
+    const std::vector<unsigned char> &cell_mask_yx,
+    const std::vector<unsigned char> &sink_rows,
+    double conductivity,
+    double volumetric_source,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &options = {});
   HeatSolidReanalysis3DResult solve_heat_solid_mask_3d(
     unsigned int nx,
     unsigned int ny,

@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "case": "heat-uniform-square-center-sink-80x80-realization",
+  "physics": "heat",
+  "dimension": 2,
+  "mesh_cells": 6400,
+  "run": {
+    "backend": "CPU Serial (CUDA parity also verified)",
+    "formulation": "NAND",
+    "optimizer": "OC",
+    "linear_solver": "CGJacobi",
+    "operator_representation": "matrix_free",
+    "iterations": 20,
+    "initial_thermal_compliance": 556.2507013907784,
+    "final_thermal_compliance": 33.65699081280722,
+    "volume_fraction": 0.09999999999999516,
+    "gray_fraction": 0.2703125,
+    "stopped_on": "20-iteration fixed budget; not converged"
+  },
+  "realization": {
+    "threshold": 0.5,
+    "retained_cells": 374,
+    "realized_area_fraction": 0.0584375,
+    "closed_surface": true,
+    "sink_attachment_retained": true
+  },
+  "solid_reanalysis": {
+    "schema_version": 1,
+    "analysis": "solid_only_heat_2d",
+    "material_model": "two_dimensional_heat_conduction",
+    "dimensions": [
+      80,
+      80
+    ],
+    "dofs": 468,
+    "retained_cells": 374,
+    "thermal_compliance": 0.006496832398305092,
+    "maximum_temperature": 0.16218045927880004,
+    "generated_heat": 0.0584375,
+    "sink_heat_rate": 0.05843750000000012,
+    "relative_free_residual": 2.6132419143057475e-13,
+    "relative_heat_imbalance": 1.1796119636642288e-16
+  },
+  "direct_solver_parity": {
+    "linear_solver": "SparseDirectUMFPACK",
+    "thermal_compliance": 0.00649683239830516,
+    "maximum_temperature": 0.16218045927880503,
+    "relative_free_residual": 6.715040476891491e-16,
+    "relative_heat_imbalance": 7.216449660063518e-16,
+    "iterative_direct_compliance_delta": 6.765421556309548e-17
+  },
+  "resources": {
+    "optimization_app_wall_seconds": 9.11,
+    "peak_host_rss_bytes": 295514112,
+    "virtual_memory_cap_bytes": 8589934592,
+    "solver_solve_count": 21,
+    "maximum_recomputed_relative_residual": 9.972610138503031e-11
+  },
+  "backend_parity": {
+    "cpu_cuda_history": "passed",
+    "initial_and_final_objective": "matched to about 1e-12 absolute",
+    "gray_fraction": "matched at all iterations after ulp-insensitive cutoff accounting",
+    "verification": "heat_2d_realization_backend_parity CTest"
+  },
+  "source": {
+    "commit": "b7262876d25a7ccde90ed595b62101808d41f98d",
+    "worktree_dirty": true,
+    "changes_for_this_run": [
+      "App/main.cc",
+      "CMakeLists.txt",
+      "Models/DesignMetrics.hpp",
+      "Models/Heat.cc",
+      "Models/Heat.hpp",
+      "realization/boundary_attachments.py",
+      "realization/realization_pipeline.py",
+      "tests/test_heat_optimization.cc",
+      "tests/test_heat_solid_reanalysis_2d.cc",
+      "tests/check_heat_realization_2d_outputs.py",
+      "tools/case_config.py",
+      "tools/topd2.py"
+    ]
+  },
+  "artifacts": {
+    "case": "heat-center-sink-80x80-realization/case.json",
+    "density": "heat-center-sink-80x80-realization/density.vtu",
+    "history": "heat-center-sink-80x80-realization/history.csv",
+    "linear_solves": "heat-center-sink-80x80-realization/linear-solves.csv",
+    "resolved_case": "heat-center-sink-80x80-realization/resolved.json",
+    "timing": "heat-center-sink-80x80-realization/timing.json",
+    "profile": "heat-center-sink-80x80-realization/profile.json",
+    "realization": "heat-center-sink-80x80-realization/realization.json",
+    "solid_stl": "heat-center-sink-80x80-realization/solid.stl",
+    "iterative_reanalysis": "heat-center-sink-80x80-realization/reanalysis.json",
+    "direct_reanalysis": "heat-center-sink-80x80-realization/direct-reanalysis.json",
+    "scale_manifest": "heat-center-sink-80x80-realization/scale-manifest.json",
+    "gnu_time": "heat-center-sink-80x80-realization/gnu-time.txt"
+  }
+}

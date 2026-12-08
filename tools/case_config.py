@@ -387,6 +387,12 @@ def load_case(path):
         dimension == 3 and resolved["benchmark"] == "volume_to_sink" and
         mesh["type"] == "generated_box"
     )
+    heat_2d_realization = (
+        realization["enabled"] and resolved["physics"] == "heat" and
+        dimension == 2 and
+        resolved["benchmark"] in {"volume_to_sink", "uniform_square_center_sink"}
+        and mesh["type"] == "generated_rectangle"
+    )
     if heat_3d_realization:
         attachments = realization["attachments"]
         if len(attachments) != 1 or not isinstance(attachments[0], dict):
@@ -409,7 +415,49 @@ def load_case(path):
             raise CaseConfigError(
                 "3D heat realization requires a positive volumetric heat source"
             )
-    if realization["enabled"] and not heat_3d_realization:
+    if heat_2d_realization:
+        attachments = realization["attachments"]
+        if len(attachments) != 1 or not isinstance(attachments[0], dict):
+            raise CaseConfigError(
+                "2D heat realization requires one sink attachment"
+            )
+        sink_attachment = attachments[0]
+        if set(sink_attachment) != {"name", "kind", "side", "start", "end"}:
+            raise CaseConfigError(
+                "2D heat sink attachment must contain name, kind, side, start, and end"
+            )
+        sink = resolved["load"]["sink"]
+        center = sink["center_y"]
+        width = sink["width_y"]
+        if (not isinstance(sink_attachment["name"], str) or
+                not sink_attachment["name"].strip() or
+                sink_attachment["kind"] != "sink" or
+                sink_attachment["side"] != "left" or
+                type(sink_attachment["start"]) is not int or
+                type(sink_attachment["end"]) is not int):
+            raise CaseConfigError(
+                "2D heat realization must preserve its sink on the left boundary"
+            )
+        selected_rows = [
+            row for row in range(mesh["ny"])
+            if center - 0.5 * width <= (row + 0.5) / mesh["ny"] <= center + 0.5 * width
+        ]
+        if not selected_rows:
+            selected_rows = [min(mesh["ny"] - 1,
+                                 max(0, int(center * mesh["ny"])))]
+        if (sink_attachment["start"] != selected_rows[0] or
+                sink_attachment["end"] != selected_rows[-1]):
+            raise CaseConfigError(
+                "2D heat sink attachment must exactly preserve the configured sink rows"
+            )
+        if (not _finite_number(resolved["load"]["heat_source"]) or
+                resolved["load"]["heat_source"] <= 0.0 or
+                not _finite_number(resolved["material"]["thermal_conductivity"]) or
+                resolved["material"]["thermal_conductivity"] <= 0.0):
+            raise CaseConfigError(
+                "2D heat realization requires positive source and conductivity"
+            )
+    if realization["enabled"] and not heat_3d_realization and not heat_2d_realization:
         supported_mesh = (
             (dimension == 2 and mesh["type"] == "generated_rectangle") or
             (dimension == 3 and mesh["type"] == "generated_box")
