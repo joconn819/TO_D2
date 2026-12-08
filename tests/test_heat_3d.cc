@@ -12,6 +12,32 @@
 #include <numeric>
 #include <stdexcept>
 #include <string>
+#include <utility>
+
+namespace
+{
+  template <typename Evaluate>
+  double directional_gradient_error(Evaluate &&evaluate,
+                                    const std::vector<double> &density,
+                                    const std::vector<double> &direction,
+                                    const double epsilon)
+  {
+    const auto base = evaluate(density);
+    double predicted = 0.0;
+    auto plus = density;
+    auto minus = density;
+    for (std::size_t i = 0; i < density.size(); ++i)
+      {
+        predicted += base.second[i] * direction[i];
+        plus[i] += epsilon * direction[i];
+        minus[i] -= epsilon * direction[i];
+      }
+    const double finite_difference =
+      (evaluate(plus).first - evaluate(minus).first) / (2.0 * epsilon);
+    return std::abs(finite_difference - predicted) /
+      std::max({1e-12, std::abs(finite_difference), std::abs(predicted)});
+  }
+}
 
 int main(int argc, char **argv)
 {
@@ -433,6 +459,52 @@ int main(int argc, char **argv)
                   << (use_cuda ? "CUDA" : "Serial") << ": "
                   << raised_error << '\n';
     }
+  const auto simp_sink_025 = topd2::evaluate_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda, 0.025);
+  const auto simp_mean_025 = topd2::evaluate_heat_mean_temperature_3d(
+    4, 3, 2, 1.0, 1.0, design, 1.1, region, use_cuda, 0.025);
+  bool ramp_floor_gradients_valid = true;
+  for (const double conductivity_ratio : {0.025, 0.2})
+    {
+      const auto sink_evaluator = [&](const std::vector<double> &field) {
+        const auto result = topd2::evaluate_heat_volume_to_sink_3d(
+          4, 3, 2, 1.0, 1.0, field, 1.1, use_cuda, conductivity_ratio,
+          topd2::MaterialInterpolation::ramp, 3.0, 2.4);
+        return std::make_pair(result.compliance,
+                              result.design_sensitivities);
+      };
+      const auto mean_evaluator = [&](const std::vector<double> &field) {
+        const auto result = topd2::evaluate_heat_mean_temperature_3d(
+          4, 3, 2, 1.0, 1.0, field, 1.1, region, use_cuda,
+          conductivity_ratio, topd2::MaterialInterpolation::ramp, 3.0,
+          2.4);
+        return std::make_pair(result.mean_temperature,
+                              result.design_sensitivities);
+      };
+      const double sink_error = directional_gradient_error(
+        sink_evaluator, design, direction, epsilon);
+      const double mean_error = directional_gradient_error(
+        mean_evaluator, design, direction, epsilon);
+      const auto ramp_sink = topd2::evaluate_heat_volume_to_sink_3d(
+        4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda, conductivity_ratio,
+        topd2::MaterialInterpolation::ramp, 3.0, 2.4);
+      const auto ramp_mean = topd2::evaluate_heat_mean_temperature_3d(
+        4, 3, 2, 1.0, 1.0, design, 1.1, region, use_cuda,
+        conductivity_ratio, topd2::MaterialInterpolation::ramp, 3.0,
+        2.4);
+      ramp_floor_gradients_valid = ramp_floor_gradients_valid &&
+        sink_error <= 4e-5 && mean_error <= 4e-5;
+      if (conductivity_ratio == 0.025)
+        ramp_floor_gradients_valid = ramp_floor_gradients_valid &&
+          std::abs(ramp_sink.compliance - simp_sink_025.compliance) > 1e-8 &&
+          std::abs(ramp_mean.mean_temperature -
+                   simp_mean_025.mean_temperature) > 1e-8;
+      if (sink_error > 4e-5 || mean_error > 4e-5)
+        std::cerr << "3D RAMP sensitivity check failed at ratio "
+                  << conductivity_ratio << " on "
+                  << (use_cuda ? "CUDA" : "Serial") << ": compliance="
+                  << sink_error << ", mean temperature=" << mean_error << '\n';
+    }
   const auto mean_temperature_optimization =
     topd2::optimize_heat_mean_temperature_3d(
       4, 3, 2, 1.0, 1.0, 0.4, 3, 1.1, 0.15, region, use_cuda,
@@ -485,7 +557,7 @@ int main(int argc, char **argv)
   if (response.name != region.name || !(response.mean_temperature > 0.0) ||
       response.design_sensitivities.size() != design.size() ||
       gradient_error > 4e-5 || !raised_floor_gradients_valid ||
-      !sink_floor_gradients_valid ||
+      !sink_floor_gradients_valid || !ramp_floor_gradients_valid ||
       !rejects_invalid_region || !rejects_invalid_conductivity_ratio ||
       !rejects_invalid_sink_conductivity_ratio || !rejects_overflowing_grid ||
       !(mean_temperature_optimization.final_objective <

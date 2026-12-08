@@ -141,16 +141,16 @@ namespace topd2
       const double heat_source,
       const std::vector<double> &design_density,
       const DensityFilter<ExecutionSpace> &filter,
+      const MaterialInterpolation material_interpolation =
+        MaterialInterpolation::simp,
+      const double penalty = 3.0,
+      const double ramp_parameter = 3.0,
       const HeatRegion &mean_temperature_region = {},
       const LinearSolverType solver_type = LinearSolverType::sparse_direct,
       const LinearSolverOptions &solver_options = {},
       const LinearOperatorRepresentation operator_representation =
         LinearOperatorRepresentation::assembled,
       const bool sensitivity_filter = false,
-      const double penalty = 3.0,
-      const MaterialInterpolation material_interpolation =
-        MaterialInterpolation::simp,
-      const double ramp_parameter = 3.0,
       const SmoothProjectionOptions &projection = {},
       const double projection_beta = 1.0,
       const DensityRegularizationOptions &regularization = {},
@@ -406,14 +406,14 @@ namespace topd2
                                                     heat_source,
                                                     current_design,
                                                     filter,
+                                                    material_interpolation,
+                                                    current_penalty,
+                                                    current_ramp_parameter,
                                                     mean_temperature_region,
                                                     solver_type,
                                                     solver_options,
                                                     operator_representation,
                                                     sensitivity_filter,
-                                                    current_penalty,
-                                                    material_interpolation,
-                                                    current_ramp_parameter,
                                                     projection,
                                                     current_projection_beta,
                                                     regularization,
@@ -1490,7 +1490,10 @@ namespace topd2
     const std::vector<double> &design_density,
     const double filter_radius,
     const bool use_cuda,
-    const double minimum_conductivity_ratio)
+    const double minimum_conductivity_ratio,
+    const MaterialInterpolation material_interpolation,
+    const double penalty,
+    const double ramp_parameter)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1499,6 +1502,10 @@ namespace topd2
         !(std::isfinite(minimum_conductivity_ratio) &&
           minimum_conductivity_ratio > 0.0 &&
           minimum_conductivity_ratio < 1.0) ||
+        !(material_interpolation == MaterialInterpolation::simp ||
+          material_interpolation == MaterialInterpolation::ramp) ||
+        !(std::isfinite(penalty) && penalty > 0.0) ||
+        !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
         design_density.size() !=
           static_cast<std::size_t>(subdivisions_x) * subdivisions_y)
       throw std::invalid_argument("invalid heat compliance evaluation inputs");
@@ -1520,7 +1527,8 @@ namespace topd2
                                            filter_radius);
         const auto evaluation = evaluate_heat_design<Kokkos::Cuda>(
           subdivisions_x, subdivisions_y, solid_conductivity,
-          minimum_conductivity_ratio, heat_source, design_density, filter);
+          minimum_conductivity_ratio, heat_source, design_density, filter,
+          material_interpolation, penalty, ramp_parameter);
         return {evaluation.objective, evaluation.sensitivities};
 #else
         throw std::invalid_argument("CUDA heat evaluation requested but unavailable");
@@ -1533,7 +1541,8 @@ namespace topd2
                                          filter_radius);
     const auto evaluation = evaluate_heat_design<Kokkos::Serial>(
       subdivisions_x, subdivisions_y, solid_conductivity,
-      minimum_conductivity_ratio, heat_source, design_density, filter);
+      minimum_conductivity_ratio, heat_source, design_density, filter,
+      material_interpolation, penalty, ramp_parameter);
     return {evaluation.objective, evaluation.sensitivities};
   }
 
@@ -1546,7 +1555,10 @@ namespace topd2
     const double filter_radius,
     const HeatRegion &region,
     const bool use_cuda,
-    const double minimum_conductivity_ratio)
+    const double minimum_conductivity_ratio,
+    const MaterialInterpolation material_interpolation,
+    const double penalty,
+    const double ramp_parameter)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1555,6 +1567,10 @@ namespace topd2
         !(std::isfinite(minimum_conductivity_ratio) &&
           minimum_conductivity_ratio > 0.0 &&
           minimum_conductivity_ratio < 1.0) ||
+        !(material_interpolation == MaterialInterpolation::simp ||
+          material_interpolation == MaterialInterpolation::ramp) ||
+        !(std::isfinite(penalty) && penalty > 0.0) ||
+        !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
         design_density.size() !=
           static_cast<std::size_t>(subdivisions_x) * subdivisions_y ||
         region.name.empty() || !std::isfinite(region.x_min) ||
@@ -1582,7 +1598,7 @@ namespace topd2
         const auto evaluation = evaluate_heat_design<Kokkos::Cuda>(
           subdivisions_x, subdivisions_y, solid_conductivity,
           minimum_conductivity_ratio, heat_source, design_density, filter,
-          region);
+          material_interpolation, penalty, ramp_parameter, region);
         return {region.name,
                 evaluation.objective,
                 evaluation.sensitivities};
@@ -1597,7 +1613,8 @@ namespace topd2
                                          filter_radius);
     const auto evaluation = evaluate_heat_design<Kokkos::Serial>(
       subdivisions_x, subdivisions_y, solid_conductivity,
-      minimum_conductivity_ratio, heat_source, design_density, filter, region);
+      minimum_conductivity_ratio, heat_source, design_density, filter,
+      material_interpolation, penalty, ramp_parameter, region);
     return {region.name, evaluation.objective, evaluation.sensitivities};
   }
 

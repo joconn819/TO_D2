@@ -259,8 +259,8 @@ CUDA case tests pass. The 2D response's finite-difference check also runs on
 both backends. Fixed-density compliance evaluators are available in 2D and 3D,
 and all four dimension/response combinations accept the configurable minimum
 conductivity ratio. CPU/CUDA directional finite differences cover ratios 0.025
-and 0.2 for the 2D responses and 3D mean temperature and volume-to-sink
-compliance. The
+and 0.2 for both SIMP and RAMP across the 2D responses and 3D mean temperature
+and volume-to-sink compliance. The
 manufactured-solution test checks second-order L2 convergence for an
 all-Dirichlet case and a mixed case using flux and insulated edges. It checks
 source and prescribed-flux integrals and tracks the computed boundary-flux

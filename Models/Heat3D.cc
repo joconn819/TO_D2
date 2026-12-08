@@ -742,7 +742,10 @@ namespace topd2
     const double filter_radius,
     const HeatRegion3D &region,
     const bool use_cuda,
-    const double minimum_conductivity_ratio)
+    const double minimum_conductivity_ratio,
+    const MaterialInterpolation material_interpolation,
+    const double penalty,
+    const double ramp_parameter)
   {
     const std::size_t n_cells = checked_heat_cell_count_3d(
       subdivisions_x, subdivisions_y, subdivisions_z);
@@ -753,6 +756,10 @@ namespace topd2
         !(std::isfinite(minimum_conductivity_ratio) &&
           minimum_conductivity_ratio > 0.0 &&
           minimum_conductivity_ratio < 1.0) ||
+        !(material_interpolation == MaterialInterpolation::simp ||
+          material_interpolation == MaterialInterpolation::ramp) ||
+        !(std::isfinite(penalty) && penalty > 0.0) ||
+        !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
         design_density.size() != n_cells || region.name.empty() ||
         !std::isfinite(region.x_min) || !std::isfinite(region.x_max) ||
         !std::isfinite(region.y_min) || !std::isfinite(region.y_max) ||
@@ -772,7 +779,6 @@ namespace topd2
         throw std::invalid_argument(
           "3D heat design densities must be in [1e-3, 1]");
 
-    constexpr double penalty = 3.0;
     constexpr double minimum_density = 1e-3;
     const double void_conductivity =
       solid_conductivity * minimum_conductivity_ratio;
@@ -808,10 +814,9 @@ namespace topd2
       for (std::size_t i = 0; i < n_cells; ++i)
         {
           physical_density[i] = host_physical(i);
-          conductivity[i] = simp_stiffness(physical_density[i],
-                                           solid_conductivity,
-                                           void_conductivity,
-                                           penalty);
+          conductivity[i] = material_stiffness(
+            physical_density[i], solid_conductivity, void_conductivity,
+            penalty, ramp_parameter, material_interpolation);
         }
       HeatProblem3D problem;
       problem.subdivisions_x = subdivisions_x;
@@ -836,10 +841,12 @@ namespace topd2
         Kokkos::create_mirror_view(physical_sensitivity);
       for (std::size_t i = 0; i < n_cells; ++i)
         host_physical_sensitivity(i) =
-          simp_stiffness_derivative(physical_density[i],
-                                   solid_conductivity,
-                                   void_conductivity,
-                                   penalty) *
+          material_stiffness_derivative(physical_density[i],
+                                        solid_conductivity,
+                                        void_conductivity,
+                                        penalty,
+                                        ramp_parameter,
+                                        material_interpolation) *
           state.cell_conductivity_sensitivities[i];
       Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
       filter.apply_transpose(physical_sensitivity, design_sensitivity);
@@ -873,7 +880,10 @@ namespace topd2
     const std::vector<double> &design_density,
     const double filter_radius,
     const bool use_cuda,
-    const double minimum_conductivity_ratio)
+    const double minimum_conductivity_ratio,
+    const MaterialInterpolation material_interpolation,
+    const double penalty,
+    const double ramp_parameter)
   {
     const std::size_t n_cells = checked_heat_cell_count_3d(
       subdivisions_x, subdivisions_y, subdivisions_z);
@@ -884,6 +894,10 @@ namespace topd2
         !(std::isfinite(minimum_conductivity_ratio) &&
           minimum_conductivity_ratio > 0.0 &&
           minimum_conductivity_ratio < 1.0) ||
+        !(material_interpolation == MaterialInterpolation::simp ||
+          material_interpolation == MaterialInterpolation::ramp) ||
+        !(std::isfinite(penalty) && penalty > 0.0) ||
+        !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
         design_density.size() != n_cells)
       throw std::invalid_argument("invalid 3D heat compliance evaluation inputs");
     if (!Kokkos::is_initialized())
@@ -894,7 +908,6 @@ namespace topd2
         throw std::invalid_argument(
           "3D heat design densities must be in [1e-3, 1]");
 
-    constexpr double penalty = 3.0;
     constexpr double minimum_density = 1e-3;
     const double void_conductivity =
       solid_conductivity * minimum_conductivity_ratio;
@@ -926,9 +939,9 @@ namespace topd2
       for (std::size_t i = 0; i < n_cells; ++i)
         {
           physical_density[i] = host_physical(i);
-          conductivity[i] = simp_stiffness(
-            physical_density[i], solid_conductivity,
-            void_conductivity, penalty);
+          conductivity[i] = material_stiffness(
+            physical_density[i], solid_conductivity, void_conductivity,
+            penalty, ramp_parameter, material_interpolation);
         }
       HeatProblem3D problem;
       problem.subdivisions_x = subdivisions_x;
@@ -952,9 +965,10 @@ namespace topd2
         Kokkos::create_mirror_view(physical_sensitivity);
       for (std::size_t i = 0; i < n_cells; ++i)
         host_physical_sensitivity(i) =
-          -simp_stiffness_derivative(
-            physical_density[i], solid_conductivity,
-            void_conductivity, penalty) * state.cell_gradient_energy[i];
+          -material_stiffness_derivative(
+            physical_density[i], solid_conductivity, void_conductivity,
+            penalty, ramp_parameter, material_interpolation) *
+            state.cell_gradient_energy[i];
       Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
       filter.apply_transpose(physical_sensitivity, design_sensitivity);
       const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(

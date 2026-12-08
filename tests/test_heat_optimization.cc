@@ -10,10 +10,33 @@
 #include <limits>
 #include <numeric>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
 {
+  template <typename Evaluate>
+  double directional_gradient_error(Evaluate &&evaluate,
+                                    const std::vector<double> &density,
+                                    const std::vector<double> &direction,
+                                    const double epsilon)
+  {
+    const auto base = evaluate(density);
+    double predicted = 0.0;
+    std::vector<double> plus = density;
+    std::vector<double> minus = density;
+    for (std::size_t i = 0; i < density.size(); ++i)
+      {
+        predicted += base.second[i] * direction[i];
+        plus[i] += epsilon * direction[i];
+        minus[i] -= epsilon * direction[i];
+      }
+    const double finite_difference =
+      (evaluate(plus).first - evaluate(minus).first) / (2.0 * epsilon);
+    return std::abs(finite_difference - predicted) /
+      std::max({1e-12, std::abs(finite_difference), std::abs(predicted)});
+  }
+
   int run_case(const std::string &backend)
   {
     const double gray_fraction = topd2::gray_fraction({0.0, 0.2, 0.5, 0.9, 1.0});
@@ -309,6 +332,52 @@ namespace
                       << ": compliance error=" << floor_error
                       << ", mean-temperature error=" << floor_mean_error
                       << '\n';
+            return EXIT_FAILURE;
+          }
+      }
+
+    const auto ramp_compliance_at_025 = topd2::evaluate_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, density, 0.35, use_cuda, 0.025,
+      topd2::MaterialInterpolation::ramp, 3.0, 2.4);
+    const auto simp_compliance_at_025 = topd2::evaluate_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, density, 0.35, use_cuda, 0.025);
+    const auto ramp_mean_at_025 = topd2::evaluate_heat_mean_temperature(
+      8, 4, 1.0, 1.0, density, 0.35, region, use_cuda, 0.025,
+      topd2::MaterialInterpolation::ramp, 3.0, 2.4);
+    const auto simp_mean_at_025 = topd2::evaluate_heat_mean_temperature(
+      8, 4, 1.0, 1.0, density, 0.35, region, use_cuda, 0.025);
+    for (const double conductivity_ratio : {0.025, 0.2})
+      {
+        const auto compliance_evaluator = [&](const std::vector<double> &field) {
+          const auto result = topd2::evaluate_heat_volume_to_sink(
+            8, 4, 1.0, 1.0, field, 0.35, use_cuda, conductivity_ratio,
+            topd2::MaterialInterpolation::ramp, 3.0, 2.4);
+          return std::make_pair(result.compliance,
+                                result.design_sensitivities);
+        };
+        const auto mean_evaluator = [&](const std::vector<double> &field) {
+          const auto result = topd2::evaluate_heat_mean_temperature(
+            8, 4, 1.0, 1.0, field, 0.35, region, use_cuda,
+            conductivity_ratio, topd2::MaterialInterpolation::ramp, 3.0,
+            2.4);
+          return std::make_pair(result.mean_temperature,
+                                result.design_sensitivities);
+        };
+        const double compliance_error = directional_gradient_error(
+          compliance_evaluator, density, direction, epsilon);
+        const double mean_error = directional_gradient_error(
+          mean_evaluator, density, direction, epsilon);
+        if (compliance_error > 3e-5 || mean_error > 3e-5 ||
+            (conductivity_ratio == 0.025 &&
+             (std::abs(ramp_compliance_at_025.compliance -
+                       simp_compliance_at_025.compliance) < 1e-8 ||
+              std::abs(ramp_mean_at_025.mean_temperature -
+                       simp_mean_at_025.mean_temperature) < 1e-8)))
+          {
+            std::cerr << "RAMP heat sensitivity check failed on " << backend
+                      << " at conductivity ratio " << conductivity_ratio
+                      << ": compliance error=" << compliance_error
+                      << ", mean-temperature error=" << mean_error << '\n';
             return EXIT_FAILURE;
           }
       }

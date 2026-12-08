@@ -336,7 +336,10 @@ namespace topd2
     const std::vector<double> &design_density,
     double filter_radius,
     bool use_cuda = false,
-    double minimum_conductivity_ratio = 1e-3);
+    double minimum_conductivity_ratio = 1e-3,
+    MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
+    double penalty = 3.0,
+    double ramp_parameter = 3.0);
   HeatResponseResult evaluate_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -346,7 +349,10 @@ namespace topd2
     double filter_radius,
     const HeatRegion &region,
     bool use_cuda = false,
-    double minimum_conductivity_ratio = 1e-3);
+    double minimum_conductivity_ratio = 1e-3,
+    MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
+    double penalty = 3.0,
+    double ramp_parameter = 3.0);
   HeatComplianceResult evaluate_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -356,7 +362,10 @@ namespace topd2
     const std::vector<double> &design_density,
     double filter_radius,
     bool use_cuda = false,
-    double minimum_conductivity_ratio = 1e-3);
+    double minimum_conductivity_ratio = 1e-3,
+    MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
+    double penalty = 3.0,
+    double ramp_parameter = 3.0);
   HeatResponseResult evaluate_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -367,7 +376,10 @@ namespace topd2
     double filter_radius,
     const HeatRegion3D &region,
     bool use_cuda = false,
-    double minimum_conductivity_ratio = 1e-3);
+    double minimum_conductivity_ratio = 1e-3,
+    MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
+    double penalty = 3.0,
+    double ramp_parameter = 3.0);
   void write_heat_optimization_history_csv(const HeatOptimizationResult &result,
                                            const std::string &file_path);
   void write_heat_linear_solve_history_csv(const HeatOptimizationResult &result,
