@@ -49,7 +49,110 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["optimization"]["regularization_type"], "none")
         self.assertEqual(case["optimization"]["regularization_weight"], 0.0)
         self.assertEqual(case["optimization"]["regularization_length_scale"], 1.0)
+        self.assertEqual(case["realization"]["enabled"], False)
+        self.assertEqual(case["realization"]["threshold"], 0.5)
+        self.assertEqual(case["realization"]["extrusion_thickness"], 0.05)
+        self.assertEqual(case["realization"]["units"], "m")
+        self.assertEqual(case["realization"]["attachments"], [])
         self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
+
+    def test_accepts_2d_cantilever_realization_attachments(self):
+        case = load_case(self.write_case({
+            "name": "realizable-cantilever",
+            "mesh": {"nx": 4, "ny": 2, "width": 2.0, "height": 1.0},
+            "realization": {
+                "enabled": True,
+                "threshold": 0.45,
+                "extrusion_thickness": 0.05,
+                "units": "m",
+                "attachments": [
+                    {"name": "clamp-left", "kind": "support", "side": "left",
+                     "start": 0, "end": 1},
+                    {"name": "traction-right", "kind": "load", "side": "right",
+                     "start": 0, "end": 1},
+                ],
+            },
+        }))
+        self.assertTrue(case["realization"]["enabled"])
+        self.assertEqual(len(case["realization"]["attachments"]), 2)
+
+    def test_rejects_invalid_realization_scope_or_tags(self):
+        valid_support = {
+            "name": "clamp-left", "kind": "support", "side": "left",
+            "start": 0, "end": 1,
+        }
+        valid_load = {
+            "name": "traction-right", "kind": "load", "side": "right",
+            "start": 0, "end": 1,
+        }
+        invalid = (
+            {"enabled": True, "attachments": []},
+            {"enabled": True, "attachments": [valid_support]},
+            {"enabled": True, "attachments": [
+                valid_support,
+                {"name": "bad", "kind": "load", "side": "right",
+                 "start": 0, "end": 2},
+            ]},
+            {"enabled": True, "attachments": [
+                valid_support, valid_load,
+                {"name": "overlap", "kind": "load", "side": "right",
+                 "start": 1, "end": 1},
+            ]},
+            {"enabled": True, "attachments": [
+                {"name": "bad", "kind": "force", "side": "left",
+                 "start": 0, "end": 1}, valid_load,
+            ]},
+            {"enabled": True, "attachments": [
+                {"name": "partial-clamp", "kind": "support", "side": "left",
+                 "start": 0, "end": 0}, valid_load,
+            ]},
+            {"enabled": True, "attachments": [
+                {"name": "wrong-side-clamp", "kind": "support", "side": "top",
+                 "start": 0, "end": 3}, valid_load,
+            ]},
+            {"enabled": True, "attachments": [
+                valid_support,
+                {"name": "wrong-side-load", "kind": "load", "side": "bottom",
+                 "start": 0, "end": 3},
+            ]},
+            {"enabled": True, "threshold": 1.1,
+             "attachments": [valid_support, valid_load]},
+        )
+        for realization in invalid:
+            with self.subTest(realization=realization):
+                with self.assertRaisesRegex(CaseConfigError, "realization"):
+                    load_case(self.write_case({
+                        "name": "invalid-realization",
+                        "mesh": {"nx": 4, "ny": 2, "width": 2.0, "height": 1.0},
+                        "realization": realization,
+                    }))
+
+        for physics, dimension, benchmark in (
+            ("heat", 2, "volume_to_sink"),
+            ("elasticity", 3, "cantilever"),
+            ("elasticity", 2, "mbb_half"),
+        ):
+            mesh = {
+                "type": "generated_box" if dimension == 3 else "generated_rectangle",
+                "nx": 4, "ny": 2,
+                "width": 1.0 if physics == "heat" else
+                         (3.0 if benchmark == "mbb_half" else 2.0),
+                "height": 1.0,
+            }
+            if dimension == 3:
+                mesh.update({"nz": 2, "depth": 1.0})
+            with self.subTest(physics=physics, dimension=dimension,
+                              benchmark=benchmark):
+                with self.assertRaisesRegex(CaseConfigError, "realization"):
+                    load_case(self.write_case({
+                        "name": "unsupported-realization",
+                        "physics": physics,
+                        "benchmark": benchmark,
+                        "dimension": dimension,
+                        "mesh": mesh,
+                        "realization": {"enabled": True,
+                                        "attachments": [valid_support, valid_load]},
+                    }))
 
     def test_accepts_one_field_sensitivity_filtering(self):
         case = load_case(self.write_case({

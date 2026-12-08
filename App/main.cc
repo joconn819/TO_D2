@@ -5,10 +5,17 @@
 
 #include <Kokkos_Core.hpp>
 
+#include <boost/property_tree/json_parser.hpp>
+#include <boost/property_tree/ptree.hpp>
+
 #include <cmath>
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <iomanip>
 #include <iostream>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -244,6 +251,155 @@ namespace
         "regularization weight and length scale must be positive");
     return regularization;
   }
+
+  void run_solid_reanalysis(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    namespace pt = boost::property_tree;
+    pt::ptree profile;
+    pt::read_json(required(options, "--solid-profile"), profile);
+    if (profile.get<std::string>("format", "") != "TO_D2_PLANAR_PROFILE" ||
+        profile.get<std::string>("coordinate_frame", "") != "local_cartesian")
+      throw std::invalid_argument(
+        "solid reanalysis requires a TO_D2 local Cartesian profile");
+
+    const auto &mask_rows = profile.get_child("mask");
+    const unsigned int ny = static_cast<unsigned int>(mask_rows.size());
+    if (ny == 0)
+      throw std::invalid_argument("solid profile mask must have at least one row");
+    const unsigned int nx = static_cast<unsigned int>(mask_rows.begin()->second.size());
+    if (nx == 0)
+      throw std::invalid_argument("solid profile mask must have at least one column");
+    std::vector<unsigned char> mask;
+    mask.reserve(static_cast<std::size_t>(nx) * ny);
+    for (const auto &row : mask_rows)
+      {
+        if (row.second.size() != nx)
+          throw std::invalid_argument("solid profile mask rows have inconsistent lengths");
+        for (const auto &cell : row.second)
+          {
+            const unsigned int value = cell.second.get_value<unsigned int>();
+            if (value > 1)
+              throw std::invalid_argument("solid profile mask values must be 0 or 1");
+            mask.push_back(static_cast<unsigned char>(value));
+          }
+      }
+    const auto &dimensions = profile.get_child("dimensions");
+    if (dimensions.size() != 2)
+      throw std::invalid_argument("solid profile dimensions must be two-dimensional");
+    const double width = dimensions.begin()->second.get_value<double>();
+    const double height = std::next(dimensions.begin())->second.get_value<double>();
+    const auto &origin = profile.get_child("origin");
+    const auto &spacing = profile.get_child("spacing");
+    if (origin.size() != 2 || spacing.size() != 2)
+      throw std::invalid_argument(
+        "solid profile origin and spacing must be two-dimensional");
+    const double origin_x = origin.begin()->second.get_value<double>();
+    const double origin_y = std::next(origin.begin())->second.get_value<double>();
+    const double spacing_x = spacing.begin()->second.get_value<double>();
+    const double spacing_y = std::next(spacing.begin())->second.get_value<double>();
+    if (!(std::isfinite(width) && width > 0.0 &&
+          std::isfinite(height) && height > 0.0 &&
+          std::isfinite(origin_x) && std::isfinite(origin_y) &&
+          std::isfinite(spacing_x) && spacing_x > 0.0 &&
+          std::isfinite(spacing_y) && spacing_y > 0.0) ||
+        std::abs(origin_x) > 1e-12 || std::abs(origin_y) > 1e-12 ||
+        std::abs(spacing_x - width / nx) > 1e-10 * width ||
+        std::abs(spacing_y - height / ny) > 1e-10 * height)
+      throw std::invalid_argument(
+        "solid profile must match a zero-origin uniform rectangular grid");
+
+    std::vector<unsigned char> supported_rows(ny, 0);
+    std::vector<unsigned char> loaded_rows(ny, 0);
+    bool support_tag = false;
+    bool load_tag = false;
+    const auto &attachments = profile.get_child("attachments");
+    for (const auto &item : attachments)
+      {
+        const std::string kind = item.second.get<std::string>("kind", "");
+        const std::string side = item.second.get<std::string>("side", "");
+        const std::string expected_side = kind == "support" ? "left" :
+          kind == "load" ? "right" : "";
+        if (expected_side.empty() || side != expected_side)
+          throw std::invalid_argument(
+            "solid reanalysis currently requires left support and right load tags");
+        support_tag = support_tag || kind == "support";
+        load_tag = load_tag || kind == "load";
+        const auto &attachment_cells = item.second.get_child("cells");
+        if (attachment_cells.empty())
+          throw std::invalid_argument("solid attachment cell list cannot be empty");
+        for (const auto &cell : attachment_cells)
+          {
+            if (cell.second.size() != 2)
+              throw std::invalid_argument(
+                "solid attachment coordinates must be integer (x,y) pairs");
+            const unsigned int x = cell.second.begin()->second.get_value<unsigned int>();
+            const unsigned int y =
+              std::next(cell.second.begin())->second.get_value<unsigned int>();
+            if (x >= nx || y >= ny ||
+                (kind == "support" && x != 0) ||
+                (kind == "load" && x + 1 != nx) ||
+                mask[y * nx + x] != 1)
+              throw std::invalid_argument(
+                "solid attachment coordinates must be retained boundary cells");
+            auto &rows = kind == "support" ? supported_rows : loaded_rows;
+            if (rows[y])
+              throw std::invalid_argument(
+                "solid attachment rows must not overlap within a boundary kind");
+            rows[y] = 1;
+          }
+      }
+    if (!support_tag || !load_tag)
+      throw std::invalid_argument(
+        "solid profile must retain both support and load attachments");
+    if (std::find(supported_rows.begin(), supported_rows.end(), 0) !=
+          supported_rows.end() ||
+        std::find(loaded_rows.begin(), loaded_rows.end(), 0) !=
+          loaded_rows.end())
+      throw std::invalid_argument(
+        "solid reanalysis currently requires full-height support and load strips");
+
+    topd2::LinearSolverOptions solver_options;
+    solver_options.relative_tolerance = optional_finite_number(
+      options, "--solver-tolerance", solver_options.relative_tolerance);
+    solver_options.maximum_iterations = options.count("--solver-max-iterations") == 0 ?
+      solver_options.maximum_iterations :
+      positive_integer(options, "--solver-max-iterations");
+    const auto result = topd2::solve_elasticity_solid_mask(
+      nx,
+      ny,
+      width,
+      height,
+      mask,
+      finite_number(options, "--young-modulus"),
+      finite_number(options, "--poisson-ratio"),
+      finite_number(options, "--vertical-traction"),
+      selected_solver(options),
+      solver_options);
+
+    const std::filesystem::path output_path = required(options, "--solid-output");
+    if (!output_path.parent_path().empty())
+      std::filesystem::create_directories(output_path.parent_path());
+    std::ofstream output(output_path);
+    if (!output)
+      throw std::runtime_error("cannot open solid reanalysis output: " +
+                               output_path.string());
+    output << std::setprecision(17)
+           << "{\n  \"schema_version\": 1,\n"
+           << "  \"analysis\": \"solid_only_elasticity\",\n"
+           << "  \"material_model\": \"plane_strain\",\n"
+           << "  \"dofs\": " << result.dofs << ",\n"
+           << "  \"retained_cells\": " << result.retained_cells << ",\n"
+           << "  \"compliance\": " << result.compliance << ",\n"
+           << "  \"maximum_displacement\": " << result.maximum_displacement << ",\n"
+           << "  \"relative_free_residual\": "
+           << result.relative_free_residual << ",\n"
+           << "  \"relative_vertical_force_imbalance\": "
+           << result.relative_vertical_force_imbalance << "\n}\n";
+    if (!output)
+      throw std::runtime_error("failed writing solid reanalysis output: " +
+                               output_path.string());
+  }
 }
 
 int main(int argc, char **argv)
@@ -252,6 +408,11 @@ int main(int argc, char **argv)
   try
     {
       const auto options = parse_arguments(argc, argv);
+      if (options.count("--solid-profile") != 0)
+        {
+          run_solid_reanalysis(options);
+          return EXIT_SUCCESS;
+        }
       const std::string physics = required(options, "--physics");
       if (physics != "elasticity" && physics != "heat")
         throw std::invalid_argument("--physics must be elasticity or heat");
@@ -410,7 +571,8 @@ int main(int argc, char **argv)
               ramp_parameter_final,
               ramp_parameter_continuation_iterations,
               projection,
-              regularization);
+              regularization,
+              change_tolerance);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           topd2::write_elasticity_optimization_history_csv(

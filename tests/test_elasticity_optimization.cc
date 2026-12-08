@@ -59,6 +59,24 @@ int run_case(const std::string &backend)
     topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
     topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection,
     regularization);
+  const auto run_stopping_case = [&](const double tolerance) {
+    return topd2::optimize_elasticity_cantilever(
+      8, 4, 1.0, 0.3, -1.0, 0.4, 8, 0.35, 0.005,
+      backend == "cuda", topd2::LinearSolverType::cg_jacobi, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::optimality_criteria, false,
+      3.0, 3.0, 0, topd2::MaterialInterpolation::simp,
+      3.0, 3.0, 0, {}, {}, tolerance);
+  };
+  const auto tolerance_stopped_result = run_stopping_case(0.01);
+  const auto iteration_capped_result = run_stopping_case(0.0);
+  unsigned int first_tolerance_iteration = 0;
+  for (const auto &record : tolerance_stopped_result.history)
+    if (record.iteration > 0 && record.max_design_change <= 0.01)
+      {
+        first_tolerance_iteration = record.iteration;
+        break;
+      }
   bool final_density_valid = result.final_density.size() == 32;
   for (const double density : result.final_density)
     final_density_valid = final_density_valid && std::isfinite(density) &&
@@ -145,7 +163,14 @@ int run_case(const std::string &backend)
       !(sensitivity_result.final_compliance <
         sensitivity_result.initial_compliance) ||
       std::abs(sensitivity_result.final_volume_fraction - 0.4) > 1e-6 ||
-      std::abs(matrix_free_result.final_volume_fraction - 0.4) > 1e-6)
+      std::abs(matrix_free_result.final_volume_fraction - 0.4) > 1e-6 ||
+      first_tolerance_iteration != 1 ||
+      tolerance_stopped_result.iterations != first_tolerance_iteration ||
+      tolerance_stopped_result.history.size() != 2 ||
+      tolerance_stopped_result.history.back().max_design_change <= 0.0 ||
+      tolerance_stopped_result.history.back().max_design_change > 0.01 ||
+      iteration_capped_result.iterations != 8 ||
+      iteration_capped_result.history.size() != 9)
     {
       std::cerr << "elasticity optimization check failed on " << backend
                 << ": compliance " << result.initial_compliance << " -> "

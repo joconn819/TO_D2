@@ -16,6 +16,10 @@ add_executable(elasticity_cantilever
   test_elasticity_cantilever.cc
   ../Models/Elasticity.cc)
 deal_ii_setup_target(elasticity_cantilever)
+add_executable(elasticity_solid_reanalysis
+  test_elasticity_solid_reanalysis.cc
+  ../Models/Elasticity.cc)
+deal_ii_setup_target(elasticity_solid_reanalysis)
 add_executable(elasticity_mbb
   test_elasticity_mbb.cc
   ../Models/Elasticity.cc)
@@ -60,6 +64,7 @@ enable_testing()
 add_test(NAME backend_serial COMMAND backend_smoke serial)
 add_test(NAME elasticity_affine_patch COMMAND elasticity_patch)
 add_test(NAME elasticity_cantilever COMMAND elasticity_cantilever)
+add_test(NAME elasticity_solid_reanalysis COMMAND elasticity_solid_reanalysis)
 add_test(NAME elasticity_mbb_serial COMMAND elasticity_mbb serial)
 add_test(NAME elasticity_3d_serial COMMAND elasticity_3d serial)
 add_test(NAME simp_material_serial COMMAND simp_material serial)
@@ -75,6 +80,7 @@ add_test(NAME linear_solver_parity COMMAND linear_solver)
 add_test(NAME matrix_free_solver COMMAND matrix_free_solver)
 add_test(NAME solver_selection COMMAND solver_selection)
 set_tests_properties(backend_serial elasticity_affine_patch elasticity_cantilever
+  elasticity_solid_reanalysis
   elasticity_mbb_serial
   elasticity_3d_serial
   simp_material_serial density_projection_serial density_regularization_serial
@@ -104,7 +110,7 @@ if(Kokkos_ENABLE_CUDA)
   add_test(NAME elasticity_gradient_cuda COMMAND elasticity_gradient cuda)
   set_tests_properties(backend_cuda PROPERTIES ENVIRONMENT "CUDA_VISIBLE_DEVICES=0")
   set_tests_properties(backend_serial backend_cuda elasticity_affine_patch
-    elasticity_cantilever elasticity_mbb_serial elasticity_mbb_cuda
+    elasticity_cantilever elasticity_solid_reanalysis elasticity_mbb_serial elasticity_mbb_cuda
     elasticity_3d_serial elasticity_3d_cuda simp_material_serial simp_material_cuda density_projection_serial density_projection_cuda density_filter_serial
     density_regularization_serial density_regularization_cuda
     density_filter_cuda density_filter_3d_serial density_filter_3d_cuda

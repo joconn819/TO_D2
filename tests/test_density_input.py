@@ -24,7 +24,8 @@ def vtk_array(values, vtk_type, code, components=1):
 
 
 def write_fixture(path, *, points=None, densities=(0.25, 0.75), include_density=True,
-                  point_density=False, point_values=None):
+                  point_density=False, point_values=None,
+                  point_type="Float32"):
     points = points or [
         (0, 0, 0), (1, 0, 0), (2, 0, 0),
         (0, 1, 0), (1, 1, 0), (2, 1, 0),
@@ -39,7 +40,10 @@ def write_fixture(path, *, points=None, densities=(0.25, 0.75), include_density=
         if point_values is None:
             point_values = [densities[0]] * 4 + [densities[1]] * 4
     flat_points = [value for point in points for value in point]
-    point_data = vtk_array(flat_points, "Float32", "f", 3)
+    coordinate_code = {"Float32": "f", "Float64": "d"}.get(point_type)
+    if coordinate_code is None:
+        raise ValueError("point_type must be Float32 or Float64")
+    point_data = vtk_array(flat_points, point_type, coordinate_code, 3)
     connectivity = vtk_array(connectivity_values, "Int32", "i")
     offsets = vtk_array([4, 8], "Int32", "i")
     types = vtk_array([9, 9], "UInt8", "B")
@@ -66,6 +70,56 @@ def write_fixture(path, *, points=None, densities=(0.25, 0.75), include_density=
     return path
 
 
+def write_float32_regular_grid_fixture(path, nx=80, ny=40,
+                                       width=2.0, height=1.0):
+    """Write deal.II-like duplicated-cell points with Float32 coordinates."""
+    points = []
+    connectivity_values = []
+    density_values = []
+    for iy in range(ny):
+        y0 = iy * height / ny
+        y1 = (iy + 1) * height / ny
+        for ix in range(nx):
+            x0 = ix * width / nx
+            x1 = (ix + 1) * width / nx
+            start = len(points)
+            points.extend(((x0, y0, 0.0), (x1, y0, 0.0),
+                           (x1, y1, 0.0), (x0, y1, 0.0)))
+            connectivity_values.extend((start, start + 1, start + 2,
+                                        start + 3))
+            value = (ix + iy) % 2
+            density_values.extend((value,) * 4)
+
+    point_data = vtk_array(
+        [coordinate for point in points for coordinate in point],
+        "Float32", "f", 3,
+    )
+    connectivity = vtk_array(connectivity_values, "Int32", "i").replace(
+        "<DataArray", '<DataArray Name="connectivity"', 1
+    )
+    offsets = vtk_array([4 * (index + 1) for index in range(nx * ny)],
+                        "Int32", "i").replace(
+        "<DataArray", '<DataArray Name="offsets"', 1
+    )
+    types = vtk_array([9] * (nx * ny), "UInt8", "B").replace(
+        "<DataArray", '<DataArray Name="types"', 1
+    )
+    density = vtk_array(density_values, "Float32", "f").replace(
+        "<DataArray", '<DataArray Name="density"', 1
+    )
+    path.write_text(
+        '<VTKFile type="UnstructuredGrid" version="0.1" '
+        'byte_order="LittleEndian" compressor="vtkZLibDataCompressor">'
+        f'<UnstructuredGrid><Piece NumberOfPoints="{len(points)}" '
+        f'NumberOfCells="{nx * ny}"><Points>{point_data}</Points>'
+        f'<Cells>{connectivity}{offsets}{types}</Cells>'
+        f'<PointData>{density}</PointData><CellData></CellData>'
+        '</Piece></UnstructuredGrid></VTKFile>',
+        encoding="utf-8",
+    )
+    return path
+
+
 class DensityInputTests(unittest.TestCase):
     def test_reads_compressed_binary_quad_density_in_row_major_order(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -84,6 +138,21 @@ class DensityInputTests(unittest.TestCase):
                                  point_density=True)
             grid = read_vtu_density(path)
         self.assertEqual(grid.density, ((0.25, 0.75),))
+
+    def test_accepts_float32_quantization_on_refined_uniform_dealii_grid(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_float32_regular_grid_fixture(
+                Path(directory) / "cantilever-80x40.vtu"
+            )
+            grid = read_vtu_density(path)
+
+        self.assertEqual((grid.nx, grid.ny), (80, 40))
+        self.assertAlmostEqual(grid.spacing[0], 2.0 / 80, places=8)
+        self.assertAlmostEqual(grid.spacing[1], 1.0 / 40, places=8)
+        self.assertAlmostEqual(grid.dimensions[0], 2.0)
+        self.assertAlmostEqual(grid.dimensions[1], 1.0)
+        self.assertEqual(grid.density[0][:4], (0.0, 1.0, 0.0, 1.0))
+        self.assertEqual(grid.density[-1][-4:], (1.0, 0.0, 1.0, 0.0))
 
     def test_rejects_nonconstant_point_density_inside_cell(self):
         values = (0.1, 0.2, 0.3, 0.4, 0.7, 0.7, 0.7, 0.7)
@@ -105,15 +174,21 @@ class DensityInputTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "cell data array named density"):
                 read_vtu_density(path)
 
-    def test_rejects_nonuniform_grid_spacing(self):
+    def test_rejects_nonuniform_float64_grid_spacing(self):
         points = [
             (0, 0, 0), (1, 0, 0), (3, 0, 0),
             (0, 1, 0), (1, 1, 0), (3, 1, 0),
         ]
-        with tempfile.TemporaryDirectory() as directory:
-            path = write_fixture(Path(directory) / "nonuniform.vtu", points=points)
-            with self.assertRaisesRegex(ValueError, "uniform spacing"):
-                read_vtu_density(path)
+        for point_type in ("Float64", "Float32"):
+            with tempfile.TemporaryDirectory() as directory:
+                path = write_fixture(
+                    Path(directory) / f"nonuniform-{point_type}.vtu",
+                    points=points,
+                    point_type=point_type,
+                )
+                with self.subTest(point_type=point_type):
+                    with self.assertRaisesRegex(ValueError, "uniform spacing"):
+                        read_vtu_density(path)
 
     def test_rejects_density_outside_physical_range(self):
         with tempfile.TemporaryDirectory() as directory:

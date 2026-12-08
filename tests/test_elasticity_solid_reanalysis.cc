@@ -1,0 +1,73 @@
+#include "../Models/Elasticity.hpp"
+
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+
+int main()
+{
+  constexpr unsigned int nx = 8;
+  constexpr unsigned int ny = 4;
+  const std::vector<unsigned char> full_mask(nx * ny, 1);
+  const auto solid = topd2::solve_elasticity_solid_mask(
+    nx, ny, 2.0, 1.0, full_mask, 1.0, 0.3, -1.0);
+  const auto reference = topd2::solve_elasticity_cantilever(
+    nx, ny, 1.0, 0.3, -1.0);
+
+  if (solid.dofs == 0 || solid.retained_cells != nx * ny ||
+      !std::isfinite(solid.compliance) || solid.compliance <= 0.0 ||
+      !std::isfinite(solid.maximum_displacement) ||
+      solid.maximum_displacement <= 0.0 ||
+      solid.relative_free_residual > 1e-8 ||
+      solid.relative_vertical_force_imbalance > 1e-6 ||
+      std::abs(solid.compliance - reference.compliance) >
+        1e-10 * reference.compliance)
+    {
+      std::cerr << "invalid full-solid reanalysis: compliance "
+                << solid.compliance << ", reference " << reference.compliance
+                << ", residual " << solid.relative_free_residual
+                << ", force imbalance "
+                << solid.relative_vertical_force_imbalance << '\n';
+      return 1;
+    }
+
+  std::vector<unsigned char> holed_mask(3 * 3, 1);
+  holed_mask[4] = 0;
+  const auto holed = topd2::solve_elasticity_solid_mask(
+    3, 3, 2.0, 1.0, holed_mask, 1.0, 0.3, -1.0);
+  if (holed.retained_cells != 8 || !(holed.compliance > 0.0) ||
+      !(holed.maximum_displacement > 0.0) ||
+      holed.relative_free_residual > 1e-8 ||
+      holed.relative_vertical_force_imbalance > 1e-6)
+    {
+      std::cerr << "invalid perforated solid reanalysis\n";
+      return 1;
+    }
+
+  try
+    {
+      const std::vector<unsigned char> empty_mask(nx * ny, 0);
+      (void)topd2::solve_elasticity_solid_mask(
+        nx, ny, 2.0, 1.0, empty_mask, 1.0, 0.3, -1.0);
+      std::cerr << "empty solid mask was accepted\n";
+      return 1;
+    }
+  catch (const std::invalid_argument &)
+    {}
+
+  try
+    {
+      const std::vector<unsigned char> disconnected_mask = {
+        1, 0, 1,
+      };
+      (void)topd2::solve_elasticity_solid_mask(
+        3, 1, 2.0, 1.0, disconnected_mask, 1.0, 0.3, -1.0);
+      std::cerr << "disconnected solid mask was accepted\n";
+      return 1;
+    }
+  catch (const std::invalid_argument &)
+    {}
+
+  return 0;
+}

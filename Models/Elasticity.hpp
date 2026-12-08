@@ -31,6 +31,16 @@ namespace topd2
     double       compliance = 0.0;
   };
 
+  struct ElasticitySolidReanalysisResult
+  {
+    unsigned int dofs = 0;
+    unsigned int retained_cells = 0;
+    double       compliance = 0.0;
+    double       maximum_displacement = 0.0;
+    double       relative_free_residual = 0.0;
+    double       relative_vertical_force_imbalance = 0.0;
+  };
+
   struct ElasticityMBBResult
   {
     unsigned int dofs = 0;
@@ -76,6 +86,17 @@ namespace topd2
                                                         LinearSolverType solver = LinearSolverType::sparse_direct,
                                                         const LinearSolverOptions &solver_options = {},
                                                         LinearOperatorRepresentation operator_representation = LinearOperatorRepresentation::assembled);
+  ElasticitySolidReanalysisResult solve_elasticity_solid_mask(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double width,
+    double height,
+    const std::vector<unsigned char> &cell_mask,
+    double young_modulus,
+    double poisson_ratio,
+    double vertical_traction,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {});
   ElasticityAnalysisResult solve_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -146,7 +167,8 @@ namespace topd2
                                  double ramp_parameter_final = -1.0,
                                  unsigned int ramp_parameter_continuation_iterations = 0,
                                  const SmoothProjectionOptions &projection = {},
-                                 const DensityRegularizationOptions &regularization = {});
+                                 const DensityRegularizationOptions &regularization = {},
+                                 double change_tolerance = 0.0);
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

@@ -3,10 +3,38 @@
 import argparse
 import json
 import subprocess
+import sys
 from copy import deepcopy
 from pathlib import Path
 
 from case_config import CaseConfigError, load_case
+
+REALIZATION_PATH = Path(__file__).resolve().parents[1] / "realization"
+sys.path.insert(0, str(REALIZATION_PATH))
+from boundary_attachments import BoundaryAttachment  # noqa: E402
+from realization_pipeline import realize_vtu_to_solid  # noqa: E402
+
+
+def _case_realization_attachments(case):
+    """Expand inclusive case boundary segments into one-cell grid strips."""
+    nx = case["mesh"]["nx"]
+    ny = case["mesh"]["ny"]
+    result = []
+    for item in case["realization"]["attachments"]:
+        cells = []
+        for position in range(item["start"], item["end"] + 1):
+            if item["side"] == "left":
+                cells.append((0, position))
+            elif item["side"] == "right":
+                cells.append((nx - 1, position))
+            elif item["side"] == "bottom":
+                cells.append((position, 0))
+            else:
+                cells.append((position, ny - 1))
+        result.append(BoundaryAttachment(
+            item["name"], item["kind"], item["side"], tuple(cells)
+        ))
+    return tuple(result)
 
 
 def main():
@@ -139,7 +167,41 @@ def main():
                     ["--response-z-min", str(region["z_min"]),
                      "--response-z-max", str(region["z_max"])]
                 )
-    return subprocess.run(command, check=False).returncode
+    application_result = subprocess.run(command, check=False)
+    if application_result.returncode != 0 or not case["realization"]["enabled"]:
+        return application_result.returncode
+
+    try:
+        realize_vtu_to_solid(
+            Path(str(output_prefix) + ".vtu"),
+            profile_path=Path(str(output_prefix) + ".profile.json"),
+            stl_path=Path(str(output_prefix) + ".stl"),
+            record_path=Path(str(output_prefix) + ".realization.json"),
+            source_run_id=case["name"],
+            units=case["realization"]["units"],
+            threshold=case["realization"]["threshold"],
+            thickness=case["realization"]["extrusion_thickness"],
+            attachments=_case_realization_attachments(case),
+        )
+    except (OSError, ValueError, RuntimeError) as error:
+        print(f"realization failed: {error}", file=sys.stderr)
+        return 1
+    reanalysis_command = [
+        str(executable),
+        "--solid-profile", str(Path(str(output_prefix) + ".profile.json")),
+        "--solid-output", str(Path(str(output_prefix) + ".reanalysis.json")),
+        "--young-modulus", str(case["material"]["young_modulus"]),
+        "--poisson-ratio", str(case["material"]["poisson_ratio"]),
+        "--vertical-traction", str(case["load"]["vertical_traction"]),
+        "--linear-solver", case["linear_solver"],
+        "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
+        "--solver-max-iterations",
+        str(case["solver_options"]["maximum_iterations"]),
+    ]
+    reanalysis_result = subprocess.run(reanalysis_command, check=False)
+    if reanalysis_result.returncode != 0:
+        return reanalysis_result.returncode
+    return 0
 
 
 if __name__ == "__main__":

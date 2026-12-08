@@ -23,12 +23,15 @@
 
 #include <stdexcept>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <functional>
 #include <iomanip>
 #include <map>
 #include <memory>
+#include <queue>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -573,7 +576,8 @@ namespace topd2
                                 const double ramp_parameter_final,
                                 const unsigned int ramp_parameter_continuation_iterations,
                                 const SmoothProjectionOptions &projection,
-                                const DensityRegularizationOptions &regularization)
+                                const DensityRegularizationOptions &regularization,
+                                const double change_tolerance)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
@@ -582,6 +586,9 @@ namespace topd2
           !(std::isfinite(ramp_parameter_final) &&
             (ramp_parameter_final == -1.0 || ramp_parameter_final >= 0.0)))
         throw std::invalid_argument("SIMP penalties must be positive and finite");
+      if (!(std::isfinite(change_tolerance) && change_tolerance >= 0.0 &&
+            change_tolerance < 1.0))
+        throw std::invalid_argument("change tolerance must be finite and in [0, 1)");
       double current_penalty = penalty;
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
@@ -731,6 +738,7 @@ namespace topd2
                          current_gray_fraction()});
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      unsigned int completed_iterations = 0;
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
@@ -804,6 +812,9 @@ namespace topd2
                                                       current_ramp_parameter),
                              projection.enabled ? current_projection_beta : 0.0,
                              current_gray_fraction()});
+          completed_iterations = iteration + 1;
+          if (change_tolerance > 0.0 && max_design_change <= change_tolerance)
+            break;
         }
 
       const auto host_final_density = Kokkos::create_mirror_view_and_copy(
@@ -814,7 +825,7 @@ namespace topd2
       return {initial_compliance,
               current_evaluation.compliance,
               current_volume_fraction(),
-              iterations,
+              completed_iterations,
               std::move(history),
               std::move(final_density)};
     }
@@ -1478,6 +1489,233 @@ namespace topd2
             system_rhs * solution};
   }
 
+  ElasticitySolidReanalysisResult solve_elasticity_solid_mask(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const double width,
+    const double height,
+    const std::vector<unsigned char> &cell_mask,
+    const double young_modulus,
+    const double poisson_ratio,
+    const double vertical_traction,
+    const LinearSolverType solver_type,
+    const LinearSolverOptions &solver_options)
+  {
+    using namespace dealii;
+    if (subdivisions_x == 0 || subdivisions_y == 0 ||
+        cell_mask.size() != subdivisions_x * subdivisions_y ||
+        !(std::isfinite(width) && width > 0.0) ||
+        !(std::isfinite(height) && height > 0.0) ||
+        !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
+        !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
+          poisson_ratio < 0.5) || !std::isfinite(vertical_traction))
+      throw std::invalid_argument("invalid solid reanalysis mesh or material");
+
+    unsigned int retained_cells = 0;
+    for (const unsigned char value : cell_mask)
+      {
+        if (value > 1)
+          throw std::invalid_argument("solid reanalysis mask must contain only 0 or 1");
+        retained_cells += value;
+      }
+    if (retained_cells == 0)
+      throw std::invalid_argument("solid reanalysis mask is empty");
+
+    std::vector<unsigned char> visited(cell_mask.size(), 0);
+    std::queue<unsigned int> pending;
+    const auto first_solid = std::find(cell_mask.begin(), cell_mask.end(), 1);
+    const unsigned int first_index =
+      static_cast<unsigned int>(std::distance(cell_mask.begin(), first_solid));
+    pending.push(first_index);
+    visited[first_index] = 1;
+    unsigned int connected_cells = 0;
+    while (!pending.empty())
+      {
+        const unsigned int index = pending.front();
+        pending.pop();
+        ++connected_cells;
+        const unsigned int x = index % subdivisions_x;
+        const unsigned int y = index / subdivisions_x;
+        const std::array<std::pair<int, int>, 4> offsets = {
+          std::pair<int, int>{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        for (const auto &[dx, dy] : offsets)
+          {
+            const int neighbor_x = static_cast<int>(x) + dx;
+            const int neighbor_y = static_cast<int>(y) + dy;
+            if (neighbor_x < 0 || neighbor_y < 0 ||
+                neighbor_x >= static_cast<int>(subdivisions_x) ||
+                neighbor_y >= static_cast<int>(subdivisions_y))
+              continue;
+            const unsigned int neighbor =
+              static_cast<unsigned int>(neighbor_y) * subdivisions_x +
+              static_cast<unsigned int>(neighbor_x);
+            if (cell_mask[neighbor] && !visited[neighbor])
+              {
+                visited[neighbor] = 1;
+                pending.push(neighbor);
+              }
+          }
+      }
+    if (connected_cells != retained_cells)
+      throw std::invalid_argument("solid reanalysis mask must be edge-connected");
+
+    Triangulation<2> full_grid;
+    GridGenerator::subdivided_hyper_rectangle(
+      full_grid,
+      {subdivisions_x, subdivisions_y},
+      Point<2>(0.0, 0.0),
+      Point<2>(width, height));
+    std::set<Triangulation<2>::active_cell_iterator> cells_to_remove;
+    for (const auto &cell : full_grid.active_cell_iterators())
+      {
+        const unsigned int x = static_cast<unsigned int>(std::llround(
+          cell->center()[0] / width * subdivisions_x - 0.5));
+        const unsigned int y = static_cast<unsigned int>(std::llround(
+          cell->center()[1] / height * subdivisions_y - 0.5));
+        if (x >= subdivisions_x || y >= subdivisions_y)
+          throw std::runtime_error("could not map solid cell to source mask");
+        if (!cell_mask[y * subdivisions_x + x])
+          cells_to_remove.insert(cell);
+      }
+    Triangulation<2> triangulation;
+    GridGenerator::create_triangulation_with_removed_cells(
+      full_grid, cells_to_remove, triangulation);
+
+    bool has_support = false;
+    bool has_load = false;
+    const double coordinate_tolerance = 1e-12 * std::max(width, height);
+    for (const auto &cell : triangulation.active_cell_iterators())
+      for (const auto &face : cell->face_iterators())
+        if (face->at_boundary())
+          {
+            const double x = face->center()[0];
+            if (std::abs(x) <= coordinate_tolerance)
+              {
+                face->set_boundary_id(1);
+                has_support = true;
+              }
+            else if (std::abs(x - width) <= coordinate_tolerance)
+              {
+                face->set_boundary_id(2);
+                has_load = true;
+              }
+          }
+    if (!has_support || !has_load)
+      throw std::invalid_argument(
+        "solid reanalysis must retain cells on both clamp and load boundaries");
+
+    FESystem<2> finite_element(FE_Q<2>(1), 2);
+    DoFHandler<2> dof_handler(triangulation);
+    dof_handler.distribute_dofs(finite_element);
+    DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
+    DoFTools::make_sparsity_pattern(dof_handler, dynamic_sparsity);
+    SparsityPattern sparsity;
+    sparsity.copy_from(dynamic_sparsity);
+    SparseMatrix<double> system_matrix(sparsity);
+    Vector<double> system_rhs(dof_handler.n_dofs());
+    Vector<double> solution(dof_handler.n_dofs());
+    const QGauss<2> quadrature(2);
+    const QGauss<1> face_quadrature(2);
+    FEValues<2> fe_values(finite_element,
+                          quadrature,
+                          update_gradients | update_JxW_values);
+    FEFaceValues<2> face_values(finite_element,
+                                face_quadrature,
+                                update_values | update_JxW_values);
+    const FEValuesExtractors::Vector displacement(0);
+    const double lambda = young_modulus * poisson_ratio /
+      ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
+    const double mu = young_modulus / (2.0 * (1.0 + poisson_ratio));
+    const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
+    FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
+    Vector<double> cell_rhs(dofs_per_cell);
+    std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
+    Tensor<1, 2> traction;
+    traction[1] = vertical_traction;
+    double applied_vertical_force = 0.0;
+
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      {
+        fe_values.reinit(cell);
+        cell_matrix = 0.0;
+        cell_rhs = 0.0;
+        for (unsigned int i = 0; i < dofs_per_cell; ++i)
+          for (unsigned int j = 0; j < dofs_per_cell; ++j)
+            for (unsigned int q = 0; q < quadrature.size(); ++q)
+              {
+                const auto strain_i =
+                  fe_values[displacement].symmetric_gradient(i, q);
+                const auto strain_j =
+                  fe_values[displacement].symmetric_gradient(j, q);
+                cell_matrix(i, j) +=
+                  (2.0 * mu * scalar_product(strain_i, strain_j) +
+                   lambda * trace(strain_i) * trace(strain_j)) *
+                  fe_values.JxW(q);
+              }
+        for (const auto &face : cell->face_iterators())
+          if (face->at_boundary() && face->boundary_id() == 2)
+            {
+              face_values.reinit(cell, face);
+              for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                applied_vertical_force +=
+                  vertical_traction * face_values.JxW(q);
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                  cell_rhs(i) +=
+                    scalar_product(face_values[displacement].value(i, q),
+                                   traction) *
+                    face_values.JxW(q);
+            }
+        cell->get_dof_indices(local_dof_indices);
+        system_matrix.add(local_dof_indices, cell_matrix);
+        system_rhs.add(local_dof_indices, cell_rhs);
+      }
+
+    std::map<types::global_dof_index, double> boundary_values;
+    const Functions::ZeroFunction<2> zero_displacement(2);
+    VectorTools::interpolate_boundary_values(
+      dof_handler, 1, zero_displacement, boundary_values);
+    const IndexSet y_dofs = DoFTools::extract_dofs(
+      dof_handler, finite_element.component_mask(
+                     FEValuesExtractors::Scalar(1)));
+    SparseMatrix<double> unconstrained_matrix(sparsity);
+    unconstrained_matrix.copy_from(system_matrix);
+    const Vector<double> unconstrained_rhs(system_rhs);
+    MatrixTools::apply_boundary_values(boundary_values,
+                                       system_matrix,
+                                       solution,
+                                       system_rhs);
+    solve_linear_system(system_matrix,
+                        system_rhs,
+                        solution,
+                        solver_type,
+                        solver_options);
+
+    Vector<double> residual(dof_handler.n_dofs());
+    unconstrained_matrix.vmult(residual, solution);
+    residual -= unconstrained_rhs;
+    double free_residual_squared = 0.0;
+    double load_norm_squared = 0.0;
+    double vertical_support_reaction = 0.0;
+    for (types::global_dof_index dof = 0; dof < dof_handler.n_dofs(); ++dof)
+      {
+        load_norm_squared += unconstrained_rhs(dof) * unconstrained_rhs(dof);
+        if (boundary_values.count(dof) == 0)
+          free_residual_squared += residual(dof) * residual(dof);
+        else if (y_dofs.is_element(dof))
+          vertical_support_reaction += residual(dof);
+      }
+    const double force_scale = std::max(1.0, std::abs(applied_vertical_force));
+    return {static_cast<unsigned int>(dof_handler.n_dofs()),
+            retained_cells,
+            unconstrained_rhs * solution,
+            solution.linfty_norm(),
+            std::sqrt(free_residual_squared) /
+              std::max(1.0, std::sqrt(load_norm_squared)),
+            std::abs(vertical_support_reaction + applied_vertical_force) /
+              force_scale};
+  }
+
   ElasticityMBBResult solve_elasticity_mbb_half_beam(
     const unsigned int subdivisions_x,
     const unsigned int subdivisions_y,
@@ -1752,13 +1990,16 @@ namespace topd2
                                  const double ramp_parameter_final,
                                  const unsigned int ramp_parameter_continuation_iterations,
                                  const SmoothProjectionOptions &projection,
-                                 const DensityRegularizationOptions &regularization)
+                                 const DensityRegularizationOptions &regularization,
+                                 const double change_tolerance)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
         volume_fraction > 1.0 || iterations == 0 || filter_radius <= 0.0 ||
         move_limit <= 0.0 || !(std::isfinite(penalty) && penalty > 0.0) ||
-        !(std::isfinite(penalty_final) && penalty_final > 0.0))
+        !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
+        !(std::isfinite(change_tolerance) && change_tolerance >= 0.0 &&
+          change_tolerance < 1.0))
       throw std::invalid_argument("invalid elasticity optimization parameters");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before optimization");
@@ -1788,7 +2029,8 @@ namespace topd2
                                                           ramp_parameter_final,
                                                           ramp_parameter_continuation_iterations,
                                                           projection,
-                                                          regularization);
+                                                          regularization,
+                                                          change_tolerance);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -1815,7 +2057,8 @@ namespace topd2
                                                         ramp_parameter_final,
                                                         ramp_parameter_continuation_iterations,
                                                         projection,
-                                                        regularization);
+                                                        regularization,
+                                                        change_tolerance);
   }
 
   void

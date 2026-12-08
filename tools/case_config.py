@@ -83,13 +83,20 @@ DEFAULTS = {
             "z_max": 1.0,
         },
     },
+    "realization": {
+        "enabled": False,
+        "threshold": 0.5,
+        "extrusion_thickness": 0.05,
+        "units": "m",
+        "attachments": [],
+    },
     "outputs": {"directory": "results"},
 }
 
 ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
 NESTED_FIELDS = {
     "mesh", "material", "load", "optimization", "response", "outputs",
-    "solver_options",
+    "solver_options", "realization",
 }
 
 
@@ -278,6 +285,105 @@ def load_case(path):
         raise CaseConfigError(f"current {resolved['physics']} model requires a {domain} domain")
     if dimension == 3 and not math.isclose(mesh["depth"], 1.0):
         raise CaseConfigError("current 3D models require unit depth")
+
+    realization = resolved["realization"]
+    if type(realization["enabled"]) is not bool:
+        raise CaseConfigError("realization.enabled must be a boolean")
+    if (not _finite_number(realization["threshold"]) or
+            not 0.0 <= realization["threshold"] <= 1.0):
+        raise CaseConfigError("realization.threshold must be finite and in [0, 1]")
+    if (not _finite_number(realization["extrusion_thickness"]) or
+            realization["extrusion_thickness"] <= 0.0):
+        raise CaseConfigError(
+            "realization.extrusion_thickness must be positive and finite"
+        )
+    if not isinstance(realization["units"], str) or not realization["units"].strip():
+        raise CaseConfigError("realization.units must be a non-empty string")
+    if not isinstance(realization["attachments"], list):
+        raise CaseConfigError("realization.attachments must be a list")
+    if realization["enabled"]:
+        if not (resolved["physics"] == "elasticity" and
+                resolved["benchmark"] == "cantilever" and dimension == 2 and
+                mesh["type"] == "generated_rectangle"):
+            raise CaseConfigError(
+                "realization is currently supported for 2D generated elasticity cantilevers"
+            )
+        if not realization["attachments"]:
+            raise CaseConfigError(
+                "realization requires at least one support and one load attachment"
+            )
+        seen_names = set()
+        claimed_cells = set()
+        attachment_kinds = set()
+        for index, attachment in enumerate(realization["attachments"]):
+            label = f"realization.attachments[{index}]"
+            if not isinstance(attachment, dict):
+                raise CaseConfigError(f"{label} must be an object")
+            required_fields = {"name", "kind", "side", "start", "end"}
+            if set(attachment) != required_fields:
+                raise CaseConfigError(
+                    f"{label} must contain name, kind, side, start, and end"
+                )
+            name = attachment["name"]
+            if not isinstance(name, str) or not name.strip() or name in seen_names:
+                raise CaseConfigError(f"{label}.name must be a unique non-empty string")
+            seen_names.add(name)
+            kind = attachment["kind"]
+            if kind not in {"support", "load"}:
+                raise CaseConfigError(f"{label}.kind must be support or load")
+            attachment_kinds.add(kind)
+            side = attachment["side"]
+            if side not in {"left", "right", "bottom", "top"}:
+                raise CaseConfigError(
+                    f"{label}.side must be left, right, bottom, or top"
+                )
+            expected_side = "left" if kind == "support" else "right"
+            if side != expected_side:
+                raise CaseConfigError(
+                    f"{label} must place {kind} attachments on the {expected_side} boundary"
+                )
+            start, end = attachment["start"], attachment["end"]
+            if (type(start) is not int or type(end) is not int or start < 0 or
+                    end < start):
+                raise CaseConfigError(
+                    f"{label}.start and end must be an ordered non-negative integer range"
+                )
+            extent = mesh["ny"] if side in {"left", "right"} else mesh["nx"]
+            if start != 0 or end != extent - 1:
+                raise CaseConfigError(
+                    f"{label} must preserve the full-height {expected_side} boundary "
+                    "for solid reanalysis"
+                )
+            if end >= extent:
+                raise CaseConfigError(
+                    f"{label} range exceeds the {side} boundary cell count"
+                )
+            for position in range(start, end + 1):
+                if side == "left":
+                    cell = (0, position)
+                elif side == "right":
+                    cell = (mesh["nx"] - 1, position)
+                elif side == "bottom":
+                    cell = (position, 0)
+                else:
+                    cell = (position, mesh["ny"] - 1)
+                if cell in claimed_cells:
+                    raise CaseConfigError(
+                        f"{label} overlaps another attachment boundary segment"
+                    )
+                claimed_cells.add(cell)
+        if attachment_kinds != {"support", "load"}:
+            raise CaseConfigError(
+                "realization requires at least one support and one load attachment"
+            )
+    elif (realization["threshold"] != DEFAULTS["realization"]["threshold"] or
+          realization["extrusion_thickness"] !=
+          DEFAULTS["realization"]["extrusion_thickness"] or
+          realization["units"] != DEFAULTS["realization"]["units"] or
+          realization["attachments"]):
+        raise CaseConfigError(
+            "realization settings require realization.enabled=true"
+        )
 
     material = resolved["material"]
     if resolved["physics"] == "elasticity":

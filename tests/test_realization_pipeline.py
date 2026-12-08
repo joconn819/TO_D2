@@ -1,0 +1,150 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "realization"))
+sys.path.insert(0, str(ROOT / "tests"))
+
+from boundary_attachments import BoundaryAttachment
+from extrude import validate_closed_surface
+from realization_pipeline import realize_vtu_to_solid
+from record import read_realization_record
+from test_density_input import write_fixture
+
+
+class RealizationPipelineTests(unittest.TestCase):
+    def test_replaying_saved_density_field_recreates_identical_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            density_path = write_fixture(temporary / "density.vtu")
+            attachments = (
+                BoundaryAttachment("clamp-left", "support", "left", ((0, 0),)),
+                BoundaryAttachment("traction-right", "load", "right", ((1, 0),)),
+            )
+            output_sets = []
+            for run_name in ("first", "replay"):
+                output_dir = temporary / run_name
+                result = realize_vtu_to_solid(
+                    density_path,
+                    profile_path=output_dir / "part.profile.json",
+                    stl_path=output_dir / "part.stl",
+                    record_path=output_dir / "part.realization.json",
+                    source_run_id="saved-density-run",
+                    units="m",
+                    threshold=0.75,
+                    thickness=0.05,
+                    attachments=attachments,
+                )
+                output_sets.append((
+                    result.profile_path.read_bytes(),
+                    result.stl_path.read_bytes(),
+                    result.record_path.read_bytes(),
+                ))
+
+        self.assertEqual(output_sets[0], output_sets[1])
+
+    def test_reads_attaches_extrudes_validates_and_writes_recorded_solid(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            density_path = write_fixture(temporary / "density.vtu")
+            profile_path = temporary / "solid" / "part.profile.json"
+            stl_path = temporary / "solid" / "part.stl"
+            record_path = temporary / "solid" / "part.realization.json"
+            result = realize_vtu_to_solid(
+                density_path,
+                profile_path=profile_path,
+                stl_path=stl_path,
+                record_path=record_path,
+                source_run_id="cantilever-run-001",
+                units="m",
+                threshold=0.75,
+                thickness=0.05,
+                attachments=(
+                    BoundaryAttachment("clamp-left", "support", "left", ((0, 0),)),
+                    BoundaryAttachment("traction-right", "load", "right", ((1, 0),)),
+                ),
+            )
+
+            self.assertEqual(result.profile.mask, ((1, 1),))
+            self.assertEqual(result.profile.retained_cells, 2)
+            self.assertEqual(result.attachments.added_cells, 1)
+            self.assertAlmostEqual(result.profile.area, 2.0)
+            self.assertAlmostEqual(validate_closed_surface(result.surface), 0.1)
+            self.assertTrue(stl_path.exists())
+            profile_geojson = json.loads(profile_path.read_text(encoding="utf-8"))
+            self.assertEqual(profile_geojson["format"], "TO_D2_PLANAR_PROFILE")
+            self.assertEqual(profile_geojson["coordinate_frame"], "local_cartesian")
+            self.assertEqual(profile_geojson["units"], "m")
+            self.assertEqual(profile_geojson["mask"], [[1, 1]])
+            self.assertEqual(profile_geojson["attachments"], [
+                {"name": "clamp-left", "kind": "support", "side": "left",
+                 "cells": [[0, 0]]},
+                {"name": "traction-right", "kind": "load", "side": "right",
+                 "cells": [[1, 0]]},
+            ])
+            self.assertEqual(len(profile_geojson["loops"]), 1)
+            coordinates = profile_geojson["loops"][0]["points"]
+            self.assertEqual(coordinates[0], coordinates[-1])
+            self.assertEqual(stl_path.read_text().count("facet normal"),
+                             len(result.surface.triangles))
+            record = read_realization_record(record_path)
+            self.assertEqual(record["source_run_id"], "cantilever-run-001")
+            self.assertEqual(record["boundary_tags"]["supports"], ["clamp-left"])
+            self.assertEqual(record["boundary_tags"]["loads"], ["traction-right"])
+            self.assertEqual(record["mesh"]["dimensions"], [2, 1])
+            self.assertEqual(record["mesh"]["spacing"], [1.0, 1.0])
+            self.assertEqual(record["geometry"]["area"], 2.0)
+            self.assertAlmostEqual(record["geometry"]["enclosed_volume"], 0.1)
+            self.assertTrue(record["validation"]["watertight"])
+            self.assertAlmostEqual(record["validation"]["volume_relative_error"], 0.0)
+
+    def test_requires_support_and_load_attachments_before_writing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            density_path = write_fixture(temporary / "density.vtu")
+            stl_path = temporary / "part.stl"
+            with self.assertRaisesRegex(ValueError, "support and load"):
+                realize_vtu_to_solid(
+                    density_path,
+                    profile_path=temporary / "part.profile.json",
+                    stl_path=stl_path,
+                    record_path=temporary / "part.json",
+                    source_run_id="run",
+                    units="m",
+                    threshold=0.5,
+                    thickness=0.05,
+                    attachments=(BoundaryAttachment(
+                        "clamp", "support", "left", ((0, 0),)
+                    ),),
+                )
+            self.assertFalse(stl_path.exists())
+
+    def test_rejects_invalid_extrusion_before_creating_artifacts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            density_path = write_fixture(temporary / "density.vtu")
+            stl_path = temporary / "part.stl"
+            with self.assertRaisesRegex(ValueError, "thickness"):
+                realize_vtu_to_solid(
+                    density_path,
+                    profile_path=temporary / "part.profile.json",
+                    stl_path=stl_path,
+                    record_path=temporary / "part.json",
+                    source_run_id="run",
+                    units="m",
+                    threshold=0.5,
+                    thickness=0.0,
+                    attachments=(
+                        BoundaryAttachment("clamp", "support", "left", ((0, 0),)),
+                        BoundaryAttachment("load", "load", "right", ((1, 0),)),
+                    ),
+                )
+            self.assertFalse(stl_path.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

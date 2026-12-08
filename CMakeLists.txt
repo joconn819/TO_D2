@@ -80,6 +80,33 @@ if(BUILD_TESTING)
     ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 
+  set(_mvp_solid_case_file
+    "${CMAKE_SOURCE_DIR}/cases/mvp-cantilever-solid.json")
+  set(_mvp_solid_directory "${CMAKE_BINARY_DIR}/case-runs/mvp-cantilever-solid")
+  set(_mvp_solid_prefix "${_mvp_solid_directory}/mvp-cantilever-solid")
+  add_test(NAME mvp_solid_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_mvp_solid_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_mvp_solid_directory}")
+  add_test(NAME mvp_solid_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_realization_outputs.py"
+      "${_mvp_solid_prefix}" "${_mvp_solid_case_file}")
+  set_tests_properties(mvp_solid_case_outputs_serial
+    PROPERTIES DEPENDS mvp_solid_case_run_serial)
+  if(Kokkos_ENABLE_CUDA)
+    find_package(CUDAToolkit REQUIRED)
+    set_tests_properties(mvp_solid_case_run_serial mvp_solid_case_outputs_serial
+      PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  else()
+    set_tests_properties(mvp_solid_case_run_serial mvp_solid_case_outputs_serial
+      PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
+  set_tests_properties(mvp_solid_case_run_serial mvp_solid_case_outputs_serial
+    PROPERTIES ENVIRONMENT "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1")
+
   set(_matrix_free_elasticity_case_file "${CMAKE_SOURCE_DIR}/cases/minimal-elasticity-matrix-free.json")
   set(_matrix_free_elasticity_serial_directory "${CMAKE_BINARY_DIR}/case-runs/matrix-free-elasticity-serial")
   set(_matrix_free_elasticity_serial_prefix "${_matrix_free_elasticity_serial_directory}/minimal-elasticity-matrix-free")
@@ -347,6 +374,26 @@ if(BUILD_TESTING)
 
   if(Kokkos_ENABLE_CUDA)
     find_package(CUDAToolkit REQUIRED)
+    set(_mvp_solid_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/mvp-cantilever-solid-cuda")
+    set(_mvp_solid_cuda_prefix
+      "${_mvp_solid_cuda_directory}/mvp-cantilever-solid")
+    add_test(NAME mvp_solid_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_mvp_solid_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_mvp_solid_cuda_directory}")
+    add_test(NAME mvp_solid_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_realization_outputs.py"
+        "${_mvp_solid_cuda_prefix}" "${_mvp_solid_case_file}")
+    set_tests_properties(mvp_solid_case_outputs_cuda
+      PROPERTIES DEPENDS mvp_solid_case_run_cuda)
+    set_tests_properties(mvp_solid_case_run_cuda mvp_solid_case_outputs_cuda
+      PROPERTIES ENVIRONMENT
+      "CUDA_VISIBLE_DEVICES=0;DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1")
+    set_tests_properties(mvp_solid_case_run_cuda mvp_solid_case_outputs_cuda
+      PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
     set_tests_properties(refined_cantilever_3d_case_run_serial
       refined_cantilever_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")

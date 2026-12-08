@@ -119,15 +119,26 @@ def _unique_coordinates(values):
     return result
 
 
-def _regular_spacing(coordinates, axis):
+def _regular_spacing(coordinates, axis, coordinate_tolerance):
     if len(coordinates) < 2:
         raise ValueError(f"VTU mesh must span at least one cell in {axis}")
     steps = [coordinates[i + 1] - coordinates[i]
              for i in range(len(coordinates) - 1)]
-    spacing = steps[0]
-    if spacing <= 0.0 or any(not _close(step, spacing, spacing) for step in steps[1:]):
+    spacing = (coordinates[-1] - coordinates[0]) / (len(coordinates) - 1)
+    if spacing <= 0.0 or any(
+        abs(step - spacing) > coordinate_tolerance for step in steps
+    ):
         raise ValueError(f"VTU grid requires uniform spacing along {axis}")
     return spacing
+
+
+def _coordinate_quantization_tolerance(coordinates, vtk_type):
+    """Bound coordinate differences introduced by the VTU point scalar type."""
+    scale = max(1.0, abs(coordinates[0]), abs(coordinates[-1]))
+    if vtk_type == "Float32":
+        # Adjacent intervals combine rounding errors from both endpoints.
+        return 2.0 * 2.0**-23 * scale
+    return scale * 1e-9
 
 
 def read_vtu_density(path):
@@ -170,8 +181,11 @@ def read_vtu_density(path):
         raise ValueError("VTU input must be a planar 2D mesh")
     xs = _unique_coordinates([point[0] for point in points])
     ys = _unique_coordinates([point[1] for point in points])
-    dx = _regular_spacing(xs, "x")
-    dy = _regular_spacing(ys, "y")
+    coordinate_type = points_array.attrib.get("type")
+    x_tolerance = _coordinate_quantization_tolerance(xs, coordinate_type)
+    y_tolerance = _coordinate_quantization_tolerance(ys, coordinate_type)
+    dx = _regular_spacing(xs, "x", x_tolerance)
+    dy = _regular_spacing(ys, "y", y_tolerance)
     nx, ny = len(xs) - 1, len(ys) - 1
     if len({(point[0], point[1]) for point in points}) != (nx + 1) * (ny + 1):
         raise ValueError("VTU points do not form a complete rectangular grid")
@@ -226,9 +240,8 @@ def read_vtu_density(path):
         cell_ys = _unique_coordinates([point[1] for point in vertices])
         if len(cell_xs) != 2 or len(cell_ys) != 2:
             raise ValueError("VTU quad cells must be axis-aligned rectangles")
-        if not _close(cell_xs[1] - cell_xs[0], dx, dx) or not _close(
-            cell_ys[1] - cell_ys[0], dy, dy
-        ):
+        if (abs((cell_xs[1] - cell_xs[0]) - dx) > x_tolerance or
+                abs((cell_ys[1] - cell_ys[0]) - dy) > y_tolerance):
             raise ValueError("VTU cells must match the regular grid spacing")
         expected_corners = {
             (cell_xs[0], cell_ys[0]), (cell_xs[1], cell_ys[0]),
