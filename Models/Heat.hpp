@@ -255,6 +255,7 @@ namespace topd2
     unsigned int subdivisions_x = 1;
     unsigned int subdivisions_y = 1;
     unsigned int subdivisions_z = 1;
+    unsigned int polynomial_degree = 1;
     double conductivity = 1.0;
     HeatScalarField3D source;
     std::vector<double> cell_conductivity;
@@ -454,7 +455,8 @@ namespace topd2
                                                        const HeatSinkPatch3D &sink_patch = {},
     const std::vector<HeatLoadCase> &load_cases = {},
     HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
-    const std::vector<HeatResponseConstraint> &constraints = {});
+    const std::vector<HeatResponseConstraint> &constraints = {},
+    unsigned int polynomial_degree = 1);
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

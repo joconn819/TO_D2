@@ -53,6 +53,15 @@ class ScaleRunnerTests(unittest.TestCase):
             mbb_manifest["case"]["discretization"]["estimated_unconstrained_dofs"],
             306,
         )
+        heat_3d_manifest = create_manifest(
+            ROOT / "cases/heat-q2-assembled-3d.json",
+            "q2-heat-3d-manifest-001",
+            "routine",
+        )
+        self.assertEqual(
+            heat_3d_manifest["case"]["discretization"]["estimated_unconstrained_dofs"],
+            315,
+        )
 
     def test_manifest_captures_compiler_dependencies_and_build_mode(self):
         with tempfile.TemporaryDirectory() as directory:

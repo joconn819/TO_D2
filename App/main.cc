@@ -1462,8 +1462,12 @@ int main(int argc, char **argv)
       const std::uint64_t base_maximum_cells = dimension == 2 ?
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 8192 : 65536);
+      const std::uint64_t q2_cell_budget_divisor = dimension == 3 &&
+          linear_solver == topd2::LinearSolverType::sparse_direct ? 16 :
+        dimension == 3 ? 8 : 4;
       const std::uint64_t maximum_cells = polynomial_degree == 2 ?
-        base_maximum_cells / 4 : base_maximum_cells;
+        std::max<std::uint64_t>(1, base_maximum_cells / q2_cell_budget_divisor) :
+        base_maximum_cells;
       std::uint64_t cell_count = subdivisions_x;
       if (subdivisions_y > maximum_cells / cell_count)
         throw std::invalid_argument(
@@ -1481,7 +1485,8 @@ int main(int argc, char **argv)
           "mesh exceeds the memory-aware cell-count preflight limit");
       const auto operator_representation =
         selected_operator_representation(options);
-      const bool q2_heat_case = physics == "heat" && dimension == 2 &&
+      const bool q2_heat_case = physics == "heat" &&
+        (dimension == 2 || dimension == 3) &&
         benchmark == "volume_to_sink";
       const bool q2_elasticity_case = physics == "elasticity" && dimension == 2 &&
         (benchmark == "cantilever" || benchmark == "mbb_half");
@@ -1490,7 +1495,7 @@ int main(int argc, char **argv)
            operator_representation !=
              topd2::LinearOperatorRepresentation::assembled))
         throw std::invalid_argument(
-          "Q2 is currently supported only for assembled 2D heat and elasticity cases");
+          "Q2 is currently supported only for assembled 2D heat/elasticity and 3D heat optimization");
       const auto optimizer = selected_optimizer(options);
       if (optimizer == topd2::OptimizerType::bidirectional_evolution &&
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
@@ -1697,6 +1702,10 @@ int main(int argc, char **argv)
       else
         {
           const std::string response_type = required(options, "--response-type");
+          if (polynomial_degree > 1 && physics == "heat" &&
+              response_type != "thermal_compliance")
+            throw std::invalid_argument(
+              "Q2 heat currently requires the thermal_compliance objective");
           if (benchmark == "uniform_square_center_sink" &&
               response_type != "thermal_compliance")
             throw std::invalid_argument(
@@ -1760,7 +1769,8 @@ int main(int argc, char **argv)
                   heat_sink_patch_3d,
                   heat_cases,
                   aggregation,
-                  response_constraints);
+                  response_constraints,
+                  polynomial_degree);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{

@@ -37,6 +37,22 @@ def main(executable):
                 f"status={result.returncode}, stderr={result.stderr!r}"
             )
 
+        q2_3d_budget = command.copy()
+        q2_3d_budget[q2_3d_budget.index("--nx") + 1] = "9"
+        q2_3d_budget[q2_3d_budget.index("--ny") + 1] = "9"
+        q2_3d_budget[q2_3d_budget.index("CGJacobi")] = "SparseDirectUMFPACK"
+        q2_3d_budget.extend(
+            ["--dimension", "3", "--nz", "9", "--depth", "1", "--fe-degree", "2"]
+        )
+        result = subprocess.run(
+            q2_3d_budget, capture_output=True, text=True, check=False
+        )
+        if result.returncode == 0 or "memory-aware cell-count preflight limit" not in result.stderr:
+            raise SystemExit(
+                "compiled CLI did not apply the 3D direct Q2 mesh budget: "
+                f"status={result.returncode}, stderr={result.stderr!r}"
+            )
+
         q2_matrix_free = command.copy()
         q2_matrix_free[q2_matrix_free.index("--nx") + 1] = "8"
         q2_matrix_free[q2_matrix_free.index("--ny") + 1] = "6"

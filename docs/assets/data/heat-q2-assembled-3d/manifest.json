@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "case": "heat-q2-assembled-3d",
+  "physics": "heat",
+  "dimension": 3,
+  "benchmark": "volume_to_sink",
+  "finite_element": "Q2",
+  "polynomial_degree": 2,
+  "operator_representation": "assembled",
+  "linear_solver": "SparseDirectUMFPACK",
+  "mesh_cells": [
+    4,
+    3,
+    2
+  ],
+  "estimated_unconstrained_dofs": 315,
+  "iterations": 3,
+  "volume_fraction": 0.39999999999999997,
+  "initial_objective": 5.133259414397723,
+  "final_objective": 3.3358405717100803,
+  "cpu_cuda_history_max_abs_difference": 1.7763568394002505e-15,
+  "verification": {
+    "cpu_serial_run": "passed",
+    "cuda_run": "passed",
+    "outputs": "passed for both backends",
+    "backend_history_parity": "passed",
+    "memory_cap_bytes": 8589934592
+  },
+  "limitations": [
+    "three-update fixed-budget smoke run, not a convergence or mesh-refinement study",
+    "Q2 3D support is currently assembled heat volume-to-sink optimization only",
+    "Q2 elasticity in 3D and Q2 matrix-free operators remain unsupported",
+    "finite-element assembly and state solves remain on the CPU"
+  ]
+}

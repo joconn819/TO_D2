@@ -462,16 +462,18 @@ def load_case(path):
             "discretization.polynomial_degree must be 1 or 2"
         )
     if degree == 2 and not (
-        resolved["dimension"] == 2 and (
-            (resolved["physics"] == "heat" and
-             resolved["benchmark"] == "volume_to_sink") or
-            (resolved["physics"] == "elasticity" and
-             resolved["benchmark"] in {"cantilever", "mbb_half"})
-        ) and
+        ((resolved["physics"] == "heat" and
+          resolved["dimension"] in {2, 3} and
+          resolved["benchmark"] == "volume_to_sink" and
+          (resolved["response"]["type"] == "thermal_compliance" or
+           "response" not in case)) or
+         (resolved["physics"] == "elasticity" and
+          resolved["dimension"] == 2 and
+          resolved["benchmark"] in {"cantilever", "mbb_half"})) and
         resolved["operator_representation"] == "assembled"
     ):
         raise CaseConfigError(
-            "polynomial degree 2 is currently supported for assembled 2D heat and elasticity cases only"
+            "polynomial degree 2 is currently supported for assembled 2D heat/elasticity and 3D thermal-compliance heat cases only"
         )
     solver_options = resolved["solver_options"]
     if not _finite_number(solver_options["relative_tolerance"]) or not (
@@ -629,11 +631,14 @@ def load_case(path):
         65536
     )
     if degree == 2:
-        # Q2 has nine local scalar basis functions per 2D cell versus four
-        # for Q1. Keep its assembled sparse-system budget at one quarter of
-        # the existing Q1 cell budget until degree-aware memory measurements
-        # are available.
-        maximum_cells = min(maximum_cells, maximum_cells // 4)
+        # Q2 has 9 versus 4 local scalar basis functions in 2D and 27 versus
+        # 8 in 3D. Tighten 3D direct solves further for factorization fill;
+        # these conservative cell caps remain until degree-aware memory
+        # measurements are available.
+        divisor = 16 if dimension == 3 and direct_solver else (
+            8 if dimension == 3 else 4
+        )
+        maximum_cells = max(1, maximum_cells // divisor)
     if effective_cell_count > maximum_cells:
         raise CaseConfigError(
             f"refined mesh has {effective_cell_count} cells, above the "

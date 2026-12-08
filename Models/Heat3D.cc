@@ -263,8 +263,12 @@ namespace topd2
     using namespace dealii;
     if (!(std::isfinite(problem.conductivity) && problem.conductivity > 0.0) ||
         !problem.source || problem.subdivisions_x == 0 ||
-        problem.subdivisions_y == 0 || problem.subdivisions_z == 0)
+        problem.subdivisions_y == 0 || problem.subdivisions_z == 0 ||
+        problem.polynomial_degree < 1 || problem.polynomial_degree > 2)
       throw std::invalid_argument("invalid 3D heat problem inputs");
+    if (problem.polynomial_degree > 1 &&
+        problem.operator_representation != LinearOperatorRepresentation::assembled)
+      throw std::invalid_argument("Q2 3D heat requires the assembled operator");
     const std::size_t n_cells = static_cast<std::size_t>(problem.subdivisions_x) *
       problem.subdivisions_y * problem.subdivisions_z;
     if (!problem.cell_conductivity.empty() &&
@@ -335,7 +339,7 @@ namespace topd2
             face->set_boundary_id(selected_id);
           }
 
-    FE_Q<3> finite_element(1);
+    FE_Q<3> finite_element(problem.polynomial_degree);
     DoFHandler<3> dof_handler(triangulation);
     dof_handler.distribute_dofs(finite_element);
     AffineConstraints<double> constraints;
@@ -379,8 +383,8 @@ namespace topd2
     Vector<double> rhs(dof_handler.n_dofs());
     Vector<double> response_rhs(dof_handler.n_dofs());
 
-    const QGauss<3> volume_quadrature(2);
-    const QGauss<2> face_quadrature(2);
+    const QGauss<3> volume_quadrature(problem.polynomial_degree + 1);
+    const QGauss<2> face_quadrature(problem.polynomial_degree + 1);
     FEValues<3> fe_values(finite_element,
                           volume_quadrature,
                           update_values | update_gradients |
@@ -1162,9 +1166,15 @@ namespace topd2
       const HeatSinkPatch3D &sink_patch,
       const std::vector<HeatLoadCase> &load_cases,
       const HeatLoadCaseAggregation aggregation,
-      const std::vector<HeatResponseConstraint> &response_constraints)
+      const std::vector<HeatResponseConstraint> &response_constraints,
+      const unsigned int polynomial_degree)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (polynomial_degree < 1 || polynomial_degree > 2 ||
+          (polynomial_degree > 1 &&
+           operator_representation != LinearOperatorRepresentation::assembled))
+        throw std::invalid_argument(
+          "Q2 3D heat currently requires an assembled operator");
       if (optimizer_type == OptimizerType::bidirectional_evolution)
         throw std::invalid_argument("BESO currently supports elasticity only");
       validate_optimizer_design_mapping(
@@ -1371,6 +1381,7 @@ namespace topd2
             problem.subdivisions_x = nx;
             problem.subdivisions_y = ny;
             problem.subdivisions_z = nz;
+            problem.polynomial_degree = polynomial_degree;
             problem.conductivity = solid_conductivity;
             problem.source = make_heat_source_field_3d(
               load_case.heat_source, load_case.source_regions);
@@ -1722,8 +1733,14 @@ namespace topd2
     const HeatSinkPatch3D &sink_patch,
     const std::vector<HeatLoadCase> &load_cases,
     const HeatLoadCaseAggregation aggregation,
-    const std::vector<HeatResponseConstraint> &constraints)
+    const std::vector<HeatResponseConstraint> &constraints,
+    const unsigned int polynomial_degree)
   {
+    if (polynomial_degree < 1 || polynomial_degree > 2 ||
+        (polynomial_degree > 1 &&
+         operator_representation != LinearOperatorRepresentation::assembled))
+      throw std::invalid_argument(
+        "Q2 3D heat currently requires an assembled operator");
     validate_heat_load_cases(load_cases, 3);
     validate_heat_load_case_aggregation(aggregation, load_cases);
     if (use_cuda)
@@ -1760,7 +1777,8 @@ namespace topd2
                                                        sink_patch,
                                                        load_cases,
                                                        aggregation,
-                                                       constraints);
+                                                       constraints,
+                                                       polynomial_degree);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -1796,7 +1814,8 @@ namespace topd2
                                                      sink_patch,
                                                      load_cases,
                                                      aggregation,
-                                                     constraints);
+                                                     constraints,
+                                                     polynomial_degree);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -1847,7 +1866,7 @@ namespace topd2
           ramp_parameter_continuation_iterations, projection,
           regularization, change_tolerance, minimum_density,
           minimum_conductivity_ratio, source_regions, sink_patch, {},
-          HeatLoadCaseAggregation::weighted_sum, {});
+          HeatLoadCaseAggregation::weighted_sum, {}, 1);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -1863,7 +1882,7 @@ namespace topd2
       ramp_parameter_continuation_iterations, projection,
       regularization, change_tolerance, minimum_density,
       minimum_conductivity_ratio, source_regions, sink_patch, {},
-      HeatLoadCaseAggregation::weighted_sum, {});
+      HeatLoadCaseAggregation::weighted_sum, {}, 1);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,

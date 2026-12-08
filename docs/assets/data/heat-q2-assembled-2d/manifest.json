@@ -27,8 +27,8 @@
   },
   "limitations": [
     "fixed-budget smoke run, not a convergence study",
-    "this artifact covers the assembled 2D volume-to-sink heat case",
-    "Q2 elasticity, 3D, matrix-free operators, and mesh transfer have separate or planned coverage",
+    "this artifact covers the assembled 2D volume-to-sink heat case; separate artifacts cover 2D elasticity and 3D heat",
+    "Q2 elasticity in 3D, matrix-free operators, and mesh transfer remain unsupported or planned",
     "finite-element assembly and state solves remain on the CPU"
   ]
 }

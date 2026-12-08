@@ -68,6 +68,16 @@ class CaseConfigTests(unittest.TestCase):
             "mesh": {"nx": 8, "ny": 4, "width": 1.0, "height": 1.0},
         }))
         self.assertEqual(q2_heat["discretization"]["polynomial_degree"], 2)
+        q2_heat_3d = load_case(self.write_case({
+            "name": "q2-heat-3d",
+            "physics": "heat",
+            "dimension": 3,
+            "discretization": {"polynomial_degree": 2},
+            "mesh": {"type": "generated_box", "nx": 4, "ny": 3,
+                     "nz": 2, "width": 1.0, "height": 1.0,
+                     "depth": 1.0},
+        }))
+        self.assertEqual(q2_heat_3d["dimension"], 3)
         q2_elasticity = load_case(self.write_case({
             "name": "q2-elasticity",
             "physics": "elasticity",
@@ -92,12 +102,15 @@ class CaseConfigTests(unittest.TestCase):
             {"discretization": {"polynomial_degree": 2},
              "benchmark": "uniform_square_center_sink"},
             {"discretization": {"polynomial_degree": 2},
+             "response": {"type": "mean_temperature"}},
+            {"discretization": {"polynomial_degree": 2},
              "physics": "elasticity",
              "operator_representation": "matrix_free"},
             {"discretization": {"polynomial_degree": 2},
              "physics": "elasticity", "benchmark": "unknown"},
             {"discretization": {"polynomial_degree": 2},
              "dimension": 3,
+             "operator_representation": "matrix_free",
              "mesh": {"type": "generated_box", "nx": 2, "ny": 2,
                       "nz": 2, "width": 1.0, "height": 1.0,
                       "depth": 1.0}},
