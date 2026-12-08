@@ -20,6 +20,15 @@ def main(prefix):
     assert math.isclose(float(history[-1]["volume_fraction"]), 0.4,
                         rel_tol=0.0, abs_tol=1e-12)
 
+    summary = json.loads(Path(str(prefix) + ".optimization.json").read_text())
+    assert summary["schema_version"] == 1
+    assert summary["physics"] == "elasticity"
+    assert summary["iterations"] == 1
+    assert summary["stop_reason"] == "change_tolerance"
+    assert summary["final_objective"] == 0.0
+    assert math.isclose(summary["volume_fraction"], 0.4,
+                        rel_tol=0.0, abs_tol=1e-12)
+
     vtu = Path(str(prefix) + ".vtu").read_text()
     assert '<VTKFile type="UnstructuredGrid"' in vtu
     assert 'Name="density"' in vtu

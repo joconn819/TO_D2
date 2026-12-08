@@ -36,6 +36,30 @@ def main(output_prefix):
     else:
         assert completed_iterations == maximum_iterations
         assert len(rows) == maximum_iterations + 2
+    summary = json.loads(Path(str(prefix) + ".optimization.json").read_text())
+    assert summary["schema_version"] == 1
+    assert summary["physics"] == resolved["physics"]
+    assert summary["iterations"] == completed_iterations
+    assert summary["stop_reason"] in {"iteration_limit", "change_tolerance"}
+    supports_change_tolerance = (
+        resolved["physics"] == "elasticity" and resolved["dimension"] == 2
+    )
+    expected_stop_reason = (
+        "change_tolerance"
+        if (supports_change_tolerance and tolerance > 0.0 and
+            float(rows[-1].split(",")[3]) <= tolerance)
+        else "iteration_limit"
+    )
+    assert summary["stop_reason"] == expected_stop_reason
+    objective_column_index = 1
+    assert math.isclose(
+        summary["final_objective"], float(rows[-1].split(",")[objective_column_index]),
+        rel_tol=1e-12, abs_tol=1e-14,
+    )
+    assert math.isclose(
+        summary["volume_fraction"], float(rows[-1].split(",")[2]),
+        rel_tol=1e-12, abs_tol=1e-14,
+    )
     design = resolved["optimization"]
     for row in rows[1:]:
         values = row.split(",")

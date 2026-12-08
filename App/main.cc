@@ -138,10 +138,38 @@ namespace
            << "    \"application_initialization\": \"CLI parsing, Kokkos initialization, output directory creation, and shared input validation before physics dispatch; excludes response-region validation and finite-element setup\",\n"
            << "    \"optimization_call\": \"physics dispatch through optimize_* return, including response-region validation where applicable, model setup, initial evaluation, optimizer loop, and result finalization\",\n"
            << "    \"optimization_loop\": \"wall time around the model outer iteration loop, including state and adjoint work, sensitivities, updates, and in-memory history rows\",\n"
-           << "    \"output_files\": \"history CSV and selected final density VTU write when enabled; excludes stdout summary and this timing JSON write\"\n"
+           << "    \"output_files\": \"history CSV, optimization summary JSON, and selected final density VTU write when enabled; excludes stdout summary and this timing JSON write\"\n"
            << "  }\n}\n";
     if (!output)
       throw std::runtime_error("failed writing application timing output: " +
+                               path.string());
+  }
+
+  void write_optimization_summary_json(
+    const std::filesystem::path &output_prefix,
+    const std::string &physics,
+    const double initial_objective,
+    const double final_objective,
+    const double volume_fraction,
+    const unsigned int iterations,
+    const std::string &stop_reason)
+  {
+    const std::filesystem::path path =
+      output_prefix.string() + ".optimization.json";
+    std::ofstream output(path);
+    if (!output)
+      throw std::runtime_error("cannot open optimization summary output: " +
+                               path.string());
+    output << std::setprecision(17)
+           << "{\n  \"schema_version\": 1,\n"
+           << "  \"physics\": \"" << physics << "\",\n"
+           << "  \"initial_objective\": " << initial_objective << ",\n"
+           << "  \"final_objective\": " << final_objective << ",\n"
+           << "  \"volume_fraction\": " << volume_fraction << ",\n"
+           << "  \"iterations\": " << iterations << ",\n"
+           << "  \"stop_reason\": \"" << stop_reason << "\"\n}\n";
+    if (!output)
+      throw std::runtime_error("failed writing optimization summary output: " +
                                path.string());
   }
 
@@ -1241,6 +1269,10 @@ int main(int argc, char **argv)
                 result.final_density,
                 output_prefix.string() + ".vtu",
                 width);
+          write_optimization_summary_json(
+            output_prefix, "elasticity", result.initial_compliance,
+            result.final_compliance, result.final_volume_fraction,
+            result.iterations, result.stop_reason);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,
@@ -1443,6 +1475,10 @@ int main(int argc, char **argv)
                 subdivisions_z,
                 result.final_density,
                 output_prefix.string() + ".vtu");
+          write_optimization_summary_json(
+            output_prefix, "heat", result.initial_objective,
+            result.final_objective, result.final_volume_fraction,
+            result.iterations, result.stop_reason);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,

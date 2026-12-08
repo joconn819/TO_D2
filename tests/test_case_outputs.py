@@ -53,6 +53,16 @@ class CaseOutputCheckerTests(unittest.TestCase):
                     },
                 }), encoding="utf-8",
             )
+            Path(str(prefix) + ".optimization.json").write_text(
+                json.dumps({
+                    "schema_version": 1,
+                    "physics": "elasticity",
+                    "final_objective": 8.0,
+                    "volume_fraction": 0.4,
+                    "iterations": 1,
+                    "stop_reason": "iteration_limit",
+                }), encoding="utf-8",
+            )
 
             result = subprocess.run(
                 [sys.executable, str(ROOT / "tests/check_case_outputs.py"), str(prefix)],

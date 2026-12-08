@@ -1475,6 +1475,7 @@ namespace topd2
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       unsigned int completed_iterations = 0;
+      std::string stop_reason = "iteration_limit";
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
@@ -1555,7 +1556,10 @@ namespace topd2
                              current_gray_fraction()});
           completed_iterations = iteration + 1;
           if (change_tolerance > 0.0 && max_design_change <= change_tolerance)
-            break;
+            {
+              stop_reason = "change_tolerance";
+              break;
+            }
         }
       ExecutionSpace().fence();
       const double optimization_loop_seconds =
@@ -1572,6 +1576,7 @@ namespace topd2
       result.final_compliance = current_evaluation.compliance;
       result.final_volume_fraction = current_volume_fraction();
       result.iterations = completed_iterations;
+      result.stop_reason = stop_reason;
       result.history = std::move(history);
       result.linear_solve_history = std::move(linear_solve_history);
       result.final_density = std::move(final_density);
@@ -1763,6 +1768,7 @@ namespace topd2
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       unsigned int completed_iterations = 0;
+      std::string stop_reason = "iteration_limit";
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
@@ -1839,7 +1845,10 @@ namespace topd2
                              current_gray_fraction()});
           completed_iterations = iteration + 1;
           if (change_tolerance > 0.0 && max_design_change <= change_tolerance)
-            break;
+            {
+              stop_reason = "change_tolerance";
+              break;
+            }
         }
       ExecutionSpace().fence();
       const double optimization_loop_seconds =
@@ -1856,6 +1865,7 @@ namespace topd2
       result.final_compliance = current.compliance;
       result.final_volume_fraction = current_volume_fraction();
       result.iterations = completed_iterations;
+      result.stop_reason = stop_reason;
       result.history = std::move(history);
       result.final_density = std::move(final_density);
       result.optimization_loop_seconds = optimization_loop_seconds;

@@ -294,6 +294,10 @@ class ScaleRunnerTests(unittest.TestCase):
                 "pathlib.Path(str(prefix) + '.linear-solves.csv').write_text("
                 "'evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\\n'"
                 "+ '0,0,initial_design,state_for_compliance,12,1e-10\\n')\n"
+                "pathlib.Path(str(prefix) + '.optimization.json').write_text(json.dumps({"
+                "'schema_version': 1, 'physics': 'elasticity', 'initial_objective': 10.0,"
+                "'final_objective': 10.0, 'volume_fraction': 0.4, 'iterations': 0,"
+                "'stop_reason': 'iteration_limit'}))\n"
                 "if density_output == 'final':\n"
                 "    pathlib.Path(str(prefix) + '.vtu').write_text('<VTKFile/>')\n"
             )
@@ -358,6 +362,10 @@ class ScaleRunnerTests(unittest.TestCase):
                 "pathlib.Path(str(prefix) + '.timing.json').write_text(json.dumps({"
                 "'schema_version': 1, 'seconds': {'application_initialization': 0.12,"
                 "'optimization_call': 8.5, 'optimization_loop': 7.75, 'output_files': 0.08}}))\n"
+                "pathlib.Path(str(prefix) + '.optimization.json').write_text(json.dumps({"
+                "'schema_version': 1, 'physics': 'elasticity', 'initial_objective': 10.0,"
+                "'final_objective': 8.0, 'volume_fraction': 0.4, 'iterations': 1,"
+                "'stop_reason': 'iteration_limit'}))\n"
             )
             fake_app.chmod(0o755)
             fake_time = temporary / "fake-time"
@@ -397,6 +405,7 @@ class ScaleRunnerTests(unittest.TestCase):
             self.assertIn("working_tree_dirty", manifest["source"])
             self.assertIn("logical_cpu_count", manifest["environment"])
             self.assertEqual(manifest["measurements"]["outer_iterations"], 1)
+            self.assertEqual(manifest["measurements"]["stop_reason"], "iteration_limit")
             self.assertEqual(manifest["measurements"]["elapsed_wall_seconds"], 0.5)
             self.assertEqual(manifest["measurements"]["optimization_loop_seconds"], 7.75)
             self.assertEqual(manifest["measurements"]["optimization_nonloop_seconds"], 0.75)
@@ -412,7 +421,8 @@ class ScaleRunnerTests(unittest.TestCase):
                     "state_for_compliance"]["maximum"], 2e-10
             )
             for artifact_name in ("resolved_case", "optimization_history", "gnu_time_report",
-                                  "application_timing", "linear_solve_history"):
+                                  "application_timing", "optimization_summary",
+                                  "linear_solve_history"):
                 self.assertGreater(manifest["measurements"]["artifact_bytes"][artifact_name], 0)
             self.assertTrue(manifest["protocol"]["optimization_only_skips_realization"])
             self.assertTrue(manifest["protocol"]["optimization_only_skips_density_field"])
@@ -776,19 +786,34 @@ class ScaleRunnerTests(unittest.TestCase):
             )
             density = temporary / "density.vtu"
             density.write_bytes(b"tiny fixture")
+            optimization_summary = temporary / "optimization.json"
+            optimization_summary.write_text(json.dumps({
+                "schema_version": 1,
+                "physics": "elasticity",
+                "initial_objective": 12.0,
+                "final_objective": 9.0,
+                "volume_fraction": 0.4,
+                "iterations": 2,
+                "stop_reason": "iteration_limit",
+            }), encoding="utf-8")
             collected = collect_manifest(
                 manifest,
                 history_path=history,
                 time_path=timing,
                 artifacts={"density_field": density},
+                optimization_summary_path=optimization_summary,
             )
         self.assertEqual(collected["status"], "collected")
         self.assertEqual(collected["measurements"]["outer_iterations"], 2)
         self.assertEqual(collected["measurements"]["initial_objective"], 12.0)
         self.assertEqual(collected["measurements"]["final_objective"], 9.0)
+        self.assertEqual(collected["measurements"]["stop_reason"], "iteration_limit")
         self.assertEqual(collected["measurements"]["elapsed_wall_seconds"], 2.5)
         self.assertEqual(collected["measurements"]["peak_host_rss_bytes"], 1024 * 1024)
         self.assertEqual(collected["measurements"]["artifact_bytes"]["density_field"], 12)
+        self.assertGreater(
+            collected["measurements"]["artifact_bytes"]["optimization_summary"], 0
+        )
         self.assertIsNone(collected["measurements"]["setup_seconds"])
         self.assertIn("fixed_design_solve_seconds", collected["unavailable_metrics"])
 
@@ -796,6 +821,10 @@ class ScaleRunnerTests(unittest.TestCase):
         schema = json.loads((ROOT / "benchmarks/scale_manifest.schema.json").read_text())
         self.assertEqual(schema["properties"]["format"]["const"], "TO_D2_SCALE_MANIFEST")
         self.assertEqual(schema["properties"]["schema_version"]["const"], 1)
+        self.assertIn(
+            "stop_reason",
+            schema["properties"]["measurements"]["properties"],
+        )
 
 
 if __name__ == "__main__":

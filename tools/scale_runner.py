@@ -573,6 +573,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
         "projection_volume_correction_work": "The current app does not expose projection volume-correction iteration or reduction work.",
         "gradient_evaluation_seconds": "The current app does not time sensitivity or gradient evaluation separately.",
         "optimizer_update_seconds": "The current app does not time optimizer updates separately.",
+        "stop_reason": "The application optimization summary is unavailable.",
         "host_device_transfer_bytes": "The current app does not report bytes transferred between host and device.",
         "host_device_transfer_seconds": "The current app does not time host/device transfers.",
         "device_memory_bytes": "The current app does not report peak device memory.",
@@ -705,7 +706,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
                     "history_cadence": "each_outer_iteration",
                     "linear_solve_history_cadence": "each_2d_or_3d_elasticity_or_heat_evaluation_when_supported",
                     "density_field_cadence": density_output,
-                    "timing_source": "application timing JSON around history and selected density-file writes",
+                    "timing_source": "application timing JSON around history, optimization summary, and selected density-file writes",
                     "realization_toggle": "case_enabled_or_optimization_only_skip",
                     "per_iteration_density_control": False,
                 },
@@ -719,7 +720,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
                 "optimization_history": "each_outer_iteration",
                 "linear_solve_history": "each_state_and_optional_adjoint_solve_for_supported_elasticity_and_heat_cases",
                 "density_field": density_output,
-                "timing_summary": "one_json_file_after_output",
+                "timing_summary": "optimization_summary_and_timing_json_after_output",
                 "realization": "case_controlled_after_optimization",
             },
         },
@@ -754,6 +755,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
             "initial_objective": None,
             "final_objective": None,
             "final_volume_fraction": None,
+            "stop_reason": None,
             "artifact_bytes": {},
         },
         "unavailable_metrics": unavailable,
@@ -763,11 +765,13 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
 
 def collect_manifest(manifest, resolved_path=None, history_path=None,
                      time_path=None, artifacts=None,
-                     linear_solve_path=None):
+                     linear_solve_path=None,
+                     optimization_summary_path=None):
     """Update a planned manifest with only metrics evidenced by given files."""
     if manifest.get("format") != FORMAT or manifest.get("schema_version") != 1:
         raise ScaleManifestError("unsupported scale manifest format or version")
     measurements = manifest["measurements"]
+    history = None
     if time_path is not None:
         timing = parse_gnu_time(Path(time_path).read_text(encoding="utf-8", errors="replace"))
         for key, value in timing.items():
@@ -789,6 +793,93 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
         manifest["artifacts"]["optimization_history"] = str(Path(history_path).resolve())
         measurements["artifact_bytes"]["optimization_history"] = Path(history_path).stat().st_size
         manifest["unavailable_metrics"].pop("outer_iterations", None)
+    if optimization_summary_path is not None:
+        summary_path = Path(optimization_summary_path)
+        try:
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise ScaleManifestError(
+                "cannot read optimization summary JSON"
+            ) from error
+        if (not isinstance(summary, dict) or
+                summary.get("schema_version") != 1 or
+                summary.get("physics") != manifest.get("case", {}).get("physics") or
+                summary.get("stop_reason") not in {
+                    "iteration_limit", "change_tolerance"
+                }):
+            raise ScaleManifestError(
+                "optimization summary has an unsupported schema, physics, or stop reason"
+            )
+        try:
+            raw_iterations = summary["iterations"]
+            raw_objective = summary["final_objective"]
+            raw_volume = summary["volume_fraction"]
+        except (KeyError, TypeError, ValueError) as error:
+            raise ScaleManifestError(
+                "optimization summary is missing valid final measurements"
+            ) from error
+        if (type(raw_iterations) is not int or
+                isinstance(raw_objective, bool) or
+                not isinstance(raw_objective, (int, float)) or
+                isinstance(raw_volume, bool) or
+                not isinstance(raw_volume, (int, float))):
+            raise ScaleManifestError(
+                "optimization summary is missing valid final measurements"
+            )
+        summary_iterations = raw_iterations
+        summary_objective = float(raw_objective)
+        summary_volume = float(raw_volume)
+        if (summary_iterations < 0 or not math.isfinite(summary_objective) or
+                not math.isfinite(summary_volume) or
+                not 0.0 <= summary_volume <= 1.0):
+            raise ScaleManifestError(
+                "optimization summary contains invalid final measurements"
+            )
+        if (measurements.get("outer_iterations") is not None and
+                summary_iterations != measurements["outer_iterations"]):
+            raise ScaleManifestError(
+                "optimization summary iteration count does not match history"
+            )
+        if (measurements.get("final_objective") is not None and
+                not math.isclose(summary_objective,
+                                 measurements["final_objective"],
+                                 rel_tol=1e-12, abs_tol=1e-14)):
+            raise ScaleManifestError(
+                "optimization summary objective does not match history"
+            )
+        if (measurements.get("final_volume_fraction") is not None and
+                not math.isclose(summary_volume,
+                                 measurements["final_volume_fraction"],
+                                 rel_tol=1e-12, abs_tol=1e-14)):
+            raise ScaleManifestError(
+                "optimization summary volume does not match history"
+            )
+        if history is not None:
+            change_tolerance = manifest.get("case", {}).get(
+                "optimization", {}
+            ).get("change_tolerance", 0.0)
+            final_change = history[-1]["max_design_change"]
+            supports_change_tolerance = (
+                manifest.get("case", {}).get("physics") == "elasticity" and
+                manifest.get("case", {}).get("dimension") == 2
+            )
+            should_have_stopped_on_tolerance = (
+                supports_change_tolerance and change_tolerance > 0.0 and
+                final_change <= change_tolerance
+            )
+            if ((summary["stop_reason"] == "change_tolerance") !=
+                    should_have_stopped_on_tolerance):
+                raise ScaleManifestError(
+                    "optimization summary stop reason does not match the case tolerance and history"
+                )
+        measurements["stop_reason"] = summary["stop_reason"]
+        manifest["artifacts"]["optimization_summary"] = str(
+            summary_path.resolve()
+        )
+        measurements["artifact_bytes"]["optimization_summary"] = (
+            summary_path.stat().st_size
+        )
+        manifest["unavailable_metrics"].pop("stop_reason", None)
     if linear_solve_path is not None:
         case = manifest.get("case", {})
         supported_case = (
@@ -959,6 +1050,7 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
         "runner_stderr": stderr_path,
         "gnu_time_report": time_log,
         "application_timing": Path(str(prefix) + ".timing.json"),
+        "optimization_summary": Path(str(prefix) + ".optimization.json"),
         "linear_solve_history": Path(str(prefix) + ".linear-solves.csv"),
     }
     linear_solve_path = Path(str(prefix) + ".linear-solves.csv")
@@ -969,6 +1061,8 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
         time_log if use_gnu_time and time_log.is_file() else None,
         artifact_paths,
         linear_solve_path if linear_solve_path.is_file() else None,
+        artifact_paths["optimization_summary"]
+        if artifact_paths["optimization_summary"].is_file() else None,
     )
     timing_path = Path(str(prefix) + ".timing.json")
     if timing_path.is_file():
@@ -996,12 +1090,13 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
     trace_available = linear_solve_path.is_file()
     if (result.returncode == 0 and history_path.is_file() and
             resolved_path.is_file() and
-            (not requires_linear_solve_trace or trace_available)):
+            (not requires_linear_solve_trace or trace_available) and
+            artifact_paths["optimization_summary"].is_file()):
         manifest["status"] = "completed"
     else:
         manifest["status"] = "failed"
         manifest["execution"]["artifact_error"] = (
-            "app exited nonzero or omitted a required resolved-case, history, or linear-solve trace output"
+            "app exited nonzero or omitted a required resolved-case, history, optimization summary, or linear-solve trace output"
         )
     if not use_gnu_time:
         manifest["unavailable_metrics"]["elapsed_wall_seconds"] = (
@@ -1189,6 +1284,7 @@ def main():
     collect.add_argument("--resolved")
     collect.add_argument("--history")
     collect.add_argument("--linear-solve-history")
+    collect.add_argument("--optimization-summary")
     collect.add_argument("--gnu-time-log", help="path to GNU time -v output")
     collect.add_argument("--artifact", action="append", default=[], metavar="NAME=PATH")
     collect.add_argument("--output", required=True)
@@ -1226,7 +1322,8 @@ def main():
                 artifact_map[name] = value
             result = collect_manifest(manifest, args.resolved, args.history,
                                       args.gnu_time_log, artifact_map,
-                                      args.linear_solve_history)
+                                      args.linear_solve_history,
+                                      args.optimization_summary)
             output_file = args.output
         elif args.command == "run":
             result = execute_scale_run(

@@ -195,6 +195,7 @@
         "initial_objective": {"type": ["number", "null"]},
         "final_objective": {"type": ["number", "null"]},
         "final_volume_fraction": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "stop_reason": {"type": ["string", "null"]},
         "artifact_bytes": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
       },
       "additionalProperties": false

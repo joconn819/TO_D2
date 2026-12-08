@@ -149,6 +149,7 @@ namespace topd2
     double       final_objective = 0.0;
     double       final_volume_fraction = 0.0;
     unsigned int iterations = 0;
+    std::string  stop_reason = "iteration_limit";
     std::vector<HeatOptimizationRecord> history;
     std::vector<double> final_density;
     double optimization_loop_seconds = 0.0;
