@@ -116,7 +116,8 @@ namespace topd2
         MaterialInterpolation::simp,
       const double ramp_parameter = 3.0,
       const SmoothProjectionOptions &projection = {},
-      const double projection_beta = 1.0)
+      const double projection_beta = 1.0,
+      const DensityRegularizationOptions &regularization = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
@@ -203,10 +204,27 @@ namespace topd2
         filter.apply_transpose(physical_sensitivity, design_sensitivity);
       const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), design_sensitivity);
+      double regularization_value = 0.0;
+      Kokkos::View<double *, MemorySpace> regularization_sensitivity(
+        "heat_regularization_sensitivity", n_cells);
+      if (regularization.type != DensityRegularizationType::none)
+        {
+          regularization_value =
+            evaluate_density_regularization_design_gradient<ExecutionSpace>(
+              filter, filtered, reported, physical_sensitivity,
+              regularization_sensitivity, subdivisions_x, subdivisions_y, 1,
+              1.0 / subdivisions_x, 1.0 / subdivisions_y, 1.0,
+              1.0 / n_cells, regularization, sensitivity_filter,
+              projection.enabled, projection_beta, thresholds.intermediate);
+        }
+      const auto host_regularization_sensitivity =
+        Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), regularization_sensitivity);
 
       HeatDesignEvaluation evaluation;
       evaluation.objective = mean_temperature_region.name.empty() ?
-        state.compliance : state.mean_temperature;
+        state.compliance + regularization_value :
+        state.mean_temperature + regularization_value;
       evaluation.sensitivities.resize(n_cells);
       const auto host_reported = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), reported);
@@ -216,7 +234,8 @@ namespace topd2
       evaluation.volume_density.resize(n_cells);
       for (unsigned int i = 0; i < n_cells; ++i)
         {
-          evaluation.sensitivities[i] = host_design_sensitivity(i);
+          evaluation.sensitivities[i] = host_design_sensitivity(i) +
+            host_regularization_sensitivity(i);
           evaluation.physical_density[i] = host_reported(i);
           evaluation.volume_density[i] = host_volume(i);
         }
@@ -246,7 +265,8 @@ namespace topd2
       const double ramp_parameter,
       const double ramp_parameter_final,
       const unsigned int ramp_parameter_continuation_iterations,
-      const SmoothProjectionOptions &projection)
+      const SmoothProjectionOptions &projection,
+      const DensityRegularizationOptions &regularization)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
@@ -335,7 +355,8 @@ namespace topd2
                                                     material_interpolation,
                                                     current_ramp_parameter,
                                                     projection,
-                                                    current_projection_beta);
+                                                    current_projection_beta,
+                                                    regularization);
       };
 
       if (projection.enabled)
@@ -939,7 +960,8 @@ namespace topd2
     const double ramp_parameter,
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
-    const SmoothProjectionOptions &projection)
+      const SmoothProjectionOptions &projection,
+      const DensityRegularizationOptions &regularization)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -979,7 +1001,8 @@ namespace topd2
                                                    ramp_parameter,
                                                    ramp_parameter_final,
                                                    ramp_parameter_continuation_iterations,
-                                                   projection);
+                                                   projection,
+                                                   regularization);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1005,7 +1028,8 @@ namespace topd2
                                                  ramp_parameter,
                                                  ramp_parameter_final,
                                                  ramp_parameter_continuation_iterations,
-                                                 projection);
+                                                 projection,
+                                                 regularization);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(
@@ -1031,7 +1055,8 @@ namespace topd2
     const double ramp_parameter,
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
-    const SmoothProjectionOptions &projection)
+      const SmoothProjectionOptions &projection,
+      const DensityRegularizationOptions &regularization)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1076,7 +1101,8 @@ namespace topd2
                                                    ramp_parameter,
                                                    ramp_parameter_final,
                                                    ramp_parameter_continuation_iterations,
-                                                   projection);
+                                                   projection,
+                                                   regularization);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1102,7 +1128,8 @@ namespace topd2
                                                  ramp_parameter,
                                                  ramp_parameter_final,
                                                  ramp_parameter_continuation_iterations,
-                                                 projection);
+                                                 projection,
+                                                 regularization);
   }
 
   HeatComplianceResult evaluate_heat_volume_to_sink(

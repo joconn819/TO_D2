@@ -115,6 +115,12 @@ def palette(value, scheme):
     return tuple(round(a + (b - a) * value) for a, b in zip(low, high))
 
 
+def density_face_rgba(value, scheme):
+    """Return density color with partial opacity to reveal the 3D form."""
+    value = max(0.0, min(1.0, float(value)))
+    return (*palette(value, scheme), round(52 + 150 * value))
+
+
 def draw_header(draw, title, subtitle):
     draw.text((70, 42), title, font=font(38, True), fill=(23, 42, 62))
     draw.text((72, 94), subtitle, font=font(19), fill=(89, 109, 127))
@@ -229,6 +235,91 @@ def render_3d_slices(points, cells, title, subtitle, scheme, output):
     image.save(output, optimize=True)
 
 
+def render_3d_isometric(points, cells, title, subtitle, scheme, output):
+    """Render exposed density faces in an isometric view with translucent fills."""
+    image = Image.new("RGB", (1440, 920), (246, 249, 251))
+    draw_header(ImageDraw.Draw(image), title,
+                subtitle + " · isometric translucent density")
+    draw = ImageDraw.Draw(image, "RGBA")
+    draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
+                           fill=(255, 255, 255, 255), outline=(225, 232, 238, 255), width=2)
+
+    # The output meshes are structured axis-aligned hexahedra. Index cells by
+    # their center coordinates so only exposed faces of the density envelope
+    # are drawn; translucent front faces then reveal the opposite shell.
+    records = []
+    for ids, value in cells:
+        vertices = [points[i] for i in ids]
+        bounds = tuple((min(p[axis] for p in vertices),
+                        max(p[axis] for p in vertices)) for axis in range(3))
+        center = tuple((lo + hi) * 0.5 for lo, hi in bounds)
+        records.append({"bounds": bounds, "center": center, "value": value})
+    axes = [sorted({record["center"][axis] for record in records}) for axis in range(3)]
+    index = {tuple(axes[axis].index(record["center"][axis]) for axis in range(3)): record
+             for record in records}
+    active = {key for key, record in index.items() if record["value"] >= 0.08}
+    if not active:
+        active = set(index)
+
+    # These three outward faces are visible from the chosen (-x, -y, +z)
+    # isometric camera. Shared faces are omitted to keep the drawing readable.
+    directions = ((0, -1), (1, -1), (2, 1))
+    face_specs = []
+    for key in active:
+        record = index[key]
+        (x0, x1), (y0, y1), (z0, z1) = record["bounds"]
+        face_vertices = {
+            (0, -1): [(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)],
+            (1, -1): [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)],
+            (2, 1): [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)],
+        }
+        for axis, step in directions:
+            neighbor = list(key)
+            neighbor[axis] += step
+            if tuple(neighbor) in active:
+                continue
+            polygon = face_vertices[(axis, step)]
+            depth = sum(-p[0] - p[1] + p[2] for p in polygon) / len(polygon)
+            face_specs.append((depth, polygon, record["value"]))
+
+    def raw_project(point):
+        return (math.sqrt(3.0) * 0.5 * (point[0] - point[1]),
+                0.5 * (point[0] + point[1]) - point[2])
+
+    projected = [raw_project(point) for _, polygon, _ in face_specs for point in polygon]
+    if not projected:
+        raise ValueError("3D isometric renderer found no visible density faces")
+    min_u, max_u = min(p[0] for p in projected), max(p[0] for p in projected)
+    min_v, max_v = min(p[1] for p in projected), max(p[1] for p in projected)
+    plot = (145, 205, 1295, 755)
+    scale = min((plot[2] - plot[0]) / max(max_u - min_u, 1e-12),
+                (plot[3] - plot[1]) / max(max_v - min_v, 1e-12))
+    used_w, used_h = (max_u - min_u) * scale, (max_v - min_v) * scale
+    ox = plot[0] + ((plot[2] - plot[0]) - used_w) * 0.5
+    oy = plot[1] + ((plot[3] - plot[1]) - used_h) * 0.5
+
+    def project(point):
+        u, v = raw_project(point)
+        return (ox + (u - min_u) * scale, oy + (max_v - v) * scale)
+
+    for _, polygon, value in sorted(face_specs, key=lambda item: item[0]):
+        draw.polygon([project(point) for point in polygon],
+                     fill=density_face_rgba(value, scheme),
+                     outline=(70, 88, 104, 105))
+
+    draw.text((86, 858), "Density", font=font(15, True), fill=(54, 76, 96, 255))
+    bx, by, bw, bh = 180, 852, 340, 18
+    for x in range(bw):
+        draw.line((bx + x, by, bx + x, by + bh),
+                  fill=(*palette(x / (bw - 1), scheme), 255))
+    draw.text((bx, by + 24), "0 · low", font=font(15), fill=(89, 109, 127, 255))
+    draw.text((bx + bw - 79, by + 24), "solid · 1", font=font(15),
+              fill=(89, 109, 127, 255))
+    draw.text((875, 858), "Isometric camera · translucent faces", font=font(15),
+              fill=(89, 109, 127, 255))
+    image.save(output, optimize=True)
+
+
 def read_history(path):
     import csv
     with path.open(newline="", encoding="utf-8") as stream:
@@ -295,8 +386,8 @@ def main():
             render_2d(points, cells, title, subtitle,
                       "heat" if physics.startswith("Heat") else "elasticity", image_path)
         else:
-            render_3d_slices(points, cells, title, subtitle,
-                             "heat" if physics.startswith("Heat") else "elasticity", image_path)
+            render_3d_isometric(points, cells, title, subtitle,
+                                "heat" if physics.startswith("Heat") else "elasticity", image_path)
         history = read_history(Path(str(prefix) + ".csv"))
         history_path = Path(str(prefix) + ".csv")
         resolved_path = Path(str(prefix) + ".resolved.json")

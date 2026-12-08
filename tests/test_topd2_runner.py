@@ -22,6 +22,9 @@ class CaseRunnerTests(unittest.TestCase):
                 "projection_beta": 1.0,
                 "projection_beta_final": 8.0,
                 "projection_beta_continuation_iterations": 20,
+                "regularization_type": "phase_field",
+                "regularization_weight": 0.2,
+                "regularization_length_scale": 0.35,
             })
             case_path = temporary / "projected-case.json"
             case_path.write_text(json.dumps(case))
@@ -41,6 +44,12 @@ class CaseRunnerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             forwarded = json.loads(recorded_arguments.read_text())
             resolved = dict(zip(forwarded[::2], forwarded[1::2]))
+            for option in (
+                "--regularization-type",
+                "--regularization-weight",
+                "--regularization-length-scale",
+            ):
+                self.assertEqual(forwarded.count(option), 1)
             self.assertEqual(resolved["--design-filter"], "three_field_projected")
             self.assertEqual(resolved["--projection-threshold"], "0.45")
             self.assertEqual(resolved["--projection-mode"], "robust_three_field")
@@ -50,6 +59,9 @@ class CaseRunnerTests(unittest.TestCase):
             self.assertEqual(
                 resolved["--projection-beta-continuation-iterations"], "20"
             )
+            self.assertEqual(resolved["--regularization-type"], "phase_field")
+            self.assertEqual(resolved["--regularization-weight"], "0.2")
+            self.assertEqual(resolved["--regularization-length-scale"], "0.35")
 
     def test_forwards_mma_selection_to_the_application(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

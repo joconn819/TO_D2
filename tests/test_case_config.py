@@ -46,6 +46,9 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(
             case["optimization"]["projection_beta_continuation_iterations"], 0
         )
+        self.assertEqual(case["optimization"]["regularization_type"], "none")
+        self.assertEqual(case["optimization"]["regularization_weight"], 0.0)
+        self.assertEqual(case["optimization"]["regularization_length_scale"], 1.0)
         self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
 
     def test_accepts_one_field_sensitivity_filtering(self):
@@ -84,6 +87,37 @@ class CaseConfigTests(unittest.TestCase):
         }))
         self.assertEqual(case["optimization"]["projection_mode"],
                          "robust_three_field")
+
+    def test_accepts_gradient_and_phase_field_regularization(self):
+        for method in ("gradient", "double_well", "phase_field"):
+            with self.subTest(method=method):
+                case = load_case(self.write_case({
+                    "name": "regularized-design",
+                    "optimization": {
+                        "regularization_type": method,
+                        "regularization_weight": 0.2,
+                        "regularization_length_scale": 0.35,
+                    },
+                }))
+                self.assertEqual(case["optimization"]["regularization_type"], method)
+
+    def test_rejects_invalid_density_regularization_settings(self):
+        invalid = (
+            {"regularization_type": "magic"},
+            {"regularization_type": "gradient"},
+            {"regularization_type": "phase_field", "regularization_weight": 0.0},
+            {"regularization_type": "double_well", "regularization_weight": -1.0},
+            {"regularization_type": "gradient", "regularization_weight": 0.2,
+             "regularization_length_scale": 0.0},
+            {"regularization_type": "none", "regularization_weight": 0.2},
+        )
+        for settings in invalid:
+            with self.subTest(settings=settings):
+                with self.assertRaisesRegex(CaseConfigError, "regularization"):
+                    load_case(self.write_case({
+                        "name": "invalid-density-regularization",
+                        "optimization": settings,
+                    }))
 
     def test_rejects_unknown_design_filter(self):
         with self.assertRaisesRegex(CaseConfigError, "design_filter"):

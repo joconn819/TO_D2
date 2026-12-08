@@ -420,7 +420,8 @@ namespace topd2
       const double ramp_parameter,
       const double ramp_parameter_final,
       const unsigned int ramp_parameter_continuation_iterations,
-      const SmoothProjectionOptions &projection)
+      const SmoothProjectionOptions &projection,
+      const DensityRegularizationOptions &regularization)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 || iterations == 0 ||
@@ -562,12 +563,28 @@ namespace topd2
           filter.apply_transpose(physical_sensitivity, design_sensitivity);
         const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), design_sensitivity);
+        double regularization_value = 0.0;
+        Kokkos::View<double *, MemorySpace> regularization_sensitivity(
+          "elasticity_3d_regularization_sensitivity", n_cells);
+        if (regularization.type != DensityRegularizationType::none)
+          regularization_value =
+            evaluate_density_regularization_design_gradient<ExecutionSpace>(
+              filter, unprojected, reported, physical_sensitivity,
+              regularization_sensitivity, nx, ny, nz, width / nx, 1.0 / ny,
+              1.0 / nz, cell_volume, regularization, sensitivity_filter,
+              projection.enabled, current_projection_beta,
+              thresholds.intermediate);
+        const auto host_regularization_sensitivity =
+          Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), regularization_sensitivity);
         OptimizationEvaluation3D result;
-        result.compliance = state.compliance;
+        result.compliance = state.compliance + regularization_value;
         result.physical_density = std::move(reported_density);
         result.volume_density = std::move(volume_density);
-        result.design_sensitivities.assign(host_design_sensitivity.data(),
-                                           host_design_sensitivity.data() + n_cells);
+        result.design_sensitivities.resize(n_cells);
+        for (std::size_t i = 0; i < n_cells; ++i)
+          result.design_sensitivities[i] = host_design_sensitivity(i) +
+            host_regularization_sensitivity(i);
         return result;
       };
 
@@ -734,7 +751,8 @@ namespace topd2
     const double ramp_parameter,
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
-    const SmoothProjectionOptions &projection)
+    const SmoothProjectionOptions &projection,
+    const DensityRegularizationOptions &regularization)
   {
     if (use_cuda)
       {
@@ -761,7 +779,8 @@ namespace topd2
                                                   ramp_parameter,
                                                   ramp_parameter_final,
                                                   ramp_parameter_continuation_iterations,
-                                                  projection);
+                                                  projection,
+                                                  regularization);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -788,7 +807,8 @@ namespace topd2
                                                 ramp_parameter,
                                                 ramp_parameter_final,
                                                 ramp_parameter_continuation_iterations,
-                                                projection);
+                                                projection,
+                                                regularization);
   }
 
   void write_elasticity_density_vtu_3d(

@@ -62,8 +62,12 @@ penalty and continuation options, while RAMP uses `optimization.ramp_parameter`,
 linear schedule. Smooth Heaviside projection is also selectable through the
 three-field mapping, with a beta schedule and physical-volume enforcement. The
 Robust projection is a selectable 0–1 design control, independent of optimizer
-and filter choices. Perimeter/gradient or double-well penalties remain planned.
-Compatible methods should be combinable, with grayness tracked in run histories.
+and filter choices. Selectable gradient, double-well, and combined phase-field
+regularization can add interface or grayness penalties to the objective, with
+weight and length scale set per case. Regularization gradients pass through the
+selected projection and density-filter transpose; Serial/CUDA finite-difference
+tests and model tests cover 2D/3D elasticity and heat. Regularization schedules
+and broader benchmark comparisons remain planned.
 See the binary-design section in [PLAN.md](PLAN.md) for implementation order
 and verification goals.
 

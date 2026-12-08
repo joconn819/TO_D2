@@ -210,6 +210,40 @@ namespace
         "projection settings require --design-filter three_field_projected");
     return projection;
   }
+
+  topd2::DensityRegularizationOptions selected_regularization(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    topd2::DensityRegularizationOptions regularization;
+    const auto type = options.find("--regularization-type");
+    const std::string name = type == options.end() ? "none" : type->second;
+    if (name == "none")
+      regularization.type = topd2::DensityRegularizationType::none;
+    else if (name == "gradient")
+      regularization.type = topd2::DensityRegularizationType::gradient;
+    else if (name == "double_well")
+      regularization.type = topd2::DensityRegularizationType::double_well;
+    else if (name == "phase_field")
+      regularization.type = topd2::DensityRegularizationType::phase_field;
+    else
+      throw std::invalid_argument(
+        "--regularization-type must be none, gradient, double_well, or phase_field");
+    regularization.weight = optional_finite_number(
+      options, "--regularization-weight", 0.0);
+    regularization.length_scale = optional_finite_number(
+      options, "--regularization-length-scale", 1.0);
+    if (name == "none")
+      {
+        if (regularization.weight != 0.0 || regularization.length_scale != 1.0)
+          throw std::invalid_argument(
+            "regularization parameters require a selected regularization type");
+      }
+    else if (!(regularization.weight > 0.0 &&
+               regularization.length_scale > 0.0))
+      throw std::invalid_argument(
+        "regularization weight and length scale must be positive");
+    return regularization;
+  }
 }
 
 int main(int argc, char **argv)
@@ -282,6 +316,7 @@ int main(int argc, char **argv)
       const auto optimizer = selected_optimizer(options);
       const bool sensitivity_filter = selected_sensitivity_filter(options);
       const auto projection = selected_projection(options);
+      const auto regularization = selected_regularization(options);
       topd2::LinearSolverOptions solver_options;
       solver_options.relative_tolerance = optional_finite_number(
         options, "--solver-tolerance", solver_options.relative_tolerance);
@@ -319,7 +354,8 @@ int main(int argc, char **argv)
                 ramp_parameter,
                 ramp_parameter_final,
                 ramp_parameter_continuation_iterations,
-                projection);
+                projection,
+                regularization);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(
@@ -347,7 +383,8 @@ int main(int argc, char **argv)
               ramp_parameter,
               ramp_parameter_final,
               ramp_parameter_continuation_iterations,
-              projection);
+              projection,
+              regularization);
           else if (benchmark == "cantilever")
             result = topd2::optimize_elasticity_cantilever(
               subdivisions_x,
@@ -372,7 +409,8 @@ int main(int argc, char **argv)
               ramp_parameter,
               ramp_parameter_final,
               ramp_parameter_continuation_iterations,
-              projection);
+              projection,
+              regularization);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           topd2::write_elasticity_optimization_history_csv(
@@ -440,7 +478,8 @@ int main(int argc, char **argv)
                   ramp_parameter,
                   ramp_parameter_final,
                   ramp_parameter_continuation_iterations,
-                  projection);
+                  projection,
+                  regularization);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -475,7 +514,8 @@ int main(int argc, char **argv)
                     ramp_parameter,
                     ramp_parameter_final,
                     ramp_parameter_continuation_iterations,
-                    projection);
+                    projection,
+                    regularization);
                 }
               else
                 throw std::invalid_argument(
@@ -510,7 +550,8 @@ int main(int argc, char **argv)
               ramp_parameter,
               ramp_parameter_final,
               ramp_parameter_continuation_iterations,
-              projection);
+              projection,
+              regularization);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -542,7 +583,8 @@ int main(int argc, char **argv)
                 ramp_parameter,
                 ramp_parameter_final,
                 ramp_parameter_continuation_iterations,
-                projection);
+                projection,
+                regularization);
             }
           else
             throw std::invalid_argument(

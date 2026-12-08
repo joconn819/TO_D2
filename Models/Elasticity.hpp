@@ -11,6 +11,7 @@
 #include "../Solvers/LinearSolver.hpp"
 #include "../Optimizers/OptimizerType.hpp"
 #include "../Design/DensityProjection.hpp"
+#include "../Design/DensityRegularization.hpp"
 #include "Material.hpp"
 
 #include <string>
@@ -118,7 +119,8 @@ namespace topd2
     double ramp_parameter = 3.0,
     double ramp_parameter_final = -1.0,
     unsigned int ramp_parameter_continuation_iterations = 0,
-    const SmoothProjectionOptions &projection = {});
+    const SmoothProjectionOptions &projection = {},
+    const DensityRegularizationOptions &regularization = {});
   ElasticityOptimizationResult
   optimize_elasticity_cantilever(unsigned int subdivisions_x,
                                  unsigned int subdivisions_y,
@@ -143,7 +145,8 @@ namespace topd2
                                  double ramp_parameter = 3.0,
                                  double ramp_parameter_final = -1.0,
                                  unsigned int ramp_parameter_continuation_iterations = 0,
-                                 const SmoothProjectionOptions &projection = {});
+                                 const SmoothProjectionOptions &projection = {},
+                                 const DensityRegularizationOptions &regularization = {});
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -169,7 +172,8 @@ namespace topd2
     double ramp_parameter = 3.0,
     double ramp_parameter_final = -1.0,
     unsigned int ramp_parameter_continuation_iterations = 0,
-    const SmoothProjectionOptions &projection = {});
+    const SmoothProjectionOptions &projection = {},
+    const DensityRegularizationOptions &regularization = {});
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

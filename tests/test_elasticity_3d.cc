@@ -74,6 +74,17 @@ int run_case(const std::string &backend)
     topd2::LinearOperatorRepresentation::assembled,
     topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
     topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection);
+  topd2::DensityRegularizationOptions regularization;
+  regularization.type = topd2::DensityRegularizationType::double_well;
+  regularization.weight = 0.08;
+  regularization.length_scale = 0.25;
+  const auto regularized_result = topd2::optimize_elasticity_cantilever_3d(
+    4, 2, 2, 1.0, 0.3, -1.0, 0.4, 2, 0.8, 0.15,
+    backend == "cuda", topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection,
+    regularization);
   const double robust_reported_volume = std::accumulate(
     projected_result.final_density.begin(), projected_result.final_density.end(),
     0.0) / projected_result.final_density.size();
@@ -104,7 +115,10 @@ int run_case(const std::string &backend)
       std::abs(projected_result.history[1].projection_beta - 3.0) > 1e-12 ||
       std::abs(projected_result.history[2].projection_beta - 5.0) > 1e-12 ||
       std::abs(projected_result.final_volume_fraction - 0.4) > 1e-7 ||
-      robust_reported_volume >= 0.4 - 1e-5)
+      robust_reported_volume >= 0.4 - 1e-5 ||
+      std::abs(regularized_result.final_compliance -
+               projected_result.final_compliance) < 1e-8 ||
+      std::abs(regularized_result.final_volume_fraction - 0.4) > 1e-7)
     {
       std::cerr << "3D elasticity optimization failed on " << backend
                 << ": history=" << projected_result.history.size()

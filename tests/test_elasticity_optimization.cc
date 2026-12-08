@@ -48,6 +48,17 @@ int run_case(const std::string &backend)
     topd2::LinearOperatorRepresentation::assembled,
     topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
     topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection);
+  topd2::DensityRegularizationOptions regularization;
+  regularization.type = topd2::DensityRegularizationType::phase_field;
+  regularization.weight = 0.08;
+  regularization.length_scale = 0.25;
+  const auto regularized_result = topd2::optimize_elasticity_cantilever(
+    8, 4, 1.0, 0.3, -1.0, 0.4, 2, 0.35, 0.2, backend == "cuda",
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection,
+    regularization);
   bool final_density_valid = result.final_density.size() == 32;
   for (const double density : result.final_density)
     final_density_valid = final_density_valid && std::isfinite(density) &&
@@ -127,6 +138,9 @@ int run_case(const std::string &backend)
       std::abs(projected_result.history[0].projection_beta - 1.0) > 1e-12 ||
       std::abs(projected_result.history[1].projection_beta - 3.0) > 1e-12 ||
       std::abs(projected_result.history[2].projection_beta - 5.0) > 1e-12 ||
+      std::abs(regularized_result.final_compliance -
+               projected_result.final_compliance) < 1e-8 ||
+      std::abs(regularized_result.final_volume_fraction - 0.4) > 1e-6 ||
   robust_reported_volume >= 0.4 - 1e-5 ||
       !(sensitivity_result.final_compliance <
         sensitivity_result.initial_compliance) ||

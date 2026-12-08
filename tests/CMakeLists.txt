@@ -28,6 +28,8 @@ add_executable(simp_material test_simp_material.cc)
 deal_ii_setup_target(simp_material)
 add_executable(density_projection test_density_projection.cc)
 deal_ii_setup_target(density_projection)
+add_executable(density_regularization test_density_regularization.cc)
+deal_ii_setup_target(density_regularization)
 add_executable(density_filter test_density_filter.cc)
 deal_ii_setup_target(density_filter)
 add_executable(density_filter_3d test_density_filter_3d.cc)
@@ -62,6 +64,7 @@ add_test(NAME elasticity_mbb_serial COMMAND elasticity_mbb serial)
 add_test(NAME elasticity_3d_serial COMMAND elasticity_3d serial)
 add_test(NAME simp_material_serial COMMAND simp_material serial)
 add_test(NAME density_projection_serial COMMAND density_projection serial)
+add_test(NAME density_regularization_serial COMMAND density_regularization serial)
 add_test(NAME density_filter_serial COMMAND density_filter serial)
 add_test(NAME density_filter_3d_serial COMMAND density_filter_3d serial)
 add_test(NAME optimality_criteria_serial COMMAND optimality_criteria serial)
@@ -74,7 +77,8 @@ add_test(NAME solver_selection COMMAND solver_selection)
 set_tests_properties(backend_serial elasticity_affine_patch elasticity_cantilever
   elasticity_mbb_serial
   elasticity_3d_serial
-  simp_material_serial density_projection_serial density_filter_serial optimality_criteria_serial
+  simp_material_serial density_projection_serial density_regularization_serial
+  density_filter_serial optimality_criteria_serial
   mma_serial
   density_filter_3d_serial
   elasticity_optimization_serial
@@ -91,6 +95,7 @@ if(Kokkos_ENABLE_CUDA)
   add_test(NAME elasticity_3d_cuda COMMAND elasticity_3d cuda)
   add_test(NAME simp_material_cuda COMMAND simp_material cuda)
   add_test(NAME density_projection_cuda COMMAND density_projection cuda)
+  add_test(NAME density_regularization_cuda COMMAND density_regularization cuda)
   add_test(NAME density_filter_cuda COMMAND density_filter cuda)
   add_test(NAME density_filter_3d_cuda COMMAND density_filter_3d cuda)
   add_test(NAME optimality_criteria_cuda COMMAND optimality_criteria cuda)
@@ -101,6 +106,7 @@ if(Kokkos_ENABLE_CUDA)
   set_tests_properties(backend_serial backend_cuda elasticity_affine_patch
     elasticity_cantilever elasticity_mbb_serial elasticity_mbb_cuda
     elasticity_3d_serial elasticity_3d_cuda simp_material_serial simp_material_cuda density_projection_serial density_projection_cuda density_filter_serial
+    density_regularization_serial density_regularization_cuda
     density_filter_cuda density_filter_3d_serial density_filter_3d_cuda
     optimality_criteria_serial optimality_criteria_cuda
     mma_serial mma_cuda

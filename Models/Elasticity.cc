@@ -572,7 +572,8 @@ namespace topd2
                                 const double ramp_parameter,
                                 const double ramp_parameter_final,
                                 const unsigned int ramp_parameter_continuation_iterations,
-                                const SmoothProjectionOptions &projection)
+                                const SmoothProjectionOptions &projection,
+                                const DensityRegularizationOptions &regularization)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
@@ -669,19 +670,29 @@ namespace topd2
         std::vector<double> density(n_cells);
         for (unsigned int i = 0; i < n_cells; ++i)
           density[i] = host_filtered(i);
-        return solve_density_cantilever(subdivisions_x,
-                                        subdivisions_y,
-                                        young_modulus,
-                                        poisson_ratio,
-                                        vertical_traction,
-                                        current_penalty,
-                                        void_fraction,
-                                        density,
-                                        solver_type,
-                                        solver_options,
-                                        operator_representation,
-                                        material_interpolation,
-                                        current_ramp_parameter);
+        auto evaluation = solve_density_cantilever(
+          subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
+          vertical_traction, current_penalty, void_fraction, density,
+          solver_type, solver_options, operator_representation,
+          material_interpolation, current_ramp_parameter);
+        if (regularization.type != DensityRegularizationType::none)
+          {
+            const double value =
+              evaluate_density_regularization_design_gradient<ExecutionSpace>(
+                filter, unprojected, reported, physical_sensitivity,
+                design_sensitivity, subdivisions_x, subdivisions_y, 1, dx, dy,
+                1.0, cell_area, regularization, sensitivity_filter,
+                projection.enabled, current_projection_beta,
+                thresholds.intermediate);
+            const auto host_regularization_sensitivity =
+              Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design_sensitivity);
+            evaluation.compliance += value;
+            for (unsigned int i = 0; i < n_cells; ++i)
+              evaluation.sensitivities[i] +=
+                host_regularization_sensitivity(i);
+          }
+        return evaluation;
       };
 
       if (projection.enabled)
@@ -833,7 +844,8 @@ namespace topd2
       const double ramp_parameter,
       const double ramp_parameter_final,
       const unsigned int ramp_parameter_continuation_iterations,
-      const SmoothProjectionOptions &projection)
+      const SmoothProjectionOptions &projection,
+      const DensityRegularizationOptions &regularization)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
@@ -930,18 +942,29 @@ namespace topd2
         std::vector<double> physical_density(n_cells);
         for (unsigned int i = 0; i < n_cells; ++i)
           physical_density[i] = host_filtered(i);
-        return solve_density_mbb(subdivisions_x,
-                                 subdivisions_y,
-                                 young_modulus,
-                                 poisson_ratio,
-                                 current_penalty,
-                                 void_fraction,
-                                 point_load,
-                                 physical_density,
-                                 solver_type,
-                                 solver_options,
-                                 material_interpolation,
-                                 current_ramp_parameter);
+        auto evaluation = solve_density_mbb(
+          subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
+          current_penalty, void_fraction, point_load, physical_density,
+          solver_type, solver_options, material_interpolation,
+          current_ramp_parameter);
+        if (regularization.type != DensityRegularizationType::none)
+          {
+            const double value =
+              evaluate_density_regularization_design_gradient<ExecutionSpace>(
+                filter, unprojected, reported, physical_sensitivity,
+                design_sensitivity, subdivisions_x, subdivisions_y, 1, dx, dy,
+                1.0, cell_area, regularization, sensitivity_filter,
+                projection.enabled, current_projection_beta,
+                thresholds.intermediate);
+            const auto host_regularization_sensitivity =
+              Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design_sensitivity);
+            evaluation.compliance += value;
+            for (unsigned int i = 0; i < n_cells; ++i)
+              evaluation.sensitivities[i] +=
+                host_regularization_sensitivity(i);
+          }
+        return evaluation;
       };
 
       if (projection.enabled)
@@ -1623,7 +1646,8 @@ namespace topd2
     const double ramp_parameter,
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
-    const SmoothProjectionOptions &projection)
+    const SmoothProjectionOptions &projection,
+    const DensityRegularizationOptions &regularization)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
@@ -1671,7 +1695,8 @@ namespace topd2
                                                   ramp_parameter,
                                                   ramp_parameter_final,
                                                   ramp_parameter_continuation_iterations,
-                                                  projection);
+                                                  projection,
+                                                  regularization);
 #else
         throw std::invalid_argument("CUDA MBB optimization requested but unavailable");
 #endif
@@ -1699,7 +1724,8 @@ namespace topd2
                                                 ramp_parameter,
                                                 ramp_parameter_final,
                                                 ramp_parameter_continuation_iterations,
-                                                projection);
+                                                projection,
+                                                regularization);
   }
 
   ElasticityOptimizationResult
@@ -1725,7 +1751,8 @@ namespace topd2
                                  const double ramp_parameter,
                                  const double ramp_parameter_final,
                                  const unsigned int ramp_parameter_continuation_iterations,
-                                 const SmoothProjectionOptions &projection)
+                                 const SmoothProjectionOptions &projection,
+                                 const DensityRegularizationOptions &regularization)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -1760,7 +1787,8 @@ namespace topd2
                                                           ramp_parameter,
                                                           ramp_parameter_final,
                                                           ramp_parameter_continuation_iterations,
-                                                          projection);
+                                                          projection,
+                                                          regularization);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -1786,7 +1814,8 @@ namespace topd2
                                                         ramp_parameter,
                                                         ramp_parameter_final,
                                                         ramp_parameter_continuation_iterations,
-                                                        projection);
+                                                        projection,
+                                                        regularization);
   }
 
   void

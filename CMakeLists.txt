@@ -23,6 +23,8 @@ if(BUILD_TESTING)
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_backend_parity.py")
   add_test(NAME case_runner
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_topd2_runner.py")
+  add_test(NAME gallery_renderer
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_render_gallery.py")
 
   set(_case_file "${CMAKE_SOURCE_DIR}/cases/minimal.json")
   set(_serial_directory "${CMAKE_BINARY_DIR}/case-runs/serial")

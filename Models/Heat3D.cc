@@ -654,7 +654,8 @@ namespace topd2
       const double ramp_parameter,
       const double ramp_parameter_final,
       const unsigned int ramp_parameter_continuation_iterations,
-      const SmoothProjectionOptions &projection)
+      const SmoothProjectionOptions &projection,
+      const DensityRegularizationOptions &regularization)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 ||
@@ -817,14 +818,30 @@ namespace topd2
           filter.apply_transpose(physical_sensitivity, design_sensitivity);
         const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), design_sensitivity);
-        const double objective = response_region.name.empty() ?
-          state.compliance : state.mean_temperature;
+        double regularization_value = 0.0;
+        Kokkos::View<double *, MemorySpace> regularization_sensitivity(
+          "heat_3d_regularization_sensitivity", n_cells);
+        if (regularization.type != DensityRegularizationType::none)
+          regularization_value =
+            evaluate_density_regularization_design_gradient<ExecutionSpace>(
+              filter, unprojected, reported, physical_sensitivity,
+              regularization_sensitivity, nx, ny, nz, 1.0 / nx, 1.0 / ny,
+              1.0 / nz, cell_volume, regularization, sensitivity_filter,
+              projection.enabled, current_projection_beta,
+              thresholds.intermediate);
+        const auto host_regularization_sensitivity =
+          Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), regularization_sensitivity);
+        const double objective = (response_region.name.empty() ?
+          state.compliance : state.mean_temperature) + regularization_value;
         current_volume_density = std::move(volume_density);
+        std::vector<double> design_gradient(n_cells);
+        for (std::size_t i = 0; i < n_cells; ++i)
+          design_gradient[i] = host_design_sensitivity(i) +
+            host_regularization_sensitivity(i);
         return std::make_pair(std::move(reported_density),
                               std::make_pair(objective,
-                                             std::vector<double>(
-                                               host_design_sensitivity.data(),
-                                               host_design_sensitivity.data() + n_cells)));
+                                             std::move(design_gradient)));
       };
 
       if (projection.enabled)
@@ -947,7 +964,8 @@ namespace topd2
     const double ramp_parameter,
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
-    const SmoothProjectionOptions &projection)
+    const SmoothProjectionOptions &projection,
+    const DensityRegularizationOptions &regularization)
   {
     if (use_cuda)
       {
@@ -974,7 +992,8 @@ namespace topd2
                                                        ramp_parameter,
                                                        ramp_parameter_final,
                                                        ramp_parameter_continuation_iterations,
-                                                       projection);
+                                                       projection,
+                                                       regularization);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -1001,7 +1020,8 @@ namespace topd2
                                                      ramp_parameter,
                                                      ramp_parameter_final,
                                                      ramp_parameter_continuation_iterations,
-                                                     projection);
+                                                     projection,
+                                                     regularization);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -1028,7 +1048,8 @@ namespace topd2
     const double ramp_parameter,
     const double ramp_parameter_final,
     const unsigned int ramp_parameter_continuation_iterations,
-    const SmoothProjectionOptions &projection)
+    const SmoothProjectionOptions &projection,
+    const DensityRegularizationOptions &regularization)
   {
     if (region.name.empty())
       throw std::invalid_argument(
@@ -1043,7 +1064,8 @@ namespace topd2
           region, sensitivity_filter, penalty, penalty_final,
           penalty_continuation_iterations, material_interpolation,
           ramp_parameter, ramp_parameter_final,
-          ramp_parameter_continuation_iterations, projection);
+          ramp_parameter_continuation_iterations, projection,
+          regularization);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -1056,7 +1078,8 @@ namespace topd2
       sensitivity_filter, penalty, penalty_final,
       penalty_continuation_iterations, material_interpolation,
       ramp_parameter, ramp_parameter_final,
-      ramp_parameter_continuation_iterations, projection);
+      ramp_parameter_continuation_iterations, projection,
+      regularization);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,

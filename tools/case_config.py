@@ -56,6 +56,9 @@ DEFAULTS = {
         "projection_beta": 1.0,
         "projection_beta_final": None,
         "projection_beta_continuation_iterations": 0,
+        "regularization_type": "none",
+        "regularization_weight": 0.0,
+        "regularization_length_scale": 1.0,
         "move_limit": 0.2,
         "penalty": 3.0,
         "penalty_final": None,
@@ -345,6 +348,34 @@ def load_case(path):
     elif offset != DEFAULTS["optimization"]["projection_threshold_offset"]:
         raise CaseConfigError(
             "projection_threshold_offset requires projection_mode=robust_three_field"
+        )
+    regularization_type = optimization["regularization_type"]
+    if regularization_type not in {
+        "none", "gradient", "double_well", "phase_field"
+    }:
+        raise CaseConfigError(
+            "optimization.regularization_type must be none, gradient, "
+            "double_well, or phase_field"
+        )
+    regularization_weight = optimization["regularization_weight"]
+    length_scale = optimization["regularization_length_scale"]
+    if not _finite_number(regularization_weight):
+        raise CaseConfigError(
+            "optimization.regularization_weight must be finite"
+        )
+    if not _finite_number(length_scale) or length_scale <= 0.0:
+        raise CaseConfigError(
+            "optimization.regularization_length_scale must be positive and finite"
+        )
+    if regularization_type == "none":
+        if (regularization_weight != 0.0 or
+                length_scale != DEFAULTS["optimization"]["regularization_length_scale"]):
+            raise CaseConfigError(
+                "regularization parameters require a selected regularization_type"
+            )
+    elif regularization_weight <= 0.0:
+        raise CaseConfigError(
+            "optimization.regularization_weight must be positive when regularization is enabled"
         )
     for key in ("projection_beta", "projection_beta_final"):
         if not _finite_number(optimization[key]) or optimization[key] <= 0.0:

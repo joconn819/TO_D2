@@ -59,6 +59,17 @@ namespace
       topd2::LinearOperatorRepresentation::assembled,
       topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
       topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection);
+    topd2::DensityRegularizationOptions regularization;
+    regularization.type = topd2::DensityRegularizationType::gradient;
+    regularization.weight = 0.08;
+    regularization.length_scale = 0.25;
+    const auto regularized_result = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+      topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection,
+      regularization);
     if (!(result.final_objective < result.initial_objective) ||
         std::abs(result.final_volume_fraction - 0.4) > 1e-6 ||
         result.iterations != 8 || result.history.size() != result.iterations + 1 ||
@@ -107,6 +118,9 @@ namespace
         std::abs(projected_result.history[1].projection_beta - 3.0) > 1e-12 ||
         std::abs(projected_result.history[2].projection_beta - 5.0) > 1e-12 ||
         std::abs(projected_result.final_volume_fraction - 0.4) > 1e-6 ||
+        std::abs(regularized_result.final_objective -
+                 projected_result.final_objective) < 1e-8 ||
+        std::abs(regularized_result.final_volume_fraction - 0.4) > 1e-6 ||
         std::accumulate(projected_result.final_density.begin(),
                         projected_result.final_density.end(), 0.0) /
             projected_result.final_density.size() >= 0.4 - 1e-5)
