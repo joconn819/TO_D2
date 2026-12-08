@@ -1,8 +1,9 @@
-"""Run optimization cases and collect reproducible scale-run manifests.
+"""Run optimization and solid-profile cases and collect scale manifests.
 
-The runner can execute the current optimization CLI, capture its whole-process
-time/RSS, and collect existing output artifacts. Stage timings and fixed-design
-solves stay explicitly unavailable until the application exports those paths.
+The runner captures whole-process time/RSS and existing response artifacts for
+the optimizer CLI, plus the app's 2D elasticity solid-only reanalysis mode.
+Setup-only and solver-only timings remain unavailable, as does per-iteration
+density output control; the manifest records these limits explicitly.
 """
 
 import argparse

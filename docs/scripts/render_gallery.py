@@ -478,6 +478,14 @@ def main():
         type=Path,
         default=Path("build/stage2-scale-runs/ref-16x16x32-15iter-center-patch-001"),
     )
+    parser.add_argument(
+        "--large-run-dir",
+        type=Path,
+        default=Path(
+            "build/stage2-scale-runs/largecpu-64x32x32-center-patch-20iter-001/"
+            "largecpu-64x32x32-center-patch-20iter-001"
+        ),
+    )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     data_output = args.output / "data"
@@ -546,6 +554,18 @@ def main():
             "Realized cantilever solid",
             "80 × 40 · threshold 0.5",
             args.output / "mvp-cantilever-solid-stl.png",
+        )
+    large_prefix = args.large_run_dir / "elasticity-cantilever-64x32x32-largecpu"
+    large_vtu = Path(str(large_prefix) + ".vtu")
+    if large_vtu.exists():
+        points, cells = load_vtu(large_vtu)
+        render_3d_isometric(
+            points,
+            cells,
+            "Large 3D elastic cantilever",
+            "64 × 32 × 32 · 20 iterations · centered load patch",
+            "elasticity",
+            args.output / "elasticity-cantilever-64x32x32-largecpu.png",
         )
     (args.output / "results.json").write_text(
         json.dumps(results, indent=2) + "\n", encoding="utf-8"

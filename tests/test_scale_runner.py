@@ -23,6 +23,51 @@ from scale_runner import (  # noqa: E402
 
 
 class ScaleRunnerTests(unittest.TestCase):
+    def test_public_fixed_design_command_writes_profile_reanalysis_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            profile = temporary / "solid.profile.json"
+            profile.write_text(json.dumps({"format": "TO_D2_PLANAR_PROFILE"}))
+            fake_app = temporary / "fake-topd2"
+            fake_app.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                "output = pathlib.Path(sys.argv[sys.argv.index('--solid-output') + 1])\n"
+                "output.write_text(json.dumps({'dofs': 30, 'retained_cells': 12,"
+                " 'compliance': 4.5, 'maximum_displacement': 0.25,"
+                " 'relative_free_residual': 1e-10,"
+                " 'relative_vertical_force_imbalance': 1e-11}))\n"
+            )
+            fake_app.chmod(0o755)
+            fake_time = temporary / "fake-time"
+            fake_time.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, subprocess, sys\n"
+                "pathlib.Path(sys.argv[3]).write_text("
+                "'Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.30\\n'"
+                "+ 'Maximum resident set size (kbytes): 128\\n')\n"
+                "raise SystemExit(subprocess.run(sys.argv[4:]).returncode)\n"
+            )
+            fake_time.chmod(0o755)
+            manifest_path = temporary / "manifest.json"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/scale_runner.py"), "fixed-design",
+                 str(ROOT / "cases/minimal.json"), str(profile),
+                 "--executable", str(fake_app), "--run-id", "fixed-cli-01",
+                 "--tier", "reference", "--output-dir", str(temporary / "runs"),
+                 "--gnu-time", str(fake_time), "--manifest-output", str(manifest_path)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+        self.assertEqual(manifest["status"], "fixed_design_completed")
+        self.assertEqual(manifest["execution"]["stage"], "fixed_design_solve")
+        self.assertEqual(manifest["measurements"]["fixed_design_process_seconds"], 0.3)
+        self.assertEqual(manifest["measurements"]["peak_host_rss_bytes"], 128 * 1024)
+        self.assertEqual(manifest["measurements"]["fixed_design"]["compliance"], 4.5)
+        self.assertIsNone(manifest["measurements"]["fixed_design_solve_seconds"])
+
     def test_fixed_design_command_records_solid_reanalysis_metrics(self):
         with tempfile.TemporaryDirectory() as directory:
             temporary = Path(directory)
