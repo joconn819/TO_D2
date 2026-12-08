@@ -66,6 +66,18 @@ CG-Jacobi solve. It is currently restricted to the Serial backend and generated
 2D cantilever meshes; finite-element work remains on the host. A small-mesh
 assembled CG-Jacobi parity case is included to keep its response history and
 final density field checked against the assembled reference.
+Generated structured cases can select `mesh.refinement_level` (0 through 6).
+Each level doubles the subdivision count on every active axis while preserving
+physical extents and physical filter radius. Resolved cases report both the
+input counts and `mesh.effective_subdivisions`; 2D attachment ranges expand to
+preserve their physical boundary segment. Python validation and the compiled
+CLI enforce conservative cell-count caps based on dimension and direct versus
+iterative solver. This is uniform structured h-refinement only: local/adaptive
+h-refinement, p-refinement, hp refinement, and transfer between changing meshes
+remain planned. CPU/CUDA smoke cases cover elasticity and heat in both
+2D/3D; see the [refinement artifacts](docs/assets/data/uniform-h-refinement/).
+They verify wiring and parity, not convergence.
+
 Each optimization result includes an iteration history with compliance,
 physical volume fraction, and maximum design change. The history can be written
 to CSV with `write_elasticity_optimization_history_csv`. The final filtered

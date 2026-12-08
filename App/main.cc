@@ -26,6 +26,7 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <cstdint>
 
 namespace
 {
@@ -1453,6 +1454,24 @@ int main(int argc, char **argv)
       const auto change_tolerance = optional_finite_number(
         options, "--change-tolerance", 0.0);
       const topd2::LinearSolverType linear_solver = selected_solver(options);
+      const std::uint64_t maximum_cells = dimension == 2 ?
+        (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :
+        (linear_solver == topd2::LinearSolverType::sparse_direct ? 8192 : 65536);
+      std::uint64_t cell_count = subdivisions_x;
+      if (subdivisions_y > maximum_cells / cell_count)
+        throw std::invalid_argument(
+          "mesh exceeds the memory-aware cell-count preflight limit");
+      cell_count *= subdivisions_y;
+      if (dimension == 3)
+        {
+          if (subdivisions_z > maximum_cells / cell_count)
+            throw std::invalid_argument(
+              "mesh exceeds the memory-aware cell-count preflight limit");
+          cell_count *= subdivisions_z;
+        }
+      if (cell_count > maximum_cells)
+        throw std::invalid_argument(
+          "mesh exceeds the memory-aware cell-count preflight limit");
       const auto operator_representation =
         selected_operator_representation(options);
       const auto optimizer = selected_optimizer(options);

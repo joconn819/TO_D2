@@ -184,11 +184,7 @@ def main(output_prefix):
         assert all(group["roles"] == expected_roles for group in groups)
     if resolved["dimension"] == 3 and vtu is not None:
         piece = re.search(r'<Piece\b[^>]*NumberOfCells="(\d+)"', vtu)
-        expected_cells = (
-            resolved["mesh"]["nx"]
-            * resolved["mesh"]["ny"]
-            * resolved["mesh"]["nz"]
-        )
+        expected_cells = math.prod(resolved["mesh"]["effective_subdivisions"])
         assert piece is not None and int(piece.group(1)) == expected_cells
     if resolved["name"] == "elasticity-cantilever-16x16x32":
         assert resolved["mesh"]["nx"] == 16

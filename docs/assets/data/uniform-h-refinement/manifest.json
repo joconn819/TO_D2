@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "refinement": "uniform structured h refinement by doubling every axis per level",
+  "studies": [
+    {
+      "name": "heat-2d",
+      "case": "heat-2d/case.json",
+      "base_subdivisions": [
+        8,
+        8
+      ],
+      "effective_subdivisions": [
+        16,
+        16
+      ],
+      "iterations": 4,
+      "initial_objective": 9.372806850970932,
+      "final_objective": 2.601334693059348,
+      "volume_fraction": 0.4000000000000001,
+      "history_rows": 5,
+      "maximum_cpu_cuda_history_difference": 7.549516567451064e-15,
+      "peak_rss_kib": {
+        "serial": 280556,
+        "cuda": 285344
+      },
+      "artifacts": {
+        "serial": "heat-2d/serial/",
+        "cuda": "heat-2d/cuda/"
+      }
+    },
+    {
+      "name": "heat-3d",
+      "case": "heat-3d/case.json",
+      "base_subdivisions": [
+        4,
+        4,
+        4
+      ],
+      "effective_subdivisions": [
+        8,
+        8,
+        8
+      ],
+      "iterations": 3,
+      "initial_objective": 5.113207619810275,
+      "final_objective": 3.161443346150388,
+      "volume_fraction": 0.4000000000000001,
+      "history_rows": 4,
+      "maximum_cpu_cuda_history_difference": 7.37188088351104e-14,
+      "peak_rss_kib": {
+        "serial": 281688,
+        "cuda": 287956
+      },
+      "artifacts": {
+        "serial": "heat-3d/serial/",
+        "cuda": "heat-3d/cuda/"
+      }
+    },
+    {
+      "name": "elasticity-2d",
+      "case": "elasticity-2d/case.json",
+      "base_subdivisions": [
+        8,
+        4
+      ],
+      "effective_subdivisions": [
+        16,
+        8
+      ],
+      "iterations": 3,
+      "initial_objective": 33.71621955876647,
+      "final_objective": 14.950973541291631,
+      "volume_fraction": 0.4,
+      "history_rows": 4,
+      "maximum_cpu_cuda_history_difference": 2.1960211427085596e-13,
+      "peak_rss_kib": {
+        "serial": 281596,
+        "cuda": 283744
+      },
+      "artifacts": {
+        "serial": "elasticity-2d/serial/",
+        "cuda": "elasticity-2d/cuda/"
+      }
+    },
+    {
+      "name": "elasticity-3d",
+      "case": "elasticity-3d/case.json",
+      "base_subdivisions": [
+        4,
+        4,
+        4
+      ],
+      "effective_subdivisions": [
+        8,
+        8,
+        8
+      ],
+      "iterations": 2,
+      "initial_objective": 2.2436294646063946,
+      "final_objective": 1.1217951248137825,
+      "volume_fraction": 0.4000000000000001,
+      "history_rows": 3,
+      "maximum_cpu_cuda_history_difference": 2.275957200481571e-15,
+      "peak_rss_kib": {
+        "serial": 284144,
+        "cuda": 289028
+      },
+      "artifacts": {
+        "serial": "elasticity-3d/serial/",
+        "cuda": "elasticity-3d/cuda/"
+      }
+    }
+  ]
+}

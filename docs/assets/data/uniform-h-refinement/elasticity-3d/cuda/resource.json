@@ -1,0 +1,7 @@
+{
+  "memory_cap_virtual_bytes": 8589934592,
+  "peak_resident_kib": 289028,
+  "elapsed_wall_time": "mm:ss or m:ss): 0:00.78",
+  "cpu_backend": false,
+  "note": "Finite-element state solves run on CPU for both backends; CUDA selects Kokkos design kernels."
+}

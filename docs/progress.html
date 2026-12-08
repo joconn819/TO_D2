@@ -5,6 +5,13 @@
 <main class="wrap"><section class="section"><div class="callout"><strong>Roadmap status: Stage 1 complete; Stages 2 and 3 underway; Stage 4 underway</strong><br>The newest optimizer prototype is BESO for a single-load 2D elasticity cantilever. It produces binary fields, pins clamp/load attachment cells, and respects a quantized volume budget, but its 64×32, 80-update probe reaches volume 0.399902 with a fragmented topology and a strongly nonmonotone compliance history ending at 20.269938. The initial compliance 1.258040 is for a full-solid, over-volume design and is not a matched comparison. CPU Serial and CUDA match exactly across 81 history rows and 2,048 final density values, confirming design-kernel parity while leaving its quality gate open. The site retains both backends’ artifacts so the result is inspectable.</div></section>
 <section class="section"><div class="grid">
 <article class="card">
+<span class="tag">Stage 2 · mesh refinement</span>
+<h2>Add uniform structured h-refinement to generated cases</h2>
+<p><code>mesh.refinement_level</code> now doubles each active subdivision axis for generated rectangles and boxes. Small elasticity and heat cases exercise levels in 2D and 3D on CPU Serial and CUDA. All four objective/volume histories pass parity checks, with differences below 2.20×10⁻¹³; process peak RSS stays below 290 MiB under an 8 GiB virtual-memory cap. The case validator and compiled CLI both reject meshes beyond dimension/solver cell budgets. These fixed-budget cases verify wiring, not convergence.</p>
+<p class="muted">See the <a href="results.html#uniform-h-refinement">refinement metrics and artifacts</a> and the <a href="plan.html">remaining local h, p, and hp refinement work</a>.</p>
+</article>
+
+<article class="card">
 <span class="tag">Stage 4 · optimizer prototype</span>
 <h2>Prototype BESO binary updates for the 2D cantilever</h2>
 <p>The selectable BESO path starts from a full-solid design, removes cells toward a whole-cell volume target, smooths sensitivities, and keeps the clamp and loaded patch solid. The 64×32, 80-update run reached volume 0.399902 with no gray cells, but its topology is fragmented and its strongly nonmonotone history ends at compliance 20.269938. The 1.258040 initial value is for a full-solid, over-volume design, so it is not a matched comparison. CPU Serial and CUDA match exactly across all 81 history rows and 2,048 final density values; finite-element solves remain CPU-side. New BESO unit checks pass on Serial and CUDA for binary ranking, quantized volume, stable rankings, and invalid nonuniform cells. This remains an unqualified prototype; topology quality and matched convergence comparisons are open.</p>
@@ -16,12 +23,7 @@
 <p>Heat cases can now minimize thermal compliance under the volume bound and one named-region mean-temperature upper bound. The optimizer uses a mean-temperature adjoint and a two-inequality MMA update. CPU Serial and CUDA tests pass in 2D and 3D; the histories match to near roundoff. A 16³, 60-update run used 318 MiB peak RSS and ended feasible, but remains fixed-budget and gray.</p>
 <p class="muted">See the <a href="results.html#heat-response-constraint">results, isometric filled-voxel cutaway, and archived run data</a>, <a href="plan.html">current roadmap and limits</a>, and the <a href="https://github.com/joconn819/TO_D2/blob/main/PLAN.md">full plan</a>.</p>
 </article>
-<article class="card">
-<span class="tag">Stage 4 · heat load aggregation</span>
-<h2>Add per-case sinks and worst-case heat in 2D and 3D</h2>
-<p>Heat cases can select weighted-sum or worst-case aggregation. Each heat case can override the shared top-level cold sink patch; other cases inherit it. Worst-case aggregation uses the largest thermal-compliance response and matching sensitivity, with first-declared tie handling. Finite-difference checks, response changes versus shared-sink controls, and CPU/CUDA app parity pass in both dimensions. These short runs are integration evidence, not converged designs.</p>
-<p class="muted">See the <a href="results.html#heat-worst-case-aggregation">2D/3D results and run artifacts</a>, <a href="plan.html">remaining heat boundary and response work</a>, and the <a href="https://github.com/joconn819/TO_D2/blob/main/PLAN.md">full plan</a>.</p>
-</article>
+
 
 
 

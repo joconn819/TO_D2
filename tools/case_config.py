@@ -31,6 +31,8 @@ DEFAULTS = {
         "nx": 40,
         "ny": 20,
         "nz": 1,
+        "refinement_level": 0,
+        "effective_subdivisions": [],
         "width": 2.0,
         "height": 1.0,
         "depth": 1.0,
@@ -589,8 +591,35 @@ def load_case(path):
     for key in (("nx", "ny", "nz") if dimension == 3 else ("nx", "ny")):
         if type(mesh[key]) is not int or mesh[key] <= 0:
             raise CaseConfigError(f"mesh.{key} must be a positive integer")
+    if (type(mesh["refinement_level"]) is not int or
+            mesh["refinement_level"] < 0 or mesh["refinement_level"] > 6):
+        raise CaseConfigError("mesh.refinement_level must be an integer from 0 to 6")
+    refinement_factor = 1 << mesh["refinement_level"]
+    base_subdivisions = [mesh["nx"], mesh["ny"]]
+    if dimension == 3:
+        base_subdivisions.append(mesh["nz"])
+    effective_subdivisions = [value * refinement_factor
+                              for value in base_subdivisions]
+    effective_cell_count = math.prod(effective_subdivisions)
+    direct_solver = not resolved["linear_solver"].startswith("CG")
+    maximum_cells = (
+        32768 if dimension == 2 and direct_solver else
+        131072 if dimension == 2 else
+        8192 if direct_solver else
+        65536
+    )
+    if effective_cell_count > maximum_cells:
+        raise CaseConfigError(
+            f"refined mesh has {effective_cell_count} cells, above the "
+            f"preflight limit of {maximum_cells} for this dimension and solver; "
+            "reduce mesh.refinement_level or use a supported iterative solver"
+        )
+    # A uniform structured h-refinement level subdivides every input cell by
+    # two per axis. Keep the input grid intact and expose the actual grid used
+    # by the runner so manifests and result metadata describe the solve.
+    mesh["effective_subdivisions"] = effective_subdivisions
     if resolved["optimizer"] == "BESO":
-        nx, ny = mesh["nx"], mesh["ny"]
+        nx, ny = effective_subdivisions[:2]
         if nx * ny < 100:
             raise CaseConfigError(
                 "BESO currently requires at least 100 cells so its discrete update can exchange elements"

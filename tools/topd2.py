@@ -22,20 +22,22 @@ from voxel_realization import (  # noqa: E402
 
 def _case_realization_attachments(case):
     """Expand inclusive case boundary segments into one-cell grid strips."""
-    nx = case["mesh"]["nx"]
-    ny = case["mesh"]["ny"]
+    nx, ny = case["mesh"]["effective_subdivisions"][:2]
+    refinement_factor = 1 << case["mesh"]["refinement_level"]
     result = []
     for item in case["realization"]["attachments"]:
         cells = []
-        for position in range(item["start"], item["end"] + 1):
-            if item["side"] == "left":
-                cells.append((0, position))
-            elif item["side"] == "right":
-                cells.append((nx - 1, position))
-            elif item["side"] == "bottom":
-                cells.append((position, 0))
-            else:
-                cells.append((position, ny - 1))
+        for base_position in range(item["start"], item["end"] + 1):
+            for position in range(base_position * refinement_factor,
+                                  (base_position + 1) * refinement_factor):
+                if item["side"] == "left":
+                    cells.append((0, position))
+                elif item["side"] == "right":
+                    cells.append((nx - 1, position))
+                elif item["side"] == "bottom":
+                    cells.append((position, 0))
+                else:
+                    cells.append((position, ny - 1))
         result.append(BoundaryAttachment(
             item["name"], item["kind"], item["side"], tuple(cells)
         ))
@@ -224,8 +226,8 @@ def main():
         "--physics", case["physics"],
         "--benchmark", case["benchmark"],
         "--dimension", str(case["dimension"]),
-        "--nx", str(case["mesh"]["nx"]),
-        "--ny", str(case["mesh"]["ny"]),
+        "--nx", str(case["mesh"]["effective_subdivisions"][0]),
+        "--ny", str(case["mesh"]["effective_subdivisions"][1]),
         "--width", str(case["mesh"]["width"]),
         "--height", str(case["mesh"]["height"]),
         "--volume-fraction", str(case["optimization"]["volume_fraction"]),
@@ -277,7 +279,7 @@ def main():
         "--output-prefix", str(output_prefix),
     ]
     if case["dimension"] == 3:
-        command.extend(["--nz", str(case["mesh"]["nz"]),
+        command.extend(["--nz", str(case["mesh"]["effective_subdivisions"][2]),
                         "--depth", str(case["mesh"]["depth"])])
     if case["physics"] == "elasticity":
         command.extend(["--young-modulus", str(case["material"]["young_modulus"]),

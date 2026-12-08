@@ -1,0 +1,32 @@
+{
+  "name": "elasticity-h-refinement-2d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "linear_solver": "CGJacobi",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 8,
+    "ny": 4,
+    "refinement_level": 1,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {"young_modulus": 1.0, "poisson_ratio": 0.3},
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {"center_y": 0.75, "width_y": 0.2}
+  },
+  "response": {"type": "compliance"},
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 3,
+    "filter_radius": 0.25,
+    "design_filter": "one_field_sensitivity"
+  },
+  "realization": {"enabled": false},
+  "outputs": {"directory": "results", "density_field": "final"}
+}

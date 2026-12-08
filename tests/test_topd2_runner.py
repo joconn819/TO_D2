@@ -8,12 +8,38 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from case_config import load_case
+from topd2 import _case_realization_attachments
+
 sys.path.insert(0, str(ROOT / "tests"))
 from test_density_input import write_fixture
 from test_voxel_surface import write_ascii_hex_vtu
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_refined_2d_attachments_cover_the_same_base_cells(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            case_path = Path(temporary_directory) / "refined-attachments.json"
+            case_path.write_text(json.dumps({
+                "name": "refined-attachments",
+                "mesh": {"nx": 2, "ny": 2, "refinement_level": 1},
+                "realization": {
+                    "enabled": True,
+                    "attachments": [
+                        {"name": "clamp", "kind": "support", "side": "left",
+                         "start": 0, "end": 1},
+                        {"name": "load", "kind": "load", "side": "right",
+                         "start": 1, "end": 1},
+                    ],
+                },
+            }))
+            case = load_case(case_path)
+            attachments = _case_realization_attachments(case)
+            self.assertEqual(attachments[0].cells,
+                             ((0, 0), (0, 1), (0, 2), (0, 3)))
+            self.assertEqual(attachments[1].cells, ((3, 2), (3, 3)))
+
     def test_sand_case_is_rejected_before_application_lookup(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)

@@ -270,21 +270,19 @@ def _cpu_model():
 
 def _cell_count(case):
     mesh = case["mesh"]
-    count = mesh["nx"] * mesh["ny"]
-    if case["dimension"] == 3:
-        count *= mesh["nz"]
-    return count
+    return math.prod(mesh["effective_subdivisions"])
 
 
 def _filter_radius_in_cell_widths(case):
     mesh = case["mesh"]
+    nx, ny = mesh["effective_subdivisions"][:2]
     radius = case["optimization"]["filter_radius"]
     widths = {
-        "x": mesh["width"] / mesh["nx"],
-        "y": mesh["height"] / mesh["ny"],
+        "x": mesh["width"] / nx,
+        "y": mesh["height"] / ny,
     }
     if case["dimension"] == 3:
-        widths["z"] = mesh["depth"] / mesh["nz"]
+        widths["z"] = mesh["depth"] / mesh["effective_subdivisions"][2]
     return {axis: radius / width for axis, width in widths.items()}
 
 
@@ -661,9 +659,13 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
             "operator_representation": case["operator_representation"],
             "settings": case,
             "mesh": {
-                "nx": mesh["nx"],
-                "ny": mesh["ny"],
-                "nz": mesh["nz"] if case["dimension"] == 3 else None,
+                "nx": mesh["effective_subdivisions"][0],
+                "ny": mesh["effective_subdivisions"][1],
+                "nz": mesh["effective_subdivisions"][2] if case["dimension"] == 3 else None,
+                "base_nx": mesh["nx"],
+                "base_ny": mesh["ny"],
+                "base_nz": mesh["nz"] if case["dimension"] == 3 else None,
+                "refinement_level": mesh["refinement_level"],
                 "cell_count": _cell_count(case),
                 "width": mesh["width"],
                 "height": mesh["height"],

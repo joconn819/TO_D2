@@ -20,6 +20,9 @@ if(BUILD_TESTING)
   add_test(NAME optimizer_capability_contract
     COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_SOURCE_DIR}/tools/generate_optimizer_capabilities.py" --check)
+  add_test(NAME compiled_mesh_budget_preflight
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/test_app_mesh_budget.py" "$<TARGET_FILE:topd2>")
   add_test(NAME case_schema
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_case_config.py")
   add_test(NAME backend_parity_script
@@ -1382,6 +1385,50 @@ if(BUILD_TESTING)
   endif()
 
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(_h_refinement_cases
+      heat-h-refinement-2d heat-h-refinement-3d
+      elasticity-h-refinement-2d elasticity-h-refinement-3d)
+    foreach(_case_name IN LISTS _h_refinement_cases)
+      set(_case_file "${CMAKE_SOURCE_DIR}/cases/${_case_name}.json")
+      set(_serial_directory "${CMAKE_BINARY_DIR}/case-runs/${_case_name}-serial")
+      set(_serial_prefix "${_serial_directory}/${_case_name}")
+      add_test(NAME "${_case_name}_run_serial"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+          run "${_case_file}" --executable "$<TARGET_FILE:topd2>"
+          --backend serial --output-dir "${_serial_directory}" --no-realization)
+      add_test(NAME "${_case_name}_outputs_serial"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+          "${_serial_prefix}")
+      set_tests_properties("${_case_name}_outputs_serial" PROPERTIES
+        DEPENDS "${_case_name}_run_serial")
+      set_tests_properties("${_case_name}_run_serial" "${_case_name}_outputs_serial"
+        PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+        "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1")
+
+      if(Kokkos_ENABLE_CUDA)
+        set(_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/${_case_name}-cuda")
+        set(_cuda_prefix "${_cuda_directory}/${_case_name}")
+        add_test(NAME "${_case_name}_run_cuda"
+          COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+            run "${_case_file}" --executable "$<TARGET_FILE:topd2>"
+            --backend cuda --output-dir "${_cuda_directory}" --no-realization)
+        add_test(NAME "${_case_name}_outputs_cuda"
+          COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+            "${_cuda_prefix}")
+        set_tests_properties("${_case_name}_outputs_cuda" PROPERTIES
+          DEPENDS "${_case_name}_run_cuda")
+        add_test(NAME "${_case_name}_backend_parity"
+          COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+            "${_serial_prefix}.csv" "${_cuda_prefix}.csv")
+        set_tests_properties("${_case_name}_backend_parity" PROPERTIES
+          DEPENDS "${_case_name}_run_serial;${_case_name}_run_cuda")
+        set_tests_properties("${_case_name}_run_cuda" "${_case_name}_outputs_cuda"
+          "${_case_name}_backend_parity" PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+          "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+      endif()
+    endforeach()
+
     set(_case_matrix_backends serial)
     if(Kokkos_ENABLE_CUDA)
       list(APPEND _case_matrix_backends cuda)

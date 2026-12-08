@@ -28,6 +28,7 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["formulation"], "NAND")
         self.assertEqual(case["dimension"], 2)
         self.assertEqual(case["mesh"]["nx"], 40)
+        self.assertEqual(case["mesh"]["effective_subdivisions"], [40, 20])
         self.assertEqual(case["optimization"]["volume_fraction"], 0.4)
         self.assertEqual(case["optimization"]["penalty"], 3.0)
         self.assertEqual(case["optimization"]["penalty_final"], 3.0)
@@ -1183,6 +1184,38 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "minimum_density"):
             load_case(path)
 
+    def test_resolves_uniform_h_refinement_and_enforces_mesh_budget(self):
+        refined = load_case(self.write_case({
+            "name": "uniform-h-level-one",
+            "linear_solver": "CGJacobi",
+            "mesh": {"nx": 8, "ny": 4, "refinement_level": 2},
+        }))
+        self.assertEqual(refined["mesh"]["nx"], 8)
+        self.assertEqual(refined["mesh"]["refinement_level"], 2)
+        self.assertEqual(refined["mesh"]["effective_subdivisions"], [32, 16])
+
+        refined_3d = load_case(self.write_case({
+            "name": "uniform-h-level-one-3d",
+            "physics": "heat",
+            "dimension": 3,
+            "mesh": {"type": "generated_box", "nx": 4, "ny": 3,
+                     "nz": 2, "refinement_level": 1,
+                     "width": 1.0, "height": 1.0, "depth": 1.0},
+        }))
+        self.assertEqual(refined_3d["mesh"]["effective_subdivisions"],
+                         [8, 6, 4])
+
+        with self.assertRaisesRegex(CaseConfigError, "refinement_level"):
+            load_case(self.write_case({
+                "name": "invalid-h-level", "mesh": {"refinement_level": 7},
+            }))
+        with self.assertRaisesRegex(CaseConfigError, "preflight limit"):
+            load_case(self.write_case({
+                "name": "excessive-h-refinement",
+                "linear_solver": "CGJacobi",
+                "mesh": {"nx": 64, "ny": 32, "refinement_level": 4},
+            }))
+
     def test_cli_run_forwards_resolved_case_to_executable(self):
         case_path = self.write_case(
             {
@@ -1191,7 +1224,8 @@ class CaseConfigTests(unittest.TestCase):
                                  "design_filter": "one_field_sensitivity"},
                 "backend": "cuda",
                 "physics": "heat",
-                "mesh": {"nx": 6, "ny": 3, "width": 1.0, "height": 1.0},
+                "mesh": {"nx": 6, "ny": 3, "refinement_level": 2,
+                         "width": 1.0, "height": 1.0},
                 "response": {"type": "thermal_compliance"},
                 "linear_solver": "CGJacobi",
                 "operator_representation": "matrix_free",
@@ -1239,12 +1273,14 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved_case["backend"], "cuda")
             self.assertEqual(resolved_case["outputs"]["density_field"], "none")
             self.assertEqual(resolved_case["mesh"]["nx"], 6)
+            self.assertEqual(resolved_case["mesh"]["effective_subdivisions"],
+                             [24, 12])
             self.assertEqual(resolved_case["operator_representation"], "matrix_free")
             arguments = json.loads(capture_path.read_text(encoding="utf-8"))
             resolved = dict(zip(arguments[::2], arguments[1::2]))
-            self.assertEqual(resolved["--nx"], "6")
+            self.assertEqual(resolved["--nx"], "24")
             self.assertEqual(resolved["--operator-representation"], "matrix_free")
-            self.assertEqual(resolved["--ny"], "3")
+            self.assertEqual(resolved["--ny"], "12")
             self.assertEqual(resolved["--iterations"], "4")
             self.assertEqual(resolved["--volume-fraction"], "0.35")
             self.assertEqual(resolved["--design-filter"],
