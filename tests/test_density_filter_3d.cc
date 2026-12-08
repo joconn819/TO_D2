@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -104,8 +105,33 @@ int check_filter(const char *backend)
       void_density_is_preserved = void_density_is_preserved &&
         std::abs(host_void_filtered(i) - 1e-3) <= 1e-14;
     }
+  auto host_invalid_density = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), design);
+  host_invalid_density(0) = std::numeric_limits<double>::quiet_NaN();
+  Kokkos::deep_copy(design, host_invalid_density);
+  bool rejects_nonfinite_density = false;
+  try
+    {
+      filter.apply_density(design, filtered);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_nonfinite_density = true;
+    }
+  host_invalid_density(0) = 1.01;
+  Kokkos::deep_copy(design, host_invalid_density);
+  bool rejects_out_of_range_density = false;
+  try
+    {
+      filter.apply_density(design, filtered);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_out_of_range_density = true;
+    }
   if (std::abs(lhs - rhs) > 1e-12 || !sensitivity_matches ||
       !rejects_zero_minimum_density ||
+      !rejects_nonfinite_density || !rejects_out_of_range_density ||
       !solid_density_is_bounded || !solid_density_is_preserved ||
       !void_density_is_bounded || !void_density_is_preserved ||
       !(host_filtered(4) > 0.0) ||
@@ -114,6 +140,8 @@ int check_filter(const char *backend)
       std::cerr << "3D density filter transpose check failed on " << backend
                 << ": sensitivity=" << sensitivity_matches
                 << " invalid-minimum=" << rejects_zero_minimum_density
+                << " nonfinite-rejected=" << rejects_nonfinite_density
+                << " out-of-range-rejected=" << rejects_out_of_range_density
                 << " solid-density-bounded=" << solid_density_is_bounded
                 << " solid-density-preserved=" << solid_density_is_preserved
                 << " void-density-bounded=" << void_density_is_bounded

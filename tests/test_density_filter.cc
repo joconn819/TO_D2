@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -48,6 +49,32 @@ int check_filter(const char *backend)
   Kokkos::View<double *, MemorySpace> bounded_density(
     "bounded_density", cells);
   filter.apply_density(constant, bounded_density, 0.1, 0.9);
+  Kokkos::View<double *, MemorySpace> invalid_density(
+    "invalid_density", cells);
+  auto host_invalid_density = Kokkos::create_mirror_view(constant);
+  Kokkos::deep_copy(host_invalid_density, h_constant);
+  host_invalid_density(0) = std::numeric_limits<double>::quiet_NaN();
+  Kokkos::deep_copy(invalid_density, host_invalid_density);
+  bool rejects_nonfinite_density = false;
+  try
+    {
+      filter.apply_density(invalid_density, bounded_density);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_nonfinite_density = true;
+    }
+  host_invalid_density(0) = 1.01;
+  Kokkos::deep_copy(invalid_density, host_invalid_density);
+  bool rejects_out_of_range_density = false;
+  try
+    {
+      filter.apply_density(invalid_density, bounded_density);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_out_of_range_density = true;
+    }
   filter.apply(design, filtered);
   filter.apply(design_times_gradient, expected_sensitivity);
   filter.apply_sensitivity(design, gradient, sensitivity_filtered, 1e-6);
@@ -99,6 +126,7 @@ int check_filter(const char *backend)
     }
 
   if (!constant_preserved || !density_bounds_preserved ||
+      !rejects_nonfinite_density || !rejects_out_of_range_density ||
       !sensitivity_matches ||
       !rejects_zero_minimum_density ||
       std::abs(output_dot - input_dot) > 1e-12 ||
@@ -108,6 +136,8 @@ int check_filter(const char *backend)
       std::cerr << "density filter check failed on " << backend << '\n';
       std::cerr << "constant=" << constant_preserved
                 << " density-bounds=" << density_bounds_preserved
+                << " nonfinite-rejected=" << rejects_nonfinite_density
+                << " out-of-range-rejected=" << rejects_out_of_range_density
                 << " sensitivity=" << sensitivity_matches
                 << " invalid-minimum=" << rejects_zero_minimum_density
                 << " transpose-error=" << std::abs(output_dot - input_dot)

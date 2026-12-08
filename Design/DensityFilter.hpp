@@ -115,6 +115,19 @@ namespace topd2
             std::isfinite(maximum_density) && minimum_density >= 0.0 &&
             minimum_density <= maximum_density && maximum_density <= 1.0))
         throw std::invalid_argument("invalid physical density bounds");
+      int invalid_entries = 0;
+      Kokkos::parallel_reduce(
+        "density_filter_validate_density",
+        Kokkos::RangePolicy<ExecutionSpace>(0, nx_ * ny_),
+        KOKKOS_LAMBDA(const int i, int &invalid) {
+          const double value = design(i);
+          if (!isfinite(value) || value < 0.0 || value > 1.0)
+            ++invalid;
+        },
+        invalid_entries);
+      if (invalid_entries != 0)
+        throw std::invalid_argument(
+          "density filter inputs must be finite and in [0, 1]");
       const auto offsets = row_offsets_;
       const auto columns = columns_;
       const auto weights = weights_;
