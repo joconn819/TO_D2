@@ -535,6 +535,40 @@ namespace
         return EXIT_FAILURE;
       }
 
+    const std::vector<double> uniform_initial_design(8 * 4, 0.4);
+    const double initial_hot_side_temperature =
+      topd2::evaluate_heat_mean_temperature(
+        8, 4, 1.0, 1.0, uniform_initial_design, 0.35, region, use_cuda)
+        .mean_temperature;
+    topd2::HeatResponseConstraint temperature_cap;
+    temperature_cap.name = region.name;
+    temperature_cap.lower = {{region.x_min, region.y_min, 0.0}};
+    temperature_cap.upper = {{region.x_max, region.y_max, 1.0}};
+    temperature_cap.upper_bound = 0.99 * initial_hot_side_temperature;
+    temperature_cap.scale = initial_hot_side_temperature;
+    const auto constrained = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::moving_asymptotes, false, 3.0, 3.0, 0,
+      topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {}, 0.0,
+      1e-3, 1e-3, {}, {}, topd2::HeatLoadCaseAggregation::weighted_sum,
+      {temperature_cap});
+    if (constrained.initial_response_constraint_residuals.size() != 1 ||
+        constrained.final_response_constraint_residuals.size() != 1 ||
+        constrained.initial_response_constraint_residuals.front() <= 0.0 ||
+        constrained.final_response_constraint_residuals.front() > 2e-3 ||
+        std::abs(constrained.final_volume_fraction - 0.4) > 2e-3)
+      {
+        std::cerr << "MMA response constraint failed on " << backend
+                  << ": residual "
+                  << (constrained.final_response_constraint_residuals.empty() ?
+                        std::numeric_limits<double>::infinity() :
+                        constrained.final_response_constraint_residuals.front())
+                  << ", volume " << constrained.final_volume_fraction << '\n';
+        return EXIT_FAILURE;
+      }
+
     std::cout << "heat NAND optimization and response gradients passed on "
               << backend << '\n';
     return EXIT_SUCCESS;

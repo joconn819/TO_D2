@@ -1,0 +1,72 @@
+{
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "optimizer": "MMA",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "material": {
+    "thermal_conductivity": 1.0
+  },
+  "load": {
+    "heat_source": 1.0,
+    "source_regions": [],
+    "sink_patch_3d": {
+      "face": "x_min",
+      "ranges": {
+        "y": [
+          0.0,
+          1.0
+        ],
+        "z": [
+          0.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "response": {
+    "type": "thermal_compliance"
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "name": "heat-mean-temperature-constraint-3d",
+  "dimension": 3,
+  "mesh": {
+    "type": "generated_box",
+    "nx": 4,
+    "ny": 3,
+    "nz": 2,
+    "width": 1.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "constraints": [
+    {
+      "type": "mean_temperature",
+      "upper_bound": 6.90824427128249,
+      "scale": 6.97802451644696,
+      "region": {
+        "name": "hot-side",
+        "x_min": 0.5,
+        "x_max": 1.0,
+        "y_min": 0.0,
+        "y_max": 1.0,
+        "z_min": 0.0,
+        "z_max": 1.0
+      }
+    }
+  ],
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 8,
+    "filter_radius": 1.1,
+    "move_limit": 0.15
+  }
+}

@@ -18,8 +18,8 @@
       "formulations": ["NAND"],
       "design_variables": ["continuous_density"],
       "requires_objective_gradient": true,
-      "maximum_inequality_constraints": 1,
-      "constraint_kinds": ["volume"],
+      "maximum_inequality_constraints": 2,
+      "constraint_kinds": ["volume", "mean_temperature"],
       "equality_constraints": false,
       "requires_hessian": false
     }

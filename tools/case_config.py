@@ -101,6 +101,7 @@ DEFAULTS = {
             "z_max": 1.0,
         },
     },
+    "constraints": [],
     "realization": {
         "enabled": False,
         "threshold": 0.5,
@@ -472,6 +473,74 @@ def load_case(path):
             )
         if not valid_bounds:
             raise CaseConfigError("response.region bounds must be ordered inside the domain")
+
+    constraints = resolved["constraints"]
+    if not isinstance(constraints, list):
+        raise CaseConfigError("constraints must be an array")
+    if constraints:
+        if (resolved["physics"] != "heat" or
+                resolved["formulation"] != "NAND" or
+                resolved["optimizer"] != "MMA"):
+            raise CaseConfigError(
+                "response constraints currently require heat, NAND, and optimizer=MMA"
+            )
+        if response["type"] != "thermal_compliance":
+            raise CaseConfigError(
+                "mean_temperature constraints currently require a thermal_compliance objective"
+            )
+        if resolved["load"]["cases"]:
+            raise CaseConfigError(
+                "response constraints currently do not support load.cases"
+            )
+    for index, constraint in enumerate(constraints):
+        label = f"constraints[{index}]"
+        if (not isinstance(constraint, dict) or
+                set(constraint) != {"type", "upper_bound", "scale", "region"}):
+            raise CaseConfigError(
+                f"{label} must contain exactly type, upper_bound, scale, and region"
+            )
+        if constraint["type"] != "mean_temperature":
+            raise CaseConfigError(
+                f"{label}.type must be mean_temperature"
+            )
+        if constraint["type"] not in capabilities["constraint_kinds"]:
+            raise CaseConfigError(
+                f"optimizer {resolved['optimizer']} does not declare support for "
+                f"constraint kind {constraint['type']}"
+            )
+        if not _finite_number(constraint["upper_bound"]):
+            raise CaseConfigError(f"{label}.upper_bound must be finite")
+        if not _finite_number(constraint["scale"]) or constraint["scale"] <= 0:
+            raise CaseConfigError(f"{label}.scale must be positive and finite")
+        region = constraint["region"]
+        expected_region_keys = {"name", "x_min", "x_max", "y_min", "y_max"}
+        if resolved["dimension"] == 3:
+            expected_region_keys |= {"z_min", "z_max"}
+        if (not isinstance(region, dict) or
+                set(region) != expected_region_keys):
+            raise CaseConfigError(
+                f"{label}.region must contain exactly "
+                + ", ".join(sorted(expected_region_keys))
+            )
+        if not isinstance(region["name"], str) or not region["name"].strip():
+            raise CaseConfigError(f"{label}.region.name must be non-empty")
+        region_axes = ["x", "y"] + (
+            ["z"] if resolved["dimension"] == 3 else []
+        )
+        for axis in region_axes:
+            lower = region[f"{axis}_min"]
+            upper = region[f"{axis}_max"]
+            if (not _finite_number(lower) or not _finite_number(upper) or
+                    not 0.0 <= lower < upper <= 1.0):
+                raise CaseConfigError(
+                    f"{label}.region {axis} bounds must be ordered inside [0, 1]"
+                )
+    if len(constraints) + 1 > capabilities["maximum_inequality_constraints"]:
+        raise CaseConfigError(
+            f"optimizer {resolved['optimizer']} supports at most "
+            f"{capabilities['maximum_inequality_constraints']} inequality "
+            "constraint(s), including the volume bound"
+        )
 
     mesh = resolved["mesh"]
     dimension = resolved["dimension"]

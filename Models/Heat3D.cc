@@ -4,6 +4,7 @@
 #include "DesignMetrics.hpp"
 #include "Material.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
+#include "../Optimizers/ConstrainedMovingAsymptotes.hpp"
 
 #include <Kokkos_Core.hpp>
 
@@ -1160,11 +1161,36 @@ namespace topd2
       const HeatSourceRegions &source_regions,
       const HeatSinkPatch3D &sink_patch,
       const std::vector<HeatLoadCase> &load_cases,
-      const HeatLoadCaseAggregation aggregation)
+      const HeatLoadCaseAggregation aggregation,
+      const std::vector<HeatResponseConstraint> &response_constraints)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       validate_heat_load_cases(load_cases, 3);
       validate_heat_load_case_aggregation(aggregation, load_cases);
+      if (response_constraints.size() > 1 ||
+          (!response_constraints.empty() &&
+           (optimizer_type != OptimizerType::moving_asymptotes ||
+            !response_region.name.empty() || !load_cases.empty() ||
+            aggregation != HeatLoadCaseAggregation::weighted_sum)))
+        throw std::invalid_argument(
+          "3D heat response constraints currently require MMA, a thermal-compliance objective, and one load case");
+      for (const auto &constraint : response_constraints)
+        {
+          if (constraint.type != "mean_temperature" ||
+              constraint.name.empty() ||
+              !(std::isfinite(constraint.upper_bound) &&
+                std::isfinite(constraint.scale) && constraint.scale > 0.0))
+            throw std::invalid_argument(
+              "3D heat response constraint must be a named mean_temperature upper bound with positive finite scale");
+          for (unsigned int axis = 0; axis < 3; ++axis)
+            if (!(std::isfinite(constraint.lower[axis]) &&
+                  std::isfinite(constraint.upper[axis]) &&
+                  constraint.lower[axis] >= 0.0 &&
+                  constraint.lower[axis] < constraint.upper[axis] &&
+                  constraint.upper[axis] <= 1.0))
+              throw std::invalid_argument(
+                "3D mean_temperature constraint region must be ordered inside the unit domain");
+        }
       if (nx == 0 || ny == 0 || nz == 0 ||
           !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
           !(std::isfinite(heat_source) && heat_source > 0.0) ||
@@ -1218,6 +1244,10 @@ namespace topd2
         "heat_3d_physical_volume_gradient", n_cells);
       Kokkos::View<double *, MemorySpace> design_sensitivity(
         "heat_3d_design_sensitivity", n_cells);
+      Kokkos::View<double *, MemorySpace> physical_constraint_sensitivity(
+        "heat_3d_physical_constraint_sensitivity", n_cells);
+      Kokkos::View<double *, MemorySpace> design_constraint_sensitivity(
+        "heat_3d_design_constraint_sensitivity", n_cells);
       auto host_design = Kokkos::create_mirror_view(design);
       auto host_volumes = Kokkos::create_mirror_view(volumes);
       for (std::size_t i = 0; i < n_cells; ++i)
@@ -1240,6 +1270,8 @@ namespace topd2
       LinearSolveDiagnostics current_adjoint_solve_diagnostics;
       bool current_has_adjoint_solve = false;
       std::vector<HeatLoadCaseResponse> current_load_case_responses;
+      std::vector<double> current_response_constraint_residuals;
+      std::vector<double> current_response_constraint_gradient;
       auto update_volume_gradient = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(design_volume_gradient, volumes);
@@ -1305,6 +1337,11 @@ namespace topd2
         current_load_case_responses.clear();
         current_load_case_responses.reserve(load_cases.empty() ? 0 : load_cases.size());
         std::vector<double> aggregate_physical_sensitivity(n_cells, 0.0);
+        std::vector<double> response_constraint_physical_sensitivity(
+          n_cells, 0.0);
+        std::vector<double> response_constraint_residuals;
+        if (!response_constraints.empty())
+          response_constraint_residuals.resize(response_constraints.size());
         double aggregate_response = aggregation ==
             HeatLoadCaseAggregation::weighted_sum ?
           0.0 : -std::numeric_limits<double>::infinity();
@@ -1328,7 +1365,17 @@ namespace topd2
             problem.cell_conductivity = conductivity;
             problem.boundaries = sink_patch_boundaries_3d();
             configure_sink_patch_3d(problem, case_sink_patch);
-            problem.mean_temperature_region = response_region;
+            if (!response_region.name.empty())
+              problem.mean_temperature_region = response_region;
+            else if (!response_constraints.empty())
+              {
+                const auto &constraint = response_constraints.front();
+                problem.mean_temperature_region = {
+                  constraint.name,
+                  constraint.lower[0], constraint.upper[0],
+                  constraint.lower[1], constraint.upper[1],
+                  constraint.lower[2], constraint.upper[2]};
+              }
             problem.linear_solver = solver;
             problem.operator_representation = operator_representation;
             problem.linear_solver_options = solver_options;
@@ -1349,6 +1396,25 @@ namespace topd2
                                               state.adjoint_solve_diagnostics});
             const double response = response_region.name.empty() ?
               state.compliance : state.mean_temperature;
+            if (!response_constraints.empty())
+              {
+                const auto &constraint = response_constraints.front();
+                response_constraint_residuals[0] =
+                  (state.mean_temperature - constraint.upper_bound) /
+                  constraint.scale;
+                for (std::size_t i = 0; i < n_cells; ++i)
+                  {
+                    const double conductivity_derivative =
+                      material_stiffness_derivative(
+                        physical_density[i], solid_conductivity,
+                        void_conductivity, current_penalty,
+                        current_ramp_parameter, material_interpolation);
+                    response_constraint_physical_sensitivity[i] =
+                      conductivity_derivative *
+                      state.cell_conductivity_sensitivities[i] /
+                      constraint.scale;
+                  }
+              }
             const bool selected_worst_case =
               aggregation == HeatLoadCaseAggregation::worst_case &&
               response > aggregate_response;
@@ -1395,6 +1461,37 @@ namespace topd2
           filter.apply_transpose(physical_sensitivity, design_sensitivity);
         const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), design_sensitivity);
+        if (!response_constraints.empty())
+          {
+            auto host_constraint_sensitivity =
+              Kokkos::create_mirror_view(physical_constraint_sensitivity);
+            for (std::size_t i = 0; i < n_cells; ++i)
+              host_constraint_sensitivity(i) =
+                response_constraint_physical_sensitivity[i];
+            Kokkos::deep_copy(physical_constraint_sensitivity,
+                              host_constraint_sensitivity);
+            if (projection.enabled)
+              apply_smooth_heaviside_derivative<ExecutionSpace>(
+                unprojected, physical_constraint_sensitivity,
+                current_projection_beta, thresholds.eroded);
+            if (sensitivity_filter)
+              filter.apply_sensitivity(
+                design, physical_constraint_sensitivity,
+                design_constraint_sensitivity,
+                std::max(minimum_density,
+                         std::numeric_limits<double>::epsilon()));
+            else
+              filter.apply_transpose(physical_constraint_sensitivity,
+                                     design_constraint_sensitivity);
+            const auto host_design_constraint_sensitivity =
+              Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design_constraint_sensitivity);
+            current_response_constraint_gradient.assign(
+              host_design_constraint_sensitivity.data(),
+              host_design_constraint_sensitivity.data() + n_cells);
+          }
+        current_response_constraint_residuals =
+          std::move(response_constraint_residuals);
         double regularization_value = 0.0;
         Kokkos::View<double *, MemorySpace> regularization_sensitivity(
           "heat_3d_regularization_sensitivity", n_cells);
@@ -1430,6 +1527,8 @@ namespace topd2
       HeatOptimizationResult result;
       result.initial_objective = current.second.first;
       result.initial_load_case_responses = current_load_case_responses;
+      result.initial_response_constraint_residuals =
+        current_response_constraint_residuals;
       result.history.reserve(iterations + 1);
       auto volume_fraction_of = [&](const std::vector<double> &density) {
         double volume = 0.0;
@@ -1450,6 +1549,8 @@ namespace topd2
                                 current_has_adjoint_solve});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      ConstrainedMovingAsymptotes<ExecutionSpace>
+        constrained_moving_asymptotes;
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       unsigned int completed_iterations = 0;
       result.stop_reason = "iteration_limit";
@@ -1474,17 +1575,47 @@ namespace topd2
           for (std::size_t i = 0; i < n_cells; ++i)
             host_sensitivity(i) = current.second.second[i];
           Kokkos::deep_copy(design_sensitivity, host_sensitivity);
-          update_design(optimizer_type,
-                        optimality_criteria,
-                        moving_asymptotes,
-                        design,
-                        design_sensitivity,
-                        design_volume_gradient,
-                        updated,
-                        optimizer_target_volume,
-                        move_limit,
-                        minimum_density,
-                        1.0);
+          if (response_constraints.empty())
+            update_design(optimizer_type,
+                          optimality_criteria,
+                          moving_asymptotes,
+                          design,
+                          design_sensitivity,
+                          design_volume_gradient,
+                          updated,
+                          optimizer_target_volume,
+                          move_limit,
+                          minimum_density,
+                          1.0);
+          else
+            {
+              using ConstraintGradientView =
+                typename ConstrainedMovingAsymptotes<ExecutionSpace>::
+                  ConstraintGradientView;
+              ConstraintGradientView constraint_gradients(
+                "heat_3d_mma_constraint_gradients", 2, n_cells);
+              auto host_constraint_gradients =
+                Kokkos::create_mirror_view(constraint_gradients);
+              const auto host_volume_gradient =
+                Kokkos::create_mirror_view_and_copy(
+                  Kokkos::HostSpace(), design_volume_gradient);
+              for (std::size_t i = 0; i < n_cells; ++i)
+                {
+                  host_constraint_gradients(0, i) =
+                    host_volume_gradient(i) / volume_fraction;
+                  host_constraint_gradients(1, i) =
+                    current_response_constraint_gradient[i];
+                }
+              Kokkos::deep_copy(constraint_gradients,
+                                host_constraint_gradients);
+              update_design_with_constraints(
+                optimizer_type, constrained_moving_asymptotes, design,
+                design_sensitivity, constraint_gradients,
+                {volume_fraction_of(current_volume_density) /
+                   volume_fraction - 1.0,
+                 current_response_constraint_residuals.front()},
+                updated, move_limit, minimum_density, 1.0);
+            }
           if (projection.enabled)
             correct_projected_design_volume<ExecutionSpace>(
               filter, design, updated, unprojected, physical, volumes,
@@ -1539,6 +1670,8 @@ namespace topd2
       result.iterations = completed_iterations;
       result.final_density = std::move(current.first);
       result.final_load_case_responses = current_load_case_responses;
+      result.final_response_constraint_residuals =
+        current_response_constraint_residuals;
       return result;
     }
   }
@@ -1574,7 +1707,8 @@ namespace topd2
     const HeatSourceRegions &source_regions,
     const HeatSinkPatch3D &sink_patch,
     const std::vector<HeatLoadCase> &load_cases,
-    const HeatLoadCaseAggregation aggregation)
+    const HeatLoadCaseAggregation aggregation,
+    const std::vector<HeatResponseConstraint> &constraints)
   {
     validate_heat_load_cases(load_cases, 3);
     validate_heat_load_case_aggregation(aggregation, load_cases);
@@ -1611,7 +1745,8 @@ namespace topd2
                                                        source_regions,
                                                        sink_patch,
                                                        load_cases,
-                                                       aggregation);
+                                                       aggregation,
+                                                       constraints);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -1646,7 +1781,8 @@ namespace topd2
                                                      source_regions,
                                                      sink_patch,
                                                      load_cases,
-                                                     aggregation);
+                                                     aggregation,
+                                                     constraints);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -1697,7 +1833,7 @@ namespace topd2
           ramp_parameter_continuation_iterations, projection,
           regularization, change_tolerance, minimum_density,
           minimum_conductivity_ratio, source_regions, sink_patch, {},
-          HeatLoadCaseAggregation::weighted_sum);
+          HeatLoadCaseAggregation::weighted_sum, {});
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -1713,7 +1849,7 @@ namespace topd2
       ramp_parameter_continuation_iterations, projection,
       regularization, change_tolerance, minimum_density,
       minimum_conductivity_ratio, source_regions, sink_patch, {},
-      HeatLoadCaseAggregation::weighted_sum);
+      HeatLoadCaseAggregation::weighted_sum, {});
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,

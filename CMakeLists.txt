@@ -365,6 +365,34 @@ if(BUILD_TESTING)
     heat_mean_temperature_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 
+  foreach(_heat_constraint_dimension IN ITEMS 2d 3d)
+    set(_heat_constraint_case_file
+      "${CMAKE_SOURCE_DIR}/cases/heat-mean-temperature-constraint-${_heat_constraint_dimension}.json")
+    set(_heat_constraint_serial_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-mean-temperature-constraint-${_heat_constraint_dimension}-serial")
+    set(_heat_constraint_serial_prefix
+      "${_heat_constraint_serial_directory}/heat-mean-temperature-constraint-${_heat_constraint_dimension}")
+    set("_heat_constraint_${_heat_constraint_dimension}_serial_prefix"
+      "${_heat_constraint_serial_prefix}")
+    add_test(NAME heat_response_constraint_${_heat_constraint_dimension}_case_run_serial
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_heat_constraint_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend serial --output-dir "${_heat_constraint_serial_directory}")
+    add_test(NAME heat_response_constraint_${_heat_constraint_dimension}_case_outputs_serial
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_response_constraint.py"
+        "${_heat_constraint_serial_prefix}")
+    set_tests_properties(
+      heat_response_constraint_${_heat_constraint_dimension}_case_outputs_serial
+      PROPERTIES DEPENDS
+        heat_response_constraint_${_heat_constraint_dimension}_case_run_serial)
+    set_tests_properties(
+      heat_response_constraint_${_heat_constraint_dimension}_case_run_serial
+      heat_response_constraint_${_heat_constraint_dimension}_case_outputs_serial
+      PROPERTIES ENVIRONMENT_MODIFICATION
+        "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endforeach()
+
   set(_matrix_free_heat_3d_case_file
     "${CMAKE_SOURCE_DIR}/cases/minimal-heat-3d-matrix-free.json")
   set(_matrix_free_heat_3d_serial_directory
@@ -1039,6 +1067,43 @@ if(BUILD_TESTING)
     set_tests_properties(heat_mean_temperature_3d_case_run_cuda
       heat_mean_temperature_3d_case_outputs_cuda PROPERTIES ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
+    foreach(_heat_constraint_dimension IN ITEMS 2d 3d)
+      set(_heat_constraint_case_file
+        "${CMAKE_SOURCE_DIR}/cases/heat-mean-temperature-constraint-${_heat_constraint_dimension}.json")
+      set(_heat_constraint_cuda_directory
+        "${CMAKE_BINARY_DIR}/case-runs/heat-mean-temperature-constraint-${_heat_constraint_dimension}-cuda")
+      set(_heat_constraint_cuda_prefix
+        "${_heat_constraint_cuda_directory}/heat-mean-temperature-constraint-${_heat_constraint_dimension}")
+      set("_heat_constraint_${_heat_constraint_dimension}_cuda_prefix"
+        "${_heat_constraint_cuda_prefix}")
+      add_test(NAME heat_response_constraint_${_heat_constraint_dimension}_case_run_cuda
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+          run "${_heat_constraint_case_file}" --executable "$<TARGET_FILE:topd2>"
+          --backend cuda --output-dir "${_heat_constraint_cuda_directory}")
+      add_test(NAME heat_response_constraint_${_heat_constraint_dimension}_case_outputs_cuda
+        COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_SOURCE_DIR}/tests/check_heat_response_constraint.py"
+          "${_heat_constraint_cuda_prefix}")
+      set_tests_properties(
+        heat_response_constraint_${_heat_constraint_dimension}_case_outputs_cuda
+        PROPERTIES DEPENDS
+          heat_response_constraint_${_heat_constraint_dimension}_case_run_cuda)
+      set_tests_properties(
+        heat_response_constraint_${_heat_constraint_dimension}_case_run_cuda
+        heat_response_constraint_${_heat_constraint_dimension}_case_outputs_cuda
+        PROPERTIES ENVIRONMENT_MODIFICATION
+          "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+      add_test(NAME heat_response_constraint_${_heat_constraint_dimension}_backend_parity
+        COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_SOURCE_DIR}/tests/check_heat_response_constraint.py"
+          "${_heat_constraint_${_heat_constraint_dimension}_serial_prefix}"
+          "${_heat_constraint_cuda_prefix}")
+      set_tests_properties(
+        heat_response_constraint_${_heat_constraint_dimension}_backend_parity
+        PROPERTIES DEPENDS
+          "heat_response_constraint_${_heat_constraint_dimension}_case_run_serial;heat_response_constraint_${_heat_constraint_dimension}_case_run_cuda")
+    endforeach()
     set(_mma_elasticity_cuda_directory "${CMAKE_BINARY_DIR}/case-runs/mma-elasticity-2d-cuda")
     set(_mma_elasticity_cuda_prefix "${_mma_elasticity_cuda_directory}/mma-elasticity-2d")
     add_test(NAME mma_elasticity_case_run_cuda COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"

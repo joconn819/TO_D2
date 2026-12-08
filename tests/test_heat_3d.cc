@@ -608,6 +608,39 @@ int main(int argc, char **argv)
       topd2::LinearSolverType::cg_jacobi, {},
       topd2::LinearOperatorRepresentation::matrix_free,
       topd2::OptimizerType::moving_asymptotes);
+  const std::vector<double> uniform_initial_design(4 * 3 * 2, 0.4);
+  const double initial_mean_temperature =
+    topd2::evaluate_heat_mean_temperature_3d(
+      4, 3, 2, 1.0, 1.0, uniform_initial_design, 1.1, region, use_cuda)
+      .mean_temperature;
+  topd2::HeatResponseConstraint temperature_cap;
+  temperature_cap.name = region.name;
+  temperature_cap.lower = {{region.x_min, region.y_min, region.z_min}};
+  temperature_cap.upper = {{region.x_max, region.y_max, region.z_max}};
+  temperature_cap.upper_bound = 0.99 * initial_mean_temperature;
+  temperature_cap.scale = initial_mean_temperature;
+  const auto constrained_heat = topd2::optimize_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, 0.4, 8, 1.1, 0.15, use_cuda,
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::moving_asymptotes, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, 0.0,
+    1e-3, 1e-3, {}, {}, {},
+    topd2::HeatLoadCaseAggregation::weighted_sum, {temperature_cap});
+  if (constrained_heat.initial_response_constraint_residuals.size() != 1 ||
+      constrained_heat.final_response_constraint_residuals.size() != 1 ||
+      constrained_heat.initial_response_constraint_residuals.front() <= 0.0 ||
+      constrained_heat.final_response_constraint_residuals.front() > 3e-3 ||
+      std::abs(constrained_heat.final_volume_fraction - 0.4) > 2e-3)
+    {
+      std::cerr << "3D MMA response constraint failed: residual "
+                << (constrained_heat.final_response_constraint_residuals.empty() ?
+                      std::numeric_limits<double>::infinity() :
+                      constrained_heat.final_response_constraint_residuals.front())
+                << ", volume " << constrained_heat.final_volume_fraction
+                << '\n';
+      exit_code = EXIT_FAILURE;
+    }
   bool rejects_invalid_region = false;
   try
     {

@@ -56,6 +56,67 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["realization"]["attachments"], [])
         self.assertEqual(case["outputs"]["density_field"], "final")
         self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
+        self.assertEqual(case["constraints"], [])
+
+    def test_accepts_heat_mean_temperature_inequality_constraint(self):
+        case = load_case(self.write_case({
+            "name": "heat-temperature-cap",
+            "physics": "heat",
+            "optimizer": "MMA",
+            "mesh": {"width": 1.0, "height": 1.0},
+            "response": {"type": "thermal_compliance"},
+            "constraints": [{
+                "type": "mean_temperature",
+                "upper_bound": 1.25,
+                "scale": 1.25,
+                "region": {
+                    "name": "heated-zone",
+                    "x_min": 0.25, "x_max": 0.75,
+                    "y_min": 0.25, "y_max": 0.75,
+                },
+            }],
+        }))
+        self.assertEqual(len(case["constraints"]), 1)
+        self.assertEqual(case["constraints"][0]["type"], "mean_temperature")
+
+    def test_rejects_unsupported_response_constraint_combinations(self):
+        constraint = {
+            "type": "mean_temperature",
+            "upper_bound": 1.0,
+            "scale": 1.0,
+            "region": {
+                "name": "hot", "x_min": 0.0, "x_max": 1.0,
+                "y_min": 0.0, "y_max": 1.0,
+            },
+        }
+        cases = [
+            ({"name": "unsupported-optimizer", "physics": "heat", "optimizer": "OC", "mesh": {"width": 1.0, "height": 1.0}, "constraints": [constraint]},
+             "optimizer=MMA"),
+            ({"name": "unsupported-objective", "physics": "heat", "optimizer": "MMA", "mesh": {"width": 1.0, "height": 1.0},
+              "response": {"type": "mean_temperature", "region": {
+                  "name": "objective-region", "x_min": 0.0, "x_max": 1.0,
+                  "y_min": 0.0, "y_max": 1.0,
+              }},
+              "constraints": [constraint]}, "thermal_compliance objective"),
+        ]
+        for case, message in cases:
+            with self.subTest(case=case):
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(self.write_case(case))
+
+    def test_rejects_malformed_mean_temperature_constraint(self):
+        with self.assertRaisesRegex(CaseConfigError, "upper_bound must be finite"):
+            load_case(self.write_case({
+                "name": "malformed-temperature-cap",
+                "physics": "heat", "optimizer": "MMA",
+                "mesh": {"width": 1.0, "height": 1.0},
+                "constraints": [{
+                    "type": "mean_temperature", "upper_bound": "hot",
+                    "scale": 1.0,
+                    "region": {"name": "hot", "x_min": 0.0, "x_max": 1.0,
+                               "y_min": 0.0, "y_max": 1.0},
+                }],
+            }))
 
     def test_rejects_unsupported_density_output_selection(self):
         with self.assertRaisesRegex(CaseConfigError, "outputs.density_field"):
@@ -1384,6 +1445,50 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["--response-type"], "mean_temperature")
             self.assertEqual(resolved["--response-region-name"], "hot-side")
             self.assertEqual(resolved["--response-x-min"], "0.5")
+
+    def test_cli_run_forwards_heat_constraints_to_executable(self):
+        constraint = {
+            "type": "mean_temperature",
+            "upper_bound": 1.2,
+            "scale": 0.6,
+            "region": {
+                "name": "hot", "x_min": 0.2, "x_max": 0.8,
+                "y_min": 0.2, "y_max": 0.8,
+            },
+        }
+        case_path = self.write_case({
+            "name": "heat-temperature-cap",
+            "physics": "heat",
+            "optimizer": "MMA",
+            "mesh": {"width": 1.0, "height": 1.0},
+            "response": {"type": "thermal_compliance"},
+            "constraints": [constraint],
+        })
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temp = Path(temporary_directory)
+            capture_path = temp / "args.json"
+            fake_executable = temp / "fake_solver.py"
+            fake_executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "from pathlib import Path\n"
+                "Path(os.environ['CAPTURE_ARGS']).write_text(json.dumps(sys.argv[1:]))\n",
+                encoding="utf-8",
+            )
+            fake_executable.chmod(0o755)
+            environment = {**os.environ, "CAPTURE_ARGS": str(capture_path)}
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "topd2.py"), "run",
+                 str(case_path), "--executable", str(fake_executable),
+                 "--output-dir", str(temp / "output")],
+                capture_output=True, text=True, env=environment,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(capture_path.read_text(encoding="utf-8"))
+            resolved = dict(zip(arguments[::2], arguments[1::2]))
+            self.assertEqual(
+                json.loads(resolved["--heat-constraints-json"]), [constraint]
+            )
 
     def test_accepts_finite_centered_square_heat_sink(self):
         case = load_case(self.write_case({

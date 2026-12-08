@@ -364,7 +364,7 @@ def render_3d_voxel_volume(points, cells, title, subtitle, scheme, output,
         color = tuple(round(channel * brightness)
                       for channel in palette(value, scheme))
         screen_polygon = [screen(point) for point in polygon]
-        voxel_draw.polygon(screen_polygon, fill=(*color, 242),
+        voxel_draw.polygon(screen_polygon, fill=(*color, 185),
                            outline=(234, 241, 246, 42))
     image = Image.alpha_composite(image.convert("RGBA"), overlay).convert("RGB")
     draw = ImageDraw.Draw(image)

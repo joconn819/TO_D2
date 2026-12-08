@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "feature": "MMA thermal-compliance objective with a mean-temperature upper bound plus volume bound",
+  "normalized_constraint": "(mean_temperature - upper_bound) / scale <= 0",
+  "small_integration_cases": {
+    "2d": {
+      "grid": [
+        8,
+        4
+      ],
+      "iterations": 8,
+      "initial_objective": 5.113207619810274,
+      "final_objective": 3.05486901995121,
+      "volume_fraction": 0.399958362922248,
+      "normalized_temperature_residual": {
+        "initial": 0.01,
+        "final": -0.300471504388763
+      },
+      "serial_cuda_max_objective_delta": 2.23e-15,
+      "serial_cuda_max_residual_delta": 3.89e-16,
+      "case": "heat-mean-temperature-constraint-2d.json",
+      "linear_solver": "CGJacobi",
+      "operator_representation": "matrix_free"
+    },
+    "3d": {
+      "grid": [
+        4,
+        3,
+        2
+      ],
+      "iterations": 8,
+      "initial_objective": 5.053052236047797,
+      "final_objective": 3.459778798851465,
+      "volume_fraction": 0.399409949254355,
+      "normalized_temperature_residual": {
+        "initial": 0.01,
+        "final": -0.238840660578837
+      },
+      "serial_cuda_max_objective_delta": 4.45e-16,
+      "serial_cuda_max_residual_delta": 0.0,
+      "case": "heat-mean-temperature-constraint-3d.json",
+      "linear_solver": "SparseDirectUMFPACK",
+      "operator_representation": "assembled"
+    }
+  },
+  "refined_visualization_run": {
+    "dimension": 3,
+    "grid": [
+      16,
+      16,
+      16
+    ],
+    "cells": 4096,
+    "iterations": 60,
+    "stop_reason": "iteration_limit",
+    "initial_objective": 11.904615611482399,
+    "final_objective": 2.4180665873828806,
+    "volume_fraction": 0.29989749916055747,
+    "gray_fraction": 0.572266,
+    "normalized_temperature_residual": {
+      "initial": 0.02000000000000009,
+      "final": -0.771848285336589
+    },
+    "optimization_loop_seconds": 9.643745616,
+    "runner_wall_seconds": 10.53,
+    "peak_rss_bytes": 325386240,
+    "memory_cap_virtual_bytes": 8589934592,
+    "backend": "Serial",
+    "finite_element_backend": "CPU",
+    "case": "heat-mean-temperature-constraint-3d-refined.json",
+    "baseline_mean_temperature": 16.373210327815105,
+    "baseline_case": "3d/refined/reference/mean-temperature-baseline-case.json",
+    "linear_solver": "SparseDirectUMFPACK",
+    "operator_representation": "assembled"
+  },
+  "evidence": {
+    "model_tests": [
+      "mma_constraints_serial",
+      "mma_constraints_cuda",
+      "heat_optimization_serial",
+      "heat_optimization_cuda",
+      "heat_3d_serial",
+      "heat_3d_cuda"
+    ],
+    "case_integration_tests": 10,
+    "case_integration_command": "ctest --test-dir build/repo-cuda-shared -R '^heat_response_constraint_' --output-on-failure -j1",
+    "python_case_config_tests": 79,
+    "python_runner_tests": 12
+  },
+  "limitations": [
+    "Response-constraint combination currently requires MMA, heat NAND, thermal-compliance objective, one mean-temperature constraint, and a single load case.",
+    "The 16^3 visualization run is fixed-budget and not converged or an academic reproduction.",
+    "MMA enforces its reciprocal subproblem constraints; the final physical constraint residual is reported and checked in the integration cases."
+  ]
+}

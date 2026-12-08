@@ -1,0 +1,318 @@
+#pragma once
+
+#include <Kokkos_Core.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <limits>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace topd2
+{
+  // Separable MMA with a small number of differentiable inequality
+  // constraints. Constraint values and gradients must use the same scaling;
+  // values are residuals g_j(x) <= 0 at the current design. Reciprocal
+  // approximations interpolate those values and gradients at x. The coupled
+  // dual is solved by cyclic coordinate maximization, with scalar bisection
+  // for each multiplier and a strict primal feasibility/complementarity gate.
+  // This is intended for small m (typically 2-8), not thousands of
+  // constraints. Degenerate or infeasible subproblems fail explicitly.
+  template <typename ExecutionSpace>
+  class ConstrainedMovingAsymptotes
+  {
+  public:
+    using MemorySpace = typename ExecutionSpace::memory_space;
+    using View = Kokkos::View<double *, MemorySpace>;
+    using ConstraintGradientView =
+      Kokkos::View<double **, Kokkos::LayoutRight, MemorySpace>;
+
+    void update(const View &design,
+                const View &objective_gradient,
+                const ConstraintGradientView &constraint_gradients,
+                const std::vector<double> &constraint_values,
+                const View &updated,
+                const double move_limit,
+                const double lower_bound,
+                const double upper_bound)
+    {
+      const std::size_t n = design.extent(0);
+      const std::size_t m = constraint_values.size();
+      if (n == 0 || m == 0 || m > maximum_constraints ||
+          objective_gradient.extent(0) != n ||
+          constraint_gradients.extent(0) != m ||
+          constraint_gradients.extent(1) != n || updated.extent(0) != n ||
+          design.data() == updated.data() ||
+          !(std::isfinite(move_limit) && move_limit > 0.0) ||
+          !(std::isfinite(lower_bound) && std::isfinite(upper_bound) &&
+            lower_bound < upper_bound))
+        throw std::invalid_argument(
+          "invalid constrained MMA update inputs or constraint shape");
+
+      for (const double value : constraint_values)
+        if (!std::isfinite(value))
+          throw std::invalid_argument(
+            "constrained MMA requires finite constraint residuals");
+
+      const auto x = design;
+      const auto dfdx = objective_gradient;
+      const auto dgdx = constraint_gradients;
+      int invalid_entries = 0;
+      Kokkos::parallel_reduce(
+        "constrained_mma_validate_inputs",
+        Kokkos::RangePolicy<ExecutionSpace>(0, n),
+        KOKKOS_LAMBDA(const std::size_t i, int &invalid) {
+          if (!isfinite(x(i)) || !isfinite(dfdx(i)) ||
+              x(i) < lower_bound || x(i) > upper_bound)
+            ++invalid;
+          for (std::size_t j = 0; j < m; ++j)
+            if (!isfinite(dgdx(j, i)))
+              ++invalid;
+        },
+        invalid_entries);
+      if (invalid_entries != 0)
+        throw std::invalid_argument(
+          "constrained MMA requires finite gradients and bounded designs");
+
+      if (!initialized_)
+        {
+          asymptote_lower_ = View("constrained_mma_asymptote_lower", n);
+          asymptote_upper_ = View("constrained_mma_asymptote_upper", n);
+          previous_design_ = View("constrained_mma_previous_design", n);
+          older_design_ = View("constrained_mma_older_design", n);
+          const auto lo = asymptote_lower_;
+          const auto up = asymptote_upper_;
+          const auto prev = previous_design_;
+          const auto older = older_design_;
+          const double span = upper_bound - lower_bound;
+          Kokkos::parallel_for(
+            "constrained_mma_initialize_asymptotes",
+            Kokkos::RangePolicy<ExecutionSpace>(0, n),
+            KOKKOS_LAMBDA(const std::size_t i) {
+              lo(i) = x(i) - 0.5 * span;
+              up(i) = x(i) + 0.5 * span;
+              prev(i) = x(i);
+              older(i) = x(i);
+            });
+          size_ = n;
+          initialized_ = true;
+        }
+      else if (size_ != n)
+        throw std::invalid_argument(
+          "constrained MMA design size cannot change during optimization");
+
+      const auto lo = asymptote_lower_;
+      const auto up = asymptote_upper_;
+      const auto prev = previous_design_;
+      const auto older = older_design_;
+      const double span = upper_bound - lower_bound;
+      Kokkos::parallel_for(
+        "constrained_mma_update_asymptotes",
+        Kokkos::RangePolicy<ExecutionSpace>(0, n),
+        KOKKOS_LAMBDA(const std::size_t i) {
+          const double trend = (x(i) - prev(i)) * (prev(i) - older(i));
+          const double factor = trend > 0.0 ? 1.2 : (trend < 0.0 ? 0.7 : 1.0);
+          lo(i) = x(i) - factor * (prev(i) - lo(i));
+          up(i) = x(i) + factor * (up(i) - prev(i));
+          lo(i) = fmin(lo(i), x(i) - 0.01 * span);
+          up(i) = fmax(up(i), x(i) + 0.01 * span);
+        });
+
+      View p0("constrained_mma_p0", n), q0("constrained_mma_q0", n);
+      View variable_lower("constrained_mma_variable_lower", n);
+      View variable_upper("constrained_mma_variable_upper", n);
+      ConstraintGradientView p("constrained_mma_p", m, n);
+      ConstraintGradientView q("constrained_mma_q", m, n);
+      const double regularization = 1e-8 * span * span;
+      const double move = move_limit;
+      Kokkos::parallel_for(
+        "constrained_mma_build_approximations",
+        Kokkos::RangePolicy<ExecutionSpace>(0, n),
+        KOKKOS_LAMBDA(const std::size_t i) {
+          const double distance_lower = fmax(x(i) - lo(i), 0.01 * span);
+          const double distance_upper = fmax(up(i) - x(i), 0.01 * span);
+          variable_lower(i) = fmax(lower_bound, x(i) - move);
+          variable_upper(i) = fmin(upper_bound, x(i) + move);
+          p0(i) = fmax(dfdx(i), 0.0) * distance_upper * distance_upper +
+            regularization;
+          q0(i) = fmax(-dfdx(i), 0.0) * distance_lower * distance_lower +
+            regularization;
+          for (std::size_t j = 0; j < m; ++j)
+            {
+              p(j, i) = fmax(dgdx(j, i), 0.0) *
+                distance_upper * distance_upper + regularization;
+              q(j, i) = fmax(-dgdx(j, i), 0.0) *
+                distance_lower * distance_lower + regularization;
+            }
+        });
+
+      std::vector<double> approximation_offsets(m, 0.0);
+      for (std::size_t j = 0; j < m; ++j)
+        {
+          double reciprocal_sum = 0.0;
+          Kokkos::parallel_reduce(
+            "constrained_mma_interpolation_offset",
+            Kokkos::RangePolicy<ExecutionSpace>(0, n),
+            KOKKOS_LAMBDA(const std::size_t i, double &sum) {
+              sum += p(j, i) / (up(i) - x(i)) +
+                q(j, i) / (x(i) - lo(i));
+            },
+            reciprocal_sum);
+          approximation_offsets[j] = reciprocal_sum - constraint_values[j];
+        }
+      ExecutionSpace().fence();
+
+      View dual_device("constrained_mma_dual", m);
+      auto dual_host = Kokkos::create_mirror_view(dual_device);
+      std::vector<double> dual(m, 0.0);
+      std::vector<double> residuals(m, 0.0);
+      auto evaluate_residuals = [&](const std::vector<double> &multipliers) {
+        for (std::size_t j = 0; j < m; ++j)
+          dual_host(j) = multipliers[j];
+        Kokkos::deep_copy(dual_device, dual_host);
+        for (std::size_t j = 0; j < m; ++j)
+          {
+            double residual = 0.0;
+            Kokkos::parallel_reduce(
+              "constrained_mma_evaluate_constraint",
+              Kokkos::RangePolicy<ExecutionSpace>(0, n),
+              KOKKOS_LAMBDA(const std::size_t i, double &sum) {
+                double combined_p = p0(i);
+                double combined_q = q0(i);
+                for (std::size_t k = 0; k < m; ++k)
+                  {
+                    combined_p += dual_device(k) * p(k, i);
+                    combined_q += dual_device(k) * q(k, i);
+                  }
+                const double root_p = sqrt(combined_p);
+                const double root_q = sqrt(combined_q);
+                const double candidate = fmin(
+                  variable_upper(i), fmax(variable_lower(i),
+                    (root_p * lo(i) + root_q * up(i)) /
+                      (root_p + root_q)));
+                sum += p(j, i) / (up(i) - candidate) +
+                  q(j, i) / (candidate - lo(i));
+              },
+              residual);
+            residuals[j] = residual - approximation_offsets[j];
+          }
+        return residuals;
+      };
+
+      // Coordinate maximization is monotone in each multiplier for this
+      // convex dual. A hard sweep limit prevents silent infeasible updates.
+      constexpr unsigned int maximum_sweeps = 160;
+      constexpr unsigned int multiplier_bisection_steps = 64;
+      constexpr double feasibility_tolerance = 2e-8;
+      constexpr double active_multiplier_tolerance = 1e-12;
+      bool converged = false;
+      for (unsigned int sweep = 0; sweep < maximum_sweeps; ++sweep)
+        {
+          for (std::size_t j = 0; j < m; ++j)
+            {
+              dual[j] = 0.0;
+              const auto at_zero = evaluate_residuals(dual);
+              if (at_zero[j] <= feasibility_tolerance)
+                {
+                  residuals = at_zero;
+                  continue;
+                }
+
+              double upper_multiplier = 1.0;
+              dual[j] = upper_multiplier;
+              auto at_upper = evaluate_residuals(dual);
+              for (unsigned int expansion = 0;
+                   expansion < 80 && at_upper[j] > 0.0; ++expansion)
+                {
+                  upper_multiplier *= 10.0;
+                  if (!std::isfinite(upper_multiplier) ||
+                      upper_multiplier > 1e30)
+                    break;
+                  dual[j] = upper_multiplier;
+                  at_upper = evaluate_residuals(dual);
+                }
+              if (!(at_upper[j] <= 0.0))
+                throw std::runtime_error(
+                  "constrained MMA inequality is infeasible within move bounds");
+
+              double lower_multiplier = 0.0;
+              for (unsigned int iteration = 0;
+                   iteration < multiplier_bisection_steps; ++iteration)
+                {
+                  const double middle =
+                    0.5 * (lower_multiplier + upper_multiplier);
+                  dual[j] = middle;
+                  const auto at_middle = evaluate_residuals(dual);
+                  if (at_middle[j] > 0.0)
+                    lower_multiplier = middle;
+                  else
+                    upper_multiplier = middle;
+                }
+              dual[j] = upper_multiplier;
+              residuals = evaluate_residuals(dual);
+            }
+
+          residuals = evaluate_residuals(dual);
+          double maximum_violation = 0.0;
+          double maximum_complementarity = 0.0;
+          for (std::size_t j = 0; j < m; ++j)
+            {
+              maximum_violation =
+                std::max(maximum_violation, residuals[j]);
+              maximum_complementarity = std::max(
+                maximum_complementarity,
+                std::abs(dual[j] * residuals[j]));
+              if (dual[j] > active_multiplier_tolerance &&
+                  std::abs(residuals[j]) > feasibility_tolerance)
+                maximum_violation = std::numeric_limits<double>::infinity();
+            }
+          if (maximum_violation <= feasibility_tolerance &&
+              maximum_complementarity <= feasibility_tolerance)
+            {
+              converged = true;
+              break;
+            }
+        }
+      if (!converged)
+        throw std::runtime_error(
+          "constrained MMA dual did not satisfy feasibility and complementarity gates");
+
+      for (std::size_t j = 0; j < m; ++j)
+        dual_host(j) = dual[j];
+      Kokkos::deep_copy(dual_device, dual_host);
+      const auto result = updated;
+      Kokkos::parallel_for(
+        "constrained_mma_write_candidate",
+        Kokkos::RangePolicy<ExecutionSpace>(0, n),
+        KOKKOS_LAMBDA(const std::size_t i) {
+          double combined_p = p0(i);
+          double combined_q = q0(i);
+          for (std::size_t j = 0; j < m; ++j)
+            {
+              combined_p += dual_device(j) * p(j, i);
+              combined_q += dual_device(j) * q(j, i);
+            }
+          const double root_p = sqrt(combined_p);
+          const double root_q = sqrt(combined_q);
+          const double candidate = (root_p * lo(i) + root_q * up(i)) /
+            (root_p + root_q);
+          result(i) = fmin(variable_upper(i),
+                           fmax(variable_lower(i), candidate));
+          older(i) = prev(i);
+          prev(i) = x(i);
+        });
+      ExecutionSpace().fence();
+    }
+
+  private:
+    static constexpr std::size_t maximum_constraints = 8;
+    View asymptote_lower_;
+    View asymptote_upper_;
+    View previous_design_;
+    View older_design_;
+    std::size_t size_ = 0;
+    bool initialized_ = false;
+  };
+} // namespace topd2

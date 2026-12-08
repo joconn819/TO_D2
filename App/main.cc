@@ -227,6 +227,43 @@ namespace
     return cases;
   }
 
+  std::vector<topd2::HeatResponseConstraint> heat_response_constraints(
+    const std::unordered_map<std::string, std::string> &options,
+    const unsigned int dimension)
+  {
+    const auto found = options.find("--heat-constraints-json");
+    if (found == options.end())
+      return {};
+    namespace pt = boost::property_tree;
+    std::istringstream input(found->second);
+    pt::ptree root;
+    pt::read_json(input, root);
+    std::vector<topd2::HeatResponseConstraint> constraints;
+    for (const auto &entry : root)
+      {
+        if (!entry.first.empty())
+          throw std::invalid_argument(
+            "heat response constraints must be a JSON array");
+        const auto &item = entry.second;
+        topd2::HeatResponseConstraint constraint;
+        constraint.type = item.get<std::string>("type");
+        constraint.upper_bound = item.get<double>("upper_bound");
+        constraint.scale = item.get<double>("scale");
+        const auto &region = item.get_child("region");
+        constraint.name = region.get<std::string>("name");
+        const std::array<std::string, 3> axes{{"x", "y", "z"}};
+        for (unsigned int axis = 0; axis < dimension; ++axis)
+          {
+            constraint.lower[axis] =
+              region.get<double>(axes[axis] + "_min");
+            constraint.upper[axis] =
+              region.get<double>(axes[axis] + "_max");
+          }
+        constraints.push_back(std::move(constraint));
+      }
+    return constraints;
+  }
+
   topd2::HeatLoadCaseAggregation heat_load_case_aggregation(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -366,7 +403,9 @@ namespace
     const std::vector<topd2::ElasticityLoadCaseResponse> &final_load_cases = {},
     const std::vector<topd2::HeatLoadCaseResponse> &initial_heat_cases = {},
     const std::vector<topd2::HeatLoadCaseResponse> &final_heat_cases = {},
-    const std::string &heat_case_aggregation = {})
+    const std::string &heat_case_aggregation = {},
+    const std::vector<double> &initial_heat_constraints = {},
+    const std::vector<double> &final_heat_constraints = {})
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -416,6 +455,19 @@ namespace
                    << "\", \"weight\": " << final.weight
                    << ", \"initial_response\": " << initial.response
                    << ", \"final_response\": " << final.response << '}';
+          }
+        output << "\n  ]";
+      }
+    if (initial_heat_constraints.size() == final_heat_constraints.size() &&
+        !initial_heat_constraints.empty())
+      {
+        output << ",\n  \"response_constraint_residuals\": [";
+        for (std::size_t i = 0; i < initial_heat_constraints.size(); ++i)
+          {
+            if (i != 0)
+              output << ',';
+            output << "\n    {\"initial\": " << initial_heat_constraints[i]
+                   << ", \"final\": " << final_heat_constraints[i] << '}';
           }
         output << "\n  ]";
       }
@@ -1621,6 +1673,8 @@ int main(int argc, char **argv)
           topd2::HeatOptimizationResult result;
           const auto source_regions = heat_source_regions(options, dimension);
           const auto heat_cases = heat_load_cases(options, dimension);
+          const auto response_constraints =
+            heat_response_constraints(options, dimension);
           const auto aggregation = heat_load_case_aggregation(options);
           topd2::validate_heat_load_case_aggregation(aggregation, heat_cases);
           if (!heat_cases.empty() && response_type != "thermal_compliance")
@@ -1661,7 +1715,8 @@ int main(int argc, char **argv)
                   source_regions,
                   heat_sink_patch_3d,
                   heat_cases,
-                  aggregation);
+                  aggregation,
+                  response_constraints);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -1739,7 +1794,8 @@ int main(int argc, char **argv)
               minimum_conductivity_ratio,
               source_regions,
               heat_cases,
-              aggregation);
+              aggregation,
+              response_constraints);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -1813,7 +1869,9 @@ int main(int argc, char **argv)
             result.final_load_case_responses,
             heat_cases.empty() ? std::string{} :
               (aggregation == topd2::HeatLoadCaseAggregation::weighted_sum ?
-                 "weighted_sum" : "worst_case"));
+                 "weighted_sum" : "worst_case"),
+            result.initial_response_constraint_residuals,
+            result.final_response_constraint_residuals);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,
@@ -1824,8 +1882,20 @@ int main(int argc, char **argv)
           std::cout << "{\"response_type\":\"" << response_type
                     << "\",\"initial_objective\":" << result.initial_objective
                     << ",\"final_objective\":" << result.final_objective
-                    << ",\"volume_fraction\":" << result.final_volume_fraction
-                    << ",\"gray_fraction\":"
+                    << ",\"volume_fraction\":" << result.final_volume_fraction;
+          if (!result.final_response_constraint_residuals.empty())
+            {
+              std::cout << ",\"response_constraint_residuals\":[";
+              for (std::size_t i = 0;
+                   i < result.final_response_constraint_residuals.size(); ++i)
+                {
+                  if (i != 0)
+                    std::cout << ',';
+                  std::cout << result.final_response_constraint_residuals[i];
+                }
+              std::cout << ']';
+            }
+          std::cout << ",\"gray_fraction\":"
                     << topd2::gray_fraction(result.final_density)
                     << ",\"material_interpolation\":\""
                     << topd2::material_interpolation_name(material_interpolation)

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "physics": "heat",
+  "initial_objective": 5.1132076198102734,
+  "final_objective": 3.0548690199511546,
+  "volume_fraction": 0.39995836292224846,
+  "iterations": 8,
+  "stop_reason": "iteration_limit",
+  "response_constraint_residuals": [
+    {"initial": 0.009999999999999962, "final": -0.30047150438869513}
+  ]
+}

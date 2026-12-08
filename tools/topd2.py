@@ -304,6 +304,11 @@ def main():
                 json.dumps(case["load"]["source_regions"], separators=(",", ":")),
             ]
         )
+        if case["constraints"]:
+            command.extend([
+                "--heat-constraints-json",
+                json.dumps(case["constraints"], separators=(",", ":")),
+            ])
         if case["load"]["cases"]:
             command.extend([
                 "--heat-load-cases-json",

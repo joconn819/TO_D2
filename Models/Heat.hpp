@@ -216,6 +216,19 @@ namespace topd2
     double z_max = 1.0;
   };
 
+  // A differentiable upper-bound response inequality for heat optimization.
+  // The currently supported response is a named-region mean temperature.
+  // Its normalized residual is (response - upper_bound) / scale <= 0.
+  struct HeatResponseConstraint
+  {
+    std::string type = "mean_temperature";
+    std::string name;
+    std::array<double, 3> lower{{0.0, 0.0, 0.0}};
+    std::array<double, 3> upper{{1.0, 1.0, 1.0}};
+    double upper_bound = 0.0;
+    double scale = 1.0;
+  };
+
   struct HeatProblem
   {
     unsigned int subdivisions_x = 1;
@@ -310,6 +323,8 @@ namespace topd2
     std::vector<HeatLinearSolveRecord> linear_solve_history;
     std::vector<HeatLoadCaseResponse> initial_load_case_responses;
     std::vector<HeatLoadCaseResponse> final_load_case_responses;
+    std::vector<double> initial_response_constraint_residuals;
+    std::vector<double> final_response_constraint_residuals;
   };
 
   struct HeatComplianceResult
@@ -402,7 +417,8 @@ namespace topd2
                                                        double minimum_conductivity_ratio = 1e-3,
                                                        const HeatSourceRegions &source_regions = {},
                                                        const std::vector<HeatLoadCase> &load_cases = {},
-                                                       HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum);
+                                                       HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
+                                                       const std::vector<HeatResponseConstraint> &constraints = {});
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -435,7 +451,8 @@ namespace topd2
     const HeatSourceRegions &source_regions = {},
                                                        const HeatSinkPatch3D &sink_patch = {},
     const std::vector<HeatLoadCase> &load_cases = {},
-    HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum);
+    HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
+    const std::vector<HeatResponseConstraint> &constraints = {});
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

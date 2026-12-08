@@ -16,7 +16,10 @@ the first declared case on exact ties. Heat case weights must remain positive
 and sum to one in the input schema, but are ignored in `worst_case` mode.
 Elasticity load cases currently support weighted-sum aggregation only. Heat cases may override the shared top-level sink with a per-case `x_min`
 patch in either dimension; cases without an override inherit the shared patch.
-Per-response constraints remain planned.
+MMA also supports a named-region mean-temperature upper bound alongside the
+volume bound for single-load thermal-compliance cases in 2D and 3D. Broader
+response constraints, load-case aggregation with response constraints, and
+elasticity response constraints remain planned.
 
 The project overview, detailed roadmap, and gallery of recent 2D/3D optimization
 solves are published on [GitHub Pages](https://joconn819.github.io/TO_D2/).
@@ -168,9 +171,12 @@ continuous or binary design representation, and supported inequality types:
 python3 tools/topd2.py validate cases/mma-heat-2d.json --explain
 ```
 
-OC and MMA currently accept NAND continuous-density cases with one volume
-inequality. Multi-constraint MMA/GCMMA and other optimizer families remain
-planned and are not aliases for the current MMA update.
+OC currently accepts NAND continuous-density cases with one volume
+inequality. MMA accepts the volume bound plus one differentiable
+mean-temperature upper bound for thermal-compliance heat cases in 2D and 3D.
+That response-constraint path currently requires one load case. GCMMA and the
+other optimizer families remain planned and are not aliases for the current
+MMA update.
 `Optimizers/optimizer_capabilities.json` is the canonical capability source;
 regenerate the C++ table after editing it with
 `python3 tools/generate_optimizer_capabilities.py`. CTest checks that the
@@ -210,7 +216,9 @@ python3 tools/topd2.py run cases/minimal-heat-matrix-free.json \
 This writes the resolved input JSON, iteration history CSV, and final density
 VTU under `build/results/`. The runner supports 2D elasticity cantilevers and
 heat cases, plus 3D elastic cantilever and heat volume-to-sink optimization
-through the NAND workflow. Cases select OC or MMA for the single volume bound.
+through the NAND workflow. OC accepts the single volume bound; MMA also
+accepts one named-region mean-temperature upper bound for heat alongside
+volume.
 Current 3D cases use generated boxes with fixed benchmark extents. Both
 dimensions run the filter, sensitivity transpose, and optimizer update with
 Kokkos Serial or CUDA, while finite-element assembly and solves
