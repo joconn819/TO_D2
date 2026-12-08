@@ -14,6 +14,55 @@ from test_voxel_surface import write_ascii_hex_vtu
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_sand_case_is_rejected_before_application_lookup(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case = json.loads((ROOT / "cases/minimal.json").read_text())
+            case["formulation"] = "SAND"
+            case_path = temporary / "sand-case.json"
+            case_path.write_text(json.dumps(case))
+
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(temporary / "missing-app")],
+                capture_output=True, text=True, check=False,
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("does not support formulation=SAND", result.stderr)
+            self.assertNotIn("application executable not found", result.stderr)
+
+    def test_backend_override_cannot_bypass_native_matrix_free_preflight(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case = json.loads((ROOT / "cases/minimal.json").read_text())
+            case["name"] = "native-matrix-free-backend-override"
+            case["operator_representation"] = "matrix_free_cpu"
+            case["linear_solver"] = "CGJacobi"
+            case_path = temporary / "matrix-free-case.json"
+            case_path.write_text(json.dumps(case))
+            invocation_marker = temporary / "app-was-invoked"
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "from pathlib import Path\n"
+                f"Path({str(invocation_marker)!r}).write_text('invoked')\n"
+            )
+            executable.chmod(0o755)
+            output_directory = temporary / "outputs"
+
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--backend", "cuda", "--output-dir", str(output_directory)],
+                capture_output=True, text=True, check=False,
+            )
+
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("matrix_free_cpu requires the serial backend", result.stderr)
+            self.assertFalse(invocation_marker.exists())
+            self.assertFalse(output_directory.exists())
+
     def test_realize_command_reuses_saved_2d_density_field(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)

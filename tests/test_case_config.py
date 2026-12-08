@@ -835,6 +835,13 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "formulation"):
             load_case(path)
 
+    def test_rejects_sand_before_a_run_when_optimizer_is_nand_only(self):
+        case = json.loads((ROOT / "cases/minimal.json").read_text())
+        case["formulation"] = "SAND"
+        with self.assertRaisesRegex(
+                CaseConfigError, "does not support formulation=SAND"):
+            load_case(self.write_case(case))
+
     def test_rejects_boolean_dimension_and_unknown_fields(self):
         path = self.write_case({"name": "bad", "dimension": True})
         with self.assertRaisesRegex(CaseConfigError, "dimension"):

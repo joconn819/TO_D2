@@ -179,13 +179,17 @@ def main():
     if unsupported:
         parser.error("run currently supports " + ", ".join(unsupported))
 
+    resolved_case = deepcopy(case)
+    resolved_case["backend"] = args.backend or case["backend"]
+    if (resolved_case["operator_representation"] == "matrix_free_cpu" and
+            resolved_case["backend"] != "serial"):
+        parser.error("matrix_free_cpu requires the serial backend")
+
     executable = Path(args.executable)
     if not executable.is_file():
         parser.error(f"application executable not found: {executable}")
     output_directory = Path(args.output_dir or case["outputs"]["directory"])
     output_directory.mkdir(parents=True, exist_ok=True)
-    resolved_case = deepcopy(case)
-    resolved_case["backend"] = args.backend or case["backend"]
     resolved_case["outputs"]["density_field"] = (
         args.density_output or case["outputs"]["density_field"]
     )
