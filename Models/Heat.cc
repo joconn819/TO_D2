@@ -1343,7 +1343,7 @@ namespace topd2
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
         !(std::isfinite(volume_fraction) && volume_fraction > 1e-3 &&
           volume_fraction <= 1.0) ||
-        iterations == 0 || !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+        iterations == 0 || !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
         !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
         !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
@@ -1466,7 +1466,7 @@ namespace topd2
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
         !(std::isfinite(volume_fraction) && volume_fraction > 1e-3 &&
           volume_fraction <= 1.0) ||
-        iterations == 0 || !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+        iterations == 0 || !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
         !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
         !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
@@ -1569,7 +1569,7 @@ namespace topd2
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
-        !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+        !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
         !(std::isfinite(minimum_conductivity_ratio) &&
           minimum_conductivity_ratio > 0.0 &&
           minimum_conductivity_ratio < 1.0) ||
@@ -1664,7 +1664,7 @@ namespace topd2
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
-        !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+        !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
         !(std::isfinite(minimum_conductivity_ratio) &&
           minimum_conductivity_ratio > 0.0 &&
           minimum_conductivity_ratio < 1.0) ||

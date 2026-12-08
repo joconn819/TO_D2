@@ -20,9 +20,11 @@ sensitivity transpose, and OC/MMA updates can run with Kokkos Serial or CUDA,
 so CUDA accelerates those repeated design kernels rather than the finite-element
 solve.
 
-Cases select `optimization.design_filter` as `one_field_sensitivity`,
-`two_field_density`, or `three_field_projected`; two-field density filtering
-remains the default. The one-field mode applies
+Cases select `optimization.design_filter` as `identity`,
+`one_field_sensitivity`, `two_field_density`, or `three_field_projected`;
+two-field density filtering remains the default. Identity mode sets
+`filter_radius` to zero and passes density and gradients through unchanged.
+The one-field mode applies
 `H(x * gradient) / max(x, x_min)` while using the raw design as physical
 density. Three-field mode applies smooth Heaviside projection after filtering
 and differentiates through the projection and transpose filter. Select

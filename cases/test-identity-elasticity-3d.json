@@ -1,0 +1,35 @@
+{
+  "name": "test-identity-elasticity-3d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 3,
+  "optimizer": "OC",
+  "linear_solver": "SparseDirectUMFPACK",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 4,
+    "ny": 2,
+    "nz": 2,
+    "width": 2.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 3,
+    "move_limit": 0.15,
+    "design_filter": "identity"
+  },
+  "outputs": {
+    "directory": "results"
+  }
+}

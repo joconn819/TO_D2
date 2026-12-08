@@ -64,6 +64,14 @@ def main(output_prefix):
         rel_tol=1e-12, abs_tol=1e-14,
     )
     design = resolved["optimization"]
+    assert design["design_filter"] in {
+        "identity", "one_field_sensitivity", "two_field_density",
+        "three_field_projected",
+    }
+    if design["design_filter"] == "identity":
+        assert design["filter_radius"] == 0.0
+    else:
+        assert design["filter_radius"] > 0.0
     for row in rows[1:]:
         values = row.split(",")
         assert len(values) == 8

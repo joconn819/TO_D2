@@ -241,6 +241,10 @@ def load_case(path):
                     **DEFAULTS["response"]["region"],
                     **case[section]["region"],
                 }
+    if ("optimization" in case and
+            case["optimization"].get("design_filter") == "identity" and
+            "filter_radius" not in case["optimization"]):
+        resolved["optimization"]["filter_radius"] = 0.0
     if not isinstance(resolved.get("name"), str) or not resolved["name"].strip():
         raise CaseConfigError("name must be a non-empty string")
     if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", resolved["name"]) is None:
@@ -968,11 +972,12 @@ def load_case(path):
     if type(optimization["iterations"]) is not int or optimization["iterations"] <= 0:
         raise CaseConfigError("optimization.iterations must be a positive integer")
     if optimization["design_filter"] not in {
-        "one_field_sensitivity", "two_field_density", "three_field_projected"
+        "identity", "one_field_sensitivity", "two_field_density",
+        "three_field_projected"
     }:
         raise CaseConfigError(
-            "optimization.design_filter must be one of one_field_sensitivity, "
-            "two_field_density, three_field_projected"
+            "optimization.design_filter must be identity, one_field_sensitivity, "
+            "two_field_density, or three_field_projected"
         )
     if not _finite_number(optimization["projection_threshold"]) or not (
         0.0 < optimization["projection_threshold"] < 1.0
@@ -1057,7 +1062,14 @@ def load_case(path):
         raise CaseConfigError(
             "projection settings require design_filter=three_field_projected"
         )
-    for key in ("filter_radius", "move_limit"):
+    if optimization["design_filter"] == "identity":
+        if optimization["filter_radius"] != 0.0:
+            raise CaseConfigError(
+                "identity design mapping requires filter_radius=0"
+            )
+    elif not _finite_number(optimization["filter_radius"]) or optimization["filter_radius"] <= 0:
+        raise CaseConfigError("optimization.filter_radius must be positive and finite")
+    for key in ("move_limit",):
         if not _finite_number(optimization[key]) or optimization[key] <= 0:
             raise CaseConfigError(f"optimization.{key} must be positive and finite")
     if not _finite_number(optimization["penalty"]) or optimization["penalty"] <= 0:

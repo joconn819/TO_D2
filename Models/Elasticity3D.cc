@@ -507,7 +507,7 @@ namespace topd2
             poisson_ratio < 0.5) || !std::isfinite(vertical_traction) ||
           !(std::isfinite(volume_fraction) && volume_fraction > 0.001 &&
             volume_fraction <= 1.0) ||
-          !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+          !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
           !(std::isfinite(move_limit) && move_limit > 0.0) ||
           !(std::isfinite(change_tolerance) && change_tolerance >= 0.0 &&
             change_tolerance < 1.0) ||
@@ -865,7 +865,7 @@ namespace topd2
           !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
           !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
             poisson_ratio < 0.5) ||
-          !(std::isfinite(filter_radius) && filter_radius > 0.0))
+          !(std::isfinite(filter_radius) && filter_radius >= 0.0))
         throw std::invalid_argument("invalid 3D multi-load compliance inputs");
       std::set<std::string> names;
       double weight_sum = 0.0;

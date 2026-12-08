@@ -447,15 +447,15 @@ namespace
     const auto found = options.find("--design-filter");
     const std::string name = found == options.end() ?
       "two_field_density" : found->second;
-    if (name == "two_field_density")
+    if (name == "identity" || name == "two_field_density")
       return false;
     if (name == "one_field_sensitivity")
       return true;
     if (name == "three_field_projected")
       return false;
     throw std::invalid_argument(
-      "--design-filter must be one_field_sensitivity, two_field_density, "
-      "or three_field_projected");
+      "--design-filter must be identity, one_field_sensitivity, "
+      "two_field_density, or three_field_projected");
   }
 
   topd2::SmoothProjectionOptions selected_projection(

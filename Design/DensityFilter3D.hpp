@@ -30,10 +30,15 @@ namespace topd2
     {
       if (nx == 0 || ny == 0 || nz == 0 ||
           !(std::isfinite(dx) && dx > 0.0 && std::isfinite(dy) && dy > 0.0 &&
-            std::isfinite(dz) && dz > 0.0 && std::isfinite(radius) && radius > 0.0))
+            std::isfinite(dz) && dz > 0.0 && std::isfinite(radius) && radius >= 0.0))
         throw std::invalid_argument("invalid 3D density filter grid or radius");
       if (cells_ > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw std::invalid_argument("3D density filter grid is too large");
+      if (radius == 0.0)
+        {
+          identity_ = true;
+          return;
+        }
 
       std::vector<int> row_offsets(cells_ + 1, 0);
       std::vector<int> columns;
@@ -104,6 +109,11 @@ namespace topd2
                const Kokkos::View<double *, MemorySpace> &filtered) const
     {
       check_sizes(design.extent(0), filtered.extent(0));
+      if (identity_)
+        {
+          Kokkos::deep_copy(filtered, design);
+          return;
+        }
       const auto offsets = row_offsets_;
       const auto columns = columns_;
       const auto weights = weights_;
@@ -143,6 +153,11 @@ namespace topd2
       if (invalid_entries != 0)
         throw std::invalid_argument(
           "3D density filter inputs must be finite and in [0, 1]");
+      if (identity_)
+        {
+          Kokkos::deep_copy(filtered, design);
+          return;
+        }
       const auto offsets = row_offsets_;
       const auto columns = columns_;
       const auto weights = weights_;
@@ -167,6 +182,11 @@ namespace topd2
                          const Kokkos::View<double *, MemorySpace> &filtered_gradient) const
     {
       check_sizes(gradient.extent(0), filtered_gradient.extent(0));
+      if (identity_)
+        {
+          Kokkos::deep_copy(filtered_gradient, gradient);
+          return;
+        }
       Kokkos::deep_copy(filtered_gradient, 0.0);
       const auto offsets = row_offsets_;
       const auto columns = columns_;
@@ -208,6 +228,19 @@ namespace topd2
       if (invalid_entries != 0)
         throw std::invalid_argument(
           "sensitivity filtering requires finite gradients and nonnegative densities");
+      if (identity_)
+        {
+          const double minimum = minimum_density;
+          Kokkos::parallel_for(
+            "density_filter_3d_identity_sensitivity",
+            Kokkos::RangePolicy<ExecutionSpace>(0, cells_),
+            KOKKOS_LAMBDA(const std::size_t i) {
+              filtered_gradient(i) = gradient(i) * design(i) /
+                fmax(design(i), minimum);
+            });
+          ExecutionSpace().fence();
+          return;
+        }
 
       const auto offsets = row_offsets_;
       const auto columns = columns_;
@@ -243,5 +276,6 @@ namespace topd2
     Kokkos::View<int *, memory_space> row_offsets_;
     Kokkos::View<int *, memory_space> columns_;
     Kokkos::View<double *, memory_space> weights_;
+    bool identity_ = false;
   };
 }

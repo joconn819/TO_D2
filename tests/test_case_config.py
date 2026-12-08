@@ -305,6 +305,22 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["optimization"]["design_filter"],
                          "one_field_sensitivity")
 
+    def test_accepts_identity_design_mapping_without_filter_radius(self):
+        case = load_case(self.write_case({
+            "name": "identity-design-mapping",
+            "optimization": {"design_filter": "identity"},
+        }))
+        self.assertEqual(case["optimization"]["design_filter"], "identity")
+        self.assertEqual(case["optimization"]["filter_radius"], 0.0)
+
+    def test_identity_design_mapping_requires_zero_filter_radius(self):
+        with self.assertRaisesRegex(CaseConfigError, "filter_radius=0"):
+            load_case(self.write_case({
+                "name": "invalid-identity-design-mapping",
+                "optimization": {"design_filter": "identity",
+                                 "filter_radius": 0.15},
+            }))
+
     def test_accepts_three_field_choice_for_schema_resolution(self):
         case = load_case(self.write_case({
             "name": "projected-filter",

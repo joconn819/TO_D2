@@ -2733,7 +2733,7 @@ namespace topd2
           poisson_ratio < 0.5) ||
         !(std::isfinite(volume_fraction) && volume_fraction > 1e-3 &&
           volume_fraction <= 1.0) ||
-        iterations == 0 || !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+        iterations == 0 || !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
         !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
         !(std::isfinite(point_force) && point_force < 0.0) ||
         !(std::isfinite(penalty) && penalty > 0.0) ||
@@ -2839,7 +2839,7 @@ namespace topd2
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
-        volume_fraction > 1.0 || iterations == 0 || filter_radius <= 0.0 ||
+        volume_fraction > 1.0 || iterations == 0 || filter_radius < 0.0 ||
         move_limit <= 0.0 || !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
         !(std::isfinite(change_tolerance) && change_tolerance >= 0.0 &&
@@ -3028,7 +3028,7 @@ namespace topd2
     const ElasticityLoadPatch2D &load_patch)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
-        poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || filter_radius <= 0.0 ||
+        poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || filter_radius < 0.0 ||
         design_density.size() != subdivisions_x * subdivisions_y)
       throw std::invalid_argument("invalid cantilever compliance evaluation inputs");
     if (!std::isfinite(load_patch.center_y) ||
@@ -3112,7 +3112,7 @@ namespace topd2
         !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
         !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
           poisson_ratio < 0.5) ||
-        !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+        !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
         !(std::isfinite(point_force) && point_force < 0.0) ||
         design_density.size() !=
           static_cast<std::size_t>(subdivisions_x) * subdivisions_y)

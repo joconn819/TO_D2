@@ -47,6 +47,22 @@ int check_filter(const char *backend)
   filter.apply(design_times_gradient, expected_sensitivity);
   filter.apply_sensitivity(design, gradient, sensitivity_filtered, 1e-6);
   filter.apply_transpose(gradient, filtered_gradient);
+  topd2::DensityFilter3D<ExecutionSpace> identity_filter(
+    nx, ny, nz, 1.0, 1.0, 1.0, 0.0);
+  Kokkos::View<double *, MemorySpace> identity_output("identity_output", cells);
+  Kokkos::View<double *, MemorySpace> identity_gradient_output(
+    "identity_gradient_output", cells);
+  identity_filter.apply(design, identity_output);
+  identity_filter.apply_transpose(gradient, identity_gradient_output);
+  const auto host_identity = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), identity_output);
+  const auto host_identity_gradient = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), identity_gradient_output);
+  bool identity_mapping = true;
+  for (int i = 0; i < cells; ++i)
+    identity_mapping = identity_mapping &&
+      std::abs(host_identity(i) - host_design(i)) < 1e-14 &&
+      std::abs(host_identity_gradient(i) - host_gradient(i)) < 1e-14;
   const auto host_filtered = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), filtered);
   const auto host_filtered_gradient = Kokkos::create_mirror_view_and_copy(
@@ -130,6 +146,7 @@ int check_filter(const char *backend)
       rejects_out_of_range_density = true;
     }
   if (std::abs(lhs - rhs) > 1e-12 || !sensitivity_matches ||
+      !identity_mapping ||
       !rejects_zero_minimum_density ||
       !rejects_nonfinite_density || !rejects_out_of_range_density ||
       !solid_density_is_bounded || !solid_density_is_preserved ||
@@ -139,6 +156,7 @@ int check_filter(const char *backend)
     {
       std::cerr << "3D density filter transpose check failed on " << backend
                 << ": sensitivity=" << sensitivity_matches
+                << " identity=" << identity_mapping
                 << " invalid-minimum=" << rejects_zero_minimum_density
                 << " nonfinite-rejected=" << rejects_nonfinite_density
                 << " out-of-range-rejected=" << rejects_out_of_range_density

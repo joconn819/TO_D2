@@ -79,6 +79,22 @@ int check_filter(const char *backend)
   filter.apply(design_times_gradient, expected_sensitivity);
   filter.apply_sensitivity(design, gradient, sensitivity_filtered, 1e-6);
   filter.apply_transpose(gradient, filtered_gradient);
+  topd2::DensityFilter<ExecutionSpace> identity_filter(
+    3, 3, 1.0, 1.0, 0.0);
+  Kokkos::View<double *, MemorySpace> identity_output("identity_output", cells);
+  Kokkos::View<double *, MemorySpace> identity_gradient_output(
+    "identity_gradient_output", cells);
+  identity_filter.apply(design, identity_output);
+  identity_filter.apply_transpose(gradient, identity_gradient_output);
+  const auto identity_design = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), identity_output);
+  const auto identity_gradient = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), identity_gradient_output);
+  bool identity_mapping = true;
+  for (int i = 0; i < cells; ++i)
+    identity_mapping = identity_mapping &&
+      std::abs(identity_design(i) - h_design(i)) < 1e-14 &&
+      std::abs(identity_gradient(i) - h_gradient(i)) < 1e-14;
   const auto h_filtered =
     Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), filtered);
   const auto h_filtered_gradient =
@@ -128,6 +144,7 @@ int check_filter(const char *backend)
   if (!constant_preserved || !density_bounds_preserved ||
       !rejects_nonfinite_density || !rejects_out_of_range_density ||
       !sensitivity_matches ||
+      !identity_mapping ||
       !rejects_zero_minimum_density ||
       std::abs(output_dot - input_dot) > 1e-12 ||
       !(h_filtered(4) > h_filtered(1) && h_filtered(1) > 0.0) ||
@@ -139,6 +156,7 @@ int check_filter(const char *backend)
                 << " nonfinite-rejected=" << rejects_nonfinite_density
                 << " out-of-range-rejected=" << rejects_out_of_range_density
                 << " sensitivity=" << sensitivity_matches
+                << " identity=" << identity_mapping
                 << " invalid-minimum=" << rejects_zero_minimum_density
                 << " transpose-error=" << std::abs(output_dot - input_dot)
                 << " neighborhood=" << h_filtered(4) << ',' << h_filtered(1)
