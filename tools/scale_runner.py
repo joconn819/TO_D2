@@ -387,7 +387,7 @@ def parse_history(path, physics):
 
 def parse_linear_solve_history(path, physics="elasticity", require_adjoint=False,
                               allow_adjoint=True):
-    """Validate six-column per-evaluation traces for supported 2D physics."""
+    """Validate six-column per-evaluation traces for supported model responses."""
     required = {
         "evaluation", "optimization_iteration", "phase", "solve_role",
         "iterations", "relative_true_residual",
@@ -402,7 +402,7 @@ def parse_linear_solve_history(path, physics="elasticity", require_adjoint=False
         )
     if physics not in {"elasticity", "heat"}:
         raise ScaleManifestError(
-            "linear solve history supports 2D elasticity and heat only"
+            "linear solve history supports elasticity and heat only"
         )
     expected_state_role = (
         "state_for_compliance" if physics == "elasticity" else "state_for_response"
@@ -687,7 +687,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
                 },
                 "output": {
                     "history_cadence": "each_outer_iteration",
-                    "linear_solve_history_cadence": "each_2d_elasticity_or_heat_evaluation_when_supported",
+                    "linear_solve_history_cadence": "each_2d_or_3d_elasticity_or_heat_evaluation_when_supported",
                     "density_field_cadence": density_output,
                     "timing_source": "application timing JSON around history and selected density-file writes",
                     "realization_toggle": "case_enabled_or_optimization_only_skip",
@@ -701,7 +701,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
             "optimization_only_skips_realization": output_cadence == "optimization_only",
             "current_cli_output": {
                 "optimization_history": "each_outer_iteration",
-                "linear_solve_history": "each_state_and_optional_adjoint_solve_for_2d_elasticity_cantilevers_and_2d_heat",
+                "linear_solve_history": "each_state_and_optional_adjoint_solve_for_supported_elasticity_and_heat_cases",
                 "density_field": density_output,
                 "timing_summary": "one_json_file_after_output",
                 "realization": "case_controlled_after_optimization",
@@ -775,14 +775,14 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
     if linear_solve_path is not None:
         case = manifest.get("case", {})
         supported_case = (
-            case.get("dimension") == 2 and
+            case.get("dimension") in {2, 3} and
             ((case.get("physics") == "elasticity" and
               case.get("benchmark") == "cantilever") or
              case.get("physics") == "heat")
         )
         if not supported_case:
             raise ScaleManifestError(
-                "linear solve trace is currently supported for 2D elasticity cantilevers and 2D heat"
+                "linear solve trace is currently supported for 2D/3D elasticity cantilevers and heat"
             )
         response_type = case.get("settings", {}).get("response", {}).get("type")
         require_adjoint = case["physics"] == "heat" and response_type == "mean_temperature"
@@ -793,7 +793,7 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
             "mean_temperature", "thermal_compliance"
         }:
             raise ScaleManifestError(
-                "2D heat solve history requires a recognized response type"
+                "heat solve history requires a recognized response type"
             )
         solves = parse_linear_solve_history(
             linear_solve_path,
@@ -959,7 +959,7 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
     }
     resolved_case = load_case(case_path)
     requires_linear_solve_trace = (
-        resolved_case["dimension"] == 2 and
+        resolved_case["dimension"] in {2, 3} and
         ((resolved_case["physics"] == "elasticity" and
           resolved_case["benchmark"] == "cantilever") or
          resolved_case["physics"] == "heat")

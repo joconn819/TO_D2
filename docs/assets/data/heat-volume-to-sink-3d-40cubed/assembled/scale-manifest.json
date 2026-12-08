@@ -65,6 +65,7 @@
     "case": "../case-assembled.json",
     "density_field": "density.vtu",
     "gnu_time_report": "gnu-time.txt",
+    "linear_solve_history": "linear-solves.csv",
     "optimization_history": "history.csv",
     "resolved_case": "resolved.json"
   },
@@ -253,6 +254,7 @@
       "application_timing": 955,
       "density_field": 2826376,
       "gnu_time_report": 1924,
+      "linear_solve_history": 1456,
       "optimization_history": 1956,
       "resolved_case": 2198,
       "runner_stderr": 0,
@@ -284,12 +286,29 @@
     "realization_seconds": null,
     "runner_wall_seconds": 19.930556229999638,
     "setup_seconds": null,
-    "state_and_adjoint_iterations": null,
-    "true_linear_residuals": null
+    "state_and_adjoint_iterations": {
+      "evaluation_count": 21,
+      "state_for_response": {
+        "maximum": 113,
+        "mean": 94.80952380952381,
+        "minimum": 40,
+        "solve_count": 21
+      }
+    },
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_response": {
+        "maximum": 9.995146938977818e-09,
+        "mean": 7.988354836034875e-09,
+        "minimum": 3.980377082810566e-13,
+        "solve_count": 21
+      }
+    }
   },
   "protocol": {
     "current_cli_output": {
       "density_field": "final",
+      "linear_solve_history": "each_state_and_optional_adjoint_solve_for_supported_elasticity_and_heat_cases",
       "optimization_history": "each_outer_iteration",
       "realization": "case_controlled_after_optimization",
       "timing_summary": "one_json_file_after_output"
@@ -317,6 +336,7 @@
       "output": {
         "density_field_cadence": "final",
         "history_cadence": "each_outer_iteration",
+        "linear_solve_history_cadence": "each_2d_or_3d_elasticity_or_heat_evaluation_when_supported",
         "per_iteration_density_control": false,
         "realization_toggle": "case_enabled_or_optimization_only_skip",
         "timing_source": "application timing JSON around history and selected density-file writes"
@@ -356,8 +376,6 @@
     "projection_volume_correction_work": "The current app does not expose projection volume-correction iteration or reduction work.",
     "realization_seconds": "The Python postprocess does not yet write a separate realization timing record.",
     "setup_seconds": "The current app exposes no setup-only timing boundary.",
-    "state_and_adjoint_iterations": "The current history omits inner linear-solver iteration counts.",
-    "thread_count": "Requested and effective solver thread counts are not recorded in the case artifacts.",
-    "true_linear_residuals": "The current history omits per-solve true residuals."
+    "thread_count": "Requested and effective solver thread counts are not recorded in the case artifacts."
   }
 }

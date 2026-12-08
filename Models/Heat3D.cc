@@ -425,7 +425,7 @@ namespace topd2
           return linear_solver->solve(source, destination);
         };
       }
-    solve_state(rhs, solution);
+    result.state_solve_diagnostics = solve_state(rhs, solution);
     constraints.distribute(solution);
     result.dofs = dof_handler.n_dofs();
     result.compliance = rhs * solution;
@@ -451,7 +451,8 @@ namespace topd2
           }
         result.mean_temperature = temperature_integral / response_region_volume;
         Vector<double> adjoint(dof_handler.n_dofs());
-        solve_state(response_rhs, adjoint);
+        result.adjoint_solve_diagnostics = solve_state(response_rhs, adjoint);
+        result.has_adjoint_solve = true;
         constraints.distribute(adjoint);
         result.cell_conductivity_sensitivities.assign(n_cells, 0.0);
         for (const auto &cell : dof_handler.active_cell_iterators())
@@ -717,6 +718,13 @@ namespace topd2
           "smooth projection requires density filtering, not sensitivity filtering");
       const auto thresholds = projection_thresholds(projection);
       std::vector<double> current_volume_density;
+      std::vector<HeatLinearSolveRecord> linear_solve_history;
+      unsigned int linear_solve_evaluation = 0;
+      unsigned int linear_solve_optimization_iteration = 0;
+      std::string linear_solve_phase = "initial_design";
+      LinearSolveDiagnostics current_state_solve_diagnostics;
+      LinearSolveDiagnostics current_adjoint_solve_diagnostics;
+      bool current_has_adjoint_solve = false;
       auto update_volume_gradient = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(design_volume_gradient, volumes);
@@ -794,6 +802,21 @@ namespace topd2
         problem.operator_representation = operator_representation;
         problem.linear_solver_options = solver_options;
         const auto state = solve_heat_3d(problem);
+        current_state_solve_diagnostics = state.state_solve_diagnostics;
+        current_adjoint_solve_diagnostics = state.adjoint_solve_diagnostics;
+        current_has_adjoint_solve = state.has_adjoint_solve;
+        const unsigned int evaluation_index = linear_solve_evaluation++;
+        linear_solve_history.push_back({evaluation_index,
+                                        linear_solve_optimization_iteration,
+                                        linear_solve_phase,
+                                        "state_for_response",
+                                        state.state_solve_diagnostics});
+        if (state.has_adjoint_solve)
+          linear_solve_history.push_back({evaluation_index,
+                                          linear_solve_optimization_iteration,
+                                          linear_solve_phase,
+                                          "adjoint_for_mean_temperature",
+                                          state.adjoint_solve_diagnostics});
 
         auto host_physical_sensitivity =
           Kokkos::create_mirror_view(physical_sensitivity);
@@ -868,7 +891,10 @@ namespace topd2
                                                          current_penalty,
                                                          current_ramp_parameter),
                                 projection.enabled ? current_projection_beta : 0.0,
-                                gray_fraction(current.first), {}, {}, false});
+                                gray_fraction(current.first),
+                                current_state_solve_diagnostics,
+                                current_adjoint_solve_diagnostics,
+                                current_has_adjoint_solve});
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       const auto optimization_loop_start = std::chrono::steady_clock::now();
@@ -879,6 +905,8 @@ namespace topd2
               current_projection_beta = projection_continuation_beta(
                 projection.beta, projection.beta_final,
                 projection.continuation_iterations, iteration + 1);
+              linear_solve_optimization_iteration = iteration + 1;
+              linear_solve_phase = "pre_update_projected_design";
               current = evaluate();
             }
           update_volume_gradient();
@@ -923,6 +951,8 @@ namespace topd2
           current_ramp_parameter = ramp_continuation_parameter(
             ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
             iteration + 1);
+          linear_solve_optimization_iteration = iteration + 1;
+          linear_solve_phase = "updated_design";
           current = evaluate();
           result.history.push_back({iteration + 1,
                                     current.second.first,
@@ -933,12 +963,16 @@ namespace topd2
                                                              current_penalty,
                                                              current_ramp_parameter),
                                     projection.enabled ? current_projection_beta : 0.0,
-                                    gray_fraction(current.first), {}, {}, false});
+                                    gray_fraction(current.first),
+                                    current_state_solve_diagnostics,
+                                    current_adjoint_solve_diagnostics,
+                                    current_has_adjoint_solve});
         }
       ExecutionSpace().fence();
       result.optimization_loop_seconds =
         std::chrono::duration<double>(std::chrono::steady_clock::now() -
                                       optimization_loop_start).count();
+      result.linear_solve_history = std::move(linear_solve_history);
       result.final_objective = current.second.first;
       result.final_volume_fraction = volume_fraction_of(current_volume_density);
       result.iterations = iterations;

@@ -85,9 +85,9 @@ def main(output_prefix):
     assert seconds["optimization_loop"] <= seconds["optimization_call"]
     requires_solve_trace = (
         (resolved["physics"] == "elasticity" and
-         resolved["dimension"] == 2 and
+         resolved["dimension"] in {2, 3} and
          resolved.get("benchmark") == "cantilever") or
-        (resolved["physics"] == "heat" and resolved["dimension"] == 2)
+        (resolved["physics"] == "heat" and resolved["dimension"] in {2, 3})
     )
     if requires_solve_trace:
         solve_path = Path(str(prefix) + ".linear-solves.csv")

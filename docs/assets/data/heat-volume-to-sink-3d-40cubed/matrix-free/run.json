@@ -56,5 +56,30 @@
     "20-iteration large-tier baseline, not converged: final maximum design change reached the 0.1 move limit.",
     "Optimization-only pair skipped density export; assembled repeat wrote the published final density VTU.",
     "True linear residual and state iteration counts are not yet instrumented."
-  ]
+  ],
+  "solver_diagnostics": {
+    "artifact": "linear-solves.csv",
+    "evaluation_count": 21,
+    "state_and_adjoint_iterations": {
+      "evaluation_count": 21,
+      "state_for_response": {
+        "solve_count": 21,
+        "minimum": 40,
+        "mean": 94.80952380952381,
+        "maximum": 113
+      }
+    },
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_response": {
+        "solve_count": 21,
+        "minimum": 3.3275248384089774e-13,
+        "mean": 7.988352189604949e-09,
+        "maximum": 9.99514663693335e-09
+      }
+    }
+  },
+  "archive_validation": {
+    "optimization_history_identical_to_previous_archive": true
+  }
 }

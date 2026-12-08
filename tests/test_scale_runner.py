@@ -594,6 +594,56 @@ class ScaleRunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(ScaleManifestError, "must not have an adjoint"):
                 collect_manifest(compliance_manifest, linear_solve_path=history)
 
+    def test_three_dimensional_traces_follow_physics_response_contracts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "linear-solves.csv"
+            path.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n"
+                "0,0,initial_design,state_for_response,8,1e-10\n"
+                "0,0,initial_design,adjoint_for_mean_temperature,9,2e-10\n",
+                encoding="utf-8",
+            )
+            heat_manifest = create_manifest(
+                ROOT / "cases/heat-mean-temperature-3d.json",
+                "heat-3d-trace-001", "reference",
+            )
+            heat_collected = collect_manifest(
+                heat_manifest, linear_solve_path=path
+            )
+            self.assertEqual(
+                heat_collected["measurements"]["state_and_adjoint_iterations"][
+                    "adjoint_for_mean_temperature"]["solve_count"], 1
+            )
+
+            path.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n"
+                "0,0,initial_design,state_for_compliance,11,3e-10\n",
+                encoding="utf-8",
+            )
+            elasticity_manifest = create_manifest(
+                ROOT / "cases/elasticity-cantilever-16x16x32.json",
+                "elasticity-3d-trace-001", "reference",
+            )
+            elasticity_collected = collect_manifest(
+                elasticity_manifest, linear_solve_path=path
+            )
+            self.assertEqual(
+                elasticity_collected["measurements"]["state_and_adjoint_iterations"][
+                    "state_for_compliance"]["maximum"], 11
+            )
+
+            path.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n"
+                "0,0,initial_design,state_for_response,8,1e-10\n",
+                encoding="utf-8",
+            )
+            invalid_heat_manifest = create_manifest(
+                ROOT / "cases/heat-mean-temperature-3d.json",
+                "heat-3d-incomplete-trace-001", "reference",
+            )
+            with self.assertRaisesRegex(ScaleManifestError, "must have an adjoint"):
+                collect_manifest(invalid_heat_manifest, linear_solve_path=path)
+
     def test_linear_solve_history_rejects_invalid_phase(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "linear-solves.csv"

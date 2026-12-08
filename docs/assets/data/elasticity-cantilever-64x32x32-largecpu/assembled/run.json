@@ -72,5 +72,34 @@
     "Twenty outer iterations ended at the 0.1 move limit; this is a scale baseline, not a converged design.",
     "Finite-element assembly and solve used CPU; Kokkos Serial executed design kernels.",
     "True linear residual and state iteration counts are not yet instrumented."
-  ]
+  ],
+  "solver_diagnostics": {
+    "artifact": "linear-solves.csv",
+    "evaluation_count": 21,
+    "state_and_adjoint_iterations": {
+      "evaluation_count": 21,
+      "state_for_compliance": {
+        "solve_count": 21,
+        "minimum": 416,
+        "mean": 427.42857142857144,
+        "maximum": 445
+      },
+      "adjoint": "state solution reused for symmetric compliance; no separate solve"
+    },
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_compliance": {
+        "solve_count": 21,
+        "minimum": 9.013849788700278e-09,
+        "mean": 9.542495736678655e-09,
+        "maximum": 9.980192455876288e-09
+      }
+    }
+  },
+  "archive_validation": {
+    "optimization_history_identical_to_previous_archive": true,
+    "density_cell_count": 65536,
+    "density_max_absolute_delta": 0.0,
+    "density_rms_delta": 0.0
+  }
 }

@@ -44,6 +44,7 @@ namespace topd2
     {
       double compliance = 0.0;
       std::vector<double> sensitivities;
+      LinearSolveDiagnostics state_solve;
     };
 
     class ElasticityMatrixFreeOperator3D
@@ -263,6 +264,7 @@ namespace topd2
           "3D matrix-free elasticity currently requires CG-Jacobi");
       Vector<double> system_rhs(dof_handler.n_dofs());
       Vector<double> solution(dof_handler.n_dofs());
+      DensityElasticityEvaluation3D evaluation;
 
       const QGauss<3> volume_quadrature(2);
       const QGauss<2> face_quadrature(2);
@@ -377,7 +379,7 @@ namespace topd2
         {
           LinearSystemSolver<SparseMatrix<double>, Vector<double>> linear_solver(
             *system_matrix, solver, solver_options);
-          linear_solver.solve(system_rhs, solution);
+          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }
       else
         {
@@ -398,11 +400,10 @@ namespace topd2
                              Vector<double>,
                              DiagonalPreconditioner<Vector<double>>>
             linear_solver(matrix_free_operator, preconditioner, solver_options);
-          linear_solver.solve(system_rhs, solution);
+          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }
       constraints.distribute(solution);
 
-      DensityElasticityEvaluation3D evaluation;
       evaluation.compliance = system_rhs * solution;
       evaluation.sensitivities.resize(n_cells);
       Vector<double> local_solution(dofs_per_cell);
@@ -445,6 +446,7 @@ namespace topd2
       std::vector<double> physical_density;
       std::vector<double> volume_density;
       std::vector<double> design_sensitivities;
+      LinearSolveDiagnostics state_solve;
     };
 
     template <typename ExecutionSpace>
@@ -540,6 +542,10 @@ namespace topd2
         throw std::invalid_argument(
           "smooth projection requires density filtering, not sensitivity filtering");
       const auto thresholds = projection_thresholds(projection);
+      std::vector<ElasticityLinearSolveRecord> linear_solve_history;
+      unsigned int linear_solve_evaluation = 0;
+      unsigned int linear_solve_optimization_iteration = 0;
+      std::string linear_solve_phase = "initial_design";
       auto update_volume_gradient = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(design_volume_gradient, cell_volumes);
@@ -600,6 +606,10 @@ namespace topd2
           current_penalty, void_fraction, physical_density, solver, solver_options,
           operator_representation, material_interpolation, current_ramp_parameter,
           load_patch);
+        linear_solve_history.push_back({linear_solve_evaluation++,
+                                        linear_solve_optimization_iteration,
+                                        linear_solve_phase,
+                                        state.state_solve});
         auto host_physical_sensitivity =
           Kokkos::create_mirror_view(physical_sensitivity);
         for (std::size_t i = 0; i < n_cells; ++i)
@@ -632,6 +642,7 @@ namespace topd2
             Kokkos::HostSpace(), regularization_sensitivity);
         OptimizationEvaluation3D result;
         result.compliance = state.compliance + regularization_value;
+        result.state_solve = state.state_solve;
         result.physical_density = std::move(reported_density);
         result.volume_density = std::move(volume_density);
         result.design_sensitivities.resize(n_cells);
@@ -677,6 +688,8 @@ namespace topd2
               current_projection_beta = projection_continuation_beta(
                 projection.beta, projection.beta_final,
                 projection.continuation_iterations, iteration + 1);
+              linear_solve_optimization_iteration = iteration + 1;
+              linear_solve_phase = "pre_update_projected_design";
               current = evaluate();
             }
           update_volume_gradient();
@@ -722,6 +735,8 @@ namespace topd2
           current_ramp_parameter = ramp_continuation_parameter(
             ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
             iteration + 1);
+          linear_solve_optimization_iteration = iteration + 1;
+          linear_solve_phase = "updated_design";
           current = evaluate();
           result.history.push_back({iteration + 1,
                                     current.compliance,
@@ -738,6 +753,7 @@ namespace topd2
       result.optimization_loop_seconds =
         std::chrono::duration<double>(std::chrono::steady_clock::now() -
                                       optimization_loop_start).count();
+      result.linear_solve_history = std::move(linear_solve_history);
       result.final_compliance = current.compliance;
       result.final_volume_fraction =
         physical_volume_fraction(current.volume_density);

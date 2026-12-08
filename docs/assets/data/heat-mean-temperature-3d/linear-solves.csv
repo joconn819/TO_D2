@@ -1,0 +1,9 @@
+evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual
+0,0,initial_design,state_for_response,4,1.1190166076839732e-15
+0,0,initial_design,adjoint_for_mean_temperature,4,8.6627114157543191e-16
+1,1,updated_design,state_for_response,8,1.338976129039466e-15
+1,1,updated_design,adjoint_for_mean_temperature,8,1.0971901740766765e-15
+2,2,updated_design,state_for_response,8,1.2194875028515908e-15
+2,2,updated_design,adjoint_for_mean_temperature,8,1.3486423318977691e-15
+3,3,updated_design,state_for_response,8,1.400509305483853e-15
+3,3,updated_design,adjoint_for_mean_temperature,8,9.4529250322343985e-16
