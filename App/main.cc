@@ -1129,7 +1129,12 @@ int main(int argc, char **argv)
       if (physics == "heat" && minimum_stiffness_ratio != 1e-3)
         throw std::invalid_argument(
           "--minimum-stiffness-ratio is supported only for elasticity; "
-          "heat conductivity floor is fixed at 1e-3 of the solid value");
+          "use --minimum-conductivity-ratio for heat");
+      const auto minimum_conductivity_ratio = optional_finite_number(
+        options, "--minimum-conductivity-ratio", 1e-3);
+      if (physics == "elasticity" && minimum_conductivity_ratio != 1e-3)
+        throw std::invalid_argument(
+          "--minimum-conductivity-ratio is supported only for heat");
       const auto change_tolerance = optional_finite_number(
         options, "--change-tolerance", 0.0);
       const topd2::LinearSolverType linear_solver = selected_solver(options);
@@ -1357,7 +1362,8 @@ int main(int argc, char **argv)
                   projection,
                   regularization,
                   change_tolerance,
-                  minimum_density);
+                  minimum_density,
+                  minimum_conductivity_ratio);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -1395,7 +1401,8 @@ int main(int argc, char **argv)
                     projection,
                     regularization,
                     change_tolerance,
-                    minimum_density);
+                    minimum_density,
+                    minimum_conductivity_ratio);
                 }
               else
                 throw std::invalid_argument(
@@ -1429,7 +1436,8 @@ int main(int argc, char **argv)
               benchmark == "uniform_square_center_sink" ? heat_sink_patch :
                 topd2::HeatSinkPatch2D{},
               change_tolerance,
-              minimum_density);
+              minimum_density,
+              minimum_conductivity_ratio);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -1464,7 +1472,8 @@ int main(int argc, char **argv)
                 projection,
                 regularization,
                 change_tolerance,
-                minimum_density);
+                minimum_density,
+                minimum_conductivity_ratio);
             }
           else
             throw std::invalid_argument(

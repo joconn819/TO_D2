@@ -213,6 +213,8 @@ def main():
         "--minimum-density", str(case["optimization"]["minimum_density"]),
         "--minimum-stiffness-ratio",
         str(case["optimization"]["minimum_stiffness_ratio"]),
+        "--minimum-conductivity-ratio",
+        str(case["optimization"]["minimum_conductivity_ratio"]),
         "--change-tolerance", str(case["optimization"]["change_tolerance"]),
         "--linear-solver", case["linear_solver"],
         "--optimizer", case["optimizer"],

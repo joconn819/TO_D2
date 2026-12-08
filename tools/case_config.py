@@ -79,6 +79,7 @@ DEFAULTS = {
         "ramp_parameter_continuation_iterations": 0,
         "minimum_density": 1e-3,
         "minimum_stiffness_ratio": 1e-3,
+        "minimum_conductivity_ratio": 1e-3,
         "change_tolerance": 0.0,
     },
     "response": {
@@ -839,7 +840,18 @@ def load_case(path):
             optimization["minimum_stiffness_ratio"] != 1e-3):
         raise CaseConfigError(
             "optimization.minimum_stiffness_ratio is elasticity-only; "
-            "heat conductivity floor is fixed at 1e-3 of the solid value"
+            "use optimization.minimum_conductivity_ratio for heat"
+        )
+    if not _finite_number(optimization["minimum_conductivity_ratio"]) or not (
+        0.0 < optimization["minimum_conductivity_ratio"] < 1.0
+    ):
+        raise CaseConfigError(
+            "optimization.minimum_conductivity_ratio must be between 0 and 1"
+        )
+    if (resolved["physics"] == "elasticity" and
+            optimization["minimum_conductivity_ratio"] != 1e-3):
+        raise CaseConfigError(
+            "optimization.minimum_conductivity_ratio is heat-only"
         )
     if not _finite_number(optimization["change_tolerance"]) or not (
         0.0 <= optimization["change_tolerance"] < 1.0

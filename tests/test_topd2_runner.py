@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -140,6 +141,7 @@ class CaseRunnerTests(unittest.TestCase):
                 "args = sys.argv[4:]\n"
                 "assert args[args.index('--minimum-density') + 1] == '0.05'\n"
                 "assert args[args.index('--minimum-stiffness-ratio') + 1] == '0.02'\n"
+                "assert args[args.index('--minimum-conductivity-ratio') + 1] == '0.001'\n"
                 "pathlib.Path(sys.argv[3]).write_text("
                 "'Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.25\\n'"
                 "+ 'Maximum resident set size (kbytes): 42\\n')\n"
@@ -159,6 +161,39 @@ class CaseRunnerTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(time_log.is_file())
             self.assertIn("Maximum resident set size", time_log.read_text())
+
+    def test_forwards_heat_conductivity_floor_to_application(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case = json.loads((ROOT / "cases/minimal-heat.json").read_text())
+            case["name"] = "heat-conductivity-floor"
+            case["optimization"]["minimum_conductivity_ratio"] = 0.025
+            case_path = temporary / "heat-case.json"
+            case_path.write_text(json.dumps(case))
+            capture_path = temporary / "captured-args.json"
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "from pathlib import Path\n"
+                "Path(os.environ['CAPTURE_ARGS']).write_text(json.dumps(sys.argv[1:]))\n"
+            )
+            executable.chmod(0o755)
+            environment = {**os.environ, "CAPTURE_ARGS": str(capture_path)}
+
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(temporary / "out"), "--no-realization"],
+                capture_output=True, text=True, env=environment, check=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(capture_path.read_text())
+            self.assertEqual(
+                arguments[arguments.index("--minimum-conductivity-ratio") + 1],
+                "0.025",
+            )
 
     def test_runs_realization_after_successful_2d_cantilever_app(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

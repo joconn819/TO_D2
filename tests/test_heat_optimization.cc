@@ -47,7 +47,15 @@ namespace
       topd2::LinearSolverType::sparse_direct, {},
       topd2::LinearOperatorRepresentation::assembled,
       topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
-      topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {}, 0.0, 1e-3);
+      topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {},
+      0.0, 1e-3, 1e-3);
+    const auto raised_conductivity_ratio = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 1, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+      topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {},
+      0.0, 1e-3, 0.05);
     const auto sensitivity_result = topd2::optimize_heat_volume_to_sink(
       8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, use_cuda,
       topd2::LinearSolverType::sparse_direct, {},
@@ -109,6 +117,11 @@ namespace
           1e-3 - 1e-12 ||
         *std::min_element(raised_floor.final_density.begin(),
                           raised_floor.final_density.end()) < 0.2 - 1e-12 ||
+        std::abs(result.initial_objective -
+                 explicit_default_floor.initial_objective) > 1e-12 ||
+        std::abs(result.initial_objective -
+                 raised_conductivity_ratio.initial_objective) <=
+          1e-8 * std::max(1.0, std::abs(result.initial_objective)) ||
         !std::isfinite(result.optimization_loop_seconds) ||
         !(result.optimization_loop_seconds > 0.0) ||
         result.final_density.size() != 32 ||

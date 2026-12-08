@@ -536,6 +536,30 @@ class CaseConfigTests(unittest.TestCase):
                 )
             )
 
+    def test_heat_accepts_case_selectable_conductivity_floor(self):
+        case = load_case(
+            self.write_case(
+                {
+                    "name": "heat-conductivity-floor",
+                    "physics": "heat",
+                    "mesh": {"width": 1.0, "height": 1.0},
+                    "optimization": {"minimum_conductivity_ratio": 0.025},
+                }
+            )
+        )
+        self.assertEqual(case["optimization"]["minimum_conductivity_ratio"], 0.025)
+
+    def test_rejects_heat_conductivity_floor_override_for_elasticity(self):
+        with self.assertRaisesRegex(CaseConfigError, "heat-only"):
+            load_case(
+                self.write_case(
+                    {
+                        "name": "elasticity-conductivity-floor-override",
+                        "optimization": {"minimum_conductivity_ratio": 0.025},
+                    }
+                )
+            )
+
     def test_accepts_mbb_half_beam_reference_case(self):
         case = load_case(
             self.write_case(

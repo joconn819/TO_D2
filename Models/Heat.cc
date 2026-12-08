@@ -154,12 +154,13 @@ namespace topd2
       const double projection_beta = 1.0,
       const DensityRegularizationOptions &regularization = {},
       const HeatSinkPatch2D &sink_patch = {},
-      const double minimum_density = 1e-3)
+      const double minimum_density = 1e-3,
+      const double minimum_conductivity_ratio = 1e-3)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
-      constexpr double void_fraction = 1e-3;
-      const double void_conductivity = solid_conductivity * void_fraction;
+      const double void_conductivity =
+        solid_conductivity * minimum_conductivity_ratio;
 
       Kokkos::View<double *, MemorySpace> design("heat_design", n_cells);
       Kokkos::View<double *, MemorySpace> filtered("heat_filtered_density", n_cells);
@@ -311,7 +312,8 @@ namespace topd2
       const DensityRegularizationOptions &regularization,
       const HeatSinkPatch2D &sink_patch,
       const double change_tolerance,
-      const double minimum_density)
+      const double minimum_density,
+      const double minimum_conductivity_ratio)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
@@ -325,6 +327,10 @@ namespace topd2
       if (!(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
             minimum_density < volume_fraction))
         throw std::invalid_argument("minimum density must be finite, nonnegative, and below volume fraction");
+      if (!(std::isfinite(minimum_conductivity_ratio) &&
+            minimum_conductivity_ratio > 0.0 &&
+            minimum_conductivity_ratio < 1.0))
+        throw std::invalid_argument("minimum conductivity ratio must be finite and in (0, 1)");
       double current_penalty = penalty;
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
@@ -411,7 +417,8 @@ namespace topd2
                                                     current_projection_beta,
                                                     regularization,
                                                     sink_patch,
-                                                    minimum_density);
+                                                    minimum_density,
+                                                    minimum_conductivity_ratio);
         const unsigned int evaluation_index = linear_solve_evaluation++;
         linear_solve_history.push_back({evaluation_index,
                                         linear_solve_optimization_iteration,
@@ -1269,7 +1276,8 @@ namespace topd2
       const DensityRegularizationOptions &regularization,
       const HeatSinkPatch2D &sink_patch,
       const double change_tolerance,
-      const double minimum_density)
+      const double minimum_density,
+      const double minimum_conductivity_ratio)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1284,6 +1292,8 @@ namespace topd2
         !(std::isfinite(change_tolerance) && change_tolerance >= 0.0) ||
         !(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
           minimum_density < volume_fraction) ||
+        !(std::isfinite(minimum_conductivity_ratio) &&
+          minimum_conductivity_ratio > 0.0 && minimum_conductivity_ratio < 1.0) ||
         !std::isfinite(sink_patch.center_y) ||
         !std::isfinite(sink_patch.width_y) ||
         !(sink_patch.width_y > 0.0 && sink_patch.width_y <= 1.0) ||
@@ -1321,7 +1331,8 @@ namespace topd2
                                                    regularization,
                                                    sink_patch,
                                                    change_tolerance,
-                                                   minimum_density);
+                                                   minimum_density,
+                                                   minimum_conductivity_ratio);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1351,7 +1362,8 @@ namespace topd2
                                                  regularization,
                                                  sink_patch,
                                                  change_tolerance,
-                                                 minimum_density);
+                                                 minimum_density,
+                                                 minimum_conductivity_ratio);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(
@@ -1380,7 +1392,8 @@ namespace topd2
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
       const double change_tolerance,
-      const double minimum_density)
+      const double minimum_density,
+      const double minimum_conductivity_ratio)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1395,6 +1408,8 @@ namespace topd2
         !(std::isfinite(change_tolerance) && change_tolerance >= 0.0) ||
         !(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
           minimum_density < volume_fraction) ||
+        !(std::isfinite(minimum_conductivity_ratio) &&
+          minimum_conductivity_ratio > 0.0 && minimum_conductivity_ratio < 1.0) ||
         region.name.empty() || !std::isfinite(region.x_min) ||
         !std::isfinite(region.x_max) || !std::isfinite(region.y_min) ||
         !std::isfinite(region.y_max) || region.x_min < 0.0 ||
@@ -1432,7 +1447,8 @@ namespace topd2
                                                    regularization,
                                                    {},
                                                    change_tolerance,
-                                                   minimum_density);
+                                                   minimum_density,
+                                                   minimum_conductivity_ratio);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1462,7 +1478,8 @@ namespace topd2
                                                  regularization,
                                                  {},
                                                  change_tolerance,
-                                                 minimum_density);
+                                                 minimum_density,
+                                                 minimum_conductivity_ratio);
   }
 
   HeatComplianceResult evaluate_heat_volume_to_sink(

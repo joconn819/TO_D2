@@ -869,7 +869,8 @@ namespace topd2
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
       const double change_tolerance,
-      const double minimum_density)
+      const double minimum_density,
+      const double minimum_conductivity_ratio)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 ||
@@ -885,6 +886,10 @@ namespace topd2
       if (!(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
             minimum_density < volume_fraction))
         throw std::invalid_argument("minimum density must be finite, nonnegative, and below volume fraction");
+      if (!(std::isfinite(minimum_conductivity_ratio) &&
+            minimum_conductivity_ratio > 0.0 &&
+            minimum_conductivity_ratio < 1.0))
+        throw std::invalid_argument("minimum conductivity ratio must be finite and in (0, 1)");
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
       if (n_cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw std::invalid_argument("3D heat optimization grid is too large");
@@ -899,7 +904,8 @@ namespace topd2
         ramp_parameter : ramp_parameter_final;
       double current_ramp_parameter = ramp_parameter;
       double current_projection_beta = projection.beta;
-      const double void_conductivity = solid_conductivity * 1e-3;
+      const double void_conductivity =
+        solid_conductivity * minimum_conductivity_ratio;
       const double cell_volume = 1.0 / static_cast<double>(n_cells);
       DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
                                              1.0 / nx, 1.0 / ny, 1.0 / nz,
@@ -1233,7 +1239,8 @@ namespace topd2
     const SmoothProjectionOptions &projection,
     const DensityRegularizationOptions &regularization,
     const double change_tolerance,
-    const double minimum_density)
+    const double minimum_density,
+    const double minimum_conductivity_ratio)
   {
     if (use_cuda)
       {
@@ -1263,7 +1270,8 @@ namespace topd2
                                                        projection,
                                                        regularization,
                                                        change_tolerance,
-                                                       minimum_density);
+                                                       minimum_density,
+                                                       minimum_conductivity_ratio);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -1293,7 +1301,8 @@ namespace topd2
                                                      projection,
                                                      regularization,
                                                      change_tolerance,
-                                                     minimum_density);
+                                                     minimum_density,
+                                                     minimum_conductivity_ratio);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -1323,7 +1332,8 @@ namespace topd2
     const SmoothProjectionOptions &projection,
     const DensityRegularizationOptions &regularization,
     const double change_tolerance,
-    const double minimum_density)
+    const double minimum_density,
+    const double minimum_conductivity_ratio)
   {
     if (region.name.empty())
       throw std::invalid_argument(
@@ -1339,7 +1349,8 @@ namespace topd2
           penalty_continuation_iterations, material_interpolation,
           ramp_parameter, ramp_parameter_final,
           ramp_parameter_continuation_iterations, projection,
-          regularization, change_tolerance, minimum_density);
+          regularization, change_tolerance, minimum_density,
+          minimum_conductivity_ratio);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -1353,7 +1364,8 @@ namespace topd2
       penalty_continuation_iterations, material_interpolation,
       ramp_parameter, ramp_parameter_final,
       ramp_parameter_continuation_iterations, projection,
-      regularization, change_tolerance, minimum_density);
+      regularization, change_tolerance, minimum_density,
+      minimum_conductivity_ratio);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,
