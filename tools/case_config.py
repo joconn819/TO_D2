@@ -43,6 +43,7 @@ DEFAULTS = {
     "load": {
         "vertical_traction": -1.0,
         "point_force": -1.0,
+        "cases": [],
         "heat_source": 1.0,
         "source_regions": [],
         "patch": {
@@ -191,6 +192,13 @@ def load_case(path):
                 resolved["load"]["patch"] = {
                     **DEFAULTS["load"]["patch"], **case[section]["patch"]
                 }
+            if section == "load" and "cases" in case[section]:
+                if (not isinstance(case[section]["cases"], list) or
+                        len(case[section]["cases"]) < 2):
+                    raise CaseConfigError(
+                        "load.cases must be an array containing at least two cases"
+                    )
+                resolved["load"]["cases"] = case[section]["cases"]
             if section == "load" and "sink" in case[section]:
                 if not isinstance(case[section]["sink"], dict):
                     raise CaseConfigError("load.sink must be an object")
@@ -786,7 +794,72 @@ def load_case(path):
             raise CaseConfigError(
                 "load.patch must be a positive region contained in the cantilever end face"
             )
+        load_cases = resolved["load"]["cases"]
+        if load_cases:
+            if (resolved["dimension"] != 2 or
+                    resolved["benchmark"] != "cantilever"):
+                raise CaseConfigError(
+                    "load.cases currently supports 2D elasticity cantilevers only"
+                )
+            if len(load_cases) < 2:
+                raise CaseConfigError(
+                    "load.cases must contain at least two named load cases"
+                )
+            if "vertical_traction" in case.get("load", {}) or \
+                    "patch" in case.get("load", {}):
+                raise CaseConfigError(
+                    "use either load.cases or the legacy top-level traction and patch"
+                )
+            names = set()
+            total_weight = 0.0
+            for index, load_case in enumerate(load_cases):
+                if not isinstance(load_case, dict) or set(load_case) != {
+                    "name", "weight", "vertical_traction", "patch"
+                }:
+                    raise CaseConfigError(
+                        f"load.cases[{index}] must contain name, weight, vertical_traction, and patch"
+                    )
+                name = load_case["name"]
+                if (not isinstance(name, str) or
+                        re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) is None or
+                        name in names):
+                    raise CaseConfigError(
+                        f"load.cases[{index}].name must be a unique identifier"
+                    )
+                names.add(name)
+                weight = load_case["weight"]
+                traction = load_case["vertical_traction"]
+                if not _finite_number(weight) or weight <= 0.0:
+                    raise CaseConfigError(
+                        f"load.cases[{index}].weight must be positive and finite"
+                    )
+                if not _finite_number(traction):
+                    raise CaseConfigError(
+                        f"load.cases[{index}].vertical_traction must be finite"
+                    )
+                case_patch = load_case["patch"]
+                if not isinstance(case_patch, dict) or set(case_patch) != {
+                    "center_y", "width_y"
+                }:
+                    raise CaseConfigError(
+                        f"load.cases[{index}].patch must contain center_y and width_y"
+                    )
+                center = case_patch["center_y"]
+                width = case_patch["width_y"]
+                if (not _finite_number(center) or not _finite_number(width) or
+                        not 0.0 < width <= 1.0 or
+                        not 0.5 * width <= center <= 1.0 - 0.5 * width):
+                    raise CaseConfigError(
+                        f"load.cases[{index}].patch must be a finite interval inside [0, 1]"
+                    )
+                total_weight += weight
+            if not math.isclose(total_weight, 1.0, rel_tol=0.0, abs_tol=1e-10):
+                raise CaseConfigError("load.cases weights must sum to one")
     else:
+        if resolved["load"]["cases"]:
+            raise CaseConfigError(
+                "load.cases currently supports 2D elasticity cantilevers only"
+            )
         if not _finite_number(material["thermal_conductivity"]) or material[
             "thermal_conductivity"
         ] <= 0:

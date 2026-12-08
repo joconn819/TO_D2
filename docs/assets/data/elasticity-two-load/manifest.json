@@ -1,0 +1,39 @@
+{
+  "status": "verified fixed-budget integration case",
+  "mesh_cells": [
+    24,
+    12
+  ],
+  "iterations": 20,
+  "objective_aggregation": "weighted sum",
+  "load_cases": [
+    {
+      "name": "upper-edge",
+      "weight": 0.5,
+      "initial_compliance": 15.188042281831896,
+      "final_compliance": 4.212193846439017
+    },
+    {
+      "name": "lower-edge",
+      "weight": 0.5,
+      "initial_compliance": 15.188042281831908,
+      "final_compliance": 4.212193846439749
+    }
+  ],
+  "two_load_cpu": {
+    "initial_objective": 15.188042281831901,
+    "final_objective": 4.212193846439383,
+    "stop_reason": "iteration_limit"
+  },
+  "two_load_cuda": {
+    "initial_objective": 15.188042281831535,
+    "final_objective": 4.212193846437943,
+    "stop_reason": "iteration_limit"
+  },
+  "single_load_reference": {
+    "initial_objective": 15.188042281831896,
+    "final_objective": 3.8015078309286094,
+    "stop_reason": "iteration_limit"
+  },
+  "limits": "20-iteration smoke run; not converged; weighted aggregation first implemented for 2D elasticity cantilever NAND."
+}

@@ -30,6 +30,25 @@ int run_case(const std::string &backend)
 
   const auto result = topd2::optimize_elasticity_cantilever(
     8, 4, 1.0, 0.3, -1.0, 0.4, 8, 0.35, 0.2, backend == "cuda");
+  const std::vector<topd2::ElasticityLoadCase2D> two_load_cases{
+    {"upper", 0.5, -1.0, {0.75, 0.2}},
+    {"lower", 0.5, -1.0, {0.25, 0.2}}};
+  const auto two_load_result = topd2::optimize_elasticity_cantilever(
+    8, 4, 1.0, 0.3, -1.0, 0.4, 4, 0.35, 0.2, backend == "cuda",
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, 0.0, {},
+    1e-3, 1e-3, two_load_cases);
+  double weighted_initial_compliance = 0.0;
+  double weighted_final_compliance = 0.0;
+  for (std::size_t i = 0; i < two_load_cases.size(); ++i)
+    {
+      weighted_initial_compliance += two_load_cases[i].weight *
+        two_load_result.initial_load_case_responses[i].compliance;
+      weighted_final_compliance += two_load_cases[i].weight *
+        two_load_result.final_load_case_responses[i].compliance;
+    }
   const auto matrix_free_result = topd2::optimize_elasticity_cantilever(
     8, 4, 1.0, 0.3, -1.0, 0.4, 8, 0.35, 0.2, backend == "cuda",
     topd2::LinearSolverType::cg_jacobi, {},
@@ -198,6 +217,12 @@ int run_case(const std::string &backend)
   robust_reported_volume >= 0.4 - 1e-5 ||
       !(sensitivity_result.final_compliance <
         sensitivity_result.initial_compliance) ||
+      two_load_result.initial_load_case_responses.size() != 2 ||
+      two_load_result.final_load_case_responses.size() != 2 ||
+      std::abs(weighted_initial_compliance -
+               two_load_result.initial_compliance) > 1e-8 ||
+      std::abs(weighted_final_compliance -
+               two_load_result.final_compliance) > 1e-8 ||
       std::abs(sensitivity_result.final_volume_fraction - 0.4) > 1e-6 ||
       std::abs(matrix_free_result.final_volume_fraction - 0.4) > 1e-6 ||
       first_tolerance_iteration != 1 ||

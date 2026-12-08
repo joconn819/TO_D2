@@ -51,6 +51,33 @@ int check_gradient(const std::string &backend)
                 << ", relative error=" << relative_error << '\n';
       return EXIT_FAILURE;
     }
+
+  const std::vector<topd2::ElasticityLoadCase2D> load_cases{
+    {"upper", 0.5, -1.0, {0.75, 0.2}},
+    {"lower", 0.5, -1.0, {0.25, 0.2}}};
+  auto evaluate_multi = [&](const std::vector<double> &density) {
+    return topd2::evaluate_elasticity_cantilever_compliance_multi(
+      nx, ny, 1.0, 0.3, load_cases, density, 0.35, backend == "cuda");
+  };
+  const auto multi_center = evaluate_multi(design);
+  const double multi_finite_difference =
+    (evaluate_multi(plus_design).compliance -
+     evaluate_multi(minus_design).compliance) / (2.0 * step);
+  double multi_analytic_directional = 0.0;
+  for (unsigned int i = 0; i < nx * ny; ++i)
+    multi_analytic_directional +=
+      multi_center.design_sensitivities[i] * direction[i];
+  const double multi_relative_error =
+    std::abs(multi_analytic_directional - multi_finite_difference) /
+    std::max(1.0, std::abs(multi_finite_difference));
+  if (multi_relative_error > 2e-5)
+    {
+      std::cerr << "two-load elasticity gradient check failed on " << backend
+                << ": analytic=" << multi_analytic_directional
+                << ", finite difference=" << multi_finite_difference
+                << ", relative error=" << multi_relative_error << '\n';
+      return EXIT_FAILURE;
+    }
   return EXIT_SUCCESS;
 }
 

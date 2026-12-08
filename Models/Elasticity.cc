@@ -106,6 +106,40 @@ namespace topd2
       return rows;
     }
 
+    void validate_elasticity_load_cases(
+      const std::vector<ElasticityLoadCase2D> &load_cases)
+    {
+      if (load_cases.empty())
+        throw std::invalid_argument("at least one elasticity load case is required");
+      std::set<std::string> names;
+      double total_weight = 0.0;
+      for (const auto &load_case : load_cases)
+        {
+          const bool valid_name = !load_case.name.empty() &&
+            ((load_case.name.front() >= 'A' && load_case.name.front() <= 'Z') ||
+             (load_case.name.front() >= 'a' && load_case.name.front() <= 'z') ||
+             (load_case.name.front() >= '0' && load_case.name.front() <= '9')) &&
+            load_case.name.find_first_not_of(
+              "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-") ==
+              std::string::npos;
+          if (!valid_name || !names.insert(load_case.name).second ||
+              !(std::isfinite(load_case.weight) && load_case.weight > 0.0) ||
+              !std::isfinite(load_case.vertical_traction) ||
+              !std::isfinite(load_case.patch.center_y) ||
+              !std::isfinite(load_case.patch.width_y) ||
+              !(load_case.patch.width_y > 0.0 &&
+                load_case.patch.width_y <= 1.0) ||
+              load_case.patch.center_y - 0.5 * load_case.patch.width_y < 0.0 ||
+              load_case.patch.center_y + 0.5 * load_case.patch.width_y > 1.0)
+            throw std::invalid_argument(
+              "invalid or duplicate 2D elasticity load case");
+          total_weight += load_case.weight;
+        }
+      if (!std::isfinite(total_weight) || std::abs(total_weight - 1.0) > 1e-10)
+        throw std::invalid_argument(
+          "2D elasticity load case weights must sum to one");
+    }
+
     unsigned int shared_structured_refinement_depth(
       const unsigned int subdivisions_x,
       const unsigned int subdivisions_y)
@@ -1280,7 +1314,6 @@ namespace topd2
                                 const unsigned int subdivisions_y,
                                 const double young_modulus,
                                 const double poisson_ratio,
-                                const double vertical_traction,
                                 const double volume_fraction,
                                 const unsigned int iterations,
                                 const double filter_radius,
@@ -1300,7 +1333,7 @@ namespace topd2
                                 const SmoothProjectionOptions &projection,
                                 const DensityRegularizationOptions &regularization,
                                 const double change_tolerance,
-                                const ElasticityLoadPatch2D &load_patch,
+                                const std::vector<ElasticityLoadCase2D> &load_cases,
                                 const double minimum_stiffness_ratio,
                                 const double minimum_density)
     {
@@ -1381,6 +1414,7 @@ namespace topd2
       unsigned int linear_solve_evaluation = 0;
       unsigned int linear_solve_optimization_iteration = 0;
       std::string linear_solve_phase = "initial_design";
+      std::vector<ElasticityLoadCaseResponse> current_load_case_responses;
 
       auto evaluate_current_design = [&]() {
         if (sensitivity_filter)
@@ -1410,15 +1444,29 @@ namespace topd2
         std::vector<double> density(n_cells);
         for (unsigned int i = 0; i < n_cells; ++i)
           density[i] = host_filtered(i);
-        auto evaluation = solve_density_cantilever(
-          subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
-          vertical_traction, current_penalty, void_fraction, density,
-          solver_type, solver_options, operator_representation,
-          material_interpolation, current_ramp_parameter, load_patch);
-        linear_solve_history.push_back({linear_solve_evaluation++,
-                                        linear_solve_optimization_iteration,
-                                        linear_solve_phase,
-                                        evaluation.state_solve});
+        DensityElasticityEvaluation evaluation;
+        evaluation.sensitivities.assign(n_cells, 0.0);
+        current_load_case_responses.clear();
+        for (const auto &load_case : load_cases)
+          {
+            auto load_evaluation = solve_density_cantilever(
+              subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
+              load_case.vertical_traction, current_penalty, void_fraction,
+              density, solver_type, solver_options, operator_representation,
+              material_interpolation, current_ramp_parameter, load_case.patch);
+            evaluation.compliance += load_case.weight *
+              load_evaluation.compliance;
+            for (unsigned int i = 0; i < n_cells; ++i)
+              evaluation.sensitivities[i] += load_case.weight *
+                load_evaluation.sensitivities[i];
+            evaluation.state_solve = load_evaluation.state_solve;
+            current_load_case_responses.push_back(
+              {load_case.name, load_case.weight, load_evaluation.compliance});
+            linear_solve_history.push_back({linear_solve_evaluation++,
+                                            linear_solve_optimization_iteration,
+                                            linear_solve_phase,
+                                            load_evaluation.state_solve});
+          }
         if (regularization.type != DensityRegularizationType::none)
           {
             const double value =
@@ -1445,6 +1493,7 @@ namespace topd2
           volume_fraction * 2.0, 1.0, minimum_density, 1.0,
           current_projection_beta, thresholds.dilated);
       auto current_evaluation = evaluate_current_design();
+      const auto initial_load_case_responses = current_load_case_responses;
       update_volume_gradient();
       const double initial_compliance = current_evaluation.compliance;
       std::vector<ElasticityIterationRecord> history;
@@ -1582,6 +1631,8 @@ namespace topd2
       result.linear_solve_history = std::move(linear_solve_history);
       result.final_density = std::move(final_density);
       result.optimization_loop_seconds = optimization_loop_seconds;
+      result.initial_load_case_responses = initial_load_case_responses;
+      result.final_load_case_responses = current_load_case_responses;
       return result;
     }
 
@@ -2783,7 +2834,8 @@ namespace topd2
                                  const double change_tolerance,
                                  const ElasticityLoadPatch2D &load_patch,
                                  const double minimum_stiffness_ratio,
-                                 const double minimum_density)
+                                 const double minimum_density,
+                                 const std::vector<ElasticityLoadCase2D> &load_cases)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -2806,6 +2858,11 @@ namespace topd2
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before optimization");
 
+    std::vector<ElasticityLoadCase2D> active_load_cases = load_cases;
+    if (active_load_cases.empty())
+      active_load_cases.push_back({"default", 1.0, vertical_traction, load_patch});
+    validate_elasticity_load_cases(active_load_cases);
+
     if (use_cuda)
       {
 #if defined(KOKKOS_ENABLE_CUDA)
@@ -2813,7 +2870,6 @@ namespace topd2
                                                           subdivisions_y,
                                                           young_modulus,
                                                           poisson_ratio,
-                                                          vertical_traction,
                                                           volume_fraction,
                                                           iterations,
                                                           filter_radius,
@@ -2833,7 +2889,7 @@ namespace topd2
                                                           projection,
                                                           regularization,
                                                           change_tolerance,
-                                                          load_patch,
+                                                          active_load_cases,
                                                           minimum_stiffness_ratio,
                                                           minimum_density);
 #else
@@ -2844,7 +2900,6 @@ namespace topd2
                                                         subdivisions_y,
                                                         young_modulus,
                                                         poisson_ratio,
-                                                        vertical_traction,
                                                         volume_fraction,
                                                         iterations,
                                                         filter_radius,
@@ -2864,7 +2919,7 @@ namespace topd2
                                                         projection,
                                                         regularization,
                                                         change_tolerance,
-                                                        load_patch,
+                                                        active_load_cases,
                                                         minimum_stiffness_ratio,
                                                         minimum_density);
   }
@@ -3012,6 +3067,35 @@ namespace topd2
                                                            design_density,
                                                            filter_radius,
                                                            load_patch);
+  }
+
+  ElasticityComplianceResult evaluate_elasticity_cantilever_compliance_multi(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const double young_modulus,
+    const double poisson_ratio,
+    const std::vector<ElasticityLoadCase2D> &load_cases,
+    const std::vector<double> &design_density,
+    const double filter_radius,
+    const bool use_cuda)
+  {
+    validate_elasticity_load_cases(load_cases);
+    const std::size_t n_cells =
+      static_cast<std::size_t>(subdivisions_x) * subdivisions_y;
+    ElasticityComplianceResult aggregate;
+    aggregate.design_sensitivities.assign(n_cells, 0.0);
+    for (const auto &load_case : load_cases)
+      {
+        const auto response = evaluate_elasticity_cantilever_compliance(
+          subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
+          load_case.vertical_traction, design_density, filter_radius, use_cuda,
+          load_case.patch);
+        aggregate.compliance += load_case.weight * response.compliance;
+        for (std::size_t i = 0; i < n_cells; ++i)
+          aggregate.design_sensitivities[i] +=
+            load_case.weight * response.design_sensitivities[i];
+      }
+    return aggregate;
   }
 
   ElasticityComplianceResult evaluate_elasticity_mbb_compliance(

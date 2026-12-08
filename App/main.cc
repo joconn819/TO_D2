@@ -161,6 +161,33 @@ namespace
             optional_finite_number(options, "--heat-sink-z-max", 1.0)};
   }
 
+  std::vector<topd2::ElasticityLoadCase2D> elasticity_load_cases(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--elasticity-load-cases-json");
+    if (found == options.end())
+      return {};
+    namespace pt = boost::property_tree;
+    std::istringstream input(found->second);
+    pt::ptree root;
+    pt::read_json(input, root);
+    std::vector<topd2::ElasticityLoadCase2D> load_cases;
+    for (const auto &entry : root)
+      {
+        if (!entry.first.empty())
+          throw std::invalid_argument(
+            "elasticity load cases must be a JSON array");
+        const auto &item = entry.second;
+        const auto &patch = item.get_child("patch");
+        load_cases.push_back({item.get<std::string>("name"),
+                              item.get<double>("weight"),
+                              item.get<double>("vertical_traction"),
+                              {patch.get<double>("center_y"),
+                               patch.get<double>("width_y")}});
+      }
+    return load_cases;
+  }
+
   std::vector<unsigned int> selected_patch_indices(
     const unsigned int count, const double lower, const double upper)
   {
@@ -216,7 +243,9 @@ namespace
     const double final_objective,
     const double volume_fraction,
     const unsigned int iterations,
-    const std::string &stop_reason)
+    const std::string &stop_reason,
+    const std::vector<topd2::ElasticityLoadCaseResponse> &initial_load_cases = {},
+    const std::vector<topd2::ElasticityLoadCaseResponse> &final_load_cases = {})
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -231,7 +260,25 @@ namespace
            << "  \"final_objective\": " << final_objective << ",\n"
            << "  \"volume_fraction\": " << volume_fraction << ",\n"
            << "  \"iterations\": " << iterations << ",\n"
-           << "  \"stop_reason\": \"" << stop_reason << "\"\n}\n";
+           << "  \"stop_reason\": \"" << stop_reason << "\"";
+    if (!initial_load_cases.empty() &&
+        initial_load_cases.size() == final_load_cases.size())
+      {
+        output << ",\n  \"load_case_responses\": [";
+        for (std::size_t i = 0; i < initial_load_cases.size(); ++i)
+          {
+            const auto &initial = initial_load_cases[i];
+            const auto &final = final_load_cases[i];
+            if (i != 0)
+              output << ',';
+            output << "\n    {\"name\": \"" << final.name
+                   << "\", \"weight\": " << final.weight
+                   << ", \"initial_compliance\": " << initial.compliance
+                   << ", \"final_compliance\": " << final.compliance << '}';
+          }
+        output << "\n  ]";
+      }
+    output << "\n}\n";
     if (!output)
       throw std::runtime_error("failed writing optimization summary output: " +
                                path.string());
@@ -1237,6 +1284,12 @@ int main(int argc, char **argv)
       const topd2::ElasticityLoadPatch2D load_patch_2d{
         optional_finite_number(options, "--load-patch-y-center", 0.5),
         optional_finite_number(options, "--load-patch-y-width", 0.2)};
+      const auto elasticity_load_cases =
+        ::elasticity_load_cases(options);
+      if (!elasticity_load_cases.empty() &&
+          (dimension != 2 || benchmark != "cantilever"))
+        throw std::invalid_argument(
+          "named load cases currently require a 2D cantilever");
       const double application_initialization_seconds =
         std::chrono::duration<double>(Clock::now() - application_start).count();
       if (physics == "elasticity")
@@ -1336,7 +1389,8 @@ int main(int argc, char **argv)
               change_tolerance,
               load_patch_2d,
               minimum_stiffness_ratio,
-              minimum_density);
+              minimum_density,
+              elasticity_load_cases);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =
@@ -1366,7 +1420,9 @@ int main(int argc, char **argv)
           write_optimization_summary_json(
             output_prefix, "elasticity", result.initial_compliance,
             result.final_compliance, result.final_volume_fraction,
-            result.iterations, result.stop_reason);
+            result.iterations, result.stop_reason,
+            result.initial_load_case_responses,
+            result.final_load_case_responses);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,

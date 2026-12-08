@@ -278,6 +278,11 @@ def main():
                     "--load-patch-z-center", str(patch["center_z"]),
                     "--load-patch-z-width", str(patch["width_z"]),
                 ])
+            if case["load"]["cases"]:
+                command.extend([
+                    "--elasticity-load-cases-json",
+                    json.dumps(case["load"]["cases"], separators=(",", ":")),
+                ])
         if case["benchmark"] == "mbb_half":
             command.extend(["--point-force", str(case["load"]["point_force"])])
         else:

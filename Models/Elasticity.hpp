@@ -26,6 +26,21 @@ namespace topd2
     double width_y = 0.2;
   };
 
+  struct ElasticityLoadCase2D
+  {
+    std::string name;
+    double weight = 1.0;
+    double vertical_traction = -1.0;
+    ElasticityLoadPatch2D patch;
+  };
+
+  struct ElasticityLoadCaseResponse
+  {
+    std::string name;
+    double weight = 1.0;
+    double compliance = 0.0;
+  };
+
   // Center and width are fractions of the 3D cantilever's end-face height and
   // depth. The default selects a small patch centered on that face.
   struct ElasticityLoadPatch3D
@@ -109,6 +124,8 @@ namespace topd2
     std::vector<double> final_density;
     double optimization_loop_seconds = 0.0;
     std::vector<ElasticityLinearSolveRecord> linear_solve_history;
+    std::vector<ElasticityLoadCaseResponse> initial_load_case_responses;
+    std::vector<ElasticityLoadCaseResponse> final_load_case_responses;
   };
 
   struct ElasticityComplianceResult
@@ -224,7 +241,8 @@ namespace topd2
                                  double change_tolerance = 0.0,
                                  const ElasticityLoadPatch2D &load_patch = {},
                                  double minimum_stiffness_ratio = 1e-3,
-                                 double minimum_density = 1e-3);
+                                 double minimum_density = 1e-3,
+                                 const std::vector<ElasticityLoadCase2D> &load_cases = {});
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -283,6 +301,15 @@ namespace topd2
                                              double filter_radius,
                                              bool use_cuda = false,
                                              const ElasticityLoadPatch2D &load_patch = {});
+  ElasticityComplianceResult evaluate_elasticity_cantilever_compliance_multi(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double young_modulus,
+    double poisson_ratio,
+    const std::vector<ElasticityLoadCase2D> &load_cases,
+    const std::vector<double> &design_density,
+    double filter_radius,
+    bool use_cuda = false);
   ElasticityComplianceResult evaluate_elasticity_mbb_compliance(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

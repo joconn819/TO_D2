@@ -120,6 +120,37 @@ class CaseConfigTests(unittest.TestCase):
             {"y": [0.25, 0.75], "z": [0.25, 0.75]},
         )
 
+    def test_accepts_two_named_elasticity_load_cases(self):
+        case = load_case(ROOT / "cases/elasticity-two-load-cantilever-2d.json")
+        self.assertEqual(
+            [item["name"] for item in case["load"]["cases"]],
+            ["upper-edge", "lower-edge"],
+        )
+
+    def test_rejects_invalid_elasticity_load_case_combinations(self):
+        base = json.loads(
+            (ROOT / "cases/elasticity-two-load-cantilever-2d.json").read_text()
+        )
+        invalid_cases = []
+        bad_weights = json.loads(json.dumps(base))
+        bad_weights["load"]["cases"][0]["weight"] = 0.25
+        invalid_cases.append((bad_weights, "weights must sum to one"))
+        duplicate_names = json.loads(json.dumps(base))
+        duplicate_names["load"]["cases"][1]["name"] = "upper-edge"
+        invalid_cases.append((duplicate_names, "unique identifier"))
+        mixed_loads = json.loads(json.dumps(base))
+        mixed_loads["load"]["vertical_traction"] = -1.0
+        invalid_cases.append((mixed_loads, "either load.cases"))
+        unsupported_dimension = json.loads(json.dumps(base))
+        unsupported_dimension["dimension"] = 3
+        unsupported_dimension["mesh"].update({"type": "generated_box", "nz": 4,
+                                                "depth": 1.0})
+        invalid_cases.append((unsupported_dimension, "2D elasticity cantilevers"))
+        for case, message in invalid_cases:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(self.write_case(case))
+
     def test_rejects_3d_heat_realization_that_does_not_match_configured_sink_patch(self):
         case = json.loads(
             (ROOT / "cases/heat-volume-to-sink-3d-realization.json").read_text()
