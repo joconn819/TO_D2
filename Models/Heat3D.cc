@@ -78,6 +78,25 @@ namespace topd2
       throw std::logic_error("unit-cube face has no boundary id");
     }
 
+    std::size_t checked_heat_cell_count_3d(const unsigned int nx,
+                                           const unsigned int ny,
+                                           const unsigned int nz)
+    {
+      if (nx == 0 || ny == 0 || nz == 0)
+        throw std::invalid_argument("3D heat grid dimensions must be positive");
+      const auto size_x = static_cast<std::size_t>(nx);
+      const auto size_y = static_cast<std::size_t>(ny);
+      const auto size_z = static_cast<std::size_t>(nz);
+      const auto max_size = std::numeric_limits<std::size_t>::max();
+      if (size_x > max_size / size_y ||
+          size_x * size_y > max_size / size_z)
+        throw std::invalid_argument("3D heat grid cell count overflows size_t");
+      const std::size_t n_cells = size_x * size_y * size_z;
+      if (n_cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        throw std::invalid_argument("3D heat grid is too large");
+      return n_cells;
+    }
+
     class HeatMatrixFreeOperator3D
     {
     public:
@@ -725,8 +744,8 @@ namespace topd2
     const bool use_cuda,
     const double minimum_conductivity_ratio)
   {
-    const std::size_t n_cells = static_cast<std::size_t>(subdivisions_x) *
-      subdivisions_y * subdivisions_z;
+    const std::size_t n_cells = checked_heat_cell_count_3d(
+      subdivisions_x, subdivisions_y, subdivisions_z);
     if (subdivisions_x == 0 || subdivisions_y == 0 || subdivisions_z == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
@@ -829,6 +848,119 @@ namespace topd2
       HeatResponseResult result;
       result.name = region.name;
       result.mean_temperature = state.mean_temperature;
+      result.design_sensitivities.assign(host_design_sensitivity.data(),
+                                         host_design_sensitivity.data() + n_cells);
+      return result;
+    };
+    if (use_cuda)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        return evaluate(Kokkos::Cuda{});
+#else
+        throw std::invalid_argument(
+          "CUDA 3D heat evaluation requested but Kokkos CUDA is unavailable");
+#endif
+      }
+    return evaluate(Kokkos::Serial{});
+  }
+
+  HeatComplianceResult evaluate_heat_volume_to_sink_3d(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const unsigned int subdivisions_z,
+    const double solid_conductivity,
+    const double heat_source,
+    const std::vector<double> &design_density,
+    const double filter_radius,
+    const bool use_cuda,
+    const double minimum_conductivity_ratio)
+  {
+    const std::size_t n_cells = checked_heat_cell_count_3d(
+      subdivisions_x, subdivisions_y, subdivisions_z);
+    if (subdivisions_x == 0 || subdivisions_y == 0 || subdivisions_z == 0 ||
+        !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
+        !(std::isfinite(heat_source) && heat_source > 0.0) ||
+        !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+        !(std::isfinite(minimum_conductivity_ratio) &&
+          minimum_conductivity_ratio > 0.0 &&
+          minimum_conductivity_ratio < 1.0) ||
+        design_density.size() != n_cells)
+      throw std::invalid_argument("invalid 3D heat compliance evaluation inputs");
+    if (!Kokkos::is_initialized())
+      throw std::logic_error(
+        "Kokkos must be initialized before 3D heat evaluation");
+    for (const double density : design_density)
+      if (!std::isfinite(density) || density < 1e-3 || density > 1.0)
+        throw std::invalid_argument(
+          "3D heat design densities must be in [1e-3, 1]");
+
+    constexpr double penalty = 3.0;
+    constexpr double minimum_density = 1e-3;
+    const double void_conductivity =
+      solid_conductivity * minimum_conductivity_ratio;
+    auto evaluate = [&](auto execution_space) {
+      using ExecutionSpace = decltype(execution_space);
+      using MemorySpace = typename ExecutionSpace::memory_space;
+      DensityFilter3D<ExecutionSpace> filter(
+        subdivisions_x, subdivisions_y, subdivisions_z,
+        1.0 / subdivisions_x, 1.0 / subdivisions_y, 1.0 / subdivisions_z,
+        filter_radius);
+      Kokkos::View<double *, MemorySpace> design(
+        "heat_compliance_3d_design", n_cells);
+      Kokkos::View<double *, MemorySpace> physical(
+        "heat_compliance_3d_physical", n_cells);
+      Kokkos::View<double *, MemorySpace> physical_sensitivity(
+        "heat_compliance_3d_physical_sensitivity", n_cells);
+      Kokkos::View<double *, MemorySpace> design_sensitivity(
+        "heat_compliance_3d_design_sensitivity", n_cells);
+      auto host_design = Kokkos::create_mirror_view(design);
+      for (std::size_t i = 0; i < n_cells; ++i)
+        host_design(i) = design_density[i];
+      Kokkos::deep_copy(design, host_design);
+      filter.apply_density(design, physical, minimum_density, 1.0);
+      const auto host_physical = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), physical);
+
+      std::vector<double> physical_density(n_cells);
+      std::vector<double> conductivity(n_cells);
+      for (std::size_t i = 0; i < n_cells; ++i)
+        {
+          physical_density[i] = host_physical(i);
+          conductivity[i] = simp_stiffness(
+            physical_density[i], solid_conductivity,
+            void_conductivity, penalty);
+        }
+      HeatProblem3D problem;
+      problem.subdivisions_x = subdivisions_x;
+      problem.subdivisions_y = subdivisions_y;
+      problem.subdivisions_z = subdivisions_z;
+      problem.conductivity = solid_conductivity;
+      problem.source = [heat_source](const dealii::Point<3> &) {
+        return heat_source;
+      };
+      problem.cell_conductivity = std::move(conductivity);
+      problem.boundaries = {
+        {0, HeatBoundaryType::dirichlet,
+         [](const dealii::Point<3> &) { return 0.0; }},
+        {1, HeatBoundaryType::insulated, {}},
+        {2, HeatBoundaryType::insulated, {}},
+        {3, HeatBoundaryType::insulated, {}},
+        {4, HeatBoundaryType::insulated, {}},
+        {5, HeatBoundaryType::insulated, {}}};
+      const auto state = solve_heat_3d(problem);
+      auto host_physical_sensitivity =
+        Kokkos::create_mirror_view(physical_sensitivity);
+      for (std::size_t i = 0; i < n_cells; ++i)
+        host_physical_sensitivity(i) =
+          -simp_stiffness_derivative(
+            physical_density[i], solid_conductivity,
+            void_conductivity, penalty) * state.cell_gradient_energy[i];
+      Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
+      filter.apply_transpose(physical_sensitivity, design_sensitivity);
+      const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), design_sensitivity);
+      HeatComplianceResult result;
+      result.compliance = state.compliance;
       result.design_sensitivities.assign(host_design_sensitivity.data(),
                                          host_design_sensitivity.data() + n_cells);
       return result;

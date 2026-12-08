@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <string>
@@ -400,6 +401,38 @@ int main(int argc, char **argv)
                   << (use_cuda ? "CUDA" : "Serial") << ": "
                   << raised_error << '\n';
     }
+  const auto sink_compliance = topd2::evaluate_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda);
+  bool sink_floor_gradients_valid = true;
+  for (const double conductivity_ratio : {0.025, 0.2})
+    {
+      const auto raised = topd2::evaluate_heat_volume_to_sink_3d(
+        4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda, conductivity_ratio);
+      double raised_directional_derivative = 0.0;
+      for (std::size_t i = 0; i < design.size(); ++i)
+        raised_directional_derivative +=
+          raised.design_sensitivities[i] * direction[i];
+      const double raised_fd =
+        (topd2::evaluate_heat_volume_to_sink_3d(
+           4, 3, 2, 1.0, 1.0, plus, 1.1, use_cuda,
+           conductivity_ratio).compliance -
+         topd2::evaluate_heat_volume_to_sink_3d(
+           4, 3, 2, 1.0, 1.0, minus, 1.1, use_cuda,
+           conductivity_ratio).compliance) /
+        (2.0 * epsilon);
+      const double raised_error =
+        std::abs(raised_fd - raised_directional_derivative) /
+        std::max({1e-12, std::abs(raised_fd),
+                  std::abs(raised_directional_derivative)});
+      sink_floor_gradients_valid = sink_floor_gradients_valid &&
+        raised_error <= 4e-5 &&
+        std::abs(raised.compliance - sink_compliance.compliance) > 1e-8;
+      if (raised_error > 4e-5)
+        std::cerr << "3D volume-to-sink conductivity-floor gradient error at "
+                  << "ratio " << conductivity_ratio << " on "
+                  << (use_cuda ? "CUDA" : "Serial") << ": "
+                  << raised_error << '\n';
+    }
   const auto mean_temperature_optimization =
     topd2::optimize_heat_mean_temperature_3d(
       4, 3, 2, 1.0, 1.0, 0.4, 3, 1.1, 0.15, region, use_cuda,
@@ -428,10 +461,33 @@ int main(int argc, char **argv)
     {
       rejects_invalid_conductivity_ratio = true;
     }
+  bool rejects_invalid_sink_conductivity_ratio = false;
+  try
+    {
+      (void)topd2::evaluate_heat_volume_to_sink_3d(
+        4, 3, 2, 1.0, 1.0, design, 1.1, use_cuda, 0.0);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_invalid_sink_conductivity_ratio = true;
+    }
+  bool rejects_overflowing_grid = false;
+  try
+    {
+      const auto huge = std::numeric_limits<unsigned int>::max();
+      (void)topd2::evaluate_heat_volume_to_sink_3d(
+        huge, huge, huge, 1.0, 1.0, {}, 1.1, use_cuda);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_overflowing_grid = true;
+    }
   if (response.name != region.name || !(response.mean_temperature > 0.0) ||
       response.design_sensitivities.size() != design.size() ||
       gradient_error > 4e-5 || !raised_floor_gradients_valid ||
+      !sink_floor_gradients_valid ||
       !rejects_invalid_region || !rejects_invalid_conductivity_ratio ||
+      !rejects_invalid_sink_conductivity_ratio || !rejects_overflowing_grid ||
       !(mean_temperature_optimization.final_objective <
         mean_temperature_optimization.initial_objective) ||
       std::abs(mean_temperature_optimization.final_volume_fraction - 0.4) > 1e-8 ||

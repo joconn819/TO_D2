@@ -347,6 +347,16 @@ namespace topd2
     const HeatRegion &region,
     bool use_cuda = false,
     double minimum_conductivity_ratio = 1e-3);
+  HeatComplianceResult evaluate_heat_volume_to_sink_3d(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    unsigned int subdivisions_z,
+    double solid_conductivity,
+    double heat_source,
+    const std::vector<double> &design_density,
+    double filter_radius,
+    bool use_cuda = false,
+    double minimum_conductivity_ratio = 1e-3);
   HeatResponseResult evaluate_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
