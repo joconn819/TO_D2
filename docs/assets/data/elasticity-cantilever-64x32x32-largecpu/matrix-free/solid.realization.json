@@ -1,0 +1,47 @@
+{
+  "format": "TO_D2_VOXEL_REALIZATION",
+  "geometry": {
+    "boundary_triangle_count": 19232,
+    "enclosed_volume": 0.799072265625,
+    "retained_voxel_count": 26184,
+    "surface_area": 9.390625
+  },
+  "mesh": {
+    "array_order": "density[z][y][x]",
+    "dimensions": [
+      64,
+      32,
+      32
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "physical_dimensions": [
+      2.0,
+      1.0,
+      1.0
+    ],
+    "spacing": [
+      0.03125,
+      0.03125,
+      0.03125
+    ]
+  },
+  "method": "thresholded_grid_aligned_voxel_boundary",
+  "schema_version": 1,
+  "source_field": "density",
+  "source_run_id": "largecpu-64x32x32-matrixfree-diagnostics-001",
+  "threshold": 0.5,
+  "threshold_operator": "greater_than_or_equal_to",
+  "units": "m",
+  "validation": {
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "thresholded_cells_equal_surface_volume": true,
+    "vertex_manifold": true,
+    "volume_relative_error": 0.0,
+    "watertight": true
+  }
+}

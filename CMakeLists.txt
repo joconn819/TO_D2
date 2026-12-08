@@ -27,6 +27,10 @@ if(BUILD_TESTING)
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_scale_runner.py")
   add_test(NAME gallery_renderer
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_render_gallery.py")
+  add_test(NAME voxel_surface_realization
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_voxel_surface.py")
+  add_test(NAME voxel_realization_record
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_voxel_realization.py")
 
   set(_case_file "${CMAKE_SOURCE_DIR}/cases/minimal.json")
   set(_serial_directory "${CMAKE_BINARY_DIR}/case-runs/serial")

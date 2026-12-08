@@ -1,0 +1,108 @@
+{
+  "app_wall_hms": "38:14.32",
+  "app_wall_seconds": 2294.32,
+  "backend": "CPU Serial",
+  "cell_count": 65536,
+  "comparison_to_prior_matrix_free_run": {
+    "density_cell_count": 65536,
+    "density_max_absolute_delta": 0.0,
+    "density_rms_delta": 0.0,
+    "optimization_history_byte_identical": true
+  },
+  "compliance_reduction_percent": 85.55591034724335,
+  "dimension": 3,
+  "environment": {
+    "build_mode": "Release",
+    "compiler": "nvcc_wrapper (CUDA 13.3.73), host GCC 15.2.0",
+    "cpu_model": "AMD Ryzen 7 7435HS",
+    "dependency_versions": {
+      "CUDA Toolkit": "13.3.73",
+      "Kokkos": "5.3.1",
+      "deal.II": "9.9.0-pre"
+    },
+    "hostname": "local-workstation",
+    "logical_cpu_count": 16,
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "process_cpu_affinity_count": 16,
+    "thread_count": 1,
+    "thread_environment": {
+      "DEAL_II_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    }
+  },
+  "filter_radius_cell_widths": {
+    "x": 4.8,
+    "y": 4.8,
+    "z": 4.8
+  },
+  "filter_radius_physical": 0.15,
+  "final_compliance": 0.11276233361185571,
+  "final_volume_fraction": 0.4000000000000436,
+  "formulation": "NAND",
+  "gray_fraction": 0.33807373046875,
+  "initial_compliance": 0.7806814851106594,
+  "iterations_completed": 20,
+  "linear_solve_diagnostics": {
+    "adjoint": "state solution reused for symmetric compliance; no separate solve",
+    "evaluation_count": 21,
+    "maximum_recomputed_relative_residual": 9.99267924805127e-09,
+    "residual_tolerance": 1e-08,
+    "state_for_compliance": {
+      "maximum": 445,
+      "mean": 427.2857142857143,
+      "minimum": 416,
+      "solve_count": 21
+    },
+    "trace_file": "linear-solves.csv"
+  },
+  "linear_solver": "CG-Jacobi",
+  "load_patch": {
+    "center_y": 0.5,
+    "center_z": 0.5,
+    "width_y": 0.2,
+    "width_z": 0.2
+  },
+  "material_interpolation": "SIMP",
+  "mesh_cells": [
+    64,
+    32,
+    32
+  ],
+  "notes": [
+    "Single large-tier CPU Serial matrix-free elasticity configuration; Stage 2 remains open.",
+    "No CUDA kernels were used for this run; deal.II MatrixFree elasticity and the state solve ran on the CPU.",
+    "The refreshed optimization history is byte-identical to the earlier archived matrix-free run; all 65,536 density cell values are identical.",
+    "The 21-state trace records 416\u2013445 iterations (mean 427.29); maximum recomputed constrained-system relative residual is 9.99e-9, below the 1e-8 tolerance. Symmetric compliance reuses the state solution as its adjoint.",
+    "The 20-iteration design reached the 0.1 move limit and is a fixed-budget scale baseline, not a converged design.",
+    "A separate threshold-0.5 grid-aligned voxel STL export retains 26,184 cells and passes watertightness, orientation, vertex-manifold, and volume checks. It does not preserve supports or loads and has no solid reanalysis yet.",
+    "Preconditioner setup/apply timing, filter neighbor count, and wider solver/option coverage remain unavailable."
+  ],
+  "operator_representation": "matrix-free",
+  "optimizer": "OC",
+  "peak_host_rss_bytes": 894136320,
+  "physics": "elasticity",
+  "realization": {
+    "boundary_triangle_count": 19232,
+    "enclosed_volume": 0.799072265625,
+    "limitations": [
+      "standalone export only",
+      "no support/load attachment preservation",
+      "no 3D solid FEA reanalysis"
+    ],
+    "peak_host_rss_bytes": 182738944,
+    "record_file": "solid.realization.json",
+    "retained_voxel_count": 26184,
+    "surface_area": 9.390625,
+    "surface_file": "solid.stl",
+    "threshold": 0.5,
+    "timing_file": "realization-timing.json",
+    "wall_seconds": 1.895
+  },
+  "run_id": "largecpu-64x32x32-matrixfree-diagnostics-001",
+  "runner_wall_seconds": 2294.382378042006,
+  "simp_penalty": 3.0,
+  "source_commit": "6cd08e4e9dab1750d239c5aaf923461d0d70800f",
+  "status": "completed",
+  "tier": "large_cpu"
+}

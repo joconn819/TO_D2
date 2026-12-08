@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "realization_wall_seconds": 1.8949385290034115,
+  "process_peak_rss_bytes": 182738944,
+  "scope": "Python VTU density read, threshold, surface extraction, validation, STL and JSON write; excludes 3D FEA reanalysis."
+}
