@@ -23,12 +23,14 @@
 #include <deal.II/numerics/data_out.h>
 #include <deal.II/numerics/vector_tools.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
 #include <fstream>
 #include <functional>
 #include <iomanip>
+#include <limits>
 #include <memory>
 #include <queue>
 #include <set>
@@ -866,7 +868,8 @@ namespace topd2
       const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
-      const double change_tolerance)
+      const double change_tolerance,
+      const double minimum_density)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 ||
@@ -879,6 +882,9 @@ namespace topd2
         throw std::invalid_argument("invalid 3D heat optimization inputs");
       if (!(std::isfinite(change_tolerance) && change_tolerance >= 0.0))
         throw std::invalid_argument("change tolerance must be finite and nonnegative");
+      if (!(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
+            minimum_density < volume_fraction))
+        throw std::invalid_argument("minimum density must be finite, nonnegative, and below volume fraction");
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
       if (n_cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw std::invalid_argument("3D heat optimization grid is too large");
@@ -893,7 +899,6 @@ namespace topd2
         ramp_parameter : ramp_parameter_final;
       double current_ramp_parameter = ramp_parameter;
       double current_projection_beta = projection.beta;
-      constexpr double minimum_density = 1e-3;
       const double void_conductivity = solid_conductivity * 1e-3;
       const double cell_volume = 1.0 / static_cast<double>(n_cells);
       DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
@@ -1047,8 +1052,10 @@ namespace topd2
             unprojected, physical_sensitivity, current_projection_beta,
             thresholds.eroded);
         if (sensitivity_filter)
-          filter.apply_sensitivity(design, physical_sensitivity,
-                                   design_sensitivity, minimum_density);
+          filter.apply_sensitivity(
+            design, physical_sensitivity, design_sensitivity,
+            std::max(minimum_density,
+                     std::numeric_limits<double>::epsilon()));
         else
           filter.apply_transpose(physical_sensitivity, design_sensitivity);
         const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
@@ -1225,7 +1232,8 @@ namespace topd2
     const unsigned int ramp_parameter_continuation_iterations,
     const SmoothProjectionOptions &projection,
     const DensityRegularizationOptions &regularization,
-    const double change_tolerance)
+    const double change_tolerance,
+    const double minimum_density)
   {
     if (use_cuda)
       {
@@ -1254,7 +1262,8 @@ namespace topd2
                                                        ramp_parameter_continuation_iterations,
                                                        projection,
                                                        regularization,
-                                                       change_tolerance);
+                                                       change_tolerance,
+                                                       minimum_density);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -1283,7 +1292,8 @@ namespace topd2
                                                      ramp_parameter_continuation_iterations,
                                                      projection,
                                                      regularization,
-                                                     change_tolerance);
+                                                     change_tolerance,
+                                                     minimum_density);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -1312,7 +1322,8 @@ namespace topd2
     const unsigned int ramp_parameter_continuation_iterations,
     const SmoothProjectionOptions &projection,
     const DensityRegularizationOptions &regularization,
-    const double change_tolerance)
+    const double change_tolerance,
+    const double minimum_density)
   {
     if (region.name.empty())
       throw std::invalid_argument(
@@ -1328,7 +1339,7 @@ namespace topd2
           penalty_continuation_iterations, material_interpolation,
           ramp_parameter, ramp_parameter_final,
           ramp_parameter_continuation_iterations, projection,
-          regularization, change_tolerance);
+          regularization, change_tolerance, minimum_density);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -1342,7 +1353,7 @@ namespace topd2
       penalty_continuation_iterations, material_interpolation,
       ramp_parameter, ramp_parameter_final,
       ramp_parameter_continuation_iterations, projection,
-      regularization, change_tolerance);
+      regularization, change_tolerance, minimum_density);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,

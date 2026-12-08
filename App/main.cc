@@ -1126,6 +1126,10 @@ int main(int argc, char **argv)
         options, "--minimum-density", 1e-3);
       const auto minimum_stiffness_ratio = optional_finite_number(
         options, "--minimum-stiffness-ratio", 1e-3);
+      if (physics == "heat" && minimum_stiffness_ratio != 1e-3)
+        throw std::invalid_argument(
+          "--minimum-stiffness-ratio is supported only for elasticity; "
+          "heat conductivity floor is fixed at 1e-3 of the solid value");
       const auto change_tolerance = optional_finite_number(
         options, "--change-tolerance", 0.0);
       const topd2::LinearSolverType linear_solver = selected_solver(options);
@@ -1186,7 +1190,9 @@ int main(int argc, char **argv)
                 projection,
                 regularization,
                 load_patch,
-                change_tolerance);
+                change_tolerance,
+                minimum_stiffness_ratio,
+                minimum_density);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(
@@ -1243,7 +1249,9 @@ int main(int argc, char **argv)
               projection,
               regularization,
               change_tolerance,
-              load_patch_2d);
+              load_patch_2d,
+              minimum_stiffness_ratio,
+              minimum_density);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =
@@ -1348,7 +1356,8 @@ int main(int argc, char **argv)
                   ramp_parameter_continuation_iterations,
                   projection,
                   regularization,
-                  change_tolerance);
+                  change_tolerance,
+                  minimum_density);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -1385,7 +1394,8 @@ int main(int argc, char **argv)
                     ramp_parameter_continuation_iterations,
                     projection,
                     regularization,
-                    change_tolerance);
+                    change_tolerance,
+                    minimum_density);
                 }
               else
                 throw std::invalid_argument(
@@ -1418,7 +1428,8 @@ int main(int argc, char **argv)
               regularization,
               benchmark == "uniform_square_center_sink" ? heat_sink_patch :
                 topd2::HeatSinkPatch2D{},
-              change_tolerance);
+              change_tolerance,
+              minimum_density);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -1452,7 +1463,8 @@ int main(int argc, char **argv)
                 ramp_parameter_continuation_iterations,
                 projection,
                 regularization,
-                change_tolerance);
+                change_tolerance,
+                minimum_density);
             }
           else
             throw std::invalid_argument(

@@ -210,6 +210,18 @@ int main(int argc, char **argv)
     topd2::LinearOperatorRepresentation::assembled,
     topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
     topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, 0.9);
+  const auto raised_floor = topd2::optimize_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, 0.4, 2, 1.1, 0.15, use_cuda,
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, 0.0, 0.2);
+  const auto explicit_default_floor = topd2::optimize_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, 0.4, 3, 1.1, 0.15, use_cuda,
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, 0.0, 1e-3);
   const auto matrix_free_optimized = topd2::optimize_heat_volume_to_sink_3d(
     4, 3, 2, 1.0, 1.0, 0.4, 3, 1.1, 0.15, use_cuda,
     topd2::LinearSolverType::cg_jacobi, {},
@@ -262,6 +274,15 @@ int main(int argc, char **argv)
       optimized.stop_reason != "iteration_limit" ||
       early_stopped.iterations != 1 || early_stopped.history.size() != 2 ||
       early_stopped.stop_reason != "change_tolerance" ||
+      !std::equal(optimized.final_density.begin(), optimized.final_density.end(),
+                  explicit_default_floor.final_density.begin(),
+                  [](const double lhs, const double rhs) {
+                    return std::abs(lhs - rhs) <= 1e-12;
+                  }) ||
+      *std::min_element(optimized.final_density.begin(),
+                        optimized.final_density.end()) < 1e-3 - 1e-12 ||
+      *std::min_element(raised_floor.final_density.begin(),
+                        raised_floor.final_density.end()) < 0.2 - 1e-12 ||
       !std::isfinite(optimized.optimization_loop_seconds) ||
       !(optimized.optimization_loop_seconds > 0.0) ||
       std::abs(optimized.final_volume_fraction - 0.4) > 1e-8 ||

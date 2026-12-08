@@ -61,6 +61,12 @@ maximum design change reaches that tolerance. This stopping rule is supported
 for elasticity and heat in 2D and 3D; zero disables it. The optimization summary
 and scale manifest record whether the run stopped at the tolerance or at its
 iteration limit.
+`optimization.minimum_density` sets the lower bound for the design density in
+both physics and dimensions. For elasticity, `optimization.minimum_stiffness_ratio`
+sets the ersatz material stiffness relative to solid stiffness. Heat currently
+keeps its conductivity floor fixed at `1e-3` of solid conductivity and rejects a
+nondefault `minimum_stiffness_ratio`; a separate configurable conductivity
+floor remains planned.
 SIMP continuation is selected with `optimization.penalty` as the starting
 exponent, `optimization.penalty_final` as the ending exponent, and
 `optimization.penalty_continuation_iterations` as the number of iterations

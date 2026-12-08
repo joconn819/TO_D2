@@ -153,7 +153,8 @@ namespace topd2
       const SmoothProjectionOptions &projection = {},
       const double projection_beta = 1.0,
       const DensityRegularizationOptions &regularization = {},
-      const HeatSinkPatch2D &sink_patch = {})
+      const HeatSinkPatch2D &sink_patch = {},
+      const double minimum_density = 1e-3)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
@@ -176,7 +177,7 @@ namespace topd2
       if (sensitivity_filter)
         Kokkos::deep_copy(filtered, design);
       else
-        filter.apply_density(design, filtered);
+        filter.apply_density(design, filtered, minimum_density, 1.0);
       const auto thresholds = projection_thresholds(projection);
       if (projection.enabled)
         {
@@ -235,8 +236,9 @@ namespace topd2
           filtered, physical_sensitivity, projection_beta,
           thresholds.eroded);
       if (sensitivity_filter)
-        filter.apply_sensitivity(design, physical_sensitivity,
-                                 design_sensitivity, 1e-3);
+        filter.apply_sensitivity(
+          design, physical_sensitivity, design_sensitivity,
+          std::max(minimum_density, std::numeric_limits<double>::epsilon()));
       else
         filter.apply_transpose(physical_sensitivity, design_sensitivity);
       const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
@@ -308,7 +310,8 @@ namespace topd2
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
       const HeatSinkPatch2D &sink_patch,
-      const double change_tolerance)
+      const double change_tolerance,
+      const double minimum_density)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
@@ -319,13 +322,15 @@ namespace topd2
         throw std::invalid_argument("SIMP penalties must be positive and finite");
       if (!(std::isfinite(change_tolerance) && change_tolerance >= 0.0))
         throw std::invalid_argument("change tolerance must be finite and nonnegative");
+      if (!(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
+            minimum_density < volume_fraction))
+        throw std::invalid_argument("minimum density must be finite, nonnegative, and below volume fraction");
       double current_penalty = penalty;
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
       double current_ramp_parameter = ramp_parameter;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
       const double cell_area = 1.0 / n_cells;
-      constexpr double minimum_density = 1e-3;
       const double dx = 1.0 / subdivisions_x;
       const double dy = 1.0 / subdivisions_y;
       DensityFilter<ExecutionSpace> filter(subdivisions_x,
@@ -405,7 +410,8 @@ namespace topd2
                                                     projection,
                                                     current_projection_beta,
                                                     regularization,
-                                                    sink_patch);
+                                                    sink_patch,
+                                                    minimum_density);
         const unsigned int evaluation_index = linear_solve_evaluation++;
         linear_solve_history.push_back({evaluation_index,
                                         linear_solve_optimization_iteration,
@@ -1262,7 +1268,8 @@ namespace topd2
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
       const HeatSinkPatch2D &sink_patch,
-      const double change_tolerance)
+      const double change_tolerance,
+      const double minimum_density)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1275,6 +1282,8 @@ namespace topd2
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
         !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
         !(std::isfinite(change_tolerance) && change_tolerance >= 0.0) ||
+        !(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
+          minimum_density < volume_fraction) ||
         !std::isfinite(sink_patch.center_y) ||
         !std::isfinite(sink_patch.width_y) ||
         !(sink_patch.width_y > 0.0 && sink_patch.width_y <= 1.0) ||
@@ -1311,7 +1320,8 @@ namespace topd2
                                                    projection,
                                                    regularization,
                                                    sink_patch,
-                                                   change_tolerance);
+                                                   change_tolerance,
+                                                   minimum_density);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1340,7 +1350,8 @@ namespace topd2
                                                  projection,
                                                  regularization,
                                                  sink_patch,
-                                                 change_tolerance);
+                                                 change_tolerance,
+                                                 minimum_density);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(
@@ -1368,7 +1379,8 @@ namespace topd2
     const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
-      const double change_tolerance)
+      const double change_tolerance,
+      const double minimum_density)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1381,6 +1393,8 @@ namespace topd2
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
         !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
         !(std::isfinite(change_tolerance) && change_tolerance >= 0.0) ||
+        !(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
+          minimum_density < volume_fraction) ||
         region.name.empty() || !std::isfinite(region.x_min) ||
         !std::isfinite(region.x_max) || !std::isfinite(region.y_min) ||
         !std::isfinite(region.y_max) || region.x_min < 0.0 ||
@@ -1417,7 +1431,8 @@ namespace topd2
                                                    projection,
                                                    regularization,
                                                    {},
-                                                   change_tolerance);
+                                                   change_tolerance,
+                                                   minimum_density);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1446,7 +1461,8 @@ namespace topd2
                                                  projection,
                                                  regularization,
                                                  {},
-                                                 change_tolerance);
+                                                 change_tolerance,
+                                                 minimum_density);
   }
 
   HeatComplianceResult evaluate_heat_volume_to_sink(

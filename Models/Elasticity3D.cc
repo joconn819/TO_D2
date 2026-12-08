@@ -493,7 +493,9 @@ namespace topd2
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
       const ElasticityLoadPatch3D &load_patch,
-      const double change_tolerance)
+      const double change_tolerance,
+      const double minimum_stiffness_ratio,
+      const double minimum_density)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (nx == 0 || ny == 0 || nz == 0 || iterations == 0 ||
@@ -506,6 +508,10 @@ namespace topd2
           !(std::isfinite(move_limit) && move_limit > 0.0) ||
           !(std::isfinite(change_tolerance) && change_tolerance >= 0.0 &&
             change_tolerance < 1.0) ||
+          !(std::isfinite(minimum_stiffness_ratio) &&
+            minimum_stiffness_ratio > 0.0 && minimum_stiffness_ratio < 1.0) ||
+          !(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
+            minimum_density < volume_fraction) ||
           !(std::isfinite(penalty) && penalty > 0.0) ||
           !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
           !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
@@ -519,8 +525,7 @@ namespace topd2
         throw std::invalid_argument("3D elasticity grid is too large");
       constexpr double width = 2.0;
       constexpr double total_volume = 2.0;
-      constexpr double void_fraction = 1e-3;
-      constexpr double minimum_density = 1e-3;
+      const double void_fraction = minimum_stiffness_ratio;
       double current_penalty = penalty;
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
@@ -1149,7 +1154,9 @@ namespace topd2
     const SmoothProjectionOptions &projection,
     const DensityRegularizationOptions &regularization,
     const ElasticityLoadPatch3D &load_patch,
-    const double change_tolerance)
+    const double change_tolerance,
+    const double minimum_stiffness_ratio,
+    const double minimum_density)
   {
     if (use_cuda)
       {
@@ -1179,7 +1186,9 @@ namespace topd2
                                                   projection,
                                                   regularization,
                                                   load_patch,
-                                                  change_tolerance);
+                                                  change_tolerance,
+                                                  minimum_stiffness_ratio,
+                                                  minimum_density);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -1209,7 +1218,9 @@ namespace topd2
                                                 projection,
                                                 regularization,
                                                 load_patch,
-                                                change_tolerance);
+                                                change_tolerance,
+                                                minimum_stiffness_ratio,
+                                                minimum_density);
   }
 
   void write_elasticity_density_vtu_3d(

@@ -523,6 +523,19 @@ class CaseConfigTests(unittest.TestCase):
         )
         self.assertEqual(case["response"]["type"], "thermal_compliance")
 
+    def test_rejects_elasticity_stiffness_floor_override_for_heat(self):
+        with self.assertRaisesRegex(CaseConfigError, "elasticity-only"):
+            load_case(
+                self.write_case(
+                    {
+                        "name": "heat-stiffness-floor-override",
+                        "physics": "heat",
+                        "mesh": {"width": 1.0, "height": 1.0},
+                        "optimization": {"minimum_stiffness_ratio": 0.02},
+                    }
+                )
+            )
+
     def test_accepts_mbb_half_beam_reference_case(self):
         case = load_case(
             self.write_case(

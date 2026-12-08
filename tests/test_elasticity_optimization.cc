@@ -2,6 +2,7 @@
 
 #include <Kokkos_Core.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -74,6 +75,21 @@ int run_case(const std::string &backend)
     topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
     topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, projection,
     regularization);
+  const auto run_floor_case = [&](const double stiffness_ratio) {
+    return topd2::optimize_elasticity_cantilever(
+      8, 4, 1.0, 0.3, -1.0, 0.4, 1, 0.35, 0.2, backend == "cuda",
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+      topd2::MaterialInterpolation::simp, 3.0, 3.0, 0, {}, {}, 0.0, {},
+      stiffness_ratio, 0.05);
+  };
+  const auto default_stiffness_floor = run_floor_case(1e-3);
+  const auto elevated_stiffness_floor = run_floor_case(0.02);
+  const bool density_floor_respected = std::all_of(
+    elevated_stiffness_floor.final_density.begin(),
+    elevated_stiffness_floor.final_density.end(),
+    [](const double density) { return density >= 0.05 - 1e-12; });
   const auto run_stopping_case = [&](const double tolerance) {
     return topd2::optimize_elasticity_cantilever(
       8, 4, 1.0, 0.3, -1.0, 0.4, 8, 0.35, 0.005,
@@ -176,6 +192,9 @@ int run_case(const std::string &backend)
       std::abs(regularized_result.final_compliance -
                projected_result.final_compliance) < 1e-8 ||
       std::abs(regularized_result.final_volume_fraction - 0.4) > 1e-6 ||
+      !density_floor_respected ||
+      std::abs(default_stiffness_floor.initial_compliance -
+               elevated_stiffness_floor.initial_compliance) < 1e-8 ||
   robust_reported_volume >= 0.4 - 1e-5 ||
       !(sensitivity_result.final_compliance <
         sensitivity_result.initial_compliance) ||

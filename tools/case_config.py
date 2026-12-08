@@ -835,6 +835,12 @@ def load_case(path):
         raise CaseConfigError(
             "optimization.minimum_stiffness_ratio must be between 0 and 1"
         )
+    if (resolved["physics"] == "heat" and
+            optimization["minimum_stiffness_ratio"] != 1e-3):
+        raise CaseConfigError(
+            "optimization.minimum_stiffness_ratio is elasticity-only; "
+            "heat conductivity floor is fixed at 1e-3 of the solid value"
+        )
     if not _finite_number(optimization["change_tolerance"]) or not (
         0.0 <= optimization["change_tolerance"] < 1.0
     ):

@@ -238,7 +238,8 @@ namespace topd2
                                                        const SmoothProjectionOptions &projection = {},
                                                        const DensityRegularizationOptions &regularization = {},
                                                        const HeatSinkPatch2D &sink_patch = {},
-                                                       double change_tolerance = 0.0);
+                                                       double change_tolerance = 0.0,
+                                                       double minimum_density = 1e-3);
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -265,7 +266,8 @@ namespace topd2
     unsigned int ramp_parameter_continuation_iterations = 0,
     const SmoothProjectionOptions &projection = {},
     const DensityRegularizationOptions &regularization = {},
-    double change_tolerance = 0.0);
+    double change_tolerance = 0.0,
+    double minimum_density = 1e-3);
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -293,7 +295,8 @@ namespace topd2
     unsigned int ramp_parameter_continuation_iterations = 0,
     const SmoothProjectionOptions &projection = {},
     const DensityRegularizationOptions &regularization = {},
-    double change_tolerance = 0.0);
+    double change_tolerance = 0.0,
+    double minimum_density = 1e-3);
   HeatOptimizationResult optimize_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -319,7 +322,8 @@ namespace topd2
     unsigned int ramp_parameter_continuation_iterations = 0,
     const SmoothProjectionOptions &projection = {},
     const DensityRegularizationOptions &regularization = {},
-    double change_tolerance = 0.0);
+    double change_tolerance = 0.0,
+    double minimum_density = 1e-3);
   HeatComplianceResult evaluate_heat_volume_to_sink(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

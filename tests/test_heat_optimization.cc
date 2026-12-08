@@ -36,6 +36,18 @@ namespace
       topd2::LinearOperatorRepresentation::assembled,
       topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
       topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {}, 0.9);
+    const auto raised_floor = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 2, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+      topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {}, 0.0, 0.2);
+    const auto explicit_default_floor = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+      topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {}, 0.0, 1e-3);
     const auto sensitivity_result = topd2::optimize_heat_volume_to_sink(
       8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, use_cuda,
       topd2::LinearSolverType::sparse_direct, {},
@@ -88,6 +100,15 @@ namespace
         result.stop_reason != "iteration_limit" ||
         early_stopped.iterations != 1 || early_stopped.history.size() != 2 ||
         early_stopped.stop_reason != "change_tolerance" ||
+        !std::equal(result.final_density.begin(), result.final_density.end(),
+                    explicit_default_floor.final_density.begin(),
+                    [](const double lhs, const double rhs) {
+                      return std::abs(lhs - rhs) <= 1e-12;
+                    }) ||
+        *std::min_element(result.final_density.begin(), result.final_density.end()) <
+          1e-3 - 1e-12 ||
+        *std::min_element(raised_floor.final_density.begin(),
+                          raised_floor.final_density.end()) < 0.2 - 1e-12 ||
         !std::isfinite(result.optimization_loop_seconds) ||
         !(result.optimization_loop_seconds > 0.0) ||
         result.final_density.size() != 32 ||

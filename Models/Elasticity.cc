@@ -1300,7 +1300,9 @@ namespace topd2
                                 const SmoothProjectionOptions &projection,
                                 const DensityRegularizationOptions &regularization,
                                 const double change_tolerance,
-                                const ElasticityLoadPatch2D &load_patch)
+                                const ElasticityLoadPatch2D &load_patch,
+                                const double minimum_stiffness_ratio,
+                                const double minimum_density)
     {
       if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
           !std::is_same_v<ExecutionSpace, Kokkos::Serial>)
@@ -1324,8 +1326,7 @@ namespace topd2
       const double dx = 2.0 / subdivisions_x;
       const double dy = 1.0 / subdivisions_y;
       const double cell_area = dx * dy;
-      constexpr double void_fraction = 1e-3;
-      constexpr double minimum_density = 1e-3;
+      const double void_fraction = minimum_stiffness_ratio;
       topd2::DensityFilter<ExecutionSpace> filter(subdivisions_x,
                                                   subdivisions_y,
                                                   dx,
@@ -2780,7 +2781,9 @@ namespace topd2
                                  const SmoothProjectionOptions &projection,
                                  const DensityRegularizationOptions &regularization,
                                  const double change_tolerance,
-                                 const ElasticityLoadPatch2D &load_patch)
+                                 const ElasticityLoadPatch2D &load_patch,
+                                 const double minimum_stiffness_ratio,
+                                 const double minimum_density)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -2788,7 +2791,11 @@ namespace topd2
         move_limit <= 0.0 || !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
         !(std::isfinite(change_tolerance) && change_tolerance >= 0.0 &&
-          change_tolerance < 1.0))
+          change_tolerance < 1.0) ||
+        !(std::isfinite(minimum_stiffness_ratio) &&
+          minimum_stiffness_ratio > 0.0 && minimum_stiffness_ratio < 1.0) ||
+        !(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
+          minimum_density < volume_fraction))
       throw std::invalid_argument("invalid elasticity optimization parameters");
     if (!std::isfinite(load_patch.center_y) ||
         !std::isfinite(load_patch.width_y) ||
@@ -2826,7 +2833,9 @@ namespace topd2
                                                           projection,
                                                           regularization,
                                                           change_tolerance,
-                                                          load_patch);
+                                                          load_patch,
+                                                          minimum_stiffness_ratio,
+                                                          minimum_density);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -2855,7 +2864,9 @@ namespace topd2
                                                         projection,
                                                         regularization,
                                                         change_tolerance,
-                                                        load_patch);
+                                                        load_patch,
+                                                        minimum_stiffness_ratio,
+                                                        minimum_density);
   }
 
   void

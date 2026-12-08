@@ -222,7 +222,9 @@ namespace topd2
                                  const SmoothProjectionOptions &projection = {},
                                  const DensityRegularizationOptions &regularization = {},
                                  double change_tolerance = 0.0,
-                                 const ElasticityLoadPatch2D &load_patch = {});
+                                 const ElasticityLoadPatch2D &load_patch = {},
+                                 double minimum_stiffness_ratio = 1e-3,
+                                 double minimum_density = 1e-3);
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -251,7 +253,9 @@ namespace topd2
     const SmoothProjectionOptions &projection = {},
     const DensityRegularizationOptions &regularization = {},
     const ElasticityLoadPatch3D &load_patch = {},
-    double change_tolerance = 0.0);
+    double change_tolerance = 0.0,
+    double minimum_stiffness_ratio = 1e-3,
+    double minimum_density = 1e-3);
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

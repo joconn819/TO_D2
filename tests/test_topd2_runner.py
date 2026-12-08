@@ -123,6 +123,10 @@ class CaseRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)
             case = json.loads((ROOT / "cases/minimal.json").read_text())
+            case["optimization"].update({
+                "minimum_density": 0.05,
+                "minimum_stiffness_ratio": 0.02,
+            })
             case_path = temporary / "case.json"
             case_path.write_text(json.dumps(case))
             executable = temporary / "fake-topd2"
@@ -133,6 +137,9 @@ class CaseRunnerTests(unittest.TestCase):
                 "#!/usr/bin/env python3\n"
                 "import pathlib, subprocess, sys\n"
                 "assert sys.argv[1] == '-v' and sys.argv[2] == '-o'\n"
+                "args = sys.argv[4:]\n"
+                "assert args[args.index('--minimum-density') + 1] == '0.05'\n"
+                "assert args[args.index('--minimum-stiffness-ratio') + 1] == '0.02'\n"
                 "pathlib.Path(sys.argv[3]).write_text("
                 "'Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.25\\n'"
                 "+ 'Maximum resident set size (kbytes): 42\\n')\n"
