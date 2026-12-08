@@ -722,7 +722,8 @@ namespace topd2
     const std::vector<double> &design_density,
     const double filter_radius,
     const HeatRegion3D &region,
-    const bool use_cuda)
+    const bool use_cuda,
+    const double minimum_conductivity_ratio)
   {
     const std::size_t n_cells = static_cast<std::size_t>(subdivisions_x) *
       subdivisions_y * subdivisions_z;
@@ -730,6 +731,9 @@ namespace topd2
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
         !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+        !(std::isfinite(minimum_conductivity_ratio) &&
+          minimum_conductivity_ratio > 0.0 &&
+          minimum_conductivity_ratio < 1.0) ||
         design_density.size() != n_cells || region.name.empty() ||
         !std::isfinite(region.x_min) || !std::isfinite(region.x_max) ||
         !std::isfinite(region.y_min) || !std::isfinite(region.y_max) ||
@@ -751,7 +755,8 @@ namespace topd2
 
     constexpr double penalty = 3.0;
     constexpr double minimum_density = 1e-3;
-    const double void_conductivity = solid_conductivity * minimum_density;
+    const double void_conductivity =
+      solid_conductivity * minimum_conductivity_ratio;
     auto evaluate = [&](auto execution_space) {
       using ExecutionSpace = decltype(execution_space);
       using MemorySpace = typename ExecutionSpace::memory_space;

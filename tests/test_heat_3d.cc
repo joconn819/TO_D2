@@ -369,6 +369,37 @@ int main(int argc, char **argv)
   const double gradient_error = std::abs(finite_difference - directional_derivative) /
     std::max({1e-12, std::abs(finite_difference),
               std::abs(directional_derivative)});
+  bool raised_floor_gradients_valid = true;
+  for (const double conductivity_ratio : {0.025, 0.2})
+    {
+      const auto raised = topd2::evaluate_heat_mean_temperature_3d(
+        4, 3, 2, 1.0, 1.0, design, 1.1, region, use_cuda,
+        conductivity_ratio);
+      double raised_directional_derivative = 0.0;
+      for (std::size_t i = 0; i < design.size(); ++i)
+        raised_directional_derivative +=
+          raised.design_sensitivities[i] * direction[i];
+      const double raised_fd =
+        (topd2::evaluate_heat_mean_temperature_3d(
+           4, 3, 2, 1.0, 1.0, plus, 1.1, region, use_cuda,
+           conductivity_ratio).mean_temperature -
+         topd2::evaluate_heat_mean_temperature_3d(
+           4, 3, 2, 1.0, 1.0, minus, 1.1, region, use_cuda,
+           conductivity_ratio).mean_temperature) /
+        (2.0 * epsilon);
+      const double raised_error =
+        std::abs(raised_fd - raised_directional_derivative) /
+        std::max({1e-12, std::abs(raised_fd),
+                  std::abs(raised_directional_derivative)});
+      raised_floor_gradients_valid = raised_floor_gradients_valid &&
+        raised_error <= 4e-5 &&
+        std::abs(raised.mean_temperature - response.mean_temperature) > 1e-8;
+      if (raised_error > 4e-5)
+        std::cerr << "3D raised conductivity-floor gradient error at ratio "
+                  << conductivity_ratio << " on "
+                  << (use_cuda ? "CUDA" : "Serial") << ": "
+                  << raised_error << '\n';
+    }
   const auto mean_temperature_optimization =
     topd2::optimize_heat_mean_temperature_3d(
       4, 3, 2, 1.0, 1.0, 0.4, 3, 1.1, 0.15, region, use_cuda,
@@ -387,9 +418,20 @@ int main(int argc, char **argv)
     {
       rejects_invalid_region = true;
     }
+  bool rejects_invalid_conductivity_ratio = false;
+  try
+    {
+      (void)topd2::evaluate_heat_mean_temperature_3d(
+        4, 3, 2, 1.0, 1.0, design, 1.1, region, use_cuda, 1.0);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_invalid_conductivity_ratio = true;
+    }
   if (response.name != region.name || !(response.mean_temperature > 0.0) ||
       response.design_sensitivities.size() != design.size() ||
-      gradient_error > 4e-5 || !rejects_invalid_region ||
+      gradient_error > 4e-5 || !raised_floor_gradients_valid ||
+      !rejects_invalid_region || !rejects_invalid_conductivity_ratio ||
       !(mean_temperature_optimization.final_objective <
         mean_temperature_optimization.initial_objective) ||
       std::abs(mean_temperature_optimization.final_volume_fraction - 0.4) > 1e-8 ||

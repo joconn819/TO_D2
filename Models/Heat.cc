@@ -137,6 +137,7 @@ namespace topd2
       const unsigned int subdivisions_x,
       const unsigned int subdivisions_y,
       const double solid_conductivity,
+      const double minimum_conductivity_ratio,
       const double heat_source,
       const std::vector<double> &design_density,
       const DensityFilter<ExecutionSpace> &filter,
@@ -154,8 +155,7 @@ namespace topd2
       const double projection_beta = 1.0,
       const DensityRegularizationOptions &regularization = {},
       const HeatSinkPatch2D &sink_patch = {},
-      const double minimum_density = 1e-3,
-      const double minimum_conductivity_ratio = 1e-3)
+      const double minimum_density = 1e-3)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
@@ -402,6 +402,7 @@ namespace topd2
         auto evaluation = evaluate_heat_design<ExecutionSpace>(subdivisions_x,
                                                     subdivisions_y,
                                                     solid_conductivity,
+                                                    minimum_conductivity_ratio,
                                                     heat_source,
                                                     current_design,
                                                     filter,
@@ -417,8 +418,7 @@ namespace topd2
                                                     current_projection_beta,
                                                     regularization,
                                                     sink_patch,
-                                                    minimum_density,
-                                                    minimum_conductivity_ratio);
+                                                    minimum_density);
         const unsigned int evaluation_index = linear_solve_evaluation++;
         linear_solve_history.push_back({evaluation_index,
                                         linear_solve_optimization_iteration,
@@ -1489,12 +1489,16 @@ namespace topd2
     const double heat_source,
     const std::vector<double> &design_density,
     const double filter_radius,
-    const bool use_cuda)
+    const bool use_cuda,
+    const double minimum_conductivity_ratio)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
         !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+        !(std::isfinite(minimum_conductivity_ratio) &&
+          minimum_conductivity_ratio > 0.0 &&
+          minimum_conductivity_ratio < 1.0) ||
         design_density.size() !=
           static_cast<std::size_t>(subdivisions_x) * subdivisions_y)
       throw std::invalid_argument("invalid heat compliance evaluation inputs");
@@ -1515,8 +1519,8 @@ namespace topd2
                                            dy,
                                            filter_radius);
         const auto evaluation = evaluate_heat_design<Kokkos::Cuda>(
-          subdivisions_x, subdivisions_y, solid_conductivity, heat_source,
-          design_density, filter);
+          subdivisions_x, subdivisions_y, solid_conductivity,
+          minimum_conductivity_ratio, heat_source, design_density, filter);
         return {evaluation.objective, evaluation.sensitivities};
 #else
         throw std::invalid_argument("CUDA heat evaluation requested but unavailable");
@@ -1528,8 +1532,8 @@ namespace topd2
                                          dy,
                                          filter_radius);
     const auto evaluation = evaluate_heat_design<Kokkos::Serial>(
-      subdivisions_x, subdivisions_y, solid_conductivity, heat_source,
-      design_density, filter);
+      subdivisions_x, subdivisions_y, solid_conductivity,
+      minimum_conductivity_ratio, heat_source, design_density, filter);
     return {evaluation.objective, evaluation.sensitivities};
   }
 
@@ -1541,12 +1545,16 @@ namespace topd2
     const std::vector<double> &design_density,
     const double filter_radius,
     const HeatRegion &region,
-    const bool use_cuda)
+    const bool use_cuda,
+    const double minimum_conductivity_ratio)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
         !(std::isfinite(filter_radius) && filter_radius > 0.0) ||
+        !(std::isfinite(minimum_conductivity_ratio) &&
+          minimum_conductivity_ratio > 0.0 &&
+          minimum_conductivity_ratio < 1.0) ||
         design_density.size() !=
           static_cast<std::size_t>(subdivisions_x) * subdivisions_y ||
         region.name.empty() || !std::isfinite(region.x_min) ||
@@ -1572,8 +1580,9 @@ namespace topd2
                                            dy,
                                            filter_radius);
         const auto evaluation = evaluate_heat_design<Kokkos::Cuda>(
-          subdivisions_x, subdivisions_y, solid_conductivity, heat_source,
-          design_density, filter, region);
+          subdivisions_x, subdivisions_y, solid_conductivity,
+          minimum_conductivity_ratio, heat_source, design_density, filter,
+          region);
         return {region.name,
                 evaluation.objective,
                 evaluation.sensitivities};
@@ -1587,8 +1596,8 @@ namespace topd2
                                          dy,
                                          filter_radius);
     const auto evaluation = evaluate_heat_design<Kokkos::Serial>(
-      subdivisions_x, subdivisions_y, solid_conductivity, heat_source,
-      design_density, filter, region);
+      subdivisions_x, subdivisions_y, solid_conductivity,
+      minimum_conductivity_ratio, heat_source, design_density, filter, region);
     return {region.name, evaluation.objective, evaluation.sensitivities};
   }
 

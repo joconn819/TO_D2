@@ -258,6 +258,82 @@ namespace
         return EXIT_FAILURE;
       }
 
+    for (const double conductivity_ratio : {0.025, 0.2})
+      {
+        const auto floor_evaluation = topd2::evaluate_heat_volume_to_sink(
+          8, 4, 1.0, 1.0, density, 0.35, use_cuda, conductivity_ratio);
+        double floor_gradient_dot_direction = 0.0;
+        for (std::size_t i = 0; i < direction.size(); ++i)
+          floor_gradient_dot_direction +=
+            floor_evaluation.design_sensitivities[i] * direction[i];
+        const double floor_fd =
+          (topd2::evaluate_heat_volume_to_sink(
+             8, 4, 1.0, 1.0, plus, 0.35, use_cuda, conductivity_ratio)
+             .compliance -
+           topd2::evaluate_heat_volume_to_sink(
+             8, 4, 1.0, 1.0, minus, 0.35, use_cuda, conductivity_ratio)
+             .compliance) /
+          (2.0 * epsilon);
+        const double floor_error =
+          std::abs(floor_fd - floor_gradient_dot_direction) /
+          std::max({1e-12, std::abs(floor_fd),
+                    std::abs(floor_gradient_dot_direction)});
+
+        const auto floor_mean = topd2::evaluate_heat_mean_temperature(
+          8, 4, 1.0, 1.0, density, 0.35, region, use_cuda,
+          conductivity_ratio);
+        double floor_mean_gradient_dot_direction = 0.0;
+        for (std::size_t i = 0; i < direction.size(); ++i)
+          floor_mean_gradient_dot_direction +=
+            floor_mean.design_sensitivities[i] * direction[i];
+        const double floor_mean_fd =
+          (topd2::evaluate_heat_mean_temperature(
+             8, 4, 1.0, 1.0, plus, 0.35, region, use_cuda,
+             conductivity_ratio).mean_temperature -
+           topd2::evaluate_heat_mean_temperature(
+             8, 4, 1.0, 1.0, minus, 0.35, region, use_cuda,
+             conductivity_ratio).mean_temperature) /
+          (2.0 * epsilon);
+        const double floor_mean_error =
+          std::abs(floor_mean_fd - floor_mean_gradient_dot_direction) /
+          std::max({1e-12, std::abs(floor_mean_fd),
+                    std::abs(floor_mean_gradient_dot_direction)});
+        if (floor_error > 3e-5 || floor_mean_error > 3e-5 ||
+            std::abs(floor_evaluation.compliance - evaluation.compliance) <
+              1e-8 ||
+            std::abs(floor_mean.mean_temperature -
+                     mean_temperature.mean_temperature) < 1e-8)
+          {
+            std::cerr << "raised conductivity-floor derivative failed on "
+                      << backend << " at ratio " << conductivity_ratio
+                      << ": compliance error=" << floor_error
+                      << ", mean-temperature error=" << floor_mean_error
+                      << '\n';
+            return EXIT_FAILURE;
+          }
+      }
+
+    for (const double invalid_ratio :
+         {0.0, 1.0, std::numeric_limits<double>::quiet_NaN()})
+      {
+        bool rejected = false;
+        try
+          {
+            (void)topd2::evaluate_heat_volume_to_sink(
+              8, 4, 1.0, 1.0, density, 0.35, use_cuda, invalid_ratio);
+          }
+        catch (const std::invalid_argument &)
+          {
+            rejected = true;
+          }
+        if (!rejected)
+          {
+            std::cerr << "invalid heat conductivity ratio was accepted on "
+                      << backend << '\n';
+            return EXIT_FAILURE;
+          }
+      }
+
     const auto mean_optimization = topd2::optimize_heat_mean_temperature(
       8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, region, use_cuda);
     if (!(mean_optimization.final_objective <

@@ -335,7 +335,8 @@ namespace topd2
     double heat_source,
     const std::vector<double> &design_density,
     double filter_radius,
-    bool use_cuda = false);
+    bool use_cuda = false,
+    double minimum_conductivity_ratio = 1e-3);
   HeatResponseResult evaluate_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -344,7 +345,8 @@ namespace topd2
     const std::vector<double> &design_density,
     double filter_radius,
     const HeatRegion &region,
-    bool use_cuda = false);
+    bool use_cuda = false,
+    double minimum_conductivity_ratio = 1e-3);
   HeatResponseResult evaluate_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -354,7 +356,8 @@ namespace topd2
     const std::vector<double> &design_density,
     double filter_radius,
     const HeatRegion3D &region,
-    bool use_cuda = false);
+    bool use_cuda = false,
+    double minimum_conductivity_ratio = 1e-3);
   void write_heat_optimization_history_csv(const HeatOptimizationResult &result,
                                            const std::string &file_path);
   void write_heat_linear_solve_history_csv(const HeatOptimizationResult &result,
