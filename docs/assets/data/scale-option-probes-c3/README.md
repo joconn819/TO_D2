@@ -51,3 +51,8 @@ A matched 20-update CGSSOR run reproduces the CGJacobi objective, volume, grayne
 ### OC versus MMA RAMP continuation (64×32×32 elasticity)
 
 Matched 20-update OC/MMA cases had volume 0.4, the same move-limit history, and residuals below 1e-8. OC ended with 0.76% higher objective and slightly more gray material; runtime and RSS were within 1%. Both stopped at their fixed iteration caps. See [`benchmarks/ramp-continuation-optimizer-comparison.md`](../../../benchmarks/ramp-continuation-optimizer-comparison.md) and the [`ramp-continuation-20-oc/elasticity-3d/`](ramp-continuation-20-oc/elasticity-3d/) archive.
+
+
+### OC versus MMA RAMP continuation (512×256 elasticity)
+
+The matched 20-update continuation has residuals below 1e-8 and the target volume. MMA ends with 2.50% lower compliance; OC has slightly lower gray fraction, 2.9% longer runtime, and similar memory. Both stop at the iteration cap with max change 0.1. See [`benchmarks/ramp-continuation-optimizer-2d.md`](../../../benchmarks/ramp-continuation-optimizer-2d.md) and the [`ramp-continuation-20-oc/elasticity-2d/`](ramp-continuation-20-oc/elasticity-2d/) archive.

@@ -43,6 +43,10 @@ To isolate the optimizer choice, a second matched batch removed the heat mean-te
 
 All cases completed four updates, maintained volume `0.4`, and stopped at the iteration limit. Neither optimizer dominates across all four problems in objective and gray fraction. These fixed-budget comparisons qualify the combination on the measured grids; they do not rank convergence speed or final topology quality.
 
+## Higher-budget OC/MMA RAMP comparisons
+
+The 20-update RAMP OC/MMA comparison now covers both 64×32×32 elasticity and 512×256 elasticity. In 3D, MMA ended at 0.248502 compliance and 0.169189 gray fraction; OC ended at 0.250395 and 0.172241. In 2D, MMA ended at 3.677990 and 0.029556; OC ended at 3.770095 and 0.026520. Thus MMA has lower final compliance in both, while grayness favors MMA in 3D and OC in 2D. Both methods remain move-bound and stop at the fixed update cap. These fixed-budget screens do not rank convergence or final topology quality; see the [3D comparison](ramp-continuation-optimizer-comparison.md) and [2D comparison](ramp-continuation-optimizer-2d.md).
+
 ## Interpretation and limits
 
 These are fixed-budget probes, not converged topologies. In the continuation batch, the objective's material law and projection sharpness change during the run, so the initial and final objective values are evaluated under different physical-density mappings and must not be read as a same-model monotonicity check. The final material exponent and projection beta were reached, but a longer continuation/convergence study and independent final-response checks remain necessary. Normal-output mirrors, a volume-only OC/MMA comparison, a first solver/preconditioner screen, and a fixed-q RAMP material-law screen are now complete. The tested solver paths produced close objective histories; RAMP was grayer than SIMP in each four-update grid. These remain early screening results; longer continuation, realized-solid checks, additional compatible solver settings, and convergence studies remain unqualified. See the [solver-path screen](solver-path-screen-c3.md) and [material-law screen](material-law-screen-c3.md).
