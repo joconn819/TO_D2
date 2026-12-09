@@ -47,7 +47,8 @@ namespace topd2
         "mma_validate_inputs",
         Kokkos::RangePolicy<ExecutionSpace>(0, n),
         KOKKOS_LAMBDA(const std::size_t i, int &invalid) {
-          if (!isfinite(x(i)) || !isfinite(dfdx(i)) || !isfinite(dvdx(i)) ||
+          if (!Kokkos::isfinite(x(i)) || !Kokkos::isfinite(dfdx(i)) ||
+              !Kokkos::isfinite(dvdx(i)) ||
               x(i) < lower_bound || x(i) > upper_bound || dvdx(i) < 0.0)
             ++invalid;
         },

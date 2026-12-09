@@ -849,6 +849,7 @@ class ScaleRunnerTests(unittest.TestCase):
                 "initial_objective": 12.0,
                 "final_objective": 9.0,
                 "volume_fraction": 0.4,
+                "optimization_dofs": 12345,
                 "iterations": 2,
                 "stop_reason": "iteration_limit",
             }), encoding="utf-8")
@@ -864,6 +865,8 @@ class ScaleRunnerTests(unittest.TestCase):
         self.assertEqual(collected["measurements"]["initial_objective"], 12.0)
         self.assertEqual(collected["measurements"]["final_objective"], 9.0)
         self.assertEqual(collected["measurements"]["stop_reason"], "iteration_limit")
+        self.assertEqual(collected["measurements"]["optimization_dofs"], 12345)
+        self.assertNotIn("optimization_dofs", collected["unavailable_metrics"])
         self.assertEqual(collected["measurements"]["elapsed_wall_seconds"], 2.5)
         self.assertEqual(collected["measurements"]["peak_host_rss_bytes"], 1024 * 1024)
         self.assertEqual(collected["measurements"]["artifact_bytes"]["density_field"], 12)
@@ -879,6 +882,10 @@ class ScaleRunnerTests(unittest.TestCase):
         self.assertEqual(schema["properties"]["schema_version"]["const"], 1)
         self.assertIn(
             "stop_reason",
+            schema["properties"]["measurements"]["properties"],
+        )
+        self.assertIn(
+            "optimization_dofs",
             schema["properties"]["measurements"]["properties"],
         )
 

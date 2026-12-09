@@ -123,6 +123,7 @@ namespace topd2
 
   struct ElasticityOptimizationResult
   {
+    unsigned int optimization_dofs = 0;
     double       initial_compliance = 0.0;
     double       final_compliance = 0.0;
     double       final_volume_fraction = 0.0;

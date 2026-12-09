@@ -73,6 +73,7 @@ namespace topd2
 
     struct DensityElasticityEvaluation
     {
+      unsigned int dofs = 0;
       double compliance = 0.0;
       std::vector<double> sensitivities;
       LinearSolveDiagnostics state_solve;
@@ -923,6 +924,7 @@ namespace topd2
       Vector<double> system_rhs(dof_handler.n_dofs());
       Vector<double> solution(dof_handler.n_dofs());
       DensityElasticityEvaluation evaluation;
+      evaluation.dofs = dof_handler.n_dofs();
 
       const QGauss<2> quadrature(polynomial_degree + 1);
       const QGauss<1> face_quadrature(polynomial_degree + 1);
@@ -1282,6 +1284,7 @@ namespace topd2
                           solver_options);
 
       DensityElasticityEvaluation evaluation;
+      evaluation.dofs = dof_handler.n_dofs();
       evaluation.compliance = unconstrained_rhs * solution;
       evaluation.sensitivities.resize(density.size());
       Vector<double> local_solution(dofs_per_cell);
@@ -1487,6 +1490,7 @@ namespace topd2
               evaluation.sensitivities[i] += load_case.weight *
                 load_evaluation.sensitivities[i];
             evaluation.state_solve = load_evaluation.state_solve;
+            evaluation.dofs = load_evaluation.dofs;
             current_load_case_responses.push_back(
               {load_case.name, load_case.weight, load_evaluation.compliance});
             linear_solve_history.push_back({linear_solve_evaluation++,
@@ -1688,6 +1692,7 @@ namespace topd2
       for (unsigned int i = 0; i < n_cells; ++i)
         final_density[i] = host_final_density(i);
       ElasticityOptimizationResult result;
+      result.optimization_dofs = current_evaluation.dofs;
       result.initial_compliance = initial_compliance;
       result.final_compliance = current_evaluation.compliance;
       result.final_volume_fraction = current_volume_fraction();
@@ -2002,6 +2007,7 @@ namespace topd2
       for (unsigned int i = 0; i < n_cells; ++i)
         final_density[i] = host_final_density(i);
       ElasticityOptimizationResult result;
+      result.optimization_dofs = current.dofs;
       result.initial_compliance = initial_compliance;
       result.final_compliance = current.compliance;
       result.final_volume_fraction = current_volume_fraction();

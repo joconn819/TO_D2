@@ -568,7 +568,8 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
     cpu_model = _cpu_model()
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     unavailable = {
-        "degrees_of_freedom": "The current app does not write the finite-element DOF count.",
+        "degrees_of_freedom": "A solid-only fixed-design reanalysis DOF count is unavailable.",
+        "optimization_dofs": "The optimization summary is unavailable or predates measured optimization DOFs.",
         "filter_neighbor_count": "The current app does not report filter stencil or neighbor counts.",
         "setup_seconds": "The current app exposes no setup-only timing boundary.",
         "application_initialization_seconds": "Not collected until the application writes its phase timing artifact.",
@@ -769,6 +770,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
             "state_and_adjoint_iterations": None,
             "true_linear_residuals": None,
             "degrees_of_freedom": None,
+            "optimization_dofs": None,
             "outer_iterations": None,
             "initial_objective": None,
             "final_objective": None,
@@ -898,6 +900,14 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
             summary_path.stat().st_size
         )
         manifest["unavailable_metrics"].pop("stop_reason", None)
+        raw_optimization_dofs = summary.get("optimization_dofs")
+        if raw_optimization_dofs is not None:
+            if type(raw_optimization_dofs) is not int or raw_optimization_dofs <= 0:
+                raise ScaleManifestError(
+                    "optimization summary has an invalid optimization_dofs value"
+                )
+            measurements["optimization_dofs"] = raw_optimization_dofs
+            manifest["unavailable_metrics"].pop("optimization_dofs", None)
     if linear_solve_path is not None:
         case = manifest.get("case", {})
         supported_case = (

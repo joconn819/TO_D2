@@ -1294,6 +1294,7 @@ namespace topd2
       std::vector<HeatLoadCaseResponse> current_load_case_responses;
       std::vector<double> current_response_constraint_residuals;
       std::vector<double> current_response_constraint_gradient;
+      unsigned int optimization_dofs = 0;
       auto update_volume_gradient = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(design_volume_gradient, volumes);
@@ -1403,6 +1404,7 @@ namespace topd2
             problem.operator_representation = operator_representation;
             problem.linear_solver_options = solver_options;
             const auto state = solve_heat_3d(problem);
+            optimization_dofs = state.dofs;
             current_state_solve_diagnostics = state.state_solve_diagnostics;
             current_adjoint_solve_diagnostics = state.adjoint_solve_diagnostics;
             current_has_adjoint_solve = state.has_adjoint_solve;
@@ -1548,6 +1550,7 @@ namespace topd2
       auto current = evaluate();
       update_volume_gradient();
       HeatOptimizationResult result;
+      result.optimization_dofs = optimization_dofs;
       result.initial_objective = current.second.first;
       result.initial_load_case_responses = current_load_case_responses;
       result.initial_response_constraint_residuals =

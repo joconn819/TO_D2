@@ -41,6 +41,14 @@ def main(output_prefix):
     summary = json.loads(Path(str(prefix) + ".optimization.json").read_text())
     assert summary["schema_version"] == 1
     assert summary["physics"] == resolved["physics"]
+    assert type(summary.get("optimization_dofs")) is int
+    assert summary["optimization_dofs"] > 0
+    degree = resolved["discretization"]["polynomial_degree"]
+    subdivisions = resolved["mesh"]["effective_subdivisions"]
+    expected_dofs = math.prod(degree * cells + 1 for cells in subdivisions)
+    if resolved["physics"] == "elasticity":
+        expected_dofs *= resolved["dimension"]
+    assert summary["optimization_dofs"] == expected_dofs
     assert summary["iterations"] == completed_iterations
     assert summary["stop_reason"] in {"iteration_limit", "change_tolerance"}
     supports_change_tolerance = (

@@ -314,6 +314,7 @@ namespace topd2
 
   struct HeatOptimizationResult
   {
+    unsigned int optimization_dofs = 0;
     double       initial_objective = 0.0;
     double       final_objective = 0.0;
     double       final_volume_fraction = 0.0;

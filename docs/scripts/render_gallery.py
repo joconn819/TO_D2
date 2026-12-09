@@ -4,7 +4,6 @@
 import argparse
 import base64
 import json
-import math
 import re
 import shutil
 import struct
@@ -115,74 +114,10 @@ def palette(value, scheme):
     return tuple(round(a + (b - a) * value) for a, b in zip(low, high))
 
 
-def density_face_rgba(value, scheme):
-    """Return a nearly opaque density color for readable filled voxel faces."""
-    value = max(0.0, min(1.0, float(value)))
-    return (*palette(value, scheme), round(205 + 42 * value))
-
-
-def isometric_face_specs(points, cells, *, include_internal=True, cutaway=False,
-                         complete_voxels=False, minimum_density=0.08):
-    """Return isometric voxel faces, with an optional quarter-domain cutaway."""
-    records = []
-    for ids, value in cells:
-        vertices = [points[i] for i in ids]
-        bounds = tuple((min(p[axis] for p in vertices),
-                        max(p[axis] for p in vertices)) for axis in range(3))
-        center = tuple((lo + hi) * 0.5 for lo, hi in bounds)
-        records.append({"bounds": bounds, "center": center, "value": value})
-    if not records:
-        raise ValueError("3D isometric renderer requires at least one cell")
-    axes = [sorted({record["center"][axis] for record in records}) for axis in range(3)]
-    axis_indices = [{value: index for index, value in enumerate(axis)} for axis in axes]
-    index = {tuple(axis_indices[axis][record["center"][axis]] for axis in range(3)): record
-             for record in records}
-    retained = set(index)
-    if cutaway:
-        cut_x = max(1, len(axes[0]) // 2)
-        cut_y = max(1, len(axes[1]) // 2)
-        retained = {key for key in index
-                    if not (key[0] < cut_x and key[1] < cut_y)}
-        if not retained:
-            retained = set(index)
-    active = {key for key, record in index.items()
-              if key in retained and record["value"] >= minimum_density}
-    if not active:
-        active = retained
-
-    # The camera looks from (-x, -y, +z). Complete-voxel mode draws all six
-    # quadrilateral faces for each cell, so interior cells are full translucent
-    # voxels instead of only exposed parts of the exterior shell.
-    directions = (
-        ((0, -1), (0, 1), (1, -1), (1, 1), (2, -1), (2, 1))
-        if complete_voxels else ((0, -1), (1, -1), (2, 1))
-    )
-    face_specs = []
-    for key in sorted(active):
-        record = index[key]
-        (x0, x1), (y0, y1), (z0, z1) = record["bounds"]
-        face_vertices = {
-            (0, -1): [(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)],
-            (0, 1): [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)],
-            (1, -1): [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)],
-            (1, 1): [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)],
-            (2, -1): [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)],
-            (2, 1): [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)],
-        }
-        for axis, step in directions:
-            neighbor = list(key)
-            neighbor[axis] += step
-            if not include_internal and tuple(neighbor) in active:
-                continue
-            polygon = face_vertices[(axis, step)]
-            depth = sum(-p[0] - p[1] + p[2] for p in polygon) / len(polygon)
-            face_specs.append((depth, polygon, record["value"]))
-    return face_specs
-
-
 def draw_header(draw, title, subtitle):
     draw.text((70, 42), title, font=font(38, True), fill=(23, 42, 62))
     draw.text((72, 94), subtitle, font=font(19), fill=(89, 109, 127))
+
 
 
 def render_2d(points, cells, title, subtitle, scheme, output, load_patch=None):
@@ -240,232 +175,6 @@ def render_2d(points, cells, title, subtitle, scheme, output, load_patch=None):
     image.save(output, optimize=True)
 
 
-def horizontal_slice_polygon(points, ids):
-    """Return the four lower-z vertices of a structured VTK hexahedron."""
-    if len(ids) != 8:
-        raise ValueError("horizontal density slices require hexahedral cells")
-    z_values = [points[index][2] for index in ids]
-    z_min, z_max = min(z_values), max(z_values)
-    tolerance = max(1.0, abs(z_max - z_min)) * 1e-9
-    face = [points[index] for index in ids
-            if abs(points[index][2] - z_min) <= tolerance]
-    if len(face) != 4:
-        raise ValueError("hexahedral cell does not have a four-vertex horizontal face")
-    center_x = sum(point[0] for point in face) / 4.0
-    center_y = sum(point[1] for point in face) / 4.0
-    face.sort(key=lambda point: math.atan2(point[1] - center_y,
-                                          point[0] - center_x))
-    return face
-
-
-def render_3d_slices(points, cells, title, subtitle, scheme, output):
-    image = Image.new("RGB", (1440, 920), (246, 249, 251))
-    draw = ImageDraw.Draw(image)
-    draw_header(draw, title, subtitle + " · horizontal material-density slices")
-    xs = [p[0] for p in points]
-    ys = [p[1] for p in points]
-    zs = [p[2] for p in points]
-    min_x, max_x, min_y, max_y = min(xs), max(xs), min(ys), max(ys)
-    min_z, max_z = min(zs), max(zs)
-    groups = {}
-    for ids, value in cells:
-        zc = sum(points[i][2] for i in ids) / len(ids)
-        groups.setdefault(round(zc, 8), []).append((ids, value))
-    layers = sorted(groups)
-    left, panel_gap, panel_w = 76, 24, (1288 - 24 * (len(layers) - 1)) / len(layers)
-    top, bottom = 205, 754
-    draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
-                           fill=(255, 255, 255), outline=(225, 232, 238), width=2)
-    for layer_index, zc in enumerate(layers):
-        x0 = left + layer_index * (panel_w + panel_gap)
-        x1 = x0 + panel_w
-        draw.rounded_rectangle((x0, top - 44, x1, bottom + 34), radius=15,
-                               fill=(250, 252, 253), outline=(229, 235, 240), width=1)
-        fraction = 0.5 if max_z == min_z else (zc - min_z) / (max_z - min_z)
-        draw.text((x0 + 16, top - 32), f"z slice {layer_index + 1}",
-                  font=font(17, True), fill=(54, 76, 96))
-        draw.text((x0 + 16, bottom + 5), f"z = {zc:.3g}", font=font(14),
-                  fill=(89, 109, 127))
-        layer_cells = groups[zc]
-        lx = min(points[i][0] for ids, _ in layer_cells for i in ids)
-        rx = max(points[i][0] for ids, _ in layer_cells for i in ids)
-        by = min(points[i][1] for ids, _ in layer_cells for i in ids)
-        ty = max(points[i][1] for ids, _ in layer_cells for i in ids)
-        area = (x0 + 18, top, x1 - 18, bottom)
-        scale = min((area[2] - area[0]) / (max_x - min_x),
-                    (area[3] - area[1]) / (max_y - min_y))
-        used_w, used_h = (max_x - min_x) * scale, (max_y - min_y) * scale
-        ox = area[0] + ((area[2] - area[0]) - used_w) / 2
-        oy = area[1] + ((area[3] - area[1]) - used_h) / 2
-        for ids, value in layer_cells:
-            face = horizontal_slice_polygon(points, ids)
-            polygon = [(ox + (point[0] - min_x) * scale,
-                        oy + (max_y - point[1]) * scale) for point in face]
-            draw.polygon(polygon, fill=palette(value, scheme),
-                         outline=(193, 207, 218))
-    draw.text((78, 858), "Low density", font=font(15), fill=(89, 109, 127))
-    bx, by, bw, bh = 202, 852, 300, 18
-    for x in range(bw):
-        draw.line((bx + x, by, bx + x, by + bh),
-                  fill=palette(x / (bw - 1), scheme))
-    draw.text((bx + bw + 14, by), "Solid", font=font(15), fill=(89, 109, 127))
-    image.save(output, optimize=True)
-
-
-def render_3d_voxel_volume(points, cells, title, subtitle, scheme, output,
-                           minimum_density=0.08):
-    """Render an isometric quarter-cutaway with filled hexahedral cell faces."""
-    image = Image.new("RGB", (1440, 920), (246, 249, 251))
-    draw = ImageDraw.Draw(image)
-    draw_header(draw, title, subtitle + " · isometric whole-voxel cutaway")
-    panel = (58, 145, 1382, 830)
-    draw.rounded_rectangle(panel, radius=24, fill=(255, 255, 255),
-                           outline=(225, 232, 238), width=2)
-    faces = isometric_face_specs(
-        points, cells, include_internal=True, cutaway=True,
-        complete_voxels=True, minimum_density=minimum_density,
-    )
-    if not faces:
-        raise ValueError("3D voxel renderer found no cells above density 0.08")
-
-    def project(point):
-        x, y, z = point
-        return (math.sqrt(3.0) * 0.5 * (x - y),
-                0.5 * (x + y) - math.sqrt(2.0 / 3.0) * z)
-
-    projected = [project(point) for _, polygon, _ in faces for point in polygon]
-    min_u = min(point[0] for point in projected)
-    max_u = max(point[0] for point in projected)
-    min_v = min(point[1] for point in projected)
-    max_v = max(point[1] for point in projected)
-    panel_width, panel_height = panel[2] - panel[0], panel[3] - panel[1]
-    scale = min((panel_width - 120) / (max_u - min_u),
-                (panel_height - 100) / (max_v - min_v))
-    offset_x = panel[0] + 0.5 * (panel_width - (max_u - min_u) * scale)
-    offset_y = panel[1] + 0.5 * (panel_height - (max_v - min_v) * scale)
-
-    def screen(point):
-        u, v = project(point)
-        return (offset_x + (u - min_u) * scale,
-                offset_y + (max_v - v) * scale)
-
-    overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
-    voxel_draw = ImageDraw.Draw(overlay, "RGBA")
-    # The face-spec depth is computed for the (-x, -y, +z) camera. Painter's
-    # order leaves the near voxel faces on top while the cut reveals interior.
-    for depth, polygon, value in sorted(faces, key=lambda item: item[0]):
-        if len(polygon) < 3:
-            continue
-        p0, p1, p2 = polygon[:3]
-        a = tuple(p1[i] - p0[i] for i in range(3))
-        b = tuple(p2[i] - p0[i] for i in range(3))
-        normal_z = a[0] * b[1] - a[1] * b[0]
-        brightness = 1.0 if normal_z >= 0.0 else 0.72
-        color = tuple(round(channel * brightness)
-                      for channel in palette(value, scheme))
-        screen_polygon = [screen(point) for point in polygon]
-        voxel_draw.polygon(screen_polygon, fill=(*color, 185),
-                           outline=(234, 241, 246, 42))
-    image = Image.alpha_composite(image.convert("RGBA"), overlay).convert("RGB")
-    draw = ImageDraw.Draw(image)
-    draw.text((84, 858), "Low density", font=font(15), fill=(89, 109, 127))
-    bx, by, bw, bh = 202, 852, 300, 18
-    for x in range(bw):
-        draw.line((bx + x, by, bx + x, by + bh),
-                  fill=palette(x / (bw - 1), scheme))
-    draw.text((bx + bw + 14, by), "Solid", font=font(15), fill=(89, 109, 127))
-    draw.text((785, 858),
-              f"Filled voxels · density ≥ {minimum_density:g} · quarter cut",
-              font=font(15), fill=(89, 109, 127))
-    image.save(output, optimize=True)
-
-
-def render_3d_isometric(points, cells, title, subtitle, scheme, output):
-    """Render hexahedral density cells with VTK's depth-buffered 3D camera."""
-    try:
-        import numpy as np
-        import pyvista as pv
-    except ImportError as error:
-        raise RuntimeError(
-            "3D gallery rendering requires PyVista; install "
-            "docs/requirements-visualization.txt"
-        ) from error
-
-    connectivity = []
-    density = []
-    for ids, value in cells:
-        if len(ids) != 8:
-            raise ValueError("3D density rendering requires hexahedral cells")
-        connectivity.extend((8, *(int(index) for index in ids)))
-        density.append(float(value))
-    grid = pv.UnstructuredGrid(
-        np.asarray(connectivity, dtype=np.int64),
-        np.full(len(cells), pv.CellType.HEXAHEDRON, dtype=np.uint8),
-        np.asarray(points, dtype=float),
-    )
-    grid.cell_data["density"] = np.asarray(density, dtype=float)
-    centers = grid.cell_centers().points
-    xmin, xmax, ymin, ymax, _, _ = grid.bounds
-    keep = grid.cell_data["density"] >= 0.08
-    keep &= ~((centers[:, 0] < 0.5 * (xmin + xmax)) &
-              (centers[:, 1] < 0.5 * (ymin + ymax)))
-    if not np.any(keep):
-        keep = grid.cell_data["density"] >= 0.08
-    if not np.any(keep):
-        raise ValueError("3D renderer found no density cells above 0.08")
-    surface = grid.extract_cells(keep).extract_surface(
-        algorithm="dataset_surface"
-    ).compute_normals(auto_orient_normals=True, consistent_normals=True)
-
-    colors = [
-        "#" + "".join(f"{channel:02x}" for channel in palette(i / 255, scheme))
-        for i in range(256)
-    ]
-    plotter = pv.Plotter(off_screen=True, window_size=(1324, 685))
-    plotter.set_background("white")
-    plotter.add_mesh(
-        surface,
-        scalars="density",
-        cmap=colors,
-        clim=(0.0, 1.0),
-        opacity=0.93,
-        show_edges=False,
-        show_scalar_bar=False,
-        smooth_shading=False,
-        ambient=0.25,
-        diffuse=0.74,
-        specular=0.15,
-        specular_power=18,
-    )
-    plotter.view_isometric()
-    plotter.camera.parallel_projection = True
-    plotter.camera.zoom(1.1)
-    plotter.enable_anti_aliasing("ssaa")
-    pixels = plotter.screenshot(return_img=True)
-    plotter.close()
-
-    image = Image.new("RGB", (1440, 920), (246, 249, 251))
-    draw = ImageDraw.Draw(image)
-    draw_header(draw, title, subtitle + " · PyVista/VTK isometric cutaway")
-    draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
-                           fill=(255, 255, 255), outline=(225, 232, 238), width=2)
-    panel = Image.fromarray(pixels[:, :, :3])
-    image.paste(panel, (59, 146))
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
-                           outline=(225, 232, 238), width=2)
-    draw.text((86, 858), "Density", font=font(15, True), fill=(54, 76, 96))
-    bx, by, bw, bh = 180, 852, 340, 18
-    for x in range(bw):
-        draw.line((bx + x, by, bx + x, by + bh),
-                  fill=palette(x / (bw - 1), scheme))
-    draw.text((bx, by + 24), "0 · low", font=font(15), fill=(89, 109, 127))
-    draw.text((bx + bw - 79, by + 24), "solid · 1", font=font(15),
-              fill=(89, 109, 127))
-    draw.text((875, 858), "Cells below density 0.08 hidden · cut opens two faces",
-              font=font(15), fill=(89, 109, 127))
-    image.save(output, optimize=True)
-
 
 def render_stl_isometric(stl_path, title, subtitle, output):
     """Render a realized part directly from its STL mesh using PyVista/VTK."""
@@ -480,17 +189,17 @@ def render_stl_isometric(stl_path, title, subtitle, output):
     if not isinstance(mesh, pv.PolyData) or mesh.n_cells == 0:
         raise ValueError(f"STL contains no renderable triangles: {stl_path}")
     plotter = pv.Plotter(off_screen=True, window_size=(1324, 685))
-    plotter.set_background("white")
+    plotter.set_background("#f4f7fa")
     plotter.add_mesh(
         mesh,
-        color="#2b6e9b",
-        opacity=1.0,
+        color="#28749b",
+        opacity=0.82,
         show_edges=False,
-        smooth_shading=True,
-        ambient=0.28,
-        diffuse=0.7,
-        specular=0.25,
-        specular_power=24,
+        smooth_shading=False,
+        ambient=0.34,
+        diffuse=0.66,
+        specular=0.12,
+        specular_power=14,
     )
     plotter.view_isometric()
     plotter.camera.parallel_projection = True
@@ -501,16 +210,44 @@ def render_stl_isometric(stl_path, title, subtitle, output):
 
     image = Image.new("RGB", (1440, 920), (246, 249, 251))
     draw = ImageDraw.Draw(image)
-    draw_header(draw, title, subtitle + " · STL · PyVista/VTK isometric view")
+    draw_header(draw, title, subtitle + " · translucent STL isometric view")
     draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
                            fill=(255, 255, 255), outline=(225, 232, 238), width=2)
     image.paste(Image.fromarray(pixels[:, :, :3]), (59, 146))
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
                            outline=(225, 232, 238), width=2)
-    draw.text((86, 858), "Realized solid", font=font(15, True), fill=(54, 76, 96))
+    draw.text((86, 858), "Realized STL · 82% opacity", font=font(15, True),
+              fill=(54, 76, 96))
     draw.text((875, 858), subtitle, font=font(15), fill=(89, 109, 127))
     image.save(output, optimize=True)
+
+
+def render_linked_stl_previews(data_output):
+    """Refresh every linked 3D case preview from its realized STL surface."""
+    previews = [
+        ("elasticity-q2-assembled-3d-8x6x4/realization/solid.stl",
+         "Q2 3D elastic cantilever", "8 × 6 × 4 · realized Q2 STL",
+         "elasticity-q2-assembled-3d-8x6x4/elasticity-q2-3d-8x6x4.png"),
+        ("heat-response-constraints/3d/realization/solid.stl",
+         "3D heat response case", "Threshold-realized heat STL",
+         "heat-response-constraints/heat-response-constraint-3d.png"),
+        ("heat-response-constraints/3d/refined/realization/solid.stl",
+         "Refined 3D heat conductor", "16 × 16 × 16 · 60 updates · realized STL",
+         "heat-response-constraints/heat-response-constraint-3d-refined.png"),
+        ("heat-source-cases-3d/realization/solid.stl",
+         "3D heat source cases", "8 × 6 × 4 · realized STL",
+         "heat-source-cases-3d/density-3d.png"),
+        ("heat-worst-case-aggregation/realization/solid.stl",
+         "3D worst-case heat conductor", "8 × 6 × 4 · realized STL",
+         "heat-worst-case-aggregation/worst-case-heat-3d.png"),
+    ]
+    for stl_relative, title, subtitle, image_relative in previews:
+        stl_path = data_output / stl_relative
+        image_path = data_output / image_relative
+        if stl_path.exists() and image_path.exists():
+            render_stl_isometric(stl_path, title, subtitle, image_path)
+            render_stl_isometric(stl_path, title, subtitle, image_path)
 
 
 def read_history(path):
@@ -560,27 +297,9 @@ def main():
     parser.add_argument("--runs-root", type=Path, default=Path("build/gallery-runs"))
     parser.add_argument("--output", type=Path, default=Path("docs/assets"))
     parser.add_argument(
-        "--reference-run-dir",
-        type=Path,
-        default=Path("build/stage2-scale-runs/ref-16x16x32-15iter-center-patch-001"),
-    )
-    parser.add_argument(
-        "--large-run-dir",
-        type=Path,
-        default=Path(
-            "build/stage2-scale-runs/largecpu-64x32x32-center-patch-20iter-001/"
-            "largecpu-64x32x32-center-patch-20iter-001"
-        ),
-    )
-    parser.add_argument(
         "--mvp-run-dir",
         type=Path,
         default=Path("build/stage1-center20-cpu"),
-    )
-    parser.add_argument(
-        "--heat-realization-run-dir",
-        type=Path,
-        default=Path("build/heat-volume-to-sink-3d-realization-run"),
     )
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -588,10 +307,28 @@ def main():
     data_output.mkdir(parents=True, exist_ok=True)
     results = []
     run_paths = {}
+    realized_3d_cases = {
+        "gallery-elasticity-3d": {
+            "stl": data_output / "elasticity-cantilever-16x16x32-realization/solid.stl",
+            "resolved": data_output / "elasticity-cantilever-16x16x32-realization/resolved.json",
+            "history": data_output / "elasticity-cantilever-16x16x32-realization/history.csv",
+            "title": "Refined 3D elastic cantilever",
+            "subtitle": "16 × 16 × 32 · threshold-realized STL",
+        },
+        "gallery-heat-3d": {
+            "stl": data_output / "heat-response-constraints/3d/refined/realization/solid.stl",
+            "resolved": data_output / "heat-response-constraints/3d/refined/heat-mean-temperature-constraint-3d-refined.resolved.json",
+            "history": data_output / "heat-response-constraints/3d/refined/heat-mean-temperature-constraint-3d-refined.csv",
+            "title": "Refined 3D heat conductor",
+            "subtitle": "16 × 16 × 16 · 60 updates · realized STL",
+        },
+    }
     for name, label, physics, dimension in CASES:
         prefix = args.runs_root / name / name
         resolved = json.loads(Path(str(prefix) + ".resolved.json").read_text())
-        points, cells = load_vtu(Path(str(prefix) + ".vtu"))
+        history = read_history(Path(str(prefix) + ".csv"))
+        points, cells = (load_vtu(Path(str(prefix) + ".vtu")) if dimension == 2
+                         else ([], []))
         image_path = args.output / f"{name}.png"
         title = f"{label} · {dimension}D"
         subtitle = (f"MMA · matrix-free CG-Jacobi · {resolved['mesh']['nx']} × "
@@ -601,47 +338,63 @@ def main():
         if dimension == 2:
             render_2d(points, cells, title, subtitle,
                       "heat" if physics.startswith("Heat") else "elasticity", image_path)
+            display_resolved, display_history = resolved, history
         else:
-            render_3d_isometric(points, cells, title, subtitle,
-                                "heat" if physics.startswith("Heat") else "elasticity", image_path)
-        history = read_history(Path(str(prefix) + ".csv"))
+            # The public 3D gallery must show the threshold-realized solid, not
+            # an image assembled from density-grid slices or cell planes.
+            realized = realized_3d_cases[name]
+            if not realized["stl"].exists():
+                raise FileNotFoundError(
+                    f"3D gallery previews require a realized STL: {realized['stl']}"
+                )
+            render_stl_isometric(realized["stl"], realized["title"],
+                                 realized["subtitle"], image_path)
+            display_resolved = json.loads(realized["resolved"].read_text())
+            display_history = read_history(realized["history"])
         history_path = Path(str(prefix) + ".csv")
         resolved_path = Path(str(prefix) + ".resolved.json")
         shutil.copy2(history_path, data_output / f"{name}-history.csv")
         shutil.copy2(resolved_path, data_output / f"{name}.resolved.json")
-        objective = "objective" if "objective" in history[0] else "compliance"
-        first, final = float(history[0][objective]), float(history[-1][objective])
+        objective = ("objective" if "objective" in display_history[0]
+                     else "compliance")
+        first = float(display_history[0][objective])
+        final = float(display_history[-1][objective])
         results.append({
             "name": name,
-            "title": label,
-            "physics": physics,
+            "title": (realized_3d_cases[name]["title"] if dimension == 3 else label),
+            "physics": display_resolved.get("physics", physics),
             "dimension": dimension,
-            "optimizer": resolved["optimizer"],
-            "linear_solver": resolved["linear_solver"],
-            "operator_representation": resolved["operator_representation"],
-            "backend": resolved["backend"],
-            "mesh": resolved["mesh"],
-            "iterations": int(history[-1]["iteration"]),
+            "optimizer": display_resolved["optimizer"],
+            "linear_solver": display_resolved["linear_solver"],
+            "operator_representation": display_resolved["operator_representation"],
+            "backend": display_resolved["backend"],
+            "mesh": display_resolved["mesh"],
+            "iterations": int(display_history[-1]["iteration"]),
             "initial_objective": first,
             "final_objective": final,
             "objective_reduction_percent": 100.0 * (first - final) / first,
-            "final_volume_fraction": float(history[-1]["volume_fraction"]),
+            "final_volume_fraction": float(display_history[-1]["volume_fraction"]),
             "image": f"assets/{name}.png",
-            "history_csv": f"assets/data/{name}-history.csv",
-            "resolved_config": f"assets/data/{name}.resolved.json",
+            "history_csv": (f"assets/data/{name}-history.csv" if dimension == 2 else
+                            f"assets/{realized_3d_cases[name]['history'].relative_to(args.output)}"),
+            "resolved_config": (f"assets/data/{name}.resolved.json" if dimension == 2 else
+                                f"assets/{realized_3d_cases[name]['resolved'].relative_to(args.output)}"),
         })
         run_paths[name] = prefix
     render_convergence(run_paths, args.output / "convergence.png")
-    reference_vtu = args.reference_run_dir / "elasticity-cantilever-16x16x32-15iter.vtu"
-    if reference_vtu.exists():
-        points, cells = load_vtu(reference_vtu)
-        render_3d_isometric(
-            points,
-            cells,
+    reference_stl = data_output / "elasticity-cantilever-16x16x32-realization/solid.stl"
+    if reference_stl.exists():
+        render_stl_isometric(
+            reference_stl,
             "Refined 3D elastic cantilever",
             "16 × 16 × 32 · 15 iterations · centered load patch",
-            "elasticity",
             args.output / "elasticity-cantilever-16x16x32-center-load.png",
+        )
+        render_stl_isometric(
+            reference_stl,
+            "Realized 3D elastic cantilever",
+            "16 × 16 × 32 · threshold 0.5 · attached load and clamp cells",
+            args.output / "elasticity-cantilever-16x16x32-realization.png",
         )
     stl_path = data_output / "mvp-cantilever-solid/cpu/solid.stl"
     if stl_path.exists():
@@ -663,41 +416,30 @@ def main():
             args.output / "mvp-cantilever-solid-density.png",
             load_patch=(0.5, 0.2),
         )
-    heat_realization_prefix = (
-        args.heat_realization_run_dir / "heat-volume-to-sink-3d-realization"
+    heat_realization_stl = data_output / "heat-volume-to-sink-3d-realization/solid.stl"
+    heat_realization_resolved = (
+        data_output / "heat-volume-to-sink-3d-realization/resolved.json"
     )
-    heat_realization_vtu = Path(str(heat_realization_prefix) + ".vtu")
-    heat_realization_resolved = Path(
-        str(heat_realization_prefix) + ".resolved.json"
-    )
-    if heat_realization_vtu.exists() and heat_realization_resolved.exists():
+    if heat_realization_stl.exists() and heat_realization_resolved.exists():
         resolved = json.loads(heat_realization_resolved.read_text())
-        points, cells = load_vtu(heat_realization_vtu)
         mesh = resolved["mesh"]
-        render_3d_voxel_volume(
-            points,
-            cells,
+        render_stl_isometric(
+            heat_realization_stl,
             "3D heat volume-to-sink design",
             f"{mesh['nx']} × {mesh['ny']} × {mesh['nz']} · "
             f"{resolved['optimization']['iterations']} optimization iterations · "
             f"threshold {resolved['realization']['threshold']}",
-            "thermal",
             args.output / "heat-volume-to-sink-3d-realization.png",
-            minimum_density=resolved["realization"]["threshold"],
         )
-    large_prefix = args.large_run_dir / "elasticity-cantilever-64x32x32-largecpu"
-    large_vtu = Path(str(large_prefix) + ".vtu")
-    if large_vtu.exists():
-        points, cells = load_vtu(large_vtu)
-        render_3d_voxel_volume(
-            points,
-            cells,
+    large_stl = data_output / "elasticity-cantilever-64x32x32-largecpu/matrix-free/solid.stl"
+    if large_stl.exists():
+        render_stl_isometric(
+            large_stl,
             "Large CPU · 3D elasticity cantilever",
             "64 × 32 × 32 · 20 iterations · assembled/matrix-free comparison",
-            "elasticity",
             args.output / "elasticity-cantilever-64x32x32-largecpu.png",
-            minimum_density=0.08,
         )
+    render_linked_stl_previews(data_output)
     (args.output / "results.json").write_text(
         json.dumps(results, indent=2) + "\n", encoding="utf-8"
     )

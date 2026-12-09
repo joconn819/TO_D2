@@ -64,11 +64,11 @@ namespace topd2
         "constrained_mma_validate_inputs",
         Kokkos::RangePolicy<ExecutionSpace>(0, n),
         KOKKOS_LAMBDA(const std::size_t i, int &invalid) {
-          if (!isfinite(x(i)) || !isfinite(dfdx(i)) ||
+          if (!Kokkos::isfinite(x(i)) || !Kokkos::isfinite(dfdx(i)) ||
               x(i) < lower_bound || x(i) > upper_bound)
             ++invalid;
           for (std::size_t j = 0; j < m; ++j)
-            if (!isfinite(dgdx(j, i)))
+            if (!Kokkos::isfinite(dgdx(j, i)))
               ++invalid;
         },
         invalid_entries);

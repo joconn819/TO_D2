@@ -132,7 +132,7 @@ namespace topd2
         Kokkos::RangePolicy<ExecutionSpace>(0, nx_ * ny_),
         KOKKOS_LAMBDA(const int i, int &invalid) {
           const double value = design(i);
-          if (!isfinite(value) || value < 0.0 || value > 1.0)
+          if (!Kokkos::isfinite(value) || value < 0.0 || value > 1.0)
             ++invalid;
         },
         invalid_entries);
@@ -209,7 +209,8 @@ namespace topd2
         "density_filter_validate_sensitivity",
         Kokkos::RangePolicy<ExecutionSpace>(0, nx_ * ny_),
         KOKKOS_LAMBDA(const int i, int &invalid) {
-          if (!isfinite(x(i)) || x(i) < 0.0 || !isfinite(g(i)))
+          if (!Kokkos::isfinite(x(i)) || x(i) < 0.0 ||
+              !Kokkos::isfinite(g(i)))
             ++invalid;
         },
         invalid_entries);

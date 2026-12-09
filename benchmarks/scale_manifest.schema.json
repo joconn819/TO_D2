@@ -150,7 +150,7 @@
         "projection_volume_correction_work", "host_device_transfer_bytes",
         "host_device_transfer_seconds", "device_memory_bytes", "output_seconds",
         "realization_seconds", "filter_neighbor_count", "state_and_adjoint_iterations",
-        "true_linear_residuals", "degrees_of_freedom", "outer_iterations", "initial_objective",
+        "true_linear_residuals", "degrees_of_freedom", "optimization_dofs", "outer_iterations", "initial_objective",
         "final_objective", "final_volume_fraction", "artifact_bytes", "fixed_design_process_seconds",
         "fixed_design"
       ],
@@ -191,6 +191,7 @@
         "state_and_adjoint_iterations": {"type": ["object", "null"]},
         "true_linear_residuals": {"type": ["object", "null"]},
         "degrees_of_freedom": {"type": ["integer", "null"], "minimum": 0},
+        "optimization_dofs": {"type": ["integer", "null"], "minimum": 1},
         "outer_iterations": {"type": ["integer", "null"], "minimum": 0},
         "initial_objective": {"type": ["number", "null"]},
         "final_objective": {"type": ["number", "null"]},

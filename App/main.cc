@@ -401,6 +401,7 @@ namespace
     const double volume_fraction,
     const unsigned int iterations,
     const std::string &stop_reason,
+    const unsigned int optimization_dofs,
     const std::vector<topd2::ElasticityLoadCaseResponse> &initial_load_cases = {},
     const std::vector<topd2::ElasticityLoadCaseResponse> &final_load_cases = {},
     const std::vector<topd2::HeatLoadCaseResponse> &initial_heat_cases = {},
@@ -421,6 +422,7 @@ namespace
            << "  \"initial_objective\": " << initial_objective << ",\n"
            << "  \"final_objective\": " << final_objective << ",\n"
            << "  \"volume_fraction\": " << volume_fraction << ",\n"
+           << "  \"optimization_dofs\": " << optimization_dofs << ",\n"
            << "  \"iterations\": " << iterations << ",\n"
            << "  \"stop_reason\": \"" << stop_reason << "\"";
     if (!heat_case_aggregation.empty())
@@ -1678,7 +1680,7 @@ int main(int argc, char **argv)
           write_optimization_summary_json(
             output_prefix, "elasticity", result.initial_compliance,
             result.final_compliance, result.final_volume_fraction,
-            result.iterations, result.stop_reason,
+            result.iterations, result.stop_reason, result.optimization_dofs,
             result.initial_load_case_responses,
             result.final_load_case_responses);
           const double output_seconds =
@@ -1927,7 +1929,8 @@ int main(int argc, char **argv)
           write_optimization_summary_json(
             output_prefix, "heat", result.initial_objective,
             result.final_objective, result.final_volume_fraction,
-            result.iterations, result.stop_reason, {}, {},
+            result.iterations, result.stop_reason, result.optimization_dofs,
+            {}, {},
             result.initial_load_case_responses,
             result.final_load_case_responses,
             heat_cases.empty() ? std::string{} :

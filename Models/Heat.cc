@@ -125,6 +125,7 @@ namespace topd2
 
     struct HeatDesignEvaluation
     {
+      unsigned int dofs = 0;
       double objective = 0.0;
       std::vector<double> sensitivities;
       std::vector<double> physical_density;
@@ -237,6 +238,7 @@ namespace topd2
       bool representative_has_adjoint = false;
       double representative_mean_temperature = 0.0;
       std::vector<double> representative_mean_temperature_sensitivities;
+      HeatDesignEvaluation evaluation;
       for (const auto &load_case : active_cases)
         {
           HeatSinkPatch2D case_sink_patch = sink_patch;
@@ -262,6 +264,7 @@ namespace topd2
           problem.linear_solver_options = solver_options;
           problem.polynomial_degree = polynomial_degree;
           const auto state = solve_heat(problem);
+          evaluation.dofs = state.dofs;
           const double response = mean_temperature_region.name.empty() ?
             state.compliance : state.mean_temperature;
           const bool selected_worst_case =
@@ -339,7 +342,6 @@ namespace topd2
         Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), regularization_sensitivity);
 
-      HeatDesignEvaluation evaluation;
       evaluation.objective = aggregate_response + regularization_value;
       evaluation.state_solve_diagnostics = representative_state_solve;
       evaluation.adjoint_solve_diagnostics = representative_adjoint_solve;
@@ -623,6 +625,7 @@ namespace topd2
       auto current = evaluate_current_design();
       update_volume_gradient();
       HeatOptimizationResult result;
+      result.optimization_dofs = current.dofs;
       result.initial_objective = current.objective;
       result.initial_response_constraint_residuals =
         current.response_constraint_residuals;

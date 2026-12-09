@@ -48,6 +48,7 @@ namespace topd2
 
     struct DensityElasticityEvaluation3D
     {
+      unsigned int dofs = 0;
       double compliance = 0.0;
       std::vector<double> sensitivities;
       LinearSolveDiagnostics state_solve;
@@ -277,6 +278,7 @@ namespace topd2
       Vector<double> system_rhs(dof_handler.n_dofs());
       Vector<double> solution(dof_handler.n_dofs());
       DensityElasticityEvaluation3D evaluation;
+      evaluation.dofs = dof_handler.n_dofs();
 
       const QGauss<3> volume_quadrature(polynomial_degree + 1);
       const QGauss<2> face_quadrature(polynomial_degree + 1);
@@ -466,6 +468,7 @@ namespace topd2
 
     struct OptimizationEvaluation3D
     {
+      unsigned int dofs = 0;
       double compliance = 0.0;
       std::vector<double> physical_density;
       std::vector<double> volume_density;
@@ -688,6 +691,7 @@ namespace topd2
         case_responses.reserve(active_load_cases.size());
         double aggregate_compliance = 0.0;
         LinearSolveDiagnostics representative_solve;
+        unsigned int state_dofs = 0;
         for (const auto &load_case : active_load_cases)
           {
             const auto state = evaluate_cantilever_3d(
@@ -701,6 +705,7 @@ namespace topd2
                                             linear_solve_phase,
                                             state.state_solve});
             representative_solve = state.state_solve;
+            state_dofs = state.dofs;
             aggregate_compliance += load_case.weight * state.compliance;
             for (std::size_t i = 0; i < n_cells; ++i)
               aggregate_sensitivities[i] +=
@@ -743,6 +748,7 @@ namespace topd2
             Kokkos::HostSpace(), regularization_sensitivity);
         OptimizationEvaluation3D result;
         result.compliance = aggregate_compliance + regularization_value;
+        result.dofs = state_dofs;
         result.state_solve = representative_solve;
         result.load_case_responses = std::move(case_responses);
         result.physical_density = std::move(reported_density);
@@ -867,6 +873,7 @@ namespace topd2
         std::chrono::duration<double>(std::chrono::steady_clock::now() -
                                       optimization_loop_start).count();
       result.linear_solve_history = std::move(linear_solve_history);
+      result.optimization_dofs = current.dofs;
       result.final_compliance = current.compliance;
       result.final_volume_fraction =
         physical_volume_fraction(current.volume_density);
