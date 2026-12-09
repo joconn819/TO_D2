@@ -106,23 +106,59 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(q2_elasticity_3d["dimension"], 3)
         self.assertEqual(q2_elasticity_3d["discretization"]["polynomial_degree"], 2)
 
+        q2_matrix_free_cases = [
+            {"physics": "heat", "benchmark": "volume_to_sink",
+             "mesh": {"type": "generated_rectangle", "nx": 8, "ny": 6,
+                      "width": 1.0, "height": 1.0}},
+            {"physics": "heat", "dimension": 3,
+             "benchmark": "volume_to_sink",
+             "mesh": {"type": "generated_box", "nx": 2, "ny": 2,
+                      "nz": 2, "width": 1.0, "height": 1.0,
+                      "depth": 1.0}},
+            {"physics": "elasticity", "benchmark": "cantilever",
+             "mesh": {"type": "generated_rectangle", "nx": 8, "ny": 4,
+                      "width": 2.0, "height": 1.0}},
+            {"physics": "elasticity", "dimension": 3,
+             "benchmark": "cantilever",
+             "mesh": {"type": "generated_box", "nx": 2, "ny": 2,
+                      "nz": 2, "width": 2.0, "height": 1.0,
+                      "depth": 1.0}},
+        ]
+        for index, overrides in enumerate(q2_matrix_free_cases):
+            case = {
+                "name": f"q2-matrix-free-{index}",
+                "discretization": {"polynomial_degree": 2},
+                "operator_representation": "matrix_free",
+                "linear_solver": "CGJacobi",
+                **overrides,
+            }
+            resolved = load_case(self.write_case(case))
+            self.assertEqual(resolved["operator_representation"], "matrix_free")
+            self.assertEqual(resolved["discretization"]["polynomial_degree"], 2)
+
         invalid_cases = [
             {"discretization": {"polynomial_degree": 0}},
             {"discretization": {"polynomial_degree": 3}},
             {"discretization": {"polynomial_degree": 2},
-             "operator_representation": "matrix_free"},
+             "operator_representation": "matrix_free",
+             "linear_solver": "SparseDirectUMFPACK"},
+            {"discretization": {"polynomial_degree": 2},
+             "operator_representation": "matrix_free_cpu",
+             "linear_solver": "CGJacobi"},
             {"discretization": {"polynomial_degree": 2},
              "benchmark": "uniform_square_center_sink"},
             {"discretization": {"polynomial_degree": 2},
              "response": {"type": "mean_temperature"}},
             {"discretization": {"polynomial_degree": 2},
-             "physics": "elasticity",
-             "operator_representation": "matrix_free"},
+             "physics": "elasticity", "benchmark": "mbb_half",
+             "operator_representation": "matrix_free",
+             "linear_solver": "CGJacobi"},
             {"discretization": {"polynomial_degree": 2},
              "physics": "elasticity", "benchmark": "unknown"},
             {"discretization": {"polynomial_degree": 2},
              "dimension": 3,
-             "operator_representation": "matrix_free",
+             "operator_representation": "matrix_free_cpu",
+             "linear_solver": "CGJacobi",
              "mesh": {"type": "generated_box", "nx": 2, "ny": 2,
                       "nz": 2, "width": 1.0, "height": 1.0,
                       "depth": 1.0}},

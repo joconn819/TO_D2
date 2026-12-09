@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "purpose": "Small Q2 generic FEValues matrix-free integration and operator-parity checks.",
+  "limitations": [
+    "Fixed-budget smoke cases, not convergence or scale results.",
+    "Finite-element state solves remain CPU-side for both Kokkos backends.",
+    "The matrix_free_cpu native deal.II operator remains Q1-only."
+  ],
+  "runs": [
+    {
+      "physics": "heat",
+      "dimension": 2,
+      "grid": "8x6",
+      "iterations": 4,
+      "assembled_vs_matrix_free_max_objective_delta": 4.312106227644108e-13,
+      "assembled_vs_matrix_free_max_density_delta": 0.0,
+      "serial_vs_cuda_max_objective_delta": 4.440892098500626e-15
+    },
+    {
+      "physics": "heat",
+      "dimension": 3,
+      "grid": "4x3x2",
+      "iterations": 3,
+      "assembled_vs_matrix_free_max_objective_delta": 1.8429702208777599e-13,
+      "assembled_vs_matrix_free_max_density_delta": 0.0,
+      "serial_vs_cuda_max_objective_delta": 2.220446049250313e-15
+    },
+    {
+      "physics": "elasticity",
+      "dimension": 2,
+      "grid": "8x4",
+      "iterations": 4,
+      "assembled_vs_matrix_free_max_objective_delta": 6.022560228302609e-11,
+      "assembled_vs_matrix_free_max_density_delta": 0.0,
+      "serial_vs_cuda_max_objective_delta": 2.3874235921539366e-12
+    },
+    {
+      "physics": "elasticity",
+      "dimension": 3,
+      "grid": "4x3x2",
+      "iterations": 3,
+      "assembled_vs_matrix_free_max_objective_delta": 9.800160682971182e-12,
+      "assembled_vs_matrix_free_max_density_delta": 0.0,
+      "serial_vs_cuda_max_objective_delta": 9.50350909079134e-14
+    }
+  ]
+}

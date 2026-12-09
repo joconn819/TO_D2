@@ -1492,12 +1492,17 @@ int main(int argc, char **argv)
         ((dimension == 2 &&
           (benchmark == "cantilever" || benchmark == "mbb_half")) ||
          (dimension == 3 && benchmark == "cantilever"));
+      const bool q2_matrix_free_case = operator_representation ==
+          topd2::LinearOperatorRepresentation::matrix_free &&
+        ((physics == "heat" && benchmark == "volume_to_sink") ||
+         (physics == "elasticity" && benchmark == "cantilever"));
       if (polynomial_degree > 1 &&
           (!(q2_heat_case || q2_elasticity_case) ||
-           operator_representation !=
-             topd2::LinearOperatorRepresentation::assembled))
+           (operator_representation !=
+              topd2::LinearOperatorRepresentation::assembled &&
+            !q2_matrix_free_case)))
         throw std::invalid_argument(
-          "Q2 currently requires assembled 2D heat/elasticity, 3D volume-to-sink heat, or 3D cantilever elasticity optimization");
+          "Q2 supports assembled heat/elasticity cases and matrix_free volume-to-sink heat or cantilever elasticity; matrix_free_cpu remains Q1-only");
       const auto optimizer = selected_optimizer(options);
       if (optimizer == topd2::OptimizerType::bidirectional_evolution &&
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))

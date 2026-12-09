@@ -217,9 +217,9 @@ namespace topd2
         throw std::invalid_argument("invalid 3D elasticity cantilever inputs");
       if (polynomial_degree < 1 || polynomial_degree > 2 ||
           (polynomial_degree > 1 &&
-           operator_representation != LinearOperatorRepresentation::assembled))
+           operator_representation == LinearOperatorRepresentation::matrix_free_cpu))
         throw std::invalid_argument(
-          "Q2 3D elasticity currently requires the assembled operator");
+          "Q2 3D elasticity does not support matrix_free_cpu");
       for (const double value : density)
         if (!(std::isfinite(value) && value >= 0.001 && value <= 1.0))
           throw std::invalid_argument("3D elasticity densities must be in [0.001, 1]");
@@ -510,9 +510,9 @@ namespace topd2
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (polynomial_degree < 1 || polynomial_degree > 2 ||
           (polynomial_degree > 1 &&
-           operator_representation != LinearOperatorRepresentation::assembled))
+           operator_representation == LinearOperatorRepresentation::matrix_free_cpu))
         throw std::invalid_argument(
-          "Q2 3D elasticity currently requires the assembled operator");
+          "Q2 3D elasticity does not support matrix_free_cpu");
       if (optimizer_type == OptimizerType::bidirectional_evolution)
         throw std::invalid_argument("BESO currently supports 2D elasticity only");
       validate_optimizer_design_mapping(
@@ -1344,9 +1344,9 @@ namespace topd2
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
-         operator_representation != LinearOperatorRepresentation::assembled))
+         operator_representation == LinearOperatorRepresentation::matrix_free_cpu))
       throw std::invalid_argument(
-        "Q2 3D elasticity currently requires the assembled operator");
+        "Q2 3D elasticity does not support matrix_free_cpu");
     if (use_cuda)
       {
 #if defined(KOKKOS_ENABLE_CUDA)

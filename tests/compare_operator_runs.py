@@ -22,7 +22,10 @@ def read_history(prefix):
 def compare_histories(reference, candidate):
     if len(reference) != len(candidate):
         raise SystemExit("operator runs have different iteration counts")
-    columns = ("compliance", "volume_fraction", "max_design_change",
+    objective_column = "compliance" if "compliance" in reference[0] else "objective"
+    if objective_column not in candidate[0]:
+        raise SystemExit("operator runs report different objective columns")
+    columns = (objective_column, "volume_fraction", "max_design_change",
                "material_parameter", "projection_beta", "gray_fraction")
     maximum_deltas = {column: 0.0 for column in columns}
     for index, (reference_row, candidate_row) in enumerate(
@@ -65,12 +68,15 @@ def main(reference_prefix, candidate_prefix):
     history_deltas = compare_histories(
         read_history(reference_prefix), read_history(candidate_prefix)
     )
+    objective_delta = history_deltas.get(
+        "compliance", history_deltas.get("objective", 0.0)
+    )
     density_maximum, density_rms = compare_densities(
         reference_prefix, candidate_prefix
     )
     print(
         "operator parity passed: "
-        f"max compliance delta={history_deltas['compliance']:.3e}, "
+        f"max objective delta={objective_delta:.3e}, "
         f"max density delta={density_maximum:.3e}, density RMS={density_rms:.3e}"
     )
 

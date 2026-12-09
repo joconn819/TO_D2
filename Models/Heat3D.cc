@@ -267,8 +267,8 @@ namespace topd2
         problem.polynomial_degree < 1 || problem.polynomial_degree > 2)
       throw std::invalid_argument("invalid 3D heat problem inputs");
     if (problem.polynomial_degree > 1 &&
-        problem.operator_representation != LinearOperatorRepresentation::assembled)
-      throw std::invalid_argument("Q2 3D heat requires the assembled operator");
+        problem.operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
+      throw std::invalid_argument("Q2 3D heat does not support matrix_free_cpu");
     const std::size_t n_cells = static_cast<std::size_t>(problem.subdivisions_x) *
       problem.subdivisions_y * problem.subdivisions_z;
     if (!problem.cell_conductivity.empty() &&
@@ -1172,9 +1172,9 @@ namespace topd2
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (polynomial_degree < 1 || polynomial_degree > 2 ||
           (polynomial_degree > 1 &&
-           operator_representation != LinearOperatorRepresentation::assembled))
+           operator_representation == LinearOperatorRepresentation::matrix_free_cpu))
         throw std::invalid_argument(
-          "Q2 3D heat currently requires an assembled operator");
+          "Q2 3D heat does not support matrix_free_cpu");
       if (optimizer_type == OptimizerType::bidirectional_evolution)
         throw std::invalid_argument("BESO currently supports elasticity only");
       validate_optimizer_design_mapping(
@@ -1738,9 +1738,9 @@ namespace topd2
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
-         operator_representation != LinearOperatorRepresentation::assembled))
+         operator_representation == LinearOperatorRepresentation::matrix_free_cpu))
       throw std::invalid_argument(
-        "Q2 3D heat currently requires an assembled operator");
+        "Q2 3D heat does not support matrix_free_cpu");
     validate_heat_load_cases(load_cases, 3);
     validate_heat_load_case_aggregation(aggregation, load_cases);
     if (use_cuda)

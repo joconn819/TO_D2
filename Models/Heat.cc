@@ -448,9 +448,9 @@ namespace topd2
       if (polynomial_degree < 1 || polynomial_degree > 2)
         throw std::invalid_argument("heat polynomial degree must be 1 or 2");
       if (polynomial_degree > 1 &&
-          operator_representation != LinearOperatorRepresentation::assembled)
+          operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
         throw std::invalid_argument(
-          "Q2 heat currently requires the assembled operator");
+          "Q2 heat does not support the native matrix_free_cpu operator");
       validate_optimizer_design_mapping(
         optimizer_type, filter_radius, sensitivity_filter, projection.enabled,
         regularization.type != DensityRegularizationType::none,
@@ -1155,8 +1155,8 @@ namespace topd2
     if (problem.polynomial_degree < 1 || problem.polynomial_degree > 2)
       throw std::invalid_argument("heat polynomial degree must be 1 or 2");
     if (problem.polynomial_degree > 1 &&
-        problem.operator_representation != LinearOperatorRepresentation::assembled)
-      throw std::invalid_argument("Q2 heat requires the assembled operator");
+        problem.operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
+      throw std::invalid_argument("Q2 heat does not support matrix_free_cpu");
     FE_Q<2> finite_element(problem.polynomial_degree);
     DoFHandler<2> dof_handler(triangulation);
     dof_handler.distribute_dofs(finite_element);
@@ -1537,7 +1537,7 @@ namespace topd2
           minimum_conductivity_ratio > 0.0 && minimum_conductivity_ratio < 1.0) ||
         polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
-         operator_representation != LinearOperatorRepresentation::assembled) ||
+         operator_representation == LinearOperatorRepresentation::matrix_free_cpu) ||
         !std::isfinite(sink_patch.center_y) ||
         !std::isfinite(sink_patch.width_y) ||
         !(sink_patch.width_y > 0.0 && sink_patch.width_y <= 1.0) ||

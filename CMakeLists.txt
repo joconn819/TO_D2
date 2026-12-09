@@ -1431,7 +1431,9 @@ if(BUILD_TESTING)
 
     set(_q2_heat_cases
       heat-q2-assembled-2d
-      heat-q2-assembled-3d)
+      heat-q2-assembled-3d
+      heat-q2-matrix-free-2d
+      heat-q2-matrix-free-3d)
     foreach(_q2_case_name IN LISTS _q2_heat_cases)
       set(_q2_case_file "${CMAKE_SOURCE_DIR}/cases/${_q2_case_name}.json")
       set(_q2_serial_directory
@@ -1478,7 +1480,9 @@ if(BUILD_TESTING)
     set(_q2_elasticity_cases
       elasticity-q2-assembled-2d
       elasticity-q2-mbb-assembled-2d
-      elasticity-q2-assembled-3d)
+      elasticity-q2-assembled-3d
+      elasticity-q2-matrix-free-2d
+      elasticity-q2-matrix-free-3d)
     foreach(_q2_case_name IN LISTS _q2_elasticity_cases)
       set(_q2_case_file "${CMAKE_SOURCE_DIR}/cases/${_q2_case_name}.json")
       set(_q2_serial_directory
@@ -1520,6 +1524,25 @@ if(BUILD_TESTING)
           PROPERTIES RUN_SERIAL TRUE
           ENVIRONMENT "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
       endif()
+    endforeach()
+
+    foreach(_q2_operator_pair IN ITEMS
+        "heat-q2-assembled-2d;heat-q2-matrix-free-2d"
+        "heat-q2-assembled-3d;heat-q2-matrix-free-3d"
+        "elasticity-q2-assembled-2d;elasticity-q2-matrix-free-2d"
+        "elasticity-q2-assembled-3d;elasticity-q2-matrix-free-3d")
+      list(GET _q2_operator_pair 0 _q2_assembled_case)
+      list(GET _q2_operator_pair 1 _q2_matrix_free_case)
+      set(_q2_assembled_prefix
+        "${CMAKE_BINARY_DIR}/case-runs/${_q2_assembled_case}-serial/${_q2_assembled_case}")
+      set(_q2_matrix_free_prefix
+        "${CMAKE_BINARY_DIR}/case-runs/${_q2_matrix_free_case}-serial/${_q2_matrix_free_case}")
+      add_test(NAME "${_q2_matrix_free_case}_operator_parity"
+        COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_SOURCE_DIR}/tests/compare_operator_runs.py"
+          "${_q2_assembled_prefix}" "${_q2_matrix_free_prefix}")
+      set_tests_properties("${_q2_matrix_free_case}_operator_parity" PROPERTIES
+        DEPENDS "${_q2_assembled_case}_run_serial;${_q2_matrix_free_case}_run_serial")
     endforeach()
 
     set(_case_matrix_backends serial)

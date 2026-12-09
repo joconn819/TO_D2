@@ -817,9 +817,9 @@ namespace topd2
       if (polynomial_degree < 1 || polynomial_degree > 2)
         throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
       if (polynomial_degree > 1 &&
-          operator_representation != LinearOperatorRepresentation::assembled)
+          operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
         throw std::invalid_argument(
-          "Q2 elasticity currently requires the assembled operator");
+          "Q2 elasticity does not support the native matrix_free_cpu operator");
       if (!std::isfinite(load_patch.center_y) ||
           !std::isfinite(load_patch.width_y) ||
           !(load_patch.width_y > 0.0 && load_patch.width_y <= 1.0) ||
@@ -1350,9 +1350,9 @@ namespace topd2
     {
       if (polynomial_degree < 1 || polynomial_degree > 2 ||
           (polynomial_degree > 1 &&
-           operator_representation != LinearOperatorRepresentation::assembled))
+           operator_representation == LinearOperatorRepresentation::matrix_free_cpu))
         throw std::invalid_argument(
-          "Q2 elasticity currently requires an assembled 2D operator");
+          "Q2 elasticity does not support matrix_free_cpu");
       if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
           !std::is_same_v<ExecutionSpace, Kokkos::Serial>)
         throw std::invalid_argument(
@@ -2944,7 +2944,7 @@ namespace topd2
           minimum_density < volume_fraction) ||
         polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
-         operator_representation != LinearOperatorRepresentation::assembled))
+         operator_representation == LinearOperatorRepresentation::matrix_free_cpu))
       throw std::invalid_argument("invalid elasticity optimization parameters");
     if (!std::isfinite(load_patch.center_y) ||
         !std::isfinite(load_patch.width_y) ||

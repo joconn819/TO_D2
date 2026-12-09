@@ -461,21 +461,32 @@ def load_case(path):
         raise CaseConfigError(
             "discretization.polynomial_degree must be 1 or 2"
         )
-    if degree == 2 and not (
+    q2_case_supported = (
+        (resolved["physics"] == "heat" and
+         resolved["dimension"] in {2, 3} and
+         resolved["benchmark"] == "volume_to_sink" and
+         (resolved["response"]["type"] == "thermal_compliance" or
+          "response" not in case)) or
+        (resolved["physics"] == "elasticity" and
+         ((resolved["dimension"] == 2 and
+           resolved["benchmark"] in {"cantilever", "mbb_half"}) or
+          (resolved["dimension"] == 3 and
+           resolved["benchmark"] == "cantilever")))
+    )
+    q2_matrix_free_case = (
+        resolved["operator_representation"] == "matrix_free" and
         ((resolved["physics"] == "heat" and
-          resolved["dimension"] in {2, 3} and
-          resolved["benchmark"] == "volume_to_sink" and
-          (resolved["response"]["type"] == "thermal_compliance" or
-           "response" not in case)) or
+          resolved["benchmark"] == "volume_to_sink") or
          (resolved["physics"] == "elasticity" and
-          ((resolved["dimension"] == 2 and
-            resolved["benchmark"] in {"cantilever", "mbb_half"}) or
-           (resolved["dimension"] == 3 and
-            resolved["benchmark"] == "cantilever")))) and
-        resolved["operator_representation"] == "assembled"
+          resolved["benchmark"] == "cantilever"))
+    )
+    if degree == 2 and not (
+        q2_case_supported and
+        (resolved["operator_representation"] == "assembled" or
+         q2_matrix_free_case)
     ):
         raise CaseConfigError(
-            "polynomial degree 2 currently requires assembled 2D heat/elasticity, 3D volume-to-sink heat, or 3D cantilever elasticity"
+            "polynomial degree 2 supports assembled heat/elasticity cases and matrix_free volume-to-sink heat or cantilever elasticity; matrix_free_cpu remains Q1-only"
         )
     solver_options = resolved["solver_options"]
     if not _finite_number(solver_options["relative_tolerance"]) or not (

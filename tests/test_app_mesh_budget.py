@@ -56,7 +56,7 @@ def main(executable):
         q2_matrix_free = command.copy()
         q2_matrix_free[q2_matrix_free.index("--nx") + 1] = "8"
         q2_matrix_free[q2_matrix_free.index("--ny") + 1] = "6"
-        q2_matrix_free[q2_matrix_free.index("assembled")] = "matrix_free"
+        q2_matrix_free[q2_matrix_free.index("assembled")] = "matrix_free_cpu"
         q2_matrix_free[q2_matrix_free.index("heat")] = "elasticity"
         q2_matrix_free[q2_matrix_free.index("volume_to_sink")] = "cantilever"
         q2_matrix_free[q2_matrix_free.index("1")] = "2"
@@ -64,15 +64,15 @@ def main(executable):
         result = subprocess.run(
             q2_matrix_free, capture_output=True, text=True, check=False
         )
-        if result.returncode == 0 or "Q2 currently requires assembled" not in result.stderr:
+        if result.returncode == 0 or "matrix_free_cpu remains Q1-only" not in result.stderr:
             raise SystemExit(
-                "compiled CLI did not reject Q2 with a matrix-free operator: "
+                "compiled CLI did not reject Q2 with the native matrix_free_cpu operator: "
                 f"status={result.returncode}, stderr={result.stderr!r}"
             )
 
         q2_3d_matrix_free = command.copy()
         q2_3d_matrix_free[q2_3d_matrix_free.index("--width") + 1] = "2"
-        q2_3d_matrix_free[q2_3d_matrix_free.index("assembled")] = "matrix_free"
+        q2_3d_matrix_free[q2_3d_matrix_free.index("assembled")] = "matrix_free_cpu"
         q2_3d_matrix_free[q2_3d_matrix_free.index("heat")] = "elasticity"
         q2_3d_matrix_free[q2_3d_matrix_free.index("--benchmark") + 1] = "cantilever"
         q2_3d_matrix_free[q2_3d_matrix_free.index("--nx") + 1] = "2"
@@ -84,9 +84,9 @@ def main(executable):
         result = subprocess.run(
             q2_3d_matrix_free, capture_output=True, text=True, check=False
         )
-        if result.returncode == 0 or "Q2 currently requires assembled" not in result.stderr:
+        if result.returncode == 0 or "matrix_free_cpu remains Q1-only" not in result.stderr:
             raise SystemExit(
-                "compiled CLI did not reject 3D Q2 with a matrix-free operator: "
+                "compiled CLI did not reject 3D Q2 with the native matrix_free_cpu operator: "
                 f"status={result.returncode}, stderr={result.stderr!r}"
             )
 
