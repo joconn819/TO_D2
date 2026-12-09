@@ -1,4 +1,5 @@
 #include "../Design/DensityFilter.hpp"
+#include "../Design/DensityFilterOnTheFly.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -119,6 +120,38 @@ int check_filter(const char *backend)
     Kokkos::HostSpace(), gradient);
   const auto h_sensitivity_filtered = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), sensitivity_filtered);
+  topd2::DensityFilterOnTheFly<ExecutionSpace> on_the_fly_filter(
+    3, 3, 1.0, 1.0, 1.5);
+  Kokkos::View<double *, MemorySpace> on_the_fly_filtered(
+    "on_the_fly_filtered", cells);
+  Kokkos::View<double *, MemorySpace> on_the_fly_transpose(
+    "on_the_fly_transpose", cells);
+  Kokkos::View<double *, MemorySpace> on_the_fly_sensitivity(
+    "on_the_fly_sensitivity", cells);
+  on_the_fly_filter.apply(design, on_the_fly_filtered);
+  on_the_fly_filter.apply_transpose(gradient, on_the_fly_transpose);
+  on_the_fly_filter.apply_sensitivity(
+    design, gradient, on_the_fly_sensitivity, 1e-6);
+  const auto h_on_the_fly_filtered = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), on_the_fly_filtered);
+  const auto h_on_the_fly_transpose = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), on_the_fly_transpose);
+  const auto h_on_the_fly_sensitivity = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), on_the_fly_sensitivity);
+  bool low_storage_matches = on_the_fly_filter.neighbor_count() == 0;
+  double on_the_fly_output_dot = 0.0;
+  double on_the_fly_input_dot = 0.0;
+  for (int i = 0; i < cells; ++i)
+    {
+      low_storage_matches = low_storage_matches &&
+        std::abs(h_on_the_fly_filtered(i) - h_filtered(i)) < 1e-13 &&
+        std::abs(h_on_the_fly_transpose(i) - h_filtered_gradient(i)) < 1e-13 &&
+        std::abs(h_on_the_fly_sensitivity(i) - h_sensitivity_filtered(i)) < 1e-13;
+      on_the_fly_output_dot += h_on_the_fly_filtered(i) * h_gradient(i);
+      on_the_fly_input_dot += h_design(i) * h_on_the_fly_transpose(i);
+    }
+  low_storage_matches = low_storage_matches &&
+    std::abs(on_the_fly_output_dot - on_the_fly_input_dot) < 1e-12;
   const auto h_expected_sensitivity = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), expected_sensitivity);
   double output_dot = 0.0;
@@ -159,6 +192,7 @@ int check_filter(const char *backend)
       !identity_mapping ||
       !stored_neighbor_count || !identity_neighbor_count ||
       !oversized_neighborhood_rejected ||
+      !low_storage_matches ||
       !rejects_zero_minimum_density ||
       std::abs(output_dot - input_dot) > 1e-12 ||
       !(h_filtered(4) > h_filtered(1) && h_filtered(1) > 0.0) ||
@@ -173,6 +207,7 @@ int check_filter(const char *backend)
                 << " identity=" << identity_mapping
                 << " stored-neighbors=" << filter.neighbor_count()
                 << " oversized-rejected=" << oversized_neighborhood_rejected
+                << " low-storage-matches=" << low_storage_matches
                 << " identity-neighbors=" << identity_filter.neighbor_count()
                 << " invalid-minimum=" << rejects_zero_minimum_density
                 << " transpose-error=" << std::abs(output_dot - input_dot)

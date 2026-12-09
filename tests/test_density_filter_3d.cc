@@ -1,4 +1,5 @@
 #include "../Design/DensityFilter3D.hpp"
+#include "../Design/DensityFilterOnTheFly.hpp"
 #include "../Design/DensityProjection.hpp"
 
 #include <cmath>
@@ -83,13 +84,41 @@ int check_filter(const char *backend)
     Kokkos::HostSpace(), sensitivity_filtered);
   const auto host_expected_sensitivity = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), expected_sensitivity);
+  topd2::DensityFilterOnTheFly<ExecutionSpace> on_the_fly_filter(
+    nx, ny, nz, 1.0, 1.0, 1.0, 1.5);
+  Kokkos::View<double *, MemorySpace> on_the_fly_filtered(
+    "on_the_fly_filtered", cells);
+  Kokkos::View<double *, MemorySpace> on_the_fly_transpose(
+    "on_the_fly_transpose", cells);
+  Kokkos::View<double *, MemorySpace> on_the_fly_sensitivity(
+    "on_the_fly_sensitivity", cells);
+  on_the_fly_filter.apply(design, on_the_fly_filtered);
+  on_the_fly_filter.apply_transpose(gradient, on_the_fly_transpose);
+  on_the_fly_filter.apply_sensitivity(
+    design, gradient, on_the_fly_sensitivity, 1e-6);
+  const auto host_on_the_fly_filtered = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), on_the_fly_filtered);
+  const auto host_on_the_fly_transpose = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), on_the_fly_transpose);
+  const auto host_on_the_fly_sensitivity = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), on_the_fly_sensitivity);
+  bool low_storage_matches = on_the_fly_filter.neighbor_count() == 0;
   double lhs = 0.0;
   double rhs = 0.0;
+  double on_the_fly_lhs = 0.0;
+  double on_the_fly_rhs = 0.0;
   bool sensitivity_matches = true;
   for (int i = 0; i < cells; ++i)
     {
       lhs += host_filtered(i) * host_gradient(i);
       rhs += host_design(i) * host_filtered_gradient(i);
+      low_storage_matches = low_storage_matches &&
+        std::abs(host_on_the_fly_filtered(i) - host_filtered(i)) < 1e-13 &&
+        std::abs(host_on_the_fly_transpose(i) - host_filtered_gradient(i)) < 1e-13 &&
+        std::abs(host_on_the_fly_sensitivity(i) -
+                 host_sensitivity_filtered(i)) < 1e-13;
+      on_the_fly_lhs += host_on_the_fly_filtered(i) * host_gradient(i);
+      on_the_fly_rhs += host_design(i) * host_on_the_fly_transpose(i);
       sensitivity_matches = sensitivity_matches &&
         std::abs(host_sensitivity_filtered(i) -
                  host_expected_sensitivity(i) /
@@ -158,9 +187,11 @@ int check_filter(const char *backend)
       rejects_out_of_range_density = true;
     }
   if (std::abs(lhs - rhs) > 1e-12 || !sensitivity_matches ||
+      std::abs(on_the_fly_lhs - on_the_fly_rhs) > 1e-12 ||
       !identity_mapping ||
       !stored_neighbor_count || !identity_neighbor_count ||
       !oversized_neighborhood_rejected ||
+      !low_storage_matches ||
       !rejects_zero_minimum_density ||
       !rejects_nonfinite_density || !rejects_out_of_range_density ||
       !solid_density_is_bounded || !solid_density_is_preserved ||
@@ -173,6 +204,7 @@ int check_filter(const char *backend)
                 << " identity=" << identity_mapping
                 << " stored-neighbors=" << filter.neighbor_count()
                 << " oversized-rejected=" << oversized_neighborhood_rejected
+                << " low-storage-matches=" << low_storage_matches
                 << " identity-neighbors=" << identity_filter.neighbor_count()
                 << " invalid-minimum=" << rejects_zero_minimum_density
                 << " nonfinite-rejected=" << rejects_nonfinite_density
