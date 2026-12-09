@@ -805,6 +805,19 @@ class ScaleRunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(ScaleManifestError, "must not have an adjoint"):
                 collect_manifest(compliance_manifest, linear_solve_path=history)
 
+            constrained_compliance_manifest = create_manifest(
+                ROOT / "cases/c3-heat-2d-csr.json",
+                "heat-compliance-with-mean-temperature-constraint-001",
+                "reference",
+            )
+            constrained_compliance = collect_manifest(
+                constrained_compliance_manifest, linear_solve_path=history
+            )
+            self.assertEqual(
+                constrained_compliance["measurements"]["state_and_adjoint_iterations"][
+                    "adjoint_for_mean_temperature"]["solve_count"], 1
+            )
+
     def test_three_dimensional_traces_follow_physics_response_contracts(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "linear-solves.csv"

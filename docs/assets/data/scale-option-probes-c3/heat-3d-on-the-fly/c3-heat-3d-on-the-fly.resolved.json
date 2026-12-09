@@ -1,0 +1,145 @@
+{
+  "backend": "serial",
+  "benchmark": "volume_to_sink",
+  "constraints": [
+    {
+      "region": {
+        "name": "warm-half",
+        "x_max": 1.0,
+        "x_min": 0.5,
+        "y_max": 1.0,
+        "y_min": 0.0,
+        "z_max": 1.0,
+        "z_min": 0.0
+      },
+      "scale": 1000.0,
+      "type": "mean_temperature",
+      "upper_bound": 1000.0
+    }
+  ],
+  "dimension": 3,
+  "discretization": {
+    "polynomial_degree": 1
+  },
+  "formulation": "NAND",
+  "linear_solver": "CGJacobi",
+  "load": {
+    "aggregation": "weighted_sum",
+    "cases": [],
+    "heat_source": 1.0,
+    "patch": {
+      "center_y": 0.5,
+      "center_z": 0.5,
+      "width_y": 0.2,
+      "width_z": 0.2
+    },
+    "point_force": -1.0,
+    "sampled_source": null,
+    "sink": {
+      "center_y": 0.5,
+      "width_y": 1.0
+    },
+    "sink_patch_3d": {
+      "face": "x_min",
+      "ranges": {
+        "y": [
+          0.0,
+          1.0
+        ],
+        "z": [
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "source_regions": [],
+    "vertical_traction": -1.0
+  },
+  "material": {
+    "poisson_ratio": 0.3,
+    "thermal_conductivity": 1.0,
+    "young_modulus": 1.0
+  },
+  "mesh": {
+    "depth": 1.0,
+    "effective_subdivisions": [
+      40,
+      40,
+      40
+    ],
+    "height": 1.0,
+    "nx": 40,
+    "ny": 40,
+    "nz": 40,
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "refinement_level": 0,
+    "type": "generated_box",
+    "width": 1.0
+  },
+  "name": "c3-heat-3d-on-the-fly",
+  "operator": "symmetric",
+  "operator_representation": "matrix_free",
+  "optimization": {
+    "change_tolerance": 0.0,
+    "design_filter": "three_field_projected",
+    "filter_radius": 0.15,
+    "filter_storage": "on_the_fly",
+    "iterations": 4,
+    "material_interpolation": "SIMP",
+    "minimum_conductivity_ratio": 0.001,
+    "minimum_density": 0.001,
+    "minimum_stiffness_ratio": 0.001,
+    "move_limit": 0.1,
+    "penalty": 1.0,
+    "penalty_continuation_iterations": 3,
+    "penalty_final": 3.0,
+    "projection_beta": 1.0,
+    "projection_beta_continuation_iterations": 3,
+    "projection_beta_final": 8.0,
+    "projection_mode": "robust_three_field",
+    "projection_threshold": 0.5,
+    "projection_threshold_offset": 0.1,
+    "ramp_parameter": 3.0,
+    "ramp_parameter_continuation_iterations": 0,
+    "ramp_parameter_final": 3.0,
+    "regularization_length_scale": 0.05,
+    "regularization_type": "phase_field",
+    "regularization_weight": 0.08,
+    "volume_fraction": 0.4
+  },
+  "optimizer": "MMA",
+  "outputs": {
+    "density_field": "none",
+    "directory": "/home/justin/TO_D2/build/case-runs/c3-probes/c3-heat-3d-on-the-fly-late-continuation-probe"
+  },
+  "physics": "heat",
+  "realization": {
+    "attachments": [],
+    "enabled": false,
+    "extrusion_thickness": 0.05,
+    "threshold": 0.5,
+    "units": "m"
+  },
+  "response": {
+    "region": {
+      "name": "",
+      "x_max": 1.0,
+      "x_min": 0.0,
+      "y_max": 1.0,
+      "y_min": 0.0,
+      "z_max": 1.0,
+      "z_min": 0.0
+    },
+    "type": "thermal_compliance"
+  },
+  "run_mode": "optimization",
+  "schema_version": 1,
+  "solver_options": {
+    "maximum_iterations": 1500,
+    "relative_tolerance": 1e-08
+  }
+}

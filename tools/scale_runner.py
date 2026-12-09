@@ -968,9 +968,18 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
                 "linear solve trace is currently supported for 2D/3D elasticity cantilevers and heat"
             )
         response_type = case.get("settings", {}).get("response", {}).get("type")
-        require_adjoint = case["physics"] == "heat" and response_type == "mean_temperature"
+        mean_temperature_constraint = any(
+            isinstance(constraint, dict) and
+            constraint.get("type") == "mean_temperature"
+            for constraint in case.get("settings", {}).get("constraints", [])
+        )
+        require_adjoint = case["physics"] == "heat" and (
+            response_type == "mean_temperature" or mean_temperature_constraint
+        )
         allow_adjoint = not (
-            case["physics"] == "heat" and response_type == "thermal_compliance"
+            case["physics"] == "heat" and
+            response_type == "thermal_compliance" and
+            not mean_temperature_constraint
         )
         if case["physics"] == "heat" and response_type not in {
             "mean_temperature", "thermal_compliance"
