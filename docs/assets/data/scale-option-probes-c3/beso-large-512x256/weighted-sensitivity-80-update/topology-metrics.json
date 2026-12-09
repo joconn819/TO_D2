@@ -1,0 +1,27 @@
+{
+  "threshold": 0.5,
+  "grid": [
+    512,
+    256
+  ],
+  "iterations": 80,
+  "filter_radius_physical": 0.01875,
+  "filter_radius_cell_widths": 4.8,
+  "solid_cells": 52428,
+  "volume_fraction": 0.399993896484375,
+  "initial_compliance": 1.453738831780031,
+  "final_compliance": 2.803938630355674,
+  "four_neighbor_components": 320,
+  "largest_component_cells": 51830,
+  "largest_component_fraction": 0.9885938811322195,
+  "components_at_most_10_cells": 315,
+  "cells_in_components_at_most_10": 497,
+  "retained_clamp_cells": 256,
+  "expected_clamp_cells": 256,
+  "retained_centered_load_cells": 52,
+  "expected_centered_load_cells": 52,
+  "maximum_true_residual": 5.009767874044332e-09,
+  "elapsed_wall_seconds": 1698.0,
+  "peak_host_rss_bytes": 204660,
+  "source": "VTU point density averaged over each quad and thresholded at 0.5."
+}

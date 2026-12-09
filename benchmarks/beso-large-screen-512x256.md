@@ -54,7 +54,7 @@ The implementation review found that BESO used `filter.apply`, a plain neighborh
 | Plain average, 100 updates | 10.918161 | 471 | 94.63% | 398 / 1,015 | 2,940.36 s / 211.44 MB | 5.147e-9 |
 | Density-weighted, 35 updates | 2.767762 | 313 | 99.29% | 312 / 371 | 734.62 s / 211.68 MB | 5.010e-9 |
 
-The density-weighted run retains all attachment cells, the binary 0.399994 volume, and the residual gate. Its final compliance is 69.9% lower than the matched plain-average run, and the largest connected component contains 99.29% of solid cells. The result now has a recognizable cantilever truss pattern; 371 solid cells remain in 312 tiny disconnected components, so BESO is improved but still not topology-qualified. The final update remains at the 0.019989 discrete change cap. This is evidence for the filter correction on this supported case, not a general quality guarantee or a converged optimum.
+The density-weighted 35-update run retains all attachment cells, the binary 0.399994 volume, and the residual gate. Its compliance is 69.9% lower than the matched plain-average run, and the largest connected component contains 99.29% of solid cells. The image still contains many thin seams and disconnected fragments; 371 solid cells remain in 312 tiny components. Do not describe this field as an acceptable or converged design.
 
 The [three-design visual comparison](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/beso-comparison-512x256.png) and [objective history](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/objective-history.png) are archived with the [100-update run](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/100-update/) and [density-weighted run](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-sensitivity/). The complete run bundle includes case, manifest, resolved settings, optimization and solve histories, timing, logs, density VTU, and independently computed connectivity metrics.
 
@@ -73,6 +73,21 @@ Doubling the radius reduces total components by 36.1%, tiny components by 37.8%,
 
 The exact wider-radius case, manifest, history, solve trace, VTU, preview, and topology metrics are archived at [`docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-sensitivity-radius2x/`](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-sensitivity-radius2x/).
 
+## Longer density-weighted run: 80 updates
+
+A matched continuation probe extended the corrected-filter case from 35 to 80 updates with the same mesh, radius, 2% discrete BESO rate, solver, load, and 0.399994 target volume. This tests whether additional fixed-volume swaps repair the poor appearance and connectivity. The case reaches target volume at update 31, so the 80-update result includes 49 swaps at fixed volume.
+
+| Updates | Compliance | Four-neighbor components | Largest-component share | Components ≤10 cells / cells | Volume | Wall / peak RSS | Maximum true residual |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 35 | 2.767762 | 313 | 99.292% | 312 / 371 | 0.399994 | 734.62 s / 211.68 MB | 5.010e-9 |
+| 80 | 2.803939 | 320 | 98.859% | 315 / 497 | 0.399994 | 1,698.00 s / 204.66 MB | 5.010e-9 |
+
+More fixed-volume updates do not improve this BESO design: compliance is 1.3% higher, the component count rises by seven, the largest-component share falls, and tiny-component cell count rises by 34%. The density-weighted filter alone and iteration count are insufficient to qualify the topology. Both runs retain all 256 clamp cells, all 52 centered-load cells, exact binary target volume, and the 1e-8 residual gate. The 80-update run remains move-bound at its cap.
+
+![Density-weighted BESO at 35 and 80 updates on the matched 512 by 256 cantilever](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-35-vs-80-512x256.png)
+
+The [80-update density preview](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-sensitivity-80-update/density-preview.png), [objective history](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-objective-history-35-80.png), exact case, manifest, VTU, solver trace, and independently recomputed connectivity metrics are archived in [`weighted-sensitivity-80-update/`](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-sensitivity-80-update/). Keep classic BESO experimental and unqualified. A separate connectivity-constrained variant needs explicit volume, attachment, and move-budget gates before another visual-quality claim.
+
 ## Next
 
-Keep BESO quality qualification open. The corrected-filter radius probe leaves 270 cells in 194 tiny components. Next evaluate any connectivity-aware ranking or island cleanup as a separate controlled method, retaining the unmodified density and rechecking compliance, attachments, and solid-only response; do not hide islands in the published field or claim 3D/other-load support from this result. Continue broader compatible C3 coverage before the 2.D.3 mesh ladders.
+Keep BESO quality qualification open. The corrected-filter radius probe leaves 270 cells in 194 tiny components, and the matched 80-update base-radius run worsens the tiny-island count to 315 components / 497 cells. Next implement and qualify a separately selectable connected BESO variant with exact volume, attachment, and move-budget checks; do not apply hidden island cleanup or claim 3D/other-load support from these 2D results. Continue broader compatible C3 coverage before the 2.D.3 mesh ladders.

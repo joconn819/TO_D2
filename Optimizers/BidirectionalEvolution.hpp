@@ -63,9 +63,9 @@ namespace topd2
 
       const std::size_t target_count = std::min(
         n, static_cast<std::size_t>(std::floor(target_volume / cell_volume + 1e-12)));
-      // Binary updates need a much smaller discrete step than the continuous
-      // move limit. Cap each update at 2% of the mesh, even when users select
-      // a larger continuous move limit.
+      // BESO's evolutionary rate is capped independently of the continuous
+      // optimizer move limit. Large jumps from the fully solid initialization
+      // produce poor designs, so retain the tested 2% per-update ceiling.
       const double discrete_rate = std::min(move_limit, 0.02);
       const std::size_t maximum_changes = std::max<std::size_t>(
         2, static_cast<std::size_t>(
