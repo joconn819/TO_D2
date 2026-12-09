@@ -4,10 +4,16 @@
 <section class="hero"><div class="wrap"><div class="eyebrow">Three latest verified tasks</div><h1>Recent project progress</h1><p class="lead">This page tracks the three most recently completed and verified tasks, newest first.</p></div></section>
 <main class="wrap"><section class="section"><div class="grid">
 <article class="card">
+<span class="tag">Stage 2 · solver protocol</span>
+<h2>Freeze the matched 512×256 solver probe pair</h2>
+<p>Task 2.A.2 now has two case files that differ in operator and solver path: assembled CGSSOR and native MatrixFree CGMG. The protocol fixes the common 512×256 cantilever, two-update budget, tolerances, output cadence, and one-thread CPU environment. It calls for sequential runs and review of resource use before longer jobs.</p>
+<p class="muted">See the <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-512x256-pair-protocol.md">probe protocol</a> and <a href="plan.html#task-2-a-3">task 2.A.3</a>.</p>
+</article>
+<article class="card">
 <span class="tag">Stage 2 · scale coverage</span>
 <h2>Inventory archived scale runs and gaps</h2>
-<p>Task 2.A.1 now has a manifest-keyed inventory of all 11 archived scale runs plus the legacy failed 512×256 matrix-free probe. It distinguishes fixed-budget outcomes from the single converged run, records the schema gaps, and identifies missing large 2D heat and CUDA scale coverage. The next planned step is to freeze a matched assembled CG-SSOR / native MatrixFree CGMG 512×256 pair.</p>
-<p class="muted">See the <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-coverage-inventory.md">scale coverage inventory</a> and <a href="plan.html#task-2-a-2">task 2.A.2</a>.</p>
+<p>Task 2.A.1 has a manifest-keyed inventory of all 11 archived scale runs plus the legacy failed 512×256 matrix-free probe. It distinguishes fixed-budget outcomes from the single converged run, records schema gaps, and identifies missing large 2D heat and CUDA scale coverage.</p>
+<p class="muted">See the <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-coverage-inventory.md">scale coverage inventory</a>.</p>
 </article>
 <article class="card">
 <span class="tag">Stage 8 · results and reporting</span>
