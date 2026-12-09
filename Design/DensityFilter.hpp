@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 
@@ -29,28 +30,72 @@ namespace topd2
                   const double radius)
       : nx_(nx)
       , ny_(ny)
-      , row_offsets_("density_filter_offsets", nx * ny + 1)
     {
       if (nx == 0 || ny == 0 || dx <= 0.0 || dy <= 0.0 ||
           !std::isfinite(radius) || radius < 0.0)
         throw std::invalid_argument("invalid density filter grid or radius");
+      if (nx > static_cast<unsigned int>(std::numeric_limits<int>::max()) ||
+          ny > static_cast<unsigned int>(std::numeric_limits<int>::max()))
+        throw std::invalid_argument("density filter grid is too large");
+      if (static_cast<std::size_t>(nx) >
+          std::numeric_limits<std::size_t>::max() / ny)
+        throw std::invalid_argument("density filter grid is too large");
+      const std::size_t cells = static_cast<std::size_t>(nx) * ny;
+      if (cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        throw std::invalid_argument("density filter grid is too large");
       if (radius == 0.0)
         {
           identity_ = true;
           return;
         }
 
-      std::vector<int> row_offsets(nx * ny + 1, 0);
+      const auto bounded_offset = [radius](const unsigned int extent,
+                                           const double spacing) {
+        const double reach = radius / spacing;
+        if (reach >= static_cast<double>(extent - 1))
+          return static_cast<int>(extent - 1);
+        return static_cast<int>(std::ceil(reach));
+      };
+      const int reach_x = bounded_offset(nx, dx);
+      const int reach_y = bounded_offset(ny, dy);
+
+      // Predict the exact number of nonzero entries before allocating host or
+      // device storage. Row offsets and column indices use signed 32-bit ints.
+      std::size_t predicted_entries = 0;
+      for (int oy = -reach_y; oy <= reach_y; ++oy)
+        for (int ox = -reach_x; ox <= reach_x; ++ox)
+          if (std::hypot(ox * dx, oy * dy) < radius)
+            predicted_entries += static_cast<std::size_t>(nx - std::abs(ox)) *
+                                 (ny - std::abs(oy));
+      if (predicted_entries >
+          static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        throw std::invalid_argument("density filter neighborhood is too large");
+
+      row_offsets_ = Kokkos::View<int *, memory_space>("density_filter_offsets",
+                                                       cells + 1);
+      std::vector<int> row_offsets(cells + 1, 0);
       std::vector<int> columns;
       std::vector<double> weights;
-      for (unsigned int row = 0; row < nx * ny; ++row)
+      columns.reserve(predicted_entries);
+      weights.reserve(predicted_entries);
+      for (unsigned int row = 0; row < cells; ++row)
         {
           const int x = row % nx;
           const int y = row / nx;
           double weight_sum = 0.0;
           const unsigned int first = columns.size();
-          for (int neighbor_y = 0; neighbor_y < static_cast<int>(ny); ++neighbor_y)
-            for (int neighbor_x = 0; neighbor_x < static_cast<int>(nx); ++neighbor_x)
+          const int first_y = y > reach_y ? y - reach_y : 0;
+          const int last_y = reach_y > static_cast<int>(ny) - 1 - y ?
+                               static_cast<int>(ny) - 1 : y + reach_y;
+          const int first_x = x > reach_x ? x - reach_x : 0;
+          const int last_x = reach_x > static_cast<int>(nx) - 1 - x ?
+                               static_cast<int>(nx) - 1 : x + reach_x;
+          for (int neighbor_y = first_y;
+               neighbor_y <= last_y;
+               ++neighbor_y)
+            for (int neighbor_x = first_x;
+                 neighbor_x <= last_x;
+                 ++neighbor_x)
               {
                 const double x_distance = (neighbor_x - x) * dx;
                 const double y_distance = (neighbor_y - y) * dy;
@@ -59,7 +104,7 @@ namespace topd2
                                                 y_distance * y_distance);
                 if (weight > 0.0)
                   {
-                    columns.push_back(neighbor_y * nx + neighbor_x);
+                    columns.push_back(neighbor_y * static_cast<int>(nx) + neighbor_x);
                     weights.push_back(weight);
                     weight_sum += weight;
                   }
@@ -68,7 +113,7 @@ namespace topd2
             throw std::invalid_argument("density filter has an empty neighborhood");
           for (unsigned int entry = first; entry < weights.size(); ++entry)
             weights[entry] /= weight_sum;
-          row_offsets[row + 1] = columns.size();
+          row_offsets[row + 1] = static_cast<int>(columns.size());
         }
 
       Kokkos::View<int *, memory_space> host_offsets("density_filter_offsets",

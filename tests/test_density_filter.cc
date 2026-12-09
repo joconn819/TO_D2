@@ -15,6 +15,16 @@ int check_filter(const char *backend)
   constexpr int cells = 9;
   topd2::DensityFilter<ExecutionSpace> filter(3, 3, 1.0, 1.0, 1.5);
   const bool stored_neighbor_count = filter.neighbor_count() == 49;
+  bool oversized_neighborhood_rejected = false;
+  try
+    {
+      topd2::DensityFilter<ExecutionSpace> oversized(
+        50000, 40, 1e-6, 1e-6, 1.0);
+    }
+  catch (const std::invalid_argument &)
+    {
+      oversized_neighborhood_rejected = true;
+    }
   using MemorySpace = typename ExecutionSpace::memory_space;
   Kokkos::View<double *, MemorySpace> constant("constant", cells);
   Kokkos::View<double *, MemorySpace> constant_filtered("constant_filtered", cells);
@@ -148,6 +158,7 @@ int check_filter(const char *backend)
       !sensitivity_matches ||
       !identity_mapping ||
       !stored_neighbor_count || !identity_neighbor_count ||
+      !oversized_neighborhood_rejected ||
       !rejects_zero_minimum_density ||
       std::abs(output_dot - input_dot) > 1e-12 ||
       !(h_filtered(4) > h_filtered(1) && h_filtered(1) > 0.0) ||
@@ -161,6 +172,7 @@ int check_filter(const char *backend)
                 << " sensitivity=" << sensitivity_matches
                 << " identity=" << identity_mapping
                 << " stored-neighbors=" << filter.neighbor_count()
+                << " oversized-rejected=" << oversized_neighborhood_rejected
                 << " identity-neighbors=" << identity_filter.neighbor_count()
                 << " invalid-minimum=" << rejects_zero_minimum_density
                 << " transpose-error=" << std::abs(output_dot - input_dot)

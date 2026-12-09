@@ -33,7 +33,7 @@ namespace topd2
       : nx_(nx)
       , ny_(ny)
       , nz_(nz)
-      , cells_(static_cast<std::size_t>(nx) * ny * nz)
+      , cells_(checked_cell_count(nx, ny, nz))
     {
       if (nx == 0 || ny == 0 || nz == 0 ||
           !(std::isfinite(dx) && dx > 0.0 && std::isfinite(dy) && dy > 0.0 &&
@@ -47,23 +47,55 @@ namespace topd2
           return;
         }
 
+      const auto bounded_offset = [radius](const unsigned int extent,
+                                           const double spacing) {
+        const double reach = radius / spacing;
+        if (reach >= static_cast<double>(extent - 1))
+          return static_cast<int>(extent - 1);
+        return static_cast<int>(std::ceil(reach));
+      };
+      const int reach_x = bounded_offset(nx, dx);
+      const int reach_y = bounded_offset(ny, dy);
+      const int reach_z = bounded_offset(nz, dz);
+
+      // Count the exact nonzero CSR entries before allocating. Both row
+      // offsets and column indices are signed 32-bit integers.
+      std::size_t predicted_entries = 0;
+      for (int oz = -reach_z; oz <= reach_z; ++oz)
+        for (int oy = -reach_y; oy <= reach_y; ++oy)
+          for (int ox = -reach_x; ox <= reach_x; ++ox)
+            if (std::sqrt((ox * dx) * (ox * dx) +
+                          (oy * dy) * (oy * dy) +
+                          (oz * dz) * (oz * dz)) < radius)
+              predicted_entries +=
+                static_cast<std::size_t>(nx - std::abs(ox)) *
+                (ny - std::abs(oy)) * (nz - std::abs(oz));
+      if (predicted_entries >
+          static_cast<std::size_t>(std::numeric_limits<int>::max()))
+        throw std::invalid_argument("3D density filter neighborhood is too large");
+
       std::vector<int> row_offsets(cells_ + 1, 0);
       std::vector<int> columns;
       std::vector<double> weights;
+      columns.reserve(predicted_entries);
+      weights.reserve(predicted_entries);
       for (unsigned int z = 0; z < nz; ++z)
         for (unsigned int y = 0; y < ny; ++y)
           for (unsigned int x = 0; x < nx; ++x)
             {
               const std::size_t row = index(x, y, z);
-              const int x_min = std::max(0, static_cast<int>(std::floor(x - radius / dx)));
-              const int x_max = std::min(static_cast<int>(nx) - 1,
-                                         static_cast<int>(std::ceil(x + radius / dx)));
-              const int y_min = std::max(0, static_cast<int>(std::floor(y - radius / dy)));
-              const int y_max = std::min(static_cast<int>(ny) - 1,
-                                         static_cast<int>(std::ceil(y + radius / dy)));
-              const int z_min = std::max(0, static_cast<int>(std::floor(z - radius / dz)));
-              const int z_max = std::min(static_cast<int>(nz) - 1,
-                                         static_cast<int>(std::ceil(z + radius / dz)));
+              const int xi = static_cast<int>(x);
+              const int yi = static_cast<int>(y);
+              const int zi = static_cast<int>(z);
+              const int x_min = xi > reach_x ? xi - reach_x : 0;
+              const int x_max = reach_x > static_cast<int>(nx) - 1 - xi ?
+                                  static_cast<int>(nx) - 1 : xi + reach_x;
+              const int y_min = yi > reach_y ? yi - reach_y : 0;
+              const int y_max = reach_y > static_cast<int>(ny) - 1 - yi ?
+                                  static_cast<int>(ny) - 1 : yi + reach_y;
+              const int z_min = zi > reach_z ? zi - reach_z : 0;
+              const int z_max = reach_z > static_cast<int>(nz) - 1 - zi ?
+                                  static_cast<int>(nz) - 1 : zi + reach_z;
               double weight_sum = 0.0;
               const std::size_t first = columns.size();
               for (int neighbor_z = z_min; neighbor_z <= z_max; ++neighbor_z)
@@ -266,6 +298,19 @@ namespace topd2
     }
 
   private:
+    static std::size_t checked_cell_count(const unsigned int nx,
+                                          const unsigned int ny,
+                                          const unsigned int nz)
+    {
+      if (nx == 0 || ny == 0 || nz == 0)
+        throw std::invalid_argument("invalid 3D density filter grid");
+      const auto limit = std::numeric_limits<std::size_t>::max();
+      if (static_cast<std::size_t>(nx) > limit / ny ||
+          static_cast<std::size_t>(nx) * ny > limit / nz)
+        throw std::invalid_argument("3D density filter grid is too large");
+      return static_cast<std::size_t>(nx) * ny * nz;
+    }
+
     std::size_t index(const int x, const int y, const int z) const
     {
       return x + static_cast<std::size_t>(nx_) * (y + static_cast<std::size_t>(ny_) * z);

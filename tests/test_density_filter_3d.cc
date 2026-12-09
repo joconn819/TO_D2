@@ -18,6 +18,16 @@ int check_filter(const char *backend)
   topd2::DensityFilter3D<ExecutionSpace> filter(
     nx, ny, nz, 1.0, 1.0, 1.0, 1.5);
   const bool stored_neighbor_count = filter.neighbor_count() == 96;
+  bool oversized_neighborhood_rejected = false;
+  try
+    {
+      topd2::DensityFilter3D<ExecutionSpace> oversized(
+        50000, 40, 1, 1e-6, 1e-6, 1e-6, 1.0);
+    }
+  catch (const std::invalid_argument &)
+    {
+      oversized_neighborhood_rejected = true;
+    }
   using MemorySpace = typename ExecutionSpace::memory_space;
   Kokkos::View<double *, MemorySpace> design("design", cells);
   Kokkos::View<double *, MemorySpace> filtered("filtered", cells);
@@ -150,6 +160,7 @@ int check_filter(const char *backend)
   if (std::abs(lhs - rhs) > 1e-12 || !sensitivity_matches ||
       !identity_mapping ||
       !stored_neighbor_count || !identity_neighbor_count ||
+      !oversized_neighborhood_rejected ||
       !rejects_zero_minimum_density ||
       !rejects_nonfinite_density || !rejects_out_of_range_density ||
       !solid_density_is_bounded || !solid_density_is_preserved ||
@@ -161,6 +172,7 @@ int check_filter(const char *backend)
                 << ": sensitivity=" << sensitivity_matches
                 << " identity=" << identity_mapping
                 << " stored-neighbors=" << filter.neighbor_count()
+                << " oversized-rejected=" << oversized_neighborhood_rejected
                 << " identity-neighbors=" << identity_filter.neighbor_count()
                 << " invalid-minimum=" << rejects_zero_minimum_density
                 << " nonfinite-rejected=" << rejects_nonfinite_density
