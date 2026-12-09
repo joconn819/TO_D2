@@ -1,0 +1,204 @@
+{
+  "attachments": [
+    {
+      "added_cells": 14,
+      "cells": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          2
+        ],
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          3,
+          1
+        ],
+        [
+          0,
+          3,
+          2
+        ],
+        [
+          0,
+          3,
+          3
+        ],
+        [
+          0,
+          4,
+          0
+        ],
+        [
+          0,
+          4,
+          1
+        ],
+        [
+          0,
+          4,
+          2
+        ],
+        [
+          0,
+          4,
+          3
+        ],
+        [
+          0,
+          5,
+          0
+        ],
+        [
+          0,
+          5,
+          1
+        ],
+        [
+          0,
+          5,
+          2
+        ],
+        [
+          0,
+          5,
+          3
+        ]
+      ],
+      "face": "x_min",
+      "kind": "support",
+      "name": "fixed-clamp"
+    },
+    {
+      "added_cells": 0,
+      "cells": [
+        [
+          7,
+          2,
+          2
+        ],
+        [
+          7,
+          3,
+          2
+        ]
+      ],
+      "face": "x_max",
+      "kind": "load",
+      "name": "centered-load"
+    }
+  ],
+  "format": "TO_D2_VOXEL_REALIZATION",
+  "geometry": {
+    "attachment_added_voxel_count": 14,
+    "boundary_triangle_count": 360,
+    "enclosed_volume": 0.9166666666666666,
+    "retained_voxel_count": 88,
+    "surface_area": 8.333333333333304,
+    "threshold_retained_voxel_count": 74
+  },
+  "mask_artifact": {
+    "array_order": "mask[z][y][x]",
+    "byte_count": 192,
+    "file": "mask.bin",
+    "format": "uint8_binary",
+    "sha256": "39aed6b6f03cdf8631f3d712ddc0c56ca9840acbccfd6b9f12c3b99c9ea3cd93"
+  },
+  "mesh": {
+    "array_order": "density[z][y][x]",
+    "dimensions": [
+      8,
+      6,
+      4
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "physical_dimensions": [
+      2.0,
+      1.0,
+      1.0
+    ],
+    "spacing": [
+      0.25,
+      0.16666666666666666,
+      0.25
+    ]
+  },
+  "method": "thresholded_grid_aligned_voxel_boundary",
+  "schema_version": 1,
+  "source_field": "density",
+  "source_run_id": "elasticity-q2-cantilever-8x6x4",
+  "threshold": 0.5,
+  "threshold_operator": "greater_than_or_equal_to",
+  "units": "m",
+  "validation": {
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "thresholded_cells_equal_surface_volume": true,
+    "vertex_manifold": true,
+    "volume_relative_error": 0.0,
+    "watertight": true
+  }
+}

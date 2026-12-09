@@ -1,0 +1,104 @@
+{
+  "attachments": [
+    {
+      "added_cells": 1,
+      "cells": [
+        [
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          2
+        ],
+        [
+          0,
+          3,
+          1
+        ],
+        [
+          0,
+          3,
+          2
+        ]
+      ],
+      "face": "x_min",
+      "kind": "sink",
+      "name": "shared-cold-sink"
+    },
+    {
+      "added_cells": 0,
+      "cells": [
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      "face": "x_min",
+      "kind": "sink",
+      "name": "upper-case-cold-sink"
+    }
+  ],
+  "format": "TO_D2_VOXEL_REALIZATION",
+  "geometry": {
+    "attachment_added_voxel_count": 1,
+    "boundary_triangle_count": 152,
+    "enclosed_volume": 0.20833333333333326,
+    "retained_voxel_count": 40,
+    "surface_area": 2.3124999999999996,
+    "threshold_retained_voxel_count": 39
+  },
+  "mask_artifact": {
+    "array_order": "mask[z][y][x]",
+    "byte_count": 192,
+    "file": "mask.bin",
+    "format": "uint8_binary",
+    "sha256": "c15b32c4e1342de68deadced6a6fdd78de919a3ebf4cfbf9d05f62ae9b3049db"
+  },
+  "mesh": {
+    "array_order": "density[z][y][x]",
+    "dimensions": [
+      8,
+      6,
+      4
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "physical_dimensions": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "spacing": [
+      0.125,
+      0.16666666666666666,
+      0.25
+    ]
+  },
+  "method": "thresholded_grid_aligned_voxel_boundary",
+  "schema_version": 1,
+  "source_field": "density",
+  "source_run_id": "heat-worst-case-3d",
+  "threshold": 0.5,
+  "threshold_operator": "greater_than_or_equal_to",
+  "units": "m",
+  "validation": {
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "thresholded_cells_equal_surface_volume": true,
+    "vertex_manifold": true,
+    "volume_relative_error": 2.664535259100376e-16,
+    "watertight": true
+  }
+}
