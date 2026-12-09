@@ -20,6 +20,11 @@ int main()
   const auto localized = topd2::solve_elasticity_solid_mask(
     nx, ny, 2.0, 1.0, full_mask, 1.0, 0.3, -1.0,
     topd2::LinearSolverType::sparse_direct, {}, center_patch);
+  const topd2::DomainGeometry2D translated_domain{1.25, -0.75, 2.0, 1.0};
+  const auto translated = topd2::solve_elasticity_solid_mask(
+    nx, ny, 2.0, 1.0, full_mask, 1.0, 0.3, -1.0,
+    topd2::LinearSolverType::sparse_direct, {}, center_patch,
+    translated_domain);
 
   if (solid.dofs == 0 || solid.retained_cells != nx * ny ||
       !std::isfinite(solid.compliance) || solid.compliance <= 0.0 ||
@@ -28,6 +33,10 @@ int main()
       solid.relative_free_residual > 1e-8 ||
       solid.relative_vertical_force_imbalance > 1e-6 ||
       std::abs(localized.compliance - solid.compliance) < 1e-8 ||
+      std::abs(translated.compliance - localized.compliance) >
+        1e-10 * localized.compliance ||
+      translated.relative_free_residual > 1e-8 ||
+      translated.relative_vertical_force_imbalance > 1e-6 ||
       std::abs(solid.compliance - reference.compliance) >
         1e-10 * reference.compliance)
     {

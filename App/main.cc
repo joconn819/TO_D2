@@ -688,11 +688,11 @@ namespace
           std::isfinite(origin_x) && std::isfinite(origin_y) &&
           std::isfinite(spacing_x) && spacing_x > 0.0 &&
           std::isfinite(spacing_y) && spacing_y > 0.0) ||
-        std::abs(origin_x) > 1e-12 || std::abs(origin_y) > 1e-12 ||
         std::abs(spacing_x - width / nx) > 1e-10 * width ||
         std::abs(spacing_y - height / ny) > 1e-10 * height)
       throw std::invalid_argument(
-        "solid profile must match a zero-origin uniform rectangular grid");
+        "solid profile must match its uniform rectangular grid metadata");
+    const topd2::DomainGeometry2D geometry{origin_x, origin_y, width, height};
 
     std::vector<unsigned char> supported_rows(ny, 0);
     std::vector<unsigned char> loaded_rows(ny, 0);
@@ -765,8 +765,7 @@ namespace
     const auto result = topd2::solve_elasticity_solid_mask(
       nx,
       ny,
-      width,
-      height,
+      geometry,
       mask,
       finite_number(options, "--young-modulus"),
       finite_number(options, "--poisson-ratio"),
@@ -788,6 +787,10 @@ namespace
            << "{\n  \"schema_version\": 1,\n"
            << "  \"analysis\": \"solid_only_elasticity\",\n"
            << "  \"material_model\": \"plane_strain\",\n"
+           << "  \"origin\": [" << geometry.origin_x << ", "
+           << geometry.origin_y << "],\n"
+           << "  \"dimensions\": [" << geometry.width << ", "
+           << geometry.height << "],\n"
            << "  \"dofs\": " << result.dofs << ",\n"
            << "  \"retained_cells\": " << result.retained_cells << ",\n"
            << "  \"compliance\": " << result.compliance << ",\n"
@@ -1221,14 +1224,19 @@ namespace
     const unsigned int ny = mesh_dimensions[1];
     if (nx == 0 || ny == 0 ||
         std::any_of(origin_values.begin(), origin_values.end(),
-                    [](double value) { return !std::isfinite(value) ||
-                                              std::abs(value) > 1e-12; }) ||
-        std::abs(spacing_values[0] - 1.0 / nx) > 1e-10 ||
-        std::abs(spacing_values[1] - 1.0 / ny) > 1e-10 ||
-        std::abs(physical_values[0] - 1.0) > 1e-10 ||
-        std::abs(physical_values[1] - 1.0) > 1e-10)
+                    [](double value) { return !std::isfinite(value); }) ||
+        std::any_of(physical_values.begin(), physical_values.end(),
+                    [](double value) { return !std::isfinite(value) || value <= 0.0; }) ||
+        std::any_of(spacing_values.begin(), spacing_values.end(),
+                    [](double value) { return !std::isfinite(value) || value <= 0.0; }) ||
+        std::abs(spacing_values[0] - physical_values[0] / nx) >
+          1e-10 * physical_values[0] ||
+        std::abs(spacing_values[1] - physical_values[1] / ny) >
+          1e-10 * physical_values[1])
       throw std::invalid_argument(
-        "2D heat reanalysis requires a zero-origin unit-square profile");
+        "2D heat reanalysis requires a uniform rectangular profile");
+    const topd2::DomainGeometry2D geometry{
+      origin_values[0], origin_values[1], physical_values[0], physical_values[1]};
 
     std::vector<unsigned char> mask(static_cast<std::size_t>(nx) * ny, 0);
     const auto &mask_rows = profile.get_child("mask");
@@ -1316,7 +1324,7 @@ namespace
       nx, ny, mask, sink_rows,
       finite_number(options, "--thermal-conductivity"),
       finite_number(options, "--heat-source"), selected_solver(options),
-      solver_options, heat_source_regions(options, 2));
+      solver_options, heat_source_regions(options, 2), geometry);
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
       std::filesystem::create_directories(output_path.parent_path());
@@ -1329,6 +1337,10 @@ namespace
            << "  \"analysis\": \"solid_only_heat_2d\",\n"
            << "  \"material_model\": \"two_dimensional_heat_conduction\",\n"
            << "  \"dimensions\": [" << nx << ", " << ny << "],\n"
+           << "  \"origin\": [" << geometry.origin_x << ", "
+           << geometry.origin_y << "],\n"
+           << "  \"physical_dimensions\": [" << geometry.width << ", "
+           << geometry.height << "],\n"
            << "  \"dofs\": " << result.dofs << ",\n"
            << "  \"retained_cells\": " << result.retained_cells << ",\n"
            << "  \"thermal_compliance\": " << result.thermal_compliance << ",\n"
@@ -1415,6 +1427,11 @@ int main(int argc, char **argv)
       const auto width = finite_number(options, "--width");
       const auto height = finite_number(options, "--height");
       const auto depth = dimension == 3 ? finite_number(options, "--depth") : 1.0;
+      const topd2::DomainGeometry2D geometry_2d{
+        optional_finite_number(options, "--origin-x", 0.0),
+        optional_finite_number(options, "--origin-y", 0.0),
+        width,
+        height};
       const std::string benchmark = required(options, "--benchmark");
       if (physics == "heat" && benchmark != "volume_to_sink" &&
           benchmark != "uniform_square_center_sink")
@@ -1423,11 +1440,33 @@ int main(int argc, char **argv)
           dimension != 2)
         throw std::invalid_argument(
           "uniform_square_center_sink is supported in 2D only");
-      const double expected_width = physics == "heat" ? 1.0 :
-        benchmark == "mbb_half" ? 3.0 : 2.0;
-      if (std::abs(width - expected_width) > 1e-12 ||
-          std::abs(height - 1.0) > 1e-12 || std::abs(depth - 1.0) > 1e-12)
-        throw std::invalid_argument("mesh extents do not match selected benchmark");
+      if (dimension == 3)
+        {
+          const double expected_width = physics == "heat" ? 1.0 : 2.0;
+          if (std::abs(width - expected_width) > 1e-12 ||
+              std::abs(height - 1.0) > 1e-12 || std::abs(depth - 1.0) > 1e-12)
+            throw std::invalid_argument(
+              "3D mesh extents do not match the selected benchmark");
+        }
+      else if (benchmark == "mbb_half")
+        {
+          if (std::abs(width - 3.0) > 1e-12 ||
+              std::abs(height - 1.0) > 1e-12 ||
+              std::abs(geometry_2d.origin_x) > 1e-12 ||
+              std::abs(geometry_2d.origin_y) > 1e-12)
+            throw std::invalid_argument(
+              "half-MBB currently requires the canonical zero-origin 3×1 domain");
+        }
+      else if (physics == "heat" && benchmark == "uniform_square_center_sink" &&
+               (std::abs(width - 1.0) > 1e-12 ||
+                std::abs(height - 1.0) > 1e-12 ||
+                std::abs(geometry_2d.origin_x) > 1e-12 ||
+                std::abs(geometry_2d.origin_y) > 1e-12))
+        throw std::invalid_argument(
+          "uniform_square_center_sink requires the canonical zero-origin unit square");
+      if (dimension == 2 && !geometry_2d.is_valid())
+        throw std::invalid_argument(
+          "2D mesh origin and extents must define a finite positive rectangle");
       const auto volume_fraction = finite_number(options, "--volume-fraction");
       const auto iterations = positive_integer(options, "--iterations");
       const auto filter_radius = finite_number(options, "--filter-radius");
@@ -1653,7 +1692,8 @@ int main(int argc, char **argv)
               minimum_stiffness_ratio,
               minimum_density,
               elasticity_load_cases,
-              polynomial_degree);
+              polynomial_degree,
+              geometry_2d);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =
@@ -1679,7 +1719,7 @@ int main(int argc, char **argv)
                 subdivisions_y,
                 result.final_density,
                 output_prefix.string() + ".vtu",
-                width);
+                geometry_2d);
           write_optimization_summary_json(
             output_prefix, "elasticity", result.initial_compliance,
             result.final_compliance, result.final_volume_fraction,
@@ -1864,7 +1904,8 @@ int main(int argc, char **argv)
               heat_cases,
               aggregation,
               response_constraints,
-              polynomial_degree);
+              polynomial_degree,
+              geometry_2d);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -1902,7 +1943,8 @@ int main(int argc, char **argv)
                 minimum_density,
                 minimum_conductivity_ratio,
                 source_regions,
-                heat_sink_patch);
+                heat_sink_patch,
+                geometry_2d);
             }
           else
             throw std::invalid_argument(
@@ -1922,7 +1964,8 @@ int main(int argc, char **argv)
                 subdivisions_x,
                 subdivisions_y,
                 result.final_density,
-                output_prefix.string() + ".vtu");
+              output_prefix.string() + ".vtu",
+              geometry_2d);
             else
               topd2::write_heat_density_vtu_3d(
                 subdivisions_x,

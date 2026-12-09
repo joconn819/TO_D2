@@ -36,6 +36,7 @@ DEFAULTS = {
         "nz": 1,
         "refinement_level": 0,
         "effective_subdivisions": [],
+        "origin": [0.0, 0.0],
         "width": 2.0,
         "height": 1.0,
         "depth": 1.0,
@@ -321,6 +322,10 @@ def load_case(path):
             )
     if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
         raise CaseConfigError("dimension must be 2 or 3")
+    if "origin" not in case.get("mesh", {}):
+        # Resolve the origin only after dimension is known so its schema is
+        # dimension-appropriate: [x, y] in 2D and [x, y, z] in 3D.
+        resolved["mesh"]["origin"] = [0.0] * resolved["dimension"]
     if (resolved["dimension"] == 3 and resolved["physics"] == "elasticity" and
             resolved["benchmark"] == "mbb_half"):
         raise CaseConfigError("3D mbb_half elasticity is not implemented yet")
@@ -682,22 +687,45 @@ def load_case(path):
             raise CaseConfigError(
                 "BESO target volume is smaller than its required clamp and load attachment cells"
             )
-    for key in (("width", "height", "depth") if dimension == 3 else ("width", "height")):
+    axes = ("x", "y", "z")[:dimension]
+    origin = mesh["origin"]
+    if (not isinstance(origin, list) or len(origin) != dimension or
+            not all(_finite_number(value) for value in origin)):
+        raise CaseConfigError(
+            f"mesh.origin must contain exactly {dimension} finite coordinates "
+            f"({', '.join(axes)})"
+        )
+    extent_keys = ("width", "height", "depth")[:dimension]
+    for key in extent_keys:
         if not _finite_number(mesh[key]) or mesh[key] <= 0:
             raise CaseConfigError(f"mesh.{key} must be a positive finite number")
-    if resolved["physics"] == "heat":
-        required_extent = (1.0, 1.0)
-    elif resolved["benchmark"] == "mbb_half":
-        required_extent = (3.0, 1.0)
-    else:
-        required_extent = (2.0, 1.0)
-    if not math.isclose(mesh["width"], required_extent[0]) or not math.isclose(
-        mesh["height"], required_extent[1]
-    ):
-        domain = f"{required_extent[0]:g} by {required_extent[1]:g}"
-        raise CaseConfigError(f"current {resolved['physics']} model requires a {domain} domain")
-    if dimension == 3 and not math.isclose(mesh["depth"], 1.0):
-        raise CaseConfigError("current 3D models require unit depth")
+
+    variable_geometry = (
+        dimension == 2 and (
+            (resolved["physics"] == "elasticity" and
+             resolved["benchmark"] == "cantilever") or
+            (resolved["physics"] == "heat" and
+             resolved["benchmark"] == "volume_to_sink")
+        )
+    )
+    if not variable_geometry:
+        if resolved["physics"] == "heat":
+            required_extent = (1.0, 1.0) if dimension == 2 else (1.0, 1.0, 1.0)
+        elif resolved["benchmark"] == "mbb_half":
+            required_extent = (3.0, 1.0)
+        else:
+            required_extent = (2.0, 1.0) if dimension == 2 else (2.0, 1.0, 1.0)
+        extent = tuple(mesh[key] for key in extent_keys)
+        if (any(not math.isclose(actual, expected)
+                for actual, expected in zip(extent, required_extent)) or
+                any(not math.isclose(value, 0.0) for value in origin)):
+            domain = " by ".join(f"{value:g}" for value in required_extent)
+            raise CaseConfigError(
+                "mesh geometry variation is not supported for "
+                f"{resolved['physics']} {resolved['benchmark']} in "
+                f"{dimension}D; use zero origin and the canonical "
+                f"{domain} domain"
+            )
 
     realization = resolved["realization"]
     if type(realization["enabled"]) is not bool:

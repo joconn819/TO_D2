@@ -156,13 +156,15 @@ namespace topd2
 
     unsigned int structured_cell_index(const Point<2> &center,
                                        const unsigned int subdivisions_x,
-                                       const unsigned int subdivisions_y)
+                                       const unsigned int subdivisions_y,
+                                       const DomainGeometry2D &domain)
     {
-      const double x = std::clamp(center[0], 0.0, 2.0 - 1e-14);
-      const double y = std::clamp(center[1], 0.0, 1.0 - 1e-14);
+      const double x = std::clamp((center[0] - domain.origin_x) / domain.width,
+                                  0.0, 1.0 - 1e-14);
+      const double y = std::clamp((center[1] - domain.origin_y) / domain.height,
+                                  0.0, 1.0 - 1e-14);
       const unsigned int ix = std::min(
-        subdivisions_x - 1,
-        static_cast<unsigned int>(std::floor(x * subdivisions_x / 2.0)));
+        subdivisions_x - 1, static_cast<unsigned int>(std::floor(x * subdivisions_x)));
       const unsigned int iy = std::min(
         subdivisions_y - 1,
         static_cast<unsigned int>(std::floor(y * subdivisions_y)));
@@ -812,11 +814,15 @@ namespace topd2
                                MaterialInterpolation::simp,
                              const double ramp_parameter = 3.0,
                              const ElasticityLoadPatch2D &load_patch = {},
-                             const unsigned int polynomial_degree = 1)
+                             const unsigned int polynomial_degree = 1,
+                             const DomainGeometry2D &domain =
+                               DomainGeometry2D{0.0, 0.0, 2.0, 1.0})
     {
       using namespace dealii;
       if (polynomial_degree < 1 || polynomial_degree > 2)
         throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
+      if (!domain.is_valid())
+        throw std::invalid_argument("invalid 2D cantilever domain geometry");
       if (polynomial_degree > 1 &&
           operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
         throw std::invalid_argument(
@@ -848,15 +854,18 @@ namespace topd2
           GridGenerator::subdivided_hyper_rectangle(
             triangulation,
             {subdivisions_x / factor, subdivisions_y / factor},
-            Point<2>(0.0, 0.0),
-            Point<2>(2.0, 1.0));
+            Point<2>(domain.origin_x, domain.origin_y),
+            Point<2>(domain.x_max(), domain.y_max()));
           triangulation.refine_global(refinement_depth);
         }
       else
         GridGenerator::subdivided_hyper_rectangle(triangulation,
                                                    {subdivisions_x, subdivisions_y},
-                                                   Point<2>(0.0, 0.0),
-                                                   Point<2>(2.0, 1.0));
+                                                   Point<2>(domain.origin_x,
+                                                           domain.origin_y),
+                                                   Point<2>(domain.x_max(),
+                                                           domain.y_max()));
+      const double coordinate_tolerance = domain.coordinate_tolerance();
       // Boundary IDs are consumed by both active and multigrid-level DoFs.
       // Set them on every level before building MGConstrainedDoFs so coarse
       // operators retain the clamped boundary and have no rigid-body modes.
@@ -865,9 +874,9 @@ namespace topd2
           if (face->at_boundary())
             {
               const double x = face->center()[0];
-              if (std::abs(x) < 1e-12)
+              if (std::abs(x - domain.origin_x) < coordinate_tolerance)
                 face->set_boundary_id(1);
-              else if (std::abs(x - 2.0) < 1e-12)
+              else if (std::abs(x - domain.x_max()) < coordinate_tolerance)
                 face->set_boundary_id(2);
             }
 
@@ -881,7 +890,8 @@ namespace topd2
         structured_index_by_active_cell[cell->active_cell_index()] =
           structured_cell_index(cell->center(),
                                 subdivisions_x,
-                                subdivisions_y);
+                                subdivisions_y,
+                                domain);
       AffineConstraints<double> constraints;
       DoFTools::make_hanging_node_constraints(dof_handler, constraints);
       VectorTools::interpolate_boundary_values(dof_handler,
@@ -979,8 +989,11 @@ namespace topd2
             if (face->at_boundary() && face->boundary_id() == 2)
               {
                 face_values.reinit(cell, face);
+                const double normalized_y = std::clamp(
+                  (face->center()[1] - domain.origin_y) / domain.height,
+                  0.0, 1.0);
                 const unsigned int row = static_cast<unsigned int>(std::llround(
-                  face->center()[1] * subdivisions_y - 0.5));
+                  normalized_y * subdivisions_y - 0.5));
                 if (row < subdivisions_y && selected_load_rows[row])
                   for (unsigned int i = 0; i < dofs_per_cell; ++i)
                     for (unsigned int q = 0; q < face_quadrature.size(); ++q)
@@ -1349,7 +1362,8 @@ namespace topd2
                                 const std::vector<ElasticityLoadCase2D> &load_cases,
                                 const double minimum_stiffness_ratio,
                                 const double minimum_density,
-                                const unsigned int polynomial_degree)
+                                const unsigned int polynomial_degree,
+                                const DomainGeometry2D &domain)
     {
       if (polynomial_degree < 1 || polynomial_degree > 2 ||
           (polynomial_degree > 1 &&
@@ -1360,6 +1374,8 @@ namespace topd2
           !std::is_same_v<ExecutionSpace, Kokkos::Serial>)
         throw std::invalid_argument(
           "matrix_free_cpu elasticity requires the serial backend");
+      if (!domain.is_valid())
+        throw std::invalid_argument("invalid 2D cantilever domain geometry");
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!(std::isfinite(penalty) && penalty > 0.0) ||
           !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
@@ -1384,9 +1400,10 @@ namespace topd2
         ramp_parameter : ramp_parameter_final;
       double current_ramp_parameter = ramp_parameter;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
-      const double dx = 2.0 / subdivisions_x;
-      const double dy = 1.0 / subdivisions_y;
+      const double dx = domain.width / subdivisions_x;
+      const double dy = domain.height / subdivisions_y;
       const double cell_area = dx * dy;
+      const double domain_area = domain.width * domain.height;
       const double void_fraction = minimum_stiffness_ratio;
       topd2::DensityFilter<ExecutionSpace> filter(subdivisions_x,
                                                   subdivisions_y,
@@ -1483,7 +1500,7 @@ namespace topd2
               load_case.vertical_traction, current_penalty, void_fraction,
               density, solver_type, solver_options, operator_representation,
               material_interpolation, current_ramp_parameter, load_case.patch,
-              polynomial_degree);
+              polynomial_degree, domain);
             evaluation.compliance += load_case.weight *
               load_evaluation.compliance;
             for (unsigned int i = 0; i < n_cells; ++i)
@@ -1521,7 +1538,7 @@ namespace topd2
       if (projection.enabled)
         correct_projected_design_volume<ExecutionSpace>(
           filter, design, design, unprojected, volume_field, cell_volume,
-          volume_fraction * 2.0, 1.0, minimum_density, 1.0,
+          volume_fraction * domain_area, domain_area, minimum_density, 1.0,
           current_projection_beta, thresholds.dilated);
       auto current_evaluation = evaluate_current_design();
       const auto initial_load_case_responses = current_load_case_responses;
@@ -1535,7 +1552,7 @@ namespace topd2
         double physical_volume = 0.0;
         for (unsigned int i = 0; i < n_cells; ++i)
           physical_volume += host_filtered(i) * cell_area;
-        return physical_volume / 2.0;
+        return physical_volume / domain_area;
       };
       auto current_gray_fraction = [&]() {
         const auto host_filtered = Kokkos::create_mirror_view_and_copy(
@@ -1574,8 +1591,9 @@ namespace topd2
           const double optimizer_target_volume = projection.enabled ?
             topd2::projection_linearized_volume_target<ExecutionSpace>(
               design, design_volume_gradient,
-              current_volume_fraction() * 2.0, volume_fraction * 2.0) :
-            volume_fraction * 2.0;
+              current_volume_fraction() * domain_area,
+              volume_fraction * domain_area) :
+            volume_fraction * domain_area;
           auto host_sensitivity = Kokkos::create_mirror_view(physical_sensitivity);
           for (unsigned int i = 0; i < n_cells; ++i)
             host_sensitivity(i) = current_evaluation.sensitivities[i];
@@ -1605,11 +1623,12 @@ namespace topd2
                 {
                   const unsigned int x = i % subdivisions_x;
                   const unsigned int y = i / subdivisions_x;
-                  const double center_y = (y + 0.5) * dy;
+                  const double center_y = domain.y(
+                    (static_cast<double>(y) + 0.5) / subdivisions_y);
                   const bool clamp_cell = x == 0;
                   const bool load_cell = x + 1 == subdivisions_x &&
-                    std::abs(center_y - patch.center_y) <=
-                      0.5 * patch.width_y + 1e-12;
+                    std::abs(center_y - domain.y(patch.center_y)) <=
+                      0.5 * patch.width_y * domain.height + 1e-12;
                   if (clamp_cell || load_cell)
                     host_design_sensitivity(i) = -1e30;
                 }
@@ -1630,7 +1649,7 @@ namespace topd2
           if (projection.enabled)
             correct_projected_design_volume<ExecutionSpace>(
               filter, design, updated_design, unprojected, volume_field,
-              cell_volume, volume_fraction * 2.0, move_limit,
+              cell_volume, volume_fraction * domain_area, move_limit,
               minimum_density, 1.0, current_projection_beta,
               thresholds.dilated);
           double max_design_change = 0.0;
@@ -2030,14 +2049,17 @@ namespace topd2
                                    const double vertical_traction,
                                    const std::vector<double> &design_density,
                                    const double filter_radius,
-                                   const ElasticityLoadPatch2D &load_patch)
+                                   const ElasticityLoadPatch2D &load_patch,
+                                   const DomainGeometry2D &domain)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (!domain.is_valid())
+        throw std::invalid_argument("invalid 2D cantilever domain geometry");
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
       if (design_density.size() != n_cells)
         throw std::invalid_argument("design density size does not match mesh");
-      const double dx = 2.0 / subdivisions_x;
-      const double dy = 1.0 / subdivisions_y;
+      const double dx = domain.width / subdivisions_x;
+      const double dy = domain.height / subdivisions_y;
       constexpr double penalty = 3.0;
       constexpr double void_fraction = 1e-3;
       topd2::DensityFilter<ExecutionSpace> filter(subdivisions_x,
@@ -2076,7 +2098,9 @@ namespace topd2
                                                   LinearOperatorRepresentation::assembled,
                                                   MaterialInterpolation::simp,
                                                   3.0,
-                                                  load_patch);
+                                                  load_patch,
+                                                  1,
+                                                  domain);
       auto host_physical_sensitivity =
         Kokkos::create_mirror_view(physical_sensitivity);
       for (unsigned int i = 0; i < n_cells; ++i)
@@ -2425,11 +2449,52 @@ namespace topd2
     const LinearSolverOptions &solver_options,
     const ElasticityLoadPatch2D &load_patch)
   {
+    return solve_elasticity_solid_mask(
+      subdivisions_x, subdivisions_y,
+      DomainGeometry2D{0.0, 0.0, width, height}, cell_mask, young_modulus,
+      poisson_ratio, vertical_traction, solver_type, solver_options, load_patch);
+  }
+
+  ElasticitySolidReanalysisResult solve_elasticity_solid_mask(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const double width,
+    const double height,
+    const std::vector<unsigned char> &cell_mask,
+    const double young_modulus,
+    const double poisson_ratio,
+    const double vertical_traction,
+    const LinearSolverType solver_type,
+    const LinearSolverOptions &solver_options,
+    const ElasticityLoadPatch2D &load_patch,
+    const DomainGeometry2D &domain)
+  {
+    if (!std::isfinite(width) || !std::isfinite(height) ||
+        std::abs(width - domain.width) > 1e-12 * std::max(1.0, domain.width) ||
+        std::abs(height - domain.height) > 1e-12 * std::max(1.0, domain.height))
+      throw std::invalid_argument(
+        "solid reanalysis dimensions must match domain geometry");
+    return solve_elasticity_solid_mask(
+      subdivisions_x, subdivisions_y, domain, cell_mask, young_modulus,
+      poisson_ratio, vertical_traction, solver_type, solver_options, load_patch);
+  }
+
+  ElasticitySolidReanalysisResult solve_elasticity_solid_mask(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const DomainGeometry2D &domain,
+    const std::vector<unsigned char> &cell_mask,
+    const double young_modulus,
+    const double poisson_ratio,
+    const double vertical_traction,
+    const LinearSolverType solver_type,
+    const LinearSolverOptions &solver_options,
+    const ElasticityLoadPatch2D &load_patch)
+  {
     using namespace dealii;
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         cell_mask.size() != subdivisions_x * subdivisions_y ||
-        !(std::isfinite(width) && width > 0.0) ||
-        !(std::isfinite(height) && height > 0.0) ||
+        !domain.is_valid() ||
         !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
         !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
           poisson_ratio < 0.5) || !std::isfinite(vertical_traction))
@@ -2495,15 +2560,17 @@ namespace topd2
     GridGenerator::subdivided_hyper_rectangle(
       full_grid,
       {subdivisions_x, subdivisions_y},
-      Point<2>(0.0, 0.0),
-      Point<2>(width, height));
+      Point<2>(domain.origin_x, domain.origin_y),
+      Point<2>(domain.x_max(), domain.y_max()));
     std::set<Triangulation<2>::active_cell_iterator> cells_to_remove;
     for (const auto &cell : full_grid.active_cell_iterators())
       {
         const unsigned int x = static_cast<unsigned int>(std::llround(
-          cell->center()[0] / width * subdivisions_x - 0.5));
+          (cell->center()[0] - domain.origin_x) / domain.width *
+            subdivisions_x - 0.5));
         const unsigned int y = static_cast<unsigned int>(std::llround(
-          cell->center()[1] / height * subdivisions_y - 0.5));
+          (cell->center()[1] - domain.origin_y) / domain.height *
+            subdivisions_y - 0.5));
         if (x >= subdivisions_x || y >= subdivisions_y)
           throw std::runtime_error("could not map solid cell to source mask");
         if (!cell_mask[y * subdivisions_x + x])
@@ -2515,21 +2582,22 @@ namespace topd2
 
     bool has_support = false;
     bool has_load = false;
-    const double coordinate_tolerance = 1e-12 * std::max(width, height);
+    const double coordinate_tolerance = domain.coordinate_tolerance();
     for (const auto &cell : triangulation.active_cell_iterators())
       for (const auto &face : cell->face_iterators())
         if (face->at_boundary())
           {
             const double x = face->center()[0];
-            if (std::abs(x) <= coordinate_tolerance)
+            if (std::abs(x - domain.origin_x) <= coordinate_tolerance)
               {
                 face->set_boundary_id(1);
                 has_support = true;
               }
-            else if (std::abs(x - width) <= coordinate_tolerance)
+            else if (std::abs(x - domain.x_max()) <= coordinate_tolerance)
               {
                 const unsigned int row = static_cast<unsigned int>(std::llround(
-                  face->center()[1] / height * subdivisions_y - 0.5));
+                  (face->center()[1] - domain.origin_y) / domain.height *
+                    subdivisions_y - 0.5));
                 if (row < subdivisions_y && selected_load_rows[row])
                   {
                     face->set_boundary_id(2);
@@ -2937,7 +3005,8 @@ namespace topd2
                                  const double minimum_stiffness_ratio,
                                  const double minimum_density,
                                  const std::vector<ElasticityLoadCase2D> &load_cases,
-                                 const unsigned int polynomial_degree)
+                                 const unsigned int polynomial_degree,
+                                 const DomainGeometry2D domain)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -2954,6 +3023,8 @@ namespace topd2
         (polynomial_degree > 1 &&
          operator_representation == LinearOperatorRepresentation::matrix_free_cpu))
       throw std::invalid_argument("invalid elasticity optimization parameters");
+    if (!domain.is_valid())
+      throw std::invalid_argument("invalid 2D cantilever domain geometry");
     if (!std::isfinite(load_patch.center_y) ||
         !std::isfinite(load_patch.width_y) ||
         !(load_patch.width_y > 0.0 && load_patch.width_y <= 1.0) ||
@@ -3017,7 +3088,8 @@ namespace topd2
                                                           active_load_cases,
                                                           minimum_stiffness_ratio,
                                                           minimum_density,
-                                                          polynomial_degree);
+                                                          polynomial_degree,
+                                                          domain);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -3048,7 +3120,8 @@ namespace topd2
                                                         active_load_cases,
                                                         minimum_stiffness_ratio,
                                                         minimum_density,
-                                                        polynomial_degree);
+                                                        polynomial_degree,
+                                                        domain);
   }
 
   void
@@ -3106,9 +3179,21 @@ namespace topd2
                                const std::string &file_path,
                                const double domain_width)
   {
+    write_elasticity_density_vtu(
+      subdivisions_x, subdivisions_y, physical_density, file_path,
+      DomainGeometry2D{0.0, 0.0, domain_width, 1.0});
+  }
+
+  void
+  write_elasticity_density_vtu(const unsigned int subdivisions_x,
+                               const unsigned int subdivisions_y,
+                               const std::vector<double> &physical_density,
+                               const std::string &file_path,
+                               const DomainGeometry2D &domain)
+  {
     using namespace dealii;
     if (subdivisions_x == 0 || subdivisions_y == 0 || file_path.empty() ||
-        !(std::isfinite(domain_width) && domain_width > 0.0) ||
+        !domain.is_valid() ||
         physical_density.size() != subdivisions_x * subdivisions_y)
       throw std::invalid_argument("invalid density VTU output inputs");
     for (const double density : physical_density)
@@ -3118,8 +3203,10 @@ namespace topd2
     Triangulation<2> triangulation;
     GridGenerator::subdivided_hyper_rectangle(triangulation,
                                                {subdivisions_x, subdivisions_y},
-                                               Point<2>(0.0, 0.0),
-                                               Point<2>(domain_width, 1.0));
+                                               Point<2>(domain.origin_x,
+                                                        domain.origin_y),
+                                               Point<2>(domain.x_max(),
+                                                        domain.y_max()));
     FE_Q<2> finite_element(1);
     DoFHandler<2> dof_handler(triangulation);
     dof_handler.distribute_dofs(finite_element);
@@ -3152,7 +3239,8 @@ namespace topd2
     const std::vector<double> &design_density,
     const double filter_radius,
     const bool use_cuda,
-    const ElasticityLoadPatch2D &load_patch)
+    const ElasticityLoadPatch2D &load_patch,
+    const DomainGeometry2D &domain)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || filter_radius < 0.0 ||
@@ -3164,6 +3252,8 @@ namespace topd2
         load_patch.center_y - 0.5 * load_patch.width_y < 0.0 ||
         load_patch.center_y + 0.5 * load_patch.width_y > 1.0)
       throw std::invalid_argument("invalid 2D cantilever load patch");
+    if (!domain.is_valid())
+      throw std::invalid_argument("invalid 2D cantilever domain geometry");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before evaluation");
     for (const double density : design_density)
@@ -3181,7 +3271,8 @@ namespace topd2
           vertical_traction,
           design_density,
           filter_radius,
-          load_patch);
+          load_patch,
+          domain);
 #else
         throw std::invalid_argument("CUDA evaluation requested but unavailable");
 #endif
@@ -3193,7 +3284,8 @@ namespace topd2
                                                            vertical_traction,
                                                            design_density,
                                                            filter_radius,
-                                                           load_patch);
+                                                           load_patch,
+                                                           domain);
   }
 
   ElasticityComplianceResult evaluate_elasticity_cantilever_compliance_multi(
@@ -3204,7 +3296,8 @@ namespace topd2
     const std::vector<ElasticityLoadCase2D> &load_cases,
     const std::vector<double> &design_density,
     const double filter_radius,
-    const bool use_cuda)
+    const bool use_cuda,
+    const DomainGeometry2D &domain)
   {
     validate_elasticity_load_cases(load_cases);
     const std::size_t n_cells =
@@ -3216,7 +3309,7 @@ namespace topd2
         const auto response = evaluate_elasticity_cantilever_compliance(
           subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
           load_case.vertical_traction, design_density, filter_radius, use_cuda,
-          load_case.patch);
+          load_case.patch, domain);
         aggregate.compliance += load_case.weight * response.compliance;
         for (std::size_t i = 0; i < n_cells; ++i)
           aggregate.design_sensitivities[i] +=

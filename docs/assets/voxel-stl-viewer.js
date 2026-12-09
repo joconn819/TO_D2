@@ -19,7 +19,7 @@ for (const root of document.querySelectorAll('.stl-viewer[data-stl]')) {
   renderer.localClippingEnabled = true;
   canvasHost.appendChild(renderer.domElement);
 
-  scene.add(new THREE.HemisphereLight(0xd9edff, 0x34424c, 2.2));
+  scene.add(new THREE.HemisphereLight(0xd9edff, 0x26333c, 1.05));
   const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
   keyLight.position.set(2, 3, 4);
   scene.add(keyLight);
@@ -28,6 +28,7 @@ for (const root of document.querySelectorAll('.stl-viewer[data-stl]')) {
   controls.enableDamping = true;
   const clipPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
   let mesh = null;
+  let featureEdges = null;
   let fitCamera = null;
   let clipBounds = null;
 
@@ -64,10 +65,15 @@ for (const root of document.querySelectorAll('.stl-viewer[data-stl]')) {
       mesh.geometry.dispose();
       mesh.material.dispose();
     }
+    if (featureEdges) {
+      scene.remove(featureEdges);
+      featureEdges.geometry.dispose();
+      featureEdges.material.dispose();
+    }
     const box = geometry.boundingBox;
     const center = box.getCenter(new THREE.Vector3());
     mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-      color: '#83cfe0', metalness: 0.1, roughness: 0.44,
+      color: '#4b9caf', metalness: 0.05, roughness: 0.72,
       side: THREE.DoubleSide, clippingPlanes: [clipPlane],
       opacity: opacityControl ? Number(opacityControl.value) / 100 : 1,
       transparent: opacityControl ? Number(opacityControl.value) < 100 : false,
@@ -75,6 +81,18 @@ for (const root of document.querySelectorAll('.stl-viewer[data-stl]')) {
     }));
     scene.add(mesh);
     mesh.position.sub(center);
+
+    // Emphasize sharp voxel steps in the realized STL without drawing its
+    // triangulation as a distracting wireframe.
+    featureEdges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geometry, 18),
+      new THREE.LineBasicMaterial({
+        color: '#102d3a', transparent: true, opacity: 0.72,
+        clippingPlanes: [clipPlane], depthWrite: false,
+      }),
+    );
+    featureEdges.position.copy(mesh.position);
+    scene.add(featureEdges);
 
     const size = box.getSize(new THREE.Vector3());
     const radius = Math.max(size.length() * 0.5, 0.01);

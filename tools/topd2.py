@@ -279,6 +279,10 @@ def main():
         "--density-output", resolved_case["outputs"]["density_field"],
         "--output-prefix", str(output_prefix),
     ]
+    if case["dimension"] == 2:
+        origin_x, origin_y = case["mesh"]["origin"]
+        command.extend(["--origin-x", str(origin_x),
+                        "--origin-y", str(origin_y)])
     if case["dimension"] == 3:
         command.extend(["--nz", str(case["mesh"]["effective_subdivisions"][2]),
                         "--depth", str(case["mesh"]["depth"])])

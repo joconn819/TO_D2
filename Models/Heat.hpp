@@ -7,6 +7,7 @@
 #include "../Design/DensityProjection.hpp"
 #include "../Design/DensityRegularization.hpp"
 #include "Material.hpp"
+#include "DomainGeometry.hpp"
 
 #include <array>
 #include <cstddef>
@@ -93,14 +94,19 @@ namespace topd2
 
   inline HeatScalarField make_heat_source_field_2d(
     const double background,
-    const HeatSourceRegions &regions)
+    const HeatSourceRegions &regions,
+    const DomainGeometry2D &domain = {})
   {
     validate_heat_source_regions(regions, 2);
-    return [background, regions](const dealii::Point<2> &point) {
+    if (!domain.is_valid())
+      throw std::invalid_argument("invalid 2D heat domain geometry");
+    return [background, regions, domain](const dealii::Point<2> &point) {
       double value = background;
       for (const auto &region : regions)
-        if (point[0] >= region.lower[0] && point[0] <= region.upper[0] &&
-            point[1] >= region.lower[1] && point[1] <= region.upper[1])
+        if (point[0] >= domain.x(region.lower[0]) &&
+            point[0] <= domain.x(region.upper[0]) &&
+            point[1] >= domain.y(region.lower[1]) &&
+            point[1] <= domain.y(region.upper[1]))
           value += region.additional_intensity;
       return value;
     };
@@ -234,6 +240,7 @@ namespace topd2
   {
     unsigned int subdivisions_x = 1;
     unsigned int subdivisions_y = 1;
+    DomainGeometry2D domain;
     unsigned int polynomial_degree = 1;
     double       conductivity = 1.0;
     HeatScalarField source;
@@ -380,7 +387,8 @@ namespace topd2
     double volumetric_source,
     LinearSolverType solver = LinearSolverType::sparse_direct,
     const LinearSolverOptions &options = {},
-    const HeatSourceRegions &source_regions = {});
+    const HeatSourceRegions &source_regions = {},
+    const DomainGeometry2D &domain = {});
   HeatSolidReanalysis3DResult solve_heat_solid_mask_3d(
     unsigned int nx,
     unsigned int ny,
@@ -424,7 +432,8 @@ namespace topd2
                                                        const std::vector<HeatLoadCase> &load_cases = {},
                                                        HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
                                                        const std::vector<HeatResponseConstraint> &constraints = {},
-                                                       unsigned int polynomial_degree = 1);
+                                                       unsigned int polynomial_degree = 1,
+                                                       const DomainGeometry2D &domain = {});
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -521,7 +530,8 @@ namespace topd2
     double minimum_density = 1e-3,
     double minimum_conductivity_ratio = 1e-3,
     const HeatSourceRegions &source_regions = {},
-    const HeatSinkPatch2D &sink_patch = {});
+    const HeatSinkPatch2D &sink_patch = {},
+    const DomainGeometry2D &domain = {});
   HeatComplianceResult evaluate_heat_volume_to_sink(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -537,7 +547,8 @@ namespace topd2
     const HeatSourceRegions &source_regions = {},
     const HeatSinkPatch2D &sink_patch = {},
     const std::vector<HeatLoadCase> &load_cases = {},
-    HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum);
+    HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
+    const DomainGeometry2D &domain = {});
   HeatResponseResult evaluate_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -552,7 +563,8 @@ namespace topd2
     double penalty = 3.0,
     double ramp_parameter = 3.0,
     const HeatSourceRegions &source_regions = {},
-    const HeatSinkPatch2D &sink_patch = {});
+    const HeatSinkPatch2D &sink_patch = {},
+    const DomainGeometry2D &domain = {});
   HeatComplianceResult evaluate_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -593,7 +605,8 @@ namespace topd2
   void write_heat_density_vtu(unsigned int subdivisions_x,
                               unsigned int subdivisions_y,
                               const std::vector<double> &physical_density,
-                              const std::string &file_path);
+                              const std::string &file_path,
+                              const DomainGeometry2D &domain = {});
   void write_heat_density_vtu_3d(unsigned int subdivisions_x,
                                  unsigned int subdivisions_y,
                                  unsigned int subdivisions_z,

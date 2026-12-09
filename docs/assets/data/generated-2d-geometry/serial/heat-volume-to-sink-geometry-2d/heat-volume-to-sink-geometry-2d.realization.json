@@ -1,0 +1,52 @@
+{
+  "analysis_dimension": 2,
+  "format": "TO_D2_HEAT_REALIZATION_2D",
+  "geometry": {
+    "area": 1.9199998664855968,
+    "attachment_added_cell_count": 0,
+    "enclosed_volume": 0.09599999332427984,
+    "extrusion_thickness": 0.05,
+    "retained_cell_count": 96,
+    "threshold_retained_cell_count": 96
+  },
+  "mesh": {
+    "array_order": "mask[y][x]",
+    "dimensions": [
+      12,
+      8
+    ],
+    "origin": [
+      -1.5,
+      0.75
+    ],
+    "physical_dimensions": [
+      2.399999976158142,
+      0.7999999523162842
+    ],
+    "spacing": [
+      0.1999999980131785,
+      0.09999999403953552
+    ]
+  },
+  "schema_version": 1,
+  "sink_tags": [
+    "centered-sink"
+  ],
+  "source_field": "density",
+  "source_run_id": "heat-volume-to-sink-geometry-2d",
+  "threshold": 0.001,
+  "threshold_operator": "greater_than_or_equal_to",
+  "units": "m",
+  "validation": {
+    "attachment_added_area": 0.0,
+    "attachment_added_cells": 0,
+    "boundary_loop_count": 1,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 1.0,
+    "retained_density_cells": 96,
+    "triangle_count": 464,
+    "volume_relative_error": 0.0,
+    "watertight": true
+  }
+}

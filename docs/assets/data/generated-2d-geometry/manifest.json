@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "classification": "geometry integration checks; not academic benchmarks",
+  "cases": {
+    "elasticity-cantilever-geometry-2d": {
+      "physics": "elasticity",
+      "mesh": {
+        "type": "generated_rectangle",
+        "nx": 12,
+        "ny": 8,
+        "origin": [
+          1.25,
+          -0.75
+        ],
+        "width": 3.0,
+        "height": 1.5
+      },
+      "backends": {
+        "serial": {
+          "initial_objective": 74.13945693096014,
+          "final_objective": 36.817359851123925,
+          "final_volume_fraction": 0.4000000000000003,
+          "iterations": 3,
+          "stop_reason": "iteration_limit",
+          "reanalysis": {
+            "schema_version": 1,
+            "analysis": "solid_only_elasticity",
+            "material_model": "plane_strain",
+            "origin": [
+              1.25,
+              -0.75
+            ],
+            "dimensions": [
+              3,
+              1.5
+            ],
+            "dofs": 234,
+            "retained_cells": 96,
+            "compliance": 4.814319775268077,
+            "maximum_displacement": 12.882011789479831,
+            "relative_free_residual": 1.382470073409895e-09,
+            "relative_vertical_force_imbalance": 1.1896128526700522e-10
+          }
+        },
+        "cuda": {
+          "initial_objective": 74.13945693095937,
+          "final_objective": 36.81735985098247,
+          "final_volume_fraction": 0.4000000000000001,
+          "iterations": 3,
+          "stop_reason": "iteration_limit",
+          "reanalysis": {
+            "schema_version": 1,
+            "analysis": "solid_only_elasticity",
+            "material_model": "plane_strain",
+            "origin": [
+              1.25,
+              -0.75
+            ],
+            "dimensions": [
+              3,
+              1.5
+            ],
+            "dofs": 234,
+            "retained_cells": 96,
+            "compliance": 4.814319775268077,
+            "maximum_displacement": 12.882011789479831,
+            "relative_free_residual": 1.382470073409895e-09,
+            "relative_vertical_force_imbalance": 1.1896128526700522e-10
+          }
+        }
+      },
+      "cpu_cuda_max_history_objective_difference": 1.4145484783512075e-10,
+      "cpu_cuda_max_density_difference": 0.0,
+      "cpu_cuda_profile_byte_identical": true,
+      "cpu_cuda_stl_byte_identical": true
+    },
+    "heat-volume-to-sink-geometry-2d": {
+      "physics": "heat",
+      "mesh": {
+        "type": "generated_rectangle",
+        "nx": 12,
+        "ny": 8,
+        "origin": [
+          -1.5,
+          0.75
+        ],
+        "width": 2.4,
+        "height": 0.8
+      },
+      "backends": {
+        "serial": {
+          "initial_objective": 105.43980610119354,
+          "final_objective": 47.83598804745588,
+          "final_volume_fraction": 0.3999999999999999,
+          "iterations": 3,
+          "stop_reason": "iteration_limit",
+          "reanalysis": {
+            "schema_version": 1,
+            "analysis": "solid_only_heat_2d",
+            "material_model": "two_dimensional_heat_conduction",
+            "dimensions": [
+              12,
+              8
+            ],
+            "origin": [
+              -1.5,
+              0.75
+            ],
+            "physical_dimensions": [
+              2.399999976158142,
+              0.7999999523162842
+            ],
+            "dofs": 117,
+            "retained_cells": 96,
+            "thermal_compliance": 6.846838557721071,
+            "maximum_temperature": 3.947642136408592,
+            "generated_heat": 2.399999833107014,
+            "sink_heat_rate": 2.399999833054092,
+            "relative_free_residual": 1.4861156832643699e-09,
+            "relative_heat_imbalance": 2.2050696136970264e-11
+          }
+        },
+        "cuda": {
+          "initial_objective": 105.43980610119252,
+          "final_objective": 47.83598804745586,
+          "final_volume_fraction": 0.4000000000000002,
+          "iterations": 3,
+          "stop_reason": "iteration_limit",
+          "reanalysis": {
+            "schema_version": 1,
+            "analysis": "solid_only_heat_2d",
+            "material_model": "two_dimensional_heat_conduction",
+            "dimensions": [
+              12,
+              8
+            ],
+            "origin": [
+              -1.5,
+              0.75
+            ],
+            "physical_dimensions": [
+              2.399999976158142,
+              0.7999999523162842
+            ],
+            "dofs": 117,
+            "retained_cells": 96,
+            "thermal_compliance": 6.846838557721071,
+            "maximum_temperature": 3.947642136408592,
+            "generated_heat": 2.399999833107014,
+            "sink_heat_rate": 2.399999833054092,
+            "relative_free_residual": 1.4861156832643699e-09,
+            "relative_heat_imbalance": 2.2050696136970264e-11
+          }
+        }
+      },
+      "cpu_cuda_max_history_objective_difference": 1.0231815394945443e-12,
+      "cpu_cuda_max_density_difference": 0.0,
+      "cpu_cuda_profile_byte_identical": true,
+      "cpu_cuda_stl_byte_identical": true
+    }
+  }
+}

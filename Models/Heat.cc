@@ -64,18 +64,19 @@ namespace topd2
       const HeatScalarField &callback;
     };
 
-    unsigned int boundary_id(const Point<2> &point)
+    unsigned int boundary_id(const Point<2> &point,
+                             const DomainGeometry2D &domain)
     {
-      constexpr double tolerance = 1e-12;
-      if (std::abs(point[0]) < tolerance)
+      const double tolerance = domain.coordinate_tolerance();
+      if (std::abs(point[0] - domain.origin_x) < tolerance)
         return 0;
-      if (std::abs(point[0] - 1.0) < tolerance)
+      if (std::abs(point[0] - domain.x_max()) < tolerance)
         return 1;
-      if (std::abs(point[1]) < tolerance)
+      if (std::abs(point[1] - domain.origin_y) < tolerance)
         return 2;
-      if (std::abs(point[1] - 1.0) < tolerance)
+      if (std::abs(point[1] - domain.y_max()) < tolerance)
         return 3;
-      throw std::logic_error("unit-square boundary face has no boundary id");
+      throw std::logic_error("2D heat boundary face is outside its domain box");
     }
 
     HeatProblem make_volume_to_sink_problem(
@@ -84,12 +85,17 @@ namespace topd2
       const double heat_source,
       const std::vector<double> &cell_conductivity,
       const HeatSinkPatch2D &sink_patch,
-      const HeatSourceRegions &source_regions = {})
+      const HeatSourceRegions &source_regions,
+      const DomainGeometry2D &domain)
     {
+      if (!domain.is_valid())
+        throw std::invalid_argument("invalid 2D heat domain geometry");
       HeatProblem problem;
       problem.subdivisions_x = subdivisions_x;
       problem.subdivisions_y = subdivisions_y;
-      problem.source = make_heat_source_field_2d(heat_source, source_regions);
+      problem.domain = domain;
+      problem.source = make_heat_source_field_2d(heat_source, source_regions,
+                                                 domain);
       problem.cell_conductivity = cell_conductivity;
       problem.boundaries = {
         {0, HeatBoundaryType::insulated, {}},
@@ -97,19 +103,22 @@ namespace topd2
         {2, HeatBoundaryType::insulated, {}},
         {3, HeatBoundaryType::insulated, {}},
         {4, HeatBoundaryType::dirichlet, [](const Point<2> &) { return 0.0; }}};
-      const double lower = sink_patch.center_y - 0.5 * sink_patch.width_y;
-      const double upper = sink_patch.center_y + 0.5 * sink_patch.width_y;
+      const double lower = domain.y(
+        sink_patch.center_y - 0.5 * sink_patch.width_y);
+      const double upper = domain.y(
+        sink_patch.center_y + 0.5 * sink_patch.width_y);
       bool any_face_center_selected = false;
       for (unsigned int i = 0; i < subdivisions_y; ++i)
         {
-          const double y = (i + 0.5) / subdivisions_y;
+          const double y = domain.y((i + 0.5) / subdivisions_y);
           any_face_center_selected |= y >= lower && y <= upper;
         }
       const unsigned int nearest_face = std::min(
         subdivisions_y - 1,
         static_cast<unsigned int>(std::max(
-          0.0, std::floor(sink_patch.center_y * subdivisions_y))));
-      const double nearest_center = (nearest_face + 0.5) / subdivisions_y;
+            0.0, std::floor(sink_patch.center_y * subdivisions_y))));
+      const double nearest_center = domain.y(
+        (nearest_face + 0.5) / subdivisions_y);
       problem.boundary_id_selector =
         [lower, upper, nearest_center, any_face_center_selected](
           const Point<2> &point, const unsigned int geometric_id) {
@@ -169,10 +178,17 @@ namespace topd2
         HeatLoadCaseAggregation::weighted_sum,
       const std::vector<HeatResponseConstraint> &constraints = {},
       const bool binary_evolution = false,
-      const unsigned int polynomial_degree = 1)
+      const unsigned int polynomial_degree = 1,
+      const DomainGeometry2D &domain = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (!domain.is_valid())
+        throw std::invalid_argument("invalid 2D heat domain geometry");
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
+      const double domain_area = domain.width * domain.height;
+      const double cell_area = domain_area / n_cells;
+      const double dx = domain.width / subdivisions_x;
+      const double dy = domain.height / subdivisions_y;
       const double void_conductivity =
         solid_conductivity * minimum_conductivity_ratio;
 
@@ -251,14 +267,22 @@ namespace topd2
             }
           auto problem = make_volume_to_sink_problem(
             subdivisions_x, subdivisions_y, load_case.heat_source,
-            cell_conductivity, case_sink_patch, load_case.source_regions);
+            cell_conductivity, case_sink_patch, load_case.source_regions,
+            domain);
           if (!constraints.empty())
             problem.mean_temperature_region = {
               constraints.front().name,
-              constraints.front().lower[0], constraints.front().upper[0],
-              constraints.front().lower[1], constraints.front().upper[1]};
+              domain.x(constraints.front().lower[0]),
+              domain.x(constraints.front().upper[0]),
+              domain.y(constraints.front().lower[1]),
+              domain.y(constraints.front().upper[1])};
           else
-            problem.mean_temperature_region = mean_temperature_region;
+            problem.mean_temperature_region = {
+              mean_temperature_region.name,
+              domain.x(mean_temperature_region.x_min),
+              domain.x(mean_temperature_region.x_max),
+              domain.y(mean_temperature_region.y_min),
+              domain.y(mean_temperature_region.y_max)};
           problem.linear_solver = solver_type;
           problem.operator_representation = operator_representation;
           problem.linear_solver_options = solver_options;
@@ -334,8 +358,8 @@ namespace topd2
             evaluate_density_regularization_design_gradient<ExecutionSpace>(
               filter, filtered, reported, physical_sensitivity,
               regularization_sensitivity, subdivisions_x, subdivisions_y, 1,
-              1.0 / subdivisions_x, 1.0 / subdivisions_y, 1.0,
-              1.0 / n_cells, regularization, sensitivity_filter,
+              dx, dy, 1.0,
+              cell_area, regularization, sensitivity_filter,
               projection.enabled, projection_beta, thresholds.intermediate);
         }
       const auto host_regularization_sensitivity =
@@ -442,7 +466,8 @@ namespace topd2
       const std::vector<HeatLoadCase> &load_cases,
       const HeatLoadCaseAggregation aggregation,
       const std::vector<HeatResponseConstraint> &constraints = {},
-      const unsigned int polynomial_degree = 1)
+      const unsigned int polynomial_degree = 1,
+      const DomainGeometry2D &domain = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (optimizer_type == OptimizerType::bidirectional_evolution)
@@ -464,6 +489,8 @@ namespace topd2
            (ramp_parameter_final == 0.0 || ramp_parameter_final == -1.0)));
       validate_heat_load_cases(load_cases, 2);
       validate_heat_load_case_aggregation(aggregation, load_cases);
+      if (!domain.is_valid())
+        throw std::invalid_argument("invalid 2D heat domain geometry");
       if (!constraints.empty())
         {
           if (constraints.size() != 1 || !load_cases.empty() ||
@@ -516,9 +543,10 @@ namespace topd2
         ramp_parameter : ramp_parameter_final;
       double current_ramp_parameter = ramp_parameter;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
-      const double cell_area = 1.0 / n_cells;
-      const double dx = 1.0 / subdivisions_x;
-      const double dy = 1.0 / subdivisions_y;
+      const double domain_area = domain.width * domain.height;
+      const double cell_area = domain_area / n_cells;
+      const double dx = domain.width / subdivisions_x;
+      const double dy = domain.height / subdivisions_y;
       DensityFilter<ExecutionSpace> filter(subdivisions_x,
                                           subdivisions_y,
                                           dx,
@@ -606,7 +634,8 @@ namespace topd2
                                                     constraints,
                                                     optimizer_type ==
                                                       OptimizerType::bidirectional_evolution,
-                                                    polynomial_degree);
+                                                    polynomial_degree,
+                                                    domain);
         const unsigned int evaluation_index = linear_solve_evaluation++;
         for (const auto &record : evaluation.load_case_solve_records)
           linear_solve_history.push_back({evaluation_index,
@@ -620,7 +649,7 @@ namespace topd2
       if (projection.enabled)
         correct_projected_design_volume<ExecutionSpace>(
           filter, design, design, unprojected, physical, cell_volume,
-          volume_fraction, 1.0, minimum_density, 1.0,
+          volume_fraction * domain_area, domain_area, minimum_density, 1.0,
           current_projection_beta, thresholds.dilated);
       auto current = evaluate_current_design();
       update_volume_gradient();
@@ -636,7 +665,7 @@ namespace topd2
         double volume = 0.0;
         for (const double density : current.volume_density)
           volume += density * cell_area;
-        return volume;
+        return volume / domain_area;
       };
       result.history.push_back({0,
                                 current.objective,
@@ -676,8 +705,10 @@ namespace topd2
           update_volume_gradient();
           const double optimizer_target_volume = projection.enabled ?
             projection_linearized_volume_target<ExecutionSpace>(
-              design, design_volume_gradient, current_volume_fraction(),
-              volume_fraction) : volume_fraction;
+              design, design_volume_gradient,
+              current_volume_fraction() * domain_area,
+              volume_fraction * domain_area) :
+            volume_fraction * domain_area;
           auto host_sensitivity = Kokkos::create_mirror_view(design_sensitivity);
           for (unsigned int i = 0; i < n_cells; ++i)
             host_sensitivity(i) = current.sensitivities[i];
@@ -716,7 +747,8 @@ namespace topd2
               Kokkos::deep_copy(constraint_gradients,
                                 host_constraint_gradients);
               std::vector<double> residuals{
-                current_volume_fraction() - optimizer_target_volume,
+                current_volume_fraction() * domain_area -
+                  optimizer_target_volume,
                 current.response_constraint_residuals.front()};
               update_design_with_constraints(
                 optimizer_type, constrained_moving_asymptotes, design,
@@ -726,7 +758,8 @@ namespace topd2
           if (projection.enabled)
             correct_projected_design_volume<ExecutionSpace>(
               filter, design, updated_design, unprojected, physical,
-              cell_volume, volume_fraction, move_limit, minimum_density, 1.0,
+              cell_volume, volume_fraction * domain_area, move_limit,
+              minimum_density, 1.0,
               current_projection_beta, thresholds.dilated);
 
           double max_design_change = 0.0;
@@ -902,12 +935,16 @@ namespace topd2
     const double volumetric_source,
     const LinearSolverType solver_type,
     const LinearSolverOptions &solver_options,
-    const HeatSourceRegions &source_regions)
+    const HeatSourceRegions &source_regions,
+    const DomainGeometry2D &domain)
   {
     using namespace dealii;
+    if (!domain.is_valid())
+      throw std::invalid_argument("invalid 2D heat domain geometry");
     validate_heat_source_regions(source_regions, 2);
     const auto source_field = make_heat_source_field_2d(volumetric_source,
-                                                        source_regions);
+                                                        source_regions,
+                                                        domain);
     double generated_heat = 0.0;
     const std::size_t n_cells = static_cast<std::size_t>(nx) * ny;
     if (nx == 0 || ny == 0 || cell_mask_yx.size() != n_cells ||
@@ -973,14 +1010,16 @@ namespace topd2
 
     Triangulation<2> full_grid;
     GridGenerator::subdivided_hyper_rectangle(
-      full_grid, {nx, ny}, Point<2>(0.0, 0.0), Point<2>(1.0, 1.0));
+      full_grid, {nx, ny},
+      Point<2>(domain.origin_x, domain.origin_y),
+      Point<2>(domain.x_max(), domain.y_max()));
     std::set<Triangulation<2>::active_cell_iterator> cells_to_remove;
     for (const auto &cell : full_grid.active_cell_iterators())
       {
         const unsigned int x = static_cast<unsigned int>(std::llround(
-          cell->center()[0] * nx - 0.5));
+          (cell->center()[0] - domain.origin_x) / domain.width * nx - 0.5));
         const unsigned int y = static_cast<unsigned int>(std::llround(
-          cell->center()[1] * ny - 0.5));
+          (cell->center()[1] - domain.origin_y) / domain.height * ny - 0.5));
         if (x >= nx || y >= ny)
           throw std::runtime_error("could not map 2D heat cell to source mask");
         if (!cell_mask_yx[index(x, y)])
@@ -993,11 +1032,14 @@ namespace topd2
       for (const auto &face : cell->face_iterators())
         if (face->at_boundary())
           {
-            const bool sink_face = std::abs(face->center()[0]) < 1e-12;
+            const bool sink_face = std::abs(
+              face->center()[0] - domain.origin_x) <=
+              domain.coordinate_tolerance();
             const unsigned int y = std::min(
               ny - 1,
               static_cast<unsigned int>(std::max(
-                0.0, std::floor(face->center()[1] * ny))));
+                0.0, std::floor((face->center()[1] - domain.origin_y) /
+                                domain.height * ny))));
             face->set_boundary_id(sink_face && sink_rows[y] ? 0 : 1);
           }
 
@@ -1092,6 +1134,8 @@ namespace topd2
       throw std::invalid_argument("heat source field is required");
     if (problem.subdivisions_x == 0 || problem.subdivisions_y == 0)
       throw std::invalid_argument("heat mesh subdivisions must be positive");
+    if (!problem.domain.is_valid())
+      throw std::invalid_argument("invalid 2D heat domain geometry");
     const std::size_t n_cells =
       static_cast<std::size_t>(problem.subdivisions_x) * problem.subdivisions_y;
     if (!problem.cell_conductivity.empty() &&
@@ -1107,8 +1151,10 @@ namespace topd2
         const auto &region = problem.mean_temperature_region;
         if (!(std::isfinite(region.x_min) && std::isfinite(region.x_max) &&
               std::isfinite(region.y_min) && std::isfinite(region.y_max) &&
-              region.x_min >= 0.0 && region.x_max <= 1.0 &&
-              region.y_min >= 0.0 && region.y_max <= 1.0 &&
+              region.x_min >= problem.domain.origin_x &&
+              region.x_max <= problem.domain.x_max() &&
+              region.y_min >= problem.domain.origin_y &&
+              region.y_max <= problem.domain.y_max() &&
               region.x_min < region.x_max && region.y_min < region.y_max))
           throw std::invalid_argument("mean-temperature region bounds must be inside the domain");
       }
@@ -1137,13 +1183,13 @@ namespace topd2
     GridGenerator::subdivided_hyper_rectangle(
       triangulation,
       {problem.subdivisions_x, problem.subdivisions_y},
-      Point<2>(0.0, 0.0),
-      Point<2>(1.0, 1.0));
+      Point<2>(problem.domain.origin_x, problem.domain.origin_y),
+      Point<2>(problem.domain.x_max(), problem.domain.y_max()));
     for (const auto &cell : triangulation.active_cell_iterators())
       for (const auto &face : cell->face_iterators())
         if (face->at_boundary())
           {
-            const auto geometric_id = boundary_id(face->center());
+            const auto geometric_id = boundary_id(face->center(), problem.domain);
             const auto selected_id = problem.boundary_id_selector ?
               problem.boundary_id_selector(face->center(), geometric_id) :
               geometric_id;
@@ -1522,7 +1568,8 @@ namespace topd2
       const std::vector<HeatLoadCase> &load_cases,
     const HeatLoadCaseAggregation aggregation,
     const std::vector<HeatResponseConstraint> &constraints,
-    const unsigned int polynomial_degree)
+    const unsigned int polynomial_degree,
+    const DomainGeometry2D &domain)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1537,6 +1584,7 @@ namespace topd2
         !(std::isfinite(change_tolerance) && change_tolerance >= 0.0) ||
         !(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
           minimum_density < volume_fraction) ||
+        !domain.is_valid() ||
         !(std::isfinite(minimum_conductivity_ratio) &&
           minimum_conductivity_ratio > 0.0 && minimum_conductivity_ratio < 1.0) ||
         polynomial_degree < 1 || polynomial_degree > 2 ||
@@ -1587,7 +1635,8 @@ namespace topd2
                                                    load_cases,
                                                    aggregation,
                                                    constraints,
-                                                   polynomial_degree);
+                                                   polynomial_degree,
+                                                   domain);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1623,7 +1672,8 @@ namespace topd2
                                                  load_cases,
                                                  aggregation,
                                                  constraints,
-                                                 polynomial_degree);
+                                                 polynomial_degree,
+                                                 domain);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(
@@ -1655,7 +1705,8 @@ namespace topd2
       const double minimum_density,
       const double minimum_conductivity_ratio,
       const HeatSourceRegions &source_regions,
-      const HeatSinkPatch2D &sink_patch)
+      const HeatSinkPatch2D &sink_patch,
+      const DomainGeometry2D &domain)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1672,6 +1723,7 @@ namespace topd2
           minimum_density < volume_fraction) ||
         !(std::isfinite(minimum_conductivity_ratio) &&
           minimum_conductivity_ratio > 0.0 && minimum_conductivity_ratio < 1.0) ||
+        !domain.is_valid() ||
         region.name.empty() || !std::isfinite(region.x_min) ||
         !std::isfinite(region.x_max) || !std::isfinite(region.y_min) ||
         !std::isfinite(region.y_max) || region.x_min < 0.0 ||
@@ -1713,7 +1765,8 @@ namespace topd2
                                                    minimum_conductivity_ratio,
                                                    source_regions,
                                                    {},
-                                                   HeatLoadCaseAggregation::weighted_sum);
+                                                   HeatLoadCaseAggregation::weighted_sum,
+                                                   {}, 1, domain);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1747,7 +1800,8 @@ namespace topd2
                                                  minimum_conductivity_ratio,
                                                  source_regions,
                                                  {},
-                                                 HeatLoadCaseAggregation::weighted_sum);
+                                                 HeatLoadCaseAggregation::weighted_sum,
+                                                 {}, 1, domain);
   }
 
   HeatComplianceResult evaluate_heat_volume_to_sink(
@@ -1765,7 +1819,8 @@ namespace topd2
     const HeatSourceRegions &source_regions,
     const HeatSinkPatch2D &sink_patch,
     const std::vector<HeatLoadCase> &load_cases,
-    const HeatLoadCaseAggregation aggregation)
+    const HeatLoadCaseAggregation aggregation,
+    const DomainGeometry2D &domain)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1783,6 +1838,8 @@ namespace topd2
       throw std::invalid_argument("invalid heat compliance evaluation inputs");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before heat evaluation");
+    if (!domain.is_valid())
+      throw std::invalid_argument("invalid 2D heat domain geometry");
     if (!load_cases.empty())
       {
         validate_heat_load_cases(load_cases, 2);
@@ -1809,7 +1866,8 @@ namespace topd2
               subdivisions_x, subdivisions_y, solid_conductivity,
               load_case.heat_source, design_density, filter_radius, use_cuda,
               minimum_conductivity_ratio, material_interpolation, penalty,
-              ramp_parameter, load_case.source_regions, case_sink_patch, {});
+              ramp_parameter, load_case.source_regions, case_sink_patch, {},
+              HeatLoadCaseAggregation::weighted_sum, domain);
             if (aggregation == HeatLoadCaseAggregation::weighted_sum)
               {
                 combined.compliance += load_case.weight * response.compliance;
@@ -1832,8 +1890,8 @@ namespace topd2
       if (!std::isfinite(density) || density < 1e-3 || density > 1.0)
         throw std::invalid_argument("heat design densities must be in [1e-3, 1]");
 
-    const double dx = 1.0 / subdivisions_x;
-    const double dy = 1.0 / subdivisions_y;
+    const double dx = domain.width / subdivisions_x;
+    const double dy = domain.height / subdivisions_y;
     if (use_cuda)
       {
 #if defined(KOKKOS_ENABLE_CUDA)
@@ -1848,7 +1906,8 @@ namespace topd2
           material_interpolation, penalty, ramp_parameter, {},
           LinearSolverType::sparse_direct, {},
           LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
-          1e-3, source_regions);
+          1e-3, source_regions, {},
+          HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain);
         return {evaluation.objective, evaluation.sensitivities};
 #else
         throw std::invalid_argument("CUDA heat evaluation requested but unavailable");
@@ -1865,7 +1924,8 @@ namespace topd2
       material_interpolation, penalty, ramp_parameter, {},
       LinearSolverType::sparse_direct, {},
       LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
-      1e-3, source_regions);
+      1e-3, source_regions, {},
+      HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain);
     return {evaluation.objective, evaluation.sensitivities};
   }
 
@@ -1883,7 +1943,8 @@ namespace topd2
     const double penalty,
     const double ramp_parameter,
     const HeatSourceRegions &source_regions,
-    const HeatSinkPatch2D &sink_patch)
+    const HeatSinkPatch2D &sink_patch,
+    const DomainGeometry2D &domain)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1906,12 +1967,14 @@ namespace topd2
       throw std::invalid_argument("invalid mean-temperature response inputs");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before heat evaluation");
+    if (!domain.is_valid())
+      throw std::invalid_argument("invalid 2D heat domain geometry");
     for (const double density : design_density)
       if (!std::isfinite(density) || density < 1e-3 || density > 1.0)
         throw std::invalid_argument("heat design densities must be in [1e-3, 1]");
 
-    const double dx = 1.0 / subdivisions_x;
-    const double dy = 1.0 / subdivisions_y;
+    const double dx = domain.width / subdivisions_x;
+    const double dy = domain.height / subdivisions_y;
     if (use_cuda)
       {
 #if defined(KOKKOS_ENABLE_CUDA)
@@ -1926,7 +1989,8 @@ namespace topd2
           material_interpolation, penalty, ramp_parameter, region,
           LinearSolverType::sparse_direct, {},
           LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
-          1e-3, source_regions);
+          1e-3, source_regions, {},
+          HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain);
         return {region.name,
                 evaluation.objective,
                 evaluation.sensitivities};
@@ -1945,7 +2009,8 @@ namespace topd2
       material_interpolation, penalty, ramp_parameter, region,
       LinearSolverType::sparse_direct, {},
       LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
-      1e-3, source_regions);
+      1e-3, source_regions, {},
+      HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain);
     return {region.name, evaluation.objective, evaluation.sensitivities};
   }
 
@@ -1995,10 +2060,12 @@ namespace topd2
   void write_heat_density_vtu(const unsigned int subdivisions_x,
                               const unsigned int subdivisions_y,
                               const std::vector<double> &physical_density,
-                              const std::string &file_path)
+                              const std::string &file_path,
+                              const DomainGeometry2D &domain)
   {
     using namespace dealii;
     if (subdivisions_x == 0 || subdivisions_y == 0 || file_path.empty() ||
+        !domain.is_valid() ||
         physical_density.size() !=
           static_cast<std::size_t>(subdivisions_x) * subdivisions_y)
       throw std::invalid_argument("invalid heat density VTU output inputs");
@@ -2009,8 +2076,10 @@ namespace topd2
     Triangulation<2> triangulation;
     GridGenerator::subdivided_hyper_rectangle(triangulation,
                                                {subdivisions_x, subdivisions_y},
-                                               Point<2>(0.0, 0.0),
-                                               Point<2>(1.0, 1.0));
+                                               Point<2>(domain.origin_x,
+                                                       domain.origin_y),
+                                               Point<2>(domain.x_max(),
+                                                       domain.y_max()));
     FE_Q<2> finite_element(1);
     DoFHandler<2> dof_handler(triangulation);
     dof_handler.distribute_dofs(finite_element);

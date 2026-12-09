@@ -55,11 +55,24 @@ int check_gradient(const std::string &backend)
   const std::vector<topd2::ElasticityLoadCase2D> load_cases{
     {"upper", 0.5, -1.0, {0.75, 0.2}},
     {"lower", 0.5, -1.0, {0.25, 0.2}}};
+  const topd2::DomainGeometry2D domain{-1.5, 2.0, 2.5, 0.75};
   auto evaluate_multi = [&](const std::vector<double> &density) {
     return topd2::evaluate_elasticity_cantilever_compliance_multi(
-      nx, ny, 1.0, 0.3, load_cases, density, 0.35, backend == "cuda");
+      nx, ny, 1.0, 0.3, load_cases, density, 0.35, backend == "cuda", domain);
   };
   const auto multi_center = evaluate_multi(design);
+  double explicit_weighted_response = 0.0;
+  for (const auto &load_case : load_cases)
+    explicit_weighted_response += load_case.weight *
+      topd2::evaluate_elasticity_cantilever_compliance(
+        nx, ny, 1.0, 0.3, load_case.vertical_traction, design, 0.35,
+        backend == "cuda", load_case.patch, domain).compliance;
+  if (std::abs(multi_center.compliance - explicit_weighted_response) > 1e-11)
+    {
+      std::cerr << "multi-load elasticity response ignored translated domain on "
+                << backend << '\n';
+      return EXIT_FAILURE;
+    }
   const double multi_finite_difference =
     (evaluate_multi(plus_design).compliance -
      evaluate_multi(minus_design).compliance) / (2.0 * step);

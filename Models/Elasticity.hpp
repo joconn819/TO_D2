@@ -13,6 +13,7 @@
 #include "../Design/DensityProjection.hpp"
 #include "../Design/DensityRegularization.hpp"
 #include "Material.hpp"
+#include "DomainGeometry.hpp"
 
 #include <string>
 #include <cstddef>
@@ -166,6 +167,30 @@ namespace topd2
     LinearSolverType solver = LinearSolverType::sparse_direct,
     const LinearSolverOptions &solver_options = {},
     const ElasticityLoadPatch2D &load_patch = {});
+  ElasticitySolidReanalysisResult solve_elasticity_solid_mask(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    const DomainGeometry2D &domain,
+    const std::vector<unsigned char> &cell_mask,
+    double young_modulus,
+    double poisson_ratio,
+    double vertical_traction,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {},
+    const ElasticityLoadPatch2D &load_patch = {});
+  ElasticitySolidReanalysisResult solve_elasticity_solid_mask(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double width,
+    double height,
+    const std::vector<unsigned char> &cell_mask,
+    double young_modulus,
+    double poisson_ratio,
+    double vertical_traction,
+    LinearSolverType solver,
+    const LinearSolverOptions &solver_options,
+    const ElasticityLoadPatch2D &load_patch,
+    const DomainGeometry2D &domain);
   ElasticityAnalysisResult solve_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -255,7 +280,8 @@ namespace topd2
                                  double minimum_stiffness_ratio = 1e-3,
                                  double minimum_density = 1e-3,
                                  const std::vector<ElasticityLoadCase2D> &load_cases = {},
-                                 unsigned int polynomial_degree = 1);
+                                 unsigned int polynomial_degree = 1,
+                                 DomainGeometry2D domain = {0.0, 0.0, 2.0, 1.0});
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -306,6 +332,11 @@ namespace topd2
                                     const std::vector<double> &physical_density,
                                     const std::string &file_path,
                                     double domain_width = 2.0);
+  void write_elasticity_density_vtu(unsigned int subdivisions_x,
+                                    unsigned int subdivisions_y,
+                                    const std::vector<double> &physical_density,
+                                    const std::string &file_path,
+                                    const DomainGeometry2D &domain);
   ElasticityComplianceResult
   evaluate_elasticity_cantilever_compliance(unsigned int subdivisions_x,
                                              unsigned int subdivisions_y,
@@ -315,7 +346,9 @@ namespace topd2
                                              const std::vector<double> &design_density,
                                              double filter_radius,
                                              bool use_cuda = false,
-                                             const ElasticityLoadPatch2D &load_patch = {});
+                                             const ElasticityLoadPatch2D &load_patch = {},
+                                             const DomainGeometry2D &domain =
+                                               DomainGeometry2D{0.0, 0.0, 2.0, 1.0});
   ElasticityComplianceResult evaluate_elasticity_cantilever_compliance_multi(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -324,7 +357,9 @@ namespace topd2
     const std::vector<ElasticityLoadCase2D> &load_cases,
     const std::vector<double> &design_density,
     double filter_radius,
-    bool use_cuda = false);
+    bool use_cuda = false,
+    const DomainGeometry2D &domain =
+      DomainGeometry2D{0.0, 0.0, 2.0, 1.0});
   ElasticityComplianceResult evaluate_elasticity_cantilever_compliance_multi_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

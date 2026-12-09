@@ -461,6 +461,82 @@ if(BUILD_TESTING)
     heat_2d_realization_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 
+  # Translated and anisotropic generated rectangles exercise geometry from
+  # case input through optimization, VTU/profile realization, and solid solve.
+  set(_geometry_case_names
+    elasticity-cantilever-geometry-2d
+    heat-volume-to-sink-geometry-2d)
+  set(_geometry_backends serial)
+  if(Kokkos_ENABLE_CUDA)
+    list(APPEND _geometry_backends cuda)
+  endif()
+  foreach(_geometry_case_name IN LISTS _geometry_case_names)
+    set(_geometry_case_file
+      "${CMAKE_SOURCE_DIR}/cases/${_geometry_case_name}.json")
+    foreach(_geometry_backend IN LISTS _geometry_backends)
+      set(_geometry_run_directory
+        "${CMAKE_BINARY_DIR}/case-runs/${_geometry_case_name}-${_geometry_backend}")
+      set(_geometry_prefix
+        "${_geometry_run_directory}/${_geometry_case_name}")
+      set(_geometry_run_test
+        "geometry_${_geometry_case_name}_${_geometry_backend}_run")
+      set(_geometry_output_test
+        "geometry_${_geometry_case_name}_${_geometry_backend}_outputs")
+      add_test(NAME "${_geometry_run_test}"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+          run "${_geometry_case_file}" --executable "$<TARGET_FILE:topd2>"
+          --backend "${_geometry_backend}"
+          --output-dir "${_geometry_run_directory}")
+      add_test(NAME "${_geometry_output_test}"
+        COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_SOURCE_DIR}/tests/check_geometry_outputs.py"
+          "${_geometry_prefix}" "${_geometry_case_file}")
+      set_tests_properties("${_geometry_output_test}" PROPERTIES
+        DEPENDS "${_geometry_run_test}")
+      set_tests_properties("${_geometry_run_test}" "${_geometry_output_test}"
+        PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+        "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+    endforeach()
+    if(Kokkos_ENABLE_CUDA)
+      set(_geometry_serial_directory
+        "${CMAKE_BINARY_DIR}/case-runs/${_geometry_case_name}-serial")
+      set(_geometry_cuda_directory
+        "${CMAKE_BINARY_DIR}/case-runs/${_geometry_case_name}-cuda")
+      set(_geometry_serial_prefix
+        "${_geometry_serial_directory}/${_geometry_case_name}")
+      set(_geometry_cuda_prefix
+        "${_geometry_cuda_directory}/${_geometry_case_name}")
+      set(_geometry_serial_run_test
+        "geometry_${_geometry_case_name}_serial_run")
+      set(_geometry_cuda_run_test
+        "geometry_${_geometry_case_name}_cuda_run")
+      set(_geometry_serial_output_test
+        "geometry_${_geometry_case_name}_serial_outputs")
+      set(_geometry_cuda_output_test
+        "geometry_${_geometry_case_name}_cuda_outputs")
+      set(_geometry_history_parity_test
+        "geometry_${_geometry_case_name}_history_parity")
+      set(_geometry_artifact_parity_test
+        "geometry_${_geometry_case_name}_artifact_parity")
+      add_test(NAME "${_geometry_history_parity_test}"
+        COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+          "${_geometry_serial_prefix}.csv" "${_geometry_cuda_prefix}.csv")
+      add_test(NAME "${_geometry_artifact_parity_test}"
+        COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_SOURCE_DIR}/tests/check_geometry_backend_parity.py"
+          "${_geometry_serial_prefix}" "${_geometry_cuda_prefix}")
+      set_tests_properties("${_geometry_history_parity_test}"
+        PROPERTIES DEPENDS "${_geometry_serial_run_test};${_geometry_cuda_run_test}")
+      set_tests_properties("${_geometry_artifact_parity_test}"
+        PROPERTIES DEPENDS
+        "${_geometry_serial_output_test};${_geometry_cuda_output_test}")
+      set_tests_properties("${_geometry_history_parity_test}"
+        "${_geometry_artifact_parity_test}" PROPERTIES RUN_SERIAL TRUE
+        ENVIRONMENT "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+    endif()
+  endforeach()
+
   foreach(_localized_sink_dimension IN ITEMS 2 3)
     set(_localized_sink_case_file
       "${CMAKE_SOURCE_DIR}/cases/heat-local-sink-${_localized_sink_dimension}d-realization.json")

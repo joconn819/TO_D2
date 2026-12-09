@@ -28,6 +28,7 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["formulation"], "NAND")
         self.assertEqual(case["dimension"], 2)
         self.assertEqual(case["mesh"]["nx"], 40)
+        self.assertEqual(case["mesh"]["origin"], [0.0, 0.0])
         self.assertEqual(case["mesh"]["effective_subdivisions"], [40, 20])
         self.assertEqual(case["optimization"]["volume_fraction"], 0.4)
         self.assertEqual(case["optimization"]["penalty"], 3.0)
@@ -59,6 +60,131 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
         self.assertEqual(case["discretization"]["polynomial_degree"], 1)
         self.assertEqual(case["constraints"], [])
+
+    def test_mesh_origin_defaults_to_dimension_appropriate_zero_vector(self):
+        case_3d = load_case(self.write_case({
+            "name": "zero-origin-3d",
+            "physics": "heat",
+            "dimension": 3,
+            "mesh": {"type": "generated_box", "nx": 4, "ny": 3,
+                     "nz": 2, "width": 1.0, "height": 1.0, "depth": 1.0},
+        }))
+        self.assertEqual(case_3d["mesh"]["origin"], [0.0, 0.0, 0.0])
+
+    def test_accepts_translated_anisotropic_2d_cantilever_and_heat_domains(self):
+        elasticity = load_case(self.write_case({
+            "name": "translated-anisotropic-cantilever",
+            "physics": "elasticity",
+            "mesh": {"nx": 24, "ny": 12, "origin": [-1.25, 2.5],
+                     "width": 3.4, "height": 0.6},
+            "load": {"patch": {"center_y": 0.55, "width_y": 0.2}},
+        }))
+        self.assertEqual(elasticity["mesh"]["origin"], [-1.25, 2.5])
+        self.assertEqual((elasticity["mesh"]["width"],
+                          elasticity["mesh"]["height"]), (3.4, 0.6))
+        self.assertEqual(elasticity["load"]["patch"]["center_y"], 0.55)
+
+        heat = load_case(self.write_case({
+            "name": "translated-anisotropic-heat",
+            "physics": "heat",
+            "optimizer": "MMA",
+            "mesh": {"nx": 30, "ny": 10, "origin": [4.0, -3.5],
+                     "width": 2.4, "height": 0.5},
+            "load": {
+                "sink": {"center_y": 0.4, "width_y": 0.2},
+                "source_regions": [{
+                    "name": "hot-strip", "intensity": 2.0,
+                    "bounds": {"x": [0.2, 0.4], "y": [0.3, 0.8]},
+                }],
+            },
+            "response": {
+                "type": "mean_temperature",
+                "region": {"name": "core", "x_min": 0.1, "x_max": 0.7,
+                           "y_min": 0.2, "y_max": 0.9},
+            },
+        }))
+        self.assertEqual(heat["mesh"]["origin"], [4.0, -3.5])
+        self.assertEqual((heat["mesh"]["width"], heat["mesh"]["height"]),
+                         (2.4, 0.5))
+        self.assertEqual(heat["load"]["sink"],
+                         {"center_y": 0.4, "width_y": 0.2})
+        self.assertEqual(heat["load"]["source_regions"][0]["bounds"],
+                         {"x": [0.2, 0.4], "y": [0.3, 0.8]})
+        self.assertEqual(heat["response"]["region"]["x_max"], 0.7)
+
+    def test_rejects_invalid_or_wrong_dimension_mesh_origin(self):
+        for origin in ([-1.0], [0.0, 0.0, 0.0], [float("nan"), 0.0],
+                       [float("inf"), 0.0], [True, 0.0], "0,0"):
+            with self.subTest(origin=origin):
+                with self.assertRaisesRegex(CaseConfigError, "mesh.origin"):
+                    load_case(self.write_case({
+                        "name": "invalid-origin",
+                        "mesh": {"origin": origin},
+                    }))
+        with self.assertRaisesRegex(CaseConfigError, "mesh.origin"):
+            load_case(self.write_case({
+                "name": "short-3d-origin",
+                "physics": "heat",
+                "dimension": 3,
+                "mesh": {"type": "generated_box", "nx": 2, "ny": 2,
+                         "nz": 2, "width": 1.0, "height": 1.0,
+                         "depth": 1.0, "origin": [0.0, 0.0]},
+            }))
+
+    def test_keeps_canonical_geometry_for_mbb_centered_sink_and_3d_paths(self):
+        cases = [
+            ({"name": "moved-mbb", "physics": "elasticity",
+              "benchmark": "mbb_half",
+              "mesh": {"width": 3.0, "height": 1.0,
+                       "origin": [0.1, 0.0]}}, "mesh geometry variation"),
+            ({"name": "stretched-mbb", "physics": "elasticity",
+              "benchmark": "mbb_half",
+              "mesh": {"width": 3.1, "height": 1.0}},
+             "mesh geometry variation"),
+            ({"name": "moved-centered-sink", "physics": "heat",
+              "benchmark": "uniform_square_center_sink",
+              "mesh": {"width": 1.0, "height": 1.0,
+                       "origin": [0.0, 0.2]}}, "mesh geometry variation"),
+            ({"name": "stretched-centered-sink", "physics": "heat",
+              "benchmark": "uniform_square_center_sink",
+              "mesh": {"width": 1.1, "height": 1.0}},
+             "mesh geometry variation"),
+            ({"name": "moved-3d-cantilever", "physics": "elasticity",
+              "dimension": 3,
+              "mesh": {"type": "generated_box", "nx": 4, "ny": 3,
+                       "nz": 2, "width": 2.0, "height": 1.0,
+                       "depth": 1.0, "origin": [0.0, 0.0, 0.1]}},
+             "mesh geometry variation"),
+            ({"name": "stretched-3d-heat", "physics": "heat",
+              "dimension": 3,
+              "mesh": {"type": "generated_box", "nx": 4, "ny": 3,
+                       "nz": 2, "width": 1.0, "height": 1.0,
+                       "depth": 1.1}}, "mesh geometry variation"),
+        ]
+        for case, message in cases:
+            case.setdefault("name", "unsupported-geometry")
+            with self.subTest(name=case["name"]):
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(self.write_case(case))
+
+    def test_normalized_response_regions_remain_bounded_on_variable_domain(self):
+        data = {
+            "name": "bounded-normalized-region",
+            "physics": "heat",
+            "optimizer": "MMA",
+            "mesh": {"nx": 20, "ny": 8, "origin": [2.0, -1.0],
+                     "width": 3.0, "height": 0.8},
+            "response": {
+                "type": "mean_temperature",
+                "region": {"name": "core", "x_min": 0.1, "x_max": 0.9,
+                           "y_min": 0.2, "y_max": 0.8},
+            },
+        }
+        self.assertEqual(load_case(self.write_case(data))["mesh"]["origin"],
+                         [2.0, -1.0])
+        data["response"]["region"]["x_max"] = 1.01
+        with self.assertRaisesRegex(CaseConfigError, "response.region bounds"):
+            load_case(self.write_case(data))
 
     def test_polynomial_degree_q2_supported_paths(self):
         q2_heat = load_case(self.write_case({
@@ -747,6 +873,8 @@ class CaseConfigTests(unittest.TestCase):
              "ordered interval"),
             ([dict(base_region, bounds={"x": [-0.1, 0.4], "y": [0.3, 0.8]})],
              "ordered interval"),
+            ([dict(base_region, bounds={"x": [0.2, 0.4], "y": [0.3, 1.1]})],
+             "ordered interval"),
         )
         for regions, message in invalid:
             with self.subTest(regions=regions):
@@ -1352,6 +1480,7 @@ class CaseConfigTests(unittest.TestCase):
                 "backend": "cuda",
                 "physics": "heat",
                 "mesh": {"nx": 6, "ny": 3, "refinement_level": 2,
+                         "origin": [-2.0, 3.5],
                          "width": 1.0, "height": 1.0},
                 "response": {"type": "thermal_compliance"},
                 "linear_solver": "CGJacobi",
@@ -1402,6 +1531,7 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved_case["mesh"]["nx"], 6)
             self.assertEqual(resolved_case["mesh"]["effective_subdivisions"],
                              [24, 12])
+            self.assertEqual(resolved_case["mesh"]["origin"], [-2.0, 3.5])
             self.assertEqual(resolved_case["operator_representation"], "matrix_free")
             arguments = json.loads(capture_path.read_text(encoding="utf-8"))
             resolved = dict(zip(arguments[::2], arguments[1::2]))
@@ -1417,6 +1547,8 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["--solver-tolerance"], "1e-09")
             self.assertEqual(resolved["--solver-max-iterations"], "250")
             self.assertEqual(resolved["--density-output"], "none")
+            self.assertEqual(resolved["--origin-x"], "-2.0")
+            self.assertEqual(resolved["--origin-y"], "3.5")
             self.assertEqual(
                 resolved["--output-prefix"],
                 str(output_directory / "cli.heat"),
@@ -1669,6 +1801,7 @@ class CaseConfigTests(unittest.TestCase):
     def test_rejects_invalid_finite_centered_heat_sink(self):
         for sink, dimension in (
             ({"center_y": 0.5, "width_y": 0.0}, 2),
+            ({"center_y": 0.5, "width_y": 1.1}, 2),
             ({"center_y": 0.98, "width_y": 0.1}, 2),
             ({"center_y": float("nan"), "width_y": 0.1}, 2),
             ({"center_y": 0.5, "width_y": 0.1}, 3),

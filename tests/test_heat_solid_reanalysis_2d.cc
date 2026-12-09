@@ -46,6 +46,22 @@ int main(int argc, char **argv)
       return EXIT_FAILURE;
     }
 
+  // Reanalysis on a translated anisotropic box must preserve normalized
+  // source regions and integrate heat over the physical area.
+  const topd2::DomainGeometry2D domain{3.0, -2.0, 2.0, 0.5};
+  const topd2::HeatSourceRegions centered_source{{
+    "center", {{0.25, 0.25, 0.0}}, {{0.75, 0.75, 1.0}}, 2.0}};
+  const auto translated = topd2::solve_heat_solid_mask_2d(
+    nx, ny, full_solid, full_sink, 1.0, 1.0,
+    topd2::LinearSolverType::sparse_direct, {}, centered_source, domain);
+  if (std::abs(translated.generated_heat - 1.5) > 1e-12 ||
+      std::abs(translated.sink_heat_rate - translated.generated_heat) > 1e-9 ||
+      translated.relative_heat_imbalance > 1e-10)
+    {
+      std::cerr << "translated anisotropic 2D heat domain check failed\n";
+      return EXIT_FAILURE;
+    }
+
   std::vector<unsigned char> disconnected(
     static_cast<std::size_t>(nx) * ny, 0);
   for (unsigned int y = 0; y < ny; ++y)
