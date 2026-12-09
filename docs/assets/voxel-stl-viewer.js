@@ -42,17 +42,17 @@ for (const root of document.querySelectorAll('.stl-viewer[data-stl]')) {
 
   function updateMaterial() {
     if (!mesh) return;
-    const opacity = Number(opacityControl.value) / 100;
+    const opacity = opacityControl ? Number(opacityControl.value) / 100 : 1;
     mesh.material.opacity = opacity;
     mesh.material.transparent = opacity < 0.999;
     mesh.material.depthWrite = opacity >= 0.999;
-    opacityValue.textContent = `${Math.round(opacity * 100)}%`;
+    if (opacityValue) opacityValue.textContent = `${Math.round(opacity * 100)}%`;
 
-    const fraction = Number(cutControl.value) / 100;
+    const fraction = cutControl ? Number(cutControl.value) / 100 : 0;
     if (clipBounds) {
       clipPlane.constant = -(clipBounds.min + fraction * clipBounds.size);
     }
-    cutValue.textContent = `${Math.round(fraction * 100)}%`;
+    if (cutValue) cutValue.textContent = `${Math.round(fraction * 100)}%`;
     mesh.material.needsUpdate = true;
   }
 
@@ -69,9 +69,9 @@ for (const root of document.querySelectorAll('.stl-viewer[data-stl]')) {
     mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
       color: '#83cfe0', metalness: 0.1, roughness: 0.44,
       side: THREE.DoubleSide, clippingPlanes: [clipPlane],
-      opacity: Number(opacityControl.value) / 100,
-      transparent: Number(opacityControl.value) < 100,
-      depthWrite: Number(opacityControl.value) >= 100,
+      opacity: opacityControl ? Number(opacityControl.value) / 100 : 1,
+      transparent: opacityControl ? Number(opacityControl.value) < 100 : false,
+      depthWrite: opacityControl ? Number(opacityControl.value) >= 100 : true,
     }));
     scene.add(mesh);
     mesh.position.sub(center);
@@ -107,9 +107,9 @@ for (const root of document.querySelectorAll('.stl-viewer[data-stl]')) {
     }
   }
 
-  opacityControl.addEventListener('input', updateMaterial);
-  cutControl.addEventListener('input', updateMaterial);
-  root.querySelector('.stl-file').addEventListener('change', async (event) => {
+  opacityControl?.addEventListener('input', updateMaterial);
+  cutControl?.addEventListener('input', updateMaterial);
+  root.querySelector('.stl-file')?.addEventListener('change', async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
@@ -118,7 +118,7 @@ for (const root of document.querySelectorAll('.stl-viewer[data-stl]')) {
       status.textContent = `Could not read STL: ${error.message}`;
     }
   });
-  root.querySelector('.stl-reset').addEventListener('click', () => fitCamera?.());
+  root.querySelector('.stl-reset')?.addEventListener('click', () => fitCamera?.());
 
   function animate() {
     requestAnimationFrame(animate);
