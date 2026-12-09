@@ -113,7 +113,7 @@
           "type": "object",
           "required": ["maximum_outer_iterations", "volume_fraction", "change_tolerance"],
           "properties": {
-            "maximum_outer_iterations": {"type": "integer", "minimum": 1},
+            "maximum_outer_iterations": {"type": "integer", "minimum": 0},
             "volume_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
             "change_tolerance": {"type": "number", "minimum": 0, "exclusiveMaximum": 1}
           },
@@ -128,6 +128,33 @@
           "additionalProperties": false
         }
       },
+      "allOf": [
+        {
+          "if": {
+            "required": ["settings"],
+            "properties": {
+              "settings": {
+                "required": ["run_mode"],
+                "properties": {"run_mode": {"const": "fixed_density_reference"}}
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "optimization": {
+                "properties": {"maximum_outer_iterations": {"const": 0}}
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "optimization": {
+                "properties": {"maximum_outer_iterations": {"minimum": 1}}
+              }
+            }
+          }
+        }
+      ],
       "additionalProperties": false
     },
     "protocol": {
@@ -138,7 +165,7 @@
         "optimization_only_skips_realization", "current_cli_output"
       ],
       "properties": {
-        "execution_mode": {"enum": ["artifact_collection_only", "optimization_cli", "fixed_design_cli"]},
+        "execution_mode": {"enum": ["artifact_collection_only", "optimization_cli", "fixed_design_cli", "fixed_density_reference_cli"]},
         "stages": {
           "type": "array",
           "items": {"enum": ["setup", "fixed_design_solve", "optimization_loop", "output"]},
@@ -150,7 +177,17 @@
         "output_cadence_limit": {"type": "string"},
         "optimization_only_skips_density_field": {"type": "boolean"},
         "optimization_only_skips_realization": {"type": "boolean"},
-        "current_cli_output": {"type": "object"}
+        "current_cli_output": {"type": "object"},
+        "fixed_density_reference": {
+          "type": "object",
+          "required": ["density_source", "optimizer_updates", "response_source"],
+          "properties": {
+            "density_source": {"type": "string"},
+            "optimizer_updates": {"type": "integer", "minimum": 0, "maximum": 0},
+            "response_source": {"type": "string"}
+          },
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false
     },

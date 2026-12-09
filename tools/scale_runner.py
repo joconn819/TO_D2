@@ -1096,6 +1096,17 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
         manifest["protocol"]["stages"] = [
             "setup", "fixed_design_solve", "output"
         ]
+        fixed_design_stage = manifest["protocol"]["stage_capabilities"]["fixed_design_solve"]
+        fixed_design_stage.update({
+            "execution": "fixed_density_reference_cli",
+            "response_source": "fixed_density_reference_iteration_zero",
+            "separate_mode_or_timing": True,
+            "reason": (
+                "The fixed-density reference CLI solves the uniform initial design "
+                "with zero optimizer updates. Arbitrary saved-density solves and "
+                "isolated solve timing are not yet supported."
+            ),
+        })
         manifest["protocol"]["fixed_density_reference"] = {
             "density_source": "uniform initial design at configured volume fraction",
             "optimizer_updates": 0,

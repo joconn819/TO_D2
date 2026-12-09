@@ -1,0 +1,72 @@
+{
+  "artifacts": {
+    "temperature_npy": "build/case-runs/heat-reference-80x80-uniform-density-0p1/final-temperature.npy"
+  },
+  "contract": {
+    "domain": {
+      "height": 1.0,
+      "origin": [
+        0.0,
+        0.0
+      ],
+      "width": 1.0
+    },
+    "finite_element": "Q1 rectangular bilinear elements",
+    "material": {
+      "interpolation": "k = k_min + (k_s - k_min) * rho^3",
+      "minimum_conductivity": 0.001,
+      "solid_conductivity": 1.0
+    },
+    "mesh_cells": {
+      "nx": 80,
+      "ny": 80
+    },
+    "other_boundary_faces": "insulated (homogeneous Neumann)",
+    "physics": "steady_2d_heat_conduction",
+    "response": "thermal_compliance = F^T u",
+    "sink": {
+      "center_y_normalized": 0.5,
+      "edge": "x_min",
+      "face_selection": "face center in closed normalized interval",
+      "temperature": 0.0,
+      "width_y_normalized": 0.05
+    },
+    "source": {
+      "type": "uniform volumetric",
+      "value": 1.0
+    },
+    "volume_quadrature": "2x2 Gauss-Legendre"
+  },
+  "density": {
+    "input": "optimized-density.npy (extracted from optimized-density-source.vtu)",
+    "maximum": 0.919259786605835,
+    "mean": 0.10000000008974894,
+    "minimum": 0.0010000000474974513,
+    "sha256": "d2039489216f8286872c6e60c3c439405b3fa5298997736043bb99ba92575efb",
+    "shape_y_x": [
+      80,
+      80
+    ]
+  },
+  "environment": {
+    "numpy": "2.5.5",
+    "python": "3.14.4",
+    "scipy": "1.18.1"
+  },
+  "reference": "independent_numpy_scipy_q1_fem",
+  "results": {
+    "dofs": 6561,
+    "free_dofs": 6556,
+    "free_relative_residual": 2.0385434248360777e-14,
+    "generated_heat": 1.0000000000000002,
+    "linear_solver": "scipy.sparse.linalg.spsolve",
+    "maximum_temperature": 77.18045028546031,
+    "relative_heat_imbalance": 1.2245759961615474e-13,
+    "sink_dofs": 5,
+    "sink_heat_rate": 0.9999999999998778,
+    "thermal_compliance": 33.656990780414255
+  },
+  "schema_version": 1,
+  "status": "fixed_density_pde_reference",
+  "temperature_field_layout": "node array [y_node, x_node]; optional .npy output"
+}

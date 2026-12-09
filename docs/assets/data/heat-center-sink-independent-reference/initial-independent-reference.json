@@ -1,0 +1,72 @@
+{
+  "artifacts": {
+    "temperature_npy": "build/case-runs/heat-reference-80x80-uniform-density-0p1/temperature.npy"
+  },
+  "contract": {
+    "domain": {
+      "height": 1.0,
+      "origin": [
+        0.0,
+        0.0
+      ],
+      "width": 1.0
+    },
+    "finite_element": "Q1 rectangular bilinear elements",
+    "material": {
+      "interpolation": "k = k_min + (k_s - k_min) * rho^3",
+      "minimum_conductivity": 0.001,
+      "solid_conductivity": 1.0
+    },
+    "mesh_cells": {
+      "nx": 80,
+      "ny": 80
+    },
+    "other_boundary_faces": "insulated (homogeneous Neumann)",
+    "physics": "steady_2d_heat_conduction",
+    "response": "thermal_compliance = F^T u",
+    "sink": {
+      "center_y_normalized": 0.5,
+      "edge": "x_min",
+      "face_selection": "face center in closed normalized interval",
+      "temperature": 0.0,
+      "width_y_normalized": 0.05
+    },
+    "source": {
+      "type": "uniform volumetric",
+      "value": 1.0
+    },
+    "volume_quadrature": "2x2 Gauss-Legendre"
+  },
+  "density": {
+    "input": "uniform_initial_density",
+    "maximum": 0.1,
+    "mean": 0.1,
+    "minimum": 0.1,
+    "sha256": "2e11d40c8b05746efeb484f6a4c19eb015d758e8ea6e305dcf2c31367e4a31a5",
+    "shape_y_x": [
+      80,
+      80
+    ]
+  },
+  "environment": {
+    "numpy": "2.5.5",
+    "python": "3.14.4",
+    "scipy": "1.18.1"
+  },
+  "reference": "independent_numpy_scipy_q1_fem",
+  "results": {
+    "dofs": 6561,
+    "free_dofs": 6556,
+    "free_relative_residual": 5.929785415209296e-14,
+    "generated_heat": 1.0000000000000002,
+    "linear_solver": "scipy.sparse.linalg.spsolve",
+    "maximum_temperature": 640.2203742557556,
+    "relative_heat_imbalance": 1.1413092693146607e-13,
+    "sink_dofs": 5,
+    "sink_heat_rate": 0.9999999999998861,
+    "thermal_compliance": 556.2507013907131
+  },
+  "schema_version": 1,
+  "status": "fixed_density_pde_reference",
+  "temperature_field_layout": "node array [y_node, x_node]; optional .npy output"
+}
