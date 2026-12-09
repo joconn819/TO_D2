@@ -22,6 +22,16 @@ volume bound for single-load thermal-compliance cases in 2D and 3D. Broader
 response constraints, load-case aggregation with response constraints, and
 elasticity response constraints remain planned.
 
+For 2D heat cases on generated rectangles, `load.sampled_source` can name a
+case-relative CSV grid of nonnegative values. The solver bilinearly
+interpolates the samples over the physical rectangle and adds them to the
+uniform heat source and any named source regions. The runner copies the CSV
+beside the resolved case so archived runs can be replayed. Inputs are limited
+to 4,096 samples and 256 KiB; sampled sources on imported meshes and 3D remain
+planned. See [`cases/heat-sampled-source-2d.json`](cases/heat-sampled-source-2d.json)
+for a CPU/CUDA integration example and the [results page](https://joconn819.github.io/TO_D2/results.html#sampled-heat-source-2d)
+for its no-sample control comparison.
+
 The project overview, detailed roadmap, and gallery of recent 2D/3D optimization
 solves are published on [GitHub Pages](https://joconn819.github.io/TO_D2/).
 

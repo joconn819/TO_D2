@@ -1,5 +1,6 @@
 """Load and validate a small, versioned TO_D2 run configuration."""
 
+import csv
 import json
 import math
 import re
@@ -53,6 +54,7 @@ DEFAULTS = {
         "cases": [],
         "heat_source": 1.0,
         "source_regions": [],
+        "sampled_source": None,
         "patch": {
             "center_y": 0.5,
             "center_z": 0.5,
@@ -167,8 +169,9 @@ NESTED_FIELDS = {
 
 def load_case(path):
     """Return a validated case with defaults resolved into its values."""
+    case_path = Path(path).resolve()
     try:
-        case = json.loads(Path(path).read_text(encoding="utf-8"))
+        case = json.loads(case_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise CaseConfigError(f"cannot read case file: {error}") from error
 
@@ -334,6 +337,56 @@ def load_case(path):
         raise CaseConfigError("load.source_regions must be a list")
     if source_regions and resolved["physics"] != "heat":
         raise CaseConfigError("load.source_regions are supported for heat only")
+    sampled_source = resolved["load"]["sampled_source"]
+    if sampled_source is not None:
+        if (resolved["physics"] != "heat" or resolved["dimension"] != 2 or
+                resolved["mesh"]["type"] != "generated_rectangle"):
+            raise CaseConfigError(
+                "load.sampled_source currently requires 2D heat on a generated_rectangle"
+            )
+        if resolved["load"]["cases"]:
+            raise CaseConfigError(
+                "load.sampled_source is supported only for a single heat load"
+            )
+        if not isinstance(sampled_source, str) or not sampled_source.strip():
+            raise CaseConfigError("load.sampled_source must be a non-empty CSV path")
+        if Path(sampled_source).is_absolute():
+            raise CaseConfigError("load.sampled_source must be relative to the case file")
+        sampled_path = (case_path.parent / sampled_source).resolve()
+        try:
+            if sampled_path.stat().st_size > 256 * 1024:
+                raise CaseConfigError(
+                    "load.sampled_source CSV must be at most 256 KiB"
+                )
+            source_text = sampled_path.read_text(encoding="utf-8")
+            if '"' in source_text:
+                raise CaseConfigError(
+                    "load.sampled_source CSV must not use quoted fields"
+                )
+            rows = list(csv.reader(source_text.splitlines()))
+        except CaseConfigError:
+            raise
+        except (OSError, csv.Error, UnicodeError) as error:
+            raise CaseConfigError(
+                f"cannot read load.sampled_source CSV: {error}"
+            ) from error
+        if len(rows) < 2:
+            raise CaseConfigError("load.sampled_source must contain at least 2 rows and 2 columns")
+        if any(len(row) != len(rows[0]) for row in rows):
+            raise CaseConfigError("load.sampled_source CSV rows must have equal lengths")
+        if len(rows[0]) < 2:
+            raise CaseConfigError("load.sampled_source must contain at least 2 rows and 2 columns")
+        sample_count = len(rows) * len(rows[0])
+        if sample_count > 4096:
+            raise CaseConfigError("load.sampled_source may contain at most 4096 samples")
+        try:
+            if any(not math.isfinite(float(value)) or float(value) < 0.0
+                   for row in rows for value in row):
+                raise ValueError
+        except ValueError as error:
+            raise CaseConfigError(
+                "load.sampled_source values must be finite and nonnegative"
+            ) from error
     axes = ("x", "y", "z")[:resolved["dimension"]]
     region_names = set()
     for index, source_region in enumerate(source_regions):
@@ -366,6 +419,10 @@ def load_case(path):
                 raise CaseConfigError(
                     f"{label}.bounds.{axis} must be an ordered interval inside [0, 1]"
                 )
+    if sampled_source is not None and "__sampled_grid" in region_names:
+        raise CaseConfigError(
+            "load.source_regions may not use the reserved name __sampled_grid"
+        )
     if (resolved["physics"] == "heat" and
             resolved["benchmark"] == "uniform_square_center_sink" and
             resolved["dimension"] != 2):

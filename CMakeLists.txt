@@ -591,6 +591,43 @@ if(BUILD_TESTING)
       heat_source_region_${_source_region_dimension}d_case_run_serial)
   endforeach()
 
+  set(_sampled_heat_source_case_file
+    "${CMAKE_SOURCE_DIR}/cases/heat-sampled-source-2d.json")
+  set(_sampled_heat_source_baseline_case_file
+    "${CMAKE_SOURCE_DIR}/cases/heat-sampled-source-2d-baseline.json")
+  set(_sampled_heat_source_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/heat-sampled-source-2d-serial")
+  set(_sampled_heat_source_serial_prefix
+    "${_sampled_heat_source_serial_directory}/heat-sampled-source-2d")
+  set(_sampled_heat_source_baseline_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/heat-sampled-source-2d-baseline-serial")
+  set(_sampled_heat_source_baseline_serial_prefix
+    "${_sampled_heat_source_baseline_serial_directory}/heat-sampled-source-2d-baseline")
+  add_test(NAME heat_sampled_source_2d_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_sampled_heat_source_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_sampled_heat_source_serial_directory}")
+  add_test(NAME heat_sampled_source_2d_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_sampled_heat_source_outputs.py"
+      "${_sampled_heat_source_serial_prefix}"
+      "${_sampled_heat_source_baseline_serial_prefix}")
+  add_test(NAME heat_sampled_source_2d_baseline_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_sampled_heat_source_baseline_case_file}"
+      --executable "$<TARGET_FILE:topd2>" --backend serial
+      --output-dir "${_sampled_heat_source_baseline_serial_directory}")
+  set_tests_properties(
+    heat_sampled_source_2d_case_run_serial
+    heat_sampled_source_2d_baseline_case_run_serial
+    heat_sampled_source_2d_case_outputs_serial
+    PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+    "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1" ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  set_tests_properties(heat_sampled_source_2d_case_outputs_serial
+    PROPERTIES DEPENDS
+    "heat_sampled_source_2d_case_run_serial;heat_sampled_source_2d_baseline_case_run_serial")
+
   set(_multi_load_single_case_file
     "${CMAKE_SOURCE_DIR}/cases/elasticity-single-load-cantilever-reference-2d.json")
   set(_multi_load_case_file
@@ -1088,6 +1125,59 @@ if(BUILD_TESTING)
     set_tests_properties(heat_source_region_3d_backend_parity PROPERTIES
       RUN_SERIAL TRUE DEPENDS
       "heat_source_region_3d_case_run_serial;heat_source_region_3d_case_run_cuda")
+    set(_sampled_heat_source_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-sampled-source-2d-cuda")
+    set(_sampled_heat_source_cuda_prefix
+      "${_sampled_heat_source_cuda_directory}/heat-sampled-source-2d")
+    set(_sampled_heat_source_baseline_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-sampled-source-2d-baseline-cuda")
+    set(_sampled_heat_source_baseline_cuda_prefix
+      "${_sampled_heat_source_baseline_cuda_directory}/heat-sampled-source-2d-baseline")
+    add_test(NAME heat_sampled_source_2d_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_sampled_heat_source_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_sampled_heat_source_cuda_directory}")
+    add_test(NAME heat_sampled_source_2d_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_sampled_heat_source_outputs.py"
+        "${_sampled_heat_source_cuda_prefix}"
+        "${_sampled_heat_source_baseline_cuda_prefix}")
+    add_test(NAME heat_sampled_source_2d_baseline_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_sampled_heat_source_baseline_case_file}"
+        --executable "$<TARGET_FILE:topd2>" --backend cuda
+        --output-dir "${_sampled_heat_source_baseline_cuda_directory}")
+    set_tests_properties(
+      heat_sampled_source_2d_case_run_cuda
+      heat_sampled_source_2d_baseline_case_run_cuda
+      heat_sampled_source_2d_case_outputs_cuda
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+      "CUDA_VISIBLE_DEVICES=0;DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1"
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set_tests_properties(heat_sampled_source_2d_case_outputs_cuda
+      PROPERTIES DEPENDS
+      "heat_sampled_source_2d_case_run_cuda;heat_sampled_source_2d_baseline_case_run_cuda")
+    set_tests_properties(
+      heat_sampled_source_2d_case_run_serial
+      heat_sampled_source_2d_baseline_case_run_serial
+      heat_sampled_source_2d_case_outputs_serial
+      PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_test(NAME heat_sampled_source_2d_backend_parity
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_sampled_heat_source_serial_prefix}.csv"
+        "${_sampled_heat_source_cuda_prefix}.csv")
+    set_tests_properties(heat_sampled_source_2d_backend_parity PROPERTIES
+      RUN_SERIAL TRUE DEPENDS
+      "heat_sampled_source_2d_case_run_serial;heat_sampled_source_2d_case_run_cuda")
+    add_test(NAME heat_sampled_source_2d_baseline_backend_parity
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_sampled_heat_source_baseline_serial_prefix}.csv"
+        "${_sampled_heat_source_baseline_cuda_prefix}.csv")
+    set_tests_properties(heat_sampled_source_2d_baseline_backend_parity
+      PROPERTIES RUN_SERIAL TRUE DEPENDS
+      "heat_sampled_source_2d_baseline_case_run_serial;heat_sampled_source_2d_baseline_case_run_cuda")
     set(_mvp_solid_cuda_directory
       "${CMAKE_BINARY_DIR}/case-runs/mvp-cantilever-solid-cuda")
     set(_mvp_solid_cuda_prefix

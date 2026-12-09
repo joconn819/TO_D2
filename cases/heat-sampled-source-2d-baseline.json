@@ -1,0 +1,24 @@
+{
+  "name": "heat-sampled-source-2d-baseline",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {"type": "generated_rectangle", "nx": 8, "ny": 4, "width": 1.0, "height": 1.0},
+  "material": {"thermal_conductivity": 1.0},
+  "load": {
+    "heat_source": 0.1,
+    "source_regions": [
+      {"name": "local-heater", "bounds": {"x": [0.25, 0.5], "y": [0.25, 0.75]}, "intensity": 0.2}
+    ],
+    "sink": {"center_y": 0.5, "width_y": 0.25}
+  },
+  "response": {"type": "thermal_compliance"},
+  "optimization": {"volume_fraction": 0.4, "iterations": 3, "filter_radius": 0.2, "move_limit": 0.1, "change_tolerance": 0.0},
+  "solver_options": {"relative_tolerance": 1e-8, "maximum_iterations": 1000},
+  "outputs": {"directory": "results", "density_field": "final"}
+}

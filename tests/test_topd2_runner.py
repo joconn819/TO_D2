@@ -18,6 +18,50 @@ from test_voxel_surface import write_ascii_hex_vtu
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_sampled_heat_source_uses_file_argument_and_replay_copy(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case_path = temporary / "sampled-heat.json"
+            samples = temporary / "source.csv"
+            samples.write_text("0,1\n2,3\n", encoding="utf-8")
+            case_path.write_text(json.dumps({
+                "name": "sampled-heat",
+                "physics": "heat",
+                "benchmark": "volume_to_sink",
+                "load": {"sampled_source": "source.csv"},
+            }))
+            recorded_arguments = temporary / "arguments.json"
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                f"pathlib.Path({str(recorded_arguments)!r}).write_text(json.dumps(sys.argv[1:]))\n"
+            )
+            executable.chmod(0o755)
+            output_directory = temporary / "outputs"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(output_directory)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            forwarded = json.loads(recorded_arguments.read_text())
+            resolved = dict(zip(forwarded[::2], forwarded[1::2]))
+            self.assertEqual(
+                resolved["--heat-source-samples-csv"],
+                str(output_directory / "sampled-heat.sampled-source.csv"),
+            )
+            saved = json.loads(
+                (output_directory / "sampled-heat.resolved.json").read_text()
+            )
+            self.assertEqual(saved["load"]["sampled_source"],
+                             "sampled-heat.sampled-source.csv")
+            self.assertEqual(
+                (output_directory / saved["load"]["sampled_source"]).read_text(),
+                samples.read_text(),
+            )
+
     def test_q2_heat_degree_is_forwarded_to_application(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)

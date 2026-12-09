@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 from copy import deepcopy
@@ -216,6 +217,18 @@ def main():
         )
     resolved_case["outputs"]["directory"] = str(output_directory)
     output_prefix = output_directory / case["name"]
+    sampled_source_path = None
+    sampled_source_copy_path = None
+    if case["load"]["sampled_source"] is not None:
+        sampled_source_path = (
+            Path(args.case).resolve().parent / case["load"]["sampled_source"]
+        ).resolve()
+        sampled_source_copy_path = output_directory / (
+            case["name"] + ".sampled-source.csv"
+        )
+        if sampled_source_path != sampled_source_copy_path.resolve():
+            shutil.copyfile(sampled_source_path, sampled_source_copy_path)
+        resolved_case["load"]["sampled_source"] = sampled_source_copy_path.name
     resolved_path = Path(str(output_prefix) + ".resolved.json")
     resolved_path.write_text(
         json.dumps(resolved_case, indent=2, sort_keys=True) + "\n",
@@ -322,6 +335,10 @@ def main():
                 json.dumps(case["load"]["source_regions"], separators=(",", ":")),
             ]
         )
+        if sampled_source_path is not None:
+            command.extend([
+                "--heat-source-samples-csv", str(sampled_source_copy_path)
+            ])
         if case["constraints"]:
             command.extend([
                 "--heat-constraints-json",
@@ -454,6 +471,10 @@ def main():
             "--solver-max-iterations",
             str(case["solver_options"]["maximum_iterations"]),
         ]
+        if sampled_source_path is not None:
+            reanalysis_command.extend([
+                "--heat-source-samples-csv", str(sampled_source_copy_path)
+            ])
     else:
         reanalysis_command = [
             str(executable),

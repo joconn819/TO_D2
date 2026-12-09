@@ -10,6 +10,7 @@
 #include "DomainGeometry.hpp"
 
 #include <array>
+#include <algorithm>
 #include <cstddef>
 #include <cmath>
 #include <functional>
@@ -30,6 +31,10 @@ namespace topd2
     std::array<double, 3> lower{{0.0, 0.0, 0.0}};
     std::array<double, 3> upper{{1.0, 1.0, 1.0}};
     double additional_intensity = 0.0;
+    bool is_sampled_grid = false;
+    unsigned int sampled_nx = 0;
+    unsigned int sampled_ny = 0;
+    std::vector<double> sampled_values;
   };
 
   using HeatSourceRegions = std::vector<HeatSourceRegion>;
@@ -75,8 +80,26 @@ namespace topd2
     if (dimension != 2 && dimension != 3)
       throw std::invalid_argument("heat source regions require dimension 2 or 3");
     std::set<std::string> names;
+    unsigned int sampled_grids = 0;
     for (const auto &region : regions)
       {
+        if (region.is_sampled_grid)
+          {
+            ++sampled_grids;
+            const std::size_t count =
+              static_cast<std::size_t>(region.sampled_nx) * region.sampled_ny;
+            if (dimension != 2 || region.name != "__sampled_grid" ||
+                region.sampled_nx < 2 ||
+                region.sampled_ny < 2 || count > 4096 ||
+                count != region.sampled_values.size() ||
+                std::any_of(region.sampled_values.begin(),
+                            region.sampled_values.end(),
+                            [](const double value) {
+                              return !std::isfinite(value) || value < 0.0;
+                            }))
+              throw std::invalid_argument("invalid sampled heat source grid");
+            continue;
+          }
         if (region.name.empty() || !names.insert(region.name).second ||
             !(std::isfinite(region.additional_intensity) &&
               region.additional_intensity > 0.0))
@@ -90,6 +113,9 @@ namespace topd2
             throw std::invalid_argument(
               "heat source region bounds must be ordered inside the unit domain");
       }
+    if (sampled_grids > 1 ||
+        (sampled_grids != 0 && names.count("__sampled_grid") != 0))
+      throw std::invalid_argument("duplicate sampled heat source grid");
   }
 
   inline HeatScalarField make_heat_source_field_2d(
@@ -102,8 +128,34 @@ namespace topd2
       throw std::invalid_argument("invalid 2D heat domain geometry");
     return [background, regions, domain](const dealii::Point<2> &point) {
       double value = background;
+      const double tolerance = domain.coordinate_tolerance();
       for (const auto &region : regions)
-        if (point[0] >= domain.x(region.lower[0]) &&
+        if (region.is_sampled_grid)
+          {
+            double x = (point[0] - domain.origin_x) / domain.width;
+            double y = (point[1] - domain.origin_y) / domain.height;
+            if (x < -tolerance / domain.width || x > 1.0 + tolerance / domain.width ||
+                y < -tolerance / domain.height || y > 1.0 + tolerance / domain.height)
+              throw std::out_of_range("sampled heat source queried outside its domain");
+            x = std::max(0.0, std::min(1.0, x));
+            y = std::max(0.0, std::min(1.0, y));
+            const double gx = x * (region.sampled_nx - 1);
+            const double gy = y * (region.sampled_ny - 1);
+            const unsigned int ix = std::min(
+              static_cast<unsigned int>(gx), region.sampled_nx - 2);
+            const unsigned int iy = std::min(
+              static_cast<unsigned int>(gy), region.sampled_ny - 2);
+            const double tx = gx - ix;
+            const double ty = gy - iy;
+            const auto at = [&region](const unsigned int i, const unsigned int j) {
+              return region.sampled_values[
+                static_cast<std::size_t>(j) * region.sampled_nx + i];
+            };
+            value += (1.0 - ty) * ((1.0 - tx) * at(ix, iy) + tx * at(ix + 1, iy)) +
+                     ty * ((1.0 - tx) * at(ix, iy + 1) + tx * at(ix + 1, iy + 1));
+          }
+      for (const auto &region : regions)
+        if (!region.is_sampled_grid && point[0] >= domain.x(region.lower[0]) &&
             point[0] <= domain.x(region.upper[0]) &&
             point[1] >= domain.y(region.lower[1]) &&
             point[1] <= domain.y(region.upper[1]))

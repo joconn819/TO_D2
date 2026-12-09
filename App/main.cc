@@ -123,12 +123,13 @@ namespace
     const unsigned int dimension)
   {
     const auto found = options.find("--heat-source-regions-json");
-    if (found == options.end())
-      return {};
     namespace pt = boost::property_tree;
-    std::istringstream input(found->second);
     pt::ptree root;
-    pt::read_json(input, root);
+    if (found != options.end())
+      {
+        std::istringstream input(found->second);
+        pt::read_json(input, root);
+      }
     topd2::HeatSourceRegions regions;
     for (const auto &entry : root)
       {
@@ -150,6 +151,64 @@ namespace
             value.upper[axis] = item->second.get_value<double>();
           }
         regions.push_back(std::move(value));
+      }
+    if (const auto sampled = options.find("--heat-source-samples-csv");
+        sampled != options.end())
+      {
+        if (dimension != 2)
+          throw std::invalid_argument(
+            "sampled heat sources are supported in 2D only");
+        std::ifstream file(sampled->second);
+        if (!file)
+          throw std::invalid_argument("cannot open sampled heat source CSV: " +
+                                      sampled->second);
+        if (std::filesystem::file_size(sampled->second) > 256 * 1024)
+          throw std::invalid_argument(
+            "sampled heat source CSV must be at most 256 KiB");
+        topd2::HeatSourceRegion grid;
+        grid.name = "__sampled_grid";
+        grid.is_sampled_grid = true;
+        std::string line;
+        while (std::getline(file, line))
+          {
+            if (line.empty() || line.back() == ',')
+              throw std::invalid_argument(
+                "sampled heat source CSV must not contain blank rows or trailing commas");
+            std::istringstream row(line);
+            std::string field;
+            unsigned int columns = 0;
+            while (std::getline(row, field, ','))
+              {
+                const auto first = field.find_first_not_of(" \t\r");
+                const auto last = field.find_last_not_of(" \t\r");
+                if (first == std::string::npos)
+                  throw std::invalid_argument(
+                    "sampled heat source CSV values must be numeric");
+                field = field.substr(first, last - first + 1);
+                std::size_t consumed = 0;
+                const double value = std::stod(field, &consumed);
+                if (consumed != field.size() || !std::isfinite(value) || value < 0.0)
+                  throw std::invalid_argument(
+                    "sampled heat source CSV values must be finite and nonnegative");
+                grid.sampled_values.push_back(value);
+                ++columns;
+                if (grid.sampled_values.size() > 4096)
+                  throw std::invalid_argument(
+                    "sampled heat source CSV may contain at most 4096 samples");
+              }
+            if (grid.sampled_nx == 0)
+              grid.sampled_nx = columns;
+            else if (columns != grid.sampled_nx)
+              throw std::invalid_argument(
+                "sampled heat source CSV rows must have equal lengths");
+            ++grid.sampled_ny;
+          }
+        if (grid.sampled_nx < 2 || grid.sampled_ny < 2 ||
+            grid.sampled_values.size() !=
+              static_cast<std::size_t>(grid.sampled_nx) * grid.sampled_ny)
+          throw std::invalid_argument(
+            "sampled heat source CSV must be a rectangular grid of at least 2 by 2");
+        regions.push_back(std::move(grid));
       }
     topd2::validate_heat_source_regions(regions, dimension);
     return regions;

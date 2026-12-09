@@ -855,6 +855,62 @@ class CaseConfigTests(unittest.TestCase):
                 case = load_case(self.write_case(data))
                 self.assertEqual(case["load"]["source_regions"], [region])
 
+    def test_resolves_sampled_heat_source_path_relative_to_case(self):
+        case_path = self.write_case({
+            "name": "sampled-heat-source", "physics": "heat",
+            "benchmark": "volume_to_sink",
+            "load": {"sampled_source": "placeholder.csv"},
+        })
+        csv_path = case_path.with_name(case_path.stem + "-samples.csv")
+        csv_path.write_text("0,1\n2,3\n", encoding="utf-8")
+        self.addCleanup(csv_path.unlink, missing_ok=True)
+        case_data = json.loads(case_path.read_text(encoding="utf-8"))
+        case_data["load"]["sampled_source"] = csv_path.name
+        case_path.write_text(json.dumps(case_data), encoding="utf-8")
+        case = load_case(case_path)
+        self.assertEqual(case["load"]["sampled_source"], csv_path.name)
+
+    def test_rejects_invalid_sampled_heat_sources(self):
+        def write_samples(content):
+            case_path = self.write_case({
+                "name": "sampled-source-validation", "physics": "heat",
+                "benchmark": "volume_to_sink",
+                "load": {"sampled_source": "placeholder.csv"},
+            })
+            csv_path = case_path.with_name(case_path.stem + "-samples.csv")
+            csv_path.write_text(content, encoding="utf-8")
+            self.addCleanup(csv_path.unlink, missing_ok=True)
+            case_data = json.loads(case_path.read_text(encoding="utf-8"))
+            case_data["load"]["sampled_source"] = csv_path.name
+            case_path.write_text(json.dumps(case_data), encoding="utf-8")
+            return case_path
+
+        with self.assertRaisesRegex(CaseConfigError, "cannot read"):
+            load_case(self.write_case({
+                "name": "missing-sampled-source", "physics": "heat",
+                "load": {"sampled_source": "missing.csv"},
+            }))
+        for contents, message in (
+            ("1\n2\n", "at least 2 rows and 2 columns"),
+            ('"1",2\n3,4\n', "quoted fields"),
+            ("1,2\n3\n", "equal lengths"),
+            ("1,nan\n3,4\n", "finite and nonnegative"),
+            ("1,-2\n3,4\n", "finite and nonnegative"),
+            ("1,2\n3,4,5\n", "equal lengths"),
+        ):
+            with self.subTest(contents=contents):
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(write_samples(contents))
+        large = ",".join("1" for _ in range(65)) + "\n"
+        large += (",".join("1" for _ in range(65)) + "\n") * 64
+        with self.assertRaisesRegex(CaseConfigError, "at most 4096"):
+            load_case(write_samples(large))
+        with self.assertRaisesRegex(CaseConfigError, "2D heat"):
+            load_case(self.write_case({
+                "name": "elasticity-sampled-source",
+                "load": {"sampled_source": "samples.csv"},
+            }))
+
     def test_rejects_invalid_heat_source_regions(self):
         base_region = {
             "name": "heater",

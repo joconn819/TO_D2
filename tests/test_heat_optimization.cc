@@ -39,6 +39,39 @@ namespace
 
   int run_case(const std::string &backend)
   {
+    topd2::HeatSourceRegion sampled_grid;
+    sampled_grid.name = "__sampled_grid";
+    sampled_grid.is_sampled_grid = true;
+    sampled_grid.sampled_nx = 2;
+    sampled_grid.sampled_ny = 2;
+    sampled_grid.sampled_values = {0.0, 1.0, 2.0, 3.0};
+    const topd2::DomainGeometry2D sampled_domain{-2.0, 3.0, 4.0, 2.0};
+    const auto sampled_source = topd2::make_heat_source_field_2d(
+      5.0, {sampled_grid}, sampled_domain);
+    if (std::abs(sampled_source(dealii::Point<2>(-2.0, 3.0)) - 5.0) > 1e-14 ||
+        std::abs(sampled_source(dealii::Point<2>(2.0, 5.0)) - 8.0) > 1e-14 ||
+        std::abs(sampled_source(dealii::Point<2>(0.0, 4.0)) - 6.5) > 1e-14)
+      {
+        std::cerr << "sampled heat source bilinear interpolation failed on "
+                  << backend << '\n';
+        return EXIT_FAILURE;
+      }
+    bool rejected_outside_domain = false;
+    try
+      {
+        (void)sampled_source(dealii::Point<2>(2.01, 4.0));
+      }
+    catch (const std::out_of_range &)
+      {
+        rejected_outside_domain = true;
+      }
+    if (!rejected_outside_domain)
+      {
+        std::cerr << "sampled heat source accepted an out-of-domain query on "
+                  << backend << '\n';
+        return EXIT_FAILURE;
+      }
+
     for (const double density : {0.1, 0.4, 0.9})
       {
         const double void_value = 0.025;

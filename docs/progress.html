@@ -4,9 +4,15 @@
 <section class="hero"><div class="wrap"><div class="eyebrow">Three latest verified tasks</div><h1>Recent project progress</h1><p class="lead">This page tracks the three most recently completed and verified tasks, newest first.</p></div></section>
 <main class="wrap"><section class="section"><div class="grid">
 <article class="card">
+<span class="tag">Stage 4 · sampled inputs</span>
+<h2>Add a sampled 2D heat-source input</h2>
+<p>A heat case can now load a case-relative CSV grid, bilinearly interpolate it over a generated 2D rectangle, and add it to the uniform source and named source regions. The runner copies the input and solves from that archived copy. CPU and CUDA three-update runs passed the no-sample control comparison and backend parity; interpolation unit checks passed on both builds.</p>
+<p class="muted">See the <a href="results.html#sampled-heat-source-2d">sampled-source result</a>, <a href="plan.html#task-4-a-5">task 4.A.5</a>, and <a href="https://github.com/joconn819/TO_D2/blob/main/cases/heat-sampled-source-2d.json">case input</a>.</p>
+</article>
+<article class="card">
 <span class="tag">Stage 2 · scale diagnostics</span>
 <h2>Run and compare matched 512×256 probes</h2>
-<p>Task 2.A.3 completed two sequential two-update CPU Serial runs: assembled CGSSOR and native MatrixFree CGMG. Both used 263,682 design DOFs, about 8.94 million filter neighbors, and roughly 560 MiB peak RSS. Maximum residuals stayed below 1e-8; objective histories agreed within 1.34e-9 and cell-ordered density within 5.96e-8. They are fixed-budget diagnostics, not converged runs or a speed ranking.</p>
+<p>Task 2.A.3 completed two sequential two-update CPU Serial runs: assembled CGSSOR and native MatrixFree CGMG. Both used 263,682 state DOFs, about 8.94 million filter neighbors, and roughly 560 MiB peak RSS. Maximum residuals stayed below 1e-8; objective histories agreed within 1.34e-9 and cell-ordered density within 5.96e-8. They are fixed-budget diagnostics, not converged runs or a speed ranking.</p>
 <p class="muted">See the <a href="results.html#matched-512x256-probes">results comparison</a>, <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-512x256-probe-results.md">full report</a>, and <a href="plan.html#task-2-a-4">next task 2.A.4</a>.</p>
 </article>
 <article class="card">
@@ -14,12 +20,6 @@
 <h2>Freeze the matched 512×256 solver probe pair</h2>
 <p>Task 2.A.2 added paired cases that differ in operator and solver path: assembled CGSSOR and native MatrixFree CGMG. The protocol fixes common cantilever inputs, the two-update budget, tolerances, output cadence, and one-thread CPU environment.</p>
 <p class="muted">See the <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-512x256-pair-protocol.md">probe protocol</a>.</p>
-</article>
-<article class="card">
-<span class="tag">Stage 2 · scale coverage</span>
-<h2>Inventory archived scale runs and gaps</h2>
-<p>Task 2.A.1 has a manifest-keyed inventory of all 11 archived scale runs plus the legacy failed 512×256 matrix-free probe. It distinguishes fixed-budget outcomes from the single converged run, records schema gaps, and identifies missing large 2D heat and CUDA scale coverage.</p>
-<p class="muted">See the <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-coverage-inventory.md">scale coverage inventory</a>.</p>
 </article>
 </div></section></main>
 <footer><div class="wrap"><a href="plan.html">Full roadmap and known issues</a> · <a href="results.html">Optimization results</a></div></footer></body></html>
