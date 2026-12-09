@@ -45,7 +45,7 @@ All cases completed four updates, maintained volume `0.4`, and stopped at the it
 
 ## Interpretation and limits
 
-These are fixed-budget probes, not converged topologies. In the continuation batch, the objective's material law and projection sharpness change during the run, so the initial and final objective values are evaluated under different physical-density mappings and must not be read as a same-model monotonicity check. The final material exponent and projection beta were reached, but a longer continuation/convergence study and independent final-response checks remain necessary. Normal-output mirrors and one volume-only OC/MMA comparison are now complete; other optimizer/solver/material combinations remain unqualified.
+These are fixed-budget probes, not converged topologies. In the continuation batch, the objective's material law and projection sharpness change during the run, so the initial and final objective values are evaluated under different physical-density mappings and must not be read as a same-model monotonicity check. The final material exponent and projection beta were reached, but a longer continuation/convergence study and independent final-response checks remain necessary. Normal-output mirrors, a volume-only OC/MMA comparison, and the first alternate solver/preconditioner screen are now complete. The tested solver paths produced close objective histories, but these remain four-update runs; additional compatible solver settings, material-law comparisons, and convergence studies remain unqualified.
 
 The initial 2D heat input used a mean-temperature upper bound of `7`, which made the MMA subproblem infeasible within its move bounds before an update. That failed case, resolved inputs, GNU time output, and application error log are preserved under `heat-2d-infeasible-bound/`. A screening rerun with bound `1000` completed and ended close to the bound in 2D; the configured bound and residual are explicit in the archived input and summary.
 
@@ -57,4 +57,4 @@ Use `tools/scale_runner.py run` with the matching `cases/c3-*.json` input, the a
 
 ## Next
 
-Continue task 2.C.3 with default-setting and alternate solver/preconditioner/material-law combinations, plus compatible SIMP/RAMP variants. Extend to longer updates only after comparing solver residuals, response constraints, grayness, and memory. Task 2.C.4 will repeat selected default and high-cost cases for convergence and cold/repeat timing.
+Continue task 2.C.3 with compatible RAMP/material-law and additional solver/preconditioner combinations. Establish pinned, matched thread settings before comparing wall times. Extend to longer updates only after comparing solver residuals, response constraints, grayness, and memory. Task 2.C.4 will repeat selected default and high-cost cases for convergence and cold/repeat timing.

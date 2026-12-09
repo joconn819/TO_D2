@@ -18,3 +18,7 @@ The same on-the-fly configurations were rerun with normal output. All four optim
 ## Fixed-setting OC/MMA comparison
 
 Eight four-update cases compare OC and MMA on all four grids with volume as the only constraint, fixed SIMP `p=3`, fixed projection `beta=8`, and the same on-the-fly filter and linear solver. Per-pair cases and manifests are under [optimizer-comparison](optimizer-comparison/); input files are in `cases/c3-optimizer-*.json`.
+
+## Solver-path screen
+
+The next bounded batch compared alternate iterative solvers/preconditioners against the fixed-setting MMA runs in all four large physics/dimension cases. Four successful alternatives match objective histories within `9.31e-8`, preserve volume and grayness histories, and remain below 401 MiB peak RSS. CGJacobi (2D elasticity, 3,000 cap) and unpreconditioned CG (3D heat, 1,500 cap) first reached their iteration limits; retries with 6,000 and 3,000 steps completed. See the [solver-path report](../../../../benchmarks/solver-path-screen-c3.md), [2D elasticity CGJacobi success](solver-comparison/elasticity-2d/cgjacobi-cap-6000/scale-manifest.json), [3D elasticity CGSSOR](solver-comparison/elasticity-3d/cgssor/scale-manifest.json), [2D heat CGSSOR](solver-comparison/heat-2d/cgssor/scale-manifest.json), and [3D heat CG success](solver-comparison/heat-3d/cg-cap-3000/scale-manifest.json). Initial cap failures are in the sibling `cgjacobi-cap-3000/` and `cg-cap-1500/` directories.

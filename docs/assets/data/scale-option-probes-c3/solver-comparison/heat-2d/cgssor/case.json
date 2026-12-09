@@ -1,0 +1,62 @@
+{
+  "physics": "heat",
+  "benchmark": "uniform_square_center_sink",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "MMA",
+  "linear_solver": "CGSSOR",
+  "backend": "serial",
+  "solver_options": {
+    "relative_tolerance": 5e-09,
+    "maximum_iterations": 3000
+  },
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 512,
+    "ny": 256,
+    "width": 1.0,
+    "height": 1.0
+  },
+  "material": {
+    "thermal_conductivity": 1.0
+  },
+  "load": {
+    "heat_source": 1.0,
+    "sink": {
+      "center_y": 0.5,
+      "width_y": 0.05
+    }
+  },
+  "response": {
+    "type": "thermal_compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 4,
+    "filter_radius": 0.015625,
+    "move_limit": 0.1,
+    "change_tolerance": 0.0,
+    "design_filter": "three_field_projected",
+    "projection_mode": "robust_three_field",
+    "projection_threshold": 0.5,
+    "projection_threshold_offset": 0.1,
+    "projection_beta": 8.0,
+    "projection_beta_final": 8.0,
+    "projection_beta_continuation_iterations": 0,
+    "material_interpolation": "SIMP",
+    "penalty": 3.0,
+    "penalty_final": 3.0,
+    "penalty_continuation_iterations": 0,
+    "regularization_type": "phase_field",
+    "regularization_weight": 0.08,
+    "regularization_length_scale": 0.00390625,
+    "filter_storage": "on_the_fly"
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "name": "c3-optimizer-mma-heat-2d",
+  "operator_representation": "assembled",
+  "constraints": []
+}
