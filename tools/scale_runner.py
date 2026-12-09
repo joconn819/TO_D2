@@ -327,13 +327,17 @@ def parse_application_timing(path):
     """Parse app-reported phase timings with explicit boundaries.
 
     ``optimization_call_seconds`` includes all optimizer setup and finalization;
-    only the internal iteration-loop duration can be separated from it.
+    the iteration loop and nested counters are separately reported. In schema
+    v2, gradient evaluation includes each full design evaluation (PDE solve and
+    sensitivity work), including the initial design, so it is bounded by the
+    whole optimization call rather than the outer loop.
     """
     try:
         payload = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
         raise ScaleManifestError("cannot read application timing JSON") from error
-    if payload.get("schema_version") != 1:
+    schema_version = payload.get("schema_version")
+    if schema_version not in {1, 2}:
         raise ScaleManifestError("unsupported application timing schema version")
     seconds = payload.get("seconds")
     if not isinstance(seconds, dict):
@@ -344,6 +348,13 @@ def parse_application_timing(path):
         "optimization_loop": "optimization_loop_seconds",
         "output_files": "output_seconds",
     }
+    if schema_version == 2:
+        names.update({
+            "model_setup": "model_setup_seconds",
+            "projection_volume_correction": "projection_volume_correction_seconds",
+            "gradient_evaluation": "gradient_evaluation_seconds",
+            "optimizer_update": "optimizer_update_seconds",
+        })
     result = {}
     for source, destination in names.items():
         value = seconds.get(source)
@@ -358,6 +369,15 @@ def parse_application_timing(path):
         0.0,
         result["optimization_call_seconds"] - result["optimization_loop_seconds"],
     )
+    if schema_version == 2:
+        if result["model_setup_seconds"] > result["optimization_nonloop_seconds"] + tolerance:
+            raise ScaleManifestError("model setup time exceeds optimization nonloop time")
+        if result["gradient_evaluation_seconds"] > result["optimization_call_seconds"] + tolerance:
+            raise ScaleManifestError("gradient evaluation time exceeds optimizer call time")
+        if result["optimizer_update_seconds"] > result["optimization_loop_seconds"] + tolerance:
+            raise ScaleManifestError("optimizer update time exceeds optimization loop time")
+        if result["projection_volume_correction_seconds"] > result["optimization_call_seconds"] + tolerance:
+            raise ScaleManifestError("projection volume correction time exceeds optimizer call time")
     return result
 
 
@@ -572,6 +592,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
         "optimization_dofs": "The optimization summary is unavailable or predates measured optimization DOFs.",
         "filter_neighbor_count": "The optimization summary is unavailable or predates stored filter-entry reporting.",
         "setup_seconds": "The current app exposes no setup-only timing boundary.",
+        "model_setup_seconds": "The timing artifact is unavailable or predates model-setup timing.",
         "application_initialization_seconds": "Not collected until the application writes its phase timing artifact.",
         "optimization_call_seconds": "Not collected until the application writes its phase timing artifact.",
         "optimization_nonloop_seconds": "Not collected until the application writes its phase timing artifact.",
@@ -582,8 +603,9 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
         "preconditioner_setup_seconds": "The trace is archived without preconditioner timing columns, or no compatible solver trace is available.",
         "preconditioner_apply_seconds": "The trace is archived without preconditioner timing columns, or no compatible solver trace is available.",
         "projection_volume_correction_work": "The current app does not expose projection volume-correction iteration or reduction work.",
-        "gradient_evaluation_seconds": "The current app does not time sensitivity or gradient evaluation separately.",
-        "optimizer_update_seconds": "The current app does not time optimizer updates separately.",
+        "projection_volume_correction_seconds": "The timing artifact is unavailable or predates projection volume-correction timing.",
+        "gradient_evaluation_seconds": "The timing artifact is unavailable or predates design-evaluation timing.",
+        "optimizer_update_seconds": "The timing artifact is unavailable or predates optimizer-update timing.",
         "stop_reason": "The application optimization summary is unavailable.",
         "host_device_transfer_bytes": "The current app does not report bytes transferred between host and device.",
         "host_device_transfer_seconds": "The current app does not time host/device transfers.",
@@ -705,8 +727,9 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
             "stage_capabilities": {
                 "setup": {
                     "execution": "included_in_app_process",
-                    "separate_timing": False,
-                    "reason": "Application initialization is timed, but finite-element and filter setup remains inside the optimizer call and is not separately isolated.",
+                    "separate_timing": True,
+                    "timing_source": "v2 application timing JSON model_setup counter",
+                    "reason": "Model-owned design arrays, filter, optimizer state, and initial mapping are timed before the first design evaluation. Finite-element setup is repeated within each full design evaluation and remains included in gradient_evaluation_seconds.",
                 },
                 "fixed_design_solve": {
                     "execution": "optimizer_initial_state_or_2d_solid_profile_reanalysis",
@@ -749,6 +772,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
             "runner_wall_seconds": None,
             "peak_host_rss_bytes": None,
             "setup_seconds": None,
+            "model_setup_seconds": None,
             "application_initialization_seconds": None,
             "optimization_call_seconds": None,
             "optimization_nonloop_seconds": None,

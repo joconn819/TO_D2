@@ -243,6 +243,59 @@ class ScaleRunnerTests(unittest.TestCase):
             with self.assertRaisesRegex(ScaleManifestError, "exceeds optimizer call"):
                 parse_application_timing(path)
 
+    def test_application_timing_parser_accepts_nested_schema_v2_phases(self):
+        payload = {
+            "schema_version": 2,
+            "seconds": {
+                "application_initialization": 0.12,
+                "optimization_call": 8.5,
+                "optimization_loop": 7.75,
+                "output_files": 0.08,
+                "model_setup": 0.25,
+                "projection_volume_correction": 0.04,
+                "gradient_evaluation": 8.0,
+                "optimizer_update": 0.6,
+            },
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "timing.json"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            values = parse_application_timing(path)
+
+        self.assertEqual(values["model_setup_seconds"], 0.25)
+        self.assertEqual(values["projection_volume_correction_seconds"], 0.04)
+        self.assertEqual(values["gradient_evaluation_seconds"], 8.0)
+        self.assertEqual(values["optimizer_update_seconds"], 0.6)
+
+    def test_application_timing_parser_rejects_invalid_nested_schema_v2_phases(self):
+        base = {
+            "application_initialization": 0.12,
+            "optimization_call": 8.5,
+            "optimization_loop": 7.75,
+            "output_files": 0.08,
+            "model_setup": 0.25,
+            "projection_volume_correction": 0.04,
+            "gradient_evaluation": 8.0,
+            "optimizer_update": 0.6,
+        }
+        invalid = [
+            ("model_setup", 0.76, "model setup time exceeds optimization nonloop"),
+            ("projection_volume_correction", 8.6, "projection volume correction time exceeds optimizer call"),
+            ("gradient_evaluation", 8.6, "gradient evaluation time exceeds optimizer call"),
+            ("optimizer_update", 7.8, "optimizer update time exceeds optimization loop"),
+            ("optimizer_update", True, "optimizer_update must be finite and non-negative"),
+            ("gradient_evaluation", float("nan"), "gradient_evaluation must be finite and non-negative"),
+            ("projection_volume_correction", -0.1, "projection_volume_correction must be finite and non-negative"),
+        ]
+        for key, value, error in invalid:
+            with self.subTest(key=key, value=value):
+                payload = {"schema_version": 2, "seconds": {**base, key: value}}
+                with tempfile.TemporaryDirectory() as directory:
+                    path = Path(directory) / "timing.json"
+                    path.write_text(json.dumps(payload), encoding="utf-8")
+                    with self.assertRaisesRegex(ScaleManifestError, error):
+                        parse_application_timing(path)
+
     def test_public_fixed_design_command_writes_profile_reanalysis_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             temporary = Path(directory)
@@ -416,8 +469,10 @@ class ScaleRunnerTests(unittest.TestCase):
                 "if density_output == 'final':\n"
                 "    pathlib.Path(str(prefix) + '.vtu').write_text('<VTKFile/>')\n"
                 "pathlib.Path(str(prefix) + '.timing.json').write_text(json.dumps({"
-                "'schema_version': 1, 'seconds': {'application_initialization': 0.12,"
-                "'optimization_call': 8.5, 'optimization_loop': 7.75, 'output_files': 0.08}}))\n"
+                "'schema_version': 2, 'seconds': {'application_initialization': 0.12,"
+                "'optimization_call': 8.5, 'optimization_loop': 7.75, 'output_files': 0.08,"
+                "'model_setup': 0.25, 'projection_volume_correction': 0.04,"
+                "'gradient_evaluation': 8.0, 'optimizer_update': 0.6}}))\n"
                 "pathlib.Path(str(prefix) + '.optimization.json').write_text(json.dumps({"
                 "'schema_version': 1, 'physics': 'elasticity', 'initial_objective': 10.0,"
                 "'final_objective': 8.0, 'volume_fraction': 0.4, 'iterations': 1,"
@@ -466,6 +521,10 @@ class ScaleRunnerTests(unittest.TestCase):
             self.assertEqual(manifest["measurements"]["optimization_loop_seconds"], 7.75)
             self.assertEqual(manifest["measurements"]["optimization_nonloop_seconds"], 0.75)
             self.assertEqual(manifest["measurements"]["application_initialization_seconds"], 0.12)
+            self.assertEqual(manifest["measurements"]["model_setup_seconds"], 0.25)
+            self.assertEqual(manifest["measurements"]["projection_volume_correction_seconds"], 0.04)
+            self.assertEqual(manifest["measurements"]["gradient_evaluation_seconds"], 8.0)
+            self.assertEqual(manifest["measurements"]["optimizer_update_seconds"], 0.6)
             self.assertEqual(manifest["measurements"]["output_seconds"], 0.08)
             self.assertEqual(manifest["measurements"]["peak_host_rss_bytes"], 2 * 1024 * 1024)
             self.assertEqual(

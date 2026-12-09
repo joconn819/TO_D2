@@ -510,6 +510,7 @@ namespace topd2
       const double minimum_density,
       const unsigned int polynomial_degree)
     {
+      const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (polynomial_degree < 1 || polynomial_degree > 2 ||
           (polynomial_degree > 1 &&
@@ -760,12 +761,36 @@ namespace topd2
         return result;
       };
 
+      double projection_volume_correction_seconds = 0.0;
+      double gradient_evaluation_seconds = 0.0;
+      double optimizer_update_seconds = 0.0;
+      const double model_setup_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - model_setup_start).count();
+      auto evaluate_timed_design = [&]() {
+        const auto gradient_start = std::chrono::steady_clock::now();
+        auto evaluated = evaluate();
+        gradient_evaluation_seconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - gradient_start).count();
+        return evaluated;
+      };
+      auto time_projection_correction = [&](auto &&...arguments) {
+        ExecutionSpace().fence();
+        const auto correction_start = std::chrono::steady_clock::now();
+        correct_projected_design_volume<ExecutionSpace>(arguments...);
+        ExecutionSpace().fence();
+        projection_volume_correction_seconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - correction_start).count();
+      };
+      auto time_optimizer_update = [&](auto update) {
+        ExecutionSpace().fence();
+        const auto update_start = std::chrono::steady_clock::now();
+        update();
+        ExecutionSpace().fence();
+        optimizer_update_seconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - update_start).count();
+      };
       if (projection.enabled)
-        correct_projected_design_volume<ExecutionSpace>(
+        time_projection_correction(
           filter, design, design, unprojected, physical, cell_volumes,
           volume_fraction * total_volume, 1.0, minimum_density, 1.0,
           current_projection_beta, thresholds.dilated);
-      auto current = evaluate();
+      auto current = evaluate_timed_design();
       update_volume_gradient();
       ElasticityOptimizationResult result;
       result.initial_compliance = current.compliance;
@@ -803,7 +828,7 @@ namespace topd2
                 projection.continuation_iterations, iteration + 1);
               linear_solve_optimization_iteration = iteration + 1;
               linear_solve_phase = "pre_update_projected_design";
-              current = evaluate();
+              current = evaluate_timed_design();
             }
           update_volume_gradient();
           const double optimizer_target_volume = projection.enabled ?
@@ -816,7 +841,7 @@ namespace topd2
           for (std::size_t i = 0; i < n_cells; ++i)
             host_sensitivity(i) = current.design_sensitivities[i];
           Kokkos::deep_copy(design_sensitivity, host_sensitivity);
-          update_design(optimizer_type,
+          time_optimizer_update([&]() { update_design(optimizer_type,
                         optimality_criteria,
                         moving_asymptotes,
                         bidirectional_evolution,
@@ -827,9 +852,9 @@ namespace topd2
                         optimizer_target_volume,
                         move_limit,
                         minimum_density,
-                        1.0);
+                        1.0); });
           if (projection.enabled)
-            correct_projected_design_volume<ExecutionSpace>(
+            time_projection_correction(
               filter, design, updated, unprojected, physical, cell_volumes,
               volume_fraction * total_volume, move_limit, minimum_density,
               1.0, current_projection_beta, thresholds.dilated);
@@ -851,7 +876,7 @@ namespace topd2
             iteration + 1);
           linear_solve_optimization_iteration = iteration + 1;
           linear_solve_phase = "updated_design";
-          current = evaluate();
+          current = evaluate_timed_design();
           result.history.push_back({iteration + 1,
                                     current.compliance,
                                     physical_volume_fraction(current.volume_density),
@@ -883,6 +908,10 @@ namespace topd2
       result.stop_reason = stop_reason;
       result.final_density = std::move(current.physical_density);
       result.final_load_case_responses = current.load_case_responses;
+      result.model_setup_seconds = model_setup_seconds;
+      result.projection_volume_correction_seconds = projection_volume_correction_seconds;
+      result.gradient_evaluation_seconds = gradient_evaluation_seconds;
+      result.optimizer_update_seconds = optimizer_update_seconds;
       return result;
     }
 

@@ -384,6 +384,12 @@ namespace topd2
     std::vector<HeatOptimizationRecord> history;
     std::vector<double> final_density;
     double optimization_loop_seconds = 0.0;
+    // Inclusive model/evaluation phases: setup is pre-first-evaluation;
+    // gradient evaluation includes the required state/adjoint evaluation.
+    double model_setup_seconds = 0.0;
+    double projection_volume_correction_seconds = 0.0;
+    double gradient_evaluation_seconds = 0.0;
+    double optimizer_update_seconds = 0.0;
     std::vector<HeatLinearSolveRecord> linear_solve_history;
     std::vector<HeatLoadCaseResponse> initial_load_case_responses;
     std::vector<HeatLoadCaseResponse> final_load_case_responses;

@@ -122,7 +122,7 @@ def main(output_prefix):
     if vtu is not None:
         assert "<VTKFile" in vtu and 'Name="density"' in vtu
     timing = json.loads(timing_path.read_text(encoding="utf-8"))
-    assert timing["schema_version"] == 1
+    assert timing["schema_version"] == 2
     seconds = timing["seconds"]
     for field in (
         "application_initialization",
@@ -132,6 +132,18 @@ def main(output_prefix):
     ):
         assert math.isfinite(seconds[field]) and seconds[field] >= 0.0
     assert seconds["optimization_loop"] <= seconds["optimization_call"]
+    for field in (
+        "model_setup",
+        "projection_volume_correction",
+        "gradient_evaluation",
+        "optimizer_update",
+    ):
+        assert math.isfinite(seconds[field]) and seconds[field] >= 0.0
+    tolerance = max(1e-9, seconds["optimization_call"] * 1e-9)
+    assert seconds["model_setup"] <= seconds["optimization_call"] - seconds["optimization_loop"] + tolerance
+    assert seconds["projection_volume_correction"] <= seconds["optimization_call"] + tolerance
+    assert seconds["gradient_evaluation"] <= seconds["optimization_call"] + tolerance
+    assert seconds["optimizer_update"] <= seconds["optimization_loop"] + tolerance
     requires_solve_trace = (
         (resolved["physics"] == "elasticity" and
          resolved["dimension"] in {2, 3} and

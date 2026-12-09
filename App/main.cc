@@ -427,7 +427,11 @@ namespace
     const double application_initialization_seconds,
     const double optimization_call_seconds,
     const double optimization_loop_seconds,
-    const double output_seconds)
+    const double output_seconds,
+    const double model_setup_seconds,
+    const double projection_volume_correction_seconds,
+    const double gradient_evaluation_seconds,
+    const double optimizer_update_seconds)
   {
     const std::filesystem::path path = output_prefix.string() + ".timing.json";
     std::ofstream output(path);
@@ -435,18 +439,29 @@ namespace
       throw std::runtime_error("cannot open application timing output: " +
                                path.string());
     output << std::setprecision(17)
-           << "{\n  \"schema_version\": 1,\n  \"seconds\": {\n"
+           << "{\n  \"schema_version\": 2,\n  \"seconds\": {\n"
            << "    \"application_initialization\": "
            << application_initialization_seconds << ",\n"
            << "    \"optimization_call\": " << optimization_call_seconds
            << ",\n"
            << "    \"optimization_loop\": " << optimization_loop_seconds
            << ",\n"
-           << "    \"output_files\": " << output_seconds << "\n  },\n"
+           << "    \"output_files\": " << output_seconds << ",\n"
+           << "    \"model_setup\": " << model_setup_seconds << ",\n"
+           << "    \"projection_volume_correction\": "
+           << projection_volume_correction_seconds << ",\n"
+           << "    \"gradient_evaluation\": "
+           << gradient_evaluation_seconds << ",\n"
+           << "    \"optimizer_update\": " << optimizer_update_seconds
+           << "\n  },\n"
            << "  \"scope\": {\n"
            << "    \"application_initialization\": \"CLI parsing, Kokkos initialization, output directory creation, and shared input validation before physics dispatch; excludes response-region validation and finite-element setup\",\n"
            << "    \"optimization_call\": \"physics dispatch through optimize_* return, including response-region validation where applicable, model setup, initial evaluation, optimizer loop, and result finalization\",\n"
            << "    \"optimization_loop\": \"wall time around the model outer iteration loop, including state and adjoint work, sensitivities, updates, and in-memory history rows\",\n"
+           << "    \"model_setup\": \"model-side design arrays, filter, optimizer state, and initial mapping setup before the first design evaluation; excludes the first and later PDE evaluations\",\n"
+           << "    \"projection_volume_correction\": \"cumulative synchronized time in each projection volume-correction call, including the initial design and loop updates; this counter overlaps model setup or optimization loop as applicable\",\n"
+           << "    \"gradient_evaluation\": \"cumulative synchronized wall time around each full design evaluation, including finite-element setup, state/adjoint solves, and objective sensitivity assembly; includes initial and updated designs and overlaps the optimization loop\",\n"
+           << "    \"optimizer_update\": \"cumulative synchronized time inside optimizer update routines only; a subset of optimization loop time\",\n"
            << "    \"output_files\": \"history CSV, optimization summary JSON, and selected final density VTU write when enabled; excludes stdout summary and this timing JSON write\"\n"
            << "  }\n}\n";
     if (!output)
@@ -1801,7 +1816,11 @@ int main(int argc, char **argv)
                                          application_initialization_seconds,
                                          optimization_call_seconds,
                                          result.optimization_loop_seconds,
-                                         output_seconds);
+                                         output_seconds,
+                                         result.model_setup_seconds,
+                                         result.projection_volume_correction_seconds,
+                                         result.gradient_evaluation_seconds,
+                                         result.optimizer_update_seconds);
           std::cout << "{\"initial_compliance\":" << result.initial_compliance
                     << ",\"final_compliance\":" << result.final_compliance
                     << ",\"volume_fraction\":" << result.final_volume_fraction
@@ -2060,7 +2079,11 @@ int main(int argc, char **argv)
                                          application_initialization_seconds,
                                          optimization_call_seconds,
                                          result.optimization_loop_seconds,
-                                         output_seconds);
+                                         output_seconds,
+                                         result.model_setup_seconds,
+                                         result.projection_volume_correction_seconds,
+                                         result.gradient_evaluation_seconds,
+                                         result.optimizer_update_seconds);
           std::cout << "{\"response_type\":\"" << response_type
                     << "\",\"initial_objective\":" << result.initial_objective
                     << ",\"final_objective\":" << result.final_objective
