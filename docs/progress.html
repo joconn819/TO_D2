@@ -2,38 +2,25 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Three most recently completed and verified TO_D2 project tasks."><title>Recent progress · TO_D2</title><link rel="stylesheet" href="assets/site.css"></head>
 <body><header><div class="wrap bar"><a class="brand" href="./">TO_D2</a><nav aria-label="Main navigation"><a href="./">Overview</a><a href="plan.html">Plan &amp; issues</a><a href="results.html">Results</a><a aria-current="page" href="progress.html">Recent progress</a><a href="https://github.com/joconn819/TO_D2">GitHub</a></nav></div></header>
 <section class="hero"><div class="wrap"><div class="eyebrow">Three latest verified tasks</div><h1>Recent project progress</h1><p class="lead">This page tracks the three most recently completed and verified tasks, newest first.</p></div></section>
-<main class="wrap"><section class="section"><div class="callout"><strong>Roadmap status: Stage 1 complete; Stages 2, 3, and 4 underway</strong><br>Q2 now works with assembled operators and the generic FEValues matrix-free operator for heat and cantilever elasticity in 2D and 3D. The 24-test matrix-free Q2 check passed CPU/CUDA runs, output validation, backend parity, and assembled-operator comparisons. Native deal.II matrix_free_cpu remains Q1-only; these small fixed-budget checks do not establish convergence or scale performance.</div></section>
+<main class="wrap"><section class="section"><div class="callout"><strong>Roadmap status: Stage 1 complete; Stages 2, 3, and 4 underway</strong><br>Q2 now works with assembled operators and the generic FEValues matrix-free operator for heat and cantilever elasticity in 2D and 3D. The 24-test matrix-free Q2 check passed CPU/CUDA runs, output validation, backend parity, and assembled-operator comparisons. Native deal.II matrix_free_cpu remains Q1-only; these small fixed-budget checks do not establish convergence or scale performance. The Stage 1 acceptance also verifies byte-identical replay of the saved-density realization on CPU Serial and CUDA.</div></section>
 <section class="section"><div class="grid">
+<article class="card">
+<span class="tag">Stage 1 · replay verification</span>
+<h2>Verify exact saved-field realization replay</h2>
+<p>The 80×40 cantilever acceptance check now reruns realization from the saved density VTU and requires its profile, STL, and realization record to match the integrated run byte for byte. CPU Serial and CUDA acceptance runs passed; each complete optimization plus solid reanalysis run took about eight seconds in this check configuration. Replay adds no second optimization or reanalysis.</p>
+<p class="muted">See the <a href="results.html#stage1-cpu-mvp">MVP artifacts</a> and <a href="https://github.com/joconn819/TO_D2/blob/main/tests/check_realization_outputs.py">acceptance checker</a>.</p>
+</article>
+<article class="card">
+<span class="tag">Results · 3D realization</span>
+<h2>Show realized voxel STLs in 3D results</h2>
+<p>The recent 3D results gallery now loads realized voxel STL surfaces instead of rasterized density planes. The interactive viewers report loaded triangle counts and provide orbit, zoom, opacity, clipping, and STL download controls. The refined 16×16×32 cantilever STL is shown alongside the small heat and Q2 examples.</p>
+<p class="muted">See the <a href="results.html">interactive results gallery</a> and the <a href="https://github.com/joconn819/TO_D2/commit/5aa2ff96cb4ece1524b5bd1d20c5e3c64c228a14">website update commit</a>.</p>
+</article>
 <article class="card">
 <span class="tag">Stage 2 · Q2 operators</span>
 <h2>Extend Q2 to generic matrix-free operators</h2>
 <p>Q2 heat and cantilever elasticity now run through the generic FEValues matrix-free operator in 2D and 3D. All 24 CPU/CUDA run, output, backend-parity, and assembled-versus-matrix-free checks passed. Across the four cases, assembled/matrix-free objective differences were 4.31×10⁻¹³ (2D heat), 1.84×10⁻¹³ (3D heat), 6.03×10⁻¹¹ (2D elasticity), and 9.80×10⁻¹² (3D elasticity); final densities matched exactly. Backend objective histories differed by at most 2.39×10⁻¹². These tiny fixed-budget grids verify operator wiring, not convergence or scale. Native deal.II matrix_free_cpu remains Q1-only.</p>
 <p class="muted">See the <a href="results.html#q2-matrixfree">operator comparisons and archived CPU/CUDA runs</a>, <a href="plan.html">refinement roadmap</a>, and <a href="https://github.com/joconn819/TO_D2/tree/main/cases">case files</a>.</p>
 </article>
-
-<article class="card">
-<span class="tag">Stage 2 · Q2 scale</span>
-<h2>Add assembled Q2 to 3D cantilever elasticity</h2>
-<p>The 8×6×4 Q2 cantilever completed eight updates on CPU Serial and CUDA. Compliance fell 4.231789→0.724327 at volume 0.4; maximum history difference was 2.31×10⁻¹³, and a Q2 directional finite-difference check passed at relative error 4.06×10⁻⁸ on both backends. The 5,967-DOF solve took 11.43/11.50 s with peak host RSS 408/416 MiB under the 8 GiB cap. This is fixed-budget scale evidence, not a convergence study.</p>
-<p class="muted">See the <a href="results.html#q2-heat">Q2 result and archived artifacts</a> and <a href="https://github.com/joconn819/TO_D2/blob/main/cases/elasticity-q2-assembled-3d-8x6x4.json">case file</a>.</p>
-</article>
-
-<article class="card">
-<span class="tag">Stage 2 · p refinement</span>
-<h2>Add assembled Q2 to 3D heat</h2>
-<p>Degree 2 now works for assembled 3D volume-to-sink heat optimization, in addition to 2D heat and elasticity (cantilever and half-MBB). A 4×3×2 heat case completed three updates on CPU Serial and CUDA. The unconstrained Q2 grid has 315 degrees of freedom and the maximum history difference is 1.78×10⁻¹⁵. This verifies wiring and parity, not convergence.</p>
-<p class="muted">See the <a href="results.html#q2-heat">Q2 results and archived artifacts</a> and <a href="https://github.com/joconn819/TO_D2/blob/main/cases/heat-q2-assembled-3d.json">case file</a>.</p>
-</article>
-
-
-
-
-
-
-
-
-
-
-
-</div></div></section></main>
+</div></section></main>
 <footer><div class="wrap"><a href="plan.html">Full roadmap and known issues</a> · <a href="results.html">Optimization results</a></div></footer></body></html>

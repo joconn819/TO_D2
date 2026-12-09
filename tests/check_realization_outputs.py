@@ -6,7 +6,9 @@ import csv
 import json
 import math
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -259,6 +261,30 @@ def validate_realization_outputs(prefix, case_path):
     area_fraction = geometry["area"] / domain_area
     _require(abs(area_fraction - case["optimization"]["volume_fraction"]) <= 0.02,
              "realized area fraction is outside the target tolerance")
+
+    # The saved-field CLI must reproduce the exact same realization as the
+    # integrated optimization run. This exercises the real MVP settings and
+    # VTU artifact for both CPU and CUDA acceptance runs without repeating the
+    # optimization or solid reanalysis.
+    with tempfile.TemporaryDirectory(prefix="topd2-mvp-replay-") as directory:
+        replay_directory = Path(directory)
+        replay = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "topd2.py"), "realize",
+             str(case_path), "--density-field", str(density_path),
+             "--output-dir", str(replay_directory)],
+            capture_output=True, text=True, check=False,
+        )
+        _require(replay.returncode == 0,
+                 f"MVP realization replay failed: {replay.stderr.strip()}")
+        replay_prefix = replay_directory / case["name"]
+        for suffix in (".profile.json", ".stl", ".realization.json"):
+            original = Path(str(prefix) + suffix)
+            regenerated = Path(str(replay_prefix) + suffix)
+            _require(regenerated.is_file(),
+                     f"MVP replay did not write {regenerated.name}")
+            _require(original.read_bytes() == regenerated.read_bytes(),
+                     f"MVP replay changed {suffix} artifacts")
+
     return {
         "initial_compliance": initial_compliance,
         "final_compliance": final_compliance,
@@ -277,6 +303,7 @@ def validate_realization_outputs(prefix, case_path):
         "force_imbalance": force_imbalance,
         "attachment_added_area": attachment_added_area,
         "thresholded_area": threshold_area,
+        "saved_field_replay_identical": True,
     }
 
 
