@@ -46,3 +46,8 @@ The 20-update RAMP continuation was repeated with `move_limit=0.05`; every updat
 ### CGSSOR continuation comparison (64×32×32 elasticity)
 
 A matched 20-update CGSSOR run reproduces the CGJacobi objective, volume, grayness, and design-change histories to roundoff. It reduces mean CG iterations by 36% but takes 13% longer, with similar peak RSS; both cases remain move-bound at the iteration cap. See [`benchmarks/ramp-continuation-cgssor-comparison.md`](../../../benchmarks/ramp-continuation-cgssor-comparison.md) and the [`ramp-continuation-20-cgssor/elasticity-3d/`](ramp-continuation-20-cgssor/elasticity-3d/) archive.
+
+
+### OC versus MMA RAMP continuation (64×32×32 elasticity)
+
+Matched 20-update OC/MMA cases had volume 0.4, the same move-limit history, and residuals below 1e-8. OC ended with 0.76% higher objective and slightly more gray material; runtime and RSS were within 1%. Both stopped at their fixed iteration caps. See [`benchmarks/ramp-continuation-optimizer-comparison.md`](../../../benchmarks/ramp-continuation-optimizer-comparison.md) and the [`ramp-continuation-20-oc/elasticity-3d/`](ramp-continuation-20-oc/elasticity-3d/) archive.
