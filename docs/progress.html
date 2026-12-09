@@ -2,26 +2,24 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Three most recently completed and verified TO_D2 project tasks."><title>Recent progress · TO_D2</title><link rel="stylesheet" href="assets/site.css"></head>
 <body><header><div class="wrap bar"><a class="brand" href="./">TO_D2</a><nav aria-label="Main navigation"><a href="./">Overview</a><a href="plan.html">Plan &amp; issues</a><a href="results.html">Results</a><a aria-current="page" href="progress.html">Recent progress</a><a href="https://github.com/joconn819/TO_D2">GitHub</a></nav></div></header>
 <section class="hero"><div class="wrap"><div class="eyebrow">Three latest verified tasks</div><h1>Recent project progress</h1><p class="lead">This page tracks the three most recently completed and verified tasks, newest first.</p></div></section>
-<main class="wrap"><section class="section"><div class="callout"><strong>Roadmap status: Stage 1 complete; Stages 2, 3, and 4 underway</strong><br>The refined half-MBB reference now checks 120×40 against the independent Top88 implementation at a fixed physical filter radius. A 512×256 assembled SSOR trace probe now records preconditioner setup and application time. A translated, variable-size 2D generated rectangle now works for cantilever elasticity and volume-to-sink heat, including geometry-aware regions, filtering, volume scaling, realization, and solid reanalysis on CPU and CUDA. Q2 now works with assembled operators and the generic FEValues matrix-free operator for heat and cantilever elasticity in 2D and 3D. The 24-test matrix-free Q2 check passed CPU/CUDA runs, output validation, backend parity, and assembled-operator comparisons. Native deal.II matrix_free_cpu remains Q1-only; these small fixed-budget checks do not establish convergence or scale performance. The Stage 1 acceptance also verifies byte-identical replay of the saved-density realization on CPU Serial and CUDA.</div></section>
-<section class="section"><div class="grid">
+<main class="wrap"><section class="section"><div class="grid">
 <article class="card">
-<span class="tag">Stage 2 · academic reference</span>
-<h2>Check the half-MBB reference at 120×40</h2>
-<p>A refined mesh keeps the physical density-filter radius at 0.075 and compares to the independent Top88 implementation. Compliance differs by 0.0011%, volume fractions agree within 3.7×10⁻⁶, and stopping iterations differ by five. The 28.03 s run peaked at 95,412,224 B RSS.</p>
-<p class="muted">See the <a href="results.html#mbb-reference-120x40">comparison</a>, <a href="plan.html">reference roadmap</a>, and <a href="https://github.com/joconn819/TO_D2/tree/main/docs/assets/data/mbb-reference-120x40">archived artifacts</a>.</p>
+<span class="tag">Stage 8 · results and reporting</span>
+<h2>Add a 22-item visual index of results</h2>
+<p>The Results page now opens with 22 image and STL previews sorted by density-design degrees of freedom, then response type. Each thumbnail links to the detailed run section, making the published 2D density images and realized 3D solids easier to browse.</p>
+<p class="muted">See the <a href="results.html#visual-index">visual index</a> and <a href="results.html">full Results page</a>.</p>
 </article>
 <article class="card">
-<span class="tag">Stage 2 · solver diagnostics</span>
-<h2>Capture a large assembled SSOR solver trace</h2>
-<p>A 512×256, two-iteration probe records three state solves (967–1,063 iterations), 0.00388 s cumulative preconditioner setup, 19.287 s application time, and 375,541,760 B peak RSS. It fills a trace gap; the short probe is not a matched preconditioner comparison.</p>
-<p class="muted">See the <a href="results.html#largecpu-elasticity-512x256-ssor-trace">trace details</a> and <a href="https://github.com/joconn819/TO_D2/tree/main/docs/assets/data/elasticity-cantilever-512x256-largecpu/assembled-ssor-trace-probe">run artifacts</a>.</p>
+<span class="tag">Stage 3 · STL realization</span>
+<h2>Render gallery previews from realized 3D STLs</h2>
+<p>The refined 16×16×32 elasticity cantilever and 16×16×16 heat conductor now appear as static isometric views loaded from their realized STL meshes. Sharper voxel-step edges make the surface geometry easier to read. The full viewers retain orbit, zoom, opacity, and clipping controls.</p>
+<p class="muted">See the <a href="results.html#recent-3d-stls">3D gallery</a>, <a href="results.html#voxel-realization-16x16x32">cantilever STL viewer</a>, and <a href="results.html#heat-response-constraint-stl-viewer">heat STL viewer</a>.</p>
 </article>
 <article class="card">
 <span class="tag">Stage 4 · generated geometry</span>
 <h2>Verify translated 2D geometry and physical regions</h2>
 <p>A 2D generated rectangle now accepts <code>mesh.origin: [x,y]</code> (default [0,0]) and variable positive extents for cantilever elasticity and volume-to-sink heat. Normalized boundary, load, sink, source, and response regions follow the physical geometry; filtering and volume scaling use its physical size, and density VTU, realization profile/STL, and solid-only reanalysis preserve it. On a 12×8 grid, elasticity ran 3 updates at origin [1.25,-0.75] and extents 3×1.5 (compliance 74.13945693→36.81735985, volume 0.4); heat ran 3 updates at [-1.5,0.75] and extents 2.4×0.8 (thermal compliance 105.43980610→47.83598805, volume 0.4). CPU Serial and CUDA outputs for final density, profile, and STL are byte-identical; history/artifact parity passed. CPU app geometry/schema CTests passed 5/5; CUDA geometry runs/output and four parity tests passed. These are short geometry-path integrations, not academic benchmarks. Half-MBB, <code>uniform_square_center_sink</code>, and all 3D cases remain canonical-geometry-only.</p>
-<p class="muted">See the <a href="plan.html">geometry and refinement roadmap</a> and <a href="https://github.com/joconn819/TO_D2/tree/main/cases">case inputs</a>.</p>
+<p class="muted">See the <a href="results.html#generated-2d-geometry">geometry results</a> and <a href="plan.html">geometry roadmap</a>.</p>
 </article>
-
 </div></section></main>
 <footer><div class="wrap"><a href="plan.html">Full roadmap and known issues</a> · <a href="results.html">Optimization results</a></div></footer></body></html>
