@@ -1,0 +1,36 @@
+topd2: 
+--------------------------------------------------------
+An error occurred in line <1468> of file </home/justin/TO_D2/deal.ii/include/deal.II/lac/solver_cg.h> in function
+    void dealii::SolverCG<VectorType>::solve(const MatrixType&, VectorType&, const VectorType&, const PreconditionerType&) [with MatrixType = dealii::SparseMatrix<double>; PreconditionerType = topd2::TimedPreconditioner<dealii::PreconditionSSOR<dealii::SparseMatrix<double> >, dealii::Vector<double> >; VectorType = dealii::Vector<double>]
+The violated condition was: 
+    solver_state == SolverControl::success
+Additional information: 
+    Iterative method reported convergence failure in step 3000. The
+    residual in the last step was 1.85736e-09.
+    
+    This error message can indicate that you have simply not allowed a
+    sufficiently large number of iterations for your iterative solver to
+    converge. This often happens when you increase the size of your
+    problem. In such cases, the last residual will likely still be very
+    small, and you can make the error go away by increasing the allowed
+    number of iterations when setting up the SolverControl object that
+    determines the maximal number of iterations you allow.
+    
+    The other situation where this error may occur is when your matrix is
+    not invertible (e.g., your matrix has a null-space), or if you try to
+    apply the wrong solver to a matrix (e.g., using CG for a matrix that
+    is not symmetric or not positive definite). In these cases, the
+    residual in the last iteration is likely going to be large.
+
+Stacktrace:
+-----------
+#0  /home/justin/TO_D2/build/repo-serial/topd2: void dealii::SolverCG<dealii::Vector<double> >::solve<dealii::SparseMatrix<double>, topd2::TimedPreconditioner<dealii::PreconditionSSOR<dealii::SparseMatrix<double> >, dealii::Vector<double> > >(dealii::SparseMatrix<double> const&, dealii::Vector<double>&, dealii::Vector<double> const&, topd2::TimedPreconditioner<dealii::PreconditionSSOR<dealii::SparseMatrix<double> >, dealii::Vector<double> > const&)
+#1  /home/justin/TO_D2/build/repo-serial/topd2: topd2::LinearSystemSolver<dealii::SparseMatrix<double>, dealii::Vector<double> >::solve(dealii::Vector<double> const&, dealii::Vector<double>&)
+#2  /home/justin/TO_D2/build/repo-serial/topd2: topd2::LinearSolveDiagnostics topd2::solve_linear_system<dealii::SparseMatrix<double>, dealii::Vector<double> >(dealii::SparseMatrix<double> const&, dealii::Vector<double> const&, dealii::Vector<double>&, topd2::LinearSolverType, topd2::LinearSolverOptions const&)
+#3  /home/justin/TO_D2/build/repo-serial/topd2: 
+#4  /home/justin/TO_D2/build/repo-serial/topd2: 
+#5  /home/justin/TO_D2/build/repo-serial/topd2: 
+#6  /home/justin/TO_D2/build/repo-serial/topd2: topd2::optimize_elasticity_cantilever(unsigned int, unsigned int, double, double, double, double, unsigned int, double, double, bool, topd2::LinearSolverType, topd2::LinearSolverOptions const&, topd2::LinearOperatorRepresentation, topd2::OptimizerType, bool, double, double, unsigned int, topd2::MaterialInterpolation, double, double, unsigned int, topd2::SmoothProjectionOptions const&, topd2::DensityRegularizationOptions const&, double, topd2::ElasticityLoadPatch2D const&, double, double, std::vector<topd2::ElasticityLoadCase2D, std::allocator<topd2::ElasticityLoadCase2D> > const&, unsigned int, topd2::DomainGeometry2D, bool)
+#7  /home/justin/TO_D2/build/repo-serial/topd2: main
+--------------------------------------------------------
+
