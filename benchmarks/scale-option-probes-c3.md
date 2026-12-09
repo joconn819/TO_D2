@@ -17,9 +17,35 @@ The physical filter radii and grids match the existing large-scale baselines: 51
 
 All eight runs completed four updates, preserved volume fraction `0.4`, and stopped at the requested iteration limit. Each matched pair produced exactly equal objective, volume, maximum-change, and gray-fraction histories. The heat constraint histories also match exactly: final normalized residuals were `-0.047672` in 2D and `-0.827988` in 3D. On-the-fly traversal reduced memory in every pair, while adding 9–69 seconds in these runs; the result supports a memory/runtime tradeoff, not a universal speed recommendation.
 
+## Normal-output mirrors
+
+The same four on-the-fly cases were rerun with normal output. They use the same four-update optimizer settings and do not enable realization, so this comparison adds the final density VTU without changing the optimization model or starting STL/reanalysis work.
+
+| Physics / dimension | Optimization-only → normal wall | Optimization-only → normal peak RSS | Normal-output phase | Final VTU |
+|---|---:|---:|---:|---:|
+| Elasticity · 2D | 116.93 → 117.37 s | 211.0 → 253.9 MiB | 0.150 s | 3.00 MiB |
+| Elasticity · 3D | 156.67 → 156.98 s | 401.4 → 401.4 MiB | 0.300 s | 2.70 MiB |
+| Heat · 2D | 39.39 → 38.83 s | 149.2 → 207.4 MiB | 0.150 s | 2.45 MiB |
+| Heat · 3D | 188.74 → 188.99 s | 125.6 → 191.4 MiB | 0.317 s | 2.68 MiB |
+
+All four normal-output histories, optimization summaries, and state/adjoint solve identities match their optimization-only counterparts exactly; all VTUs parse as XML. The observed wall differences are below 0.6 s and are not a performance claim. Normal output raised peak RSS by up to about 66 MiB in these cases.
+
+## OC versus MMA at fixed material/projection settings
+
+To isolate the optimizer choice, a second matched batch removed the heat mean-temperature constraint and used only the volume bound in both methods. All eight cases use the same on-the-fly filter, robust three-field projection fixed at `beta=8`, SIMP fixed at `p=3`, phase-field regularization, solver, move limit, and four-update budget. Only `optimizer` changes within each pair.
+
+| Physics / grid | OC final objective · gray fraction | MMA final objective · gray fraction | Peak RSS OC / MMA | Maximum true residual OC / MMA |
+|---|---:|---:|---:|---:|
+| Elasticity · 2D · 512×256 | 119.1273 · 0.0712 | 117.9275 · 0.0567 | 206.5 / 210.5 MiB | 9.99e-9 / 1.00e-8 |
+| Elasticity · 3D · 64×32×32 | 4.0769 · 0.1340 | 4.2052 · 0.1393 | 399.3 / 401.4 MiB | 9.98e-9 / 9.89e-9 |
+| Heat · 2D · 512×256 | 38.9984 · 0.0311 | 38.2459 · 0.0397 | 144.7 / 148.3 MiB | 5.11e-9 / 5.11e-9 |
+| Heat · 3D · 40³ | 77.6999 · 0.3501 | 76.5702 · 0.3750 | 121.9 / 123.5 MiB | 9.72e-9 / 8.47e-9 |
+
+All cases completed four updates, maintained volume `0.4`, and stopped at the iteration limit. Neither optimizer dominates across all four problems in objective and gray fraction. These fixed-budget comparisons qualify the combination on the measured grids; they do not rank convergence speed or final topology quality.
+
 ## Interpretation and limits
 
-These are fixed-budget probes, not converged topologies. The objective's material law and projection sharpness change during the run, so the initial and final objective values are evaluated under different physical-density mappings and must not be read as a same-model monotonicity check. The final material exponent and projection beta were reached, but a longer continuation/convergence study and independent final-response checks remain necessary. These runs used optimization-only output; mirrored normal-output runs at these grids have not yet been completed. No optimizer or PDE-solver comparison is implied.
+These are fixed-budget probes, not converged topologies. In the continuation batch, the objective's material law and projection sharpness change during the run, so the initial and final objective values are evaluated under different physical-density mappings and must not be read as a same-model monotonicity check. The final material exponent and projection beta were reached, but a longer continuation/convergence study and independent final-response checks remain necessary. Normal-output mirrors and one volume-only OC/MMA comparison are now complete; other optimizer/solver/material combinations remain unqualified.
 
 The initial 2D heat input used a mean-temperature upper bound of `7`, which made the MMA subproblem infeasible within its move bounds before an update. That failed case, resolved inputs, GNU time output, and application error log are preserved under `heat-2d-infeasible-bound/`. A screening rerun with bound `1000` completed and ended close to the bound in 2D; the configured bound and residual are explicit in the archived input and summary.
 
@@ -31,4 +57,4 @@ Use `tools/scale_runner.py run` with the matching `cases/c3-*.json` input, the a
 
 ## Next
 
-Continue task 2.C.3 with matched normal-output probes, default-setting and alternate optimizer/solver/filter combinations, and any compatible SIMP/RAMP variants. Extend to longer updates only after comparing solver residuals, response constraints, grayness, and memory. Task 2.C.4 will repeat selected default and high-cost cases for convergence and cold/repeat timing.
+Continue task 2.C.3 with default-setting and alternate solver/preconditioner/material-law combinations, plus compatible SIMP/RAMP variants. Extend to longer updates only after comparing solver residuals, response constraints, grayness, and memory. Task 2.C.4 will repeat selected default and high-cost cases for convergence and cold/repeat timing.

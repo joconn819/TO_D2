@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "initial_objective": 0.28341791391274945,
+  "final_objective": 1.8521977619830705,
+  "volume_fraction": 0.39999999999999997,
+  "optimization_dofs": 212355,
+  "filter_neighbor_count": 0,
+  "filter_storage": "on_the_fly",
+  "iterations": 4,
+  "stop_reason": "iteration_limit",
+  "load_case_responses": [
+    {"name": "default", "weight": 1, "initial_compliance": 0.14187476224688844, "final_compliance": 1.7598477808437296}
+  ]
+}

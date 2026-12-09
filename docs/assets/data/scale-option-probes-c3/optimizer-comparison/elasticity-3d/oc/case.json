@@ -1,0 +1,64 @@
+{
+  "name": "c3-optimizer-oc-elasticity-3d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 3,
+  "optimizer": "OC",
+  "linear_solver": "CGJacobi",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 64,
+    "ny": 32,
+    "nz": 32,
+    "width": 2.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {
+      "center_y": 0.5,
+      "center_z": 0.5,
+      "width_y": 0.2,
+      "width_z": 0.2
+    }
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 4,
+    "filter_radius": 0.15,
+    "move_limit": 0.1,
+    "design_filter": "three_field_projected",
+    "projection_mode": "robust_three_field",
+    "projection_threshold": 0.5,
+    "projection_threshold_offset": 0.1,
+    "projection_beta": 8.0,
+    "projection_beta_final": 8.0,
+    "projection_beta_continuation_iterations": 0,
+    "material_interpolation": "SIMP",
+    "penalty": 3.0,
+    "penalty_final": 3.0,
+    "penalty_continuation_iterations": 0,
+    "regularization_type": "phase_field",
+    "regularization_weight": 0.08,
+    "change_tolerance": 0.0,
+    "regularization_length_scale": 0.0625,
+    "filter_storage": "on_the_fly"
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-08,
+    "maximum_iterations": 1500
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "operator_representation": "assembled",
+  "constraints": []
+}
