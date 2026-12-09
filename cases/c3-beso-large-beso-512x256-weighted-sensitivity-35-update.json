@@ -1,0 +1,58 @@
+{
+  "name": "c3-beso-large-beso-512x256-weighted-sensitivity-35-update",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "BESO",
+  "linear_solver": "CGSSOR",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 512,
+    "ny": 256,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {
+      "center_y": 0.5,
+      "width_y": 0.2
+    }
+  },
+  "response": {
+    "type": "compliance"
+  },
+  "optimization": {
+    "design_filter": "one_field_sensitivity",
+    "volume_fraction": 0.4,
+    "iterations": 35,
+    "filter_radius": 0.01875,
+    "move_limit": 0.2,
+    "penalty": 1.0,
+    "penalty_final": 1.0,
+    "material_interpolation": "SIMP",
+    "minimum_density": 0.0,
+    "change_tolerance": 0.0,
+    "filter_storage": "on_the_fly",
+    "penalty_continuation_iterations": 0,
+    "regularization_type": "none"
+  },
+  "solver_options": {
+    "relative_tolerance": 5e-09,
+    "maximum_iterations": 6000
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  }
+}

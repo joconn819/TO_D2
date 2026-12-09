@@ -1721,7 +1721,9 @@ namespace topd2
           if (sensitivity_filter)
             {
               if (optimizer_type == OptimizerType::bidirectional_evolution)
-                filter.apply(physical_sensitivity, design_sensitivity);
+                filter.apply_sensitivity(
+                  design, physical_sensitivity, design_sensitivity,
+                  std::max(minimum_density, 1e-3));
               else
               filter.apply_sensitivity(design, physical_sensitivity,
                                        design_sensitivity,
@@ -2156,7 +2158,9 @@ namespace topd2
           if (sensitivity_filter)
             {
               if (optimizer_type == OptimizerType::bidirectional_evolution)
-                filter.apply(physical_sensitivity, design_sensitivity);
+                filter.apply_sensitivity(
+                  design, physical_sensitivity, design_sensitivity,
+                  std::max(minimum_density, 1e-3));
               else
               filter.apply_sensitivity(design, physical_sensitivity,
                                        design_sensitivity,

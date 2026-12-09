@@ -42,6 +42,22 @@ The first BESO attempt with a 3,000-iteration limit stopped when deal.II's CG es
 
 Reproduce either run sequentially with `ulimit -v 8388608`, `OMP_NUM_THREADS=1 DEAL_II_NUM_THREADS=1 KOKKOS_NUM_THREADS=1`, and `python3 tools/scale_runner.py run CASE --executable build/repo-serial/topd2 --run-id RUN_ID --tier large_cpu --output-dir OUTPUT --output-cadence normal --manifest-output MANIFEST`.
 
+## Longer-run and sensitivity-filter correction
+
+A 100-update repeat at the original radius and original plain-averaging sensitivity filter tested whether the 35-update result was simply under-budgeted. The target volume was reached at update 31, leaving 69 updates at binary volume. Instead of improving, the final compliance increased to 10.918161; the four-neighbor component count rose from 370 to 471, and components of at most ten cells rose from 296 to 398 (1,015 cells). The largest component still holds 94.63% of solid cells. All 256 clamp cells and 52 centered-load cells remain, volume is 0.399994, and the maximum recomputed residual is 5.147e-9. The run took 2,940.36 s and peaked at 211,435,520 B RSS. More updates alone do not repair the fragmented design.
+
+The implementation review found that BESO used `filter.apply`, a plain neighborhood average, while the codebase already provides the density-weighted sensitivity operator used by the other gradient optimizers. The BESO sensitivity path now uses `filter.apply_sensitivity` with the same `max(minimum_density, 1e-3)` floor. A matched 35-update run changes only that filtering rule: mesh, initial full-solid design, centered load, volume target, radius, move limit, solver, and stopping budget are unchanged.
+
+| BESO sensitivity treatment | Final compliance | Four-neighbor components | Largest-component share | Components ≤10 cells / cells | Wall / peak RSS | Maximum true residual |
+|---|---:|---:|---:|---:|---:|---:|
+| Plain average, 35 updates | 9.200457 | 370 | 93.34% | 296 / 797 | 699.45 s / 212.86 MB | 5.109e-9 |
+| Plain average, 100 updates | 10.918161 | 471 | 94.63% | 398 / 1,015 | 2,940.36 s / 211.44 MB | 5.147e-9 |
+| Density-weighted, 35 updates | 2.767762 | 313 | 99.29% | 312 / 371 | 734.62 s / 211.68 MB | 5.010e-9 |
+
+The density-weighted run retains all attachment cells, the binary 0.399994 volume, and the residual gate. Its final compliance is 69.9% lower than the matched plain-average run, and the largest connected component contains 99.29% of solid cells. The result now has a recognizable cantilever truss pattern; 371 solid cells remain in 312 tiny disconnected components, so BESO is improved but still not topology-qualified. The final update remains at the 0.019989 discrete change cap. This is evidence for the filter correction on this supported case, not a general quality guarantee or a converged optimum.
+
+The [three-design visual comparison](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/beso-comparison-512x256.png) and [objective history](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/objective-history.png) are archived with the [100-update run](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/100-update/) and [density-weighted run](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-sensitivity/). The complete run bundle includes case, manifest, resolved settings, optimization and solve histories, timing, logs, density VTU, and independently computed connectivity metrics.
+
 ## Next
 
-The radius diagnostic above completes an initial fragmentation and objective-stability investigation, but it does not close the BESO quality gate. Broaden C3 coverage only with this filter/runtime tradeoff recorded; any spatial regularization or connectivity-aware ranking needs its own controlled comparison. Tasks 2.D.1–2.D.2 have since added versioned MMA/RAMP restart checkpoints; continue broader C3 coverage before the 2.D.3 mesh ladders.
+Keep BESO quality qualification open. Test sensitivity-filter radius and post-processing of the 371 tiny components as separate controlled questions; do not remove islands from the shown field or claim 3D/other-load support from this result. Include the density-weighted comparison in C3 evidence and continue broader compatible cases before the 2.D.3 mesh ladders.

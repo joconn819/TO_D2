@@ -1,0 +1,21 @@
+{
+  "threshold": 0.5,
+  "grid": [
+    512,
+    256
+  ],
+  "iterations": 100,
+  "solid_cells": 52428,
+  "volume_fraction": 0.399993896484375,
+  "final_compliance": 10.918160707567825,
+  "four_neighbor_components": 471,
+  "largest_component_cells": 49613,
+  "largest_component_fraction": 0.9463073167009994,
+  "components_at_most_10_cells": 398,
+  "cells_in_components_at_most_10": 1015,
+  "retained_clamp_cells": 256,
+  "expected_clamp_cells": 256,
+  "retained_centered_load_cells": 52,
+  "expected_centered_load_cells": 52,
+  "source": "Point density averaged over each quad; thresholded at 0.5."
+}
