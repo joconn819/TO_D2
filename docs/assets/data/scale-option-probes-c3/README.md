@@ -26,3 +26,9 @@ The next bounded batch compared alternate iterative solvers/preconditioners agai
 ## SIMP/RAMP material-law screen
 
 Four fixed-setting RAMP `q=2.4` cases match the four large volume-only MMA/SIMP cases. All completed four updates and kept true residuals below `1e-8`; RAMP's gray fraction was higher than SIMP's in each grid. Objective values are not compared across interpolation laws. See the [material-law report](../../../../benchmarks/material-law-screen-c3.md) and the [2D elasticity](ramp-comparison/elasticity-2d/scale-manifest.json), [3D elasticity](ramp-comparison/elasticity-3d/scale-manifest.json), [2D heat](ramp-comparison/heat-2d/scale-manifest.json), and [3D heat](ramp-comparison/heat-3d/scale-manifest.json) manifests.
+
+## 20-update RAMP continuation and solid check
+
+The four large grids ran 20 MMA updates with RAMP q continued from 0 to 2.4 over 12 updates, followed by eight updates at q=2.4. Grayness fell relative to the four-update fixed-q screen in every case; all stopped at the update cap. See the [continuation and realization report](../../../../benchmarks/material-law-continuation-20.md) and each pair's [manifest](ramp-continuation-20/elasticity-2d/scale-manifest.json), [manifest](ramp-continuation-20/elasticity-3d/scale-manifest.json), [manifest](ramp-continuation-20/heat-2d/scale-manifest.json), [manifest](ramp-continuation-20/heat-3d/scale-manifest.json).
+
+The 64×32×32 elasticity case also has [normal-output artifacts](ramp-continuation-20/elasticity-3d/normal-output/scale-manifest.json) and a [realized solid archive](ramp-continuation-20/elasticity-3d/realization/). Its STL passed watertightness/manifold checks, and independent solid reanalysis residual and load imbalance were below 1.5e-10.
