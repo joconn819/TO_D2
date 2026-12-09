@@ -37,7 +37,7 @@ The review reproduced the CPU and CUDA MVP runs, 3D heat realization, small oper
 
 ## Work order and parallel work
 
-The [ordered task checklist](https://joconn819.github.io/TO_D2/plan.html#work-order) breaks all eight stage gates into work groups and individually linkable tasks. Each task names the change or run and what to check before moving on. Use the detailed stage requirements below for numerical thresholds and technical contracts. Start with [the Stage 2 scale coverage audit](https://joconn819.github.io/TO_D2/plan.html#task-2-a-1).
+The [ordered task checklist](https://joconn819.github.io/TO_D2/plan.html#work-order) breaks all eight stage gates into work groups and individually linkable tasks. Each task names the change or run and what to check before moving on. Use the detailed stage requirements below for numerical thresholds and technical contracts. The [Stage 2 archive inventory](benchmarks/scale-coverage-inventory.md) completes task 2.A.1; continue with [the matched 512×256 protocol](https://joconn819.github.io/TO_D2/plan.html#task-2-a-2).
 
 Read the stages in the order below. Finish each acceptance gate before starting the next stage on the main path. With multiple contributors, start the independent work listed in the last column once its stated input is available. Integrate and verify it at the numbered gate.
 
