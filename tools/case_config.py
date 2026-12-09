@@ -14,6 +14,7 @@ class CaseConfigError(ValueError):
 
 DEFAULTS = {
     "schema_version": 1,
+    "run_mode": "optimization",
     "physics": "elasticity",
     "benchmark": "cantilever",
     "formulation": "NAND",
@@ -1290,8 +1291,21 @@ def load_case(path):
     volume_fraction = optimization["volume_fraction"]
     if not _finite_number(volume_fraction) or not 0.001 < volume_fraction <= 1.0:
         raise CaseConfigError("optimization.volume_fraction must be in (0.001, 1]")
-    if type(optimization["iterations"]) is not int or optimization["iterations"] <= 0:
-        raise CaseConfigError("optimization.iterations must be a positive integer")
+    if resolved["run_mode"] not in {"optimization", "fixed_density_reference"}:
+        raise CaseConfigError(
+            "run_mode must be optimization or fixed_density_reference"
+        )
+    if type(optimization["iterations"]) is not int or optimization["iterations"] < 0:
+        raise CaseConfigError("optimization.iterations must be a non-negative integer")
+    if resolved["run_mode"] == "optimization" and optimization["iterations"] == 0:
+        raise CaseConfigError(
+            "optimization.iterations must be positive in optimization run mode"
+        )
+    if (resolved["run_mode"] == "fixed_density_reference" and
+            optimization["iterations"] != 0):
+        raise CaseConfigError(
+            "optimization.iterations must be zero in fixed_density_reference mode"
+        )
     if optimization["design_filter"] not in {
         "identity", "one_field_sensitivity", "two_field_density",
         "three_field_projected"

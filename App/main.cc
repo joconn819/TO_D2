@@ -50,6 +50,7 @@ namespace
                          "[--linear-solver SparseDirectUMFPACK|CG|CGJacobi|CGSSOR|CGMG] "
                          "[--optimizer OC|MMA|BESO] "
                          "[--operator-representation assembled|matrix_free|matrix_free_cpu] "
+                         "[--fixed-density-reference true] "
                          "[--density-output final|none] "
                          "--output-prefix PATH\n";
             std::exit(EXIT_SUCCESS);
@@ -1527,7 +1528,15 @@ int main(int argc, char **argv)
         throw std::invalid_argument(
           "2D mesh origin and extents must define a finite positive rectangle");
       const auto volume_fraction = finite_number(options, "--volume-fraction");
-      const auto iterations = positive_integer(options, "--iterations");
+      const bool fixed_density_reference =
+        options.count("--fixed-density-reference") != 0 &&
+        options.at("--fixed-density-reference") == "true";
+      const auto iterations = fixed_density_reference ?
+        nonnegative_integer(options, "--iterations", 0) :
+        positive_integer(options, "--iterations");
+      if (fixed_density_reference && iterations != 0)
+        throw std::invalid_argument(
+          "fixed-density reference mode requires --iterations 0");
       const auto filter_radius = finite_number(options, "--filter-radius");
       const auto move_limit = finite_number(options, "--move-limit");
       const auto penalty = optional_finite_number(options, "--penalty", 3.0);

@@ -527,7 +527,7 @@ namespace topd2
           (material_interpolation == MaterialInterpolation::ramp &&
            ramp_parameter == 0.0 &&
            (ramp_parameter_final == 0.0 || ramp_parameter_final == -1.0)));
-      if (nx == 0 || ny == 0 || nz == 0 || iterations == 0 ||
+      if (nx == 0 || ny == 0 || nz == 0 ||
           !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
           !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
             poisson_ratio < 0.5) || !std::isfinite(vertical_traction) ||
@@ -791,7 +791,8 @@ namespace topd2
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       unsigned int completed_iterations = 0;
-      std::string stop_reason = "iteration_limit";
+      std::string stop_reason = iterations == 0 ? "fixed_density_reference" :
+                                                  "iteration_limit";
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {

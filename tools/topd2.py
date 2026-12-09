@@ -292,6 +292,8 @@ def main():
         "--density-output", resolved_case["outputs"]["density_field"],
         "--output-prefix", str(output_prefix),
     ]
+    if case["run_mode"] == "fixed_density_reference":
+        command.extend(["--fixed-density-reference", "true"])
     if case["dimension"] == 2:
         origin_x, origin_y = case["mesh"]["origin"]
         command.extend(["--origin-x", str(origin_x),

@@ -130,6 +130,10 @@ and broader benchmark comparisons remain planned.
 See the binary-design section in [PLAN.md](PLAN.md) for implementation order
 and verification goals.
 
+## Fixed-density reference runs
+
+Set `"run_mode": "fixed_density_reference"` and `optimization.iterations` to `0` to evaluate the initial density once without an optimizer update. The configured volume fraction defines the uniform initial density. This mode supports direct and iterative solver comparisons; see the cases matching `cases/fixed-density-*` and `benchmarks/fixed-density-reference-2d.md`.
+
 ## CPU and NVIDIA GPU builds
 
 Build Kokkos as a shared library with both Serial and CUDA enabled, then build

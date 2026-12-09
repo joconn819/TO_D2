@@ -1574,7 +1574,8 @@ namespace topd2
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       topd2::BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       unsigned int completed_iterations = 0;
-      std::string stop_reason = "iteration_limit";
+      std::string stop_reason = iterations == 0 ? "fixed_density_reference" :
+                                                  "iteration_limit";
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
@@ -1928,7 +1929,8 @@ namespace topd2
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       topd2::BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       unsigned int completed_iterations = 0;
-      std::string stop_reason = "iteration_limit";
+      std::string stop_reason = iterations == 0 ? "fixed_density_reference" :
+                                                  "iteration_limit";
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
@@ -2899,7 +2901,7 @@ namespace topd2
           poisson_ratio < 0.5) ||
         !(std::isfinite(volume_fraction) && volume_fraction > 1e-3 &&
           volume_fraction <= 1.0) ||
-        iterations == 0 || !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
+        !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
         !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
         !(std::isfinite(point_force) && point_force < 0.0) ||
         !(std::isfinite(penalty) && penalty > 0.0) ||
@@ -3010,7 +3012,7 @@ namespace topd2
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
-        volume_fraction > 1.0 || iterations == 0 || filter_radius < 0.0 ||
+        volume_fraction > 1.0 || filter_radius < 0.0 ||
         move_limit <= 0.0 || !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
         !(std::isfinite(change_tolerance) && change_tolerance >= 0.0 &&

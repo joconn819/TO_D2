@@ -17,6 +17,48 @@ deal_ii_setup_target(topd2)
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  macro(add_fixed_density_reference_suite backend)
+    foreach(_physics heat elasticity)
+      set(_fixed_case_names
+        "fixed-density-${_physics}-direct"
+        "fixed-density-${_physics}-iterative-assembled"
+        "fixed-density-${_physics}-iterative-matrix-free"
+        "fixed-density-${_physics}-optimization-evaluation")
+      set(_fixed_run_tests)
+      set(_fixed_prefixes)
+      foreach(_kind IN LISTS _fixed_case_names)
+        set(_fixed_case_file "${CMAKE_SOURCE_DIR}/cases/${_kind}.json")
+        set(_fixed_directory
+          "${CMAKE_BINARY_DIR}/case-runs/${_kind}-${backend}")
+        set(_fixed_prefix "${_fixed_directory}/${_kind}")
+        set(_fixed_test "${_kind}_run_${backend}")
+        add_test(NAME "${_fixed_test}"
+          COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+            run "${_fixed_case_file}" --executable "$<TARGET_FILE:topd2>"
+            --backend "${backend}" --output-dir "${_fixed_directory}")
+        list(APPEND _fixed_run_tests "${_fixed_test}")
+        list(APPEND _fixed_prefixes "${_fixed_prefix}")
+      endforeach()
+      list(GET _fixed_prefixes 0 _fixed_direct_prefix)
+      list(GET _fixed_prefixes 1 _fixed_iterative_assembled_prefix)
+      list(GET _fixed_prefixes 2 _fixed_iterative_matrix_free_prefix)
+      list(GET _fixed_prefixes 3 _fixed_optimization_prefix)
+      set(_fixed_compare_test "fixed_density_${_physics}_compare_${backend}")
+      add_test(NAME "${_fixed_compare_test}"
+        COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_SOURCE_DIR}/tests/check_fixed_density_reference.py"
+          "${_physics}" "${_fixed_direct_prefix}"
+          "${_fixed_optimization_prefix}"
+          "${_fixed_iterative_assembled_prefix}"
+          "${_fixed_iterative_matrix_free_prefix}" "1e-4")
+      set_tests_properties("${_fixed_compare_test}" PROPERTIES
+        DEPENDS "${_fixed_run_tests}")
+      list(APPEND _fixed_run_tests "${_fixed_compare_test}")
+      set_tests_properties(${_fixed_run_tests} PROPERTIES RUN_SERIAL TRUE
+        ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+    endforeach()
+  endmacro()
+  add_fixed_density_reference_suite(serial)
   add_test(NAME optimizer_capability_contract
     COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_SOURCE_DIR}/tools/generate_optimizer_capabilities.py" --check)
@@ -1572,6 +1614,7 @@ if(BUILD_TESTING)
     set_tests_properties(cg_case_run_serial cg_case_outputs_serial PROPERTIES
       ENVIRONMENT_MODIFICATION
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    add_fixed_density_reference_suite(cuda)
   endif()
 
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

@@ -24,6 +24,7 @@ class CaseConfigTests(unittest.TestCase):
         path = self.write_case({"name": "cantilever"})
         case = load_case(path)
         self.assertEqual(case["name"], "cantilever")
+        self.assertEqual(case["run_mode"], "optimization")
         self.assertEqual(case["physics"], "elasticity")
         self.assertEqual(case["formulation"], "NAND")
         self.assertEqual(case["dimension"], 2)
@@ -60,6 +61,26 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
         self.assertEqual(case["discretization"]["polynomial_degree"], 1)
         self.assertEqual(case["constraints"], [])
+
+    def test_accepts_fixed_density_reference_mode_without_updates(self):
+        case = load_case(self.write_case({
+            "name": "fixed-density-heat",
+            "physics": "heat",
+            "run_mode": "fixed_density_reference",
+            "optimization": {"iterations": 0},
+        }))
+        self.assertEqual(case["run_mode"], "fixed_density_reference")
+        self.assertEqual(case["optimization"]["iterations"], 0)
+
+    def test_rejects_inconsistent_fixed_density_run_mode_and_budget(self):
+        for data in (
+            {"name": "zero-step-optimization", "optimization": {"iterations": 0}},
+            {"name": "reference-with-updates", "run_mode": "fixed_density_reference",
+             "optimization": {"iterations": 1}},
+            {"name": "unknown-run-mode", "run_mode": "solve"},
+        ):
+            with self.subTest(case=data), self.assertRaises(CaseConfigError):
+                load_case(self.write_case(data))
 
     def test_mesh_origin_defaults_to_dimension_appropriate_zero_vector(self):
         case_3d = load_case(self.write_case({

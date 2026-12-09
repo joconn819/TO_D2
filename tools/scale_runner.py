@@ -1045,7 +1045,18 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
             f"run output directory already exists and is not empty: {output_path}"
         )
     output_path.mkdir(parents=True, exist_ok=True)
-    manifest["protocol"]["execution_mode"] = "optimization_cli"
+    if manifest["case"].get("settings", {}).get("run_mode") == "fixed_density_reference":
+        manifest["protocol"]["execution_mode"] = "fixed_density_reference_cli"
+        manifest["protocol"]["stages"] = [
+            "setup", "fixed_design_solve", "output"
+        ]
+        manifest["protocol"]["fixed_density_reference"] = {
+            "density_source": "uniform initial design at configured volume fraction",
+            "optimizer_updates": 0,
+            "response_source": "initial optimization evaluation",
+        }
+    else:
+        manifest["protocol"]["execution_mode"] = "optimization_cli"
     prefix = output_path / manifest["case"]["name"]
     time_log = output_path / f"{run_id}.gnu-time.txt"
     stdout_path = output_path / f"{run_id}.stdout.log"

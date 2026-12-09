@@ -690,7 +690,8 @@ namespace topd2
         "heat_optimization_design_sensitivity", n_cells);
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       unsigned int completed_iterations = 0;
-      result.stop_reason = "iteration_limit";
+      result.stop_reason = iterations == 0 ? "fixed_density_reference" :
+                                             "iteration_limit";
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
@@ -1576,7 +1577,7 @@ namespace topd2
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
         !(std::isfinite(volume_fraction) && volume_fraction > 1e-3 &&
           volume_fraction <= 1.0) ||
-        iterations == 0 || !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
+        !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
         !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
         !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||
@@ -1713,7 +1714,7 @@ namespace topd2
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
         !(std::isfinite(volume_fraction) && volume_fraction > 1e-3 &&
           volume_fraction <= 1.0) ||
-        iterations == 0 || !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
+        !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
         !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
         !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(penalty_final) && penalty_final > 0.0) ||

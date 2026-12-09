@@ -18,6 +18,40 @@ from test_voxel_surface import write_ascii_hex_vtu
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_fixed_density_reference_forwards_zero_update_mode(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case_path = temporary / "fixed-heat.json"
+            case_path.write_text(json.dumps({
+                "name": "fixed-heat",
+                "physics": "heat",
+                "run_mode": "fixed_density_reference",
+                "optimization": {"iterations": 0},
+            }))
+            recorded = temporary / "arguments.json"
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                f"pathlib.Path({str(recorded)!r}).write_text(json.dumps(sys.argv[1:]))\n"
+            )
+            executable.chmod(0o755)
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(temporary / "out")],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            args = json.loads(recorded.read_text())
+            forwarded = dict(zip(args[::2], args[1::2]))
+            self.assertEqual(forwarded["--iterations"], "0")
+            self.assertEqual(forwarded["--fixed-density-reference"], "true")
+            resolved = json.loads(
+                (temporary / "out/fixed-heat.resolved.json").read_text()
+            )
+            self.assertEqual(resolved["run_mode"], "fixed_density_reference")
+
     def test_sampled_heat_source_uses_file_argument_and_replay_copy(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)

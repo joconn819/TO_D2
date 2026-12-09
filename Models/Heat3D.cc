@@ -1216,7 +1216,7 @@ namespace topd2
           !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
           !(std::isfinite(heat_source) && heat_source > 0.0) ||
           !(std::isfinite(volume_fraction) && volume_fraction > 0.001 &&
-            volume_fraction <= 1.0) || iterations == 0 ||
+            volume_fraction <= 1.0) ||
           !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
           !(std::isfinite(move_limit) && move_limit > 0.0))
         throw std::invalid_argument("invalid 3D heat optimization inputs");
@@ -1581,7 +1581,8 @@ namespace topd2
         constrained_moving_asymptotes;
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       unsigned int completed_iterations = 0;
-      result.stop_reason = "iteration_limit";
+      result.stop_reason = iterations == 0 ? "fixed_density_reference" :
+                                             "iteration_limit";
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
