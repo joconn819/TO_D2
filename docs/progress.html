@@ -2,25 +2,26 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Three most recently completed and verified TO_D2 project tasks."><title>Recent progress · TO_D2</title><link rel="stylesheet" href="assets/site.css"></head>
 <body><header><div class="wrap bar"><a class="brand" href="./">TO_D2</a><nav aria-label="Main navigation"><a href="./">Overview</a><a href="plan.html">Plan &amp; issues</a><a href="results.html">Results</a><a aria-current="page" href="progress.html">Recent progress</a><a href="https://github.com/joconn819/TO_D2">GitHub</a></nav></div></header>
 <section class="hero"><div class="wrap"><div class="eyebrow">Three latest verified tasks</div><h1>Recent project progress</h1><p class="lead">This page tracks the three most recently completed and verified tasks, newest first.</p></div></section>
-<main class="wrap"><section class="section"><div class="callout"><strong>Roadmap status: Stage 1 complete; Stages 2, 3, and 4 underway</strong><br>Scale manifests now record stored filter entries and measured optimization DoFs, separately from solid-only reanalysis counts. The 3D results gallery shows realized STL surfaces for refined elasticity and heat solids. Q2 now works with assembled operators and the generic FEValues matrix-free operator for heat and cantilever elasticity in 2D and 3D. The 24-test matrix-free Q2 check passed CPU/CUDA runs, output validation, backend parity, and assembled-operator comparisons. Native deal.II matrix_free_cpu remains Q1-only; these small fixed-budget checks do not establish convergence or scale performance. The Stage 1 acceptance also verifies byte-identical replay of the saved-density realization on CPU Serial and CUDA.</div></section>
+<main class="wrap"><section class="section"><div class="callout"><strong>Roadmap status: Stage 1 complete; Stages 2, 3, and 4 underway</strong><br>The refined half-MBB reference now checks 120×40 against the independent Top88 implementation at a fixed physical filter radius. A 512×256 assembled SSOR trace probe now records preconditioner setup and application time. The 3D results gallery shows fitted opaque renders of realized STL surfaces for refined elasticity and heat solids. Q2 now works with assembled operators and the generic FEValues matrix-free operator for heat and cantilever elasticity in 2D and 3D. The 24-test matrix-free Q2 check passed CPU/CUDA runs, output validation, backend parity, and assembled-operator comparisons. Native deal.II matrix_free_cpu remains Q1-only; these small fixed-budget checks do not establish convergence or scale performance. The Stage 1 acceptance also verifies byte-identical replay of the saved-density realization on CPU Serial and CUDA.</div></section>
 <section class="section"><div class="grid">
 <article class="card">
-<span class="tag">Stage 2 · scale metrics</span>
-<h2>Record filter storage size in scale runs</h2>
-<p>Optimization summaries and scale manifests now report filter_neighbor_count: the number of stored nonzero neighborhood column entries. Radius-zero identity mapping reports zero. This gives a consistent filter growth measure without allocating or scanning extra arrays; row offsets and construction-time staging are excluded.</p>
-<p class="muted">See the <a href="plan.html">Stage 2 scale roadmap</a>, <a href="https://github.com/joconn819/TO_D2/blob/main/Design/DensityFilter.hpp">2D filter</a>, and <a href="https://github.com/joconn819/TO_D2/blob/main/Design/DensityFilter3D.hpp">3D filter</a>.</p>
+<span class="tag">Stage 2 · academic reference</span>
+<h2>Check the half-MBB reference at 120×40</h2>
+<p>A refined mesh keeps the physical density-filter radius at 0.075 and compares to the independent Top88 implementation. Compliance differs by 0.0011%, volume fractions agree within 3.7×10⁻⁶, and stopping iterations differ by five. The 28.03 s run peaked at 95,412,224 B RSS.</p>
+<p class="muted">See the <a href="results.html#mbb-reference-120x40">comparison</a>, <a href="plan.html">reference roadmap</a>, and <a href="https://github.com/joconn819/TO_D2/tree/main/docs/assets/data/mbb-reference-120x40">archived artifacts</a>.</p>
 </article>
 <article class="card">
-<span class="tag">Stage 2 · scale metrics</span>
-<h2>Record measured optimization degrees of freedom</h2>
-<p>Run summaries and scale manifests report the actual DoFHandler::n_dofs() used by optimization state solves as optimization_dofs. Solid-only reanalysis remains separately reported as degrees_of_freedom. CPU Serial output checks cover 2D and 3D heat and elasticity, including Q2 cases.</p>
-<p class="muted">See the <a href="plan.html">Stage 2 scale roadmap</a> and the <a href="results.html">reproducible case outputs</a>.</p>
+<span class="tag">Stage 2 · solver diagnostics</span>
+<h2>Capture a large assembled SSOR solver trace</h2>
+<p>A 512×256, two-iteration probe records three state solves (967–1,063 iterations), 0.00388 s cumulative preconditioner setup, 19.287 s application time, and 375,541,760 B peak RSS. It fills a trace gap; the short probe is not a matched preconditioner comparison.</p>
+<p class="muted">See the <a href="results.html#largecpu-elasticity-512x256-ssor-trace">trace details</a> and <a href="https://github.com/joconn819/TO_D2/tree/main/docs/assets/data/elasticity-cantilever-512x256-largecpu/assembled-ssor-trace-probe">run artifacts</a>.</p>
 </article>
 <article class="card">
 <span class="tag">Results · realized 3D solids</span>
-<h2>Replace 3D density plots with STL renders</h2>
-<p>The 3D gallery displays opaque, fitted isometric renders of threshold-realized STL surfaces, including a 16×16×32 elastic cantilever and a refined 16³ heat design. Density-grid plane renderers have been removed from the gallery path. Interactive STL viewers keep orbit, zoom, opacity, clipping, and download controls so the interior can be inspected.</p>
-<p class="muted">See the <a href="results.html#recent-3d-stls">3D results gallery</a>, <a href="results.html#voxel-realization-16x16x32">cantilever STL</a>, and <a href="results.html#heat-response-constraint-stl-viewer">heat STL viewer</a>.</p>
+<h2>Fit opaque STL gallery renders</h2>
+<p>3D thumbnails now show opaque, fitted isometric renders of threshold-realized STL surfaces. The interactive viewers retain transparency and clipping controls for interior inspection.</p>
+<p class="muted">See the <a href="results.html#recent-3d-stls">3D results gallery</a>.</p>
 </article>
+
 </div></section></main>
 <footer><div class="wrap"><a href="plan.html">Full roadmap and known issues</a> · <a href="results.html">Optimization results</a></div></footer></body></html>

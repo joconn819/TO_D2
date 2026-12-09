@@ -1,0 +1,69 @@
+{
+  "case": "../cases/mbb-reference-120x40.json",
+  "status": "refined_reference_checked_with_documented_differences",
+  "reference": {
+    "implementation": "DTU TopOpt top88.m, density filter (ft=2)",
+    "source": "https://www.topopt.mek.dtu.dk/apps-and-software/efficient-topology-optimization-in-matlab",
+    "publication": "Andreassen et al. (2011), Efficient topology optimization in MATLAB using 88 lines of code",
+    "mesh_elements": [
+      120,
+      40
+    ],
+    "domain_width": 3.0,
+    "domain_height": 1.0,
+    "volume_fraction": 0.5,
+    "simp_penalty": 3.0,
+    "minimum_design_density": 0.0,
+    "minimum_stiffness_ratio": 1e-09,
+    "poisson_ratio": 0.3,
+    "filter_radius_elements": 3.0,
+    "physical_filter_radius": 0.075,
+    "filter_type": "density",
+    "optimizer": "optimality criteria",
+    "maximum_design_change": 0.01,
+    "maximum_iterations": 500,
+    "load": "unit downward point load at the left top corner of the half domain",
+    "supports": "horizontal displacement fixed along the left edge; vertical displacement fixed at the right bottom corner"
+  },
+  "adaptations": [
+    "The original code stops when the maximum design change reaches 0.01; TO_D2 also applies a 500-iteration safety cap.",
+    "The reference uses a structured Q4 plane-stress mesh. TO_D2 uses deal.II Q1 quadrilateral elements and the same plane-stress constitutive law.",
+    "TO_D2 vertically reflects the reference load and roller locations; this preserves the half-beam problem by symmetry.",
+    "The 3 by 1 domain is refined from 60 by 20 to 120 by 40 while keeping the physical filter radius at 0.075. The Top88 radius therefore scales from 1.5 to 3 cell widths."
+  ],
+  "gated_comparison_metrics": [
+    "compliance",
+    "physical volume fraction",
+    "maximum design change",
+    "iteration count"
+  ],
+  "reference_result": {
+    "iterations": 391,
+    "compliance": 219.25825950334954,
+    "volume_fraction": 0.5000036441645163,
+    "change": 0.007975438348129638,
+    "source_code": "benchmarks/top88_reference.py"
+  },
+  "application_result": {
+    "iterations": 386,
+    "compliance": 219.26056516631243,
+    "volume_fraction": 0.5000000000000141,
+    "maximum_design_change": 0.008695398245541719,
+    "elapsed_wall_seconds": 28.03,
+    "peak_rss_bytes": 95412224
+  },
+  "comparison_tolerances": {
+    "compliance_relative": 0.01,
+    "volume_fraction_absolute": 3e-05,
+    "iterations_absolute": 5
+  },
+  "reference_environment": {
+    "python": "3.14.4",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "thread_limits": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1
+    }
+  }
+}

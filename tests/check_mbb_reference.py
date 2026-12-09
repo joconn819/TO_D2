@@ -24,8 +24,17 @@ def main(output_prefix, manifest_path):
     assert resolved["optimization"]["minimum_stiffness_ratio"] == (
         setup["minimum_stiffness_ratio"]
     )
-    assert resolved["optimization"]["filter_radius"] * ny == (
-        setup["filter_radius_elements"]
+    # The Top88 oracle expresses r_min in cell widths.  The application stores
+    # a physical radius, so derive the matching physical value from the
+    # vertical cell size (the benchmark meshes have square cells).
+    physical_filter_radius = (
+        resolved["mesh"]["height"] / ny * setup["filter_radius_elements"]
+    )
+    assert math.isclose(
+        resolved["optimization"]["filter_radius"],
+        physical_filter_radius,
+        rel_tol=1e-12,
+        abs_tol=1e-14,
     )
     assert resolved["optimization"]["change_tolerance"] == (
         setup["maximum_design_change"]

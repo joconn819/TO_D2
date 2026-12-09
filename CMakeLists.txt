@@ -743,6 +743,30 @@ if(BUILD_TESTING)
     ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 
+  set(_mbb_reference_120x40_case_file
+    "${CMAKE_SOURCE_DIR}/cases/mbb-reference-120x40.json")
+  set(_mbb_reference_120x40_directory
+    "${CMAKE_BINARY_DIR}/case-runs/mbb-reference-120x40")
+  set(_mbb_reference_120x40_prefix
+    "${_mbb_reference_120x40_directory}/mbb-reference-120x40")
+  add_test(NAME mbb_reference_120x40_run
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_mbb_reference_120x40_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_mbb_reference_120x40_directory}")
+  add_test(NAME mbb_reference_120x40_outputs
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_mbb_reference_120x40_prefix}")
+  add_test(NAME mbb_reference_120x40_comparison
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_mbb_reference.py"
+      "${_mbb_reference_120x40_prefix}"
+      "${CMAKE_SOURCE_DIR}/benchmarks/mbb-half-reference-120x40.json")
+  set_tests_properties(mbb_reference_120x40_outputs mbb_reference_120x40_comparison
+    PROPERTIES DEPENDS mbb_reference_120x40_run)
+  set_tests_properties(mbb_reference_120x40_run mbb_reference_120x40_outputs
+    mbb_reference_120x40_comparison PROPERTIES
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
   set(_cg_case_file "${CMAKE_SOURCE_DIR}/cases/minimal-cg.json")
   set(_cg_serial_directory "${CMAKE_BINARY_DIR}/case-runs/cg-serial")
   set(_cg_serial_prefix "${_cg_serial_directory}/minimal-cg-elasticity")

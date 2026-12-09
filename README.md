@@ -343,7 +343,17 @@ load and roller locations, which preserves the half-beam problem.
 The archived independent reference result is compliance 218.8032, volume
 fraction 0.499981, and 127 iterations. TO_D2 converges in 126 iterations with
 compliance 218.8005 and volume fraction 0.5. The comparison checks compliance
-within 1%, volume within `3e-5`, and iteration count within one iteration.
+within 1%, volume within `3e-5`, and iteration count within one iteration. A second
+gate refines to 120×40 while keeping the physical filter radius at 0.075 (3 cell
+widths). Top88 reports compliance 219.258260 in 391 iterations; TO_D2 reports
+219.260565 in 386 iterations (volume fractions 0.500004 and 0.500000). The refined
+case takes 28.03 s at 95,412,224 B peak RSS. Its independent reference and
+reproducible run artifacts are archived under
+`docs/assets/data/mbb-reference-120x40/`; the case and gate definition are
+`cases/mbb-reference-120x40.json` and
+`benchmarks/mbb-half-reference-120x40.json`. CTest runs the 120×40 outputs and
+comparison gate as `mbb_reference_120x40_*`. Regenerate its independent reference
+with `python3 benchmarks/top88_reference.py --nx 120 --ny 40 --filter-radius 3.0`.
 Elementwise topology agreement is not yet a regression gate. Re-run the full
 case with
 `ctest --test-dir build/app --output-on-failure -R mbb_reference`.
