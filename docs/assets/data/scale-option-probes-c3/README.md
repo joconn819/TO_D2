@@ -56,3 +56,8 @@ Matched 20-update OC/MMA cases had volume 0.4, the same move-limit history, and 
 ### OC versus MMA RAMP continuation (512×256 elasticity)
 
 The matched 20-update continuation has residuals below 1e-8 and the target volume. MMA ends with 2.50% lower compliance; OC has slightly lower gray fraction, 2.9% longer runtime, and similar memory. Both stop at the iteration cap with max change 0.1. See [`benchmarks/ramp-continuation-optimizer-2d.md`](../../../benchmarks/ramp-continuation-optimizer-2d.md) and the [`ramp-continuation-20-oc/elasticity-2d/`](ramp-continuation-20-oc/elasticity-2d/) archive.
+
+
+### Routine 80×40 RAMP convergence and realization
+
+The MMA case met its 0.01 maximum-change tolerance at update 92; its normal-output repeat had a byte-identical history and the threshold STL passed topology and independent-solid checks. The high-cost 64×32×32 case still reaches its move limit, so C4 remains open. See [`benchmarks/routine-ramp-convergence-80x40.md`](../../../benchmarks/routine-ramp-convergence-80x40.md) and the [`routine-80x40/`](routine-80x40/) archive.

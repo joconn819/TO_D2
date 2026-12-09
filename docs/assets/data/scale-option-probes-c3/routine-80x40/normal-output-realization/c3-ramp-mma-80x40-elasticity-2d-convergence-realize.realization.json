@@ -1,0 +1,41 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "traction-right"
+    ],
+    "supports": [
+      "clamp-left"
+    ]
+  },
+  "geometry": {
+    "area": 0.755,
+    "enclosed_volume": 0.0377499999999992,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      80,
+      40
+    ],
+    "spacing": [
+      0.025,
+      0.025
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "c3-ramp-mma-80x40-elasticity-2d-convergence-realize",
+  "threshold": 0.5,
+  "units": "m",
+  "validation": {
+    "attachment_added_area": 0.020000000000000004,
+    "attachment_added_cells": 32,
+    "boundary_loop_count": 5,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.3775,
+    "retained_density_cells": 1176,
+    "triangle_count": 6100,
+    "volume_relative_error": 2.1322164049092407e-14,
+    "watertight": true
+  }
+}

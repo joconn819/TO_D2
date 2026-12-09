@@ -1,0 +1,64 @@
+{
+  "name": "c3-ramp-mma-80x40-elasticity-2d-convergence",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 80,
+    "ny": 40,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {
+      "center_y": 0.5,
+      "width_y": 0.2
+    }
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 150,
+    "filter_radius": 0.075,
+    "design_filter": "three_field_projected",
+    "material_interpolation": "RAMP",
+    "penalty": 3.0,
+    "penalty_final": 3.0,
+    "penalty_continuation_iterations": 0,
+    "minimum_density": 0.001,
+    "minimum_stiffness_ratio": 0.001,
+    "move_limit": 0.1,
+    "change_tolerance": 0.01,
+    "projection_mode": "robust_three_field",
+    "projection_threshold": 0.5,
+    "projection_threshold_offset": 0.1,
+    "projection_beta": 8.0,
+    "projection_beta_final": 8.0,
+    "projection_beta_continuation_iterations": 0,
+    "regularization_type": "phase_field",
+    "regularization_weight": 0.08,
+    "regularization_length_scale": 0.05,
+    "filter_storage": "on_the_fly",
+    "ramp_parameter": 0.0,
+    "ramp_parameter_final": 2.4,
+    "ramp_parameter_continuation_iterations": 12
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-08,
+    "maximum_iterations": 1500
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "none"
+  }
+}
