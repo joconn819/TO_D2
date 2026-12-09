@@ -66,3 +66,8 @@ The MMA case met its 0.01 maximum-change tolerance at update 92; its normal-outp
 ### OC versus MMA RAMP continuation (512×256 centered-sink heat)
 
 Matched 20-update cases met the residual tolerance and maintained volume 0.4, but both stopped at their move and iteration caps. The OC output repeat produced a watertight threshold STL; independent solid reanalysis balances generated and sink heat within 8.24e-12. The archive preserves the raw ASCII STL plus a geometry-equivalent binary STL for the viewer. See [`benchmarks/ramp-continuation-optimizer-heat-2d.md`](../../../benchmarks/ramp-continuation-optimizer-heat-2d.md) and [`ramp-continuation-20-oc/heat-2d/`](ramp-continuation-20-oc/heat-2d/).
+
+
+### OC versus MMA RAMP continuation (40×40×40 heat)
+
+Matched 20-update 3D heat cases maintain volume 0.4 and solve residuals below 1e-8, but both stop at the move and iteration caps. OC ends at thermal compliance 3.296384 and gray fraction 0.2055; MMA ends at 4.162085 and 0.2555. The OC realization is a watertight whole-voxel STL with independent heat-balance error 7.28e-13. See [`benchmarks/ramp-continuation-optimizer-heat-3d.md`](../../../benchmarks/ramp-continuation-optimizer-heat-3d.md) and [`ramp-continuation-20-oc/heat-3d/`](ramp-continuation-20-oc/heat-3d/).
