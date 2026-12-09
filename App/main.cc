@@ -1507,6 +1507,21 @@ int main(int argc, char **argv)
         2 : positive_integer(options, "--dimension");
       if (dimension != 2 && dimension != 3)
         throw std::invalid_argument("--dimension must be 2 or 3");
+      topd2::OptimizationCheckpointOptions checkpoint;
+      checkpoint.checkpoint_file = options.count("--checkpoint-file") ?
+        required(options, "--checkpoint-file") : "";
+      checkpoint.resume_file = options.count("--resume-from") ?
+        required(options, "--resume-from") : "";
+      checkpoint.identity = options.count("--checkpoint-identity") ?
+        required(options, "--checkpoint-identity") : "";
+      checkpoint.every_updates = options.count("--checkpoint-every") ?
+        positive_integer(options, "--checkpoint-every") : 1;
+      if ((!checkpoint.checkpoint_file.empty() ||
+           !checkpoint.resume_file.empty()) &&
+          (physics != "elasticity" || dimension != 2 ||
+           required(options, "--benchmark") != "cantilever"))
+        throw std::invalid_argument(
+          "restart checkpoints currently support 2D elasticity cantilevers only");
       const auto subdivisions_x = positive_integer(options, "--nx");
       const auto subdivisions_y = positive_integer(options, "--ny");
       const auto subdivisions_z = dimension == 3 ?
@@ -1792,7 +1807,7 @@ int main(int argc, char **argv)
               minimum_density,
               elasticity_load_cases,
               polynomial_degree,
-              geometry_2d, selected_on_the_fly_filter(options));
+              geometry_2d, selected_on_the_fly_filter(options), checkpoint);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =

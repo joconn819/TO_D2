@@ -146,6 +146,14 @@ namespace topd2
     std::vector<ElasticityLoadCaseResponse> final_load_case_responses;
   };
 
+  struct OptimizationCheckpointOptions
+  {
+    std::string checkpoint_file;
+    std::string resume_file;
+    std::string identity;
+    unsigned int every_updates = 1;
+  };
+
   struct ElasticityComplianceResult
   {
     double compliance = 0.0;
@@ -287,7 +295,8 @@ namespace topd2
                                  double minimum_density = 1e-3,
                                  const std::vector<ElasticityLoadCase2D> &load_cases = {},
                                  unsigned int polynomial_degree = 1,
-                                 DomainGeometry2D domain = {0.0, 0.0, 2.0, 1.0}, bool on_the_fly_filter = false);
+                                 DomainGeometry2D domain = {0.0, 0.0, 2.0, 1.0}, bool on_the_fly_filter = false,
+                                 const OptimizationCheckpointOptions &checkpoint = {});
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

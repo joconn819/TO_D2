@@ -725,6 +725,12 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
         "protocol": {
             "execution_mode": "artifact_collection_only",
             "stages": ["setup", "fixed_design_solve", "optimization_loop", "output"],
+            "restart_checkpoint": {
+                "enabled": False,
+                "schema_version": None,
+                "every_updates": None,
+                "resumed": False,
+            },
             "stage_capabilities": {
                 "setup": {
                     "execution": "included_in_app_process",
@@ -1062,7 +1068,9 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
 
 
 def execute_scale_run(case_path, executable, run_id, tier, output_dir,
-                      output_cadence="normal", gnu_time=None):
+                      output_cadence="normal", gnu_time=None,
+                      checkpoint_file=None, resume_from=None,
+                      checkpoint_every=1):
     """Run the current optimization CLI and collect process/artifact evidence.
 
     GNU time wraps the compiled app itself through tools/topd2.py, so its peak
@@ -1114,6 +1122,18 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
         }
     else:
         manifest["protocol"]["execution_mode"] = "optimization_cli"
+    checkpoint_enabled = bool(checkpoint_file or resume_from)
+    if checkpoint_every < 1:
+        raise ScaleManifestError("checkpoint_every must be positive")
+    if checkpoint_enabled:
+        if not checkpoint_file:
+            checkpoint_file = resume_from
+        manifest["protocol"]["restart_checkpoint"] = {
+            "enabled": True,
+            "schema_version": 1,
+            "every_updates": checkpoint_every,
+            "resumed": bool(resume_from),
+        }
     prefix = output_path / manifest["case"]["name"]
     time_log = output_path / f"{run_id}.gnu-time.txt"
     stdout_path = output_path / f"{run_id}.stdout.log"
@@ -1133,6 +1153,11 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
         command.extend(["--gnu-time", str(time_executable), "--gnu-time-log", str(time_log)])
     if output_cadence == "optimization_only":
         command.extend(["--no-realization", "--density-output", "none"])
+    if checkpoint_enabled:
+        command.extend(["--checkpoint-file", str(Path(checkpoint_file).resolve()),
+                        "--checkpoint-every", str(checkpoint_every)])
+        if resume_from:
+            command.extend(["--resume-from", str(Path(resume_from).resolve())])
 
     started_utc = datetime.now(timezone.utc).isoformat(timespec="seconds")
     start = time.perf_counter()
@@ -1159,6 +1184,8 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
         "optimization_summary": Path(str(prefix) + ".optimization.json"),
         "linear_solve_history": Path(str(prefix) + ".linear-solves.csv"),
     }
+    if checkpoint_enabled:
+        artifact_paths["restart_checkpoint"] = Path(checkpoint_file).resolve()
     linear_solve_path = Path(str(prefix) + ".linear-solves.csv")
     manifest = collect_manifest(
         manifest,
@@ -1403,6 +1430,9 @@ def main():
     run.add_argument("--output-cadence", choices=("optimization_only", "normal"),
                      default="normal")
     run.add_argument("--gnu-time", help="GNU time executable; defaults to /usr/bin/time")
+    run.add_argument("--checkpoint-file", help="write a versioned optimization checkpoint")
+    run.add_argument("--resume-from", help="resume from a compatible checkpoint")
+    run.add_argument("--checkpoint-every", type=int, default=1)
     run.add_argument("--manifest-output", required=True)
     fixed = commands.add_parser("fixed-design", help="run solid-only fixed-design reanalysis")
     fixed.add_argument("case")
@@ -1435,6 +1465,7 @@ def main():
             result = execute_scale_run(
                 args.case, args.executable, args.run_id, args.tier,
                 args.output_dir, args.output_cadence, args.gnu_time,
+                args.checkpoint_file, args.resume_from, args.checkpoint_every,
             )
             output_file = args.manifest_output
         else:

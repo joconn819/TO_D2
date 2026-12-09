@@ -1,6 +1,7 @@
 """TO_D2 command-line utilities."""
 
 import argparse
+import hashlib
 import json
 import shutil
 import subprocess
@@ -109,6 +110,10 @@ def main():
                      help="skip case-configured geometry export and any supported solid reanalysis")
     run.add_argument("--gnu-time", help="GNU time executable used to measure the app process")
     run.add_argument("--gnu-time-log", help="path for GNU time -v output")
+    run.add_argument("--checkpoint-file", help="write a versioned optimization checkpoint")
+    run.add_argument("--resume-from", help="resume from a compatible checkpoint")
+    run.add_argument("--checkpoint-every", type=int, default=1,
+                     help="write a checkpoint every N completed outer updates")
     realize = commands.add_parser(
         "realize", help="rerun density-to-solid export from an existing VTU field"
     )
@@ -229,6 +234,49 @@ def main():
         if sampled_source_path != sampled_source_copy_path.resolve():
             shutil.copyfile(sampled_source_path, sampled_source_copy_path)
         resolved_case["load"]["sampled_source"] = sampled_source_copy_path.name
+
+    checkpoint_requested = bool(args.checkpoint_file or args.resume_from)
+    checkpoint_identity = None
+    if checkpoint_requested:
+        opt = resolved_case["optimization"]
+        supported = (
+            resolved_case["physics"] == "elasticity" and
+            resolved_case["benchmark"] == "cantilever" and
+            resolved_case["dimension"] == 2 and
+            resolved_case["optimizer"] == "MMA" and
+            opt["material_interpolation"] == "RAMP" and
+            opt["projection_beta_continuation_iterations"] == 0 and
+            opt["regularization_type"] == "none" and
+            len(resolved_case["load"]["cases"]) <= 1
+        )
+        if not supported:
+            parser.error(
+                "checkpoints currently support 2D single-load elasticity "
+                "cantilever MMA/RAMP cases without projection or regularization"
+            )
+        if args.checkpoint_every < 1:
+            parser.error("--checkpoint-every must be a positive integer")
+        if args.resume_from and not Path(args.resume_from).is_file():
+            parser.error(f"restart checkpoint not found: {args.resume_from}")
+        identity_case = deepcopy(resolved_case)
+        identity_case.pop("name", None)
+        identity_case.pop("outputs", None)
+        identity_case["optimization"].pop("iterations", None)
+        identity_bytes = json.dumps(
+            identity_case, sort_keys=True, separators=(",", ":"),
+            ensure_ascii=True,
+        ).encode("utf-8")
+        checkpoint_identity = hashlib.sha256(identity_bytes).hexdigest()
+        if not args.checkpoint_file:
+            args.checkpoint_file = args.resume_from
+        resolved_case["checkpoint"] = {
+            "schema_version": 1,
+            "enabled": True,
+            "identity": checkpoint_identity,
+            "every_updates": args.checkpoint_every,
+            "resumed": bool(args.resume_from),
+        }
+
     resolved_path = Path(str(output_prefix) + ".resolved.json")
     resolved_path.write_text(
         json.dumps(resolved_case, indent=2, sort_keys=True) + "\n",
@@ -293,6 +341,14 @@ def main():
         "--density-output", resolved_case["outputs"]["density_field"],
         "--output-prefix", str(output_prefix),
     ]
+    if checkpoint_requested:
+        command.extend([
+            "--checkpoint-file", str(args.checkpoint_file),
+            "--checkpoint-identity", checkpoint_identity,
+            "--checkpoint-every", str(args.checkpoint_every),
+        ])
+        if args.resume_from:
+            command.extend(["--resume-from", str(args.resume_from)])
     if case["run_mode"] == "fixed_density_reference":
         command.extend(["--fixed-density-reference", "true"])
     if case["dimension"] == 2:

@@ -51,6 +51,44 @@ int check_mma(const char *backend)
       return EXIT_FAILURE;
     }
 
+  // A checkpoint round-trip must retain the adaptive asymptotes and the two
+  // previous designs, not merely the current density.
+  const auto mma_state = optimizer.export_state();
+  topd2::MovingAsymptotes<ExecutionSpace> resumed_optimizer;
+  resumed_optimizer.import_state(mma_state, 4);
+  Kokkos::View<double *, MemorySpace> continuous_next("continuous_next", 4);
+  Kokkos::View<double *, MemorySpace> resumed_next("resumed_next", 4);
+  optimizer.update(updated, objective_gradient, volume_gradient,
+                   continuous_next, 1.6, 0.2, 0.001, 1.0);
+  resumed_optimizer.update(updated, objective_gradient, volume_gradient,
+                            resumed_next, 1.6, 0.2, 0.001, 1.0);
+  const auto h_continuous_next = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), continuous_next);
+  const auto h_resumed_next = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), resumed_next);
+  for (unsigned int i = 0; i < 4; ++i)
+    if (h_continuous_next(i) != h_resumed_next(i))
+      {
+        std::cerr << "MMA optimizer-state restore changed the next update on "
+                  << backend << '\n';
+        return EXIT_FAILURE;
+      }
+  bool rejects_bad_checkpoint_size = false;
+  try
+    {
+      resumed_optimizer.import_state(mma_state, 5);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_bad_checkpoint_size = true;
+    }
+  if (!rejects_bad_checkpoint_size)
+    {
+      std::cerr << "MMA accepted a checkpoint with the wrong design size on "
+                << backend << '\n';
+      return EXIT_FAILURE;
+    }
+
   bool rejects_infeasible_bounds = false;
   try
     {

@@ -19,6 +19,104 @@ namespace topd2
     using MemorySpace = typename ExecutionSpace::memory_space;
     using View = Kokkos::View<double *, MemorySpace>;
 
+    // The persistent state needed to continue the next MMA subproblem. Keep
+    // this independent of the execution/memory space so checkpoints can be
+    // written on the host for both Serial and CUDA runs.
+    struct State
+    {
+      bool initialized = false;
+      std::vector<double> asymptote_lower;
+      std::vector<double> asymptote_upper;
+      std::vector<double> previous_design;
+      std::vector<double> older_design;
+    };
+
+    State export_state() const
+    {
+      State state;
+      state.initialized = initialized_;
+      if (!initialized_)
+        return state;
+
+      const auto lower = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), asymptote_lower_);
+      const auto upper = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), asymptote_upper_);
+      const auto previous = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), previous_design_);
+      const auto older = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), older_design_);
+      const auto n = asymptote_lower_.extent(0);
+      state.asymptote_lower.resize(n);
+      state.asymptote_upper.resize(n);
+      state.previous_design.resize(n);
+      state.older_design.resize(n);
+      for (std::size_t i = 0; i < n; ++i)
+        {
+          state.asymptote_lower[i] = lower(i);
+          state.asymptote_upper[i] = upper(i);
+          state.previous_design[i] = previous(i);
+          state.older_design[i] = older(i);
+        }
+      return state;
+    }
+
+    void import_state(const State &state, const std::size_t expected_size)
+    {
+      if (!state.initialized)
+        {
+          if (!state.asymptote_lower.empty() ||
+              !state.asymptote_upper.empty() ||
+              !state.previous_design.empty() ||
+              !state.older_design.empty())
+            throw std::invalid_argument(
+              "uninitialized MMA checkpoint must not contain optimizer vectors");
+          initialized_ = false;
+          size_ = 0;
+          asymptote_lower_ = View();
+          asymptote_upper_ = View();
+          previous_design_ = View();
+          older_design_ = View();
+          return;
+        }
+
+      if (expected_size == 0 || state.asymptote_lower.size() != expected_size ||
+          state.asymptote_upper.size() != expected_size ||
+          state.previous_design.size() != expected_size ||
+          state.older_design.size() != expected_size)
+        throw std::invalid_argument("MMA checkpoint vector size mismatch");
+      for (std::size_t i = 0; i < expected_size; ++i)
+        if (!(std::isfinite(state.asymptote_lower[i]) &&
+              std::isfinite(state.asymptote_upper[i]) &&
+              std::isfinite(state.previous_design[i]) &&
+              std::isfinite(state.older_design[i]) &&
+              state.asymptote_lower[i] < state.asymptote_upper[i]))
+          throw std::invalid_argument("MMA checkpoint contains invalid state");
+
+      asymptote_lower_ = View("mma_asymptote_lower", expected_size);
+      asymptote_upper_ = View("mma_asymptote_upper", expected_size);
+      previous_design_ = View("mma_previous_design", expected_size);
+      older_design_ = View("mma_older_design", expected_size);
+      auto lower = Kokkos::create_mirror_view(asymptote_lower_);
+      auto upper = Kokkos::create_mirror_view(asymptote_upper_);
+      auto previous = Kokkos::create_mirror_view(previous_design_);
+      auto older = Kokkos::create_mirror_view(older_design_);
+      for (std::size_t i = 0; i < expected_size; ++i)
+        {
+          lower(i) = state.asymptote_lower[i];
+          upper(i) = state.asymptote_upper[i];
+          previous(i) = state.previous_design[i];
+          older(i) = state.older_design[i];
+        }
+      Kokkos::deep_copy(asymptote_lower_, lower);
+      Kokkos::deep_copy(asymptote_upper_, upper);
+      Kokkos::deep_copy(previous_design_, previous);
+      Kokkos::deep_copy(older_design_, older);
+      ExecutionSpace().fence();
+      initialized_ = true;
+      size_ = expected_size;
+    }
+
     void update(const View &design,
                 const View &objective_gradient,
                 const View &volume_gradient,

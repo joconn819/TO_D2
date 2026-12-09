@@ -4,6 +4,7 @@
 #include "DesignMetrics.hpp"
 #include "../Models/Material.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
+#include "../Optimizers/RestartCheckpoint.hpp"
 #include "../Solvers/LinearSolver.hpp"
 
 #include <Kokkos_Core.hpp>
@@ -43,6 +44,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <optional>
 #include <queue>
 #include <set>
 #include <type_traits>
@@ -1363,8 +1365,32 @@ namespace topd2
                                 const double minimum_stiffness_ratio,
                                 const double minimum_density,
                                 const unsigned int polynomial_degree,
-                                const DomainGeometry2D &domain, const bool on_the_fly_filter)
+                                const DomainGeometry2D &domain, const bool on_the_fly_filter,
+                                const OptimizationCheckpointOptions &checkpoint)
     {
+      const bool checkpoint_enabled = !checkpoint.checkpoint_file.empty() ||
+                                      !checkpoint.resume_file.empty();
+      if (checkpoint_enabled &&
+          (optimizer_type != OptimizerType::moving_asymptotes ||
+           material_interpolation != MaterialInterpolation::ramp ||
+           projection.enabled ||
+           regularization.type != DensityRegularizationType::none ||
+           load_cases.size() != 1 || checkpoint.identity.empty() ||
+           checkpoint.every_updates == 0 ||
+           (checkpoint.resume_file.empty() && checkpoint.checkpoint_file.empty())))
+        throw std::invalid_argument(
+          "checkpoints currently require 2D single-load MMA/RAMP without projection or regularization");
+      std::optional<RestartCheckpointData> restart_state;
+      if (!checkpoint.resume_file.empty())
+        restart_state = read_restart_checkpoint(
+          checkpoint.resume_file, checkpoint.identity, subdivisions_x,
+          subdivisions_y);
+      if (restart_state &&
+          (restart_state->completed_updates > iterations ||
+           restart_state->initial_load_cases.size() != load_cases.size()))
+        throw std::invalid_argument(
+          "restart checkpoint position or response count is incompatible with this run");
+
       const auto model_setup_start = std::chrono::steady_clock::now();
       if (polynomial_degree < 1 || polynomial_degree > 2 ||
           (polynomial_degree > 1 &&
@@ -1447,6 +1473,21 @@ namespace topd2
           host_design(i) = optimizer_type == topd2::OptimizerType::bidirectional_evolution ?
             1.0 : volume_fraction;
           host_cell_volume(i) = cell_area;
+        }
+      if (restart_state)
+        {
+          for (unsigned int i = 0; i < n_cells; ++i)
+            {
+              const double value = restart_state->design[i];
+              if (!(std::isfinite(value) && value >= minimum_density &&
+                    value <= 1.0))
+                throw std::invalid_argument(
+                  "restart checkpoint design is outside current density bounds");
+              host_design(i) = value;
+            }
+          current_ramp_parameter = ramp_continuation_parameter(
+            ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
+            restart_state->completed_updates);
         }
       Kokkos::deep_copy(design, host_design);
       Kokkos::deep_copy(cell_volume, host_cell_volume);
@@ -1574,9 +1615,10 @@ namespace topd2
           volume_fraction * domain_area, domain_area, minimum_density, 1.0,
           current_projection_beta, thresholds.dilated);
       auto current_evaluation = evaluate_timed_design();
-      const auto initial_load_case_responses = current_load_case_responses;
+      auto initial_load_case_responses = current_load_case_responses;
       update_volume_gradient();
-      const double initial_compliance = current_evaluation.compliance;
+      const double initial_compliance = restart_state ?
+        restart_state->initial_objective : current_evaluation.compliance;
       std::vector<ElasticityIterationRecord> history;
       history.reserve(iterations + 1);
       auto current_volume_fraction = [&]() {
@@ -1606,11 +1648,51 @@ namespace topd2
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       topd2::BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
-      unsigned int completed_iterations = 0;
+      unsigned int completed_iterations = restart_state ?
+        restart_state->completed_updates : 0;
+      if (restart_state)
+        {
+          if (restart_state->history.empty())
+            throw std::runtime_error(
+              "restart checkpoint is missing required response history");
+          history.clear();
+          for (const auto &item : restart_state->history)
+            history.push_back({item.iteration, item.compliance,
+                               item.volume_fraction, item.max_design_change,
+                               item.material_interpolation,
+                               item.material_parameter, item.projection_beta,
+                               item.gray_fraction});
+          initial_load_case_responses.clear();
+          for (const auto &item : restart_state->initial_load_cases)
+            initial_load_case_responses.push_back(
+              {item.name, item.weight, item.compliance});
+          typename topd2::MovingAsymptotes<ExecutionSpace>::State mma_state;
+          mma_state.initialized = restart_state->mma_state.initialized;
+          mma_state.asymptote_lower = restart_state->mma_state.asymptote_lower;
+          mma_state.asymptote_upper = restart_state->mma_state.asymptote_upper;
+          mma_state.previous_design = restart_state->mma_state.previous_design;
+          mma_state.older_design = restart_state->mma_state.older_design;
+          moving_asymptotes.import_state(mma_state, n_cells);
+
+          // The restored density needs one fresh PDE evaluation to rebuild
+          // sensitivities. Do not duplicate that already archived evaluation
+          // in the concatenated solver trace.
+          linear_solve_history.clear();
+          for (const auto &item : restart_state->linear_solves)
+            linear_solve_history.push_back(
+              {item.evaluation, item.optimization_iteration, item.phase,
+               {item.iterations, item.relative_residual,
+                item.preconditioner_setup_seconds,
+                item.preconditioner_apply_seconds}});
+          linear_solve_evaluation = linear_solve_history.size();
+          linear_solve_optimization_iteration = completed_iterations;
+          linear_solve_phase = "updated_design";
+        }
       std::string stop_reason = iterations == 0 ? "fixed_density_reference" :
                                                   "iteration_limit";
       const auto optimization_loop_start = std::chrono::steady_clock::now();
-      for (unsigned int iteration = 0; iteration < iterations; ++iteration)
+      for (unsigned int iteration = completed_iterations;
+           iteration < iterations; ++iteration)
         {
           if (projection.enabled)
             {
@@ -1728,6 +1810,49 @@ namespace topd2
                              projection.enabled ? current_projection_beta : 0.0,
                              current_gray_fraction()});
           completed_iterations = iteration + 1;
+          if (checkpoint_enabled &&
+              (completed_iterations % checkpoint.every_updates == 0 ||
+               completed_iterations == iterations ||
+               (change_tolerance > 0.0 &&
+                max_design_change <= change_tolerance)))
+            {
+              RestartCheckpointData data;
+              data.identity = checkpoint.identity;
+              data.subdivisions_x = subdivisions_x;
+              data.subdivisions_y = subdivisions_y;
+              data.completed_updates = completed_iterations;
+              data.initial_objective = initial_compliance;
+              const auto host_checkpoint_design =
+                Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
+              data.design.resize(n_cells);
+              for (unsigned int i = 0; i < n_cells; ++i)
+                data.design[i] = host_checkpoint_design(i);
+              const auto optimizer_state = moving_asymptotes.export_state();
+              data.mma_state.initialized = optimizer_state.initialized;
+              data.mma_state.asymptote_lower = optimizer_state.asymptote_lower;
+              data.mma_state.asymptote_upper = optimizer_state.asymptote_upper;
+              data.mma_state.previous_design = optimizer_state.previous_design;
+              data.mma_state.older_design = optimizer_state.older_design;
+              for (const auto &item : history)
+                data.history.push_back(
+                  {item.iteration, item.compliance, item.volume_fraction,
+                   item.max_design_change, item.material_interpolation,
+                   item.material_parameter, item.projection_beta,
+                   item.gray_fraction});
+              for (const auto &item : linear_solve_history)
+                data.linear_solves.push_back(
+                  {item.evaluation, item.optimization_iteration, item.phase,
+                   item.state_solve.iterations,
+                   item.state_solve.relative_residual,
+                   item.state_solve.preconditioner_setup_seconds,
+                   item.state_solve.preconditioner_apply_seconds});
+              for (const auto &item : initial_load_case_responses)
+                data.initial_load_cases.push_back(
+                  {item.name, item.weight, item.compliance});
+              const auto path = checkpoint.checkpoint_file.empty() ?
+                checkpoint.resume_file : checkpoint.checkpoint_file;
+              write_restart_checkpoint(path, data);
+            }
           if (change_tolerance > 0.0 && max_design_change <= change_tolerance)
             {
               stop_reason = "change_tolerance";
@@ -3085,7 +3210,8 @@ namespace topd2
                                  const double minimum_density,
                                  const std::vector<ElasticityLoadCase2D> &load_cases,
                                  const unsigned int polynomial_degree,
-                                 const DomainGeometry2D domain, const bool on_the_fly_filter)
+                                 const DomainGeometry2D domain, const bool on_the_fly_filter,
+                                 const OptimizationCheckpointOptions &checkpoint)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -3168,7 +3294,8 @@ namespace topd2
                                                           minimum_stiffness_ratio,
                                                           minimum_density,
                                                           polynomial_degree,
-                                                          domain, on_the_fly_filter);
+                                                          domain, on_the_fly_filter,
+                                                          checkpoint);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -3200,7 +3327,8 @@ namespace topd2
                                                         minimum_stiffness_ratio,
                                                         minimum_density,
                                                         polynomial_degree,
-                                                        domain, on_the_fly_filter);
+                                                        domain, on_the_fly_filter,
+                                                        checkpoint);
   }
 
   void

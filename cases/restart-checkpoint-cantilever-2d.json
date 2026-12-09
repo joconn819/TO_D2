@@ -1,0 +1,51 @@
+{
+  "name": "restart-checkpoint-cantilever-2d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "MMA",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 80,
+    "ny": 40,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {
+      "center_y": 0.5,
+      "width_y": 0.2
+    }
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 20,
+    "filter_radius": 0.15,
+    "move_limit": 0.1,
+    "design_filter": "two_field_density",
+    "material_interpolation": "RAMP",
+    "ramp_parameter": 0.0,
+    "ramp_parameter_final": 2.4,
+    "ramp_parameter_continuation_iterations": 12,
+    "regularization_type": "none",
+    "change_tolerance": 0.0
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-10,
+    "maximum_iterations": 1000
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "constraints": []
+}
