@@ -41,3 +41,8 @@ The 64×32×32 elasticity case continued to 60 updates with a 0.01 design-change
 ### MMA move-limit sensitivity (64×32×32 elasticity)
 
 The 20-update RAMP continuation was repeated with `move_limit=0.05`; every update reached that cap, just as the `move_limit=0.1` baseline did. This confirms move-cap sensitivity but does not establish convergence. The process peaked at 421,355,520 B RSS; GNU time recorded 300% CPU because `DEAL_II_NUM_THREADS` was not pinned. Full protocol and interpretation: [`benchmarks/move-limit-sensitivity-c3.md`](../../../benchmarks/move-limit-sensitivity-c3.md). Artifacts: [`move-limit-005/elasticity-3d/`](move-limit-005/elasticity-3d/).
+
+
+### CGSSOR continuation comparison (64×32×32 elasticity)
+
+A matched 20-update CGSSOR run reproduces the CGJacobi objective, volume, grayness, and design-change histories to roundoff. It reduces mean CG iterations by 36% but takes 13% longer, with similar peak RSS; both cases remain move-bound at the iteration cap. See [`benchmarks/ramp-continuation-cgssor-comparison.md`](../../../benchmarks/ramp-continuation-cgssor-comparison.md) and the [`ramp-continuation-20-cgssor/elasticity-3d/`](ramp-continuation-20-cgssor/elasticity-3d/) archive.
