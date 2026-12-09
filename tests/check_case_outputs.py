@@ -41,6 +41,7 @@ def main(output_prefix):
     summary = json.loads(Path(str(prefix) + ".optimization.json").read_text())
     assert summary["schema_version"] == 1
     assert summary["physics"] == resolved["physics"]
+    assert summary["filter_storage"] == resolved["optimization"]["filter_storage"]
     assert type(summary.get("optimization_dofs")) is int
     assert summary["optimization_dofs"] > 0
     degree = resolved["discretization"]["polynomial_degree"]
@@ -51,7 +52,8 @@ def main(output_prefix):
     assert summary["optimization_dofs"] == expected_dofs
     assert type(summary.get("filter_neighbor_count")) is int
     assert summary["filter_neighbor_count"] >= 0
-    if resolved["optimization"]["filter_radius"] == 0.0:
+    if (resolved["optimization"]["filter_radius"] == 0.0 or
+            resolved["optimization"]["filter_storage"] == "on_the_fly"):
         assert summary["filter_neighbor_count"] == 0
     else:
         assert summary["filter_neighbor_count"] > 0

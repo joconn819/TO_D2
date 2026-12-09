@@ -122,23 +122,32 @@ int check_filter(const char *backend)
     Kokkos::HostSpace(), sensitivity_filtered);
   topd2::DensityFilterOnTheFly<ExecutionSpace> on_the_fly_filter(
     3, 3, 1.0, 1.0, 1.5);
+  topd2::DensityFilter<ExecutionSpace> selected_on_the_fly_filter(
+    3, 3, 1.0, 1.0, 1.5, true);
   Kokkos::View<double *, MemorySpace> on_the_fly_filtered(
     "on_the_fly_filtered", cells);
+  Kokkos::View<double *, MemorySpace> selected_on_the_fly_filtered(
+    "selected_on_the_fly_filtered", cells);
   Kokkos::View<double *, MemorySpace> on_the_fly_transpose(
     "on_the_fly_transpose", cells);
   Kokkos::View<double *, MemorySpace> on_the_fly_sensitivity(
     "on_the_fly_sensitivity", cells);
   on_the_fly_filter.apply(design, on_the_fly_filtered);
+  selected_on_the_fly_filter.apply(design, selected_on_the_fly_filtered);
   on_the_fly_filter.apply_transpose(gradient, on_the_fly_transpose);
   on_the_fly_filter.apply_sensitivity(
     design, gradient, on_the_fly_sensitivity, 1e-6);
   const auto h_on_the_fly_filtered = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), on_the_fly_filtered);
+  const auto h_selected_on_the_fly_filtered = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), selected_on_the_fly_filtered);
   const auto h_on_the_fly_transpose = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), on_the_fly_transpose);
   const auto h_on_the_fly_sensitivity = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), on_the_fly_sensitivity);
-  bool low_storage_matches = on_the_fly_filter.neighbor_count() == 0;
+  bool low_storage_matches = on_the_fly_filter.neighbor_count() == 0 &&
+    selected_on_the_fly_filter.neighbor_count() == 0 &&
+    selected_on_the_fly_filter.uses_on_the_fly_traversal();
   double on_the_fly_output_dot = 0.0;
   double on_the_fly_input_dot = 0.0;
   for (int i = 0; i < cells; ++i)
@@ -146,7 +155,8 @@ int check_filter(const char *backend)
       low_storage_matches = low_storage_matches &&
         std::abs(h_on_the_fly_filtered(i) - h_filtered(i)) < 1e-13 &&
         std::abs(h_on_the_fly_transpose(i) - h_filtered_gradient(i)) < 1e-13 &&
-        std::abs(h_on_the_fly_sensitivity(i) - h_sensitivity_filtered(i)) < 1e-13;
+        std::abs(h_on_the_fly_sensitivity(i) - h_sensitivity_filtered(i)) < 1e-13 &&
+        std::abs(h_selected_on_the_fly_filtered(i) - h_filtered(i)) < 1e-13;
       on_the_fly_output_dot += h_on_the_fly_filtered(i) * h_gradient(i);
       on_the_fly_input_dot += h_design(i) * h_on_the_fly_transpose(i);
     }

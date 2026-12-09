@@ -254,7 +254,7 @@ namespace topd2
     unsigned int ramp_parameter_continuation_iterations = 0,
     const SmoothProjectionOptions &projection = {},
     const DensityRegularizationOptions &regularization = {},
-    unsigned int polynomial_degree = 1);
+    unsigned int polynomial_degree = 1, bool on_the_fly_filter = false);
   ElasticityOptimizationResult
   optimize_elasticity_cantilever(unsigned int subdivisions_x,
                                  unsigned int subdivisions_y,
@@ -287,7 +287,7 @@ namespace topd2
                                  double minimum_density = 1e-3,
                                  const std::vector<ElasticityLoadCase2D> &load_cases = {},
                                  unsigned int polynomial_degree = 1,
-                                 DomainGeometry2D domain = {0.0, 0.0, 2.0, 1.0});
+                                 DomainGeometry2D domain = {0.0, 0.0, 2.0, 1.0}, bool on_the_fly_filter = false);
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -320,7 +320,7 @@ namespace topd2
     double minimum_stiffness_ratio = 1e-3,
     double minimum_density = 1e-3,
     const std::vector<ElasticityLoadCase3D> &load_cases = {},
-    unsigned int polynomial_degree = 1);
+    unsigned int polynomial_degree = 1, bool on_the_fly_filter = false);
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

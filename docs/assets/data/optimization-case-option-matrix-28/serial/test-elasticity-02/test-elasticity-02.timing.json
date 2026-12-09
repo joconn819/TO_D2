@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "seconds": {
+    "application_initialization": 0.166774742,
+    "optimization_call": 0.0044422649999999999,
+    "optimization_loop": 0.0026944500000000001,
+    "output_files": 0.0010907670000000001,
+    "model_setup": 5.9342000000000002e-05,
+    "projection_volume_correction": 0,
+    "gradient_evaluation": 0.0038785140000000004,
+    "optimizer_update": 0.00039585599999999999
+  },
+  "scope": {
+    "application_initialization": "CLI parsing, Kokkos initialization, output directory creation, and shared input validation before physics dispatch; excludes response-region validation and finite-element setup",
+    "optimization_call": "physics dispatch through optimize_* return, including response-region validation where applicable, model setup, initial evaluation, optimizer loop, and result finalization",
+    "optimization_loop": "wall time around the model outer iteration loop, including state and adjoint work, sensitivities, updates, and in-memory history rows",
+    "model_setup": "model-side design arrays, filter, optimizer state, and initial mapping setup before the first design evaluation; excludes the first and later PDE evaluations",
+    "projection_volume_correction": "cumulative synchronized time in each projection volume-correction call, including the initial design and loop updates; this counter overlaps model setup or optimization loop as applicable",
+    "gradient_evaluation": "cumulative synchronized wall time around each full design evaluation, including finite-element setup, state/adjoint solves, and objective sensitivity assembly; includes initial and updated designs and overlaps the optimization loop",
+    "optimizer_update": "cumulative synchronized time inside optimizer update routines only; a subset of optimization loop time",
+    "output_files": "history CSV, optimization summary JSON, and selected final density VTU write when enabled; excludes stdout summary and this timing JSON write"
+  }
+}

@@ -1,10 +1,12 @@
 #pragma once
 
 #include <Kokkos_Core.hpp>
+#include "DensityFilterOnTheFly.hpp"
 
 #include <cmath>
 #include <cstddef>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <vector>
 
@@ -20,16 +22,25 @@ namespace topd2
     // has no column entries and reports zero.
     std::size_t neighbor_count() const
     {
+      if (on_the_fly_filter_)
+        return on_the_fly_filter_->neighbor_count();
       return columns_.extent(0);
+    }
+
+    bool uses_on_the_fly_traversal() const
+    {
+      return on_the_fly_;
     }
 
     DensityFilter(const unsigned int nx,
                   const unsigned int ny,
                   const double dx,
                   const double dy,
-                  const double radius)
+                  const double radius,
+                  const bool on_the_fly = false)
       : nx_(nx)
       , ny_(ny)
+      , on_the_fly_(on_the_fly)
     {
       if (nx == 0 || ny == 0 || dx <= 0.0 || dy <= 0.0 ||
           !std::isfinite(radius) || radius < 0.0)
@@ -46,6 +57,11 @@ namespace topd2
       if (radius == 0.0)
         {
           identity_ = true;
+          return;
+        }
+      if (on_the_fly_)
+        {
+          on_the_fly_filter_.emplace(nx, ny, dx, dy, radius);
           return;
         }
 
@@ -145,6 +161,11 @@ namespace topd2
     void apply(const Kokkos::View<double *, MemorySpace> &design,
                const Kokkos::View<double *, MemorySpace> &filtered) const
     {
+      if (on_the_fly_filter_)
+        {
+          on_the_fly_filter_->apply(design, filtered);
+          return;
+        }
       if (design.extent(0) != nx_ * ny_ || filtered.extent(0) != nx_ * ny_)
         throw std::invalid_argument("density filter vector size mismatch");
       if (identity_)
@@ -173,6 +194,12 @@ namespace topd2
                        const double minimum_density = 0.0,
                        const double maximum_density = 1.0) const
     {
+      if (on_the_fly_filter_)
+        {
+          on_the_fly_filter_->apply_density(design, filtered, minimum_density,
+                                             maximum_density);
+          return;
+        }
       if (design.extent(0) != nx_ * ny_ || filtered.extent(0) != nx_ * ny_)
         throw std::invalid_argument("density filter vector size mismatch");
       if (!(std::isfinite(minimum_density) &&
@@ -220,6 +247,11 @@ namespace topd2
     void apply_transpose(const Kokkos::View<double *, MemorySpace> &gradient,
                          const Kokkos::View<double *, MemorySpace> &filtered_gradient) const
     {
+      if (on_the_fly_filter_)
+        {
+          on_the_fly_filter_->apply_transpose(gradient, filtered_gradient);
+          return;
+        }
       if (gradient.extent(0) != nx_ * ny_ ||
           filtered_gradient.extent(0) != nx_ * ny_)
         throw std::invalid_argument("density filter vector size mismatch");
@@ -250,6 +282,12 @@ namespace topd2
       const Kokkos::View<double *, MemorySpace> &filtered_gradient,
       const double minimum_density) const
     {
+      if (on_the_fly_filter_)
+        {
+          on_the_fly_filter_->apply_sensitivity(
+            design, gradient, filtered_gradient, minimum_density);
+          return;
+        }
       // One-field sensitivity filter: (H (x * g))_i / max(x_i, x_min).
       if (design.extent(0) != nx_ * ny_ || gradient.extent(0) != nx_ * ny_ ||
           filtered_gradient.extent(0) != nx_ * ny_ ||
@@ -306,5 +344,7 @@ namespace topd2
     Kokkos::View<int *, memory_space> columns_;
     Kokkos::View<double *, memory_space> weights_;
     bool identity_ = false;
+    bool on_the_fly_ = false;
+    std::optional<DensityFilterOnTheFly<ExecutionSpace>> on_the_fly_filter_;
   };
 }

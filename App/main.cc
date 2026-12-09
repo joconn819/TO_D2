@@ -46,6 +46,7 @@ namespace
                          "[physics-specific material and load options] "
                          "--volume-fraction VF --iterations N --filter-radius R "
                          "--design-filter one_field_sensitivity|two_field_density "
+                         "[--filter-storage csr|on_the_fly] "
                          "--move-limit M --backend serial|cuda "
                          "[--linear-solver SparseDirectUMFPACK|CG|CGJacobi|CGSSOR|CGMG] "
                          "[--optimizer OC|MMA|BESO] "
@@ -485,7 +486,8 @@ namespace
     const std::vector<topd2::HeatLoadCaseResponse> &final_heat_cases = {},
     const std::string &heat_case_aggregation = {},
     const std::vector<double> &initial_heat_constraints = {},
-    const std::vector<double> &final_heat_constraints = {})
+    const std::vector<double> &final_heat_constraints = {},
+    const std::string &filter_storage = "csr")
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -501,6 +503,7 @@ namespace
            << "  \"volume_fraction\": " << volume_fraction << ",\n"
            << "  \"optimization_dofs\": " << optimization_dofs << ",\n"
            << "  \"filter_neighbor_count\": " << filter_neighbor_count << ",\n"
+           << "  \"filter_storage\": \"" << filter_storage << "\",\n"
            << "  \"iterations\": " << iterations << ",\n"
            << "  \"stop_reason\": \"" << stop_reason << "\"";
     if (!heat_case_aggregation.empty())
@@ -617,6 +620,19 @@ namespace
       return topd2::MaterialInterpolation::ramp;
     throw std::invalid_argument(
       "--material-interpolation must be SIMP or RAMP");
+  }
+
+  bool selected_on_the_fly_filter(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--filter-storage");
+    const std::string name = found == options.end() ? "csr" : found->second;
+    if (name == "csr")
+      return false;
+    if (name == "on_the_fly")
+      return true;
+    throw std::invalid_argument(
+      "--filter-storage must be csr or on_the_fly");
   }
 
   bool selected_sensitivity_filter(
@@ -1713,7 +1729,7 @@ int main(int argc, char **argv)
                 minimum_stiffness_ratio,
                 minimum_density,
                 elasticity_load_cases_3d,
-                polynomial_degree);
+                polynomial_degree, selected_on_the_fly_filter(options));
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(
@@ -1743,7 +1759,7 @@ int main(int argc, char **argv)
               ramp_parameter_continuation_iterations,
               projection,
               regularization,
-              polynomial_degree);
+              polynomial_degree, selected_on_the_fly_filter(options));
           else if (benchmark == "cantilever")
             result = topd2::optimize_elasticity_cantilever(
               subdivisions_x,
@@ -1776,7 +1792,7 @@ int main(int argc, char **argv)
               minimum_density,
               elasticity_load_cases,
               polynomial_degree,
-              geometry_2d);
+              geometry_2d, selected_on_the_fly_filter(options));
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =
@@ -1809,7 +1825,9 @@ int main(int argc, char **argv)
             result.iterations, result.stop_reason, result.optimization_dofs,
             result.filter_neighbor_count,
             result.initial_load_case_responses,
-            result.final_load_case_responses);
+            result.final_load_case_responses,
+            {}, {}, {}, {}, {},
+            selected_on_the_fly_filter(options) ? "on_the_fly" : "csr");
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,
@@ -1911,7 +1929,7 @@ int main(int argc, char **argv)
                   heat_cases,
                   aggregation,
                   response_constraints,
-                  polynomial_degree);
+                  polynomial_degree, selected_on_the_fly_filter(options));
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -1952,7 +1970,7 @@ int main(int argc, char **argv)
                     minimum_density,
                     minimum_conductivity_ratio,
                     source_regions,
-                    heat_sink_patch_3d);
+                    heat_sink_patch_3d, selected_on_the_fly_filter(options));
                 }
               else
                 throw std::invalid_argument(
@@ -1992,7 +2010,7 @@ int main(int argc, char **argv)
               aggregation,
               response_constraints,
               polynomial_degree,
-              geometry_2d);
+              geometry_2d, selected_on_the_fly_filter(options));
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -2031,7 +2049,7 @@ int main(int argc, char **argv)
                 minimum_conductivity_ratio,
                 source_regions,
                 heat_sink_patch,
-                geometry_2d);
+                geometry_2d, selected_on_the_fly_filter(options));
             }
           else
             throw std::invalid_argument(
@@ -2072,7 +2090,8 @@ int main(int argc, char **argv)
               (aggregation == topd2::HeatLoadCaseAggregation::weighted_sum ?
                  "weighted_sum" : "worst_case"),
             result.initial_response_constraint_residuals,
-            result.final_response_constraint_residuals);
+            result.final_response_constraint_residuals,
+            selected_on_the_fly_filter(options) ? "on_the_fly" : "csr");
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,

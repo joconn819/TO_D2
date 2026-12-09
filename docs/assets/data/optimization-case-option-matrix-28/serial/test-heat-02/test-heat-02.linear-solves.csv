@@ -1,0 +1,15 @@
+evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual,preconditioner_setup_seconds,preconditioner_apply_seconds
+0,0,initial_design,state_for_response,8,5.636622398158749e-15,6.3409999999999999e-06,5.4709999999999998e-06
+0,0,initial_design,adjoint_for_mean_temperature,8,9.3177788089020105e-15,0,8.54e-07
+1,1,updated_design,state_for_response,19,8.5636211759953309e-11,8.1200000000000002e-07,2.1459999999999994e-06
+1,1,updated_design,adjoint_for_mean_temperature,19,5.5002467119928141e-11,0,1.9419999999999989e-06
+2,2,updated_design,state_for_response,20,1.188418021382666e-11,8.6099999999999999e-07,2.133999999999999e-06
+2,2,updated_design,adjoint_for_mean_temperature,20,2.248761750539429e-11,0,2.032999999999999e-06
+3,3,updated_design,state_for_response,20,1.5102502793788477e-11,7.0100000000000004e-07,2.0719999999999994e-06
+3,3,updated_design,adjoint_for_mean_temperature,20,8.12741303131783e-12,0,2.0379999999999994e-06
+4,4,updated_design,state_for_response,20,2.3805099036255722e-11,7.1099999999999995e-07,2.1219999999999993e-06
+4,4,updated_design,adjoint_for_mean_temperature,20,2.7594506140743859e-11,0,2.0409999999999988e-06
+5,5,updated_design,state_for_response,20,2.4000824958243473e-11,7.1099999999999995e-07,2.1449999999999994e-06
+5,5,updated_design,adjoint_for_mean_temperature,20,3.0894403687525931e-11,0,2.0339999999999991e-06
+6,6,updated_design,state_for_response,20,2.9200289928044644e-11,7.2099999999999996e-07,2.1869999999999991e-06
+6,6,updated_design,adjoint_for_mean_temperature,20,3.8781505091709537e-11,0,2.0139999999999988e-06

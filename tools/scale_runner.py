@@ -711,6 +711,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
                 "depth": mesh["depth"] if case["dimension"] == 3 else None,
             },
             "filter": {
+                "storage": case["optimization"].get("filter_storage", "csr"),
                 "radius_physical": case["optimization"]["filter_radius"],
                 "radius_in_cell_widths": radii_in_cells,
                 "neighbor_count": None,
@@ -943,6 +944,17 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
             measurements["filter_neighbor_count"] = raw_filter_neighbor_count
             manifest["case"]["filter"]["neighbor_count"] = raw_filter_neighbor_count
             manifest["unavailable_metrics"].pop("filter_neighbor_count", None)
+        raw_filter_storage = summary.get("filter_storage")
+        if raw_filter_storage is not None:
+            if (not isinstance(raw_filter_storage, str) or
+                    raw_filter_storage not in {"csr", "on_the_fly"}):
+                raise ScaleManifestError(
+                    "optimization summary has an invalid filter_storage value"
+                )
+            if raw_filter_storage != manifest["case"]["filter"].get("storage", "csr"):
+                raise ScaleManifestError(
+                    "optimization summary filter_storage does not match the case"
+                )
     if linear_solve_path is not None:
         case = manifest.get("case", {})
         supported_case = (

@@ -491,7 +491,7 @@ namespace topd2
                                                        HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
                                                        const std::vector<HeatResponseConstraint> &constraints = {},
                                                        unsigned int polynomial_degree = 1,
-                                                       const DomainGeometry2D &domain = {});
+                                                       const DomainGeometry2D &domain = {}, bool on_the_fly_filter = false);
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -526,7 +526,7 @@ namespace topd2
     const std::vector<HeatLoadCase> &load_cases = {},
     HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
     const std::vector<HeatResponseConstraint> &constraints = {},
-    unsigned int polynomial_degree = 1);
+    unsigned int polynomial_degree = 1, bool on_the_fly_filter = false);
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -558,7 +558,7 @@ namespace topd2
     double minimum_density = 1e-3,
     double minimum_conductivity_ratio = 1e-3,
     const HeatSourceRegions &source_regions = {},
-    const HeatSinkPatch3D &sink_patch = {});
+    const HeatSinkPatch3D &sink_patch = {}, bool on_the_fly_filter = false);
   HeatOptimizationResult optimize_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -589,7 +589,7 @@ namespace topd2
     double minimum_conductivity_ratio = 1e-3,
     const HeatSourceRegions &source_regions = {},
     const HeatSinkPatch2D &sink_patch = {},
-    const DomainGeometry2D &domain = {});
+    const DomainGeometry2D &domain = {}, bool on_the_fly_filter = false);
   HeatComplianceResult evaluate_heat_volume_to_sink(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

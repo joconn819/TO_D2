@@ -98,6 +98,7 @@ def summarize_run(case_path, output_dir, backend):
         "optimizer": resolved["optimizer"],
         "linear_solver": resolved["linear_solver"],
         "operator_representation": resolved["operator_representation"],
+        "filter_storage": resolved["optimization"]["filter_storage"],
         "iteration_count": len(rows) - 1,
         "initial_objective": float(rows[0][objective_column]),
         "final_objective": float(rows[-1][objective_column]),

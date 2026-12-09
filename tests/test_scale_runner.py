@@ -44,6 +44,12 @@ class ScaleRunnerTests(unittest.TestCase):
             elasticity_manifest["case"]["discretization"]["estimated_unconstrained_dofs"],
             306,
         )
+        on_the_fly_manifest = create_manifest(
+            ROOT / "cases/test-filter-storage-elasticity-2d.json",
+            "on-the-fly-manifest-001", "routine",
+        )
+        self.assertEqual(on_the_fly_manifest["case"]["filter"]["storage"],
+                         "on_the_fly")
         mbb_manifest = create_manifest(
             ROOT / "cases/elasticity-q2-mbb-assembled-2d.json",
             "q2-mbb-manifest-001",
@@ -877,6 +883,7 @@ class ScaleRunnerTests(unittest.TestCase):
         case_path = ROOT / "cases/elasticity-cantilever-16x16x32.json"
         manifest = create_manifest(case_path, "reference-smoke-001", "reference")
         self.assertEqual(manifest["case"]["mesh"]["cell_count"], 8192)
+        self.assertEqual(manifest["case"]["filter"]["storage"], "csr")
         self.assertEqual(manifest["case"]["settings"]["name"], case_path.stem)
         self.assertEqual(
             manifest["case"]["filter"]["radius_in_cell_widths"],
@@ -950,6 +957,7 @@ class ScaleRunnerTests(unittest.TestCase):
                 "volume_fraction": 0.4,
                 "optimization_dofs": 12345,
                 "filter_neighbor_count": 24567,
+                "filter_storage": "csr",
                 "iterations": 2,
                 "stop_reason": "iteration_limit",
             }), encoding="utf-8")
@@ -969,7 +977,24 @@ class ScaleRunnerTests(unittest.TestCase):
         self.assertNotIn("optimization_dofs", collected["unavailable_metrics"])
         self.assertEqual(collected["measurements"]["filter_neighbor_count"], 24567)
         self.assertEqual(collected["case"]["filter"]["neighbor_count"], 24567)
+        self.assertEqual(collected["case"]["filter"]["storage"], "csr")
         self.assertNotIn("filter_neighbor_count", collected["unavailable_metrics"])
+        with tempfile.TemporaryDirectory() as mismatch_directory:
+            mismatched_summary = Path(mismatch_directory) / "optimization.json"
+            mismatched_summary.write_text(json.dumps({
+                "schema_version": 1,
+                "physics": "elasticity",
+                "initial_objective": 12.0,
+                "final_objective": 9.0,
+                "volume_fraction": 0.4,
+                "optimization_dofs": 12345,
+                "filter_neighbor_count": 0,
+                "filter_storage": "on_the_fly",
+                "iterations": 2,
+                "stop_reason": "iteration_limit",
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ScaleManifestError, "does not match the case"):
+                collect_manifest(manifest, optimization_summary_path=mismatched_summary)
         self.assertEqual(collected["measurements"]["elapsed_wall_seconds"], 2.5)
         self.assertEqual(collected["measurements"]["peak_host_rss_bytes"], 1024 * 1024)
         self.assertEqual(collected["measurements"]["artifact_bytes"]["density_field"], 12)

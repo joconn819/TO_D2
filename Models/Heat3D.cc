@@ -1167,7 +1167,7 @@ namespace topd2
       const std::vector<HeatLoadCase> &load_cases,
       const HeatLoadCaseAggregation aggregation,
       const std::vector<HeatResponseConstraint> &response_constraints,
-      const unsigned int polynomial_degree)
+      const unsigned int polynomial_degree, const bool on_the_fly_filter)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -1249,7 +1249,7 @@ namespace topd2
       const double cell_volume = 1.0 / static_cast<double>(n_cells);
       DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
                                              1.0 / nx, 1.0 / ny, 1.0 / nz,
-                                             filter_radius);
+                                             filter_radius, on_the_fly_filter);
       Kokkos::View<double *, MemorySpace> design("heat_3d_design", n_cells);
       Kokkos::View<double *, MemorySpace> updated("heat_3d_updated_design", n_cells);
       Kokkos::View<double *, MemorySpace> volumes("heat_3d_cell_volumes", n_cells);
@@ -1789,7 +1789,7 @@ namespace topd2
     const std::vector<HeatLoadCase> &load_cases,
     const HeatLoadCaseAggregation aggregation,
     const std::vector<HeatResponseConstraint> &constraints,
-    const unsigned int polynomial_degree)
+    const unsigned int polynomial_degree, const bool on_the_fly_filter)
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
@@ -1833,7 +1833,7 @@ namespace topd2
                                                        load_cases,
                                                        aggregation,
                                                        constraints,
-                                                       polynomial_degree);
+                                                       polynomial_degree, on_the_fly_filter);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -1870,7 +1870,7 @@ namespace topd2
                                                      load_cases,
                                                      aggregation,
                                                      constraints,
-                                                     polynomial_degree);
+                                                     polynomial_degree, on_the_fly_filter);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -1903,7 +1903,7 @@ namespace topd2
     const double minimum_density,
     const double minimum_conductivity_ratio,
     const HeatSourceRegions &source_regions,
-    const HeatSinkPatch3D &sink_patch)
+    const HeatSinkPatch3D &sink_patch, const bool on_the_fly_filter)
   {
     if (region.name.empty())
       throw std::invalid_argument(
@@ -1921,7 +1921,7 @@ namespace topd2
           ramp_parameter_continuation_iterations, projection,
           regularization, change_tolerance, minimum_density,
           minimum_conductivity_ratio, source_regions, sink_patch, {},
-          HeatLoadCaseAggregation::weighted_sum, {}, 1);
+          HeatLoadCaseAggregation::weighted_sum, {}, 1, on_the_fly_filter);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -1937,7 +1937,7 @@ namespace topd2
       ramp_parameter_continuation_iterations, projection,
       regularization, change_tolerance, minimum_density,
       minimum_conductivity_ratio, source_regions, sink_patch, {},
-      HeatLoadCaseAggregation::weighted_sum, {}, 1);
+      HeatLoadCaseAggregation::weighted_sum, {}, 1, on_the_fly_filter);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,

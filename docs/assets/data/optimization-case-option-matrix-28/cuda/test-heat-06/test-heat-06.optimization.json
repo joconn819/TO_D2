@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "physics": "heat",
+  "initial_objective": 5.132006177236013,
+  "final_objective": 3.0014290438999427,
+  "volume_fraction": 0.3999999999999998,
+  "optimization_dofs": 825,
+  "filter_neighbor_count": 29460,
+  "filter_storage": "csr",
+  "iterations": 10,
+  "stop_reason": "iteration_limit"
+}

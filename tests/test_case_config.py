@@ -41,6 +41,7 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["optimization"]["ramp_parameter_continuation_iterations"], 0)
         self.assertEqual(case["optimization"]["design_filter"],
                          "two_field_density")
+        self.assertEqual(case["optimization"]["filter_storage"], "csr")
         self.assertEqual(case["optimization"]["projection_threshold"], 0.5)
         self.assertEqual(case["optimization"]["projection_mode"], "single")
         self.assertEqual(case["optimization"]["projection_threshold_offset"], 0.05)
@@ -61,6 +62,20 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["linear_solver"], "SparseDirectUMFPACK")
         self.assertEqual(case["discretization"]["polynomial_degree"], 1)
         self.assertEqual(case["constraints"], [])
+
+    def test_accepts_on_the_fly_filter_storage_and_rejects_unknown_storage(self):
+        case = load_case(self.write_case({
+            "name": "on-the-fly-filter",
+            "optimization": {"filter_storage": "on_the_fly"},
+        }))
+        self.assertEqual(case["optimization"]["filter_storage"], "on_the_fly")
+        for value in ("dense", [], None):
+            with self.subTest(value=value), self.assertRaisesRegex(
+                    CaseConfigError, "optimization.filter_storage"):
+                load_case(self.write_case({
+                    "name": "bad-filter-storage",
+                    "optimization": {"filter_storage": value},
+                }))
 
     def test_accepts_fixed_density_reference_mode_without_updates(self):
         case = load_case(self.write_case({

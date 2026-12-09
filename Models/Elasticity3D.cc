@@ -508,7 +508,7 @@ namespace topd2
       const double change_tolerance,
       const double minimum_stiffness_ratio,
       const double minimum_density,
-      const unsigned int polynomial_degree)
+      const unsigned int polynomial_degree, const bool on_the_fly_filter)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -594,7 +594,7 @@ namespace topd2
       const double cell_volume = total_volume / n_cells;
       DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
                                              width / nx, 1.0 / ny,
-                                             1.0 / nz, filter_radius);
+                                             1.0 / nz, filter_radius, on_the_fly_filter);
       Kokkos::View<double *, MemorySpace> design("elasticity_3d_design", n_cells);
       Kokkos::View<double *, MemorySpace> updated("elasticity_3d_updated", n_cells);
       Kokkos::View<double *, MemorySpace> cell_volumes(
@@ -1392,7 +1392,7 @@ namespace topd2
     const double minimum_stiffness_ratio,
     const double minimum_density,
     const std::vector<ElasticityLoadCase3D> &load_cases,
-    const unsigned int polynomial_degree)
+    const unsigned int polynomial_degree, const bool on_the_fly_filter)
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
@@ -1431,7 +1431,7 @@ namespace topd2
                                                   change_tolerance,
                                                   minimum_stiffness_ratio,
                                                   minimum_density,
-                                                  polynomial_degree);
+                                                  polynomial_degree, on_the_fly_filter);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -1465,7 +1465,7 @@ namespace topd2
                                                 change_tolerance,
                                                 minimum_stiffness_ratio,
                                                 minimum_density,
-                                                polynomial_degree);
+                                                polynomial_degree, on_the_fly_filter);
   }
 
   ElasticityComplianceResult

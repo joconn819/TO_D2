@@ -1363,7 +1363,7 @@ namespace topd2
                                 const double minimum_stiffness_ratio,
                                 const double minimum_density,
                                 const unsigned int polynomial_degree,
-                                const DomainGeometry2D &domain)
+                                const DomainGeometry2D &domain, const bool on_the_fly_filter)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       if (polynomial_degree < 1 || polynomial_degree > 2 ||
@@ -1410,7 +1410,7 @@ namespace topd2
                                                   subdivisions_y,
                                                   dx,
                                                   dy,
-                                                  filter_radius);
+                                                  filter_radius, on_the_fly_filter);
       Kokkos::View<double *, MemorySpace> design("optimization_design", n_cells);
       Kokkos::View<double *, MemorySpace> unprojected("filtered_density", n_cells);
       Kokkos::View<double *, MemorySpace> filtered;
@@ -1792,7 +1792,7 @@ namespace topd2
       const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
-      const unsigned int polynomial_degree)
+      const unsigned int polynomial_degree, const bool on_the_fly_filter)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       if (polynomial_degree < 1 || polynomial_degree > 2)
@@ -1830,7 +1830,7 @@ namespace topd2
                                                   subdivisions_y,
                                                   dx,
                                                   dy,
-                                                  filter_radius);
+                                                  filter_radius, on_the_fly_filter);
       Kokkos::View<double *, MemorySpace> design("mbb_design", n_cells);
       Kokkos::View<double *, MemorySpace> unprojected("mbb_filtered_density", n_cells);
       Kokkos::View<double *, MemorySpace> filtered;
@@ -2970,7 +2970,7 @@ namespace topd2
     const unsigned int ramp_parameter_continuation_iterations,
     const SmoothProjectionOptions &projection,
     const DensityRegularizationOptions &regularization,
-    const unsigned int polynomial_degree)
+    const unsigned int polynomial_degree, const bool on_the_fly_filter)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
@@ -3021,7 +3021,7 @@ namespace topd2
                                                   ramp_parameter_continuation_iterations,
                                                   projection,
                                                   regularization,
-                                                  polynomial_degree);
+                                                  polynomial_degree, on_the_fly_filter);
 #else
         throw std::invalid_argument("CUDA MBB optimization requested but unavailable");
 #endif
@@ -3051,7 +3051,7 @@ namespace topd2
                                                 ramp_parameter_continuation_iterations,
                                                 projection,
                                                 regularization,
-                                                polynomial_degree);
+                                                polynomial_degree, on_the_fly_filter);
   }
 
   ElasticityOptimizationResult
@@ -3085,7 +3085,7 @@ namespace topd2
                                  const double minimum_density,
                                  const std::vector<ElasticityLoadCase2D> &load_cases,
                                  const unsigned int polynomial_degree,
-                                 const DomainGeometry2D domain)
+                                 const DomainGeometry2D domain, const bool on_the_fly_filter)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -3168,7 +3168,7 @@ namespace topd2
                                                           minimum_stiffness_ratio,
                                                           minimum_density,
                                                           polynomial_degree,
-                                                          domain);
+                                                          domain, on_the_fly_filter);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -3200,7 +3200,7 @@ namespace topd2
                                                         minimum_stiffness_ratio,
                                                         minimum_density,
                                                         polynomial_degree,
-                                                        domain);
+                                                        domain, on_the_fly_filter);
   }
 
   void

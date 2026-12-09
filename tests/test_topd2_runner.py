@@ -350,6 +350,7 @@ class CaseRunnerTests(unittest.TestCase):
             case = json.loads((ROOT / "cases/minimal-heat.json").read_text())
             case["name"] = "heat-conductivity-floor"
             case["optimization"]["minimum_conductivity_ratio"] = 0.025
+            case["optimization"]["filter_storage"] = "on_the_fly"
             case_path = temporary / "heat-case.json"
             case_path.write_text(json.dumps(case))
             capture_path = temporary / "captured-args.json"
@@ -375,6 +376,10 @@ class CaseRunnerTests(unittest.TestCase):
             self.assertEqual(
                 arguments[arguments.index("--minimum-conductivity-ratio") + 1],
                 "0.025",
+            )
+            self.assertEqual(
+                arguments[arguments.index("--filter-storage") + 1],
+                "on_the_fly",
             )
 
     def test_runs_realization_after_successful_2d_cantilever_app(self):

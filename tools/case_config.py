@@ -75,6 +75,7 @@ DEFAULTS = {
         "volume_fraction": 0.4,
         "iterations": 50,
         "filter_radius": 0.15,
+        "filter_storage": "csr",
         "design_filter": "two_field_density",
         "projection_threshold": 0.5,
         "projection_mode": "single",
@@ -1313,6 +1314,11 @@ def load_case(path):
         raise CaseConfigError(
             "optimization.design_filter must be identity, one_field_sensitivity, "
             "two_field_density, or three_field_projected"
+        )
+    if (not isinstance(optimization["filter_storage"], str) or
+            optimization["filter_storage"] not in {"csr", "on_the_fly"}):
+        raise CaseConfigError(
+            "optimization.filter_storage must be csr or on_the_fly"
         )
     if not _finite_number(optimization["projection_threshold"]) or not (
         0.0 < optimization["projection_threshold"] < 1.0

@@ -248,6 +248,7 @@ def main():
         "--iterations", str(case["optimization"]["iterations"]),
         "--filter-radius", str(case["optimization"]["filter_radius"]),
         "--design-filter", case["optimization"]["design_filter"],
+        "--filter-storage", case["optimization"]["filter_storage"],
         "--projection-threshold",
         str(case["optimization"]["projection_threshold"]),
         "--projection-mode", case["optimization"]["projection_mode"],

@@ -467,7 +467,7 @@ namespace topd2
       const HeatLoadCaseAggregation aggregation,
       const std::vector<HeatResponseConstraint> &constraints = {},
       const unsigned int polynomial_degree = 1,
-      const DomainGeometry2D &domain = {})
+      const DomainGeometry2D &domain = {}, const bool on_the_fly_filter = false)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -552,7 +552,7 @@ namespace topd2
                                           subdivisions_y,
                                           dx,
                                           dy,
-                                          filter_radius);
+                                          filter_radius, on_the_fly_filter);
 
       Kokkos::View<double *, MemorySpace> design("heat_optimization_design", n_cells);
       Kokkos::View<double *, MemorySpace> updated_design(
@@ -1606,7 +1606,7 @@ namespace topd2
     const HeatLoadCaseAggregation aggregation,
     const std::vector<HeatResponseConstraint> &constraints,
     const unsigned int polynomial_degree,
-    const DomainGeometry2D &domain)
+    const DomainGeometry2D &domain, const bool on_the_fly_filter)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1673,7 +1673,7 @@ namespace topd2
                                                    aggregation,
                                                    constraints,
                                                    polynomial_degree,
-                                                   domain);
+                                                   domain, on_the_fly_filter);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1710,7 +1710,7 @@ namespace topd2
                                                  aggregation,
                                                  constraints,
                                                  polynomial_degree,
-                                                 domain);
+                                                 domain, on_the_fly_filter);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(
@@ -1743,7 +1743,7 @@ namespace topd2
       const double minimum_conductivity_ratio,
       const HeatSourceRegions &source_regions,
       const HeatSinkPatch2D &sink_patch,
-      const DomainGeometry2D &domain)
+      const DomainGeometry2D &domain, const bool on_the_fly_filter)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1803,7 +1803,7 @@ namespace topd2
                                                    source_regions,
                                                    {},
                                                    HeatLoadCaseAggregation::weighted_sum,
-                                                   {}, 1, domain);
+                                                   {}, 1, domain, on_the_fly_filter);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1838,7 +1838,7 @@ namespace topd2
                                                  source_regions,
                                                  {},
                                                  HeatLoadCaseAggregation::weighted_sum,
-                                                 {}, 1, domain);
+                                                 {}, 1, domain, on_the_fly_filter);
   }
 
   HeatComplianceResult evaluate_heat_volume_to_sink(
