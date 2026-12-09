@@ -331,7 +331,7 @@ class ScaleRunnerTests(unittest.TestCase):
                  "--gnu-time", str(fake_time), "--manifest-output", str(manifest_path)],
                 capture_output=True, text=True, check=False,
             )
-            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
         self.assertEqual(manifest["status"], "fixed_design_completed")
@@ -448,6 +448,46 @@ class ScaleRunnerTests(unittest.TestCase):
                              ["per_iteration_density_control"])
             self.assertEqual(manifest["status"], "completed")
             self.assertEqual(manifest["run_id"], "cli-run-01")
+
+    def test_manifest_accepts_fixed_density_reference_stop_reason(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            manifest = create_manifest(
+                ROOT / "cases/fixed-density-heat-direct.json",
+                "fixed-reference-run", "reference",
+            )
+            resolved = temporary / "resolved.json"
+            resolved.write_text(json.dumps({"name": manifest["case"]["name"]}))
+            history = temporary / "history.csv"
+            history.write_text(
+                "iteration,objective,volume_fraction,max_design_change,"
+                "material_interpolation,material_parameter,projection_beta,gray_fraction\n"
+                "0,8.9,0.4,0,SIMP,3,0,0.5\n",
+                encoding="utf-8",
+            )
+            solves = temporary / "linear-solves.csv"
+            solves.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n"
+                "0,0,initial_design,state_for_response,32,1e-10\n",
+                encoding="utf-8",
+            )
+            summary = temporary / "summary.json"
+            summary.write_text(json.dumps({
+                "schema_version": 1, "physics": "heat",
+                "initial_objective": 8.9, "final_objective": 8.9,
+                "volume_fraction": 0.4, "iterations": 0,
+                "stop_reason": "fixed_density_reference",
+            }), encoding="utf-8")
+            manifest["protocol"]["execution_mode"] = "fixed_density_reference_cli"
+            manifest = collect_manifest(
+                manifest, resolved_path=resolved, history_path=history,
+                linear_solve_path=solves, optimization_summary_path=summary,
+            )
+
+        self.assertEqual(manifest["measurements"]["outer_iterations"], 0)
+        self.assertEqual(manifest["measurements"]["stop_reason"],
+                         "fixed_density_reference")
+        self.assertEqual(manifest["status"], "collected")
 
     def test_execute_wraps_app_without_launching_a_real_solver(self):
         with tempfile.TemporaryDirectory() as directory:

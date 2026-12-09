@@ -849,7 +849,8 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
                 summary.get("schema_version") != 1 or
                 summary.get("physics") != manifest.get("case", {}).get("physics") or
                 summary.get("stop_reason") not in {
-                    "iteration_limit", "change_tolerance"
+                    "iteration_limit", "change_tolerance",
+                    "fixed_density_reference",
                 }):
             raise ScaleManifestError(
                 "optimization summary has an unsupported schema, physics, or stop reason"

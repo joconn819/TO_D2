@@ -23,7 +23,9 @@ if(BUILD_TESTING)
         "fixed-density-${_physics}-direct"
         "fixed-density-${_physics}-iterative-assembled"
         "fixed-density-${_physics}-iterative-matrix-free"
-        "fixed-density-${_physics}-optimization-evaluation")
+        "fixed-density-${_physics}-optimization-evaluation"
+        "fixed-density-${_physics}-iterative-cg"
+        "fixed-density-${_physics}-iterative-ssor")
       set(_fixed_run_tests)
       set(_fixed_prefixes)
       foreach(_kind IN LISTS _fixed_case_names)
@@ -43,6 +45,8 @@ if(BUILD_TESTING)
       list(GET _fixed_prefixes 1 _fixed_iterative_assembled_prefix)
       list(GET _fixed_prefixes 2 _fixed_iterative_matrix_free_prefix)
       list(GET _fixed_prefixes 3 _fixed_optimization_prefix)
+      list(GET _fixed_prefixes 4 _fixed_iterative_cg_prefix)
+      list(GET _fixed_prefixes 5 _fixed_iterative_ssor_prefix)
       set(_fixed_compare_test "fixed_density_${_physics}_compare_${backend}")
       add_test(NAME "${_fixed_compare_test}"
         COMMAND "${Python3_EXECUTABLE}"
@@ -50,7 +54,9 @@ if(BUILD_TESTING)
           "${_physics}" "${_fixed_direct_prefix}"
           "${_fixed_optimization_prefix}"
           "${_fixed_iterative_assembled_prefix}"
-          "${_fixed_iterative_matrix_free_prefix}" "1e-4")
+          "${_fixed_iterative_matrix_free_prefix}"
+          "${_fixed_iterative_cg_prefix}"
+          "${_fixed_iterative_ssor_prefix}" "1e-4")
       set_tests_properties("${_fixed_compare_test}" PROPERTIES
         DEPENDS "${_fixed_run_tests}")
       list(APPEND _fixed_run_tests "${_fixed_compare_test}")

@@ -64,16 +64,20 @@ def inspect_fixed(prefix, expected_solver, expected_operator):
 
 
 def main():
-    if len(sys.argv) != 7:
+    if len(sys.argv) != 9:
         raise SystemExit(
             "usage: check_fixed_density_reference.py PHYSICS DIRECT OPT-EVAL "
-            "ITERATIVE-ASSEMBLED ITERATIVE-MATRIX-FREE TOLERANCE"
+            "ITERATIVE-JACOBI ITERATIVE-MATRIX-FREE ITERATIVE-CG "
+            "ITERATIVE-SSOR TOLERANCE"
         )
-    physics, direct, optimization_eval, iterative_assembled, iterative_matrix_free, tolerance = sys.argv[1:]
+    (physics, direct, optimization_eval, iterative_assembled,
+     iterative_matrix_free, iterative_cg, iterative_ssor, tolerance) = sys.argv[1:]
     tolerance = float(tolerance)
     direct_summary = inspect_fixed(direct, "SparseDirectUMFPACK", "assembled")
     assembled_summary = inspect_fixed(iterative_assembled, "CGJacobi", "assembled")
     matrix_free_summary = inspect_fixed(iterative_matrix_free, "CGJacobi", "matrix_free")
+    cg_summary = inspect_fixed(iterative_cg, "CG", "assembled")
+    ssor_summary = inspect_fixed(iterative_ssor, "CGSSOR", "assembled")
     if load_json(str(optimization_eval) + ".resolved.json")["run_mode"] != "optimization":
         raise AssertionError("reference optimization evaluation must use optimization mode")
 
@@ -89,7 +93,9 @@ def main():
     values = []
     for prefix, summary in ((direct, direct_summary),
                             (iterative_assembled, assembled_summary),
-                            (iterative_matrix_free, matrix_free_summary)):
+                            (iterative_matrix_free, matrix_free_summary),
+                            (iterative_cg, cg_summary),
+                            (iterative_ssor, ssor_summary)):
         objective, volume = objective_from_history(prefix, physics)
         if not math.isclose(objective, direct_objective, rel_tol=tolerance, abs_tol=1e-12):
             raise AssertionError(f"{prefix}: iterative/direct response mismatch")
