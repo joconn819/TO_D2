@@ -60,7 +60,7 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["discretization"]["polynomial_degree"], 1)
         self.assertEqual(case["constraints"], [])
 
-    def test_polynomial_degree_q2_is_limited_to_assembled_2d_heat_and_elasticity(self):
+    def test_polynomial_degree_q2_supported_paths(self):
         q2_heat = load_case(self.write_case({
             "name": "q2-heat",
             "physics": "heat",
@@ -93,6 +93,18 @@ class CaseConfigTests(unittest.TestCase):
             "mesh": {"nx": 8, "ny": 4, "width": 3.0, "height": 1.0},
         }))
         self.assertEqual(q2_mbb["benchmark"], "mbb_half")
+        q2_elasticity_3d = load_case(self.write_case({
+            "name": "q2-elasticity-3d",
+            "physics": "elasticity",
+            "dimension": 3,
+            "benchmark": "cantilever",
+            "discretization": {"polynomial_degree": 2},
+            "mesh": {"type": "generated_box", "nx": 4, "ny": 3,
+                     "nz": 2, "width": 2.0, "height": 1.0,
+                     "depth": 1.0},
+        }))
+        self.assertEqual(q2_elasticity_3d["dimension"], 3)
+        self.assertEqual(q2_elasticity_3d["discretization"]["polynomial_degree"], 2)
 
         invalid_cases = [
             {"discretization": {"polynomial_degree": 0}},
@@ -113,6 +125,13 @@ class CaseConfigTests(unittest.TestCase):
              "operator_representation": "matrix_free",
              "mesh": {"type": "generated_box", "nx": 2, "ny": 2,
                       "nz": 2, "width": 1.0, "height": 1.0,
+                      "depth": 1.0}},
+            {"discretization": {"polynomial_degree": 2},
+             "physics": "elasticity", "dimension": 3,
+             "benchmark": "cantilever",
+             "operator_representation": "matrix_free",
+             "mesh": {"type": "generated_box", "nx": 2, "ny": 2,
+                      "nz": 2, "width": 2.0, "height": 1.0,
                       "depth": 1.0}},
         ]
         for index, settings in enumerate(invalid_cases):

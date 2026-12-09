@@ -1477,7 +1477,8 @@ if(BUILD_TESTING)
 
     set(_q2_elasticity_cases
       elasticity-q2-assembled-2d
-      elasticity-q2-mbb-assembled-2d)
+      elasticity-q2-mbb-assembled-2d
+      elasticity-q2-assembled-3d)
     foreach(_q2_case_name IN LISTS _q2_elasticity_cases)
       set(_q2_case_file "${CMAKE_SOURCE_DIR}/cases/${_q2_case_name}.json")
       set(_q2_serial_directory

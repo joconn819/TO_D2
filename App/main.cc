@@ -1488,14 +1488,16 @@ int main(int argc, char **argv)
       const bool q2_heat_case = physics == "heat" &&
         (dimension == 2 || dimension == 3) &&
         benchmark == "volume_to_sink";
-      const bool q2_elasticity_case = physics == "elasticity" && dimension == 2 &&
-        (benchmark == "cantilever" || benchmark == "mbb_half");
+      const bool q2_elasticity_case = physics == "elasticity" &&
+        ((dimension == 2 &&
+          (benchmark == "cantilever" || benchmark == "mbb_half")) ||
+         (dimension == 3 && benchmark == "cantilever"));
       if (polynomial_degree > 1 &&
           (!(q2_heat_case || q2_elasticity_case) ||
            operator_representation !=
              topd2::LinearOperatorRepresentation::assembled))
         throw std::invalid_argument(
-          "Q2 is currently supported only for assembled 2D heat/elasticity and 3D heat optimization");
+          "Q2 currently requires assembled 2D heat/elasticity, 3D volume-to-sink heat, or 3D cantilever elasticity optimization");
       const auto optimizer = selected_optimizer(options);
       if (optimizer == topd2::OptimizerType::bidirectional_evolution &&
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
@@ -1578,7 +1580,8 @@ int main(int argc, char **argv)
                 change_tolerance,
                 minimum_stiffness_ratio,
                 minimum_density,
-                elasticity_load_cases_3d);
+                elasticity_load_cases_3d,
+                polynomial_degree);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(

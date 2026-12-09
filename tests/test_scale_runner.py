@@ -62,6 +62,24 @@ class ScaleRunnerTests(unittest.TestCase):
             heat_3d_manifest["case"]["discretization"]["estimated_unconstrained_dofs"],
             315,
         )
+        elasticity_3d_manifest = create_manifest(
+            ROOT / "cases/elasticity-q2-assembled-3d.json",
+            "q2-elasticity-3d-manifest-001",
+            "routine",
+        )
+        self.assertEqual(
+            elasticity_3d_manifest["case"]["discretization"]["estimated_unconstrained_dofs"],
+            945,
+        )
+        elasticity_3d_scale_manifest = create_manifest(
+            ROOT / "cases/elasticity-q2-assembled-3d-8x6x4.json",
+            "q2-elasticity-3d-scale-manifest-001",
+            "routine",
+        )
+        self.assertEqual(
+            elasticity_3d_scale_manifest["case"]["discretization"]["estimated_unconstrained_dofs"],
+            5967,
+        )
 
     def test_manifest_captures_compiler_dependencies_and_build_mode(self):
         with tempfile.TemporaryDirectory() as directory:

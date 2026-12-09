@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "run": "elasticity-q2-assembled-3d-8x6x4",
+  "tier": "routine",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "dimension": 3,
+  "finite_element": "Q2",
+  "polynomial_degree": 2,
+  "operator_representation": "assembled",
+  "linear_solver": "SparseDirectUMFPACK",
+  "mesh_cells": [
+    8,
+    6,
+    4
+  ],
+  "cell_count": 192,
+  "estimated_unconstrained_displacement_dofs": 5967,
+  "iterations": 8,
+  "initial_compliance": 4.231788691064814,
+  "final_compliance": 0.7243265541122891,
+  "final_volume_fraction": 0.4,
+  "cpu_cuda_history_max_abs_difference": 2.313704783318826e-13,
+  "backends": {
+    "serial": {
+      "status": "completed",
+      "elapsed_wall_seconds": 11.43,
+      "peak_host_rss_bytes": 408367104,
+      "outer_iterations": 8,
+      "initial_objective": 4.231788691064814,
+      "final_objective": 0.7243265541122891,
+      "final_volume_fraction": 0.4,
+      "stop_reason": "iteration_limit",
+      "history": "serial/history.csv",
+      "linear_solve_history": "serial/linear-solves.csv",
+      "density_field": "serial/density.vtu",
+      "gnu_time": "serial/gnu-time.txt",
+      "optimization_summary": "serial/optimization.json",
+      "resolved_case": "serial/resolved.json",
+      "application_timing": "serial/timing.json"
+    },
+    "cuda": {
+      "status": "completed",
+      "elapsed_wall_seconds": 11.5,
+      "peak_host_rss_bytes": 415793152,
+      "outer_iterations": 8,
+      "initial_objective": 4.231788691064814,
+      "final_objective": 0.7243265541122788,
+      "final_volume_fraction": 0.4,
+      "stop_reason": "iteration_limit",
+      "history": "cuda/history.csv",
+      "linear_solve_history": "cuda/linear-solves.csv",
+      "density_field": "cuda/density.vtu",
+      "gnu_time": "cuda/gnu-time.txt",
+      "optimization_summary": "cuda/optimization.json",
+      "resolved_case": "cuda/resolved.json",
+      "application_timing": "cuda/timing.json"
+    }
+  },
+  "verification": {
+    "cpu_run": "passed",
+    "cuda_run": "passed",
+    "output_checks": "passed for small 4x3x2 regression case",
+    "backend_history_parity": "passed",
+    "memory_cap_bytes": 8589934592,
+    "q2_directional_finite_difference_serial": "passed; relative error 4.06173e-8",
+    "q2_directional_finite_difference_cuda": "passed; relative error 4.06173e-8"
+  },
+  "limitations": [
+    "eight-update fixed-budget scale run, not convergence or mesh-convergence evidence",
+    "state assembly and direct solves run on the CPU for both Kokkos backends",
+    "host RSS does not include CUDA device allocation; the density kernels operate on CUDA for the CUDA backend",
+    "Q2 3D support is assembled elasticity cantilever and heat volume-to-sink only"
+  ]
+}

@@ -192,7 +192,8 @@ namespace topd2
       const MaterialInterpolation material_interpolation =
         MaterialInterpolation::simp,
       const double ramp_parameter = 3.0,
-      const ElasticityLoadPatch3D &load_patch = {})
+      const ElasticityLoadPatch3D &load_patch = {},
+      const unsigned int polynomial_degree = 1)
     {
       using namespace dealii;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
@@ -214,6 +215,11 @@ namespace topd2
             load_patch.center_z >= 0.5 * load_patch.width_z &&
             load_patch.center_z <= 1.0 - 0.5 * load_patch.width_z))
         throw std::invalid_argument("invalid 3D elasticity cantilever inputs");
+      if (polynomial_degree < 1 || polynomial_degree > 2 ||
+          (polynomial_degree > 1 &&
+           operator_representation != LinearOperatorRepresentation::assembled))
+        throw std::invalid_argument(
+          "Q2 3D elasticity currently requires the assembled operator");
       for (const double value : density)
         if (!(std::isfinite(value) && value >= 0.001 && value <= 1.0))
           throw std::invalid_argument("3D elasticity densities must be in [0.001, 1]");
@@ -238,7 +244,7 @@ namespace topd2
                 face->set_boundary_id(2);
             }
 
-      FESystem<3> finite_element(FE_Q<3>(1), 3);
+      FESystem<3> finite_element(FE_Q<3>(polynomial_degree), 3);
       DoFHandler<3> dof_handler(triangulation);
       dof_handler.distribute_dofs(finite_element);
       AffineConstraints<double> constraints;
@@ -272,8 +278,8 @@ namespace topd2
       Vector<double> solution(dof_handler.n_dofs());
       DensityElasticityEvaluation3D evaluation;
 
-      const QGauss<3> volume_quadrature(2);
-      const QGauss<2> face_quadrature(2);
+      const QGauss<3> volume_quadrature(polynomial_degree + 1);
+      const QGauss<2> face_quadrature(polynomial_degree + 1);
       FEValues<3> fe_values(finite_element,
                             volume_quadrature,
                             update_gradients | update_JxW_values);
@@ -498,9 +504,15 @@ namespace topd2
       const std::vector<ElasticityLoadCase3D> &load_cases,
       const double change_tolerance,
       const double minimum_stiffness_ratio,
-      const double minimum_density)
+      const double minimum_density,
+      const unsigned int polynomial_degree)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (polynomial_degree < 1 || polynomial_degree > 2 ||
+          (polynomial_degree > 1 &&
+           operator_representation != LinearOperatorRepresentation::assembled))
+        throw std::invalid_argument(
+          "Q2 3D elasticity currently requires the assembled operator");
       if (optimizer_type == OptimizerType::bidirectional_evolution)
         throw std::invalid_argument("BESO currently supports 2D elasticity only");
       validate_optimizer_design_mapping(
@@ -682,7 +694,8 @@ namespace topd2
               nx, ny, nz, young_modulus, poisson_ratio,
               load_case.vertical_traction, current_penalty, void_fraction,
               physical_density, solver, solver_options, operator_representation,
-              material_interpolation, current_ramp_parameter, load_case.patch);
+              material_interpolation, current_ramp_parameter, load_case.patch,
+              polynomial_degree);
             linear_solve_history.push_back({linear_solve_evaluation++,
                                             linear_solve_optimization_iteration,
                                             linear_solve_phase,
@@ -873,7 +886,8 @@ namespace topd2
       const double poisson_ratio,
       const std::vector<ElasticityLoadCase3D> &load_cases,
       const std::vector<double> &design_density,
-      const double filter_radius)
+      const double filter_radius,
+      const unsigned int polynomial_degree)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
@@ -882,7 +896,8 @@ namespace topd2
           !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
           !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
             poisson_ratio < 0.5) ||
-          !(std::isfinite(filter_radius) && filter_radius >= 0.0))
+          !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
+          polynomial_degree < 1 || polynomial_degree > 2)
         throw std::invalid_argument("invalid 3D multi-load compliance inputs");
       std::set<std::string> names;
       double weight_sum = 0.0;
@@ -942,7 +957,8 @@ namespace topd2
             load_case.vertical_traction, 3.0, 1e-3, physical_density,
             LinearSolverType::sparse_direct, {},
             LinearOperatorRepresentation::assembled,
-            MaterialInterpolation::simp, 3.0, load_case.patch);
+            MaterialInterpolation::simp, 3.0, load_case.patch,
+            polynomial_degree);
           result.compliance += load_case.weight * state.compliance;
           for (std::size_t i = 0; i < n_cells; ++i)
             aggregate_sensitivity[i] +=
@@ -1323,8 +1339,14 @@ namespace topd2
     const double change_tolerance,
     const double minimum_stiffness_ratio,
     const double minimum_density,
-    const std::vector<ElasticityLoadCase3D> &load_cases)
+    const std::vector<ElasticityLoadCase3D> &load_cases,
+    const unsigned int polynomial_degree)
   {
+    if (polynomial_degree < 1 || polynomial_degree > 2 ||
+        (polynomial_degree > 1 &&
+         operator_representation != LinearOperatorRepresentation::assembled))
+      throw std::invalid_argument(
+        "Q2 3D elasticity currently requires the assembled operator");
     if (use_cuda)
       {
 #if defined(KOKKOS_ENABLE_CUDA)
@@ -1356,7 +1378,8 @@ namespace topd2
                                                   load_cases,
                                                   change_tolerance,
                                                   minimum_stiffness_ratio,
-                                                  minimum_density);
+                                                  minimum_density,
+                                                  polynomial_degree);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -1389,7 +1412,8 @@ namespace topd2
                                                 load_cases,
                                                 change_tolerance,
                                                 minimum_stiffness_ratio,
-                                                minimum_density);
+                                                minimum_density,
+                                                polynomial_degree);
   }
 
   ElasticityComplianceResult
@@ -1402,21 +1426,24 @@ namespace topd2
     const std::vector<ElasticityLoadCase3D> &load_cases,
     const std::vector<double> &design_density,
     const double filter_radius,
-    const bool use_cuda)
+    const bool use_cuda,
+    const unsigned int polynomial_degree)
   {
     if (use_cuda)
       {
 #if defined(KOKKOS_ENABLE_CUDA)
         return evaluate_multi_load_compliance_3d<Kokkos::Cuda>(
           subdivisions_x, subdivisions_y, subdivisions_z, young_modulus,
-          poisson_ratio, load_cases, design_density, filter_radius);
+          poisson_ratio, load_cases, design_density, filter_radius,
+          polynomial_degree);
 #else
         throw std::invalid_argument("CUDA evaluation requested but unavailable");
 #endif
       }
     return evaluate_multi_load_compliance_3d<Kokkos::Serial>(
       subdivisions_x, subdivisions_y, subdivisions_z, young_modulus,
-      poisson_ratio, load_cases, design_density, filter_radius);
+      poisson_ratio, load_cases, design_density, filter_radius,
+      polynomial_degree);
   }
 
   void write_elasticity_density_vtu_3d(

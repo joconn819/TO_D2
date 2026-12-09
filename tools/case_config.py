@@ -468,12 +468,14 @@ def load_case(path):
           (resolved["response"]["type"] == "thermal_compliance" or
            "response" not in case)) or
          (resolved["physics"] == "elasticity" and
-          resolved["dimension"] == 2 and
-          resolved["benchmark"] in {"cantilever", "mbb_half"})) and
+          ((resolved["dimension"] == 2 and
+            resolved["benchmark"] in {"cantilever", "mbb_half"}) or
+           (resolved["dimension"] == 3 and
+            resolved["benchmark"] == "cantilever")))) and
         resolved["operator_representation"] == "assembled"
     ):
         raise CaseConfigError(
-            "polynomial degree 2 is currently supported for assembled 2D heat/elasticity and 3D thermal-compliance heat cases only"
+            "polynomial degree 2 currently requires assembled 2D heat/elasticity, 3D volume-to-sink heat, or 3D cantilever elasticity"
         )
     solver_options = resolved["solver_options"]
     if not _finite_number(solver_options["relative_tolerance"]) or not (

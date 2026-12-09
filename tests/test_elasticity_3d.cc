@@ -164,6 +164,45 @@ int run_case(const std::string &backend)
   const double multi_load_gradient_error = std::abs(
     finite_difference_directional_derivative - predicted_directional_derivative) /
     std::max(1.0, std::abs(finite_difference_directional_derivative));
+  std::vector<double> q2_design(2 * 2 * 2, 0.58);
+  std::vector<double> q2_direction(q2_design.size());
+  double q2_direction_norm = 0.0;
+  for (std::size_t i = 0; i < q2_direction.size(); ++i)
+    {
+      q2_direction[i] = std::sin(0.53 * static_cast<double>(i + 2));
+      q2_direction_norm += q2_direction[i] * q2_direction[i];
+    }
+  q2_direction_norm = std::sqrt(q2_direction_norm);
+  for (double &value : q2_direction)
+    value /= q2_direction_norm;
+  const auto q2_multi_load_base =
+    topd2::evaluate_elasticity_cantilever_compliance_multi_3d(
+      2, 2, 2, 1.0, 0.3, weighted_loads, q2_design, 0.0,
+      backend == "cuda", 2);
+  auto q2_design_plus = q2_design;
+  auto q2_design_minus = q2_design;
+  double q2_predicted_derivative = 0.0;
+  for (std::size_t i = 0; i < q2_design.size(); ++i)
+    {
+      q2_design_plus[i] += derivative_step * q2_direction[i];
+      q2_design_minus[i] -= derivative_step * q2_direction[i];
+      q2_predicted_derivative +=
+        q2_multi_load_base.design_sensitivities[i] * q2_direction[i];
+    }
+  const auto q2_multi_load_plus =
+    topd2::evaluate_elasticity_cantilever_compliance_multi_3d(
+      2, 2, 2, 1.0, 0.3, weighted_loads, q2_design_plus, 0.0,
+      backend == "cuda", 2);
+  const auto q2_multi_load_minus =
+    topd2::evaluate_elasticity_cantilever_compliance_multi_3d(
+      2, 2, 2, 1.0, 0.3, weighted_loads, q2_design_minus, 0.0,
+      backend == "cuda", 2);
+  const double q2_fd_derivative =
+    (q2_multi_load_plus.compliance - q2_multi_load_minus.compliance) /
+    (2.0 * derivative_step);
+  const double q2_gradient_error = std::abs(
+    q2_fd_derivative - q2_predicted_derivative) /
+    std::max(1.0, std::abs(q2_fd_derivative));
   const auto matrix_free_optimized = topd2::optimize_elasticity_cantilever_3d(
     4, 2, 2, 1.0, 0.3, -1.0, 0.4, 3, 0.8, 0.15,
     backend == "cuda", topd2::LinearSolverType::cg_jacobi, {},
@@ -286,12 +325,13 @@ int run_case(const std::string &backend)
                projected_result.final_compliance) < 1e-8 ||
       std::abs(regularized_result.final_volume_fraction - 0.4) > 1e-7 ||
       multi_load_base.design_sensitivities.size() != derivative_design.size() ||
-      multi_load_gradient_error > 3e-5)
+      multi_load_gradient_error > 3e-5 || q2_gradient_error > 3e-5)
     {
       std::cerr << "3D elasticity optimization failed on " << backend
                 << ": history=" << projected_result.history.size()
                 << " volume=" << projected_result.final_volume_fraction
-                << " multi-load gradient error=" << multi_load_gradient_error;
+                << " multi-load gradient error=" << multi_load_gradient_error
+                << " Q2 gradient error=" << q2_gradient_error;
       for (const auto &record : projected_result.history)
         std::cerr << " [beta=" << record.projection_beta
                   << ", volume=" << record.volume_fraction << ']';
@@ -314,7 +354,9 @@ int run_case(const std::string &backend)
       std::cerr << "3D elasticity VTU output failed on " << backend << '\n';
       return EXIT_FAILURE;
     }
-  std::cout << "3D elasticity state and optimization passed on " << backend << '\n';
+  std::cout << "3D elasticity state and optimization passed on " << backend
+            << "; Q2 directional-gradient relative error="
+            << q2_gradient_error << '\n';
   return EXIT_SUCCESS;
 }
 

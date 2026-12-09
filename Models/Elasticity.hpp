@@ -284,7 +284,8 @@ namespace topd2
     double change_tolerance = 0.0,
     double minimum_stiffness_ratio = 1e-3,
     double minimum_density = 1e-3,
-    const std::vector<ElasticityLoadCase3D> &load_cases = {});
+    const std::vector<ElasticityLoadCase3D> &load_cases = {},
+    unsigned int polynomial_degree = 1);
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -330,7 +331,8 @@ namespace topd2
     const std::vector<ElasticityLoadCase3D> &load_cases,
     const std::vector<double> &design_density,
     double filter_radius,
-    bool use_cuda = false);
+    bool use_cuda = false,
+    unsigned int polynomial_degree = 1);
   ElasticityComplianceResult evaluate_elasticity_mbb_compliance(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
