@@ -3,23 +3,8 @@
 <body><header><div class="wrap bar"><a class="brand" href="./">TO_D2</a><nav aria-label="Main navigation"><a href="./">Overview</a><a href="plan.html">Plan &amp; issues</a><a href="results.html">Results</a><a aria-current="page" href="progress.html">Recent progress</a><a href="https://github.com/joconn819/TO_D2">GitHub</a></nav></div></header>
 <section class="hero"><div class="wrap"><div class="eyebrow">Three latest verified tasks</div><h1>Recent project progress</h1><p class="lead">This page tracks the three most recently completed and verified tasks, newest first.</p></div></section>
 <main class="wrap"><section class="section"><div class="grid">
-<article class="card">
-<span class="tag">Stage 4 · sampled inputs</span>
-<h2>Add a sampled 2D heat-source input</h2>
-<p>A heat case can now load a case-relative CSV grid, bilinearly interpolate it over a generated 2D rectangle, and add it to the uniform source and named source regions. The runner copies the input and solves from that archived copy. CPU and CUDA three-update runs passed the no-sample control comparison and backend parity; interpolation unit checks passed on both builds.</p>
-<p class="muted">See the <a href="results.html#sampled-heat-source-2d">sampled-source result</a>, <a href="plan.html#task-4-a-5">task 4.A.5</a>, and <a href="https://github.com/joconn819/TO_D2/blob/main/cases/heat-sampled-source-2d.json">case input</a>.</p>
-</article>
-<article class="card">
-<span class="tag">Stage 2 · scale diagnostics</span>
-<h2>Run and compare matched 512×256 probes</h2>
-<p>Task 2.A.3 completed two sequential two-update CPU Serial runs: assembled CGSSOR and native MatrixFree CGMG. Both used 263,682 state DOFs, about 8.94 million filter neighbors, and roughly 560 MiB peak RSS. Maximum residuals stayed below 1e-8; objective histories agreed within 1.34e-9 and cell-ordered density within 5.96e-8. They are fixed-budget diagnostics, not converged runs or a speed ranking.</p>
-<p class="muted">See the <a href="results.html#matched-512x256-probes">results comparison</a>, <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-512x256-probe-results.md">full report</a>, and <a href="plan.html#task-2-a-4">next task 2.A.4</a>.</p>
-</article>
-<article class="card">
-<span class="tag">Stage 2 · solver protocol</span>
-<h2>Freeze the matched 512×256 solver probe pair</h2>
-<p>Task 2.A.2 added paired cases that differ in operator and solver path: assembled CGSSOR and native MatrixFree CGMG. The protocol fixes common cantilever inputs, the two-update budget, tolerances, output cadence, and one-thread CPU environment.</p>
-<p class="muted">See the <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-512x256-pair-protocol.md">probe protocol</a>.</p>
-</article>
+<article class="card"><span class="tag">Stage 2 · solver convergence</span><h2>Extend MatrixFree CGMG to 100 updates</h2><p>Task 2.A.5 completed the extended 512×256 run with a 0.01 design-change tolerance. It reached the 100-update cap while still at the 0.1 move limit, so the case did not converge. Peak RSS was 357.73 MiB, runtime 408.29 s, and the maximum recomputed residual stayed below 1e-8.</p><p class="muted">See the <a href="results.html#matrixfree-512x256-convergence">final density and run details</a>, <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-512x256-matrixfree-convergence.md">full report</a>, and next task <a href="plan.html#task-2-a-6">2.A.6</a>.</p></article>
+<article class="card"><span class="tag">Stage 2 · scale comparison</span><h2>Complete matched 512×256 20-update runs</h2><p>Task 2.A.4 completed the assembled CGSSOR and native MatrixFree CGMG cases sequentially from clean source commit f2dedea. Both used about 358 MiB peak RSS and met residual/volume checks. Objective histories agreed within 8.48e-9 and maximum cell-average density difference was 1.20e-7. Both remained fixed-budget runs at the 0.1 move limit.</p><p class="muted">See the <a href="results.html#matched-512x256-20-update">comparison and density images</a> and <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-512x256-20-update-results.md">full report</a>.</p></article>
+<article class="card"><span class="tag">Stage 4 · sampled inputs</span><h2>Add a sampled 2D heat-source input</h2><p>A heat case can load a case-relative CSV grid, bilinearly interpolate it over a generated 2D rectangle, and add it to the uniform source and named source regions. The runner copies the input and solves from that archived copy. CPU and CUDA three-update runs passed the no-sample control comparison and backend parity; interpolation unit checks passed on both builds.</p><p class="muted">See the <a href="results.html#sampled-heat-source-2d">sampled-source result</a>, <a href="plan.html#task-4-a-5">task 4.A.5</a>, and <a href="https://github.com/joconn819/TO_D2/blob/main/cases/heat-sampled-source-2d.json">case input</a>.</p></article>
 </div></section></main>
 <footer><div class="wrap"><a href="plan.html">Full roadmap and known issues</a> · <a href="results.html">Optimization results</a></div></footer></body></html>
