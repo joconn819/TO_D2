@@ -36,3 +36,8 @@ The 64×32×32 elasticity case also has [normal-output artifacts](ramp-continuat
 ## 60-update RAMP continuation, repeat, and realized solid
 
 The 64×32×32 elasticity case continued to 60 updates with a 0.01 design-change tolerance, but stopped at the iteration cap with maximum change 0.1. Its normal-output repeat has byte-identical optimization history and matching solve identities/residuals; the VTU produced the archived realized solid. See the [60-update report](../../../../benchmarks/material-law-continuation-60.md), optimization-only [manifest](ramp-continuation-60/elasticity-3d/optimization-only/scale-manifest.json), normal-output [manifest](ramp-continuation-60/elasticity-3d/normal-output/scale-manifest.json), [realization record](ramp-continuation-60/elasticity-3d/realization/c3-ramp-continuation-60-elasticity-3d-realize.realization.json), and [STL](ramp-continuation-60/elasticity-3d/realization/c3-ramp-continuation-60-elasticity-3d-realize.stl).
+
+
+### MMA move-limit sensitivity (64×32×32 elasticity)
+
+The 20-update RAMP continuation was repeated with `move_limit=0.05`; every update reached that cap, just as the `move_limit=0.1` baseline did. This confirms move-cap sensitivity but does not establish convergence. The process peaked at 421,355,520 B RSS; GNU time recorded 300% CPU because `DEAL_II_NUM_THREADS` was not pinned. Full protocol and interpretation: [`benchmarks/move-limit-sensitivity-c3.md`](../../../benchmarks/move-limit-sensitivity-c3.md). Artifacts: [`move-limit-005/elasticity-3d/`](move-limit-005/elasticity-3d/).
