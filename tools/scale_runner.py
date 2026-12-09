@@ -570,7 +570,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
     unavailable = {
         "degrees_of_freedom": "A solid-only fixed-design reanalysis DOF count is unavailable.",
         "optimization_dofs": "The optimization summary is unavailable or predates measured optimization DOFs.",
-        "filter_neighbor_count": "The current app does not report filter stencil or neighbor counts.",
+        "filter_neighbor_count": "The optimization summary is unavailable or predates stored filter-entry reporting.",
         "setup_seconds": "The current app exposes no setup-only timing boundary.",
         "application_initialization_seconds": "Not collected until the application writes its phase timing artifact.",
         "optimization_call_seconds": "Not collected until the application writes its phase timing artifact.",
@@ -908,6 +908,16 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
                 )
             measurements["optimization_dofs"] = raw_optimization_dofs
             manifest["unavailable_metrics"].pop("optimization_dofs", None)
+        raw_filter_neighbor_count = summary.get("filter_neighbor_count")
+        if raw_filter_neighbor_count is not None:
+            if (type(raw_filter_neighbor_count) is not int or
+                    raw_filter_neighbor_count < 0):
+                raise ScaleManifestError(
+                    "optimization summary has an invalid filter_neighbor_count value"
+                )
+            measurements["filter_neighbor_count"] = raw_filter_neighbor_count
+            manifest["case"]["filter"]["neighbor_count"] = raw_filter_neighbor_count
+            manifest["unavailable_metrics"].pop("filter_neighbor_count", None)
     if linear_solve_path is not None:
         case = manifest.get("case", {})
         supported_case = (

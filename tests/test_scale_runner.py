@@ -850,6 +850,7 @@ class ScaleRunnerTests(unittest.TestCase):
                 "final_objective": 9.0,
                 "volume_fraction": 0.4,
                 "optimization_dofs": 12345,
+                "filter_neighbor_count": 24567,
                 "iterations": 2,
                 "stop_reason": "iteration_limit",
             }), encoding="utf-8")
@@ -867,6 +868,9 @@ class ScaleRunnerTests(unittest.TestCase):
         self.assertEqual(collected["measurements"]["stop_reason"], "iteration_limit")
         self.assertEqual(collected["measurements"]["optimization_dofs"], 12345)
         self.assertNotIn("optimization_dofs", collected["unavailable_metrics"])
+        self.assertEqual(collected["measurements"]["filter_neighbor_count"], 24567)
+        self.assertEqual(collected["case"]["filter"]["neighbor_count"], 24567)
+        self.assertNotIn("filter_neighbor_count", collected["unavailable_metrics"])
         self.assertEqual(collected["measurements"]["elapsed_wall_seconds"], 2.5)
         self.assertEqual(collected["measurements"]["peak_host_rss_bytes"], 1024 * 1024)
         self.assertEqual(collected["measurements"]["artifact_bytes"]["density_field"], 12)
@@ -886,6 +890,10 @@ class ScaleRunnerTests(unittest.TestCase):
         )
         self.assertIn(
             "optimization_dofs",
+            schema["properties"]["measurements"]["properties"],
+        )
+        self.assertIn(
+            "filter_neighbor_count",
             schema["properties"]["measurements"]["properties"],
         )
 

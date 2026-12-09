@@ -9,6 +9,7 @@
 #include "Material.hpp"
 
 #include <array>
+#include <cstddef>
 #include <cmath>
 #include <functional>
 #include <set>
@@ -315,6 +316,7 @@ namespace topd2
   struct HeatOptimizationResult
   {
     unsigned int optimization_dofs = 0;
+    std::size_t filter_neighbor_count = 0;
     double       initial_objective = 0.0;
     double       final_objective = 0.0;
     double       final_volume_fraction = 0.0;

@@ -3,6 +3,7 @@
 #include <Kokkos_Core.hpp>
 
 #include <cmath>
+#include <cstddef>
 #include <stdexcept>
 #include <vector>
 
@@ -13,6 +14,13 @@ namespace topd2
   {
   public:
     using memory_space = typename ExecutionSpace::memory_space;
+
+    // Number of stored nonzero column entries. A radius-zero identity mapping
+    // has no column entries and reports zero.
+    std::size_t neighbor_count() const
+    {
+      return columns_.extent(0);
+    }
 
     DensityFilter(const unsigned int nx,
                   const unsigned int ny,

@@ -626,6 +626,7 @@ namespace topd2
       update_volume_gradient();
       HeatOptimizationResult result;
       result.optimization_dofs = current.dofs;
+      result.filter_neighbor_count = filter.neighbor_count();
       result.initial_objective = current.objective;
       result.initial_response_constraint_residuals =
         current.response_constraint_residuals;

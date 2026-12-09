@@ -1693,6 +1693,7 @@ namespace topd2
         final_density[i] = host_final_density(i);
       ElasticityOptimizationResult result;
       result.optimization_dofs = current_evaluation.dofs;
+      result.filter_neighbor_count = filter.neighbor_count();
       result.initial_compliance = initial_compliance;
       result.final_compliance = current_evaluation.compliance;
       result.final_volume_fraction = current_volume_fraction();
@@ -2008,6 +2009,7 @@ namespace topd2
         final_density[i] = host_final_density(i);
       ElasticityOptimizationResult result;
       result.optimization_dofs = current.dofs;
+      result.filter_neighbor_count = filter.neighbor_count();
       result.initial_compliance = initial_compliance;
       result.final_compliance = current.compliance;
       result.final_volume_fraction = current_volume_fraction();

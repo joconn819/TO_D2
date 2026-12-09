@@ -14,6 +14,7 @@ int check_filter(const char *backend)
 {
   constexpr int cells = 9;
   topd2::DensityFilter<ExecutionSpace> filter(3, 3, 1.0, 1.0, 1.5);
+  const bool stored_neighbor_count = filter.neighbor_count() == 49;
   using MemorySpace = typename ExecutionSpace::memory_space;
   Kokkos::View<double *, MemorySpace> constant("constant", cells);
   Kokkos::View<double *, MemorySpace> constant_filtered("constant_filtered", cells);
@@ -81,6 +82,7 @@ int check_filter(const char *backend)
   filter.apply_transpose(gradient, filtered_gradient);
   topd2::DensityFilter<ExecutionSpace> identity_filter(
     3, 3, 1.0, 1.0, 0.0);
+  const bool identity_neighbor_count = identity_filter.neighbor_count() == 0;
   Kokkos::View<double *, MemorySpace> identity_output("identity_output", cells);
   Kokkos::View<double *, MemorySpace> identity_gradient_output(
     "identity_gradient_output", cells);
@@ -145,6 +147,7 @@ int check_filter(const char *backend)
       !rejects_nonfinite_density || !rejects_out_of_range_density ||
       !sensitivity_matches ||
       !identity_mapping ||
+      !stored_neighbor_count || !identity_neighbor_count ||
       !rejects_zero_minimum_density ||
       std::abs(output_dot - input_dot) > 1e-12 ||
       !(h_filtered(4) > h_filtered(1) && h_filtered(1) > 0.0) ||
@@ -157,6 +160,8 @@ int check_filter(const char *backend)
                 << " out-of-range-rejected=" << rejects_out_of_range_density
                 << " sensitivity=" << sensitivity_matches
                 << " identity=" << identity_mapping
+                << " stored-neighbors=" << filter.neighbor_count()
+                << " identity-neighbors=" << identity_filter.neighbor_count()
                 << " invalid-minimum=" << rejects_zero_minimum_density
                 << " transpose-error=" << std::abs(output_dot - input_dot)
                 << " neighborhood=" << h_filtered(4) << ',' << h_filtered(1)

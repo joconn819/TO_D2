@@ -49,6 +49,12 @@ def main(output_prefix):
     if resolved["physics"] == "elasticity":
         expected_dofs *= resolved["dimension"]
     assert summary["optimization_dofs"] == expected_dofs
+    assert type(summary.get("filter_neighbor_count")) is int
+    assert summary["filter_neighbor_count"] >= 0
+    if resolved["optimization"]["filter_radius"] == 0.0:
+        assert summary["filter_neighbor_count"] == 0
+    else:
+        assert summary["filter_neighbor_count"] > 0
     assert summary["iterations"] == completed_iterations
     assert summary["stop_reason"] in {"iteration_limit", "change_tolerance"}
     supports_change_tolerance = (

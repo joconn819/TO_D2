@@ -193,31 +193,37 @@ def render_stl_isometric(stl_path, title, subtitle, output):
     plotter.add_mesh(
         mesh,
         color="#28749b",
-        opacity=0.82,
+        # Static gallery thumbnails should read as manufactured solids.  The
+        # interactive viewer separately exposes opacity and clipping for
+        # internal inspection; translucent overlapping voxel faces obscure
+        # the actual STL silhouette in a fixed isometric image.
+        opacity=1.0,
         show_edges=False,
         smooth_shading=False,
-        ambient=0.34,
-        diffuse=0.66,
-        specular=0.12,
-        specular_power=14,
+        ambient=0.22,
+        diffuse=0.78,
+        specular=0.08,
+        specular_power=20,
     )
     plotter.view_isometric()
     plotter.camera.parallel_projection = True
-    plotter.camera.zoom(1.1)
+    # Keep the full part in frame: the STL can be strongly anisotropic (e.g.
+    # the 16 x 16 x 32 cantilever), and an aggressive zoom clips its ends.
+    plotter.camera.zoom(0.82)
     plotter.enable_anti_aliasing("ssaa")
     pixels = plotter.screenshot(return_img=True)
     plotter.close()
 
     image = Image.new("RGB", (1440, 920), (246, 249, 251))
     draw = ImageDraw.Draw(image)
-    draw_header(draw, title, subtitle + " · translucent STL isometric view")
+    draw_header(draw, title, subtitle + " · realized STL isometric view")
     draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
                            fill=(255, 255, 255), outline=(225, 232, 238), width=2)
     image.paste(Image.fromarray(pixels[:, :, :3]), (59, 146))
     draw = ImageDraw.Draw(image)
     draw.rounded_rectangle((58, 145, 1382, 830), radius=24,
                            outline=(225, 232, 238), width=2)
-    draw.text((86, 858), "Realized STL · 82% opacity", font=font(15, True),
+    draw.text((86, 858), "Realized STL surface", font=font(15, True),
               fill=(54, 76, 96))
     draw.text((875, 858), subtitle, font=font(15), fill=(89, 109, 127))
     image.save(output, optimize=True)
@@ -246,7 +252,6 @@ def render_linked_stl_previews(data_output):
         stl_path = data_output / stl_relative
         image_path = data_output / image_relative
         if stl_path.exists() and image_path.exists():
-            render_stl_isometric(stl_path, title, subtitle, image_path)
             render_stl_isometric(stl_path, title, subtitle, image_path)
 
 

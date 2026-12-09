@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -402,6 +403,7 @@ namespace
     const unsigned int iterations,
     const std::string &stop_reason,
     const unsigned int optimization_dofs,
+    const std::size_t filter_neighbor_count,
     const std::vector<topd2::ElasticityLoadCaseResponse> &initial_load_cases = {},
     const std::vector<topd2::ElasticityLoadCaseResponse> &final_load_cases = {},
     const std::vector<topd2::HeatLoadCaseResponse> &initial_heat_cases = {},
@@ -423,6 +425,7 @@ namespace
            << "  \"final_objective\": " << final_objective << ",\n"
            << "  \"volume_fraction\": " << volume_fraction << ",\n"
            << "  \"optimization_dofs\": " << optimization_dofs << ",\n"
+           << "  \"filter_neighbor_count\": " << filter_neighbor_count << ",\n"
            << "  \"iterations\": " << iterations << ",\n"
            << "  \"stop_reason\": \"" << stop_reason << "\"";
     if (!heat_case_aggregation.empty())
@@ -1681,6 +1684,7 @@ int main(int argc, char **argv)
             output_prefix, "elasticity", result.initial_compliance,
             result.final_compliance, result.final_volume_fraction,
             result.iterations, result.stop_reason, result.optimization_dofs,
+            result.filter_neighbor_count,
             result.initial_load_case_responses,
             result.final_load_case_responses);
           const double output_seconds =
@@ -1930,6 +1934,7 @@ int main(int argc, char **argv)
             output_prefix, "heat", result.initial_objective,
             result.final_objective, result.final_volume_fraction,
             result.iterations, result.stop_reason, result.optimization_dofs,
+            result.filter_neighbor_count,
             {}, {},
             result.initial_load_case_responses,
             result.final_load_case_responses,

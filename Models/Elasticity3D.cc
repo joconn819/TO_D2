@@ -874,6 +874,7 @@ namespace topd2
                                       optimization_loop_start).count();
       result.linear_solve_history = std::move(linear_solve_history);
       result.optimization_dofs = current.dofs;
+      result.filter_neighbor_count = filter.neighbor_count();
       result.final_compliance = current.compliance;
       result.final_volume_fraction =
         physical_volume_fraction(current.volume_density);

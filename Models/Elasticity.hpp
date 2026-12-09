@@ -15,6 +15,7 @@
 #include "Material.hpp"
 
 #include <string>
+#include <cstddef>
 #include <vector>
 
 namespace topd2
@@ -124,6 +125,7 @@ namespace topd2
   struct ElasticityOptimizationResult
   {
     unsigned int optimization_dofs = 0;
+    std::size_t filter_neighbor_count = 0;
     double       initial_compliance = 0.0;
     double       final_compliance = 0.0;
     double       final_volume_fraction = 0.0;
