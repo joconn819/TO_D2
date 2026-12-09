@@ -58,6 +58,21 @@ The density-weighted run retains all attachment cells, the binary 0.399994 volum
 
 The [three-design visual comparison](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/beso-comparison-512x256.png) and [objective history](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/objective-history.png) are archived with the [100-update run](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/100-update/) and [density-weighted run](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-sensitivity/). The complete run bundle includes case, manifest, resolved settings, optimization and solve histories, timing, logs, density VTU, and independently computed connectivity metrics.
 
+## Filter-radius probe with density-weighted sensitivities
+
+The wider-radius experiment was repeated after correcting BESO to use the density-weighted sensitivity filter. This is matched to the radius-0.01875 density-weighted run at the same 35-update budget; only the physical radius doubles to 0.0375 (9.6 cell widths).
+
+| Radius | Final compliance | Four-neighbor components | Largest-component share | Components ≤10 cells / cells | Wall / peak RSS | Maximum true residual |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.01875 | 2.767762 | 313 | 99.292% | 312 / 371 | 734.62 s / 211.68 MB | 5.010e-9 |
+| 0.0375 | 2.955811 | 200 | 99.334% | 194 / 270 | 697.48 s / 211.17 MB | 5.001e-9 |
+
+Doubling the radius reduces total components by 36.1%, tiny components by 37.8%, and cells in those tiny components by 27.2%; compliance rises 6.8%. Both runs retain all 256 clamp cells and 52 centered-load cells, the 0.399994 binary volume, and the true-residual gate. The largest-component share improves only 0.042 percentage points. This gives a clearer connectivity/runtime tradeoff for the corrected filter, but 200 components remain and the final update is still move-bound. Keep topology qualification open.
+
+![Matched density-weighted BESO designs at filter radii 0.01875 and 0.0375](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-radius-comparison-512x256.png)
+
+The exact wider-radius case, manifest, history, solve trace, VTU, preview, and topology metrics are archived at [`docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-sensitivity-radius2x/`](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/weighted-sensitivity-radius2x/).
+
 ## Next
 
-Keep BESO quality qualification open. Test sensitivity-filter radius and post-processing of the 371 tiny components as separate controlled questions; do not remove islands from the shown field or claim 3D/other-load support from this result. Include the density-weighted comparison in C3 evidence and continue broader compatible cases before the 2.D.3 mesh ladders.
+Keep BESO quality qualification open. The corrected-filter radius probe leaves 270 cells in 194 tiny components. Next evaluate any connectivity-aware ranking or island cleanup as a separate controlled method, retaining the unmodified density and rechecking compliance, attachments, and solid-only response; do not hide islands in the published field or claim 3D/other-load support from this result. Continue broader compatible C3 coverage before the 2.D.3 mesh ladders.
