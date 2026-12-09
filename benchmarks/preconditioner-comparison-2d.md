@@ -1,0 +1,23 @@
+# Matched preconditioner comparison · 2D elasticity
+
+Roadmap task [2.B.3](https://joconn819.github.io/TO_D2/plan.html#task-2-b-3) compares the current assembled NAND elasticity solvers on the same cantilever, with a direct reference on a small mesh and a bounded 512×256 probe. All large probes used one CPU Serial thread, the same centered 20% edge load, 0.4 volume target, density filter, OC/SIMP settings, 1e-8 relative tolerance, and 3,000 linear-iteration cap. Only the solver/preconditioner changed. The build used a CUDA-enabled executable, but the runs selected CPU Serial; finite-element assembly and solves remain CPU work.
+
+## Small direct-reference parity
+
+The 8×4 fixed-uniform-density elasticity case has 90 optimization degrees of freedom. Direct SparseDirectUMFPACK, unpreconditioned CG, Jacobi-CG, and SSOR-CG all report compliance 127.2118414079 (maximum spread 2.7e-12) at volume 0.4. The three iterative paths converged in 45, 40, and 27 iterations, respectively. Their recomputed constrained-system relative residuals were 2.98e-12, 1.39e-11, and 4.00e-11. Each method completed under the CPU and CUDA-enabled test suites; CUDA here exercises the Kokkos design kernels, while the FE solve remains host-side.
+
+## Matched 512×256 two-update probe
+
+| Assembled method | Status | Iterations across 3 state evaluations | Max true relative residual | Preconditioner setup / apply | Wall | Peak RSS | Final compliance |
+|---|---|---:|---:|---:|---:|---:|---:|
+| CG (identity) | Failed at linear cap | Did not converge by 3,000; reported solver residual 2.9112e-5 | Not recomputed; solve threw before trace/summary output | Unavailable | 54.52 s | 358.3 MiB | Not produced |
+| CGJacobi | Completed 2 updates | 2,569–2,631 (mean 2,608.7) | 9.9824e-9 | 0.000011 / 6.630 s | 67.97 s | 358.4 MiB | 12.7313086581 |
+| CGSSOR (ω=1.2) | Completed 2 updates | 967–1,063 (mean 1,020) | 9.9897e-9 | 0.003718 / 17.617 s | 65.31 s | 358.1 MiB | 12.7313086576 |
+
+Both successful probes reached the same volume (0.4) and essentially the same objective. Their timings include the full process and are single-run evidence; this fixed two-update probe does not establish a general speed ranking. SSOR reduced iteration count relative to Jacobi but took more cumulative preconditioner application time. Plain CG did not meet the declared cap and has no recomputed true residual because the solve threw before diagnostics were written. The failure is retained as a qualification result, not described as a residual pass.
+
+## Artifacts and scope
+
+The archived manifests record source commit `fd5461771151899b77dadb7c84e2239e4543dd15`, resolved settings, execution environment, logs, timing files, histories, and density fields where the run completed. Large-run artifacts live under [`docs/assets/data/preconditioner-512x256-matched/`](../docs/assets/data/preconditioner-512x256-matched/); fixed-density reference run records are under its `8x4-reference/` directory. The archived runner records predate the current scale-manifest schema, so they are kept as run records; the three 512×256 scale manifests validate against the current schema. All records point to local relative artifact paths.
+
+This completes the current assembled preconditioner comparison. It does not qualify AMG, matrix-free preconditioners, GPU PDE solves, or convergence of the optimization designs. The next roadmap item is task 2.B.4: predict filter storage and index growth before allocation, then compare those predictions with measured neighbor counts.
