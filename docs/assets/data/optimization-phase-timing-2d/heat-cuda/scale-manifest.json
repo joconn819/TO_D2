@@ -1,0 +1,453 @@
+{
+  "acceptance_tiers": {
+    "large_cpu": {
+      "2d_cells": 131072,
+      "2d_mesh_nx_ny": [
+        512,
+        256
+      ],
+      "elasticity_3d_cells": 65536,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        64,
+        32,
+        32
+      ],
+      "heat_3d_cells": 64000,
+      "heat_3d_mesh_nx_ny_nz": [
+        40,
+        40,
+        40
+      ],
+      "max_host_rss_bytes": 51539607552,
+      "max_wall_seconds_for_20_iterations": 3600,
+      "purpose": "CPU scale gate with assembled and matrix-free iterative paths"
+    },
+    "reference": {
+      "2d_cells": 3200,
+      "2d_mesh_nx_ny": [
+        80,
+        40
+      ],
+      "elasticity_3d_cells": 8192,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        16,
+        16,
+        32
+      ],
+      "purpose": "direct/iterative parity, derivatives, and debugging"
+    },
+    "routine": {
+      "purpose": "checked-in cases and switch checks"
+    },
+    "stretch": {
+      "2d_cells": 524288,
+      "2d_mesh_nx_ny": [
+        1024,
+        512
+      ],
+      "elasticity_3d_cells": 524288,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        128,
+        64,
+        64
+      ],
+      "heat_3d_cells": 512000,
+      "heat_3d_mesh_nx_ny_nz": [
+        80,
+        80,
+        80
+      ],
+      "purpose": "locate memory, convergence, and runtime limits"
+    }
+  },
+  "artifacts": {
+    "application_timing": "heat-volume-to-sink-geometry-2d.timing.json",
+    "density_field": "heat-volume-to-sink-geometry-2d.vtu",
+    "gnu_time_report": "timing-heat-cuda-clean.gnu-time.txt",
+    "input_case": "input-case.json",
+    "linear_solve_history": "heat-volume-to-sink-geometry-2d.linear-solves.csv",
+    "optimization_history": "heat-volume-to-sink-geometry-2d.csv",
+    "optimization_summary": "heat-volume-to-sink-geometry-2d.optimization.json",
+    "realization_record": "heat-volume-to-sink-geometry-2d.realization.json",
+    "realized_profile": "heat-volume-to-sink-geometry-2d.profile.json",
+    "realized_surface": "heat-volume-to-sink-geometry-2d.stl",
+    "resolved_case": "heat-volume-to-sink-geometry-2d.resolved.json",
+    "runner_stderr": "timing-heat-cuda-clean.stderr.log",
+    "runner_stdout": "timing-heat-cuda-clean.stdout.log",
+    "solid_reanalysis": "heat-volume-to-sink-geometry-2d.reanalysis.json"
+  },
+  "case": {
+    "backend": "cuda",
+    "benchmark": "volume_to_sink",
+    "dimension": 2,
+    "discretization": {
+      "estimated_unconstrained_dofs": 117,
+      "polynomial_degree": 1
+    },
+    "filter": {
+      "neighbor_count": 1656,
+      "radius_in_cell_widths": {
+        "x": 2.0000000000000004,
+        "y": 4.0
+      },
+      "radius_physical": 0.4
+    },
+    "formulation": "NAND",
+    "linear_solver": "CGJacobi",
+    "mesh": {
+      "base_nx": 12,
+      "base_ny": 8,
+      "base_nz": null,
+      "cell_count": 96,
+      "depth": null,
+      "height": 0.8,
+      "nx": 12,
+      "ny": 8,
+      "nz": null,
+      "refinement_level": 0,
+      "width": 2.4
+    },
+    "name": "heat-volume-to-sink-geometry-2d",
+    "operator_representation": "assembled",
+    "optimization": {
+      "change_tolerance": 0.0,
+      "maximum_outer_iterations": 3,
+      "volume_fraction": 0.4
+    },
+    "optimizer": "OC",
+    "physics": "heat",
+    "settings": {
+      "backend": "cuda",
+      "benchmark": "volume_to_sink",
+      "constraints": [],
+      "dimension": 2,
+      "discretization": {
+        "polynomial_degree": 1
+      },
+      "formulation": "NAND",
+      "linear_solver": "CGJacobi",
+      "load": {
+        "aggregation": "weighted_sum",
+        "cases": [],
+        "heat_source": 1.0,
+        "patch": {
+          "center_y": 0.5,
+          "center_z": 0.5,
+          "width_y": 0.2,
+          "width_z": 0.2
+        },
+        "point_force": -1.0,
+        "sampled_source": null,
+        "sink": {
+          "center_y": 0.5,
+          "width_y": 0.25
+        },
+        "sink_patch_3d": {
+          "face": "x_min",
+          "ranges": {
+            "y": [
+              0.0,
+              1.0
+            ],
+            "z": [
+              0.0,
+              1.0
+            ]
+          }
+        },
+        "source_regions": [
+          {
+            "bounds": {
+              "x": [
+                0.25,
+                0.5
+              ],
+              "y": [
+                0.25,
+                0.75
+              ]
+            },
+            "intensity": 2.0,
+            "name": "heater"
+          }
+        ],
+        "vertical_traction": -1.0
+      },
+      "material": {
+        "poisson_ratio": 0.3,
+        "thermal_conductivity": 1.0,
+        "young_modulus": 1.0
+      },
+      "mesh": {
+        "depth": 1.0,
+        "effective_subdivisions": [
+          12,
+          8
+        ],
+        "height": 0.8,
+        "nx": 12,
+        "ny": 8,
+        "nz": 1,
+        "origin": [
+          -1.5,
+          0.75
+        ],
+        "refinement_level": 0,
+        "type": "generated_rectangle",
+        "width": 2.4
+      },
+      "name": "heat-volume-to-sink-geometry-2d",
+      "operator": "symmetric",
+      "operator_representation": "assembled",
+      "optimization": {
+        "change_tolerance": 0.0,
+        "design_filter": "two_field_density",
+        "filter_radius": 0.4,
+        "iterations": 3,
+        "material_interpolation": "SIMP",
+        "minimum_conductivity_ratio": 0.001,
+        "minimum_density": 0.001,
+        "minimum_stiffness_ratio": 0.001,
+        "move_limit": 0.2,
+        "penalty": 3.0,
+        "penalty_continuation_iterations": 0,
+        "penalty_final": 3.0,
+        "projection_beta": 1.0,
+        "projection_beta_continuation_iterations": 0,
+        "projection_beta_final": 1.0,
+        "projection_mode": "single",
+        "projection_threshold": 0.5,
+        "projection_threshold_offset": 0.05,
+        "ramp_parameter": 3.0,
+        "ramp_parameter_continuation_iterations": 0,
+        "ramp_parameter_final": 3.0,
+        "regularization_length_scale": 1.0,
+        "regularization_type": "none",
+        "regularization_weight": 0.0,
+        "volume_fraction": 0.4
+      },
+      "optimizer": "OC",
+      "outputs": {
+        "density_field": "final",
+        "directory": "results"
+      },
+      "physics": "heat",
+      "realization": {
+        "attachments": [
+          {
+            "end": 4,
+            "kind": "sink",
+            "name": "centered-sink",
+            "side": "left",
+            "start": 3
+          }
+        ],
+        "enabled": true,
+        "extrusion_thickness": 0.05,
+        "threshold": 0.001,
+        "units": "m"
+      },
+      "response": {
+        "region": {
+          "name": "",
+          "x_max": 1.0,
+          "x_min": 0.0,
+          "y_max": 1.0,
+          "y_min": 0.0,
+          "z_max": 1.0,
+          "z_min": 0.0
+        },
+        "type": "thermal_compliance"
+      },
+      "run_mode": "optimization",
+      "schema_version": 1,
+      "solver_options": {
+        "maximum_iterations": 500,
+        "relative_tolerance": 1e-08
+      }
+    },
+    "sha256": "809a2432287e778457a5acbaacff3088ceb8577e3de4a14b0c37d0b05961dab4",
+    "source_path": "/tmp/topd2-clean-heat-cuda.json"
+  },
+  "created_utc": "2026-12-09T05:16:27+00:00",
+  "environment": {
+    "build_generator": null,
+    "build_metadata_source": null,
+    "build_mode": null,
+    "compiler": null,
+    "cpu_model": "AMD Ryzen 7 7435HS",
+    "dependency_versions": null,
+    "hostname": "justin-LOQ-15ARP9",
+    "logical_cpu_count": 16,
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "process_cpu_affinity_count": 16,
+    "thread_count": null,
+    "thread_environment": {}
+  },
+  "execution": {
+    "app_wall_scope": "GNU time covers the compiled app process, including initialization, all optimizer iterations, and app output.",
+    "application_executable": "/home/justin/TO_D2/build/repo-cuda-host/topd2",
+    "application_sha256": "b85d81a5c1895df18845859638374a792d39c55628da92ffd51df054b76acd39",
+    "command": [
+      "/usr/bin/python3",
+      "/tmp/topd2-timing-run/tools/topd2.py",
+      "run",
+      "/tmp/topd2-clean-heat-cuda.json",
+      "--executable",
+      "/home/justin/TO_D2/build/repo-cuda-host/topd2",
+      "--output-dir",
+      "/tmp/topd2-timing-clean-outputs/timing-heat-cuda-clean",
+      "--gnu-time",
+      "/usr/bin/time",
+      "--gnu-time-log",
+      "/tmp/topd2-timing-clean-outputs/timing-heat-cuda-clean/timing-heat-cuda-clean.gnu-time.txt"
+    ],
+    "exit_code": 0,
+    "finished_utc": "2026-12-09T05:16:28+00:00",
+    "gnu_time_executable": "/usr/bin/time",
+    "runner_wall_scope": "perf_counter covers the Python case runner and any requested realization/reanalysis postprocess.",
+    "started_utc": "2026-12-09T05:16:27+00:00"
+  },
+  "format": "TO_D2_SCALE_MANIFEST",
+  "measurements": {
+    "application_initialization_seconds": 0.287667026,
+    "artifact_bytes": {
+      "application_timing": 1964,
+      "density_field": 3630,
+      "gnu_time_report": 2097,
+      "linear_solve_history": 557,
+      "optimization_history": 413,
+      "optimization_summary": 289,
+      "realization_record": 1187,
+      "realized_profile": 4766,
+      "realized_surface": 113261,
+      "resolved_case": 3168,
+      "runner_stderr": 0,
+      "runner_stdout": 208,
+      "solid_reanalysis": 547
+    },
+    "cell_count": 96,
+    "degrees_of_freedom": null,
+    "device_memory_bytes": null,
+    "elapsed_wall_seconds": 0.58,
+    "filter_neighbor_count": 1656,
+    "final_objective": 47.835988047456,
+    "final_volume_fraction": 0.4,
+    "fixed_design": null,
+    "fixed_design_process_seconds": null,
+    "fixed_design_solve_seconds": null,
+    "gradient_evaluation_seconds": 0.0057212159999999995,
+    "host_device_transfer_bytes": null,
+    "host_device_transfer_seconds": null,
+    "initial_objective": 105.43980610118835,
+    "model_setup_seconds": 0.000327337,
+    "optimization_call_seconds": 0.011255607,
+    "optimization_dofs": 117,
+    "optimization_loop_seconds": 0.007751532,
+    "optimization_nonloop_seconds": 0.0035040750000000006,
+    "optimizer_update_seconds": 0.00389908,
+    "outer_iterations": 3,
+    "output_seconds": 0.001247782,
+    "peak_host_rss_bytes": 292286464,
+    "preconditioner_apply_seconds": 3.086900000000001e-05,
+    "preconditioner_setup_seconds": 6.533e-06,
+    "projection_volume_correction_seconds": 0.0,
+    "projection_volume_correction_work": null,
+    "realization_seconds": null,
+    "runner_wall_seconds": 1.10925244200007,
+    "setup_seconds": null,
+    "state_and_adjoint_iterations": {
+      "evaluation_count": 4,
+      "state_for_response": {
+        "maximum": 42,
+        "mean": 40.25,
+        "minimum": 39,
+        "solve_count": 4
+      }
+    },
+    "stop_reason": "iteration_limit",
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_response": {
+        "maximum": 9.590771312736232e-09,
+        "mean": 7.005605169180097e-09,
+        "minimum": 3.65342293204408e-09,
+        "solve_count": 4
+      }
+    }
+  },
+  "protocol": {
+    "current_cli_output": {
+      "density_field": "final",
+      "linear_solve_history": "each_state_and_optional_adjoint_solve_for_supported_elasticity_and_heat_cases",
+      "optimization_history": "each_outer_iteration",
+      "realization": "case_controlled_after_optimization",
+      "timing_summary": "optimization_summary_and_timing_json_after_output"
+    },
+    "execution_mode": "optimization_cli",
+    "optimization_only_skips_density_field": false,
+    "optimization_only_skips_realization": false,
+    "output_cadence_limit": "History is written every outer iteration. The final density field can be written once or omitted; per-iteration density output is unsupported.",
+    "output_cadence_supported_by_current_cli": true,
+    "requested_output_cadence": "normal",
+    "stage_capabilities": {
+      "fixed_design_solve": {
+        "execution": "optimizer_initial_state_or_2d_solid_profile_reanalysis",
+        "reason": "Standalone solid-only reanalysis is available for 2D elasticity; fixed-density solves and isolated solve timing are not.",
+        "response_source": "iteration_zero_history_or_solid_reanalysis_json",
+        "separate_mode_or_timing": false
+      },
+      "optimization_loop": {
+        "execution": "full_case_run",
+        "iteration_source": "optimization_history_csv",
+        "reason": "The loop timer includes state/adjoint work, sensitivities, updates, and in-memory history; optimizer setup/finalization remain outside it.",
+        "separate_timing": true,
+        "timing_source": "application timing JSON around the model outer loop"
+      },
+      "output": {
+        "density_field_cadence": "final",
+        "history_cadence": "each_outer_iteration",
+        "linear_solve_history_cadence": "each_2d_or_3d_elasticity_or_heat_evaluation_when_supported",
+        "per_iteration_density_control": false,
+        "realization_toggle": "case_enabled_or_optimization_only_skip",
+        "timing_source": "application timing JSON around history, optimization summary, and selected density-file writes"
+      },
+      "setup": {
+        "execution": "included_in_app_process",
+        "reason": "Model-owned design arrays, filter, optimizer state, and initial mapping are timed before the first design evaluation. Finite-element setup is repeated within each full design evaluation and remains included in gradient_evaluation_seconds.",
+        "separate_timing": true,
+        "timing_source": "v2 application timing JSON model_setup counter"
+      }
+    },
+    "stages": [
+      "setup",
+      "fixed_design_solve",
+      "optimization_loop",
+      "output"
+    ]
+  },
+  "run_id": "timing-heat-cuda-clean",
+  "schema_version": 1,
+  "source": {
+    "commit": "38cfed689258071d8790d718741f18717571d5f9",
+    "working_tree_dirty": false
+  },
+  "status": "completed",
+  "tier": "reference",
+  "unavailable_metrics": {
+    "build_generator": "The matching CMake cache does not record its generator.",
+    "build_mode": "The matching CMake cache does not define a single-configuration build mode.",
+    "compiler": "No matching CMake compiler metadata or usable compiler version is available beside the application executable.",
+    "degrees_of_freedom": "A solid-only fixed-design reanalysis DOF count is unavailable.",
+    "dependency_versions": "No deal.II or Kokkos package versions could be read from the matching build's CMake package files.",
+    "device_memory_bytes": "The current app does not report peak device memory.",
+    "fixed_design_process_seconds": "No standalone fixed-design analysis was run.",
+    "fixed_design_solve_seconds": "The app exposes no isolated timing boundary around fixed-design solver work.",
+    "host_device_transfer_bytes": "The current app does not report bytes transferred between host and device.",
+    "host_device_transfer_seconds": "The current app does not time host/device transfers.",
+    "projection_volume_correction_work": "The current app does not expose projection volume-correction iteration or reduction work.",
+    "realization_seconds": "The Python postprocess does not yet write a separate realization timing record.",
+    "setup_seconds": "The current app exposes no setup-only timing boundary.",
+    "thread_count": "Requested and effective solver thread counts are not recorded in the case artifacts."
+  }
+}

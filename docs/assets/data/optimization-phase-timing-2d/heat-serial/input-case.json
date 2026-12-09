@@ -1,0 +1,44 @@
+{
+  "name": "heat-volume-to-sink-geometry-2d",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "CGJacobi",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 12,
+    "ny": 8,
+    "origin": [-1.5, 0.75],
+    "width": 2.4,
+    "height": 0.8
+  },
+  "material": {"thermal_conductivity": 1.0},
+  "load": {
+    "heat_source": 1.0,
+    "sink": {"center_y": 0.5, "width_y": 0.25},
+    "source_regions": [
+      {"name": "heater", "bounds": {"x": [0.25, 0.5], "y": [0.25, 0.75]}, "intensity": 2.0}
+    ]
+  },
+  "response": {"type": "thermal_compliance"},
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 3,
+    "filter_radius": 0.4,
+    "move_limit": 0.2,
+    "minimum_density": 0.001
+  },
+  "solver_options": {"relative_tolerance": 1e-8, "maximum_iterations": 500},
+  "realization": {
+    "enabled": true,
+    "threshold": 0.001,
+    "units": "m",
+    "attachments": [
+      {"name": "centered-sink", "kind": "sink", "side": "left", "start": 3, "end": 4}
+    ]
+  },
+  "outputs": {"directory": "results", "density_field": "final"}
+}
