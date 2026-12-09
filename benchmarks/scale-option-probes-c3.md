@@ -45,6 +45,8 @@ All cases completed four updates, maintained volume `0.4`, and stopped at the it
 
 ## Higher-budget OC/MMA RAMP comparisons
 
+The OC/MMA RAMP heat comparison now covers 512×256 centered-sink heat. Both methods stop at 20 updates and hit the 0.1 move limit; their residuals are below 5.1e-9. OC finishes with thermal compliance 2.421153 and gray fraction 0.098877; MMA finishes at 2.398833 and 0.091370. The OC realization passes watertightness, orientation, volume, and independent heat-balance checks. See the [heat comparison](ramp-continuation-optimizer-heat-2d.md).
+
 The 20-update RAMP OC/MMA comparison now covers both 64×32×32 elasticity and 512×256 elasticity. In 3D, MMA ended at 0.248502 compliance and 0.169189 gray fraction; OC ended at 0.250395 and 0.172241. In 2D, MMA ended at 3.677990 and 0.029556; OC ended at 3.770095 and 0.026520. Thus MMA has lower final compliance in both, while grayness favors MMA in 3D and OC in 2D. Both methods remain move-bound and stop at the fixed update cap. These fixed-budget screens do not rank convergence or final topology quality; see the [3D comparison](ramp-continuation-optimizer-comparison.md) and [2D comparison](ramp-continuation-optimizer-2d.md).
 
 ## Interpretation and limits

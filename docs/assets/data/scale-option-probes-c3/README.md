@@ -61,3 +61,8 @@ The matched 20-update continuation has residuals below 1e-8 and the target volum
 ### Routine 80×40 RAMP convergence and realization
 
 The MMA case met its 0.01 maximum-change tolerance at update 92; its normal-output repeat had a byte-identical history and the threshold STL passed topology and independent-solid checks. The high-cost 64×32×32 case still reaches its move limit, so C4 remains open. See [`benchmarks/routine-ramp-convergence-80x40.md`](../../../benchmarks/routine-ramp-convergence-80x40.md) and the [`routine-80x40/`](routine-80x40/) archive.
+
+
+### OC versus MMA RAMP continuation (512×256 centered-sink heat)
+
+Matched 20-update cases met the residual tolerance and maintained volume 0.4, but both stopped at their move and iteration caps. The OC output repeat produced a watertight threshold STL; independent solid reanalysis balances generated and sink heat within 8.24e-12. The archive preserves the raw ASCII STL plus a geometry-equivalent binary STL for the viewer. See [`benchmarks/ramp-continuation-optimizer-heat-2d.md`](../../../benchmarks/ramp-continuation-optimizer-heat-2d.md) and [`ramp-continuation-20-oc/heat-2d/`](ramp-continuation-20-oc/heat-2d/).
