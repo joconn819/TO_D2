@@ -1412,10 +1412,10 @@ namespace topd2
                                                   dy,
                                                   filter_radius);
       Kokkos::View<double *, MemorySpace> design("optimization_design", n_cells);
-      Kokkos::View<double *, MemorySpace> filtered("physical_density", n_cells);
-      Kokkos::View<double *, MemorySpace> reported("reported_density", n_cells);
-      Kokkos::View<double *, MemorySpace> volume_field("volume_density", n_cells);
       Kokkos::View<double *, MemorySpace> unprojected("filtered_density", n_cells);
+      Kokkos::View<double *, MemorySpace> filtered;
+      Kokkos::View<double *, MemorySpace> reported;
+      Kokkos::View<double *, MemorySpace> volume_field;
       Kokkos::View<double *, MemorySpace> physical_sensitivity("physical_sensitivity",
                                                                n_cells);
       Kokkos::View<double *, MemorySpace> design_sensitivity("design_sensitivity",
@@ -1423,8 +1423,22 @@ namespace topd2
       Kokkos::View<double *, MemorySpace> cell_volume("cell_volume", n_cells);
       Kokkos::View<double *, MemorySpace> design_volume_gradient("design_volume_gradient",
                                                                  n_cells);
-      Kokkos::View<double *, MemorySpace> physical_volume_gradient(
-        "physical_volume_gradient", n_cells);
+      Kokkos::View<double *, MemorySpace> physical_volume_gradient;
+      if (projection.enabled)
+        {
+          filtered = Kokkos::View<double *, MemorySpace>("physical_density", n_cells);
+          reported = Kokkos::View<double *, MemorySpace>("reported_density", n_cells);
+          volume_field = Kokkos::View<double *, MemorySpace>("volume_density", n_cells);
+          if (!sensitivity_filter)
+            physical_volume_gradient = Kokkos::View<double *, MemorySpace>(
+              "physical_volume_gradient", n_cells);
+        }
+      else
+        {
+          filtered = unprojected;
+          reported = unprojected;
+          volume_field = unprojected;
+        }
       Kokkos::View<double *, MemorySpace> updated_design("updated_design", n_cells);
       auto host_design = Kokkos::create_mirror_view(design);
       auto host_cell_volume = Kokkos::create_mirror_view(cell_volume);
@@ -1479,12 +1493,6 @@ namespace topd2
             apply_smooth_heaviside_projection<ExecutionSpace>(
               unprojected, volume_field, current_projection_beta,
               thresholds.dilated);
-          }
-        else
-          {
-            Kokkos::deep_copy(filtered, unprojected);
-            Kokkos::deep_copy(reported, unprojected);
-            Kokkos::deep_copy(volume_field, unprojected);
           }
         const auto host_filtered = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), filtered);
@@ -1824,10 +1832,10 @@ namespace topd2
                                                   dy,
                                                   filter_radius);
       Kokkos::View<double *, MemorySpace> design("mbb_design", n_cells);
-      Kokkos::View<double *, MemorySpace> filtered("mbb_physical_density", n_cells);
-      Kokkos::View<double *, MemorySpace> reported("mbb_reported_density", n_cells);
-      Kokkos::View<double *, MemorySpace> volume_field("mbb_volume_density", n_cells);
       Kokkos::View<double *, MemorySpace> unprojected("mbb_filtered_density", n_cells);
+      Kokkos::View<double *, MemorySpace> filtered;
+      Kokkos::View<double *, MemorySpace> reported;
+      Kokkos::View<double *, MemorySpace> volume_field;
       Kokkos::View<double *, MemorySpace> physical_sensitivity(
         "mbb_physical_sensitivity", n_cells);
       Kokkos::View<double *, MemorySpace> design_sensitivity(
@@ -1835,8 +1843,25 @@ namespace topd2
       Kokkos::View<double *, MemorySpace> cell_volume("mbb_cell_volume", n_cells);
       Kokkos::View<double *, MemorySpace> design_volume_gradient(
         "mbb_design_volume_gradient", n_cells);
-      Kokkos::View<double *, MemorySpace> physical_volume_gradient(
-        "mbb_physical_volume_gradient", n_cells);
+      Kokkos::View<double *, MemorySpace> physical_volume_gradient;
+      if (projection.enabled)
+        {
+          filtered = Kokkos::View<double *, MemorySpace>(
+            "mbb_physical_density", n_cells);
+          reported = Kokkos::View<double *, MemorySpace>(
+            "mbb_reported_density", n_cells);
+          volume_field = Kokkos::View<double *, MemorySpace>(
+            "mbb_volume_density", n_cells);
+          if (!sensitivity_filter)
+            physical_volume_gradient = Kokkos::View<double *, MemorySpace>(
+              "mbb_physical_volume_gradient", n_cells);
+        }
+      else
+        {
+          filtered = unprojected;
+          reported = unprojected;
+          volume_field = unprojected;
+        }
       Kokkos::View<double *, MemorySpace> updated_design("mbb_updated_design", n_cells);
       auto host_design = Kokkos::create_mirror_view(design);
       auto host_cell_volume = Kokkos::create_mirror_view(cell_volume);
@@ -1885,12 +1910,6 @@ namespace topd2
             apply_smooth_heaviside_projection<ExecutionSpace>(
               unprojected, volume_field, current_projection_beta,
               thresholds.dilated);
-          }
-        else
-          {
-            Kokkos::deep_copy(filtered, unprojected);
-            Kokkos::deep_copy(reported, unprojected);
-            Kokkos::deep_copy(volume_field, unprojected);
           }
         const auto host_filtered = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), filtered);

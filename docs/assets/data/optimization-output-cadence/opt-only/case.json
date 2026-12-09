@@ -1,0 +1,55 @@
+{
+  "name": "inactive-work-cantilever-solid8x4",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "dimension": 2,
+  "discretization": {
+    "polynomial_degree": 2
+  },
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 8,
+    "ny": 4,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 4,
+    "filter_radius": 0.3,
+    "design_filter": "one_field_sensitivity"
+  },
+  "realization": {
+    "enabled": true,
+    "threshold": 0.001,
+    "units": "m",
+    "extrusion_thickness": 0.05,
+    "attachments": [
+      {
+        "name": "clamp-left",
+        "kind": "support",
+        "side": "left",
+        "start": 0,
+        "end": 3
+      },
+      {
+        "name": "centered-load",
+        "kind": "load",
+        "side": "right",
+        "start": 1,
+        "end": 2
+      }
+    ]
+  },
+  "outputs": {
+    "density_field": "final"
+  },
+  "load": {
+    "patch": {
+      "center_y": 0.5,
+      "width_y": 0.5
+    }
+  }
+}

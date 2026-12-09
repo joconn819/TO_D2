@@ -1,0 +1,41 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "centered-load"
+    ],
+    "supports": [
+      "clamp-left"
+    ]
+  },
+  "geometry": {
+    "area": 2.0,
+    "enclosed_volume": 0.09999999999999996,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      8,
+      4
+    ],
+    "spacing": [
+      0.25,
+      0.25
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "inactive-work-cantilever-solid8x4",
+  "threshold": 0.001,
+  "units": "m",
+  "validation": {
+    "attachment_added_area": 0.0,
+    "attachment_added_cells": 0,
+    "boundary_loop_count": 1,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 1.0,
+    "retained_density_cells": 32,
+    "triangle_count": 176,
+    "volume_relative_error": 4.163336342344337e-16,
+    "watertight": true
+  }
+}

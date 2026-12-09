@@ -1,0 +1,14 @@
+{
+  "source_field": "docs/assets/data/elasticity-cantilever-16x16x32-realization/density.vtu",
+  "source_field_sha256": "b06c272b623d5cdfd447a8f7725f776d37dc8aef368b549a60457d83acb75c16",
+  "source_run_id": "elasticity-cantilever-16x16x32-realization",
+  "elapsed_wall_seconds": 0.38,
+  "peak_host_rss_kib": 45244,
+  "retained_voxels": 3560,
+  "mask_bytes": 8192,
+  "stl_bytes": 853235,
+  "realization_record": "elasticity-cantilever-16x16x32-realization.realization.json",
+  "mask": "elasticity-cantilever-16x16x32-realization.mask.bin",
+  "stl": "elasticity-cantilever-16x16x32-realization.stl",
+  "gnu_time_report": "gnu-time.txt"
+}

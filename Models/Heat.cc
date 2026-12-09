@@ -559,9 +559,16 @@ namespace topd2
         "heat_optimization_updated_design", n_cells);
       Kokkos::View<double *, MemorySpace> cell_volume("heat_cell_volume", n_cells);
       Kokkos::View<double *, MemorySpace> unprojected("heat_filtered_density", n_cells);
-      Kokkos::View<double *, MemorySpace> physical("heat_physical_density", n_cells);
-      Kokkos::View<double *, MemorySpace> physical_volume_gradient(
-        "heat_physical_volume_gradient", n_cells);
+      Kokkos::View<double *, MemorySpace> physical;
+      Kokkos::View<double *, MemorySpace> physical_volume_gradient;
+      if (projection.enabled)
+        {
+          physical = Kokkos::View<double *, MemorySpace>(
+            "heat_physical_density", n_cells);
+          if (!sensitivity_filter)
+            physical_volume_gradient = Kokkos::View<double *, MemorySpace>(
+              "heat_physical_volume_gradient", n_cells);
+        }
       Kokkos::View<double *, MemorySpace> design_volume_gradient(
         "heat_design_volume_gradient", n_cells);
       if (projection.enabled && sensitivity_filter)
