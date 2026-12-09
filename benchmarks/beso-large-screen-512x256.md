@@ -15,6 +15,21 @@ Each completed 36 state evaluations and stopped at the requested iteration cap. 
 
 The objective histories should not be compared as optimizer rankings: the initial designs differ, and BESO preserves full clamp/load cells while the OC configuration does not impose those passive cells. The OC result is shown as contextual evidence under the same physical mesh and response.
 
+## Filter-radius diagnostic
+
+To diagnose the fragmented topology without changing the load, solver, update budget, or filter-storage implementation, a second 512×256 BESO screen doubled the physical one-field sensitivity-filter radius from `0.01875` (4.8 cell widths) to `0.0375` (9.6 cell widths). Both runs used one CPU thread, on-the-fly filtering, assembled CGSSOR, 35 updates, a `5e-9` requested solve tolerance, a 6,000-iteration cap, and an 8 GiB process address-space limit. The wider-radius case also has an optimization-only execution and a normal-output repeat; their complete history rows match exactly.
+
+| Filter radius | Final compliance | Peak compliance at update 31 | Four-neighbor solid components | Largest component share | Components ≤10 cells | App wall / peak RSS |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.01875 | 9.200457 | 9.344017 | 370 | 93.34% | 296 | 699.45 s / 212.86 MB |
+| 0.0375 | 14.471487 | 17.720924 | 146 | 95.58% | 107 | 801.25 s / 212.48 MB |
+
+The wider filter reduced the component count by 60.5% and raised the largest-component share by 2.45 percentage points, while reducing the number of components of at most ten cells from 296 to 107. It still leaves 203 cells in those small components and is not a connected-solid result. Final compliance is 57.3% higher than the baseline, and the update-31 peak is nearly twice the baseline final response. Thus doubling the filter radius improves these connectivity indicators at a substantial objective and runtime cost; it does not qualify topology quality. Both final fields retained all 256 clamp cells and all 52 centered-load cells, used 52,428 binary solid cells (volume 0.399994), and passed the 1e-8 true-residual gate; the wider-radius maximum recomputed residual is 5.492e-9.
+
+Objective history is relatively smooth during the volume-removal phase, then becomes unstable during swaps at the target volume. The baseline updates 32–35 alternate compliance between 8.831 and 9.203. With the wider filter, compliance peaks at 17.721 on update 31 and falls to 14.471 by update 35; updates 32–35 are 16.741, 14.720, 14.595, and 14.471. The implementation globally ranks cells and swaps candidates without spatial or connectivity constraints. That mechanism is a plausible cause of the remaining islands and post-target objective changes, but this experiment does not isolate causality. Keep the BESO design-quality gate open; a spatial penalty must be tested against its risk of suppressing legitimate narrow members.
+
+The normal-output repeat, optimization-only run, density preview, exact case, and independently computed cell-component metrics are archived at [`docs/assets/data/scale-option-probes-c3/beso-large-512x256/filter2x/`](../docs/assets/data/scale-option-probes-c3/beso-large-512x256/filter2x/).
+
 ## Solver-cap calibration
 
 The first BESO attempt with a 3,000-iteration limit stopped when deal.II's CG estimate reached `1.857e-9` at the cap; app wall time was 476.45 s and peak RSS was 212,860,928 B. A retry with a 6,000 cap and `1e-8` requested tolerance completed, but two recomputed residuals slightly exceeded `1e-8` (maximum `1.006e-8`). The final matched pair uses tolerance `5e-9`; both maximum recomputed residuals pass the required `1e-8` acceptance gate, with the BESO maximum `5.109e-9`. The earlier attempts are preserved under the archive's `attempts/` directory.
@@ -29,4 +44,4 @@ Reproduce either run sequentially with `ulimit -v 8388608`, `OMP_NUM_THREADS=1 D
 
 ## Next
 
-Keep BESO's design-quality gate open. Diagnose fragmentation and objective stability before broadening its mapping or adding ESO. The next roadmap implementation gates are versioned restart checkpoints and a distinct GCMMA adapter; neither is implemented yet.
+The radius diagnostic above completes an initial fragmentation and objective-stability investigation, but it does not close the BESO quality gate. Broaden C3 coverage only with this filter/runtime tradeoff recorded; any spatial regularization or connectivity-aware ranking needs its own controlled comparison. Tasks 2.D.1–2.D.2 have since added versioned MMA/RAMP restart checkpoints; continue broader C3 coverage before the 2.D.3 mesh ladders.

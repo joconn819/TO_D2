@@ -1,0 +1,16 @@
+{
+  "threshold": 0.5,
+  "grid": [512, 256],
+  "solid_cells": 52428,
+  "volume_fraction": 0.399993896484375,
+  "four_neighbor_components": 146,
+  "largest_component_cells": 50110,
+  "largest_component_fraction": 0.9557869840543222,
+  "components_at_most_10_cells": 107,
+  "cells_in_components_at_most_10": 203,
+  "retained_clamp_cells": 256,
+  "expected_clamp_cells": 256,
+  "retained_centered_load_cells": 52,
+  "expected_centered_load_cells": 52,
+  "source": "point-density values averaged over each quad; this exported BESO field is exactly binary per cell"
+}
