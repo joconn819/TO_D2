@@ -1,0 +1,428 @@
+{
+  "acceptance_tiers": {
+    "large_cpu": {
+      "2d_cells": 131072,
+      "2d_mesh_nx_ny": [
+        512,
+        256
+      ],
+      "elasticity_3d_cells": 65536,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        64,
+        32,
+        32
+      ],
+      "heat_3d_cells": 64000,
+      "heat_3d_mesh_nx_ny_nz": [
+        40,
+        40,
+        40
+      ],
+      "max_host_rss_bytes": 51539607552,
+      "max_wall_seconds_for_20_iterations": 3600,
+      "purpose": "CPU scale gate with assembled and matrix-free iterative paths"
+    },
+    "reference": {
+      "2d_cells": 3200,
+      "2d_mesh_nx_ny": [
+        80,
+        40
+      ],
+      "elasticity_3d_cells": 8192,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        16,
+        16,
+        32
+      ],
+      "purpose": "direct/iterative parity, derivatives, and debugging"
+    },
+    "routine": {
+      "purpose": "checked-in cases and switch checks"
+    },
+    "stretch": {
+      "2d_cells": 524288,
+      "2d_mesh_nx_ny": [
+        1024,
+        512
+      ],
+      "elasticity_3d_cells": 524288,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        128,
+        64,
+        64
+      ],
+      "heat_3d_cells": 512000,
+      "heat_3d_mesh_nx_ny_nz": [
+        80,
+        80,
+        80
+      ],
+      "purpose": "locate memory, convergence, and runtime limits"
+    }
+  },
+  "artifacts": {
+    "application_timing": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe.timing.json",
+    "density_field": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe.vtu",
+    "gnu_time_report": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe-01.gnu-time.txt",
+    "linear_solve_history": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe.linear-solves.csv",
+    "optimization_history": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe.csv",
+    "optimization_summary": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe.optimization.json",
+    "resolved_case": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe.resolved.json",
+    "runner_stderr": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe-01.stderr.log",
+    "runner_stdout": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe-01.stdout.log"
+  },
+  "case": {
+    "backend": "serial",
+    "benchmark": "cantilever",
+    "dimension": 2,
+    "discretization": {
+      "estimated_unconstrained_dofs": 263682,
+      "polynomial_degree": 1
+    },
+    "filter": {
+      "neighbor_count": 8939760,
+      "radius_in_cell_widths": {
+        "x": 4.8,
+        "y": 4.8
+      },
+      "radius_physical": 0.01875
+    },
+    "formulation": "NAND",
+    "linear_solver": "CGMG",
+    "mesh": {
+      "base_nx": 512,
+      "base_ny": 256,
+      "base_nz": null,
+      "cell_count": 131072,
+      "depth": null,
+      "height": 1.0,
+      "nx": 512,
+      "ny": 256,
+      "nz": null,
+      "refinement_level": 0,
+      "width": 2.0
+    },
+    "name": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe",
+    "operator_representation": "matrix_free_cpu",
+    "optimization": {
+      "change_tolerance": 0.0,
+      "maximum_outer_iterations": 2,
+      "volume_fraction": 0.4
+    },
+    "optimizer": "OC",
+    "physics": "elasticity",
+    "settings": {
+      "backend": "serial",
+      "benchmark": "cantilever",
+      "constraints": [],
+      "dimension": 2,
+      "discretization": {
+        "polynomial_degree": 1
+      },
+      "formulation": "NAND",
+      "linear_solver": "CGMG",
+      "load": {
+        "aggregation": "weighted_sum",
+        "cases": [],
+        "heat_source": 1.0,
+        "patch": {
+          "center_y": 0.5,
+          "center_z": 0.5,
+          "width_y": 0.2,
+          "width_z": 0.2
+        },
+        "point_force": -1.0,
+        "sampled_source": null,
+        "sink": {
+          "center_y": 0.5,
+          "width_y": 1.0
+        },
+        "sink_patch_3d": {
+          "face": "x_min",
+          "ranges": {
+            "y": [
+              0.0,
+              1.0
+            ],
+            "z": [
+              0.0,
+              1.0
+            ]
+          }
+        },
+        "source_regions": [],
+        "vertical_traction": -1.0
+      },
+      "material": {
+        "poisson_ratio": 0.3,
+        "thermal_conductivity": 1.0,
+        "young_modulus": 1.0
+      },
+      "mesh": {
+        "depth": 1.0,
+        "effective_subdivisions": [
+          512,
+          256
+        ],
+        "height": 1.0,
+        "nx": 512,
+        "ny": 256,
+        "nz": 1,
+        "origin": [
+          0.0,
+          0.0
+        ],
+        "refinement_level": 0,
+        "type": "generated_rectangle",
+        "width": 2.0
+      },
+      "name": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe",
+      "operator": "symmetric",
+      "operator_representation": "matrix_free_cpu",
+      "optimization": {
+        "change_tolerance": 0.0,
+        "design_filter": "two_field_density",
+        "filter_radius": 0.01875,
+        "iterations": 2,
+        "material_interpolation": "SIMP",
+        "minimum_conductivity_ratio": 0.001,
+        "minimum_density": 0.001,
+        "minimum_stiffness_ratio": 0.001,
+        "move_limit": 0.1,
+        "penalty": 3.0,
+        "penalty_continuation_iterations": 0,
+        "penalty_final": 3.0,
+        "projection_beta": 1.0,
+        "projection_beta_continuation_iterations": 0,
+        "projection_beta_final": 1.0,
+        "projection_mode": "single",
+        "projection_threshold": 0.5,
+        "projection_threshold_offset": 0.05,
+        "ramp_parameter": 3.0,
+        "ramp_parameter_continuation_iterations": 0,
+        "ramp_parameter_final": 3.0,
+        "regularization_length_scale": 1.0,
+        "regularization_type": "none",
+        "regularization_weight": 0.0,
+        "volume_fraction": 0.4
+      },
+      "optimizer": "OC",
+      "outputs": {
+        "density_field": "final",
+        "directory": "results"
+      },
+      "physics": "elasticity",
+      "realization": {
+        "attachments": [],
+        "enabled": false,
+        "extrusion_thickness": 0.05,
+        "threshold": 0.5,
+        "units": "m"
+      },
+      "response": {
+        "region": {
+          "name": "",
+          "x_max": 1.0,
+          "x_min": 0.0,
+          "y_max": 1.0,
+          "y_min": 0.0,
+          "z_max": 1.0,
+          "z_min": 0.0
+        },
+        "type": "compliance"
+      },
+      "schema_version": 1,
+      "solver_options": {
+        "maximum_iterations": 3000,
+        "relative_tolerance": 1e-08
+      }
+    },
+    "sha256": "197b0de208a1742104d28670bf333f5b4321d51436debb9f2a8dae60458bde1e",
+    "source_path": "/home/justin/TO_D2/cases/elasticity-cantilever-512x256-matrixfree-mg-matched-probe.json"
+  },
+  "created_utc": "2026-12-09T03:05:17+00:00",
+  "environment": {
+    "build_generator": "Unix Makefiles",
+    "build_metadata_source": "/home/justin/TO_D2/build/repo-cuda/CMakeCache.txt",
+    "build_mode": "Release",
+    "compiler": {
+      "id": "GNU",
+      "path": "/home/justin/TO_D2/build/kokkos-5.3/bin/nvcc_wrapper",
+      "version": "15.2.0",
+      "version_source": "CMakeFiles/CMakeCXXCompiler.cmake"
+    },
+    "cpu_model": "AMD Ryzen 7 7435HS",
+    "dependency_versions": {
+      "Kokkos": "5.3.1",
+      "deal.II": "9.9.0-pre"
+    },
+    "hostname": "justin-LOQ-15ARP9",
+    "logical_cpu_count": 16,
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "process_cpu_affinity_count": 16,
+    "thread_count": null,
+    "thread_environment": {
+      "DEAL_II_NUM_THREADS": "1",
+      "KOKKOS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1"
+    }
+  },
+  "execution": {
+    "app_wall_scope": "GNU time covers the compiled app process, including initialization, all optimizer iterations, and app output.",
+    "application_executable": "/home/justin/TO_D2/build/repo-cuda/topd2",
+    "application_sha256": "25a7d349ea6f4a8f14e711964e70256bbf58c691231367598d35579dd8998725",
+    "command": [
+      "/usr/bin/python3",
+      "/home/justin/TO_D2/tools/topd2.py",
+      "run",
+      "/home/justin/TO_D2/cases/elasticity-cantilever-512x256-matrixfree-mg-matched-probe.json",
+      "--executable",
+      "/home/justin/TO_D2/build/repo-cuda/topd2",
+      "--output-dir",
+      "/home/justin/TO_D2/benchmarks/run-output/2a3-matrixfree/elasticity-cantilever-512x256-matrixfree-mg-matched-probe-01",
+      "--gnu-time",
+      "/usr/bin/time",
+      "--gnu-time-log",
+      "/home/justin/TO_D2/benchmarks/run-output/2a3-matrixfree/elasticity-cantilever-512x256-matrixfree-mg-matched-probe-01/elasticity-cantilever-512x256-matrixfree-mg-matched-probe-01.gnu-time.txt"
+    ],
+    "exit_code": 0,
+    "finished_utc": "2026-12-09T03:06:01+00:00",
+    "gnu_time_executable": "/usr/bin/time",
+    "runner_wall_scope": "perf_counter covers the Python case runner and any requested realization/reanalysis postprocess.",
+    "started_utc": "2026-12-09T03:05:17+00:00"
+  },
+  "format": "TO_D2_SCALE_MANIFEST",
+  "measurements": {
+    "application_initialization_seconds": 0.267676466,
+    "artifact_bytes": {
+      "application_timing": 968,
+      "density_field": 3074217,
+      "gnu_time_report": 2082,
+      "linear_solve_history": 442,
+      "optimization_history": 325,
+      "optimization_summary": 451,
+      "resolved_case": 2861,
+      "runner_stderr": 0,
+      "runner_stdout": 168
+    },
+    "cell_count": 131072,
+    "degrees_of_freedom": null,
+    "device_memory_bytes": null,
+    "elapsed_wall_seconds": 43.76,
+    "filter_neighbor_count": 8939760,
+    "final_objective": 12.731308657669896,
+    "final_volume_fraction": 0.3999999999999202,
+    "fixed_design": null,
+    "fixed_design_process_seconds": null,
+    "fixed_design_solve_seconds": null,
+    "gradient_evaluation_seconds": null,
+    "host_device_transfer_bytes": null,
+    "host_device_transfer_seconds": null,
+    "initial_objective": 22.3872556329837,
+    "optimization_call_seconds": 42.913848969,
+    "optimization_dofs": 263682,
+    "optimization_loop_seconds": 5.389216362,
+    "optimization_nonloop_seconds": 37.524632607,
+    "optimizer_update_seconds": null,
+    "outer_iterations": 2,
+    "output_seconds": 0.194625392,
+    "peak_host_rss_bytes": 587771904,
+    "preconditioner_apply_seconds": 3.299152284,
+    "preconditioner_setup_seconds": 1.018897677,
+    "projection_volume_correction_work": null,
+    "realization_seconds": null,
+    "runner_wall_seconds": 43.82688723999999,
+    "setup_seconds": null,
+    "state_and_adjoint_iterations": {
+      "adjoint": "state solution reused for symmetric compliance; no separate solve",
+      "evaluation_count": 3,
+      "state_for_compliance": {
+        "maximum": 11,
+        "mean": 10.0,
+        "minimum": 9,
+        "solve_count": 3
+      }
+    },
+    "stop_reason": "iteration_limit",
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_compliance": {
+        "maximum": 6.134643776411374e-09,
+        "mean": 4.117701019948613e-09,
+        "minimum": 1.987658651656466e-09,
+        "solve_count": 3
+      }
+    }
+  },
+  "protocol": {
+    "current_cli_output": {
+      "density_field": "final",
+      "linear_solve_history": "each_state_and_optional_adjoint_solve_for_supported_elasticity_and_heat_cases",
+      "optimization_history": "each_outer_iteration",
+      "realization": "case_controlled_after_optimization",
+      "timing_summary": "optimization_summary_and_timing_json_after_output"
+    },
+    "execution_mode": "optimization_cli",
+    "optimization_only_skips_density_field": false,
+    "optimization_only_skips_realization": false,
+    "output_cadence_limit": "History is written every outer iteration. The final density field can be written once or omitted; per-iteration density output is unsupported.",
+    "output_cadence_supported_by_current_cli": true,
+    "requested_output_cadence": "normal",
+    "stage_capabilities": {
+      "fixed_design_solve": {
+        "execution": "optimizer_initial_state_or_2d_solid_profile_reanalysis",
+        "reason": "Standalone solid-only reanalysis is available for 2D elasticity; fixed-density solves and isolated solve timing are not.",
+        "response_source": "iteration_zero_history_or_solid_reanalysis_json",
+        "separate_mode_or_timing": false
+      },
+      "optimization_loop": {
+        "execution": "full_case_run",
+        "iteration_source": "optimization_history_csv",
+        "reason": "The loop timer includes state/adjoint work, sensitivities, updates, and in-memory history; optimizer setup/finalization remain outside it.",
+        "separate_timing": true,
+        "timing_source": "application timing JSON around the model outer loop"
+      },
+      "output": {
+        "density_field_cadence": "final",
+        "history_cadence": "each_outer_iteration",
+        "linear_solve_history_cadence": "each_2d_or_3d_elasticity_or_heat_evaluation_when_supported",
+        "per_iteration_density_control": false,
+        "realization_toggle": "case_enabled_or_optimization_only_skip",
+        "timing_source": "application timing JSON around history, optimization summary, and selected density-file writes"
+      },
+      "setup": {
+        "execution": "included_in_app_process",
+        "reason": "Application initialization is timed, but finite-element and filter setup remains inside the optimizer call and is not separately isolated.",
+        "separate_timing": false
+      }
+    },
+    "stages": [
+      "setup",
+      "fixed_design_solve",
+      "optimization_loop",
+      "output"
+    ]
+  },
+  "run_id": "elasticity-cantilever-512x256-matrixfree-mg-matched-probe-01",
+  "schema_version": 1,
+  "source": {
+    "commit": "c7990d1040d01f0a503208b8da9d983274acb77b",
+    "working_tree_dirty": true
+  },
+  "status": "completed",
+  "tier": "large_cpu",
+  "unavailable_metrics": {
+    "degrees_of_freedom": "A solid-only fixed-design reanalysis DOF count is unavailable.",
+    "device_memory_bytes": "The current app does not report peak device memory.",
+    "fixed_design_process_seconds": "No standalone fixed-design analysis was run.",
+    "fixed_design_solve_seconds": "The app exposes no isolated timing boundary around fixed-design solver work.",
+    "gradient_evaluation_seconds": "The current app does not time sensitivity or gradient evaluation separately.",
+    "host_device_transfer_bytes": "The current app does not report bytes transferred between host and device.",
+    "host_device_transfer_seconds": "The current app does not time host/device transfers.",
+    "optimizer_update_seconds": "The current app does not time optimizer updates separately.",
+    "projection_volume_correction_work": "The current app does not expose projection volume-correction iteration or reduction work.",
+    "realization_seconds": "The Python postprocess does not yet write a separate realization timing record.",
+    "setup_seconds": "The current app exposes no setup-only timing boundary.",
+    "thread_count": "Requested and effective solver thread counts are not recorded in the case artifacts."
+  }
+}

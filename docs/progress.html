@@ -4,34 +4,22 @@
 <section class="hero"><div class="wrap"><div class="eyebrow">Three latest verified tasks</div><h1>Recent project progress</h1><p class="lead">This page tracks the three most recently completed and verified tasks, newest first.</p></div></section>
 <main class="wrap"><section class="section"><div class="grid">
 <article class="card">
+<span class="tag">Stage 2 · scale diagnostics</span>
+<h2>Run and compare matched 512×256 probes</h2>
+<p>Task 2.A.3 completed two sequential two-update CPU Serial runs: assembled CGSSOR and native MatrixFree CGMG. Both used 263,682 design DOFs, about 8.94 million filter neighbors, and roughly 560 MiB peak RSS. Maximum residuals stayed below 1e-8; objective histories agreed within 1.34e-9 and cell-ordered density within 5.96e-8. They are fixed-budget diagnostics, not converged runs or a speed ranking.</p>
+<p class="muted">See the <a href="results.html#matched-512x256-probes">results comparison</a>, <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-512x256-probe-results.md">full report</a>, and <a href="plan.html#task-2-a-4">next task 2.A.4</a>.</p>
+</article>
+<article class="card">
 <span class="tag">Stage 2 · solver protocol</span>
 <h2>Freeze the matched 512×256 solver probe pair</h2>
-<p>Task 2.A.2 now has two case files that differ in operator and solver path: assembled CGSSOR and native MatrixFree CGMG. The protocol fixes the common 512×256 cantilever, two-update budget, tolerances, output cadence, and one-thread CPU environment. It calls for sequential runs and review of resource use before longer jobs.</p>
-<p class="muted">See the <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-512x256-pair-protocol.md">probe protocol</a> and <a href="plan.html#task-2-a-3">task 2.A.3</a>.</p>
+<p>Task 2.A.2 added paired cases that differ in operator and solver path: assembled CGSSOR and native MatrixFree CGMG. The protocol fixes common cantilever inputs, the two-update budget, tolerances, output cadence, and one-thread CPU environment.</p>
+<p class="muted">See the <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-512x256-pair-protocol.md">probe protocol</a>.</p>
 </article>
 <article class="card">
 <span class="tag">Stage 2 · scale coverage</span>
 <h2>Inventory archived scale runs and gaps</h2>
 <p>Task 2.A.1 has a manifest-keyed inventory of all 11 archived scale runs plus the legacy failed 512×256 matrix-free probe. It distinguishes fixed-budget outcomes from the single converged run, records schema gaps, and identifies missing large 2D heat and CUDA scale coverage.</p>
 <p class="muted">See the <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/scale-coverage-inventory.md">scale coverage inventory</a>.</p>
-</article>
-<article class="card">
-<span class="tag">Stage 8 · results and reporting</span>
-<h2>Add a 22-item visual index of results</h2>
-<p>The Results page now opens with 22 image and STL previews sorted by density-design degrees of freedom, then response type. Each thumbnail links to the detailed run section, making the published 2D density images and realized 3D solids easier to browse.</p>
-<p class="muted">See the <a href="results.html#visual-index">visual index</a> and <a href="results.html">full Results page</a>.</p>
-</article>
-<article class="card">
-<span class="tag">Stage 3 · STL realization</span>
-<h2>Render gallery previews from realized 3D STLs</h2>
-<p>The refined 16×16×32 elasticity cantilever and 16×16×16 heat conductor now appear as static isometric views loaded from their realized STL meshes. Sharper voxel-step edges make the surface geometry easier to read. The full viewers retain orbit, zoom, opacity, and clipping controls.</p>
-<p class="muted">See the <a href="results.html#recent-3d-stls">3D gallery</a>, <a href="results.html#voxel-realization-16x16x32">cantilever STL viewer</a>, and <a href="results.html#heat-response-constraint-stl-viewer">heat STL viewer</a>.</p>
-</article>
-<article class="card">
-<span class="tag">Stage 4 · generated geometry</span>
-<h2>Verify translated 2D geometry and physical regions</h2>
-<p>A 2D generated rectangle now accepts <code>mesh.origin: [x,y]</code> (default [0,0]) and variable positive extents for cantilever elasticity and volume-to-sink heat. Normalized boundary, load, sink, source, and response regions follow the physical geometry; filtering and volume scaling use its physical size, and density VTU, realization profile/STL, and solid-only reanalysis preserve it. On a 12×8 grid, elasticity ran 3 updates at origin [1.25,-0.75] and extents 3×1.5 (compliance 74.13945693→36.81735985, volume 0.4); heat ran 3 updates at [-1.5,0.75] and extents 2.4×0.8 (thermal compliance 105.43980610→47.83598805, volume 0.4). CPU Serial and CUDA outputs for final density, profile, and STL are byte-identical; history/artifact parity passed. CPU app geometry/schema CTests passed 5/5; CUDA geometry runs/output and four parity tests passed. These are short geometry-path integrations, not academic benchmarks. Half-MBB, <code>uniform_square_center_sink</code>, and all 3D cases remain canonical-geometry-only.</p>
-<p class="muted">See the <a href="results.html#generated-2d-geometry">geometry results</a> and <a href="plan.html">geometry roadmap</a>.</p>
 </article>
 </div></section></main>
 <footer><div class="wrap"><a href="plan.html">Full roadmap and known issues</a> · <a href="results.html">Optimization results</a></div></footer></body></html>

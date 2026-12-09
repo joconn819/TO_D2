@@ -84,6 +84,10 @@
             "nx": {"type": "integer", "minimum": 1},
             "ny": {"type": "integer", "minimum": 1},
             "nz": {"type": ["integer", "null"], "minimum": 1},
+            "base_nx": {"type": "integer", "minimum": 1},
+            "base_ny": {"type": "integer", "minimum": 1},
+            "base_nz": {"type": ["integer", "null"], "minimum": 1},
+            "refinement_level": {"type": "integer", "minimum": 0},
             "cell_count": {"type": "integer", "minimum": 1},
             "width": {"type": "number", "exclusiveMinimum": 0},
             "height": {"type": "number", "exclusiveMinimum": 0},
@@ -111,6 +115,14 @@
             "maximum_outer_iterations": {"type": "integer", "minimum": 1},
             "volume_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
             "change_tolerance": {"type": "number", "minimum": 0, "exclusiveMaximum": 1}
+          },
+          "additionalProperties": false
+        },
+        "discretization": {
+          "type": "object",
+          "properties": {
+            "polynomial_degree": {"type": "integer", "minimum": 1},
+            "estimated_unconstrained_dofs": {"type": "integer", "minimum": 0}
           },
           "additionalProperties": false
         }
@@ -181,6 +193,7 @@
         "gradient_evaluation_seconds": {"type": ["number", "null"], "minimum": 0},
         "optimizer_update_seconds": {"type": ["number", "null"], "minimum": 0},
         "preconditioner_setup_seconds": {"type": ["number", "null"], "minimum": 0},
+        "preconditioner_apply_seconds": {"type": ["number", "null"], "minimum": 0},
         "projection_volume_correction_work": {"type": ["integer", "null"], "minimum": 0},
         "host_device_transfer_bytes": {"type": ["integer", "null"], "minimum": 0},
         "host_device_transfer_seconds": {"type": ["number", "null"], "minimum": 0},
