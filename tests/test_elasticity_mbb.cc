@@ -59,6 +59,10 @@ namespace
       topd2::solve_elasticity_mbb_solid_mask(
         12, 4, full_mask, 1.0, 0.3, -1.0,
         topd2::LinearSolverType::sparse_direct, {}, 2, 1);
+    const auto full_solid_q2_refined_level_two =
+      topd2::solve_elasticity_mbb_solid_mask(
+        12, 4, full_mask, 1.0, 0.3, -1.0,
+        topd2::LinearSolverType::sparse_direct, {}, 2, 2);
     bool rejected_q3_solid = false;
     try
       {
@@ -75,7 +79,7 @@ namespace
       {
         (void)topd2::solve_elasticity_mbb_solid_mask(
           12, 4, full_mask, 1.0, 0.3, -1.0,
-          topd2::LinearSolverType::sparse_direct, {}, 2, 2);
+          topd2::LinearSolverType::sparse_direct, {}, 2, 3);
       }
     catch (const std::invalid_argument &)
       {
@@ -112,6 +116,12 @@ namespace
         !std::isfinite(full_solid_q2_refined.compliance) ||
         full_solid_q2_refined.relative_free_residual > 1e-10 ||
         full_solid_q2_refined.relative_vertical_force_imbalance > 1e-10 ||
+        full_solid_q2_refined_level_two.retained_cells !=
+          16 * full_mask.size() ||
+        full_solid_q2_refined_level_two.dofs != 2 * 97 * 33 ||
+        !std::isfinite(full_solid_q2_refined_level_two.compliance) ||
+        full_solid_q2_refined_level_two.relative_free_residual > 1e-10 ||
+        full_solid_q2_refined_level_two.relative_vertical_force_imbalance > 1e-10 ||
         !rejected_q3_solid ||
         !rejected_excessive_solid_refinement ||
         perforated_solid.retained_cells + 1 != full_solid.retained_cells ||

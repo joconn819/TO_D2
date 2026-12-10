@@ -136,6 +136,58 @@
       "relative_free_residual": 8.675760593775495e-12,
       "relative_vertical_force_imbalance": 9.344036655534183e-11
     },
-    "refinement_note": "Each retained design cell was subdivided into 2x2 full-material solid cells; the binary geometry and boundary conditions are preserved."
+    "refinement_note": "Each of the 606 retained design cells is subdivided into 2x2 full-material cells per level; the binary geometry, outer boundary, load, and supports are preserved. The level-2 point is another response-ladder sample, not a convergence certificate.",
+    "q1_refinement_level_2": {
+      "polynomial_degree": 1,
+      "refinement_level": 2,
+      "design_subdivisions": [
+        60,
+        20
+      ],
+      "analysis_subdivisions": [
+        240,
+        80
+      ],
+      "retained_design_cells": 606,
+      "refined_full_material_cells": 9696,
+      "dofs": 21036,
+      "compliance": 211.98032055109567,
+      "relative_free_residual": 4.109355122364553e-12,
+      "relative_vertical_force_imbalance": 2.4073543158920074e-10,
+      "reanalysis_wall_seconds": 0.33,
+      "reanalysis_peak_rss_kib": 120140,
+      "profile_sha256": "b43e1e9b492768382b0e8e8ce8547846e0aa92984c793685fb803f914ca31354",
+      "stl_sha256": "a46418345cc209d1c5105026410a962db6a863cbbe1526c20848c3c13c6429de"
+    },
+    "q2_refinement_level_2": {
+      "polynomial_degree": 2,
+      "refinement_level": 2,
+      "design_subdivisions": [
+        60,
+        20
+      ],
+      "analysis_subdivisions": [
+        240,
+        80
+      ],
+      "retained_design_cells": 606,
+      "refined_full_material_cells": 9696,
+      "dofs": 80868,
+      "compliance": 217.31670710977033,
+      "relative_free_residual": 1.7917496066547795e-11,
+      "relative_vertical_force_imbalance": 4.1630654479263285e-10,
+      "reanalysis_wall_seconds": 1.07,
+      "reanalysis_peak_rss_kib": 376960,
+      "profile_sha256": "b43e1e9b492768382b0e8e8ce8547846e0aa92984c793685fb803f914ca31354",
+      "stl_sha256": "a46418345cc209d1c5105026410a962db6a863cbbe1526c20848c3c13c6429de"
+    },
+    "successive_refinement_changes_percent": {
+      "q1_level0_to_level1": 4.067295985202879,
+      "q1_level1_to_level2": 2.4175872290847167,
+      "q2_level0_to_level1": 1.910582889263357,
+      "q2_level1_to_level2": 1.4065465236504426
+    },
+    "same_mask_sha256": "2a72dd1e006f41f67d119643cd3976c3803488c0a2ef94d0af31322422b35590",
+    "source_density_vtu_sha256": "79502f0d4e21f57baaf06220da25fc0616ef262d2003689cbb3690e08b307f5d"
   }
 }

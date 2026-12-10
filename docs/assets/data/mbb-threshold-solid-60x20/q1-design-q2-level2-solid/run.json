@@ -1,0 +1,22 @@
+{
+  "polynomial_degree": 2,
+  "refinement_level": 2,
+  "design_subdivisions": [
+    60,
+    20
+  ],
+  "analysis_subdivisions": [
+    240,
+    80
+  ],
+  "retained_design_cells": 606,
+  "refined_full_material_cells": 9696,
+  "dofs": 80868,
+  "compliance": 217.31670710977033,
+  "relative_free_residual": 1.7917496066547795e-11,
+  "relative_vertical_force_imbalance": 4.1630654479263285e-10,
+  "reanalysis_wall_seconds": 1.07,
+  "reanalysis_peak_rss_kib": 376960,
+  "profile_sha256": "b43e1e9b492768382b0e8e8ce8547846e0aa92984c793685fb803f914ca31354",
+  "stl_sha256": "a46418345cc209d1c5105026410a962db6a863cbbe1526c20848c3c13c6429de"
+}

@@ -3347,7 +3347,7 @@ namespace topd2
           poisson_ratio < 0.5) ||
         !(std::isfinite(point_force) && point_force < 0.0) ||
         polynomial_degree < 1 || polynomial_degree > 2 ||
-        refinement_level > 1)
+        refinement_level > 2)
       throw std::invalid_argument("invalid half-MBB solid reanalysis inputs");
 
     const unsigned int refinement_factor = 1u << refinement_level;

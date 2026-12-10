@@ -991,6 +991,27 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["realization"]["solid_polynomial_degree"], 2)
         self.assertEqual(case["realization"]["solid_refinement_level"], 1)
 
+    def test_accepts_level_two_half_mbb_solid_refinement_without_changing_design_mesh(self):
+        data = {
+            "name": "mbb-level-two-solid-refinement",
+            "physics": "elasticity",
+            "benchmark": "mbb_half",
+            "dimension": 2,
+            "mesh": {
+                "type": "generated_rectangle", "nx": 60, "ny": 20,
+                "width": 3.0, "height": 1.0,
+            },
+            "realization": {
+                "enabled": True,
+                "solid_polynomial_degree": 2,
+                "solid_refinement_level": 2,
+                "attachments": [],
+            },
+        }
+        case = load_case(self.write_case(data))
+        self.assertEqual(case["realization"]["solid_refinement_level"], 2)
+        self.assertEqual(case["mesh"]["effective_subdivisions"], [60, 20])
+
     def test_rejects_q2_solid_reanalysis_outside_half_mbb(self):
         data = json.loads((ROOT / "cases/mbb-realized-q1-60x20.json").read_text())
         data["benchmark"] = "cantilever"
@@ -1001,7 +1022,7 @@ class CaseConfigTests(unittest.TestCase):
 
     def test_rejects_unsupported_solid_refinement_level(self):
         data = json.loads((ROOT / "cases/mbb-realized-q1-60x20.json").read_text())
-        data["realization"]["solid_refinement_level"] = 2
+        data["realization"]["solid_refinement_level"] = 3
         with self.assertRaisesRegex(CaseConfigError, "solid_refinement_level"):
             load_case(self.write_case(data))
 

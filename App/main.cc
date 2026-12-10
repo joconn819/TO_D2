@@ -1163,6 +1163,17 @@ namespace
       positive_integer(options, "--solver-max-iterations");
     const unsigned int solid_refinement_level =
       nonnegative_integer(options, "--solid-refinement-level", 0);
+    if (solid_refinement_level > 2)
+      throw std::invalid_argument(
+        "--solid-refinement-level must be 0, 1, or 2 for half-MBB reanalysis");
+    const unsigned int solid_refinement_factor =
+      1u << solid_refinement_level;
+    if (nx > std::numeric_limits<unsigned int>::max() /
+               solid_refinement_factor ||
+        ny > std::numeric_limits<unsigned int>::max() /
+               solid_refinement_factor)
+      throw std::invalid_argument(
+        "half-MBB solid refinement overflows the effective mesh subdivisions");
     const auto result = topd2::solve_elasticity_mbb_solid_mask(
       nx,
       ny,
@@ -1192,9 +1203,10 @@ namespace
            << (options.count("--solid-fe-degree") == 0 ? 1 :
                  positive_integer(options, "--solid-fe-degree")) << ",\n"
            << "  \"refinement_level\": " << solid_refinement_level << ",\n"
+           << "  \"design_subdivisions\": [" << nx << ", " << ny << "],\n"
            << "  \"effective_subdivisions\": ["
-           << nx * (1u << solid_refinement_level) << ", "
-           << ny * (1u << solid_refinement_level) << "],\n"
+           << nx * solid_refinement_factor << ", "
+           << ny * solid_refinement_factor << "],\n"
            << "  \"dofs\": " << result.dofs << ",\n"
            << "  \"retained_cells\": " << result.retained_cells << ",\n"
            << "  \"compliance\": " << result.compliance << ",\n"
