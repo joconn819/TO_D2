@@ -1005,6 +1005,8 @@ namespace
     solver_options.maximum_iterations = options.count("--solver-max-iterations") == 0 ?
       solver_options.maximum_iterations :
       positive_integer(options, "--solver-max-iterations");
+    const unsigned int solid_refinement_level =
+      nonnegative_integer(options, "--solid-refinement-level", 0);
     const auto result = topd2::solve_elasticity_mbb_solid_mask(
       nx,
       ny,
@@ -1015,7 +1017,8 @@ namespace
       selected_solver(options),
       solver_options,
       options.count("--solid-fe-degree") == 0 ? 1 :
-        positive_integer(options, "--solid-fe-degree"));
+        positive_integer(options, "--solid-fe-degree"),
+      solid_refinement_level);
 
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
@@ -1032,6 +1035,10 @@ namespace
            << "  \"polynomial_degree\": "
            << (options.count("--solid-fe-degree") == 0 ? 1 :
                  positive_integer(options, "--solid-fe-degree")) << ",\n"
+           << "  \"refinement_level\": " << solid_refinement_level << ",\n"
+           << "  \"effective_subdivisions\": ["
+           << nx * (1u << solid_refinement_level) << ", "
+           << ny * (1u << solid_refinement_level) << "],\n"
            << "  \"dofs\": " << result.dofs << ",\n"
            << "  \"retained_cells\": " << result.retained_cells << ",\n"
            << "  \"compliance\": " << result.compliance << ",\n"

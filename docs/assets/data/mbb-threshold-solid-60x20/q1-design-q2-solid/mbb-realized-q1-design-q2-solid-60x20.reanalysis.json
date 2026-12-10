@@ -8,6 +8,11 @@
   "retained_cells": 606,
   "compliance": 210.2847785425013,
   "maximum_displacement": 210.2847785425013,
-  "relative_free_residual": 4.2046514994652971e-12,
-  "relative_vertical_force_imbalance": 1.276534433714005e-11
+  "relative_free_residual": 4.204651499465297e-12,
+  "relative_vertical_force_imbalance": 1.276534433714005e-11,
+  "refinement_level": 0,
+  "effective_subdivisions": [
+    60,
+    20
+  ]
 }

@@ -72,7 +72,13 @@
       "compliance": 198.88715427734093,
       "maximum_displacement": 198.88715427734093,
       "relative_free_residual": 1.0193204969581316e-12,
-      "relative_vertical_force_imbalance": 5.53335155473178e-12
+      "relative_vertical_force_imbalance": 5.53335155473178e-12,
+      "polynomial_degree": 1,
+      "refinement_level": 0,
+      "effective_subdivisions": [
+        60,
+        20
+      ]
     },
     "q2": {
       "schema_version": 1,
@@ -85,9 +91,51 @@
       "compliance": 210.2847785425013,
       "maximum_displacement": 210.2847785425013,
       "relative_free_residual": 4.204651499465297e-12,
-      "relative_vertical_force_imbalance": 1.276534433714005e-11
+      "relative_vertical_force_imbalance": 1.276534433714005e-11,
+      "refinement_level": 0,
+      "effective_subdivisions": [
+        60,
+        20
+      ]
     },
     "compliance_relative_difference_q2_vs_q1": 0.057306990522207446,
-    "scope_note": "Same Q1-designed, thresholded binary mask; mesh/order comparison only, not a Q2 literature reference or convergence result."
+    "scope_note": "Same Q1-designed, thresholded binary mask; mesh/order comparison only, not a Q2 literature reference or convergence result.",
+    "q1_refinement_level_1": {
+      "schema_version": 1,
+      "analysis": "solid_only_elasticity",
+      "benchmark": "mbb_half",
+      "material_model": "plane_stress",
+      "polynomial_degree": 1,
+      "refinement_level": 1,
+      "effective_subdivisions": [
+        120,
+        40
+      ],
+      "dofs": 5664,
+      "retained_cells": 2424,
+      "compliance": 206.97648351834746,
+      "maximum_displacement": 206.97648351834746,
+      "relative_free_residual": 1.9471635589621384e-12,
+      "relative_vertical_force_imbalance": 8.969713860551565e-12
+    },
+    "q2_refinement_level_1": {
+      "schema_version": 1,
+      "analysis": "solid_only_elasticity",
+      "benchmark": "mbb_half",
+      "material_model": "plane_stress",
+      "polynomial_degree": 2,
+      "refinement_level": 1,
+      "effective_subdivisions": [
+        120,
+        40
+      ],
+      "dofs": 21036,
+      "retained_cells": 2424,
+      "compliance": 214.30244354005967,
+      "maximum_displacement": 214.30244354005967,
+      "relative_free_residual": 8.675760593775495e-12,
+      "relative_vertical_force_imbalance": 9.344036655534183e-11
+    },
+    "refinement_note": "Each retained design cell was subdivided into 2x2 full-material solid cells; the binary geometry and boundary conditions are preserved."
   }
 }

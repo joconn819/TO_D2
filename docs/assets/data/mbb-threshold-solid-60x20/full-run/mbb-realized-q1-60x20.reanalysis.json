@@ -8,5 +8,11 @@
   "compliance": 198.88715427734093,
   "maximum_displacement": 198.88715427734093,
   "relative_free_residual": 1.0193204969581316e-12,
-  "relative_vertical_force_imbalance": 5.5333515547317802e-12
+  "relative_vertical_force_imbalance": 5.53335155473178e-12,
+  "polynomial_degree": 1,
+  "refinement_level": 0,
+  "effective_subdivisions": [
+    60,
+    20
+  ]
 }

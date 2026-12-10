@@ -827,11 +827,13 @@ class CaseConfigTests(unittest.TestCase):
             "realization": {
                 "enabled": True,
                 "solid_polynomial_degree": 2,
+                "solid_refinement_level": 1,
                 "attachments": [],
             },
         }
         case = load_case(self.write_case(data))
         self.assertEqual(case["realization"]["solid_polynomial_degree"], 2)
+        self.assertEqual(case["realization"]["solid_refinement_level"], 1)
 
     def test_rejects_q2_solid_reanalysis_outside_half_mbb(self):
         data = json.loads((ROOT / "cases/mbb-realized-q1-60x20.json").read_text())
@@ -839,6 +841,12 @@ class CaseConfigTests(unittest.TestCase):
         data["mesh"]["width"] = 2.0
         data["realization"]["solid_polynomial_degree"] = 2
         with self.assertRaisesRegex(CaseConfigError, "only for half-MBB"):
+            load_case(self.write_case(data))
+
+    def test_rejects_unsupported_solid_refinement_level(self):
+        data = json.loads((ROOT / "cases/mbb-realized-q1-60x20.json").read_text())
+        data["realization"]["solid_refinement_level"] = 2
+        with self.assertRaisesRegex(CaseConfigError, "solid_refinement_level"):
             load_case(self.write_case(data))
 
     def test_rejects_user_side_attachments_for_half_mbb_realization(self):

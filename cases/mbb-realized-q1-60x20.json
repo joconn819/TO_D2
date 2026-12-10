@@ -44,6 +44,8 @@
     "threshold": 0.5,
     "extrusion_thickness": 0.05,
     "units": "m",
-    "attachments": []
+    "attachments": [],
+    "solid_polynomial_degree": 1,
+    "solid_refinement_level": 0
   }
 }

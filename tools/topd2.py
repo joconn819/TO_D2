@@ -590,6 +590,8 @@ def main():
             "--point-force", str(case["load"]["point_force"]),
             "--solid-fe-degree",
             str(case["realization"]["solid_polynomial_degree"]),
+            "--solid-refinement-level",
+            str(case["realization"]["solid_refinement_level"]),
             "--linear-solver", case["linear_solver"],
             "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
             "--solver-max-iterations",

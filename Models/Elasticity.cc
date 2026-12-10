@@ -3162,40 +3162,63 @@ namespace topd2
     const double point_force,
     const LinearSolverType solver_type,
     const LinearSolverOptions &solver_options,
-    const unsigned int polynomial_degree)
+    const unsigned int polynomial_degree,
+    const unsigned int refinement_level)
   {
     using namespace dealii;
     constexpr double width = 3.0;
     constexpr double height = 1.0;
     constexpr double tolerance = 1e-12;
-    const std::size_t cell_count =
+    const std::size_t coarse_cell_count =
       static_cast<std::size_t>(subdivisions_x) * subdivisions_y;
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
-        cell_mask.size() != cell_count ||
+        cell_mask.size() != coarse_cell_count ||
         !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
         !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
           poisson_ratio < 0.5) ||
         !(std::isfinite(point_force) && point_force < 0.0) ||
-        polynomial_degree < 1 || polynomial_degree > 2)
+        polynomial_degree < 1 || polynomial_degree > 2 ||
+        refinement_level > 1)
       throw std::invalid_argument("invalid half-MBB solid reanalysis inputs");
 
+    const unsigned int refinement_factor = 1u << refinement_level;
+    if (subdivisions_x > std::numeric_limits<unsigned int>::max() /
+                           refinement_factor ||
+        subdivisions_y > std::numeric_limits<unsigned int>::max() /
+                           refinement_factor)
+      throw std::invalid_argument("half-MBB solid refinement overflows the mesh size");
+    const unsigned int nx = subdivisions_x * refinement_factor;
+    const unsigned int ny = subdivisions_y * refinement_factor;
+    const std::size_t cell_count = static_cast<std::size_t>(nx) * ny;
+    std::vector<unsigned char> refined_mask(cell_count, 0);
+    for (unsigned int coarse_y = 0; coarse_y < subdivisions_y; ++coarse_y)
+      for (unsigned int coarse_x = 0; coarse_x < subdivisions_x; ++coarse_x)
+        {
+          const unsigned char value =
+            cell_mask[coarse_y * subdivisions_x + coarse_x];
+          if (value > 1)
+            throw std::invalid_argument(
+              "half-MBB solid mask must contain only 0 or 1");
+          if (!value)
+            continue;
+          for (unsigned int local_y = 0; local_y < refinement_factor; ++local_y)
+            for (unsigned int local_x = 0; local_x < refinement_factor; ++local_x)
+              refined_mask[(coarse_y * refinement_factor + local_y) * nx +
+                           coarse_x * refinement_factor + local_x] = 1;
+        }
+
     unsigned int retained_cells = 0;
-    for (const unsigned char value : cell_mask)
-      {
-        if (value > 1)
-          throw std::invalid_argument(
-            "half-MBB solid mask must contain only 0 or 1");
-        retained_cells += value;
-      }
+    for (const unsigned char value : refined_mask)
+      retained_cells += value;
     if (retained_cells == 0)
       throw std::invalid_argument("half-MBB solid mask is empty");
 
     std::vector<unsigned char> visited(cell_count, 0);
     std::queue<unsigned int> pending;
     const auto first_solid =
-      std::find(cell_mask.begin(), cell_mask.end(), 1);
+      std::find(refined_mask.begin(), refined_mask.end(), 1);
     pending.push(static_cast<unsigned int>(
-      std::distance(cell_mask.begin(), first_solid)));
+      std::distance(refined_mask.begin(), first_solid)));
     visited[pending.front()] = 1;
     unsigned int connected_cells = 0;
     while (!pending.empty())
@@ -3203,8 +3226,8 @@ namespace topd2
         const unsigned int index = pending.front();
         pending.pop();
         ++connected_cells;
-        const unsigned int x = index % subdivisions_x;
-        const unsigned int y = index / subdivisions_x;
+        const unsigned int x = index % nx;
+        const unsigned int y = index / nx;
         const std::array<std::pair<int, int>, 4> offsets = {
           std::pair<int, int>{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
         for (const auto &[dx, dy] : offsets)
@@ -3212,13 +3235,13 @@ namespace topd2
             const int neighbor_x = static_cast<int>(x) + dx;
             const int neighbor_y = static_cast<int>(y) + dy;
             if (neighbor_x < 0 || neighbor_y < 0 ||
-                neighbor_x >= static_cast<int>(subdivisions_x) ||
-                neighbor_y >= static_cast<int>(subdivisions_y))
+                neighbor_x >= static_cast<int>(nx) ||
+                neighbor_y >= static_cast<int>(ny))
               continue;
             const unsigned int neighbor =
-              static_cast<unsigned int>(neighbor_y) * subdivisions_x +
+              static_cast<unsigned int>(neighbor_y) * nx +
               static_cast<unsigned int>(neighbor_x);
-            if (cell_mask[neighbor] && !visited[neighbor])
+            if (refined_mask[neighbor] && !visited[neighbor])
               {
                 visited[neighbor] = 1;
                 pending.push(neighbor);
@@ -3232,19 +3255,19 @@ namespace topd2
     Triangulation<2> full_grid;
     GridGenerator::subdivided_hyper_rectangle(
       full_grid,
-      {subdivisions_x, subdivisions_y},
+      {nx, ny},
       Point<2>(0.0, 0.0),
       Point<2>(width, height));
     std::set<Triangulation<2>::active_cell_iterator> cells_to_remove;
     for (const auto &cell : full_grid.active_cell_iterators())
       {
         const unsigned int x = static_cast<unsigned int>(std::llround(
-          cell->center()[0] / width * subdivisions_x - 0.5));
+          cell->center()[0] / width * nx - 0.5));
         const unsigned int y = static_cast<unsigned int>(std::llround(
-          cell->center()[1] / height * subdivisions_y - 0.5));
-        if (x >= subdivisions_x || y >= subdivisions_y)
+          cell->center()[1] / height * ny - 0.5));
+        if (x >= nx || y >= ny)
           throw std::runtime_error("could not map half-MBB solid cell");
-        if (!cell_mask[y * subdivisions_x + x])
+        if (!refined_mask[y * nx + x])
           cells_to_remove.insert(cell);
       }
     Triangulation<2> triangulation;

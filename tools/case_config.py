@@ -132,6 +132,7 @@ DEFAULTS = {
         "threshold": 0.5,
         "extrusion_thickness": 0.05,
         "solid_polynomial_degree": 1,
+        "solid_refinement_level": 0,
         "units": "m",
         "attachments": [],
     },
@@ -920,9 +921,15 @@ def load_case(path):
         raise CaseConfigError(
             "realization.extrusion_thickness must be positive and finite"
         )
-    if type(realization["solid_polynomial_degree"]) is not int or not 1 <= realization["solid_polynomial_degree"] <= 2:
+    if (type(realization["solid_polynomial_degree"]) is not int or
+            not 1 <= realization["solid_polynomial_degree"] <= 2):
         raise CaseConfigError(
             "realization.solid_polynomial_degree must be 1 or 2"
+        )
+    if (type(realization["solid_refinement_level"]) is not int or
+            not 0 <= realization["solid_refinement_level"] <= 1):
+        raise CaseConfigError(
+            "realization.solid_refinement_level must be 0 or 1"
         )
     if not isinstance(realization["units"], str) or not realization["units"].strip():
         raise CaseConfigError("realization.units must be a non-empty string")
@@ -949,9 +956,11 @@ def load_case(path):
             "half-MBB realization uses its point-load and roller corners; "
             "realization.attachments must be empty"
         )
-    if realization["solid_polynomial_degree"] != 1 and not mbb_2d_realization:
+    if ((realization["solid_polynomial_degree"] != 1 or
+         realization["solid_refinement_level"] != 0) and
+            not mbb_2d_realization):
         raise CaseConfigError(
-            "realization.solid_polynomial_degree=2 is currently supported only for half-MBB"
+            "solid analysis order/refinement is currently selectable only for half-MBB"
         )
     if heat_3d_realization:
         attachments = realization["attachments"]
@@ -1191,6 +1200,8 @@ def load_case(path):
           DEFAULTS["realization"]["extrusion_thickness"] or
           realization["solid_polynomial_degree"] !=
           DEFAULTS["realization"]["solid_polynomial_degree"] or
+          realization["solid_refinement_level"] !=
+          DEFAULTS["realization"]["solid_refinement_level"] or
           realization["units"] != DEFAULTS["realization"]["units"] or
           realization["attachments"])):
         raise CaseConfigError(
