@@ -26,9 +26,9 @@
     {
       "name": "GCMMA",
       "enum": "gcmma",
-      "supported_physics": ["elasticity"],
+      "supported_physics": ["elasticity", "heat"],
       "dimensions": [2],
-      "benchmarks": ["cantilever"],
+      "benchmarks": ["cantilever", "volume_to_sink"],
       "formulations": ["NAND"],
       "design_variables": ["continuous_density"],
       "requires_objective_gradient": true,

@@ -60,6 +60,24 @@ if(BUILD_TESTING)
   set_tests_properties(gcmma_cantilever_case_run_serial
     gcmma_cantilever_case_outputs_serial PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  set(_gcmma_heat_case_file "${CMAKE_SOURCE_DIR}/cases/gcmma-heat-2d.json")
+  set(_gcmma_heat_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/gcmma-heat-2d-serial")
+  set(_gcmma_heat_serial_prefix
+    "${_gcmma_heat_serial_directory}/gcmma-heat-2d")
+  add_test(NAME gcmma_heat_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_gcmma_heat_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_gcmma_heat_serial_directory}")
+  add_test(NAME gcmma_heat_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_gcmma_heat_serial_prefix}")
+  set_tests_properties(gcmma_heat_case_outputs_serial PROPERTIES
+    DEPENDS gcmma_heat_case_run_serial)
+  set_tests_properties(gcmma_heat_case_run_serial
+    gcmma_heat_case_outputs_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   if(Kokkos_ENABLE_CUDA)
     set(_gcmma_cuda_directory
       "${CMAKE_BINARY_DIR}/case-runs/gcmma-cantilever-2d-cuda")
@@ -90,6 +108,37 @@ if(BUILD_TESTING)
       gcmma_cantilever_case_outputs_cuda gcmma_cantilever_backend_parity
       PROPERTIES ENVIRONMENT_MODIFICATION
         "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set(_gcmma_heat_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/gcmma-heat-2d-cuda")
+    set(_gcmma_heat_cuda_prefix
+      "${_gcmma_heat_cuda_directory}/gcmma-heat-2d")
+    add_test(NAME gcmma_heat_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_gcmma_heat_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_gcmma_heat_cuda_directory}")
+    add_test(NAME gcmma_heat_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_gcmma_heat_cuda_prefix}")
+    add_test(NAME gcmma_heat_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_gcmma_heat_serial_prefix}.csv" "${_gcmma_heat_cuda_prefix}.csv")
+    set_tests_properties(gcmma_heat_case_outputs_cuda PROPERTIES
+      DEPENDS gcmma_heat_case_run_cuda)
+    set_tests_properties(gcmma_heat_backend_parity PROPERTIES
+      DEPENDS "gcmma_heat_case_run_serial;gcmma_heat_case_run_cuda")
+    set_tests_properties(gcmma_heat_case_run_serial gcmma_heat_case_outputs_serial
+      gcmma_heat_case_run_cuda gcmma_heat_case_outputs_cuda
+      gcmma_heat_backend_parity PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+    set_tests_properties(gcmma_heat_case_run_serial gcmma_heat_case_outputs_serial
+      gcmma_heat_case_run_cuda gcmma_heat_case_outputs_cuda
+      gcmma_heat_backend_parity PROPERTIES ENVIRONMENT_MODIFICATION
+        "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set_tests_properties(gcmma_heat_case_run_cuda gcmma_heat_case_outputs_cuda
+      gcmma_heat_backend_parity PROPERTIES ENVIRONMENT
+        "CUDA_VISIBLE_DEVICES=0;OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   endif()
   macro(add_fixed_density_reference_suite backend)
     foreach(_physics heat elasticity)

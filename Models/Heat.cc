@@ -471,9 +471,14 @@ namespace topd2
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
-      if (optimizer_type == OptimizerType::gcmma)
+      if (optimizer_type == OptimizerType::gcmma &&
+          (!mean_temperature_region.name.empty() || !load_cases.empty() ||
+           !constraints.empty() || sensitivity_filter || projection.enabled ||
+           regularization.type != DensityRegularizationType::none ||
+           (material_interpolation == MaterialInterpolation::simp &&
+            (penalty < 1.0 || penalty_final < 1.0))))
         throw std::invalid_argument(
-          "GCMMA currently supports 2D elasticity cantilever compliance only");
+          "heat GCMMA currently requires 2D thermal compliance with one volume bound, identity or two-field density mapping, differentiable SIMP/RAMP, no response constraints, projection, or regularization");
       if (is_beso_optimizer(optimizer_type))
         throw std::invalid_argument("BESO variants currently support elasticity only");
       if (polynomial_degree < 1 || polynomial_degree > 2)
@@ -609,6 +614,15 @@ namespace topd2
       unsigned int linear_solve_evaluation = 0;
       unsigned int linear_solve_optimization_iteration = 0;
       std::string linear_solve_phase = "initial_design";
+      auto record_solve_traces = [&](const HeatDesignEvaluation &evaluation) {
+        const unsigned int evaluation_index = linear_solve_evaluation++;
+        for (const auto &record : evaluation.load_case_solve_records)
+          linear_solve_history.push_back({evaluation_index,
+                                          linear_solve_optimization_iteration,
+                                          linear_solve_phase,
+                                          record.solve_role,
+                                          record.diagnostics});
+      };
       auto evaluate_current_design = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(unprojected, design);
@@ -647,13 +661,7 @@ namespace topd2
                                                       OptimizerType::bidirectional_evolution,
                                                     polynomial_degree,
                                                     domain);
-        const unsigned int evaluation_index = linear_solve_evaluation++;
-        for (const auto &record : evaluation.load_case_solve_records)
-          linear_solve_history.push_back({evaluation_index,
-                                          linear_solve_optimization_iteration,
-                                          linear_solve_phase,
-                                          record.solve_role,
-                                          record.diagnostics});
+        record_solve_traces(evaluation);
         return evaluation;
       };
 
@@ -721,6 +729,7 @@ namespace topd2
       BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       ConstrainedMovingAsymptotes<ExecutionSpace>
         constrained_moving_asymptotes;
+      GCMMA<ExecutionSpace> gcmma;
       Kokkos::View<double *, MemorySpace> design_sensitivity(
         "heat_optimization_design_sensitivity", n_cells);
       const auto optimization_loop_start = std::chrono::steady_clock::now();
@@ -752,7 +761,29 @@ namespace topd2
           const auto host_design_volume_gradient =
             Kokkos::create_mirror_view_and_copy(
               Kokkos::HostSpace(), design_volume_gradient);
-          if (constraints.empty())
+          if (optimizer_type == OptimizerType::gcmma)
+            {
+              linear_solve_optimization_iteration = iteration + 1;
+              linear_solve_phase = "gcmma_conservative_candidate";
+              const typename GCMMA<ExecutionSpace>::ObjectiveEvaluator
+                evaluate_candidate = [&](const std::vector<double> &candidate) {
+                  const auto evaluation = evaluate_heat_design<ExecutionSpace>(
+                    subdivisions_x, subdivisions_y, solid_conductivity,
+                    minimum_conductivity_ratio, heat_source, candidate, filter,
+                    material_interpolation, current_penalty,
+                    current_ramp_parameter, {}, solver_type, solver_options,
+                    operator_representation, false, {}, current_projection_beta,
+                    {}, sink_patch, minimum_density, source_regions, {},
+                    aggregation, {}, false, polynomial_degree, domain);
+                  record_solve_traces(evaluation);
+                  return evaluation.objective;
+                };
+              time_optimizer_update([&]() { update_design_with_gcmma(
+                gcmma, design, design_sensitivity, design_volume_gradient,
+                updated_design, current.objective, optimizer_target_volume,
+                move_limit, minimum_density, 1.0, evaluate_candidate); });
+            }
+          else if (constraints.empty())
             time_optimizer_update([&]() { update_design(optimizer_type,
                          optimality_criteria,
                          moving_asymptotes,

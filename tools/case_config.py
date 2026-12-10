@@ -314,17 +314,22 @@ def load_case(path):
         )
     opt = resolved["optimization"]
     if resolved["optimizer"] == "GCMMA":
-        if (resolved["physics"] != "elasticity" or
-                resolved["dimension"] != 2 or
-                resolved["benchmark"] != "cantilever" or
+        supported_problem = (
+            (resolved["physics"] == "elasticity" and
+             resolved["benchmark"] == "cantilever" and
+             resolved["response"]["type"] == "compliance") or
+            (resolved["physics"] == "heat" and
+             resolved["benchmark"] == "volume_to_sink" and
+             resolved["response"]["type"] == "thermal_compliance")
+        )
+        if (not supported_problem or resolved["dimension"] != 2 or
                 resolved["formulation"] != "NAND"):
             raise CaseConfigError(
-                "GCMMA currently supports only 2D elasticity cantilever NAND cases"
+                "GCMMA currently supports 2D elasticity cantilever compliance and 2D heat volume-to-sink thermal-compliance NAND cases"
             )
-        if (resolved["response"]["type"] != "compliance" or
-                resolved["load"]["cases"]):
+        if resolved["load"]["cases"]:
             raise CaseConfigError(
-                "GCMMA currently supports only single-load compliance cases"
+                "GCMMA currently supports only a single default mechanical or heat load case"
             )
         if opt["design_filter"] not in {"identity", "two_field_density"}:
             raise CaseConfigError(

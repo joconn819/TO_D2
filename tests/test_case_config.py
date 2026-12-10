@@ -55,6 +55,14 @@ class CaseConfigTests(unittest.TestCase):
             resolved["optimization"]["design_filter"], "two_field_density"
         )
 
+    def test_accepts_gcmma_heat_volume_to_sink_case(self):
+        data = json.loads((ROOT / "cases" / "gcmma-heat-2d.json").read_text())
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(resolved["optimizer"], "GCMMA")
+        self.assertEqual(resolved["physics"], "heat")
+        self.assertEqual(resolved["benchmark"], "volume_to_sink")
+        self.assertEqual(resolved["response"]["type"], "thermal_compliance")
+
     def test_rejects_gcmma_outside_supported_physics_dimension_or_benchmark(self):
         base = json.loads(
             (ROOT / "cases" / "elasticity-single-load-cantilever-reference-2d.json")
@@ -62,13 +70,13 @@ class CaseConfigTests(unittest.TestCase):
         )
         base["optimizer"] = "GCMMA"
         cases = (
-            ({"physics": "heat", "benchmark": "volume_to_sink"},
-             "2D elasticity cantilever"),
+            ({"physics": "heat", "benchmark": "uniform_square_center_sink"},
+             "2D elasticity cantilever compliance and 2D heat"),
             ({"dimension": 3}, "2D elasticity cantilever"),
             ({"benchmark": "mbb_half"}, "2D elasticity cantilever"),
             ({"load": {"vertical_traction": -1.0,
                        "cases": [{"name": "first"}, {"name": "second"}]}},
-             "single-load compliance"),
+             "single default mechanical or heat load case"),
         )
         for updates, message in cases:
             with self.subTest(updates=updates):
