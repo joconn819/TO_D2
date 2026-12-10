@@ -183,13 +183,69 @@ int check_connected_beso(const char *backend)
   Kokkos::deep_copy(ranking_gradient, h_ranking_gradient);
   ranking_optimizer.update(ranking_design, ranking_gradient, ranking_volume,
                            ranking_updated, 80.0, 0.2, 0.0, 1.0, nx, ny);
+  const auto h_ranking_before = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), ranking_design);
   const auto h_ranking_updated = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), ranking_updated);
-  if (h_ranking_updated(candidate_a) != 1.0 ||
-      h_ranking_updated(candidate_b) != 0.0)
+  std::size_t ranking_solids = 0;
+  std::size_t ranking_flips = 0;
+  bool ranking_binary = true;
+  for (std::size_t i = 0; i < n; ++i)
     {
-      std::cerr << "BESO_CONNECTED did not use the temporally smoothed ranking on "
-                << backend << '\n';
+      ranking_binary = ranking_binary &&
+        (h_ranking_updated(i) == 0.0 || h_ranking_updated(i) == 1.0);
+      ranking_solids += h_ranking_updated(i) >= 0.5;
+      ranking_flips += h_ranking_updated(i) != h_ranking_before(i);
+    }
+  bool ranking_attachments = true;
+  for (unsigned int y = 0; y < ny; ++y)
+    ranking_attachments = ranking_attachments &&
+      h_ranking_updated(y * nx) == 1.0;
+  ranking_attachments = ranking_attachments &&
+    h_ranking_updated(4 * nx + (nx - 1)) == 1.0 &&
+    h_ranking_updated(5 * nx + (nx - 1)) == 1.0;
+
+  std::size_t ranking_seed = n;
+  for (std::size_t i = 0; i < n; ++i)
+    if (h_ranking_updated(i) >= 0.5)
+      {
+        ranking_seed = i;
+        break;
+      }
+  std::vector<unsigned char> ranking_seen(n, 0);
+  std::queue<std::size_t> ranking_queue;
+  ranking_seen[ranking_seed] = 1;
+  ranking_queue.push(ranking_seed);
+  std::size_t ranking_connected_count = 0;
+  while (!ranking_queue.empty())
+    {
+      const std::size_t cell = ranking_queue.front();
+      ranking_queue.pop();
+      ++ranking_connected_count;
+      const unsigned int x = static_cast<unsigned int>(cell % nx);
+      const unsigned int y = static_cast<unsigned int>(cell / nx);
+      const std::size_t neighbors[4] = {
+        x > 0 ? cell - 1 : n,
+        x + 1 < nx ? cell + 1 : n,
+        y > 0 ? cell - nx : n,
+        y + 1 < ny ? cell + nx : n};
+      for (const auto neighbor : neighbors)
+        if (neighbor < n && h_ranking_updated(neighbor) >= 0.5 &&
+            !ranking_seen[neighbor])
+          {
+            ranking_seen[neighbor] = 1;
+            ranking_queue.push(neighbor);
+          }
+    }
+  if (h_ranking_updated(candidate_a) != 1.0 ||
+      h_ranking_updated(candidate_b) != 0.0 || !ranking_binary ||
+      ranking_solids != 80 || ranking_flips > 2 || !ranking_attachments ||
+      ranking_connected_count != ranking_solids)
+    {
+      std::cerr << "BESO_CONNECTED violated its smoothed ranking or topology gates on "
+                << backend << ": solids=" << ranking_solids
+                << " flips=" << ranking_flips
+                << " connected=" << ranking_connected_count << '\n';
       return EXIT_FAILURE;
     }
 
