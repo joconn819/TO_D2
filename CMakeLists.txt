@@ -11,12 +11,33 @@ add_executable(topd2
   Models/Elasticity.cc
   Models/Elasticity3D.cc
   Models/Heat.cc
+  Models/HeatSAND.cc
   Models/Heat3D.cc)
 deal_ii_setup_target(topd2)
 
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_executable(test_implicit_circle2d tests/test_implicit_circle2d.cc)
+  add_test(NAME implicit_circle2d COMMAND test_implicit_circle2d)
+  set_tests_properties(implicit_circle2d PROPERTIES RUN_SERIAL TRUE)
+
+  add_executable(test_heat_sand tests/test_heat_sand.cc Models/HeatSAND.cc)
+  deal_ii_setup_target(test_heat_sand)
+  add_test(NAME heat_sand_actions COMMAND test_heat_sand)
+  set_tests_properties(heat_sand_actions PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+
+  add_executable(test_gcmma_update tests/test_gcmma_update.cc)
+  target_link_libraries(test_gcmma_update PRIVATE Kokkos::kokkos)
+  add_test(NAME gcmma_update_serial COMMAND test_gcmma_update serial)
+  set_tests_properties(gcmma_update_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  if(Kokkos_ENABLE_CUDA)
+    add_test(NAME gcmma_update_cuda COMMAND test_gcmma_update cuda)
+    set_tests_properties(gcmma_update_cuda PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  endif()
   macro(add_fixed_density_reference_suite backend)
     foreach(_physics heat elasticity)
       set(_fixed_case_names
