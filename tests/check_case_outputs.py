@@ -66,6 +66,20 @@ def main(output_prefix):
     assert summary["stop_reason"] in {
         "iteration_limit", "change_tolerance", "beso_stability_window"
     }
+    if summary.get("best_design_restored"):
+        assert is_beso
+        selected_iteration = summary.get("best_design_iteration")
+        assert type(selected_iteration) is int
+        assert 1 <= selected_iteration <= completed_iterations
+        selected_rows = [
+            line.split(",") for line in rows[1:]
+            if int(line.split(",", maxsplit=1)[0]) == selected_iteration
+        ]
+        assert selected_rows
+        assert math.isclose(
+            float(selected_rows[-1][1]), summary["final_objective"],
+            rel_tol=1e-11, abs_tol=1e-12,
+        )
     supports_change_tolerance = (
         resolved["physics"] in {"elasticity", "heat"} and
         resolved["dimension"] in {2, 3}
@@ -91,12 +105,15 @@ def main(output_prefix):
         )
         assert summary["stop_reason"] == expected_stop_reason
     objective_column_index = 1
+    selected_output_row = rows[-1].split(",")
+    if summary.get("best_design_restored"):
+        selected_output_row = selected_rows[-1]
     assert math.isclose(
-        summary["final_objective"], float(rows[-1].split(",")[objective_column_index]),
+        summary["final_objective"], float(selected_output_row[objective_column_index]),
         rel_tol=1e-12, abs_tol=1e-14,
     )
     assert math.isclose(
-        summary["volume_fraction"], float(rows[-1].split(",")[2]),
+        summary["volume_fraction"], float(selected_output_row[2]),
         rel_tol=1e-12, abs_tol=1e-14,
     )
     design = resolved["optimization"]
@@ -198,7 +215,8 @@ def main(output_prefix):
             evaluation = int(values[0])
             assert evaluation >= 0
             assert values[2] in {
-                "initial_design", "pre_update_projected_design", "updated_design"
+                "initial_design", "pre_update_projected_design", "updated_design",
+                "best_beso_design_reanalysis",
             }
             assert values[3] in expected_roles
             assert int(values[4]) >= 1

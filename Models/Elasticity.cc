@@ -1631,6 +1631,10 @@ namespace topd2
           physical_volume += host_filtered(i) * cell_area;
         return physical_volume / domain_area;
       };
+      const auto beso_target_cells = static_cast<std::size_t>(std::floor(
+        volume_fraction * static_cast<double>(n_cells) + 1e-12));
+      const double beso_target_volume_fraction =
+        static_cast<double>(beso_target_cells) / n_cells;
       auto current_gray_fraction = [&]() {
         const auto host_filtered = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), reported);
@@ -1647,6 +1651,25 @@ namespace topd2
                                                   current_ramp_parameter),
                          projection.enabled ? current_projection_beta : 0.0,
                          current_gray_fraction()});
+      std::vector<double> best_beso_design;
+      double best_beso_compliance = std::numeric_limits<double>::infinity();
+      unsigned int best_beso_iteration = 0;
+      bool best_beso_design_restored = false;
+      auto record_best_beso_design = [&](const unsigned int design_iteration) {
+        if (!is_beso_optimizer(optimizer_type) ||
+            std::abs(current_volume_fraction() -
+                     beso_target_volume_fraction) > 1e-12 ||
+            !(current_evaluation.compliance < best_beso_compliance))
+          return;
+        const auto host_design = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), design);
+        best_beso_design.resize(n_cells);
+        for (unsigned int i = 0; i < n_cells; ++i)
+          best_beso_design[i] = host_design(i);
+        best_beso_compliance = current_evaluation.compliance;
+        best_beso_iteration = design_iteration;
+      };
+      record_best_beso_design(0);
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       topd2::BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
@@ -1695,10 +1718,6 @@ namespace topd2
       std::string stop_reason = iterations == 0 ? "fixed_density_reference" :
                                                   "iteration_limit";
       unsigned int beso_stable_updates = 0;
-      const auto beso_target_cells = static_cast<std::size_t>(std::floor(
-        volume_fraction * static_cast<double>(n_cells) + 1e-12));
-      const double beso_target_volume_fraction =
-        static_cast<double>(beso_target_cells) / n_cells;
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = completed_iterations;
            iteration < iterations; ++iteration)
@@ -1848,6 +1867,7 @@ namespace topd2
                                                       current_ramp_parameter),
                              projection.enabled ? current_projection_beta : 0.0,
                              current_gray_fraction()});
+          record_best_beso_design(iteration + 1);
           completed_iterations = iteration + 1;
           if (checkpoint_enabled &&
               (completed_iterations % checkpoint.every_updates == 0 ||
@@ -1913,6 +1933,20 @@ namespace topd2
                 }
             }
         }
+      if (!best_beso_design.empty() &&
+          best_beso_compliance +
+              1e-12 * std::max(1.0, std::abs(best_beso_compliance)) <
+            current_evaluation.compliance)
+        {
+          best_beso_design_restored = true;
+          auto host_best_design = Kokkos::create_mirror_view(design);
+          for (unsigned int i = 0; i < n_cells; ++i)
+            host_best_design(i) = best_beso_design[i];
+          Kokkos::deep_copy(design, host_best_design);
+          linear_solve_optimization_iteration = completed_iterations;
+          linear_solve_phase = "best_beso_design_reanalysis";
+          current_evaluation = evaluate_timed_design();
+        }
       ExecutionSpace().fence();
       const double optimization_loop_seconds =
         std::chrono::duration<double>(std::chrono::steady_clock::now() -
@@ -1941,6 +1975,8 @@ namespace topd2
       result.projection_volume_correction_seconds = projection_volume_correction_seconds;
       result.gradient_evaluation_seconds = gradient_evaluation_seconds;
       result.optimizer_update_seconds = optimizer_update_seconds;
+      result.best_beso_design_restored = best_beso_design_restored;
+      result.best_beso_design_iteration = best_beso_iteration;
       return result;
     }
 

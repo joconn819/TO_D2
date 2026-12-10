@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "grid": [
+    128,
+    64
+  ],
+  "target_volume_fraction": 0.4,
+  "retained_cells": 3276,
+  "run_iterations": 300,
+  "selected_design_iteration": 192,
+  "best_design_restored": true,
+  "density_compliance": 2.401755980383074,
+  "solid_compliance": 2.4074182199192595,
+  "member_width_proxy": {
+    "p10_cell_units": 1.0,
+    "median_cell_units": 7.246211251235321,
+    "p90_cell_units": 15.0,
+    "discretization_uncertainty_cells": 1.0
+  },
+  "perimeter_edges_per_solid_cell": 0.31013431013431014,
+  "four_neighbor_components": 1,
+  "cells_in_components_10_or_smaller": 0,
+  "watertight": true,
+  "relative_free_residual": 4.14373485468992e-10,
+  "relative_vertical_force_imbalance": 2.6672414277228995e-11,
+  "reference_120_update_solid_compliance": 2.418825456898843,
+  "reference_120_update_p90_width_cells": 15.0,
+  "reference_120_update_perimeter_per_solid": 0.3125763125763126,
+  "stop_reason": "iteration_limit"
+}

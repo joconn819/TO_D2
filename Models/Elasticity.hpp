@@ -141,6 +141,8 @@ namespace topd2
     double projection_volume_correction_seconds = 0.0;
     double gradient_evaluation_seconds = 0.0;
     double optimizer_update_seconds = 0.0;
+    bool best_beso_design_restored = false;
+    unsigned int best_beso_design_iteration = 0;
     std::vector<ElasticityLinearSolveRecord> linear_solve_history;
     std::vector<ElasticityLoadCaseResponse> initial_load_case_responses;
     std::vector<ElasticityLoadCaseResponse> final_load_case_responses;

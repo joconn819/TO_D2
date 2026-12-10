@@ -1,0 +1,3 @@
+# Connected BESO best-visited design
+
+A 128×64 connected-BESO cantilever with 0.2% equal-volume swap budget and 20-update tabu tenure ran 300 CPU Serial updates. The run cycled: its terminal objective was worse than the best exact-volume state visited at update 192. The optimizer now restores that best visited fixed-volume design before writing the final field and records the selected update in its summary JSON. The CPU and CUDA-backed runs selected the same update and produced identical binary density fields. The selected field was realized and reanalyzed as an exact 3,276-cell solid. See the [report](../../../../benchmarks/beso-best-visited-cycle.md).

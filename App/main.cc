@@ -487,7 +487,9 @@ namespace
     const std::string &heat_case_aggregation = {},
     const std::vector<double> &initial_heat_constraints = {},
     const std::vector<double> &final_heat_constraints = {},
-    const std::string &filter_storage = "csr")
+    const std::string &filter_storage = "csr",
+    const unsigned int best_beso_design_iteration = 0,
+    const bool best_beso_design_restored = false)
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -506,6 +508,10 @@ namespace
            << "  \"filter_storage\": \"" << filter_storage << "\",\n"
            << "  \"iterations\": " << iterations << ",\n"
            << "  \"stop_reason\": \"" << stop_reason << "\"";
+    if (best_beso_design_restored)
+      output << ",\n  \"best_design_restored\": true,\n"
+             << "  \"best_design_iteration\": "
+             << best_beso_design_iteration;
     if (!heat_case_aggregation.empty())
       output << ",\n  \"load_case_aggregation\": \""
              << heat_case_aggregation << "\"";
@@ -1855,7 +1861,9 @@ int main(int argc, char **argv)
             result.initial_load_case_responses,
             result.final_load_case_responses,
             {}, {}, {}, {}, {},
-            selected_on_the_fly_filter(options) ? "on_the_fly" : "csr");
+            selected_on_the_fly_filter(options) ? "on_the_fly" : "csr",
+            result.best_beso_design_iteration,
+            result.best_beso_design_restored);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,
