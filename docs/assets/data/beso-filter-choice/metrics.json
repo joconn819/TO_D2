@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "grid": [
+    128,
+    64
+  ],
+  "target_volume_fraction": 0.4,
+  "updates": 120,
+  "filter_radius_m": 0.075,
+  "backend": "CPU Serial",
+  "thread_count": 1,
+  "memory_cap_gib": 8,
+  "runs": {
+    "density_weighted": {
+      "solid_compliance": 2.4132386933191334,
+      "p90_member_width_cells": 15.0,
+      "topology": {
+        "threshold": 0.5,
+        "mean_density": 0.39990234375,
+        "threshold_volume_fraction": 0.39990234375,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "four_neighbor_components": 1,
+        "largest_component_share": 1.0,
+        "cells_in_components_10_or_smaller": 0,
+        "perimeter_edges_per_solid_cell": 0.3125763125763126
+      },
+      "relative_free_residual": 3.146984277405672e-10,
+      "relative_vertical_force_imbalance": 3.221933830843682e-11,
+      "iterations": 120,
+      "stop_reason": "iteration_limit"
+    },
+    "none": {
+      "solid_compliance": 2.641711432435464,
+      "p90_member_width_cells": 6.211102550927978,
+      "topology": {
+        "threshold": 0.5,
+        "mean_density": 0.39990234375,
+        "threshold_volume_fraction": 0.39990234375,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "four_neighbor_components": 1,
+        "largest_component_share": 1.0,
+        "cells_in_components_10_or_smaller": 0,
+        "perimeter_edges_per_solid_cell": 0.7014652014652014
+      },
+      "relative_free_residual": 4.917892738583824e-10,
+      "relative_vertical_force_imbalance": 3.587635466484329e-10,
+      "iterations": 120,
+      "stop_reason": "iteration_limit"
+    }
+  }
+}
