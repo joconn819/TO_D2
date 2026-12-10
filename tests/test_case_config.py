@@ -1366,7 +1366,7 @@ class CaseConfigTests(unittest.TestCase):
             }))
 
     def test_rejects_3d_half_mbb_until_a_3d_support_model_exists(self):
-        with self.assertRaisesRegex(CaseConfigError, "3D mbb_half"):
+        with self.assertRaisesRegex(CaseConfigError, "3D MBB elasticity"):
             load_case(
                 self.write_case(
                     {
@@ -1467,6 +1467,37 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["optimization"]["minimum_density"], 0.0)
         self.assertEqual(case["optimization"]["minimum_stiffness_ratio"], 1e-9)
         self.assertEqual(case["optimization"]["change_tolerance"], 0.01)
+
+    def test_accepts_full_domain_mbb_style_adaptation(self):
+        case = load_case(
+            self.write_case({
+                "name": "full-mbb-adaptation",
+                "physics": "elasticity",
+                "benchmark": "mbb_full",
+                "dimension": 2,
+                "mesh": {"type": "generated_rectangle", "nx": 12, "ny": 4,
+                         "width": 3.0, "height": 1.0},
+                "load": {"point_force": -1.0},
+                "realization": {"enabled": False},
+            })
+        )
+        self.assertEqual(case["benchmark"], "mbb_full")
+        self.assertEqual(case["load"]["point_force"], -1.0)
+
+    def test_full_domain_mbb_center_load_requires_even_nx(self):
+        with self.assertRaisesRegex(CaseConfigError, "even mesh.nx"):
+            load_case(
+                self.write_case({
+                    "name": "full-mbb-odd-grid",
+                    "physics": "elasticity",
+                    "benchmark": "mbb_full",
+                    "dimension": 2,
+                    "mesh": {"type": "generated_rectangle", "nx": 11, "ny": 4,
+                             "width": 3.0, "height": 1.0},
+                    "load": {"point_force": -1.0},
+                    "realization": {"enabled": False},
+                })
+            )
 
     def test_accepts_case_selectable_simp_penalty(self):
         case = load_case(

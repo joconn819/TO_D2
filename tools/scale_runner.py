@@ -792,6 +792,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
             "preconditioner_setup_seconds": None,
             "preconditioner_apply_seconds": None,
             "projection_volume_correction_work": None,
+            "projection_volume_correction_seconds": None,
             "host_device_transfer_bytes": None,
             "host_device_transfer_seconds": None,
             "device_memory_bytes": None,
@@ -995,14 +996,14 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
         supported_case = (
             case.get("dimension") in {2, 3} and
             ((case.get("physics") == "elasticity" and
-              case.get("benchmark") in {"cantilever", "mbb_half"} and
-              (case.get("benchmark") != "mbb_half" or
+              case.get("benchmark") in {"cantilever", "mbb_half", "mbb_full"} and
+              (case.get("benchmark") == "cantilever" or
                case.get("dimension") == 2)) or
              case.get("physics") == "heat")
         )
         if not supported_case:
             raise ScaleManifestError(
-                "linear solve trace is currently supported for 2D/3D elasticity cantilevers, 2D half-MBB, and heat"
+                "linear solve trace is currently supported for 2D/3D elasticity cantilevers, 2D MBB, and heat"
             )
         response_type = case.get("settings", {}).get("response", {}).get("type")
         mean_temperature_constraint = any(

@@ -1,6 +1,6 @@
 # Archived scale coverage inventory
 
-Inventory for roadmap task [2.A.1](https://joconn819.github.io/TO_D2/plan.html#task-2-a-1). This table covers every archived `scale-manifest.json` under `docs/assets/data/` (11 manifests) plus the legacy failed 512×256 matrix-free probe, which has no scale manifest. “Output” is the requested cadence in each manifest. An iteration budget that ended exactly at its cap is classified as fixed-budget even when the old manifest status says only `collected` or `completed`; it is not evidence of convergence.
+Inventory for roadmap task [2.A.1](https://joconn819.github.io/TO_D2/plan.html#task-2-a-1). This curated table tracks primary scale-gate baselines and the legacy failed 512×256 matrix-free probe. It is not an exhaustive listing of all 89 archived `scale-manifest.json` files; option probes are summarized separately in [C3](scale-option-probes-c3.md). “Output” is the requested cadence in each manifest. An iteration budget that ended exactly at its cap is classified as fixed-budget even when the old manifest status says only `collected` or `completed`; it is not evidence of convergence.
 
 | Physics | Dim. | Grid | Operator | Linear solver | Output | Run ID | Updates / cap | Class | Optimization DOFs | Archive |
 |---|---:|---:|---|---|---|---:|---:|---|---:|---|
@@ -15,6 +15,7 @@ Inventory for roadmap task [2.A.1](https://joconn819.github.io/TO_D2/plan.html#t
 | Heat | 3 | 4×3×2 | matrix-free | CGJacobi | normal | `heat-mean-temperature-3d-smoke` | 3 / 3 | Fixed-budget smoke | Not recorded | [manifest](../docs/assets/data/heat-mean-temperature-3d/scale-manifest.json) |
 | Heat | 3 | 40×40×40 | assembled | CGJacobi | normal | `heat3d40-assembled-serial-density-01` | 20 / 20 | Fixed-budget | Not recorded | [manifest](../docs/assets/data/heat-volume-to-sink-3d-40cubed/assembled/scale-manifest.json) |
 | Heat | 3 | 40×40×40 | matrix-free | CGJacobi | optimization only | `heat3d40-mfree-serial-02` | 20 / 20 | Fixed-budget | Not recorded | [manifest](../docs/assets/data/heat-volume-to-sink-3d-40cubed/matrix-free/scale-manifest.json) |
+| Heat | 3 | 40×40×40 | matrix-free | CGJacobi | normal | `heat-40cubed-matrixfree-normal-output-20261210` | 20 / 20 | Fixed-budget | 68,921 | [manifest](../docs/assets/data/heat-volume-to-sink-3d-40cubed/matrix-free-normal-output/scale-manifest.json) |
 | Elasticity | 2 | 120×40 | assembled | SparseDirectUMFPACK | optimization only | `mbb-reference-120x40-v1` | 386 / 500 | **Converged** (`change_tolerance`) | 9,922 | [manifest](../docs/assets/data/mbb-reference-120x40/scale-manifest.json) |
 
 ## Missing coverage and audit findings
@@ -26,7 +27,7 @@ Inventory for roadmap task [2.A.1](https://joconn819.github.io/TO_D2/plan.html#t
 - **Convergence evidence:** one converged scale-manifest run (120×40 MBB, direct UMFPACK); the remaining ten manifests ended at an outer-iteration cap. The 3×2×4 heat case is only a smoke-scale fixed-budget run.
 - **Manifest quality:** the initial audit found none of the 11 legacy manifests validated against the then-checked-in Draft 2020-12 schema. Task 2.A.3 extended the schema with optional refinement/discretization metadata and `preconditioner_apply_seconds`; 2 of 11 legacy manifests now validate, while 9 still fail, principally because required fields such as `measurements.optimization_dofs` were never recorded. The new 512×256 probe manifests validate against the updated schema. This inventory reports absent measurements as “Not recorded”; it does not infer optimization DOFs from cells.
 - **Backend meaning:** `matrix_free` or `matrix_free_cpu` identifies the finite-element operator path, not GPU execution. Recorded backend is Serial throughout this scale archive.
-- **3D output-mode holes:** 64×32×32 elasticity has normal-output runs only. 40³ heat has assembled normal output and matrix-free optimization-only output, so mirrored output modes are absent; the matrix-free heat archive has no final density field.
+- **3D output-mode holes:** 64×32×32 elasticity has normal-output runs only. 40³ heat now has both normal-output and optimization-only matrix-free runs; their matched histories, solver counts, and responses are documented in [the output-cadence report](heat-40cubed-output-cadence.md). An assembled optimization-only mirror remains absent.
 
 ## Next step
 

@@ -108,22 +108,50 @@ namespace
     for (std::size_t i = 0; i < state_direction.size(); ++i)
       state_direction[i] = 0.13 - 0.007 * i;
     constexpr double epsilon = 1e-7;
-    auto perturbed_temperature = nand.state_solution;
+    auto temperature_plus = nand.state_solution;
+    auto temperature_minus = nand.state_solution;
     for (std::size_t i = 0; i < state_direction.size(); ++i)
-      perturbed_temperature[i] += epsilon * state_direction[i];
-    const auto perturbed_response = sand.evaluate_compliance_and_volume(
-      perturbed_temperature, solid_density, 0.4);
-    const double objective_fd =
-      (perturbed_response.thermal_compliance - response.thermal_compliance) /
-      epsilon;
-    if (std::abs(objective_fd - dot(
+      {
+        temperature_plus[i] += epsilon * state_direction[i];
+        temperature_minus[i] -= epsilon * state_direction[i];
+      }
+    const auto response_temperature_plus =
+      sand.evaluate_compliance_and_volume(temperature_plus, solid_density, 0.4);
+    const auto response_temperature_minus =
+      sand.evaluate_compliance_and_volume(temperature_minus, solid_density, 0.4);
+    const double objective_state_fd =
+      (response_temperature_plus.thermal_compliance -
+       response_temperature_minus.thermal_compliance) / (2.0 * epsilon);
+    std::vector<double> density_direction{0.2, -0.15, 0.1, -0.12};
+    auto density_plus = density;
+    auto density_minus = density;
+    for (std::size_t i = 0; i < density.size(); ++i)
+      {
+        density_plus[i] += epsilon * density_direction[i];
+        density_minus[i] -= epsilon * density_direction[i];
+      }
+    const auto response_density_plus = sand.evaluate_compliance_and_volume(
+      nand.state_solution, density_plus, 0.4);
+    const auto response_density_minus = sand.evaluate_compliance_and_volume(
+      nand.state_solution, density_minus, 0.4);
+    const double objective_density_fd =
+      (response_density_plus.thermal_compliance -
+       response_density_minus.thermal_compliance) / (2.0 * epsilon);
+    const double volume_density_fd =
+      (response_density_plus.volume_constraint_residual -
+       response_density_minus.volume_constraint_residual) / (2.0 * epsilon);
+    if (std::abs(objective_state_fd - dot(
           response.thermal_compliance_temperature_gradient,
           state_direction)) > 1e-8 ||
         std::abs(dot(response.volume_temperature_gradient, state_direction)) >
-          1e-14)
+          1e-14 || std::abs(objective_density_fd - dot(
+            response.thermal_compliance_density_gradient,
+            density_direction)) > 1e-10 ||
+        std::abs(volume_density_fd - dot(
+          response.volume_density_gradient, density_direction)) > 1e-9)
       {
         std::cerr << "Q" << degree
-                  << " SAND response state partial check failed\n";
+                  << " SAND objective/volume partial check failed\n";
         return false;
       }
     std::cout << "Q" << degree << " NAND state gives SAND residual "

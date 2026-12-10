@@ -1719,14 +1719,14 @@ int main(int argc, char **argv)
             throw std::invalid_argument(
               "3D mesh extents do not match the selected benchmark");
         }
-      else if (benchmark == "mbb_half")
+      else if (benchmark == "mbb_half" || benchmark == "mbb_full")
         {
           if (std::abs(width - 3.0) > 1e-12 ||
               std::abs(height - 1.0) > 1e-12 ||
               std::abs(geometry_2d.origin_x) > 1e-12 ||
               std::abs(geometry_2d.origin_y) > 1e-12)
             throw std::invalid_argument(
-              "half-MBB currently requires the canonical zero-origin 3×1 domain");
+              "MBB currently requires the canonical zero-origin 3×1 domain");
         }
       else if (physics == "heat" && benchmark == "uniform_square_center_sink" &&
                (std::abs(width - 1.0) > 1e-12 ||
@@ -1830,7 +1830,7 @@ int main(int argc, char **argv)
          (dimension == 2 && benchmark == "uniform_square_center_sink"));
       const bool q2_elasticity_case = physics == "elasticity" &&
         ((dimension == 2 &&
-          (benchmark == "cantilever" || benchmark == "mbb_half")) ||
+          (benchmark == "cantilever" || benchmark == "mbb_half" || benchmark == "mbb_full")) ||
          (dimension == 3 && benchmark == "cantilever"));
       const bool q2_matrix_free_case = operator_representation ==
           topd2::LinearOperatorRepresentation::matrix_free &&
@@ -1956,6 +1956,19 @@ int main(int argc, char **argv)
               ramp_parameter_continuation_iterations,
               projection,
               regularization,
+              polynomial_degree, selected_on_the_fly_filter(options));
+          else if (benchmark == "mbb_full")
+            result = topd2::optimize_elasticity_mbb_full_beam(
+              subdivisions_x, subdivisions_y,
+              finite_number(options, "--young-modulus"),
+              finite_number(options, "--poisson-ratio"), volume_fraction,
+              iterations, filter_radius, move_limit, use_cuda,
+              finite_number(options, "--point-force"), penalty,
+              minimum_stiffness_ratio, change_tolerance, minimum_density,
+              linear_solver, solver_options, optimizer, sensitivity_filter,
+              penalty_final, penalty_continuation_iterations,
+              material_interpolation, ramp_parameter, ramp_parameter_final,
+              ramp_parameter_continuation_iterations, projection, regularization,
               polynomial_degree, selected_on_the_fly_filter(options));
           else if (benchmark == "cantilever")
             result = topd2::optimize_elasticity_cantilever(

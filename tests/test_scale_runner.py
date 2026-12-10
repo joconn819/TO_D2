@@ -818,6 +818,26 @@ class ScaleRunnerTests(unittest.TestCase):
                     "adjoint_for_mean_temperature"]["solve_count"], 1
             )
 
+    def test_full_mbb_linear_solve_trace_is_supported(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            manifest = create_manifest(
+                ROOT / "cases/mbb-full-center-load-adaptation-smoke.json",
+                "mbb-full-trace-001", "routine",
+            )
+            history = temporary / "linear-solves.csv"
+            history.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,"
+                "relative_true_residual\n"
+                "0,0,initial_design,state_for_compliance,12,1e-12\n",
+                encoding="utf-8",
+            )
+            collected = collect_manifest(manifest, linear_solve_path=history)
+            self.assertEqual(
+                collected["measurements"]["state_and_adjoint_iterations"]
+                ["state_for_compliance"]["maximum"], 12
+            )
+
     def test_three_dimensional_traces_follow_physics_response_contracts(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "linear-solves.csv"
@@ -1071,6 +1091,18 @@ class ScaleRunnerTests(unittest.TestCase):
         self.assertIn(
             "filter_neighbor_count",
             schema["properties"]["measurements"]["properties"],
+        )
+        self.assertIn(
+            "restart_checkpoint",
+            schema["properties"]["protocol"]["properties"],
+        )
+        manifest = create_manifest(
+            ROOT / "cases/mbb-full-center-load-adaptation-smoke.json",
+            "schema-defaults-001", "routine",
+        )
+        self.assertIn(
+            "projection_volume_correction_seconds",
+            manifest["measurements"],
         )
 
 

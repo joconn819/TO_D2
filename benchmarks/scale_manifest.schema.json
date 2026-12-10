@@ -162,7 +162,7 @@
       "required": [
         "execution_mode", "stages", "stage_capabilities", "requested_output_cadence",
         "output_cadence_supported_by_current_cli", "output_cadence_limit",
-        "optimization_only_skips_realization", "current_cli_output"
+        "optimization_only_skips_realization", "current_cli_output", "restart_checkpoint"
       ],
       "properties": {
         "execution_mode": {"enum": ["artifact_collection_only", "optimization_cli", "fixed_design_cli", "fixed_density_reference_cli"]},
@@ -175,6 +175,17 @@
         "requested_output_cadence": {"enum": ["optimization_only", "normal"]},
         "output_cadence_supported_by_current_cli": {"type": "boolean"},
         "output_cadence_limit": {"type": "string"},
+        "restart_checkpoint": {
+          "type": "object",
+          "required": ["enabled", "schema_version", "every_updates", "resumed"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "schema_version": {"type": ["integer", "null"], "minimum": 1},
+            "every_updates": {"type": ["integer", "null"], "minimum": 1},
+            "resumed": {"type": "boolean"}
+          },
+          "additionalProperties": false
+        },
         "optimization_only_skips_density_field": {"type": "boolean"},
         "optimization_only_skips_realization": {"type": "boolean"},
         "current_cli_output": {"type": "object"},

@@ -17,6 +17,24 @@ namespace
   int run_case(const std::string &backend)
   {
     const bool use_cuda = backend == "cuda";
+    const auto full_domain = topd2::solve_elasticity_mbb_full_beam(12, 4, 1.0, 0.3);
+    if (full_domain.dofs != 2 * 13 * 5 || full_domain.constrained_dofs != 3 ||
+        !std::isfinite(full_domain.compliance) || !(full_domain.compliance > 0.0) ||
+        std::abs(full_domain.load_point_x - 1.5) > 1e-12 ||
+        std::abs(full_domain.load_point_y - 1.0) > 1e-12 ||
+        std::abs(full_domain.applied_vertical_force + 1.0) > 1e-12 ||
+        std::abs(full_domain.vertical_support_reaction - 1.0) > 1e-9 ||
+        std::abs(full_domain.horizontal_support_reaction) > 1e-9 ||
+        full_domain.relative_free_residual > 1e-9)
+      {
+        std::cerr << "full-domain MBB adaptation equilibrium check failed: dofs="
+                  << full_domain.dofs << ", constraints="
+                  << full_domain.constrained_dofs << ", compliance="
+                  << full_domain.compliance << ", vertical reaction="
+                  << full_domain.vertical_support_reaction << ", free residual="
+                  << full_domain.relative_free_residual << '\n';
+        return EXIT_FAILURE;
+      }
     const auto result = topd2::solve_elasticity_mbb_half_beam(12, 4, 1.0, 0.3);
     if (result.dofs != 2 * 13 * 5 || !(result.compliance > 0.0) ||
         !std::isfinite(result.compliance) ||

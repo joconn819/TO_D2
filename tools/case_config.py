@@ -295,7 +295,7 @@ def load_case(path):
     if resolved["optimization"]["projection_beta_final"] is None:
         resolved["optimization"]["projection_beta_final"] = resolved["optimization"]["projection_beta"]
     supported_benchmarks = (
-        {"cantilever", "mbb_half"} if resolved["physics"] == "elasticity"
+        {"cantilever", "mbb_half", "mbb_full"} if resolved["physics"] == "elasticity"
         else {"volume_to_sink", "uniform_square_center_sink"}
     )
     if resolved["benchmark"] not in supported_benchmarks:
@@ -503,8 +503,8 @@ def load_case(path):
         # dimension-appropriate: [x, y] in 2D and [x, y, z] in 3D.
         resolved["mesh"]["origin"] = [0.0] * resolved["dimension"]
     if (resolved["dimension"] == 3 and resolved["physics"] == "elasticity" and
-            resolved["benchmark"] == "mbb_half"):
-        raise CaseConfigError("3D mbb_half elasticity is not implemented yet")
+            resolved["benchmark"] in {"mbb_half", "mbb_full"}):
+        raise CaseConfigError("3D MBB elasticity is not implemented yet")
     source_regions = resolved["load"]["source_regions"]
     if not isinstance(source_regions, list):
         raise CaseConfigError("load.source_regions must be a list")
@@ -704,7 +704,7 @@ def load_case(path):
           "response" not in case)) or
         (resolved["physics"] == "elasticity" and
          ((resolved["dimension"] == 2 and
-           resolved["benchmark"] in {"cantilever", "mbb_half"}) or
+           resolved["benchmark"] in {"cantilever", "mbb_half", "mbb_full"}) or
           (resolved["dimension"] == 3 and
            resolved["benchmark"] == "cantilever")))
     )
@@ -930,6 +930,9 @@ def load_case(path):
             f"({', '.join(axes)})"
         )
     extent_keys = ("width", "height", "depth")[:dimension]
+    if (dimension == 2 and resolved["benchmark"] == "mbb_full" and
+            mesh["nx"] % 2 != 0):
+        raise CaseConfigError("mbb_full center load requires an even mesh.nx")
     for key in extent_keys:
         if not _finite_number(mesh[key]) or mesh[key] <= 0:
             raise CaseConfigError(f"mesh.{key} must be a positive finite number")
@@ -945,7 +948,7 @@ def load_case(path):
     if not variable_geometry:
         if resolved["physics"] == "heat":
             required_extent = (1.0, 1.0) if dimension == 2 else (1.0, 1.0, 1.0)
-        elif resolved["benchmark"] == "mbb_half":
+        elif resolved["benchmark"] in {"mbb_half", "mbb_full"}:
             required_extent = (3.0, 1.0)
         else:
             required_extent = (2.0, 1.0) if dimension == 2 else (2.0, 1.0, 1.0)
@@ -1002,6 +1005,11 @@ def load_case(path):
         dimension == 2 and resolved["benchmark"] == "mbb_half" and
         mesh["type"] == "generated_rectangle"
     )
+    if realization["enabled"] and resolved["benchmark"] == "mbb_full":
+        raise CaseConfigError(
+            "full-domain MBB-style adaptation realization is not implemented; "
+            "use realization.enabled=false"
+        )
     if mbb_2d_realization and realization["attachments"]:
         raise CaseConfigError(
             "half-MBB realization uses its point-load and roller corners; "
@@ -1275,7 +1283,7 @@ def load_case(path):
             -1.0 < material["poisson_ratio"] < 0.5
         ):
             raise CaseConfigError("material.poisson_ratio must be between -1 and 0.5")
-        if resolved["benchmark"] == "mbb_half":
+        if resolved["benchmark"] in {"mbb_half", "mbb_full"}:
             if not _finite_number(resolved["load"]["point_force"]) or not (
                 resolved["load"]["point_force"] < 0
             ):

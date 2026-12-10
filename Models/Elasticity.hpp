@@ -101,6 +101,11 @@ namespace topd2
     double       compliance = 0.0;
     double       vertical_support_reaction = 0.0;
     double       relative_free_residual = 0.0;
+    unsigned int constrained_dofs = 0;
+    double       applied_vertical_force = 0.0;
+    double       load_point_x = 0.0;
+    double       load_point_y = 0.0;
+    double       horizontal_support_reaction = 0.0;
   };
 
   struct ElasticityIterationRecord
@@ -291,6 +296,18 @@ namespace topd2
                                                      double point_force = -1.0,
                                                      LinearSolverType solver = LinearSolverType::sparse_direct,
                                                      const LinearSolverOptions &solver_options = {});
+  // Full 3 by 1 plane-stress rectangle, with a downward point force at the
+  // top-center node, a pin at the bottom-left corner, and a vertical roller
+  // at the bottom-right corner. This is an internal full-domain MBB-style
+  // adaptation until its literature conventions are independently matched.
+  ElasticityMBBResult solve_elasticity_mbb_full_beam(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double young_modulus,
+    double poisson_ratio,
+    double point_force = -1.0,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {});
   ElasticityOptimizationResult optimize_elasticity_mbb_half_beam(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -319,6 +336,35 @@ namespace topd2
     const SmoothProjectionOptions &projection = {},
     const DensityRegularizationOptions &regularization = {},
     unsigned int polynomial_degree = 1, bool on_the_fly_filter = false);
+  ElasticityOptimizationResult optimize_elasticity_mbb_full_beam(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double young_modulus,
+    double poisson_ratio,
+    double volume_fraction,
+    unsigned int iterations,
+    double filter_radius,
+    double move_limit,
+    bool use_cuda = false,
+    double point_force = -1.0,
+    double penalty = 3.0,
+    double minimum_stiffness_ratio = 1e-3,
+    double change_tolerance = 0.0,
+    double minimum_density = 1e-3,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {},
+    OptimizerType optimizer = OptimizerType::optimality_criteria,
+    bool sensitivity_filter = false,
+    double penalty_final = 3.0,
+    unsigned int penalty_continuation_iterations = 0,
+    MaterialInterpolation material_interpolation = MaterialInterpolation::simp,
+    double ramp_parameter = 3.0,
+    double ramp_parameter_final = -1.0,
+    unsigned int ramp_parameter_continuation_iterations = 0,
+    const SmoothProjectionOptions &projection = {},
+    const DensityRegularizationOptions &regularization = {},
+    unsigned int polynomial_degree = 1,
+    bool on_the_fly_filter = false);
   ElasticityOptimizationResult
   optimize_elasticity_cantilever(unsigned int subdivisions_x,
                                  unsigned int subdivisions_y,

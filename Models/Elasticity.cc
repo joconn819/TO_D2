@@ -77,6 +77,10 @@ namespace topd2
     {
       unsigned int dofs = 0;
       double compliance = 0.0;
+      double vertical_support_reaction = 0.0;
+      double horizontal_support_reaction = 0.0;
+      double relative_free_residual = 0.0;
+      unsigned int constrained_dofs = 0;
       std::vector<double> sensitivities;
       LinearSolveDiagnostics state_solve;
     };
@@ -1184,12 +1188,13 @@ namespace topd2
                       const MaterialInterpolation material_interpolation =
                         MaterialInterpolation::simp,
                       const double ramp_parameter = 3.0,
-                      const unsigned int polynomial_degree = 1)
+                      const unsigned int polynomial_degree = 1,
+                      const bool full_domain = false)
     {
       using namespace dealii;
       if (density.size() !=
           static_cast<std::size_t>(subdivisions_x) * subdivisions_y)
-        throw std::invalid_argument("density field does not match half-MBB mesh");
+          throw std::invalid_argument("density field does not match MBB mesh");
 
       constexpr double width = 3.0;
       constexpr double height = 1.0;
@@ -1201,10 +1206,11 @@ namespace topd2
                                                  {subdivisions_x, subdivisions_y},
                                                  Point<2>(0.0, 0.0),
                                                  Point<2>(width, height));
-      for (const auto &cell : triangulation.active_cell_iterators())
-        for (const auto &face : cell->face_iterators())
-          if (face->at_boundary() && std::abs(face->center()[0]) < tolerance)
-            face->set_boundary_id(1);
+      if (!full_domain)
+        for (const auto &cell : triangulation.active_cell_iterators())
+          for (const auto &face : cell->face_iterators())
+            if (face->at_boundary() && std::abs(face->center()[0]) < tolerance)
+              face->set_boundary_id(1);
 
       FESystem<2> finite_element(FE_Q<2>(polynomial_degree), 2);
       DoFHandler<2> dof_handler(triangulation);
@@ -1213,33 +1219,48 @@ namespace topd2
       const FEValuesExtractors::Scalar y_displacement(1);
       std::map<types::global_dof_index, double> boundary_values;
       const Functions::ZeroFunction<2> zero_displacement(2);
-      VectorTools::interpolate_boundary_values(
-        dof_handler,
-        1,
-        zero_displacement,
-        boundary_values,
-        finite_element.component_mask(x_displacement));
+      if (!full_domain)
+        VectorTools::interpolate_boundary_values(
+          dof_handler, 1, zero_displacement, boundary_values,
+          finite_element.component_mask(x_displacement));
       const IndexSet y_dofs = DoFTools::extract_dofs(
         dof_handler, finite_element.component_mask(y_displacement));
+      const IndexSet x_dofs = DoFTools::extract_dofs(
+        dof_handler, finite_element.component_mask(x_displacement));
       std::vector<Point<2>> support_points;
       MappingQ1<2> mapping;
       DoFTools::map_dofs_to_support_points(mapping, dof_handler, support_points);
       types::global_dof_index load_dof = numbers::invalid_dof_index;
       types::global_dof_index roller_dof = numbers::invalid_dof_index;
       for (types::global_dof_index dof = 0; dof < support_points.size(); ++dof)
-        if (y_dofs.is_element(dof))
+        {
+          if (full_domain && x_dofs.is_element(dof) &&
+              std::abs(support_points[dof][0]) < tolerance &&
+              std::abs(support_points[dof][1]) < tolerance)
+            boundary_values[dof] = 0.0;
+          if (y_dofs.is_element(dof))
           {
             const auto &point = support_points[dof];
-            if (std::abs(point[0]) < tolerance &&
+            if (!full_domain && std::abs(point[0]) < tolerance &&
                 std::abs(point[1]) < tolerance)
               load_dof = dof;
-            if (std::abs(point[0] - width) < tolerance &&
+            if (full_domain && std::abs(point[0] - width / 2.0) < tolerance &&
+                std::abs(point[1] - height) < tolerance)
+              load_dof = dof;
+            if (full_domain && std::abs(point[0]) < tolerance &&
+                std::abs(point[1]) < tolerance)
+              boundary_values[dof] = 0.0;
+            if (full_domain && std::abs(point[0] - width) < tolerance &&
+                std::abs(point[1]) < tolerance)
+              roller_dof = dof;
+            if (!full_domain && std::abs(point[0] - width) < tolerance &&
                 std::abs(point[1] - height) < tolerance)
               roller_dof = dof;
           }
+        }
       if (load_dof == numbers::invalid_dof_index ||
           roller_dof == numbers::invalid_dof_index)
-        throw std::runtime_error("could not locate half-MBB load or roller node");
+        throw std::runtime_error("could not locate MBB load or roller node");
       boundary_values[roller_dof] = 0.0;
 
       DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
@@ -1286,6 +1307,8 @@ namespace topd2
           cell->get_dof_indices(local_dof_indices);
           system_matrix.add(local_dof_indices, cell_matrix);
         }
+      SparseMatrix<double> unconstrained_matrix(sparsity);
+      unconstrained_matrix.copy_from(system_matrix);
       system_rhs(load_dof) = point_load;
       const Vector<double> unconstrained_rhs(system_rhs);
       MatrixTools::apply_boundary_values(boundary_values,
@@ -1302,6 +1325,23 @@ namespace topd2
       evaluation.dofs = dof_handler.n_dofs();
       evaluation.compliance = unconstrained_rhs * solution;
       evaluation.state_solve = state_solve;
+      evaluation.constrained_dofs = boundary_values.size();
+      Vector<double> residual(dof_handler.n_dofs());
+      unconstrained_matrix.vmult(residual, solution);
+      residual -= unconstrained_rhs;
+      double free_residual_sq = 0.0;
+      for (types::global_dof_index dof = 0; dof < dof_handler.n_dofs(); ++dof)
+        if (boundary_values.count(dof))
+          {
+            if (y_dofs.is_element(dof))
+              evaluation.vertical_support_reaction += residual(dof);
+            if (x_dofs.is_element(dof))
+              evaluation.horizontal_support_reaction += residual(dof);
+          }
+        else
+          free_residual_sq += residual(dof) * residual(dof);
+      evaluation.relative_free_residual = std::sqrt(free_residual_sq) /
+        std::max(1.0, std::abs(point_load));
       evaluation.sensitivities.resize(density.size());
       Vector<double> local_solution(dofs_per_cell);
       Vector<double> local_product(dofs_per_cell);
@@ -2199,18 +2239,19 @@ namespace topd2
       const unsigned int ramp_parameter_continuation_iterations,
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
-      const unsigned int polynomial_degree, const bool on_the_fly_filter)
+      const unsigned int polynomial_degree, const bool on_the_fly_filter,
+      const bool full_domain = false)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       if (optimizer_type == OptimizerType::gcmma)
         throw std::invalid_argument(
-          "GCMMA currently supports 2D cantilever compliance only; half-MBB is unsupported");
+            "GCMMA currently supports 2D cantilever compliance only; MBB is unsupported");
       if (polynomial_degree < 1 || polynomial_degree > 2)
         throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (topd2::is_beso_optimizer(optimizer_type))
         throw std::invalid_argument(
-          "BESO currently supports cantilever elasticity only; half-MBB is unsupported");
+            "BESO currently supports cantilever elasticity only; MBB is unsupported");
       topd2::validate_optimizer_design_mapping(
         optimizer_type, filter_radius, sensitivity_filter, projection.enabled,
         regularization.type != topd2::DensityRegularizationType::none,
@@ -2334,7 +2375,7 @@ namespace topd2
           subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
           current_penalty, void_fraction, point_load, physical_density,
           solver_type, solver_options, material_interpolation,
-          current_ramp_parameter, polynomial_degree);
+          current_ramp_parameter, polynomial_degree, full_domain);
         linear_solve_history.push_back({linear_solve_evaluation++,
                                         linear_solve_optimization_iteration,
                                         linear_solve_phase,
@@ -3608,6 +3649,30 @@ namespace topd2
             relative_free_residual};
   }
 
+  ElasticityMBBResult solve_elasticity_mbb_full_beam(
+    const unsigned int subdivisions_x, const unsigned int subdivisions_y,
+    const double young_modulus, const double poisson_ratio,
+    const double point_force, const LinearSolverType solver_type,
+    const LinearSolverOptions &solver_options)
+  {
+    if (subdivisions_x == 0 || subdivisions_y == 0 ||
+        subdivisions_x % 2 != 0 ||
+        !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
+        !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 && poisson_ratio < 0.5) ||
+        !(std::isfinite(point_force) && point_force < 0.0))
+      throw std::invalid_argument("invalid full MBB adaptation parameters; nx must be even");
+    std::vector<double> density(static_cast<std::size_t>(subdivisions_x) * subdivisions_y, 1.0);
+    const auto evaluation = solve_density_mbb(
+      subdivisions_x, subdivisions_y, young_modulus, poisson_ratio, 1.0, 0.0,
+      point_force, density, solver_type, solver_options,
+      MaterialInterpolation::simp, 3.0, 1, true);
+    return {evaluation.dofs, evaluation.compliance,
+            evaluation.vertical_support_reaction,
+            evaluation.relative_free_residual,
+            evaluation.constrained_dofs, point_force, 1.5, 1.0,
+            evaluation.horizontal_support_reaction};
+  }
+
   ElasticityOptimizationResult optimize_elasticity_mbb_half_beam(
     const unsigned int subdivisions_x,
     const unsigned int subdivisions_y,
@@ -3717,6 +3782,43 @@ namespace topd2
                                                 projection,
                                                 regularization,
                                                 polynomial_degree, on_the_fly_filter);
+  }
+
+  ElasticityOptimizationResult optimize_elasticity_mbb_full_beam(
+    const unsigned int nx, const unsigned int ny, const double young,
+    const double poisson, const double volume, const unsigned int iterations,
+    const double filter_radius, const double move_limit, const bool use_cuda,
+    const double point_force, const double penalty, const double minimum_stiffness,
+    const double change_tolerance, const double minimum_density,
+    const LinearSolverType solver, const LinearSolverOptions &solver_options,
+    const OptimizerType optimizer, const bool sensitivity_filter,
+    const double penalty_final, const unsigned int penalty_continuation,
+    const MaterialInterpolation interpolation, const double ramp_parameter,
+    const double ramp_final, const unsigned int ramp_continuation,
+    const SmoothProjectionOptions &projection,
+    const DensityRegularizationOptions &regularization,
+    const unsigned int degree, const bool on_the_fly_filter)
+  {
+    if (nx % 2 != 0)
+      throw std::invalid_argument("full MBB adaptation requires an even nx for the center load node");
+    auto invoke = [&](auto space) {
+      using Space = decltype(space);
+      return run_mbb_optimization<Space>(nx, ny, young, poisson, volume, iterations,
+        filter_radius, move_limit, point_force, penalty, minimum_stiffness,
+        change_tolerance, minimum_density, solver, solver_options, optimizer,
+        sensitivity_filter, penalty_final, penalty_continuation, interpolation,
+        ramp_parameter, ramp_final, ramp_continuation, projection, regularization,
+        degree, on_the_fly_filter, true);
+    };
+    if (use_cuda)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        return invoke(Kokkos::Cuda{});
+#else
+        throw std::invalid_argument("CUDA MBB optimization requested but unavailable");
+#endif
+      }
+    return invoke(Kokkos::Serial{});
   }
 
   ElasticityOptimizationResult
