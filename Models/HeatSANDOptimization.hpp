@@ -22,6 +22,8 @@ namespace topd2
     MaterialInterpolation interpolation = MaterialInterpolation::simp;
     HeatSinkPatch2D sink_patch;
     DomainGeometry2D domain;
+    bool has_mean_temperature_constraint = false;
+    HeatResponseConstraint mean_temperature_constraint;
     double feasibility_tolerance = 1e-7;
     double stationarity_tolerance = 1e-6;
   };
@@ -37,6 +39,10 @@ namespace topd2
     double final_pde_residual_inf = 0.0;
     double final_state_reanalysis_gap_inf = 0.0;
     double final_volume_fraction = 0.0;
+    double final_mean_temperature = 0.0;
+    double final_mean_temperature_reanalysis_gap = 0.0;
+    double initial_mean_temperature_constraint_residual = 0.0;
+    double final_mean_temperature_constraint_residual = 0.0;
     std::uint64_t estimated_dense_numeric_bytes = 0;
   };
 

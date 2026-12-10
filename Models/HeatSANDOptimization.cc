@@ -135,6 +135,24 @@ namespace topd2
           std::isfinite(options.ramp_parameter) && options.ramp_parameter >= 0.0 &&
           options.maximum_iterations > 0))
       throw std::invalid_argument("invalid heat SAND volume-to-sink options");
+    if (options.has_mean_temperature_constraint)
+      {
+        const auto &constraint = options.mean_temperature_constraint;
+        if (constraint.type != "mean_temperature" ||
+            constraint.name.empty() ||
+            !(std::isfinite(constraint.upper_bound) &&
+              std::isfinite(constraint.scale) && constraint.scale > 0.0))
+          throw std::invalid_argument(
+            "invalid heat SAND mean-temperature constraint");
+        for (unsigned int axis = 0; axis < 2; ++axis)
+          if (!(std::isfinite(constraint.lower[axis]) &&
+                std::isfinite(constraint.upper[axis]) &&
+                0.0 <= constraint.lower[axis] &&
+                constraint.lower[axis] < constraint.upper[axis] &&
+                constraint.upper[axis] <= 1.0))
+            throw std::invalid_argument(
+              "heat SAND mean-temperature region must be ordered inside [0, 1]");
+      }
 
     // Start from the feasible uniform design. One NAND solve provides a
     // consistent state vector; no state solves occur in the SQP callbacks.
@@ -150,6 +168,16 @@ namespace topd2
     HeatSANDOperator2D sand(
       sand_problem, options.interpolation, options.penalty,
       options.ramp_parameter, options.minimum_conductivity_ratio);
+    if (options.has_mean_temperature_constraint)
+      {
+        const auto initial_response = sand.evaluate_compliance_and_volume(
+          result.initial_analysis.state_solution,
+          std::vector<double>(cells, initial_density),
+          options.maximum_volume_fraction,
+          &options.mean_temperature_constraint);
+        result.initial_mean_temperature_constraint_residual =
+          initial_response.mean_temperature_constraint_residual;
+      }
     const std::size_t dofs = sand.n_dofs();
     const std::size_t variables = cells + dofs;
     const std::size_t equalities = dofs;
@@ -184,12 +212,16 @@ namespace topd2
     optimizers::DenseEqualitySQPCallbacks callbacks;
     callbacks.objective = [&](const std::vector<double> &x) {
       return sand.evaluate_compliance_and_volume(
-        temperature_of(x), density_of(x), options.maximum_volume_fraction)
+        temperature_of(x), density_of(x), options.maximum_volume_fraction,
+        options.has_mean_temperature_constraint ?
+          &options.mean_temperature_constraint : nullptr)
         .thermal_compliance;
     };
     callbacks.objective_gradient = [&](const std::vector<double> &x) {
       const auto response = sand.evaluate_compliance_and_volume(
-        temperature_of(x), density_of(x), options.maximum_volume_fraction);
+        temperature_of(x), density_of(x), options.maximum_volume_fraction,
+        options.has_mean_temperature_constraint ?
+          &options.mean_temperature_constraint : nullptr);
       std::vector<double> gradient(variables, 0.0);
       std::copy(response.thermal_compliance_density_gradient.begin(),
                 response.thermal_compliance_density_gradient.end(), gradient.begin());
@@ -273,17 +305,35 @@ namespace topd2
       return jacobian;
     };
     callbacks.inequalities = [&](const std::vector<double> &x) {
-      return std::vector<double>{sand.evaluate_compliance_and_volume(
-        temperature_of(x), density_of(x), options.maximum_volume_fraction)
-        .volume_constraint_residual};
+      const auto response = sand.evaluate_compliance_and_volume(
+        temperature_of(x), density_of(x), options.maximum_volume_fraction,
+        options.has_mean_temperature_constraint ?
+          &options.mean_temperature_constraint : nullptr);
+      std::vector<double> values{response.volume_constraint_residual};
+      if (options.has_mean_temperature_constraint)
+        values.push_back(response.mean_temperature_constraint_residual);
+      return values;
     };
     callbacks.inequality_jacobian = [&](const std::vector<double> &x) {
       const auto response = sand.evaluate_compliance_and_volume(
-        temperature_of(x), density_of(x), options.maximum_volume_fraction);
-      std::vector<double> row(variables, 0.0);
+        temperature_of(x), density_of(x), options.maximum_volume_fraction,
+        options.has_mean_temperature_constraint ?
+          &options.mean_temperature_constraint : nullptr);
+      std::vector<double> volume_row(variables, 0.0);
       std::copy(response.volume_density_gradient.begin(),
-                response.volume_density_gradient.end(), row.begin());
-      return optimizers::DenseMatrix{std::move(row)};
+                response.volume_density_gradient.end(), volume_row.begin());
+      optimizers::DenseMatrix rows{std::move(volume_row)};
+      if (options.has_mean_temperature_constraint)
+        {
+          std::vector<double> temperature_row(variables, 0.0);
+          std::copy(response.mean_temperature_temperature_gradient.begin(),
+                    response.mean_temperature_temperature_gradient.end(),
+                    temperature_row.begin() + cells);
+          for (std::size_t i = cells; i < variables; ++i)
+            temperature_row[i] *= temperature_scale;
+          rows.push_back(std::move(temperature_row));
+        }
+      return rows;
     };
 
     optimizers::DenseEqualitySQPOptions sqp;
@@ -309,7 +359,8 @@ namespace topd2
           row_norm = std::max(row_norm, std::abs(value));
         sqp.equality_scales[row] = std::max(row_norm, 1e-12);
       }
-    sqp.inequality_scales = {1.0};
+    sqp.inequality_scales.assign(
+      options.has_mean_temperature_constraint ? 2 : 1, 1.0);
     std::vector<double> lower(variables, -std::numeric_limits<double>::infinity());
     std::vector<double> upper(variables, std::numeric_limits<double>::infinity());
     std::fill(lower.begin(), lower.begin() + cells, options.minimum_density);
@@ -341,10 +392,30 @@ namespace topd2
     result.final_volume_fraction = std::accumulate(
       result.final_density.begin(), result.final_density.end(), 0.0) /
       result.final_density.size();
+    if (options.has_mean_temperature_constraint)
+      {
+        const auto response = sand.evaluate_compliance_and_volume(
+          result.final_temperature, result.final_density,
+          options.maximum_volume_fraction,
+          &options.mean_temperature_constraint);
+        result.final_mean_temperature = response.mean_temperature;
+        result.final_mean_temperature_constraint_residual =
+          response.mean_temperature_constraint_residual;
+      }
 
     // Independent NAND verification at the final full-space density.
     auto final_problem = make_sand_heat_problem(
       options, std::vector<double>(cells, options.conductivity));
+    if (options.has_mean_temperature_constraint)
+      {
+        const auto &constraint = options.mean_temperature_constraint;
+        final_problem.mean_temperature_region = {
+          constraint.name,
+          options.domain.x(constraint.lower[0]),
+          options.domain.x(constraint.upper[0]),
+          options.domain.y(constraint.lower[1]),
+          options.domain.y(constraint.upper[1])};
+      }
     const double void_k = options.minimum_conductivity_ratio * options.conductivity;
     final_problem.cell_conductivity.resize(cells);
     for (std::size_t cell = 0; cell < cells; ++cell)
@@ -361,6 +432,21 @@ namespace topd2
         result.final_state_reanalysis_gap_inf,
         std::abs(result.final_temperature[i] -
                  result.final_analysis.state_solution[i]));
+    if (options.has_mean_temperature_constraint)
+      {
+        result.final_mean_temperature_reanalysis_gap = std::abs(
+          result.final_mean_temperature -
+          result.final_analysis.mean_temperature);
+        const double tolerance = 1e-8 * std::max(
+          1.0, std::abs(result.final_analysis.mean_temperature));
+        if (result.final_mean_temperature_reanalysis_gap > tolerance)
+          throw std::runtime_error(
+            "SAND and independent NAND mean-temperature responses disagree");
+        result.final_mean_temperature_constraint_residual =
+          (result.final_analysis.mean_temperature -
+           options.mean_temperature_constraint.upper_bound) /
+          options.mean_temperature_constraint.scale;
+      }
     return result;
   }
 }

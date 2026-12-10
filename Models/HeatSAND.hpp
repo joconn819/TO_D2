@@ -11,10 +11,14 @@ namespace topd2
   {
     double thermal_compliance = 0.0;
     double volume_constraint_residual = 0.0;
+    double mean_temperature_constraint_residual = 0.0;
     std::vector<double> thermal_compliance_temperature_gradient;
     std::vector<double> thermal_compliance_density_gradient;
     std::vector<double> volume_temperature_gradient;
     std::vector<double> volume_density_gradient;
+    std::vector<double> mean_temperature_temperature_gradient;
+    std::vector<double> mean_temperature_density_gradient;
+    double mean_temperature = 0.0;
   };
 
   // Matrix-free-in-variables full-space residual actions for a structured 2D
@@ -72,7 +76,8 @@ namespace topd2
     HeatSANDResponseEvaluation2D evaluate_compliance_and_volume(
       const std::vector<double> &temperature,
       const std::vector<double> &density,
-      double maximum_volume_fraction) const;
+      double maximum_volume_fraction,
+      const HeatResponseConstraint *mean_temperature_constraint = nullptr) const;
 
   private:
     struct Implementation;

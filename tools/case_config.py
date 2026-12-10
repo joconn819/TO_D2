@@ -342,11 +342,16 @@ def load_case(path):
             raise CaseConfigError(
                 "SAND_SQP currently supports optimization run_mode only"
             )
-        if resolved["constraints"] != []:
-            raise CaseConfigError(
-                "SAND_SQP currently supports only the volume inequality; "
-                "response constraints are unsupported"
-            )
+        sand_constraints = resolved["constraints"]
+        if sand_constraints:
+            if (not isinstance(sand_constraints, list) or
+                    len(sand_constraints) != 1 or
+                    not isinstance(sand_constraints[0], dict) or
+                    sand_constraints[0].get("type") != "mean_temperature"):
+                raise CaseConfigError(
+                    "SAND_SQP supports the volume inequality and at most one "
+                    "mean_temperature upper-bound constraint"
+                )
         load = resolved["load"]
         if (load["cases"] or load["source_regions"] or
                 load["sampled_source"] is not None):
@@ -922,11 +927,20 @@ def load_case(path):
             raise CaseConfigError(
                 "GCMMA currently supports only the volume inequality; response constraints are unsupported"
             )
-        if (resolved["physics"] != "heat" or
-                resolved["formulation"] != "NAND" or
-                resolved["optimizer"] != "MMA"):
+        sand_constraint_case = (
+            resolved["physics"] == "heat" and
+            resolved["formulation"] == "SAND" and
+            resolved["optimizer"] == "SAND_SQP"
+        )
+        mma_constraint_case = (
+            resolved["physics"] == "heat" and
+            resolved["formulation"] == "NAND" and
+            resolved["optimizer"] == "MMA"
+        )
+        if not (sand_constraint_case or mma_constraint_case):
             raise CaseConfigError(
-                "response constraints currently require heat, NAND, and optimizer=MMA"
+                "response constraints currently require heat, optimizer=MMA "
+                "with NAND or the bounded SAND/SAND_SQP case"
             )
         if response["type"] != "thermal_compliance":
             raise CaseConfigError(

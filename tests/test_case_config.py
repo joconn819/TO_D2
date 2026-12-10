@@ -1697,6 +1697,19 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(resolved["optimizer"], "SAND_SQP")
         self.assertEqual(resolved["response"]["type"], "thermal_compliance")
         self.assertEqual(resolved["mesh"]["effective_subdivisions"], [8, 4])
+        case["constraints"] = [{
+            "type": "mean_temperature",
+            "upper_bound": 10.0,
+            "scale": 10.0,
+            "region": {
+                "name": "hot-half",
+                "x_min": 0.5, "x_max": 1.0,
+                "y_min": 0.0, "y_max": 1.0,
+            },
+        }]
+        resolved = load_case(self.write_case(case))
+        self.assertEqual(len(resolved["constraints"]), 1)
+        self.assertEqual(resolved["constraints"][0]["type"], "mean_temperature")
 
     def test_rejects_sand_sqp_unsupported_cases_before_mesh_use(self):
         base = {
@@ -1724,8 +1737,10 @@ class CaseConfigTests(unittest.TestCase):
              "2D Q1 heat volume_to_sink SAND"),
             ({"response": {"type": "mean_temperature"}},
              "thermal_compliance objective"),
-            ({"constraints": [{"type": "mean_temperature"}]},
-             "only the volume inequality"),
+            ({"constraints": [
+                {"type": "mean_temperature"},
+                {"type": "mean_temperature"},
+            ]}, "at most one mean_temperature"),
             ({"load": {"source_regions": [{"name": "extra"}]}},
              "default single heat source"),
             ({"load": {"sampled_source": "source.csv"}},

@@ -513,7 +513,8 @@ namespace topd2
   HeatSANDOperator2D::evaluate_compliance_and_volume(
     const std::vector<double> &temperature,
     const std::vector<double> &density,
-    const double maximum_volume_fraction) const
+    const double maximum_volume_fraction,
+    const HeatResponseConstraint *mean_temperature_constraint) const
   {
     const auto &impl = *implementation_;
     impl.validate_state(temperature);
@@ -538,6 +539,76 @@ namespace topd2
     evaluation.volume_temperature_gradient.assign(temperature.size(), 0.0);
     evaluation.volume_density_gradient.assign(
       density.size(), 1.0 / static_cast<double>(density.size()));
+    if (mean_temperature_constraint != nullptr)
+      {
+        const auto &constraint = *mean_temperature_constraint;
+        if (constraint.type != "mean_temperature" ||
+            constraint.name.empty() ||
+            !(std::isfinite(constraint.upper_bound) &&
+              std::isfinite(constraint.scale) && constraint.scale > 0.0))
+          throw std::invalid_argument(
+            "invalid SAND mean-temperature constraint");
+        for (unsigned int axis = 0; axis < 2; ++axis)
+          if (!(std::isfinite(constraint.lower[axis]) &&
+                std::isfinite(constraint.upper[axis]) &&
+                0.0 <= constraint.lower[axis] &&
+                constraint.lower[axis] < constraint.upper[axis] &&
+                constraint.upper[axis] <= 1.0))
+            throw std::invalid_argument(
+              "SAND mean-temperature region must be ordered inside [0, 1]");
+
+        const auto &domain = impl.problem.domain;
+        const double x_min = domain.x(constraint.lower[0]);
+        const double x_max = domain.x(constraint.upper[0]);
+        const double y_min = domain.y(constraint.lower[1]);
+        const double y_max = domain.y(constraint.upper[1]);
+        dealii::QGauss<2> quadrature(impl.problem.polynomial_degree + 1);
+        dealii::FEValues<2> fe_values(
+          impl.finite_element, quadrature,
+          dealii::update_values | dealii::update_quadrature_points |
+            dealii::update_JxW_values);
+        std::vector<dealii::types::global_dof_index> dof_indices(
+          impl.finite_element.n_dofs_per_cell());
+        double region_volume = 0.0;
+        double temperature_integral = 0.0;
+        std::vector<double> raw_gradient(temperature.size(), 0.0);
+        for (const auto &cell : impl.dof_handler.active_cell_iterators())
+          {
+            fe_values.reinit(cell);
+            cell->get_dof_indices(dof_indices);
+            for (const unsigned int q : fe_values.quadrature_point_indices())
+              {
+                const auto &point = fe_values.quadrature_point(q);
+                if (point[0] < x_min || point[0] > x_max ||
+                    point[1] < y_min || point[1] > y_max)
+                  continue;
+                const double weight = fe_values.JxW(q);
+                double value = 0.0;
+                for (const unsigned int i : fe_values.dof_indices())
+                  value += temperature[dof_indices[i]] *
+                           fe_values.shape_value(i, q);
+                temperature_integral += value * weight;
+                region_volume += weight;
+                for (const unsigned int i : fe_values.dof_indices())
+                  raw_gradient[dof_indices[i]] +=
+                    fe_values.shape_value(i, q) * weight;
+              }
+          }
+        if (!(std::isfinite(region_volume) && region_volume > 0.0))
+          throw std::invalid_argument(
+            "SAND mean-temperature region contains no quadrature points");
+        evaluation.mean_temperature = temperature_integral / region_volume;
+        evaluation.mean_temperature_constraint_residual =
+          (evaluation.mean_temperature - constraint.upper_bound) /
+          constraint.scale;
+        evaluation.mean_temperature_temperature_gradient.resize(
+          raw_gradient.size());
+        for (std::size_t i = 0; i < raw_gradient.size(); ++i)
+          evaluation.mean_temperature_temperature_gradient[i] =
+            raw_gradient[i] / (region_volume * constraint.scale);
+        evaluation.mean_temperature_density_gradient.assign(
+          density.size(), 0.0);
+      }
     return evaluation;
   }
 }

@@ -57,6 +57,8 @@ namespace
         return geometric_id == 0 && point[1] >= 0.25 && point[1] <= 0.75 ?
           4u : geometric_id;
       };
+    nand_problem.mean_temperature_region = {
+      "hot-half", 0.25, 0.875, 0.2, 0.8};
 
     // Use full material density for the independent equilibrium check. The
     // separate directional checks below exercise nonuniform interpolated rho.
@@ -91,14 +93,25 @@ namespace
                   << max_residual << '\n';
         return false;
       }
+    topd2::HeatResponseConstraint mean_temperature_constraint;
+    mean_temperature_constraint.name = "hot-half";
+    mean_temperature_constraint.lower = {0.25, 0.2, 0.0};
+    mean_temperature_constraint.upper = {0.875, 0.8, 1.0};
+    mean_temperature_constraint.upper_bound = 0.75 * nand.mean_temperature;
+    mean_temperature_constraint.scale = nand.mean_temperature;
     const auto response = sand.evaluate_compliance_and_volume(
-      nand.state_solution, solid_density, 0.4);
+      nand.state_solution, solid_density, 0.4,
+      &mean_temperature_constraint);
     if (std::abs(response.thermal_compliance - nand.compliance) >
           1e-10 * std::max(1.0, std::abs(nand.compliance)) ||
         std::abs(response.volume_constraint_residual - 0.6) > 1e-14 ||
         response.thermal_compliance_temperature_gradient.size() !=
           nand.state_solution.size() ||
-        response.volume_density_gradient.size() != solid_density.size())
+        response.volume_density_gradient.size() != solid_density.size() ||
+        std::abs(response.mean_temperature - nand.mean_temperature) > 1e-10 ||
+        response.mean_temperature_temperature_gradient.size() !=
+          nand.state_solution.size() ||
+        response.mean_temperature_density_gradient.size() != solid_density.size())
       {
         std::cerr << "Q" << degree
                   << " SAND objective/volume responses disagree with NAND\n";
@@ -116,12 +129,20 @@ namespace
         temperature_minus[i] -= epsilon * state_direction[i];
       }
     const auto response_temperature_plus =
-      sand.evaluate_compliance_and_volume(temperature_plus, solid_density, 0.4);
+      sand.evaluate_compliance_and_volume(
+        temperature_plus, solid_density, 0.4,
+        &mean_temperature_constraint);
     const auto response_temperature_minus =
-      sand.evaluate_compliance_and_volume(temperature_minus, solid_density, 0.4);
+      sand.evaluate_compliance_and_volume(
+        temperature_minus, solid_density, 0.4,
+        &mean_temperature_constraint);
     const double objective_state_fd =
       (response_temperature_plus.thermal_compliance -
        response_temperature_minus.thermal_compliance) / (2.0 * epsilon);
+    const double mean_temperature_state_fd =
+      (response_temperature_plus.mean_temperature_constraint_residual -
+       response_temperature_minus.mean_temperature_constraint_residual) /
+      (2.0 * epsilon);
     std::vector<double> density_direction{0.2, -0.15, 0.1, -0.12};
     auto density_plus = density;
     auto density_minus = density;
@@ -131,18 +152,30 @@ namespace
         density_minus[i] -= epsilon * density_direction[i];
       }
     const auto response_density_plus = sand.evaluate_compliance_and_volume(
-      nand.state_solution, density_plus, 0.4);
+      nand.state_solution, density_plus, 0.4,
+      &mean_temperature_constraint);
     const auto response_density_minus = sand.evaluate_compliance_and_volume(
-      nand.state_solution, density_minus, 0.4);
+      nand.state_solution, density_minus, 0.4,
+      &mean_temperature_constraint);
     const double objective_density_fd =
       (response_density_plus.thermal_compliance -
        response_density_minus.thermal_compliance) / (2.0 * epsilon);
     const double volume_density_fd =
       (response_density_plus.volume_constraint_residual -
        response_density_minus.volume_constraint_residual) / (2.0 * epsilon);
+    const double mean_temperature_density_fd =
+      (response_density_plus.mean_temperature_constraint_residual -
+       response_density_minus.mean_temperature_constraint_residual) /
+      (2.0 * epsilon);
     if (std::abs(objective_state_fd - dot(
           response.thermal_compliance_temperature_gradient,
           state_direction)) > 1e-8 ||
+        std::abs(mean_temperature_state_fd - dot(
+          response.mean_temperature_temperature_gradient,
+          state_direction)) > 1e-8 ||
+        std::abs(mean_temperature_density_fd - dot(
+          response.mean_temperature_density_gradient,
+          density_direction)) > 1e-12 ||
         std::abs(dot(response.volume_temperature_gradient, state_direction)) >
           1e-14 || std::abs(objective_density_fd - dot(
             response.thermal_compliance_density_gradient,

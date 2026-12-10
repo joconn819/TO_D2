@@ -162,6 +162,28 @@ if(BUILD_TESTING)
   set_tests_properties(sand_sqp_heat_case_run_serial
     sand_sqp_heat_case_outputs_serial PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  set(_sand_heat_constraint_case_file
+    "${CMAKE_SOURCE_DIR}/cases/sand-sqp-heat-mean-temperature-constraint-2d.json")
+  set(_sand_heat_constraint_directory
+    "${CMAKE_BINARY_DIR}/case-runs/sand-sqp-heat-mean-temperature-constraint-serial")
+  set(_sand_heat_constraint_prefix
+    "${_sand_heat_constraint_directory}/sand-sqp-heat-mean-temperature-constraint-2d-fixed-budget")
+  add_test(NAME sand_sqp_heat_mean_temperature_constraint_run_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 8192 --
+      "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+      "${_sand_heat_constraint_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_sand_heat_constraint_directory}")
+  add_test(NAME sand_sqp_heat_mean_temperature_constraint_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_sand_sqp_constraint_outputs.py"
+      "${_sand_heat_constraint_prefix}")
+  set_tests_properties(sand_sqp_heat_mean_temperature_constraint_outputs_serial
+    PROPERTIES DEPENDS sand_sqp_heat_mean_temperature_constraint_run_serial)
+  set_tests_properties(sand_sqp_heat_mean_temperature_constraint_run_serial
+    sand_sqp_heat_mean_temperature_constraint_outputs_serial PROPERTIES
+    RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   set(_sand_heat_long_case_file
     "${CMAKE_SOURCE_DIR}/cases/sand-sqp-heat-2d-2000iter.json")
   set(_sand_heat_long_directory

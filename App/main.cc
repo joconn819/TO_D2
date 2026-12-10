@@ -2317,10 +2317,13 @@ int main(int argc, char **argv)
                   "SAND_SQP currently supports one 2D heat sink interval; simultaneous sink patches require NAND");
               if (response_type != "thermal_compliance" ||
                   !source_regions.empty() || !heat_cases.empty() ||
-                  !response_constraints.empty())
+                  response_constraints.size() > 1 ||
+                  (!response_constraints.empty() &&
+                   response_constraints.front().type != "mean_temperature"))
                 throw std::invalid_argument(
-                  "SAND_SQP currently supports thermal_compliance with one "
-                  "uniform source and only the volume inequality");
+                  "SAND_SQP supports thermal_compliance with one uniform "
+                  "source, the volume inequality, and at most one "
+                  "mean_temperature upper bound");
               topd2::HeatSANDOptimizationOptions2D sand_options;
               sand_options.subdivisions_x = subdivisions_x;
               sand_options.subdivisions_y = subdivisions_y;
@@ -2335,6 +2338,12 @@ int main(int argc, char **argv)
               sand_options.interpolation = material_interpolation;
               sand_options.sink_patch = heat_sink_patch;
               sand_options.domain = geometry_2d;
+              if (!response_constraints.empty())
+                {
+                  sand_options.has_mean_temperature_constraint = true;
+                  sand_options.mean_temperature_constraint =
+                    response_constraints.front();
+                }
               const auto sand_result =
                 topd2::optimize_heat_sand_volume_to_sink_2d(sand_options);
               result.optimization_formulation = "SAND";
@@ -2347,6 +2356,13 @@ int main(int argc, char **argv)
               result.iterations = sand_result.optimizer.iterations;
               result.stop_reason = sand_result.optimizer.stop_reason;
               result.final_density = sand_result.final_density;
+              if (sand_options.has_mean_temperature_constraint)
+                {
+                  result.initial_response_constraint_residuals = {
+                    sand_result.initial_mean_temperature_constraint_residual};
+                  result.final_response_constraint_residuals = {
+                    sand_result.final_mean_temperature_constraint_residual};
+                }
               result.sand_pde_residual_inf = sand_result.final_pde_residual_inf;
               result.sand_state_reanalysis_gap_inf =
                 sand_result.final_state_reanalysis_gap_inf;
