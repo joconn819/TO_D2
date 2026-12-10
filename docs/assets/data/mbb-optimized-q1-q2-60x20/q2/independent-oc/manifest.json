@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "classification": "independent optimizer implementation cross-check; not a published Q2 benchmark reproduction",
+  "case": "mbb-optimized-q2-60x20",
+  "independent_case_file": "case.json",
+  "source_density_vtu": "../density.vtu",
+  "source_application_run_id": "mbb-optimized-q2-60x20",
+  "command": "ulimit -v 8388608; OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 /usr/bin/time -v -o gnu-time.txt build/reference-venv/bin/python benchmarks/mbb_q2_oc_reference.py --output-dir docs/assets/data/mbb-optimized-q1-q2-60x20/q2/independent-oc",
+  "memory_cap_virtual_bytes": 8589934592,
+  "thread_count": 1,
+  "reference_python": "build/reference-venv/bin/python",
+  "inputs_sha256": {
+    "case": "12b2869e918d252ea990c995891ed55b5d4cfad5fdb6d889f32cca9942214079",
+    "optimizer": "ad1c335f75eb886ed4572b612b39413ee681cca207220d7d72e6f7d6dd7ee382",
+    "application_density_vtu": "c2773902f0836fe75487601b7b6913eb31c9aa1bcc979fcbbf7d3f4aed823cb4"
+  },
+  "artifacts": [
+    "case.json",
+    "history.csv",
+    "design-density.npy",
+    "physical-density.npy",
+    "summary.json",
+    "comparison.json",
+    "density-comparison.json",
+    "fixed-field-check.json",
+    "gnu-time.txt"
+  ]
+}

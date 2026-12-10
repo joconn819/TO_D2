@@ -1,0 +1,8 @@
+{
+  "mean_absolute_difference": 0.020238355636849115,
+  "maximum_absolute_difference": 0.49372706985392845,
+  "rmse": 0.061366383631867236,
+  "threshold_disagreement_fraction": 0.023333333333333334,
+  "application_volume_fraction": 0.5000000002540144,
+  "independent_volume_fraction": 0.49999999999999983
+}

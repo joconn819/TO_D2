@@ -1,0 +1,44 @@
+{
+  "classification": "independent optimizer implementation cross-check; not a published Q2 benchmark reproduction",
+  "application_run_id": "mbb-optimized-q2-60x20",
+  "application": {
+    "iterations": 205,
+    "stop_reason": "change_tolerance",
+    "compliance": 226.6102865495977,
+    "volume_fraction": 0.5000000000000012,
+    "maximum_change": 0.00835841392348824,
+    "four_neighbor_components": 5,
+    "threshold_volume_fraction": 0.5075,
+    "gray_fraction_0.05_to_0.95": 0.3258333333333333
+  },
+  "independent": {
+    "iterations": 165,
+    "stop_reason": "change_tolerance",
+    "compliance": 225.97802041444123,
+    "volume_fraction": 0.49999999999999983,
+    "maximum_change": 0.009274790927756627,
+    "relative_free_residual_max": 4.712420346985142e-12,
+    "wall_seconds": 10.176882759000364,
+    "peak_rss_kib": 114072,
+    "four_neighbor_components": 2,
+    "threshold_volume_fraction": 0.5025,
+    "gray_fraction_0.05_to_0.95": 0.32666666666666666
+  },
+  "checks": {
+    "final_compliance_relative_difference": -0.002790103418443435,
+    "final_compliance_within_1_percent": true,
+    "volume_fraction_difference": 1.3877787807814457e-15,
+    "volume_within_3e-5": true,
+    "maximum_change_within_0.01": true,
+    "fixed_field_reassembly_relative_difference": 2.6347812820404215e-12,
+    "maximum_absolute_density_difference": 0.49372706985392845,
+    "mean_absolute_density_difference": 0.020238355636849115,
+    "density_rmse": 0.061366383631867236,
+    "threshold_cell_disagreement_fraction": 0.023333333333333334
+  },
+  "limits": [
+    "independent numerical comparison of two implementations, not a literature Q2 reference",
+    "distinct low-amplitude topology differences remain; threshold component counts differ",
+    "both runs use the same 60x20 Q2 model settings and target volume"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "classification": "independent numerical Q2 SIMP/OC half-MBB optimizer check",
+  "independent_of": [
+    "deal.II",
+    "TO_D2 model assembly",
+    "TO_D2 optimizer"
+  ],
+  "nx": 60,
+  "ny": 20,
+  "width": 3.0,
+  "height": 1.0,
+  "polynomial_degree": 2,
+  "physics": "plane-stress elasticity",
+  "optimizer": "optimality criteria",
+  "material_interpolation": "SIMP",
+  "penalty": 3.0,
+  "filter": "normalized cone density filter (Top88 ft=2)",
+  "filter_radius": 0.075,
+  "volume_fraction_target": 0.5,
+  "move_limit": 0.2,
+  "minimum_density": 0.0,
+  "minimum_stiffness_ratio": 1e-09,
+  "iterations": 165,
+  "stop_reason": "change_tolerance",
+  "maximum_change": 0.009274790927756627,
+  "design_volume_fraction": 0.4998639233307932,
+  "physical_volume_fraction": 0.49999999999999983,
+  "final_compliance": 225.97802041444123,
+  "relative_free_residual_max": 4.712420346985142e-12,
+  "wall_seconds": 10.176882759000364,
+  "design_density_sha256": "a3bc45471739e20c48c1c539d3afe72f935784cb4d4b3a85d73a084e3820eab0",
+  "physical_density_sha256": "b929bbc7ad3c67b6d83643ff7d7d042fcaeb5282ec600c16ed6873892036461b"
+}
