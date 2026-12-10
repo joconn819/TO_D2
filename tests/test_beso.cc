@@ -105,6 +105,13 @@ int main(int argc, char **argv)
       std::cerr << "BESO rate schedule endpoints or interpolation failed\n";
       return EXIT_FAILURE;
     }
+  if (!close_rate(topd2::beso_historical_average(2.0, 0.0, false), 2.0) ||
+      !close_rate(topd2::beso_historical_average(6.0, 2.0, true), 4.0) ||
+      !close_rate(topd2::beso_historical_average(10.0, 6.0, true), 8.0))
+    {
+      std::cerr << "BESO must average the current and previous raw sensitivities\n";
+      return EXIT_FAILURE;
+    }
   Kokkos::initialize(argc, argv);
   int result = EXIT_FAILURE;
   {

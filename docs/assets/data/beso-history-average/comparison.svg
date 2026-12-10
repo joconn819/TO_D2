@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="720" viewBox="0 0 1000 720">
+<rect width="100%" height="100%" fill="#f4f7fa"/>
+<text x="20" y="34" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#182f4b">BESO history averaging: matched density fields</text>
+<rect x="20" y="52" width="470" height="310" rx="10" fill="#fff" stroke="#d7e0e8"/>
+<text x="34" y="77" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#213547">64×32 · prior recursive average</text>
+<text x="34" y="96" font-family="Arial,sans-serif" font-size="11" fill="#526170">Compliance 3.32440 · perimeter/solid 0.586 · 1 component(s)</text>
+<rect x="34" y="107" width="442" height="238" fill="#f8fafc" stroke="#bac6d1"/>
+<image x="34" y="107" width="442" height="238" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAA9ElEQVR42s3YwQ3DIBAEQMpII6kk/fcRRXnkkU8UjjMsu3tIvGzJ7BjOgNvt/tC15+vdX+G2JgXkEorKBEhgic0H6F9nHhGmkgG/DxINS//wADDChXOXVZHA1Ar7bfM56IadAUQABgaAaVj3Bsakp8EdKwrDCnAyhACpRFgDnvKoAVAkyXr/d1cIGO1zNmejbwRgw9K2xT0CiWHpM1A5AmEs7CNWUMSjLSdW7mVTCN79x+eBc3IDiwYToDt28QHEs+Lmar0GSGquJP0UQBeasm+9OBOfGXoI4L5s9foo+bHlCU0G+ENzALW5ccAhuRHAadG/7QMwLxFnaZjNSwAAAABJRU5ErkJggg==" preserveAspectRatio="none" style="image-rendering:pixelated"/>
+<rect x="510" y="52" width="470" height="310" rx="10" fill="#fff" stroke="#d7e0e8"/>
+<text x="524" y="77" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#213547">64×32 · previous raw sensitivity</text>
+<text x="524" y="96" font-family="Arial,sans-serif" font-size="11" fill="#526170">Compliance 3.08403 · perimeter/solid 0.427 · 1 component(s)</text>
+<rect x="524" y="107" width="442" height="238" fill="#f8fafc" stroke="#bac6d1"/>
+<image x="524" y="107" width="442" height="238" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAgCAIAAAAt/+nTAAAAs0lEQVR42u3YQQqAMAwEwH2GH/El/v8fIh48eBTbGpLtLgi5tnRoSZNgWbdA7McpEogBdAxxgIgkATCXVAJgwvDc1wuD7l7MKwrA8GmNIAPh2xSRIOs5zpKgLutxJCCn7XQGG/AmCVN1AYMSA0Cb8QOSDGZPqJsfx9MRFZD+IZAAlh8ZrSKSroVqq9HSAq6wnHZtaGSb4xbApqm3m0TUAiwHW66TublDxThA4dxBgNTR77gARFYRZ/l3xg8AAAAASUVORK5CYII=" preserveAspectRatio="none" style="image-rendering:pixelated"/>
+<rect x="20" y="382" width="470" height="310" rx="10" fill="#fff" stroke="#d7e0e8"/>
+<text x="34" y="407" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#213547">128×64 · prior recursive average</text>
+<text x="34" y="426" font-family="Arial,sans-serif" font-size="11" fill="#526170">Compliance 2.40482 · perimeter/solid 0.304 · 1 component(s)</text>
+<rect x="34" y="437" width="442" height="238" fill="#f8fafc" stroke="#bac6d1"/>
+<image x="34" y="437" width="442" height="238" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAAB0klEQVR42u2cza0DIQyEpwwaSSXpv4/oKYfkmEOkPBbsGeOR9rzY/sDg4Qfjdj/+e/w9ZT90AKDMoAsAWQaNAGhiaAdADUNTADoYWgNQwGAAZAwGQMaA6j2oOgZ8tlc0k/60R9kjfG2p+iDYOFY4AFaMpgOISFk0APoYrrWrgwFT/1VjsNiiAgZE260MQAEDcuyWjT4dAxb/wsIQ9PN8DNhiej6G0BGWiQEbrU9jkDPN5GAAsfsoRz8NAyJ8CO0ylIIjDgNEhrBy9EMxYOQu1VdsFVGf9uqVGIyS9RoGqZ2sXRgweLrNlKGau+rrGFAlkwpGf4tHGAICcnUAK05hVNtN1Iz+ZadQbjYTBzDrFB9ApoYh6JQBkP0ygPYAzpsAKqWg81ZBZSbhw4qASsvQ8yrhSoXYevQtRXAmW4tx/HWO5WjyElMEQI0NmaCc7i1JfmXrTXmyqOBjKXxFwQez+GKOjybSQh8KIL8wxJaZkFK4hqa1NNd8QaPOBQ1BxWaxRQUZKuSSHrE4KtHr/wugik45ZYOa/uqL2mSPzn+qQNyjPY91qEW/kDt+robcjQyAPIi7AyAmTwPwo32N494XgFT0ewFQC30vAJrR7wJANvrv7wUFtUWZsdkBfwAAAABJRU5ErkJggg==" preserveAspectRatio="none" style="image-rendering:pixelated"/>
+<rect x="510" y="382" width="470" height="310" rx="10" fill="#fff" stroke="#d7e0e8"/>
+<text x="524" y="407" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#213547">128×64 · previous raw sensitivity</text>
+<text x="524" y="426" font-family="Arial,sans-serif" font-size="11" fill="#526170">Compliance 2.56581 · perimeter/solid 0.306 · 1 component(s)</text>
+<rect x="524" y="437" width="442" height="238" fill="#f8fafc" stroke="#bac6d1"/>
+<image x="524" y="437" width="442" height="238" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAABACAIAAABdtOgoAAACCElEQVR42u2cSW7DMAxFeQxfpCfp/e8RFF20QIts0qSWRP7BIiBkkYVEvmfJmuA43t53LrePT26JzQXQHbQAsoMWQHbQAsgaWgDZQQsgO2gBZActgKwh7s00boqD+LMN5T7709b9191BvG7AaE2//gxRsouTtds5cOkKMVqvi4PzcXIdxFyl+hpGw2M5iJUaZR3MBUbpCrFel5qGxXjADiKlIikH65EgHUQiI5FVQkoAsOEoculwHaQ3DXAQFWgoGooarXYQRVDwDuqaKx2OwvGpRNKv7gpRPToDHMC6WkVXCO7rsW4Vgk9kLoyAzRErHLAmXYka4sCulXKRCU55hxL8/hMtINGB7KJvqBAEpGjQ3/lQF7DiwGj7T1rANE3BPfBn8RgIGHUgewo0d+gmIWC9I2umcCY7IQErDlqA1vxazYHHEFS01hdPwXsIEqRvLMB98HEV4P7iXUxHcStiH/oEAeJXZfFrF/6BjB393BRoZ8Je6OuyQF9LcUGfnsKzREA34yzQF0F/nUjt5dzNodceyptCryaOuBdkx12K+JIAF+5qj3mCAHH0RsSHBchG7wv9rAC1BADED8rXUmR3yi5J/B8B3GQwxKW2834FUFKC4Zbdvr5lfa5GDbc49HwBj9nicbsQrxLAKo7QvQW4E/cTcDHiBgKuTVxRwFbEVQTsDJ0moHE/li/5/EWZedaV4gAAAABJRU5ErkJggg==" preserveAspectRatio="none" style="image-rendering:pixelated"/>
+</svg>

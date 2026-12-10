@@ -1734,9 +1734,9 @@ namespace topd2
                   design, physical_sensitivity, design_sensitivity,
                   std::max(minimum_density, 1e-3));
               else
-              filter.apply_sensitivity(design, physical_sensitivity,
-                                       design_sensitivity,
-                                       std::max(minimum_density, 1e-3));
+                filter.apply_sensitivity(
+                  design, physical_sensitivity, design_sensitivity,
+                  std::max(minimum_density, 1e-3));
             }
           else
             filter.apply_transpose(physical_sensitivity, design_sensitivity);

@@ -9,6 +9,13 @@
 
 namespace topd2
 {
+  inline double beso_historical_average(const double current_raw,
+                                        const double previous_raw,
+                                        const bool has_previous)
+  {
+    return has_previous ? 0.5 * (current_raw + previous_raw) : current_raw;
+  }
+
   inline double beso_evolutionary_rate(const double move_limit,
                                        const double final_rate,
                                        const unsigned int decay_iterations,
@@ -61,6 +68,7 @@ namespace topd2
       const auto df = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), objective_gradient);
       const auto dv = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), volume_gradient);
       std::vector<double> score(n);
+      std::vector<double> raw_score(n);
       std::vector<unsigned char> active(n);
       double cell_volume = 0.0;
       for (std::size_t i = 0; i < n; ++i)
@@ -74,11 +82,18 @@ namespace topd2
                    1e-10 * std::max(1.0, cell_volume))
             throw std::invalid_argument("BESO currently requires uniform cell volumes");
           const double current_score = -df(i) / dv(i);
-          score[i] = initialized_scores_ && previous_scores_.size() == n ?
-            0.5 * (current_score + previous_scores_[i]) : current_score;
+          raw_score[i] = current_score;
+          score[i] = beso_historical_average(
+            current_score,
+            initialized_scores_ && previous_scores_.size() == n ?
+              previous_scores_[i] : 0.0,
+            initialized_scores_ && previous_scores_.size() == n);
           active[i] = x(i) >= 0.5 ? 1 : 0;
         }
-      previous_scores_ = score;
+      // BESO's history term averages the current and immediately previous
+      // raw sensitivity numbers. Storing the smoothed score here would create
+      // a recursive exponential average and add unintended multi-step lag.
+      previous_scores_ = std::move(raw_score);
       initialized_scores_ = true;
       if (ranking_scores != nullptr)
         *ranking_scores = score;

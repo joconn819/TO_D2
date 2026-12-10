@@ -1,0 +1,21 @@
+{
+  "application_threads": 1,
+  "case": "beso-quality-128x64-connected-one-swap-final.json",
+  "final_compliance": 2.565805773554861,
+  "final_volume_fraction": 0.39990234375,
+  "implementation_change": "Average current and immediately previous raw, spatially filtered sensitivities; do not recursively average the already smoothed score.",
+  "max_design_change": 0.000244140625,
+  "peak_rss_kib": 77920,
+  "topology": {
+    "cells_in_components_10_or_smaller": 0,
+    "four_neighbor_components": 1,
+    "gray_fraction_0.05_to_0.95": 0.0,
+    "largest_component_share": 1.0,
+    "mean_density": 0.39990234375,
+    "perimeter_edges_per_solid_cell": 0.3064713064713065,
+    "threshold": 0.5,
+    "threshold_volume_fraction": 0.39990234375
+  },
+  "updates": 400,
+  "wall_memory_limit_gib": 8
+}
