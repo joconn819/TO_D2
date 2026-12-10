@@ -973,6 +973,85 @@ if(BUILD_TESTING)
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   endif()
 
+  # One uniform refinement of the simultaneous two-hotspot reference.
+  set(_heat_hotspots_refined_case_file
+    "${CMAKE_SOURCE_DIR}/cases/heat-two-hotspots-2d-refined-reference.json")
+  set(_heat_hotspots_refined_reference_directory
+    "${CMAKE_BINARY_DIR}/case-runs/heat-two-hotspots-2d-refined-reference")
+  set(_heat_hotspots_refined_reference_json
+    "${_heat_hotspots_refined_reference_directory}/reference.json")
+  set(_heat_hotspots_refined_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/heat-two-hotspots-2d-refined-serial")
+  set(_heat_hotspots_refined_serial_prefix
+    "${_heat_hotspots_refined_serial_directory}/heat-two-hotspots-2d-refined-full-density-reference")
+  add_test(NAME heat_two_hotspots_2d_refined_reference_generate
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 8192 --
+      "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/benchmarks/heat-two-hotspot-reference.py"
+      "${_heat_hotspots_refined_case_file}"
+      "${_heat_hotspots_refined_reference_json}")
+  add_test(NAME heat_two_hotspots_2d_refined_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 8192 --
+      "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+      "${_heat_hotspots_refined_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_heat_hotspots_refined_serial_directory}")
+  add_test(NAME heat_two_hotspots_2d_refined_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_heat_two_hotspots_reference.py"
+      "${_heat_hotspots_refined_case_file}"
+      "${_heat_hotspots_refined_reference_json}"
+      "${_heat_hotspots_refined_serial_prefix}")
+  set_tests_properties(heat_two_hotspots_2d_refined_case_outputs_serial
+    PROPERTIES DEPENDS
+      "heat_two_hotspots_2d_refined_reference_generate;heat_two_hotspots_2d_refined_case_run_serial")
+  set_tests_properties(
+    heat_two_hotspots_2d_refined_reference_generate
+    heat_two_hotspots_2d_refined_case_run_serial
+    heat_two_hotspots_2d_refined_case_outputs_serial
+    PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+    "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0"
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  if(Kokkos_ENABLE_CUDA)
+    set(_heat_hotspots_refined_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-two-hotspots-2d-refined-cuda")
+    set(_heat_hotspots_refined_cuda_prefix
+      "${_heat_hotspots_refined_cuda_directory}/heat-two-hotspots-2d-refined-full-density-reference")
+    add_test(NAME heat_two_hotspots_2d_refined_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 8192 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+        "${_heat_hotspots_refined_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_heat_hotspots_refined_cuda_directory}")
+    add_test(NAME heat_two_hotspots_2d_refined_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_two_hotspots_reference.py"
+        "${_heat_hotspots_refined_case_file}"
+        "${_heat_hotspots_refined_reference_json}"
+        "${_heat_hotspots_refined_cuda_prefix}")
+    add_test(NAME heat_two_hotspots_2d_refined_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_heat_hotspots_refined_serial_prefix}.csv"
+        "${_heat_hotspots_refined_cuda_prefix}.csv")
+    set_tests_properties(heat_two_hotspots_2d_refined_case_outputs_cuda
+      PROPERTIES DEPENDS
+        "heat_two_hotspots_2d_refined_reference_generate;heat_two_hotspots_2d_refined_case_run_cuda")
+    set_tests_properties(heat_two_hotspots_2d_refined_backend_parity
+      PROPERTIES DEPENDS
+        "heat_two_hotspots_2d_refined_case_run_serial;heat_two_hotspots_2d_refined_case_run_cuda")
+    set_tests_properties(
+      heat_two_hotspots_2d_refined_case_run_cuda
+      heat_two_hotspots_2d_refined_case_outputs_cuda
+      heat_two_hotspots_2d_refined_backend_parity
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+      "CUDA_VISIBLE_DEVICES=0;DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
+
   foreach(_source_region_dimension IN ITEMS 2 3)
     set(_source_region_case_file
       "${CMAKE_SOURCE_DIR}/cases/heat-source-region-${_source_region_dimension}d-realization.json")
