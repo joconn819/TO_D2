@@ -4,11 +4,63 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <stdexcept>
 #include <vector>
 
 namespace topd2
 {
+  inline double beso_next_target_volume(const double current_volume,
+                                       const double final_volume,
+                                       const double evolution_rate)
+  {
+    if (!(std::isfinite(current_volume) && current_volume >= 0.0 &&
+          std::isfinite(final_volume) && final_volume >= 0.0 &&
+          std::isfinite(evolution_rate) && evolution_rate >= 0.0 &&
+          evolution_rate < 1.0))
+      throw std::invalid_argument("invalid BESO target-volume evolution inputs");
+    if (evolution_rate == 0.0 || current_volume <= final_volume)
+      return final_volume;
+    return std::max(final_volume, current_volume * (1.0 - evolution_rate));
+  }
+
+  inline std::size_t beso_maximum_additions(const std::size_t cells,
+                                           const double maximum_addition_ratio)
+  {
+    if (cells == 0 || !(std::isfinite(maximum_addition_ratio) &&
+                        maximum_addition_ratio > 0.0 &&
+                        maximum_addition_ratio <= 1.0))
+      throw std::invalid_argument("invalid BESO maximum-addition ratio");
+    return std::max<std::size_t>(
+      1, static_cast<std::size_t>(std::floor(
+           maximum_addition_ratio * static_cast<double>(cells) + 1e-12)));
+  }
+
+  inline std::size_t beso_swap_budget(const std::size_t cells,
+                                      const double move_limit,
+                                      const double maximum_addition_ratio,
+                                      const double swap_budget_ratio)
+  {
+    if (cells == 0 || !(std::isfinite(move_limit) && move_limit > 0.0 &&
+                        move_limit <= 1.0) ||
+        !(std::isfinite(maximum_addition_ratio) &&
+          (maximum_addition_ratio == -1.0 ||
+           (maximum_addition_ratio > 0.0 && maximum_addition_ratio <= 1.0))) ||
+        !(std::isfinite(swap_budget_ratio) && swap_budget_ratio >= 0.0 &&
+          swap_budget_ratio <= 1.0))
+      throw std::invalid_argument("invalid BESO swap-budget inputs");
+    const double discrete_rate = std::min(move_limit, 0.02);
+    std::size_t swaps = swap_budget_ratio > 0.0 ?
+      std::max<std::size_t>(1, static_cast<std::size_t>(std::floor(
+        swap_budget_ratio * static_cast<double>(cells) + 1e-12))) :
+      std::max<std::size_t>(1, static_cast<std::size_t>(std::floor(
+        discrete_rate * static_cast<double>(cells) + 1e-12)) / 2);
+    if (maximum_addition_ratio > 0.0)
+      swaps = std::min(swaps, beso_maximum_additions(
+        cells, maximum_addition_ratio));
+    return swaps;
+  }
+
   inline double beso_historical_average(const double current_raw,
                                         const double previous_raw,
                                         const bool has_previous)
@@ -53,7 +105,9 @@ namespace topd2
                 const double move_limit,
                 const double lower_bound,
                 const double upper_bound,
-                std::vector<double> *ranking_scores = nullptr)
+                std::vector<double> *ranking_scores = nullptr,
+                const double maximum_addition_ratio = -1.0,
+                const double swap_budget_ratio = 0.0)
     {
       const std::size_t n = design.extent(0);
       if (n == 0 || objective_gradient.extent(0) != n ||
@@ -61,7 +115,12 @@ namespace topd2
           design.data() == updated.data() ||
           !(std::isfinite(target_volume) && target_volume >= 0.0) ||
           !(std::isfinite(move_limit) && move_limit > 0.0 && move_limit <= 1.0) ||
-          lower_bound != 0.0 || upper_bound != 1.0)
+          lower_bound != 0.0 || upper_bound != 1.0 ||
+          !(std::isfinite(maximum_addition_ratio) &&
+            (maximum_addition_ratio == -1.0 ||
+             (maximum_addition_ratio > 0.0 && maximum_addition_ratio <= 1.0))) ||
+          !(std::isfinite(swap_budget_ratio) && swap_budget_ratio >= 0.0 &&
+            swap_budget_ratio <= 1.0))
         throw std::invalid_argument("invalid BESO update inputs");
 
       const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
@@ -145,7 +204,10 @@ namespace topd2
         }
       else
         {
-          const auto swaps = std::min(add.size(), budget / 2);
+          auto swaps = std::min(
+            add.size(), beso_swap_budget(n, move_limit,
+                                          maximum_addition_ratio,
+                                          swap_budget_ratio));
           for (std::size_t k = 0; k < swaps; ++k)
             if (score[add[k]] > score[remove[k]])
               {

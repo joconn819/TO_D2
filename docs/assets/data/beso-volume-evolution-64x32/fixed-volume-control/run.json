@@ -1,0 +1,24 @@
+{
+  "case": "beso-fixed-volume-control-64x32-180.json",
+  "final_compliance": 3.5527516078524704,
+  "final_volume_fraction": 0.39990234375,
+  "last_design_change": 0.01953125,
+  "max_true_residual": 9.999234379359289e-09,
+  "memory_limit_gib": 8,
+  "optimizer": "BESO_CONNECTED",
+  "peak_rss_kib": 67640,
+  "threads": 1,
+  "topology": {
+    "cells_in_components_10_or_smaller": 0,
+    "four_neighbor_components": 1,
+    "gray_fraction_0.05_to_0.95": 0.0,
+    "largest_component_share": 1.0,
+    "mean_density": 0.39990234375,
+    "perimeter_edges_per_solid_cell": 0.4297924297924298,
+    "threshold": 0.5,
+    "threshold_volume_fraction": 0.39990234375
+  },
+  "update_row_at_target_volume": 31,
+  "updates": 180,
+  "updates_after_target_volume": 149
+}

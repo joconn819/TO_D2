@@ -265,6 +265,51 @@ int check_connected_beso(const char *backend)
                 << backend << '\n';
       return EXIT_FAILURE;
     }
+
+  constexpr unsigned int budget_nx = 20;
+  constexpr unsigned int budget_ny = 10;
+  constexpr std::size_t budget_n = budget_nx * budget_ny;
+  View budget_design("connected_beso_budget_design", budget_n);
+  View budget_gradient("connected_beso_budget_gradient", budget_n);
+  View budget_volume("connected_beso_budget_volume", budget_n);
+  View budget_updated("connected_beso_budget_updated", budget_n);
+  auto h_budget_design = Kokkos::create_mirror_view(budget_design);
+  auto h_budget_gradient = Kokkos::create_mirror_view(budget_gradient);
+  auto h_budget_volume = Kokkos::create_mirror_view(budget_volume);
+  for (std::size_t i = 0; i < budget_n; ++i)
+    {
+      const unsigned int x = i % budget_nx;
+      const unsigned int y = i / budget_nx;
+      const bool required = x == 0 ||
+        (x + 1 == budget_nx && (y == 4 || y == 5));
+      const bool hole = y == 5 && x >= 8 && x <= 11;
+      h_budget_design(i) = hole ? 0.0 : 1.0;
+      h_budget_gradient(i) = required ? -1e30 : (hole ? -10.0 : -0.1);
+      h_budget_volume(i) = 1.0;
+    }
+  Kokkos::deep_copy(budget_design, h_budget_design);
+  Kokkos::deep_copy(budget_gradient, h_budget_gradient);
+  Kokkos::deep_copy(budget_volume, h_budget_volume);
+  topd2::ConnectedBidirectionalEvolution<ExecutionSpace> budget_optimizer;
+  budget_optimizer.update(budget_design, budget_gradient, budget_volume,
+                          budget_updated, 196.0, 0.2, 0.0, 1.0,
+                          budget_nx, budget_ny, 0.01, 0.02);
+  const auto h_budget_updated = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), budget_updated);
+  std::size_t budget_changes = 0;
+  std::size_t budget_solids = 0;
+  for (std::size_t i = 0; i < budget_n; ++i)
+    {
+      budget_changes += h_budget_updated(i) != h_budget_design(i);
+      budget_solids += h_budget_updated(i) >= 0.5;
+    }
+  if (budget_changes != 4 || budget_solids != 196)
+    {
+      std::cerr << "BESO_CONNECTED did not independently cap additions and swaps on "
+                << backend << ": changes=" << budget_changes
+                << " solids=" << budget_solids << '\n';
+      return EXIT_FAILURE;
+    }
   return EXIT_SUCCESS;
 }
 

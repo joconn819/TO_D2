@@ -88,6 +88,45 @@ int check_beso(const char *backend)
       std::cerr << "BESO accepted nonuniform cell volumes on " << backend << '\n';
       return EXIT_FAILURE;
     }
+
+  constexpr std::size_t swap_cells = 200;
+  View swap_design("beso_swap_design", swap_cells);
+  View swap_gradient("beso_swap_gradient", swap_cells);
+  View swap_volume("beso_swap_volume", swap_cells);
+  View swap_updated("beso_swap_updated", swap_cells);
+  auto h_swap_design = Kokkos::create_mirror_view(swap_design);
+  auto h_swap_gradient = Kokkos::create_mirror_view(swap_gradient);
+  auto h_swap_volume = Kokkos::create_mirror_view(swap_volume);
+  for (std::size_t i = 0; i < swap_cells; ++i)
+    {
+      h_swap_design(i) = i < swap_cells / 2 ? 1.0 : 0.0;
+      h_swap_gradient(i) = i < swap_cells / 2 ? -0.1 : -1.0;
+      h_swap_volume(i) = 1.0;
+    }
+  Kokkos::deep_copy(swap_design, h_swap_design);
+  Kokkos::deep_copy(swap_gradient, h_swap_gradient);
+  Kokkos::deep_copy(swap_volume, h_swap_volume);
+  const auto changed_cells = [&](const double maximum_addition_ratio,
+                                 const double swap_budget_ratio) {
+    topd2::BidirectionalEvolution<ExecutionSpace> swap_optimizer;
+    swap_optimizer.update(swap_design, swap_gradient, swap_volume,
+                          swap_updated, 100.0, 0.2, 0.0, 1.0, nullptr,
+                          maximum_addition_ratio, swap_budget_ratio);
+    const auto h_result = Kokkos::create_mirror_view_and_copy(
+      Kokkos::HostSpace(), swap_updated);
+    std::size_t changes = 0;
+    for (std::size_t i = 0; i < swap_cells; ++i)
+      changes += h_result(i) != h_swap_design(i);
+    return changes;
+  };
+  if (changed_cells(-1.0, 0.0) != 4 ||
+      changed_cells(0.02, 0.02) != 8 ||
+      changed_cells(0.005, 0.02) != 2)
+    {
+      std::cerr << "BESO did not enforce independent swap and addition budgets on "
+                << backend << '\n';
+      return EXIT_FAILURE;
+    }
   return EXIT_SUCCESS;
 }
 
@@ -110,6 +149,17 @@ int main(int argc, char **argv)
       !close_rate(topd2::beso_historical_average(10.0, 6.0, true), 8.0))
     {
       std::cerr << "BESO must average the current and previous raw sensitivities\n";
+      return EXIT_FAILURE;
+    }
+  if (!close_rate(topd2::beso_next_target_volume(1.0, 0.4, 0.01), 0.99) ||
+      !close_rate(topd2::beso_next_target_volume(0.41, 0.4, 0.01), 0.4059) ||
+      !close_rate(topd2::beso_next_target_volume(0.399, 0.4, 0.01), 0.4) ||
+      topd2::beso_swap_budget(200, 0.2, -1.0, 0.0) != 2 ||
+      topd2::beso_swap_budget(200, 0.2, 0.02, 0.01) != 2 ||
+      topd2::beso_swap_budget(200, 0.2, 0.02, 0.02) != 4 ||
+      topd2::beso_swap_budget(200, 0.2, 0.005, 0.02) != 1)
+    {
+      std::cerr << "BESO volume, addition, or swap budgets are incorrect\n";
       return EXIT_FAILURE;
     }
   Kokkos::initialize(argc, argv);

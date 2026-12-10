@@ -33,7 +33,9 @@ namespace topd2
                 const double lower_bound,
                 const double upper_bound,
                 const unsigned int cells_x,
-                const unsigned int cells_y)
+                const unsigned int cells_y,
+                const double maximum_addition_ratio = -1.0,
+                const double swap_budget_ratio = 0.0)
     {
       const std::size_t n = design.extent(0);
       if (cells_x == 0 || cells_y == 0 ||
@@ -44,7 +46,7 @@ namespace topd2
       std::vector<double> score;
       classic_.update(design, objective_gradient, volume_gradient, updated,
                       target_volume, move_limit, lower_bound, upper_bound,
-                      &score);
+                      &score, maximum_addition_ratio, swap_budget_ratio);
 
       const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
       const auto df = Kokkos::create_mirror_view_and_copy(
@@ -197,7 +199,9 @@ namespace topd2
           });
           for (const auto add : additions)
             {
-              if (changes + 2 > maximum_changes)
+              const auto maximum_swaps = beso_swap_budget(
+                n, move_limit, maximum_addition_ratio, swap_budget_ratio);
+              if (changes / 2 >= maximum_swaps)
                 break;
               bool frontier = false;
               for_each_neighbor(add, cells_x, cells_y, [&](const auto neighbor) {
@@ -229,7 +233,13 @@ namespace topd2
       std::size_t flips = 0;
       for (std::size_t i = 0; i < n; ++i)
         flips += active[i] != (x(i) >= 0.5 ? 1 : 0);
-      if (flips > maximum_changes)
+      const std::size_t permitted_flips =
+        selected_count == proposal_count && swap_budget_ratio > 0.0 ?
+          std::max(maximum_changes,
+                   2 * beso_swap_budget(n, move_limit,
+                                        maximum_addition_ratio,
+                                        swap_budget_ratio)) : maximum_changes;
+      if (flips > permitted_flips)
         {
           // Keep a final guard against publishing an over-budget update.
           Kokkos::deep_copy(updated, design);

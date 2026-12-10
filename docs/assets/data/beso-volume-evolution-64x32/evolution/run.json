@@ -1,0 +1,24 @@
+{
+  "case": "beso-volume-evolution-64x32.json",
+  "final_compliance": 2.897018374652574,
+  "final_volume_fraction": 0.39990234375,
+  "last_design_change": 0.01953125,
+  "max_true_residual": 9.96154709136481e-09,
+  "memory_limit_gib": 8,
+  "optimizer": "BESO_CONNECTED",
+  "peak_rss_kib": 67392,
+  "threads": 1,
+  "topology": {
+    "cells_in_components_10_or_smaller": 0,
+    "four_neighbor_components": 1,
+    "gray_fraction_0.05_to_0.95": 0.0,
+    "largest_component_share": 1.0,
+    "mean_density": 0.39990234375,
+    "perimeter_edges_per_solid_cell": 0.5054945054945055,
+    "threshold": 0.5,
+    "threshold_volume_fraction": 0.39990234375
+  },
+  "update_row_at_target_volume": 88,
+  "updates": 180,
+  "updates_after_target_volume": 92
+}

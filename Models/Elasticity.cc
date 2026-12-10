@@ -1766,6 +1766,21 @@ namespace topd2
             iteration_move_limit = beso_evolutionary_rate(
               move_limit, beso_options.final_evolutionary_rate,
               beso_options.rate_decay_iterations, iteration);
+          double iteration_target_volume = optimizer_target_volume;
+          double maximum_addition_ratio = -1.0;
+          double swap_budget_ratio = 0.0;
+          if (is_beso_optimizer(optimizer_type) &&
+              beso_options.volume_evolution_rate > 0.0)
+            {
+              const double current_physical_volume =
+                current_volume_fraction() * domain_area;
+              iteration_target_volume = beso_next_target_volume(
+                current_physical_volume, optimizer_target_volume,
+                beso_options.volume_evolution_rate);
+              maximum_addition_ratio =
+                beso_options.maximum_addition_ratio;
+              swap_budget_ratio = beso_options.swap_budget_ratio;
+            }
           time_optimizer_update([&]() { update_design(optimizer_type,
                                optimality_criteria,
                                moving_asymptotes,
@@ -1774,13 +1789,15 @@ namespace topd2
                                design_sensitivity,
                                design_volume_gradient,
                                updated_design,
-                               optimizer_target_volume,
+                               iteration_target_volume,
                                iteration_move_limit,
                                minimum_density,
                                1.0,
                                &connected_bidirectional_evolution,
                                subdivisions_x,
-                               subdivisions_y); });
+                               subdivisions_y,
+                               maximum_addition_ratio,
+                               swap_budget_ratio); });
           if (projection.enabled)
             time_projection_correction(
               filter, design, updated_design, unprojected, volume_field,
@@ -3297,9 +3314,28 @@ namespace topd2
             (beso_options.rate_decay_iterations > 0 &&
              beso_options.final_evolutionary_rate > maximum_rate))
           throw std::invalid_argument("invalid BESO evolutionary-rate schedule");
+        if (!(std::isfinite(beso_options.volume_evolution_rate) &&
+              beso_options.volume_evolution_rate >= 0.0 &&
+              beso_options.volume_evolution_rate < 1.0) ||
+            !(std::isfinite(beso_options.maximum_addition_ratio) &&
+              beso_options.maximum_addition_ratio > 0.0 &&
+              beso_options.maximum_addition_ratio <= 1.0) ||
+            !(std::isfinite(beso_options.swap_budget_ratio) &&
+              beso_options.swap_budget_ratio >= 0.0 &&
+              beso_options.swap_budget_ratio <= 1.0) ||
+            (beso_options.volume_evolution_rate > 0.0 &&
+             (beso_options.rate_decay_iterations != 0 ||
+              beso_options.swap_budget_ratio <= 0.0 ||
+              beso_options.volume_evolution_rate > maximum_rate)) ||
+            (beso_options.volume_evolution_rate == 0.0 &&
+             beso_options.swap_budget_ratio != 0.0))
+          throw std::invalid_argument("invalid BESO volume/swap schedule");
       }
     else if (beso_options.rate_decay_iterations != 0 ||
-             beso_options.stability_window != 0)
+             beso_options.stability_window != 0 ||
+             beso_options.volume_evolution_rate != 0.0 ||
+             beso_options.swap_budget_ratio != 0.0 ||
+             beso_options.maximum_addition_ratio != 0.02)
       throw std::invalid_argument("BESO evolution options require a BESO optimizer");
 
     std::vector<ElasticityLoadCase2D> active_load_cases = load_cases;

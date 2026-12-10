@@ -47,6 +47,24 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(resolved["optimization"]["beso_rate_decay_iterations"], 80)
         self.assertEqual(resolved["optimization"]["beso_stability_window"], 8)
 
+    def test_accepts_independent_beso_volume_addition_and_swap_budgets(self):
+        data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
+        data["optimization"].update({
+            "beso_volume_evolution_rate": 0.01,
+            "beso_maximum_addition_ratio": 0.02,
+            "beso_swap_budget_ratio": 0.01,
+        })
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(resolved["optimization"]["beso_volume_evolution_rate"], 0.01)
+        self.assertEqual(resolved["optimization"]["beso_maximum_addition_ratio"], 0.02)
+        self.assertEqual(resolved["optimization"]["beso_swap_budget_ratio"], 0.01)
+
+    def test_rejects_volume_evolving_beso_without_independent_swap_budget(self):
+        data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
+        data["optimization"]["beso_volume_evolution_rate"] = 0.01
+        with self.assertRaisesRegex(CaseConfigError, "swap_budget_ratio"):
+            load_case(self.write_case(data))
+
     def test_rejects_invalid_beso_final_rate(self):
         data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
         data["optimization"]["beso_final_evolutionary_rate"] = 0.03

@@ -213,7 +213,7 @@ connected-BESO screen, but still changed at update 300 and is not topology
 qualified; see [the report](benchmarks/beso-rate-decay-screen.md). The 16×8
 stability case is only a stop-control check. CPU and CUDA unit checks cover
 deterministic ranking, discrete volume, stable updates, and nonuniform-cell
-rejection. This is unqualified implementation evidence, not a research result. MMA accepts the volume bound
+rejection. This is unqualified implementation evidence, not a research result. The 2D cantilever path also accepts independent `beso_volume_evolution_rate`, `beso_swap_budget_ratio`, and `beso_maximum_addition_ratio` settings. A matched 64×32 diagnostic found lower compliance but higher perimeter and oscillation with volume evolution; the 0.5% addition cap reduced late response fluctuations but did not make the field visually acceptable or converged. See [the BESO volume-evolution report](benchmarks/beso-volume-evolution.md); BESO remains experimental and unqualified. MMA accepts the volume bound
 plus one differentiable mean-temperature upper bound for thermal-compliance heat
 cases in 2D and 3D, currently for one load case. GCMMA, ESO, trust-region, SQP,
 and interior-point methods remain planned and are not aliases for existing updates.

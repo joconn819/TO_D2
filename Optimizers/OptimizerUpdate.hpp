@@ -81,7 +81,9 @@ namespace topd2
                      ConnectedBidirectionalEvolution<ExecutionSpace> *connected_beso =
                        nullptr,
                      const unsigned int cells_x = 0,
-                     const unsigned int cells_y = 0)
+                     const unsigned int cells_y = 0,
+                     const double maximum_addition_ratio = -1.0,
+                     const double swap_budget_ratio = 0.0)
   {
     validate_optimizer_request(optimizer_type,
                                OptimizationFormulation::nand,
@@ -115,7 +117,10 @@ namespace topd2
                                      maximum_volume,
                                      move_limit,
                                      lower_bound,
-                                     upper_bound);
+                                     upper_bound,
+                                     nullptr,
+                                     maximum_addition_ratio,
+                                     swap_budget_ratio);
     else if (optimizer_type == OptimizerType::connected_bidirectional_evolution)
       {
         if (connected_beso == nullptr || cells_x == 0 || cells_y == 0)
@@ -130,7 +135,9 @@ namespace topd2
                                lower_bound,
                                upper_bound,
                                cells_x,
-                               cells_y);
+                               cells_y,
+                               maximum_addition_ratio,
+                               swap_budget_ratio);
       }
     else
       throw std::invalid_argument("unsupported optimizer type");

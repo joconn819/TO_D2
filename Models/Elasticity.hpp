@@ -159,6 +159,9 @@ namespace topd2
     unsigned int rate_decay_iterations = 0;
     double final_evolutionary_rate = 0.005;
     unsigned int stability_window = 0;
+    double volume_evolution_rate = 0.0;
+    double maximum_addition_ratio = 0.02;
+    double swap_budget_ratio = 0.0;
   };
 
   struct ElasticityComplianceResult
