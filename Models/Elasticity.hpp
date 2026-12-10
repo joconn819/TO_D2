@@ -138,6 +138,9 @@ namespace topd2
     unsigned int remove_cell = 0;
     double filtered_ranking_gain = 0.0;
     double first_order_compliance_change = 0.0;
+    double cgm_compliance_change = 0.0;
+    unsigned int cgm_iterations = 0;
+    double cgm_relative_residual = 0.0;
     double direct_compliance_change = 0.0;
   };
 

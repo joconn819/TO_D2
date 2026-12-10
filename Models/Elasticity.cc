@@ -82,6 +82,7 @@ namespace topd2
       double relative_free_residual = 0.0;
       unsigned int constrained_dofs = 0;
       std::vector<double> sensitivities;
+      std::vector<double> state_solution;
       LinearSolveDiagnostics state_solve;
     };
 
@@ -822,7 +823,9 @@ namespace topd2
                              const ElasticityLoadPatch2D &load_patch = {},
                              const unsigned int polynomial_degree = 1,
                              const DomainGeometry2D &domain =
-                               DomainGeometry2D{0.0, 0.0, 2.0, 1.0})
+                               DomainGeometry2D{0.0, 0.0, 2.0, 1.0},
+                             const std::vector<double> &initial_solution = {},
+                             const bool capture_state_solution = false)
     {
       using namespace dealii;
       if (polynomial_degree < 1 || polynomial_degree > 2)
@@ -939,6 +942,16 @@ namespace topd2
           "CGMG is supported only with the 2D CPU MatrixFree elasticity path");
       Vector<double> system_rhs(dof_handler.n_dofs());
       Vector<double> solution(dof_handler.n_dofs());
+      if (!initial_solution.empty())
+        {
+          if (initial_solution.size() != solution.size())
+            throw std::invalid_argument(
+              "elasticity warm-start vector does not match the FE system");
+          for (types::global_dof_index i = 0; i < solution.size(); ++i)
+            solution[i] = initial_solution[i];
+        }
+      LinearSolverOptions active_solver_options = solver_options;
+      active_solver_options.use_initial_guess = !initial_solution.empty();
       DensityElasticityEvaluation evaluation;
       evaluation.dofs = dof_handler.n_dofs();
 
@@ -1026,7 +1039,7 @@ namespace topd2
                                                      system_rhs,
                                                      solution,
                                                      solver_type,
-                                                     solver_options);
+                                                     active_solver_options);
       else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
                solver_type == LinearSolverType::cg)
         {
@@ -1047,7 +1060,7 @@ namespace topd2
           MatrixFreeCGSolver<ElasticityCpuMatrixFreeOperator,
                              Vector<double>,
                              IdentityPreconditioner<Vector<double>>>
-            linear_solver(matrix_free_operator, preconditioner, solver_options);
+            linear_solver(matrix_free_operator, preconditioner, active_solver_options);
           evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }
       else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
@@ -1071,7 +1084,7 @@ namespace topd2
           MatrixFreeCGSolver<ElasticityCpuMatrixFreeOperator,
                              Vector<double>,
                              DiagonalPreconditioner<Vector<double>>>
-            linear_solver(matrix_free_operator, preconditioner, solver_options);
+            linear_solver(matrix_free_operator, preconditioner, active_solver_options);
           evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }
       else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
@@ -1098,7 +1111,7 @@ namespace topd2
           MatrixFreeCGSolver<ElasticityCpuMatrixFreeOperator,
                              Vector<double>,
                              ElasticityCpuGeometricMGPreconditioner>
-            linear_solver(matrix_free_operator, preconditioner, solver_options);
+            linear_solver(matrix_free_operator, preconditioner, active_solver_options);
           evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }
       else if (solver_type == LinearSolverType::cg)
@@ -1114,7 +1127,7 @@ namespace topd2
           MatrixFreeCGSolver<ElasticityMatrixFreeOperator,
                              Vector<double>,
                              IdentityPreconditioner<Vector<double>>>
-            linear_solver(matrix_free_operator, preconditioner, solver_options);
+            linear_solver(matrix_free_operator, preconditioner, active_solver_options);
           evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }
       else
@@ -1135,6 +1148,12 @@ namespace topd2
           evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }
       constraints.distribute(solution);
+      if (capture_state_solution)
+        {
+          evaluation.state_solution.resize(solution.size());
+          for (types::global_dof_index i = 0; i < solution.size(); ++i)
+            evaluation.state_solution[i] = solution[i];
+        }
 
       evaluation.compliance = system_rhs * solution;
       evaluation.sensitivities.resize(density.size());
@@ -1601,7 +1620,8 @@ namespace topd2
               load_case.vertical_traction, current_penalty, void_fraction,
               density, solver_type, solver_options, operator_representation,
               material_interpolation, current_ramp_parameter, load_case.patch,
-              polynomial_degree, domain);
+              polynomial_degree, domain, {},
+              beso_options.candidate_reanalysis_count > 0);
             evaluation.compliance += load_case.weight *
               load_evaluation.compliance;
             for (unsigned int i = 0; i < n_cells; ++i)
@@ -1609,6 +1629,9 @@ namespace topd2
                 load_evaluation.sensitivities[i];
             evaluation.state_solve = load_evaluation.state_solve;
             evaluation.dofs = load_evaluation.dofs;
+            if (beso_options.candidate_reanalysis_count > 0)
+              evaluation.state_solution =
+                std::move(load_evaluation.state_solution);
             current_load_case_responses.push_back(
               {load_case.name, load_case.weight, load_evaluation.compliance});
             linear_solve_history.push_back({linear_solve_evaluation++,
@@ -1990,6 +2013,24 @@ namespace topd2
                     candidate_density[i] = baseline_design(i);
                   candidate_density[candidate.add_cell] = 1.0;
                   candidate_density[candidate.remove_cell] = 0.0;
+                  LinearSolverOptions cgm_options;
+                  cgm_options.relative_tolerance = 1e-15;
+                  cgm_options.maximum_iterations = 40;
+                  cgm_options.use_initial_guess = true;
+                  cgm_options.allow_incomplete_solution = true;
+                  const auto cgm_evaluation = solve_density_cantilever(
+                    subdivisions_x, subdivisions_y, young_modulus,
+                    poisson_ratio, load_cases.front().vertical_traction,
+                    current_penalty, void_fraction, candidate_density,
+                    LinearSolverType::cg_jacobi, cgm_options,
+                    LinearOperatorRepresentation::assembled,
+                    material_interpolation, current_ramp_parameter,
+                    load_cases.front().patch, polynomial_degree, domain,
+                    current_evaluation.state_solution);
+                  linear_solve_history.push_back({
+                    linear_solve_evaluation++, iteration,
+                    "beso_cgm_candidate_estimate",
+                    cgm_evaluation.state_solve});
                   double direct_compliance = 0.0;
                   for (const auto &load_case : load_cases)
                     {
@@ -2015,6 +2056,11 @@ namespace topd2
                   record.first_order_compliance_change =
                     candidate_raw_sensitivity[candidate.add_cell] -
                     candidate_raw_sensitivity[candidate.remove_cell];
+                  record.cgm_compliance_change =
+                    cgm_evaluation.compliance - current_evaluation.compliance;
+                  record.cgm_iterations = cgm_evaluation.state_solve.iterations;
+                  record.cgm_relative_residual =
+                    cgm_evaluation.state_solve.relative_residual;
                   record.direct_compliance_change =
                     direct_compliance - current_evaluation.compliance;
                   beso_candidate_reanalysis.push_back(record);

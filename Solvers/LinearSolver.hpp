@@ -33,6 +33,11 @@ namespace topd2
   {
     double relative_tolerance = 1e-10;
     unsigned int maximum_iterations = 1000;
+    // Optional warm start for iterative solves. A deliberately truncated
+    // solve may retain its current iterate when allow_incomplete_solution is
+    // set; normal solves still require convergence.
+    bool use_initial_guess = false;
+    bool allow_incomplete_solution = false;
   };
 
   struct LinearSolveDiagnostics
@@ -151,7 +156,8 @@ namespace topd2
     {
       if (right_hand_side.size() != solution.size())
         throw std::invalid_argument("linear solver vector sizes do not match");
-      solution = 0.0;
+      if (!options_.use_initial_guess)
+        solution = 0.0;
       const double rhs_norm = right_hand_side.l2_norm();
       dealii::SolverControl control(
         options_.maximum_iterations,
@@ -159,10 +165,18 @@ namespace topd2
       dealii::SolverCG<VectorType> conjugate_gradient(control);
       TimedPreconditioner<PreconditionerType, VectorType> timed_preconditioner(
         preconditioner_);
-      conjugate_gradient.solve(operator_action_,
-                               solution,
-                               right_hand_side,
-                               timed_preconditioner);
+      try
+        {
+          conjugate_gradient.solve(operator_action_,
+                                   solution,
+                                   right_hand_side,
+                                   timed_preconditioner);
+        }
+      catch (const dealii::SolverControl::NoConvergence &)
+        {
+          if (!options_.allow_incomplete_solution)
+            throw;
+        }
 
       VectorType residual(right_hand_side);
       operator_action_.vmult(residual, solution);
@@ -230,7 +244,9 @@ namespace topd2
     {
       if (right_hand_side.size() != solution.size())
         throw std::invalid_argument("linear solver vector sizes do not match");
-      solution = 0.0;
+      if (solver_type_ == LinearSolverType::sparse_direct ||
+          !options_.use_initial_guess)
+        solution = 0.0;
       unsigned int iterations = 0;
       double preconditioner_apply_seconds = 0.0;
       switch (solver_type_)
@@ -301,10 +317,18 @@ namespace topd2
       dealii::SolverCG<VectorType> conjugate_gradient(control);
       TimedPreconditioner<PreconditionerType, VectorType> timed_preconditioner(
         preconditioner);
-      conjugate_gradient.solve(matrix_,
-                               solution,
-                               right_hand_side,
-                               timed_preconditioner);
+      try
+        {
+          conjugate_gradient.solve(matrix_,
+                                   solution,
+                                   right_hand_side,
+                                   timed_preconditioner);
+        }
+      catch (const dealii::SolverControl::NoConvergence &)
+        {
+          if (!options_.allow_incomplete_solution)
+            throw;
+        }
       return {control.last_step(), timed_preconditioner.apply_seconds()};
     }
 

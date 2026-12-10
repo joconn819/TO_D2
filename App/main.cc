@@ -733,6 +733,12 @@ namespace
                    << candidate.filtered_ranking_gain
                    << ", \"first_order_compliance_change\": "
                    << candidate.first_order_compliance_change
+                   << ", \"cgm_compliance_change\": "
+                   << candidate.cgm_compliance_change
+                   << ", \"cgm_iterations\": "
+                   << candidate.cgm_iterations
+                   << ", \"cgm_relative_residual\": "
+                   << candidate.cgm_relative_residual
                    << ", \"direct_compliance_change\": "
                    << candidate.direct_compliance_change << '}';
           }

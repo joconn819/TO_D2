@@ -19,6 +19,64 @@ deal_ii_setup_target(topd2)
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_executable(test_linear_solver_warm_start
+    tests/test_linear_solver_warm_start.cc)
+  deal_ii_setup_target(test_linear_solver_warm_start)
+  add_test(NAME linear_solver_warm_start
+    COMMAND test_linear_solver_warm_start)
+  set_tests_properties(linear_solver_warm_start PROPERTIES RUN_SERIAL TRUE)
+
+  set(_beso_cgm_case_file
+    "${CMAKE_SOURCE_DIR}/cases/beso-swap-reanalysis-64x32-80.json")
+  set(_beso_cgm_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/beso-cgm-64x32-serial")
+  set(_beso_cgm_serial_prefix
+    "${_beso_cgm_serial_directory}/beso-swap-reanalysis-64x32-80")
+  add_test(NAME beso_cgm_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 8192 --
+      "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+      "${_beso_cgm_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_beso_cgm_serial_directory}")
+  add_test(NAME beso_cgm_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_beso_cgm_diagnostic.py"
+      "${_beso_cgm_serial_prefix}")
+  set_tests_properties(beso_cgm_case_outputs_serial PROPERTIES
+    DEPENDS beso_cgm_case_run_serial)
+  set_tests_properties(beso_cgm_case_run_serial beso_cgm_case_outputs_serial
+    PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+    "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+  if(Kokkos_ENABLE_CUDA)
+    set(_beso_cgm_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/beso-cgm-64x32-cuda")
+    set(_beso_cgm_cuda_prefix
+      "${_beso_cgm_cuda_directory}/beso-swap-reanalysis-64x32-80")
+    add_test(NAME beso_cgm_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 8192 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+        "${_beso_cgm_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_beso_cgm_cuda_directory}")
+    add_test(NAME beso_cgm_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_beso_cgm_serial_prefix}.csv" "${_beso_cgm_cuda_prefix}.csv")
+    add_test(NAME beso_cgm_candidate_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_beso_cgm_diagnostic.py"
+        "${_beso_cgm_serial_prefix}" "${_beso_cgm_cuda_prefix}")
+    set_tests_properties(beso_cgm_backend_parity PROPERTIES
+      DEPENDS "beso_cgm_case_run_serial;beso_cgm_case_run_cuda")
+    set_tests_properties(beso_cgm_candidate_parity PROPERTIES
+      DEPENDS "beso_cgm_case_outputs_serial;beso_cgm_case_run_cuda")
+    set_tests_properties(beso_cgm_case_run_cuda beso_cgm_backend_parity
+      beso_cgm_candidate_parity PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+      "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0"
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
+
   add_executable(test_dense_equality_sqp tests/test_dense_equality_sqp.cc)
   add_test(NAME dense_equality_sqp COMMAND test_dense_equality_sqp)
   set_tests_properties(dense_equality_sqp PROPERTIES RUN_SERIAL TRUE)

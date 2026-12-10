@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "classification": "single-state, diagnostic-only finite-variation estimator pilot; no optimizer ranking changes",
+  "case": {
+    "grid": [
+      64,
+      32
+    ],
+    "design_cells": 2048,
+    "analysis_dofs": 4290,
+    "target_volume_fraction": 0.4,
+    "material": "linear SIMP p=1",
+    "filter": "one-field density-weighted sensitivity filter",
+    "filter_radius_m": 0.15,
+    "load_patch_width_fraction": 0.2,
+    "update_cap": 80
+  },
+  "method": {
+    "name": "warm-started truncated preconditioned conjugate gradient estimate",
+    "solver": "Jacobi-PCG",
+    "maximum_iterations": 40,
+    "initial_guess": "current design displacement",
+    "candidate_state": "iteration 31, first exact-volume state",
+    "candidate_count": 8,
+    "objective_estimate": "f dot (u_40 - u_current), matching this codebase compliance f dot u",
+    "direct_candidate_reanalysis": "full finite-element solve used as reference"
+  },
+  "accuracy_vs_direct_swaps": {
+    "first_order_sign_accuracy": 1.0,
+    "first_order_spearman": 0.40476190476190477,
+    "first_order_mean_absolute_error": 0.24112163892957542,
+    "first_order_median_absolute_magnitude_ratio": 16.55093160865709,
+    "cgm_sign_accuracy": 0.75,
+    "cgm_spearman": 1.0,
+    "cgm_mean_absolute_error": 0.02545938005508397,
+    "cgm_median_absolute_magnitude_ratio": 0.12525834503787298,
+    "cgm_relative_residual_min": 0.006886810885629786,
+    "cgm_relative_residual_median": 0.051615001448187876,
+    "cgm_relative_residual_max": 0.09351564641601247,
+    "direct_change_range": [
+      -0.05660568221126816,
+      -0.0009352855577278163
+    ]
+  },
+  "trajectory_check": {
+    "final_compliance": 2.854612679800027,
+    "history_matches_pre_estimator_reference": "within 1e-9 relative and 1e-11 absolute per response",
+    "cpu_cuda_max_history_compliance_difference": 1.1972645097557688e-12,
+    "cpu_cuda_volume_history_identical": true,
+    "candidate_cell_pairs_identical": true,
+    "cpu_cuda_max_cgm_delta_difference": 1.4210854715202004e-14,
+    "cpu_cuda_max_direct_delta_difference": 2.469136006766348e-12,
+    "cpu_cuda_realized_stl_byte_identical": true
+  },
+  "execution": {
+    "cpu_optimization_loop_seconds": 3.085321452,
+    "cuda_optimization_loop_seconds": 3.219228119,
+    "process_address_space_cap_gib": 8,
+    "threads": 1,
+    "pde_solves": "host-side; CUDA backend covers Kokkos design kernels only"
+  }
+}
