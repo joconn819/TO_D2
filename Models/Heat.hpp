@@ -308,6 +308,10 @@ namespace topd2
     LinearOperatorRepresentation operator_representation =
       LinearOperatorRepresentation::assembled;
     LinearSolverOptions linear_solver_options;
+    // Retain the solved temperature vector only for explicit diagnostics such
+    // as full-space residual verification. Optimization evaluations leave it
+    // disabled to avoid storing a field for every design evaluation.
+    bool return_state_solution = false;
   };
 
   struct HeatProblem3D
@@ -338,6 +342,9 @@ namespace topd2
     double       computed_boundary_flux = 0.0;
     double       heat_balance_error = 0.0;
     double       compliance = 0.0;
+    // Populated by solve_heat only when HeatProblem::return_state_solution is
+    // true. The vector uses deal.II's global DoF ordering.
+    std::vector<double> state_solution;
     std::vector<double> cell_gradient_energy;
     double       mean_temperature = 0.0;
     std::vector<double> cell_conductivity_sensitivities;

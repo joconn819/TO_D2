@@ -471,6 +471,9 @@ namespace topd2
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (optimizer_type == OptimizerType::gcmma)
+        throw std::invalid_argument(
+          "GCMMA currently supports 2D elasticity cantilever compliance only");
       if (is_beso_optimizer(optimizer_type))
         throw std::invalid_argument("BESO variants currently support elasticity only");
       if (polynomial_degree < 1 || polynomial_degree > 2)
@@ -1251,7 +1254,8 @@ namespace topd2
     AffineConstraints<double> constraints;
     DoFTools::make_hanging_node_constraints(dof_handler, constraints);
     for (const auto *condition : boundary_conditions)
-      if (condition->type == HeatBoundaryType::dirichlet)
+      if (condition != nullptr &&
+          condition->type == HeatBoundaryType::dirichlet)
         {
           CallbackFunction boundary_value(condition->value);
           VectorTools::interpolate_boundary_values(dof_handler,
@@ -1455,6 +1459,12 @@ namespace topd2
     constraints.distribute(solution);
 
     result.dofs = dof_handler.n_dofs();
+    if (problem.return_state_solution)
+      {
+        result.state_solution.resize(solution.size());
+        for (unsigned int i = 0; i < solution.size(); ++i)
+          result.state_solution[i] = solution[i];
+      }
     result.compliance = right_hand_side * solution;
     if (has_mean_temperature_region)
       {

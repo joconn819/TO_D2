@@ -4,6 +4,7 @@
 #include "BidirectionalEvolution.hpp"
 #include "ConnectedBidirectionalEvolution.hpp"
 #include "ConstrainedMovingAsymptotes.hpp"
+#include "GCMMA.hpp"
 #include "OptimalityCriteria.hpp"
 #include "OptimizerCapabilities.hpp"
 #include "OptimizerType.hpp"
@@ -14,6 +15,38 @@
 
 namespace topd2
 {
+  template <typename ExecutionSpace, typename DesignView>
+  void update_design_with_gcmma(
+    GCMMA<ExecutionSpace> &gcmma,
+    const DesignView &design,
+    const DesignView &objective_gradient,
+    const DesignView &volume_gradient,
+    const DesignView &updated,
+    const double current_objective,
+    const double maximum_volume,
+    const double move_limit,
+    const double lower_bound,
+    const double upper_bound,
+    const typename GCMMA<ExecutionSpace>::ObjectiveEvaluator &evaluate_objective)
+  {
+    validate_optimizer_request(OptimizerType::gcmma,
+                               OptimizationFormulation::nand,
+                               1,
+                               0,
+                               true,
+                               true);
+    gcmma.update(design,
+                 objective_gradient,
+                 volume_gradient,
+                 updated,
+                 current_objective,
+                 maximum_volume,
+                 move_limit,
+                 lower_bound,
+                 upper_bound,
+                 evaluate_objective);
+  }
+
   inline void validate_optimizer_design_mapping(
     const OptimizerType optimizer_type,
     const double filter_radius,

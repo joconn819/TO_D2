@@ -1382,6 +1382,15 @@ namespace topd2
            (checkpoint.resume_file.empty() && checkpoint.checkpoint_file.empty())))
         throw std::invalid_argument(
           "checkpoints currently require 2D single-load MMA/RAMP without projection or regularization");
+      if (optimizer_type ==
+            OptimizerType::gcmma &&
+          (projection.enabled ||
+           regularization.type != DensityRegularizationType::none ||
+           sensitivity_filter || load_cases.size() != 1 ||
+           (material_interpolation == MaterialInterpolation::simp &&
+            (penalty < 1.0 || penalty_final < 1.0))))
+        throw std::invalid_argument(
+          "GCMMA currently requires a single-load 2D cantilever with identity or two-field density mapping, differentiable SIMP/RAMP, no projection, and no regularization");
       std::optional<RestartCheckpointData> restart_state;
       if (!checkpoint.resume_file.empty())
         restart_state = read_restart_checkpoint(
@@ -1701,6 +1710,7 @@ namespace topd2
       record_beso_cycle_state(0, 0.0);
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      topd2::GCMMA<ExecutionSpace> globally_convergent_moving_asymptotes;
       topd2::BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       topd2::ConnectedBidirectionalEvolution<ExecutionSpace>
         connected_bidirectional_evolution;
@@ -1831,7 +1841,66 @@ namespace topd2
                     beso_options.volume_evolution_rate);
                 }
             }
-          time_optimizer_update([&]() { update_design(optimizer_type,
+          if (optimizer_type ==
+              OptimizerType::gcmma)
+            {
+              typename topd2::GCMMA<ExecutionSpace>::ObjectiveEvaluator
+                evaluate_actual_objective =
+                  [&](const std::vector<double> &candidate_design_host) {
+                    if (candidate_design_host.size() != n_cells)
+                      throw std::invalid_argument(
+                        "GCMMA candidate does not match the elasticity mesh");
+                    Kokkos::View<double *, MemorySpace> candidate_design(
+                      "gcmma_candidate_design", n_cells);
+                    Kokkos::View<double *, MemorySpace> candidate_density(
+                      "gcmma_candidate_density", n_cells);
+                    auto host_candidate =
+                      Kokkos::create_mirror_view(candidate_design);
+                    for (unsigned int i = 0; i < n_cells; ++i)
+                      host_candidate(i) = candidate_design_host[i];
+                    Kokkos::deep_copy(candidate_design, host_candidate);
+                    filter.apply_density(candidate_design, candidate_density,
+                                         minimum_density, 1.0);
+                    const auto host_density =
+                      Kokkos::create_mirror_view_and_copy(
+                        Kokkos::HostSpace(), candidate_density);
+                    std::vector<double> physical_density(n_cells);
+                    for (unsigned int i = 0; i < n_cells; ++i)
+                      physical_density[i] = host_density(i);
+
+                    double objective = 0.0;
+                    linear_solve_phase = "gcmma_conservative_candidate";
+                    for (const auto &load_case : load_cases)
+                      {
+                        const auto candidate_evaluation =
+                          solve_density_cantilever(
+                            subdivisions_x, subdivisions_y, young_modulus,
+                            poisson_ratio, load_case.vertical_traction,
+                            current_penalty, void_fraction, physical_density,
+                            solver_type, solver_options,
+                            operator_representation, material_interpolation,
+                            current_ramp_parameter, load_case.patch,
+                            polynomial_degree, domain);
+                        objective += load_case.weight *
+                                     candidate_evaluation.compliance;
+                        linear_solve_history.push_back(
+                          {linear_solve_evaluation++, iteration + 1,
+                           linear_solve_phase,
+                           candidate_evaluation.state_solve});
+                      }
+                    return objective;
+                  };
+              time_optimizer_update([&]() {
+                topd2::update_design_with_gcmma(
+                  globally_convergent_moving_asymptotes, design,
+                  design_sensitivity, design_volume_gradient, updated_design,
+                  current_evaluation.compliance, optimizer_target_volume,
+                  move_limit, minimum_density, 1.0,
+                  evaluate_actual_objective);
+              });
+            }
+          else
+            time_optimizer_update([&]() { update_design(optimizer_type,
                                optimality_criteria,
                                moving_asymptotes,
                                bidirectional_evolution,
@@ -2133,6 +2202,9 @@ namespace topd2
       const unsigned int polynomial_degree, const bool on_the_fly_filter)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
+      if (optimizer_type == OptimizerType::gcmma)
+        throw std::invalid_argument(
+          "GCMMA currently supports 2D cantilever compliance only; half-MBB is unsupported");
       if (polynomial_degree < 1 || polynomial_degree > 2)
         throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
       using MemorySpace = typename ExecutionSpace::memory_space;

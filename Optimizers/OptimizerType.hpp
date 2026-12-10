@@ -6,6 +6,7 @@ namespace topd2
   {
     optimality_criteria,
     moving_asymptotes,
+    gcmma,
     bidirectional_evolution,
     connected_bidirectional_evolution
   };

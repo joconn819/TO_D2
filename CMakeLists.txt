@@ -22,11 +22,15 @@ if(BUILD_TESTING)
   add_test(NAME implicit_circle2d COMMAND test_implicit_circle2d)
   set_tests_properties(implicit_circle2d PROPERTIES RUN_SERIAL TRUE)
 
-  add_executable(test_heat_sand tests/test_heat_sand.cc Models/HeatSAND.cc)
-  deal_ii_setup_target(test_heat_sand)
-  add_test(NAME heat_sand_actions COMMAND test_heat_sand)
-  set_tests_properties(heat_sand_actions PROPERTIES RUN_SERIAL TRUE
-    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  if(NOT Kokkos_ENABLE_CUDA)
+    add_executable(test_heat_sand
+      tests/test_heat_sand.cc Models/HeatSAND.cc Models/Heat.cc)
+    deal_ii_setup_target(test_heat_sand)
+    target_link_libraries(test_heat_sand Kokkos::kokkos)
+    add_test(NAME heat_sand_actions COMMAND test_heat_sand)
+    set_tests_properties(heat_sand_actions PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  endif()
 
   add_executable(test_gcmma_update tests/test_gcmma_update.cc)
   target_link_libraries(test_gcmma_update PRIVATE Kokkos::kokkos)
@@ -37,6 +41,55 @@ if(BUILD_TESTING)
     add_test(NAME gcmma_update_cuda COMMAND test_gcmma_update cuda)
     set_tests_properties(gcmma_update_cuda PROPERTIES RUN_SERIAL TRUE
       ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  endif()
+  set(_gcmma_case_file "${CMAKE_SOURCE_DIR}/cases/gcmma-cantilever-2d.json")
+  set(_gcmma_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/gcmma-cantilever-2d-serial")
+  set(_gcmma_serial_prefix
+    "${_gcmma_serial_directory}/gcmma-cantilever-2d")
+  add_test(NAME gcmma_cantilever_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_gcmma_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_gcmma_serial_directory}")
+  add_test(NAME gcmma_cantilever_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+      "${_gcmma_serial_prefix}")
+  set_tests_properties(gcmma_cantilever_case_outputs_serial PROPERTIES
+    DEPENDS gcmma_cantilever_case_run_serial)
+  set_tests_properties(gcmma_cantilever_case_run_serial
+    gcmma_cantilever_case_outputs_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  if(Kokkos_ENABLE_CUDA)
+    set(_gcmma_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/gcmma-cantilever-2d-cuda")
+    set(_gcmma_cuda_prefix "${_gcmma_cuda_directory}/gcmma-cantilever-2d")
+    add_test(NAME gcmma_cantilever_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_gcmma_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_gcmma_cuda_directory}")
+    add_test(NAME gcmma_cantilever_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+        "${_gcmma_cuda_prefix}")
+    add_test(NAME gcmma_cantilever_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_gcmma_serial_prefix}.csv" "${_gcmma_cuda_prefix}.csv")
+    set_tests_properties(gcmma_cantilever_case_outputs_cuda PROPERTIES
+      DEPENDS gcmma_cantilever_case_run_cuda)
+    set_tests_properties(gcmma_cantilever_backend_parity PROPERTIES
+      DEPENDS
+        "gcmma_cantilever_case_run_serial;gcmma_cantilever_case_run_cuda")
+    set_tests_properties(gcmma_cantilever_case_run_cuda
+      gcmma_cantilever_case_outputs_cuda gcmma_cantilever_backend_parity
+      PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "CUDA_VISIBLE_DEVICES=0;OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+    set_tests_properties(gcmma_cantilever_case_run_serial
+      gcmma_cantilever_case_outputs_serial gcmma_cantilever_case_run_cuda
+      gcmma_cantilever_case_outputs_cuda gcmma_cantilever_backend_parity
+      PROPERTIES ENVIRONMENT_MODIFICATION
+        "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   endif()
   macro(add_fixed_density_reference_suite backend)
     foreach(_physics heat elasticity)

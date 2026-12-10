@@ -512,6 +512,9 @@ namespace topd2
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (optimizer_type == OptimizerType::gcmma)
+        throw std::invalid_argument(
+          "GCMMA currently supports 2D elasticity cantilever compliance only");
       if (polynomial_degree < 1 || polynomial_degree > 2 ||
           (polynomial_degree > 1 &&
            operator_representation == LinearOperatorRepresentation::matrix_free_cpu))

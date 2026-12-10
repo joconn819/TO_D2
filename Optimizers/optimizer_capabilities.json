@@ -24,6 +24,20 @@
       "requires_hessian": false
     },
     {
+      "name": "GCMMA",
+      "enum": "gcmma",
+      "supported_physics": ["elasticity"],
+      "dimensions": [2],
+      "benchmarks": ["cantilever"],
+      "formulations": ["NAND"],
+      "design_variables": ["continuous_density"],
+      "requires_objective_gradient": true,
+      "maximum_inequality_constraints": 1,
+      "constraint_kinds": ["volume"],
+      "equality_constraints": false,
+      "requires_hessian": false
+    },
+    {
       "name": "BESO",
       "enum": "bidirectional_evolution",
       "supported_physics": ["elasticity"],

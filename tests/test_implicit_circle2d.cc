@@ -38,6 +38,55 @@ int main()
       return 1;
     }
 
+  const auto close = [](const double a, const double b, const double tolerance) {
+    return std::abs(a - b) <= tolerance;
+  };
+  const double quarter_circle_fraction =
+    circle.area_fraction(0.0, 1.0, 0.0, 1.0);
+  const double enclosed_circle_fraction =
+    small_circle.area_fraction(-0.25, 0.25, -0.25, 0.25);
+  if (!close(circle.area_fraction(-1.0, 1.0, -1.0, 1.0),
+             std::acos(-1.0) / 4.0,
+             2e-14) ||
+      !close(quarter_circle_fraction,
+             std::acos(-1.0) / 4.0,
+             2e-14) ||
+      !close(enclosed_circle_fraction,
+             std::acos(-1.0) * 0.01 / 0.25,
+             2e-14) ||
+      ImplicitCircle2D({0.0, 0.0}, 5.0).area_fraction(
+        -1.0, 1.0, -1.0, 1.0) != 1.0 ||
+      circle.area_fraction(2.0, 3.0, 2.0, 3.0) != 0.0 ||
+      circle.area_fraction(1.0, 2.0, -0.5, 0.5) != 0.0)
+    {
+      std::cerr << "implicit circle rectangle area fractions are incorrect\n";
+      return 1;
+    }
+
+  const ImplicitCircle2D translated_circle({1.0e6, -2.0e6}, 1.0);
+  const double translated_quarter_fraction = translated_circle.area_fraction(
+    1.0e6, 1.0e6 + 1.0, -2.0e6, -2.0e6 + 1.0);
+  if (!close(translated_quarter_fraction,
+             std::acos(-1.0) / 4.0,
+             2e-10))
+    {
+      std::cerr << "translated implicit circle area fraction is unstable\n";
+      return 1;
+    }
+
+  // The circle crosses the bottom edge while all four cell corners remain
+  // outside it; closest-point intersection detection must still retain area.
+  const ImplicitCircle2D edge_crossing_circle({0.5, -0.1}, 0.2);
+  const double edge_crossing_fraction =
+    edge_crossing_circle.area_fraction(0.0, 1.0, 0.0, 1.0);
+  if (edge_crossing_circle.classify_cell(0.0, 1.0, 0.0, 1.0) !=
+        CellLocation2D::cut ||
+      !(edge_crossing_fraction > 0.0 && edge_crossing_fraction < 1.0))
+    {
+      std::cerr << "circle crossing a cell edge with outside corners was missed\n";
+      return 1;
+    }
+
   bool rejected_invalid_radius = false;
   try
     {
@@ -53,6 +102,6 @@ int main()
       return 1;
     }
 
-  std::cout << "implicit 2D circle signed distance and cell classification passed\n";
+  std::cout << "implicit 2D circle signed distance, cell classification, and area fractions passed\n";
   return 0;
 }

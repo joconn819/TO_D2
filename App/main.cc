@@ -49,7 +49,7 @@ namespace
                          "[--filter-storage csr|on_the_fly] "
                          "--move-limit M --backend serial|cuda "
                          "[--linear-solver SparseDirectUMFPACK|CG|CGJacobi|CGSSOR|CGMG] "
-                         "[--optimizer OC|MMA|BESO|BESO_CONNECTED] "
+                         "[--optimizer OC|MMA|GCMMA|BESO|BESO_CONNECTED] "
                          "[--operator-representation assembled|matrix_free|matrix_free_cpu] "
                          "[--fixed-density-reference true] "
                          "[--density-output final|none] "
@@ -652,12 +652,14 @@ namespace
       return topd2::OptimizerType::optimality_criteria;
     if (name == "MMA")
       return topd2::OptimizerType::moving_asymptotes;
+    if (name == "GCMMA")
+      return topd2::OptimizerType::gcmma;
     if (name == "BESO")
       return topd2::OptimizerType::bidirectional_evolution;
     if (name == "BESO_CONNECTED")
       return topd2::OptimizerType::connected_bidirectional_evolution;
     throw std::invalid_argument(
-      "--optimizer must be OC, MMA, BESO, or BESO_CONNECTED");
+      "--optimizer must be OC, MMA, GCMMA, BESO, or BESO_CONNECTED");
   }
 
   topd2::MaterialInterpolation selected_material_interpolation(

@@ -313,6 +313,48 @@ def load_case(path):
             + ", ".join(sorted(capabilities["formulations"]))
         )
     opt = resolved["optimization"]
+    if resolved["optimizer"] == "GCMMA":
+        if (resolved["physics"] != "elasticity" or
+                resolved["dimension"] != 2 or
+                resolved["benchmark"] != "cantilever" or
+                resolved["formulation"] != "NAND"):
+            raise CaseConfigError(
+                "GCMMA currently supports only 2D elasticity cantilever NAND cases"
+            )
+        if (resolved["response"]["type"] != "compliance" or
+                resolved["load"]["cases"]):
+            raise CaseConfigError(
+                "GCMMA currently supports only single-load compliance cases"
+            )
+        if opt["design_filter"] not in {"identity", "two_field_density"}:
+            raise CaseConfigError(
+                "GCMMA currently requires identity or two_field_density mapping; "
+                "sensitivity filtering and projection are unsupported"
+            )
+        if opt["regularization_type"] != "none":
+            raise CaseConfigError(
+                "GCMMA currently does not support density regularization"
+            )
+        if opt["material_interpolation"] == "SIMP":
+            if (not _finite_number(opt["penalty"]) or
+                    not _finite_number(opt["penalty_final"]) or
+                    opt["penalty"] < 1.0 or opt["penalty_final"] < 1.0):
+                raise CaseConfigError(
+                    "GCMMA SIMP gradients currently require penalty and "
+                    "penalty_final >= 1"
+                )
+        elif opt["material_interpolation"] == "RAMP":
+            if (not _finite_number(opt["ramp_parameter"]) or
+                    not _finite_number(opt["ramp_parameter_final"]) or
+                    opt["ramp_parameter"] < 0.0 or
+                    opt["ramp_parameter_final"] < 0.0):
+                raise CaseConfigError(
+                    "GCMMA RAMP gradients currently require nonnegative finite parameters"
+                )
+        else:
+            raise CaseConfigError(
+                "GCMMA supports differentiable SIMP or RAMP interpolation only"
+            )
     if resolved["optimizer"] in {"BESO", "BESO_CONNECTED"}:
         if (resolved["physics"] not in capabilities["supported_physics"] or
                 resolved["dimension"] not in capabilities["dimensions"] or
@@ -736,6 +778,10 @@ def load_case(path):
     if not isinstance(constraints, list):
         raise CaseConfigError("constraints must be an array")
     if constraints:
+        if resolved["optimizer"] == "GCMMA":
+            raise CaseConfigError(
+                "GCMMA currently supports only the volume inequality; response constraints are unsupported"
+            )
         if (resolved["physics"] != "heat" or
                 resolved["formulation"] != "NAND" or
                 resolved["optimizer"] != "MMA"):

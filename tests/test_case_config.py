@@ -36,6 +36,82 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "BESO variants"):
             load_case(self.write_case(data))
 
+    def test_accepts_gcmma_supported_continuous_elasticity_mappings(self):
+        data = json.loads(
+            (ROOT / "cases" / "elasticity-single-load-cantilever-reference-2d.json")
+            .read_text()
+        )
+        data["optimizer"] = "GCMMA"
+        data["optimization"]["design_filter"] = "identity"
+        data["optimization"]["filter_radius"] = 0.0
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(resolved["optimizer"], "GCMMA")
+        self.assertEqual(resolved["optimization"]["design_filter"], "identity")
+
+        data["optimization"]["design_filter"] = "two_field_density"
+        data["optimization"]["filter_radius"] = 0.15
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(
+            resolved["optimization"]["design_filter"], "two_field_density"
+        )
+
+    def test_rejects_gcmma_outside_supported_physics_dimension_or_benchmark(self):
+        base = json.loads(
+            (ROOT / "cases" / "elasticity-single-load-cantilever-reference-2d.json")
+            .read_text()
+        )
+        base["optimizer"] = "GCMMA"
+        cases = (
+            ({"physics": "heat", "benchmark": "volume_to_sink"},
+             "2D elasticity cantilever"),
+            ({"dimension": 3}, "2D elasticity cantilever"),
+            ({"benchmark": "mbb_half"}, "2D elasticity cantilever"),
+            ({"load": {"vertical_traction": -1.0,
+                       "cases": [{"name": "first"}, {"name": "second"}]}},
+             "single-load compliance"),
+        )
+        for updates, message in cases:
+            with self.subTest(updates=updates):
+                data = json.loads(json.dumps(base))
+                for key, value in updates.items():
+                    if key == "load":
+                        data["load"] = value
+                    else:
+                        data[key] = value
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(self.write_case(data))
+
+    def test_rejects_gcmma_unsupported_constraints_mapping_and_material_gradients(self):
+        base = json.loads(
+            (ROOT / "cases" / "elasticity-single-load-cantilever-reference-2d.json")
+            .read_text()
+        )
+        base["optimizer"] = "GCMMA"
+        updates = (
+            ({"constraints": [{"type": "mean_temperature"}]},
+             "response constraints are unsupported"),
+            ({"optimization": {"design_filter": "one_field_sensitivity"}},
+             "sensitivity filtering and projection are unsupported"),
+            ({"optimization": {"design_filter": "three_field_projected"}},
+             "sensitivity filtering and projection are unsupported"),
+            ({"optimization": {"regularization_type": "gradient"}},
+             "does not support density regularization"),
+            ({"optimization": {"penalty": 0.5}},
+             "SIMP gradients currently require penalty"),
+            ({"optimization": {"material_interpolation": "RAMP",
+                                "ramp_parameter": -0.1}},
+             "RAMP gradients currently require nonnegative"),
+        )
+        for change, message in updates:
+            with self.subTest(change=change):
+                data = json.loads(json.dumps(base))
+                if "constraints" in change:
+                    data["constraints"] = change["constraints"]
+                if "optimization" in change:
+                    data["optimization"].update(change["optimization"])
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(self.write_case(data))
+
     def test_accepts_beso_rate_decay_and_stability_settings(self):
         data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
         data["optimization"].update({

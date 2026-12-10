@@ -24,10 +24,19 @@ def main(output_prefix):
     if resolved["name"] == "minimal-cg-elasticity":
         assert resolved["linear_solver"] == "CG"
     objective_column = "objective" if resolved["physics"] == "heat" else "compliance"
-    assert rows[0] == (
+    expected_history_header = (
         f"iteration,{objective_column},volume_fraction,max_design_change,"
         "material_interpolation,material_parameter,projection_beta,gray_fraction"
     )
+    expected_history_columns = 8
+    if resolved["physics"] == "elasticity":
+        expected_history_header += (
+            ",beso_local_volume_multiplier_before_update"
+            ",beso_local_volume_ks_violation"
+            ",beso_local_volume_max_local_fraction"
+        )
+        expected_history_columns = 11
+    assert rows[0] == expected_history_header
     completed_iterations = int(rows[-1].split(",", maxsplit=1)[0])
     maximum_iterations = resolved["optimization"]["iterations"]
     tolerance = resolved["optimization"].get("change_tolerance", 0.0)
@@ -138,7 +147,7 @@ def main(output_prefix):
         assert design["filter_radius"] > 0.0
     for row in rows[1:]:
         values = row.split(",")
-        assert len(values) == 8
+        assert len(values) == expected_history_columns
         assert values[4] == design["material_interpolation"]
         assert 0.0 <= float(values[7]) <= 1.0
         completed = int(values[0])
@@ -227,7 +236,7 @@ def main(output_prefix):
             assert evaluation >= 0
             assert values[2] in {
                 "initial_design", "pre_update_projected_design", "updated_design",
-                "best_beso_design_reanalysis",
+                "best_beso_design_reanalysis", "gcmma_conservative_candidate",
             }
             assert values[3] in expected_roles
             assert int(values[4]) >= 1
@@ -259,6 +268,15 @@ def main(output_prefix):
         assert groups[0]["optimization_iteration"] == 0
         assert groups[0]["phase"] == "initial_design"
         assert all(group["roles"] == expected_roles for group in groups)
+        if resolved["optimizer"] == "GCMMA":
+            candidate_iterations = {
+                group["optimization_iteration"] for group in groups
+                if group["phase"] == "gcmma_conservative_candidate"
+            }
+            assert candidate_iterations == set(range(1, completed_iterations + 1))
+            final_volume = float(rows[-1].split(",")[2])
+            target_volume = resolved["optimization"]["volume_fraction"]
+            assert final_volume <= target_volume + 1e-8
     if resolved["dimension"] == 3 and vtu is not None:
         piece = re.search(r'<Piece\b[^>]*NumberOfCells="(\d+)"', vtu)
         expected_cells = math.prod(resolved["mesh"]["effective_subdivisions"])
