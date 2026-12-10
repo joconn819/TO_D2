@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <chrono>
 #include <functional>
 #include <limits>
 #include <stdexcept>
@@ -90,6 +91,13 @@ namespace topd2::optimizers
     double first_line_search_actual_step_norm = 0.0;
     bool first_line_search_trial_evaluated = false;
     bool last_line_search_trial_evaluated = false;
+    unsigned int variables = 0;
+    unsigned int equalities = 0;
+    unsigned int qp_solves = 0;
+    unsigned int maximum_kkt_dimension = 0;
+    double equality_jacobian_seconds = 0.0;
+    double qp_solve_seconds = 0.0;
+    double feasibility_restoration_seconds = 0.0;
     bool converged = false;
     std::string stop_reason = "not_started";
   };
@@ -309,6 +317,7 @@ namespace topd2::optimizers
     DenseEqualitySQPDiagnostics d;
     DenseVector x = clamp(initial, lower, upper);
     const std::size_t n = x.size();
+    d.variables = static_cast<unsigned int>(n);
     DenseMatrix bmat(n, DenseVector(n, 0.0));
     for (std::size_t i = 0; i < n; ++i)
       bmat[i][i] = options.initial_hessian_diagonal;
@@ -326,6 +335,7 @@ namespace topd2::optimizers
     DenseVector c, g;
     evaluate(x, f, c, g);
     const std::size_t me = c.size();
+    d.equalities = static_cast<unsigned int>(me);
     if (me == 0)
       throw std::invalid_argument("dense equality SQP requires at least one equality");
     if ((!options.equality_scales.empty() && options.equality_scales.size() != me) ||
@@ -369,10 +379,28 @@ namespace topd2::optimizers
       return options.inequality_scales.empty() ? 1.0 : options.inequality_scales[i];
     };
     DenseVector grad = gradient(cb, x);
+    auto measured_qp_step = [&](const DenseMatrix &hessian,
+                                const DenseVector &objective_gradient,
+                                const DenseMatrix &constraints,
+                                const DenseVector &constraint_rhs) {
+      const auto start = std::chrono::steady_clock::now();
+      ++d.qp_solves;
+      d.maximum_kkt_dimension = std::max(
+        d.maximum_kkt_dimension,
+        static_cast<unsigned int>(n + constraints.size()));
+      auto result = qp_step(hessian, objective_gradient, constraints,
+                            constraint_rhs);
+      d.qp_solve_seconds += std::chrono::duration<double>(
+        std::chrono::steady_clock::now() - start).count();
+      return result;
+    };
 
     for (unsigned int iteration = 0; iteration < options.max_iterations; ++iteration)
       {
+        const auto jacobian_start = std::chrono::steady_clock::now();
         auto je = jacobian(cb.equality_jacobian, x, c.size());
+        d.equality_jacobian_seconds += std::chrono::duration<double>(
+          std::chrono::steady_clock::now() - jacobian_start).count();
         auto ji = cb.inequalities ? jacobian(cb.inequality_jacobian, x, g.size()) : DenseMatrix{};
         DenseMatrix active = je;
         DenseVector rhs(c.size());
@@ -403,7 +431,7 @@ namespace topd2::optimizers
         unsigned int active_set_tries = 0;
         while (true)
           {
-            auto qp = qp_step(bmat, grad, active, rhs);
+            auto qp = measured_qp_step(bmat, grad, active, rhs);
             d.maximum_kkt_regularization = std::max(
               d.maximum_kkt_regularization, qp.regularization);
             step = std::move(qp.step);
@@ -426,7 +454,7 @@ namespace topd2::optimizers
               {
                 if (++active_set_tries >= options.max_active_set_steps)
                   {
-                    auto final_qp = qp_step(bmat, grad, active, rhs);
+                    auto final_qp = measured_qp_step(bmat, grad, active, rhs);
                     d.maximum_kkt_regularization = std::max(
                       d.maximum_kkt_regularization, final_qp.regularization);
                     step = std::move(final_qp.step);
@@ -478,7 +506,7 @@ namespace topd2::optimizers
             if (!changed) break;
             if (++active_set_tries >= options.max_active_set_steps)
               {
-                auto final_qp = qp_step(bmat, grad, active, rhs);
+                auto final_qp = measured_qp_step(bmat, grad, active, rhs);
                 d.maximum_kkt_regularization = std::max(
                   d.maximum_kkt_regularization, final_qp.regularization);
                 step = std::move(final_qp.step);
@@ -565,7 +593,10 @@ namespace topd2::optimizers
                   d.maximum_restoration_residual_before,
                   norm_inf(residual_before));
                 const DenseVector uncorrected = trial;
+                const auto restoration_start = std::chrono::steady_clock::now();
                 trial = cb.restore_feasibility(x, trial);
+                d.feasibility_restoration_seconds += std::chrono::duration<double>(
+                  std::chrono::steady_clock::now() - restoration_start).count();
                 if (trial.size() != n)
                   throw std::invalid_argument(
                     "equality restoration returned the wrong variable count");

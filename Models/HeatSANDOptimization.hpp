@@ -3,6 +3,8 @@
 #include "HeatSAND.hpp"
 #include "../Optimizers/DenseEqualitySQP.hpp"
 
+#include <cstdint>
+
 namespace topd2
 {
   struct HeatSANDOptimizationOptions2D
@@ -35,6 +37,7 @@ namespace topd2
     double final_pde_residual_inf = 0.0;
     double final_state_reanalysis_gap_inf = 0.0;
     double final_volume_fraction = 0.0;
+    std::uint64_t estimated_dense_numeric_bytes = 0;
   };
 
   // Small, host-side full-space SAND solve. This deliberately has a strict

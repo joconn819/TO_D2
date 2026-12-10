@@ -316,6 +316,20 @@ namespace topd2
     const auto optimized = optimizers::minimize_dense_sand_sqp(
       std::move(initial), lower, upper, callbacks, sqp);
     result.optimizer = optimized.diagnostics;
+    // Conservative numeric payload estimate: BFGS Hessian, original equality
+    // Jacobian, active-constraint matrix, two KKT work matrices, and the
+    // state-restoration Jacobian. DenseMatrix allocator overhead and vectors
+    // are not included.
+    const std::uint64_t doubles =
+      static_cast<std::uint64_t>(variables) * variables +
+      static_cast<std::uint64_t>(equalities) * variables +
+      static_cast<std::uint64_t>(
+        result.optimizer.maximum_kkt_dimension > variables ?
+          result.optimizer.maximum_kkt_dimension - variables : 0) * variables +
+      2ULL * result.optimizer.maximum_kkt_dimension *
+        result.optimizer.maximum_kkt_dimension +
+      static_cast<std::uint64_t>(dofs) * dofs;
+    result.estimated_dense_numeric_bytes = doubles * sizeof(double);
     result.final_density = density_of(optimized.x);
     result.final_temperature = temperature_of(optimized.x);
     const auto final_residual = sand.residual(

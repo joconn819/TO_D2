@@ -524,7 +524,15 @@ namespace
     const double sand_first_line_search_feasibility_l1 = 0.0,
     const double sand_first_line_search_actual_step_norm = 0.0,
     const bool sand_first_line_search_trial_evaluated = false,
-    const bool sand_last_line_search_trial_evaluated = false)
+    const bool sand_last_line_search_trial_evaluated = false,
+    const unsigned int sand_variables = 0,
+    const unsigned int sand_equalities = 0,
+    const unsigned int sand_qp_solves = 0,
+    const unsigned int sand_maximum_kkt_dimension = 0,
+    const double sand_equality_jacobian_seconds = 0.0,
+    const double sand_qp_solve_seconds = 0.0,
+    const double sand_feasibility_restoration_seconds = 0.0,
+    const std::uint64_t sand_estimated_dense_numeric_bytes = 0)
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -590,7 +598,19 @@ namespace
              << (sand_last_line_search_trial_evaluated ? "true" : "false")
              << ",\n"
              << "    \"kkt_converged\": "
-             << (sand_kkt_converged ? "true" : "false") << "\n  }";
+             << (sand_kkt_converged ? "true" : "false") << ",\n"
+             << "    \"variables\": " << sand_variables << ",\n"
+             << "    \"equalities\": " << sand_equalities << ",\n"
+             << "    \"qp_solves\": " << sand_qp_solves << ",\n"
+             << "    \"maximum_kkt_dimension\": "
+             << sand_maximum_kkt_dimension << ",\n"
+             << "    \"equality_jacobian_seconds\": "
+             << sand_equality_jacobian_seconds << ",\n"
+             << "    \"qp_solve_seconds\": " << sand_qp_solve_seconds << ",\n"
+             << "    \"feasibility_restoration_seconds\": "
+             << sand_feasibility_restoration_seconds << ",\n"
+             << "    \"estimated_dense_numeric_bytes\": "
+             << sand_estimated_dense_numeric_bytes << "\n  }";
     if (best_beso_design_restored)
       output << ",\n  \"best_design_restored\": true,\n"
              << "  \"best_design_iteration\": "
@@ -2301,6 +2321,19 @@ int main(int argc, char **argv)
                 sand_result.optimizer.first_line_search_trial_evaluated;
               result.sand_last_line_search_trial_evaluated =
                 sand_result.optimizer.last_line_search_trial_evaluated;
+              result.sand_variables = sand_result.optimizer.variables;
+              result.sand_equalities = sand_result.optimizer.equalities;
+              result.sand_qp_solves = sand_result.optimizer.qp_solves;
+              result.sand_maximum_kkt_dimension =
+                sand_result.optimizer.maximum_kkt_dimension;
+              result.sand_equality_jacobian_seconds =
+                sand_result.optimizer.equality_jacobian_seconds;
+              result.sand_qp_solve_seconds =
+                sand_result.optimizer.qp_solve_seconds;
+              result.sand_feasibility_restoration_seconds =
+                sand_result.optimizer.feasibility_restoration_seconds;
+              result.sand_estimated_dense_numeric_bytes =
+                sand_result.estimated_dense_numeric_bytes;
               result.sand_kkt_converged = sand_result.optimizer.converged;
               result.optimization_loop_seconds =
                 std::chrono::duration<double>(Clock::now() -
@@ -2554,7 +2587,15 @@ int main(int argc, char **argv)
             result.sand_first_line_search_feasibility_l1,
             result.sand_first_line_search_actual_step_norm,
             result.sand_first_line_search_trial_evaluated,
-            result.sand_last_line_search_trial_evaluated);
+            result.sand_last_line_search_trial_evaluated,
+            result.sand_variables,
+            result.sand_equalities,
+            result.sand_qp_solves,
+            result.sand_maximum_kkt_dimension,
+            result.sand_equality_jacobian_seconds,
+            result.sand_qp_solve_seconds,
+            result.sand_feasibility_restoration_seconds,
+            result.sand_estimated_dense_numeric_bytes);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,

@@ -32,6 +32,14 @@
     "first_line_search_actual_step_norm": 7.4886346738753978e-07,
     "first_line_search_trial_evaluated": true,
     "last_line_search_trial_evaluated": true,
-    "kkt_converged": true
+    "kkt_converged": true,
+    "variables": 77,
+    "equalities": 45,
+    "qp_solves": 1966,
+    "maximum_kkt_dimension": 140,
+    "equality_jacobian_seconds": 0.44983570899999986,
+    "qp_solve_seconds": 0.75416147799999944,
+    "feasibility_restoration_seconds": 0.25657792200000001,
+    "estimated_dense_numeric_bytes": 443760
   }
 }

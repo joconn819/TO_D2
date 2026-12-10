@@ -33,6 +33,18 @@ def main(prefix):
     assert diagnostics["equality_restoration_calls"] > 0
     assert diagnostics["line_search_backtracks"] > 0
     assert diagnostics["trust_region_capped_steps"] > 0
+    assert diagnostics["variables"] == 77
+    assert diagnostics["equalities"] == 45
+    assert diagnostics["maximum_kkt_dimension"] >= 122
+    assert diagnostics["qp_solves"] >= summary["iterations"]
+    assert diagnostics["estimated_dense_numeric_bytes"] > 0
+    for key in (
+        "equality_jacobian_seconds", "qp_solve_seconds",
+        "feasibility_restoration_seconds",
+    ):
+        assert math.isfinite(diagnostics[key]) and diagnostics[key] >= 0.0, key
+    assert diagnostics["qp_solve_seconds"] > 0.0
+    assert diagnostics["feasibility_restoration_seconds"] > 0.0
     assert Path(str(prefix) + ".vtu").is_file()
     assert Path(str(prefix) + ".csv").is_file()
 

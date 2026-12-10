@@ -12,6 +12,7 @@
 #include <array>
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <cmath>
 #include <functional>
 #include <set>
@@ -425,6 +426,14 @@ namespace topd2
     bool sand_first_line_search_trial_evaluated = false;
     bool sand_last_line_search_trial_evaluated = false;
     bool sand_kkt_converged = false;
+    unsigned int sand_variables = 0;
+    unsigned int sand_equalities = 0;
+    unsigned int sand_qp_solves = 0;
+    unsigned int sand_maximum_kkt_dimension = 0;
+    double sand_equality_jacobian_seconds = 0.0;
+    double sand_qp_solve_seconds = 0.0;
+    double sand_feasibility_restoration_seconds = 0.0;
+    std::uint64_t sand_estimated_dense_numeric_bytes = 0;
   };
 
   struct HeatComplianceResult
