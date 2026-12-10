@@ -556,7 +556,10 @@ namespace topd2::optimizers
               d.maximum_restoration_residual_after, norm_inf(trial_c));
             const double objective_slope = dot(grad, actual_step);
             const bool objective_accept =
-              trial_f <= f + options.armijo * alpha * std::min(0.0, objective_slope) &&
+              // actual_step already includes the line-search fraction alpha
+              // (and any feasibility retraction), so applying alpha again
+              // would make the Armijo decrease quadratic in the step length.
+              trial_f <= f + options.armijo * std::min(0.0, objective_slope) &&
               violation <= current_violation +
                 std::max(options.feasibility_tolerance, 0.1 * current_violation) +
                 options.nonlinear_feasibility_allowance * alpha * alpha *

@@ -1,6 +1,6 @@
 # SAND heat feasibility restoration screen
 
-This small CPU Serial screen evaluates a nonlinear-feasibility restoration step in the bounded 2D Q1 heat SAND_SQP pilot. The reproducible 100-update input is [`cases/sand-sqp-heat-2d-100iter.json`](../cases/sand-sqp-heat-2d-100iter.json); the 20-update test input remains [`cases/sand-sqp-heat-2d.json`](../cases/sand-sqp-heat-2d.json).
+This small CPU Serial screen evaluates nonlinear-feasibility restoration and line-search behavior in the bounded 2D Q1 heat SAND_SQP pilot. Reproducible 100- and 2,000-update-budget inputs are [`cases/sand-sqp-heat-2d-100iter.json`](../cases/sand-sqp-heat-2d-100iter.json) and [`cases/sand-sqp-heat-2d-2000iter.json`](../cases/sand-sqp-heat-2d-2000iter.json); the 20-update test input remains [`cases/sand-sqp-heat-2d.json`](../cases/sand-sqp-heat-2d.json).
 
 ## Method
 
@@ -18,8 +18,10 @@ After the SQP line search proposes a trial point, the heat adapter projects a de
 | Projected stationarity | 40.77 | 41.41 |
 | Stop reason | iteration limit | iteration limit |
 
+The corrected Armijo test was also exercised with a 2,000-update budget. The run stops at update 180 with `line_search_failed`: compliance 11.7360, volume 0.400000, PDE residual 2.78e-15, independent state gap 8.88e-15, and projected stationarity 5.89. The better objective and stationarity show progress, but the line-search failure and nonzero KKT residual leave the optimizer unqualified.
+
 Both runs keep the volume bound and independently reanalyze to essentially the same state. The stronger feasibility result does not establish KKT convergence: projected stationarity remains large, the objective continues to change, and these runs stop at their iteration limits. SAND remains experimental. The dense state restoration, small mesh, single heat response, and Serial-only case are explicit scope limits.
 
 ## Validation
 
-`dense_equality_sqp`, `sand_sqp_heat_case_run_serial`, and `sand_sqp_heat_case_outputs_serial` pass in `build/repo-serial`. The 100-update case completed with one CPU thread under an 8 GiB process virtual-memory cap. CUDA SAND optimization is not enabled by this adapter; CUDA build/operator checks do not imply CUDA execution of this pilot.
+`dense_equality_sqp`, `sand_sqp_heat_case_run_serial`, and `sand_sqp_heat_case_outputs_serial` pass in `build/repo-serial`. The 100- and 2,000-update-budget cases completed with one CPU thread under an 8 GiB process virtual-memory cap. The Armijo test now uses the actual corrected step, which already includes the line-search fraction. CUDA SAND optimization is not enabled by this adapter; CUDA build/operator checks do not imply CUDA execution of this pilot.
