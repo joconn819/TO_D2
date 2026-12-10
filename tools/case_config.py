@@ -934,6 +934,16 @@ def load_case(path):
         resolved["benchmark"] in {"volume_to_sink", "uniform_square_center_sink"}
         and mesh["type"] == "generated_rectangle"
     )
+    mbb_2d_realization = (
+        realization["enabled"] and resolved["physics"] == "elasticity" and
+        dimension == 2 and resolved["benchmark"] == "mbb_half" and
+        mesh["type"] == "generated_rectangle"
+    )
+    if mbb_2d_realization and realization["attachments"]:
+        raise CaseConfigError(
+            "half-MBB realization uses its point-load and roller corners; "
+            "realization.attachments must be empty"
+        )
     if heat_3d_realization:
         attachments = realization["attachments"]
         if len(attachments) != 1 or not isinstance(attachments[0], dict):
@@ -998,7 +1008,8 @@ def load_case(path):
             raise CaseConfigError(
                 "2D heat realization requires positive source and conductivity"
             )
-    if realization["enabled"] and not heat_3d_realization and not heat_2d_realization:
+    if (realization["enabled"] and not heat_3d_realization and
+            not heat_2d_realization and not mbb_2d_realization):
         supported_mesh = (
             (dimension == 2 and mesh["type"] == "generated_rectangle") or
             (dimension == 3 and mesh["type"] == "generated_box")

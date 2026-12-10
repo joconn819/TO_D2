@@ -15,7 +15,7 @@ Both runs used CPU Serial, assembled `SparseDirectUMFPACK`, one thread, normal o
 
 The Q2 response is 3.57% higher. The average absolute difference between the two final cell-density fields is 0.0568, with a maximum difference of 0.6634. At a 0.5 threshold, both retain 50.75% of cells; Q1 has 3 four-neighbor components (4 cells in components of size ≤10), and Q2 has 5 components (7 small-component cells). These threshold metrics are diagnostics, not solid-performance comparisons.
 
-Q1 reproduces the existing Top88 comparison within its documented tolerance; Q2 has no independent literature reference. The designs converge only to the configured 0.01 change tolerance. This matched design-grid pair isolates the analysis-order change more directly than equal-analysis-DoF pairs, but it does not yet compare realized solids. Half-MBB-specific thresholded solid reanalysis now exists as a model API and passes a Q1 CPU check with plane-stress material and the MBB point load/supports. JSON-runner realization, STL export, and Q2 solid comparison remain open. Do not treat the Q2 density response or threshold metrics as a ranking of usable parts.
+Q1 reproduces the existing Top88 comparison within its documented tolerance; Q2 has no independent literature reference. The designs converge only to the configured 0.01 change tolerance. This matched design-grid pair isolates the analysis-order change more directly than equal-analysis-DoF pairs, but it does not yet compare realized solids. The Q1 case now runs through threshold realization, STL export, and independent plane-stress solid reanalysis. Q2 solid comparison and refinement-wide realized response remain open. Do not treat the Q2 density response or threshold metrics as a ranking of usable parts.
 
 ![Matched Q1 and Q2 optimized half-MBB density fields on the shared 60×20 design grid](../docs/assets/data/mbb-optimized-q1-q2-60x20/density-comparison.svg)
 
@@ -25,4 +25,4 @@ The cases are [`cases/mbb-optimized-q1-60x20.json`](../cases/mbb-optimized-q1-60
 
 ## Next
 
-Integrate the tested half-MBB thresholded-solid API with the JSON case runner and realization records, export geometry, then compare optimized and realized Q1/Q2 fields and solid responses across the refinement ladder. Add an independent Q2 reference check.
+Compare Q1/Q2 realized fields and solid responses across the refinement ladder, and add an independent Q2 reference check.

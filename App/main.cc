@@ -946,6 +946,100 @@ namespace
                                output_path.string());
   }
 
+  void run_solid_mbb_reanalysis(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    namespace pt = boost::property_tree;
+    pt::ptree profile;
+    pt::read_json(required(options, "--solid-mbb-profile"), profile);
+    if (profile.get<std::string>("format", "") !=
+          "TO_D2_MBB_PLANAR_PROFILE" ||
+        profile.get<std::string>("coordinate_frame", "") != "local_cartesian")
+      throw std::invalid_argument("solid MBB reanalysis requires a TO_D2 MBB profile");
+
+    const auto &mask_rows = profile.get_child("mask");
+    const unsigned int ny = static_cast<unsigned int>(mask_rows.size());
+    if (ny < 2)
+      throw std::invalid_argument("solid MBB profile must have at least two rows");
+    const unsigned int nx =
+      static_cast<unsigned int>(mask_rows.begin()->second.size());
+    if (nx < 2)
+      throw std::invalid_argument("solid MBB profile must have at least two columns");
+    std::vector<unsigned char> mask;
+    mask.reserve(static_cast<std::size_t>(nx) * ny);
+    for (const auto &row : mask_rows)
+      {
+        if (row.second.size() != nx)
+          throw std::invalid_argument("solid MBB mask rows have inconsistent lengths");
+        for (const auto &cell : row.second)
+          {
+            const unsigned int value = cell.second.get_value<unsigned int>();
+            if (value > 1)
+              throw std::invalid_argument("solid MBB mask values must be 0 or 1");
+            mask.push_back(static_cast<unsigned char>(value));
+          }
+      }
+    const auto read_pair = [&profile](const std::string &key) {
+      const auto &values = profile.get_child(key);
+      if (values.size() != 2)
+        throw std::invalid_argument("solid MBB profile " + key +
+                                    " must have two values");
+      return std::pair<double, double>{
+        values.begin()->second.get_value<double>(),
+        std::next(values.begin())->second.get_value<double>()};
+    };
+    const auto dimensions = read_pair("dimensions");
+    const auto origin = read_pair("origin");
+    const auto spacing = read_pair("spacing");
+    if (std::abs(dimensions.first - 3.0) > 1e-12 ||
+        std::abs(dimensions.second - 1.0) > 1e-12 ||
+        std::abs(origin.first) > 1e-12 || std::abs(origin.second) > 1e-12 ||
+        std::abs(spacing.first - dimensions.first / nx) > 1e-10 ||
+        std::abs(spacing.second - dimensions.second / ny) > 1e-10)
+      throw std::invalid_argument(
+        "solid MBB profile must match the canonical 3 by 1 uniform mesh");
+
+    topd2::LinearSolverOptions solver_options;
+    solver_options.relative_tolerance = optional_finite_number(
+      options, "--solver-tolerance", solver_options.relative_tolerance);
+    solver_options.maximum_iterations = options.count("--solver-max-iterations") == 0 ?
+      solver_options.maximum_iterations :
+      positive_integer(options, "--solver-max-iterations");
+    const auto result = topd2::solve_elasticity_mbb_solid_mask(
+      nx,
+      ny,
+      mask,
+      finite_number(options, "--young-modulus"),
+      finite_number(options, "--poisson-ratio"),
+      finite_number(options, "--point-force"),
+      selected_solver(options),
+      solver_options);
+
+    const std::filesystem::path output_path = required(options, "--solid-output");
+    if (!output_path.parent_path().empty())
+      std::filesystem::create_directories(output_path.parent_path());
+    std::ofstream output(output_path);
+    if (!output)
+      throw std::runtime_error("cannot open MBB solid reanalysis output: " +
+                               output_path.string());
+    output << std::setprecision(17)
+           << "{\n  \"schema_version\": 1,\n"
+           << "  \"analysis\": \"solid_only_elasticity\",\n"
+           << "  \"benchmark\": \"mbb_half\",\n"
+           << "  \"material_model\": \"plane_stress\",\n"
+           << "  \"dofs\": " << result.dofs << ",\n"
+           << "  \"retained_cells\": " << result.retained_cells << ",\n"
+           << "  \"compliance\": " << result.compliance << ",\n"
+           << "  \"maximum_displacement\": " << result.maximum_displacement << ",\n"
+           << "  \"relative_free_residual\": "
+           << result.relative_free_residual << ",\n"
+           << "  \"relative_vertical_force_imbalance\": "
+           << result.relative_vertical_force_imbalance << "\n}\n";
+    if (!output)
+      throw std::runtime_error("failed writing MBB solid reanalysis output: " +
+                               output_path.string());
+  }
+
   void run_solid_voxel_reanalysis(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -1509,6 +1603,7 @@ int main(int argc, char **argv)
       const auto options = parse_arguments(argc, argv);
       const unsigned int solid_modes =
         (options.count("--solid-profile") != 0) +
+        (options.count("--solid-mbb-profile") != 0) +
         (options.count("--solid-heat-profile") != 0) +
         (options.count("--solid-voxel-record") != 0) +
         (options.count("--solid-heat-voxel-record") != 0);
@@ -1518,6 +1613,11 @@ int main(int argc, char **argv)
       if (options.count("--solid-profile") != 0)
         {
           run_solid_reanalysis(options);
+          return EXIT_SUCCESS;
+        }
+      if (options.count("--solid-mbb-profile") != 0)
+        {
+          run_solid_mbb_reanalysis(options);
           return EXIT_SUCCESS;
         }
       if (options.count("--solid-heat-profile") != 0)

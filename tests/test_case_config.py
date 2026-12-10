@@ -775,7 +775,6 @@ class CaseConfigTests(unittest.TestCase):
         for physics, dimension, benchmark in (
             ("heat", 2, "volume_to_sink"),
             ("elasticity", 3, "cantilever"),
-            ("elasticity", 2, "mbb_half"),
         ):
             mesh = {
                 "type": "generated_box" if dimension == 3 else "generated_rectangle",
@@ -798,6 +797,42 @@ class CaseConfigTests(unittest.TestCase):
                         "realization": {"enabled": True,
                                         "attachments": [valid_support, valid_load]},
                     }))
+
+    def test_accepts_half_mbb_realization_with_builtin_corner_conditions(self):
+        case = load_case(self.write_case({
+            "name": "mbb-solid-realization",
+            "physics": "elasticity",
+            "benchmark": "mbb_half",
+            "dimension": 2,
+            "mesh": {
+                "type": "generated_rectangle",
+                "nx": 8, "ny": 4, "width": 3.0, "height": 1.0,
+            },
+            "realization": {"enabled": True, "attachments": []},
+        }))
+        self.assertTrue(case["realization"]["enabled"])
+        self.assertEqual(case["benchmark"], "mbb_half")
+        self.assertEqual(case["realization"]["attachments"], [])
+
+    def test_rejects_user_side_attachments_for_half_mbb_realization(self):
+        with self.assertRaisesRegex(CaseConfigError, "attachments must be empty"):
+            load_case(self.write_case({
+                "name": "mbb-side-attachment-invalid",
+                "physics": "elasticity",
+                "benchmark": "mbb_half",
+                "dimension": 2,
+                "mesh": {
+                    "type": "generated_rectangle",
+                    "nx": 8, "ny": 4, "width": 3.0, "height": 1.0,
+                },
+                "realization": {
+                    "enabled": True,
+                    "attachments": [{
+                        "name": "fake-load-strip", "kind": "load",
+                        "side": "right", "start": 0, "end": 1,
+                    }],
+                },
+            }))
 
     def test_accepts_one_field_sensitivity_filtering(self):
         case = load_case(self.write_case({

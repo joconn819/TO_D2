@@ -1,46 +1,62 @@
 {
   "schema_version": 1,
-  "case": "mbb-optimized-q1-60x20",
-  "classification": "internal thresholded-solid reanalysis; Q1 half-MBB",
-  "source_density_vtu": "../mbb-optimized-q1-q2-60x20/q1/density.vtu",
-  "source_density_sha256": "8898859285a063da1673da05360f1be07db8b25e6efcc03e3c17708c771a6e84",
+  "case": "mbb-realized-q1-60x20",
+  "classification": "internal half-MBB optimized-field threshold realization and CPU solid reanalysis",
+  "source_density_vtu": "full-run/mbb-realized-q1-60x20.vtu",
+  "source_density_sha256": "b10767c52aa0b4cf72822b1e1981fb142bca0116739a2cef97f37e379ab96324",
   "mesh": {
     "nx": 60,
     "ny": 20,
     "width": 3.0,
     "height": 1.0,
     "fe_degree": 1,
-    "solid_dofs": 1612
+    "solid_dofs": 1614
+  },
+  "optimization": {
+    "compliance": 218.80050830725628,
+    "volume_fraction": 0.500000000000001,
+    "iterations": 126,
+    "stop_reason": "change_tolerance"
   },
   "realization": {
     "density_threshold": 0.5,
     "threshold_cells": 609,
-    "attachment_cells_added": 0,
-    "attachment_cells": [],
+    "corner_attachment_cells_added": 0,
     "disconnected_island_cells_removed": 4,
-    "retained_cells": 605,
-    "realized_volume_fraction": 0.5041666666666667,
+    "point_contact_repair_cells_added": 1,
+    "retained_cells": 606,
+    "realized_volume_fraction": 0.505,
+    "area": 1.5150000000000001,
+    "extrusion_thickness": 0.05,
+    "enclosed_volume": 0.07574999999999944,
+    "triangle_count": 3252,
+    "boundary_loop_count": 8,
+    "watertight": true,
     "mask_csv": "mask.csv",
     "whole_cell_image": "mask.svg",
-    "array_order": "mask[y][x], rows y_min to y_max, columns x_min to x_max"
+    "stl": "full-run/mbb-realized-q1-60x20.stl"
   },
   "analysis": {
-    "material": "full Young modulus in retained cells",
-    "plane_stress": true,
+    "physics": "elasticity",
+    "benchmark": "mbb_half",
+    "material_model": "plane_stress",
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3,
     "point_force": -1.0,
-    "point_load_cell": "lower-left corner retained",
-    "horizontal_support": "left edge",
-    "vertical_roller": "upper-right corner retained",
-    "compliance": 198.957127904804,
-    "maximum_displacement": 198.957127904804,
-    "relative_free_residual": 9.9057196154092e-13,
-    "relative_vertical_force_imbalance": 7.32303107042753e-12
+    "compliance": 198.88715427734093,
+    "maximum_displacement": 198.88715427734093,
+    "relative_free_residual": 1.0193204969581316e-12,
+    "relative_vertical_force_imbalance": 5.53335155473178e-12
   },
-  "density_model": {
-    "compliance": 218.80050830725628,
-    "target_volume_fraction": 0.5,
-    "optimization_updates": 126,
-    "stop_reason": "change_tolerance"
+  "artifacts": {
+    "profile": "full-run/mbb-realized-q1-60x20.profile.json",
+    "realization_record": "full-run/mbb-realized-q1-60x20.realization.json",
+    "solid_reanalysis": "full-run/mbb-realized-q1-60x20.reanalysis.json",
+    "density_history": "full-run/mbb-realized-q1-60x20.csv",
+    "linear_solves": "full-run/mbb-realized-q1-60x20.linear-solves.csv",
+    "resolved_case": "full-run/mbb-realized-q1-60x20.resolved.json",
+    "timing": "full-run/mbb-realized-q1-60x20.timing.json",
+    "gnu_time": "full-run.gnu-time.txt"
   },
-  "reproduction": "Run tests/tests-serial/elasticity_mbb serial (build target elasticity_mbb) under the documented 8 GiB process cap; this test independently recomputes the 60x20 Q1 optimization and reanalyzes the resulting threshold mask."
+  "reproduction": "python3 tools/topd2.py run cases/mbb-realized-q1-60x20.json --executable build/repo-serial/topd2 --output-dir OUTPUT_DIR --gnu-time /usr/bin/time --gnu-time-log OUTPUT_DIR.gnu-time.txt"
 }

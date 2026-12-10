@@ -15,7 +15,10 @@ REALIZATION_PATH = Path(__file__).resolve().parents[1] / "realization"
 sys.path.insert(0, str(REALIZATION_PATH))
 from boundary_attachments import BoundaryAttachment  # noqa: E402
 from boundary_attachments_3d import BoundaryAttachment3D  # noqa: E402
-from realization_pipeline import realize_vtu_to_solid  # noqa: E402
+from realization_pipeline import (  # noqa: E402
+    realize_vtu_to_mbb_solid,
+    realize_vtu_to_solid,
+)
 from voxel_realization import (  # noqa: E402
     read_voxel_realization_record,
     realize_vtu_to_voxel_solid,
@@ -75,6 +78,19 @@ def _realize_density_field(case, density_field, output_prefix, source_run_id=Non
         )
         read_voxel_realization_record(record_path)
         return result
+
+    if case["physics"] == "elasticity" and case["benchmark"] == "mbb_half":
+        return realize_vtu_to_mbb_solid(
+            density_field,
+            profile_path=Path(str(output_prefix) + ".profile.json"),
+            stl_path=Path(str(output_prefix) + ".stl"),
+            record_path=Path(str(output_prefix) + ".realization.json"),
+            source_run_id=source_run_id,
+            units=case["realization"]["units"],
+            threshold=case["realization"]["threshold"],
+            thickness=case["realization"]["extrusion_thickness"],
+            point_force=case["load"]["point_force"],
+        )
 
     return realize_vtu_to_solid(
         density_field,
@@ -564,6 +580,19 @@ def main():
             reanalysis_command.extend([
                 "--heat-source-samples-csv", str(sampled_source_copy_path)
             ])
+    elif case["benchmark"] == "mbb_half":
+        reanalysis_command = [
+            str(executable),
+            "--solid-mbb-profile", str(Path(str(output_prefix) + ".profile.json")),
+            "--solid-output", str(Path(str(output_prefix) + ".reanalysis.json")),
+            "--young-modulus", str(case["material"]["young_modulus"]),
+            "--poisson-ratio", str(case["material"]["poisson_ratio"]),
+            "--point-force", str(case["load"]["point_force"]),
+            "--linear-solver", case["linear_solver"],
+            "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
+            "--solver-max-iterations",
+            str(case["solver_options"]["maximum_iterations"]),
+        ]
     else:
         reanalysis_command = [
             str(executable),

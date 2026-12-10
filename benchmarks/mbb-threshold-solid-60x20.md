@@ -8,11 +8,11 @@ The solver constructs a conformal mesh from retained cells only, assigns full Yo
 
 ## Results
 
-The density optimizer stopped at update 126 with compliance 218.8005083073 and volume fraction 0.5. Thresholding at 0.5 retains 609 of 1,200 cells. The threshold mask contains four isolated island cells; removing them leaves one connected component of 605 cells (realized fraction 0.50417). This case required no endpoint attachment cells because both force/support corner cells were already present.
+The density optimizer stopped at update 126 with compliance 218.8005083073 and volume fraction 0.5. Thresholding at 0.5 retains 609 of 1,200 cells. The threshold mask contains four isolated island cells and one checkerboard point contact. Removing the islands and filling the single gap needed for a manifold STL leaves one connected component of 606 cells (realized fraction 0.505). Both endpoint cells were already present.
 
-The independent full-material plane-stress solve uses 1,612 analysis DOFs and returns compliance 198.9571279048, maximum displacement 198.9571279048, relative free-DOF residual 9.91e-13, and relative vertical force imbalance 7.32e-12. The thresholded binary part has a lower compliance than the penalized density model because its retained cells use full material stiffness; these responses belong to different material models and should not be read as a direct optimizer ranking.
+The independent full-material plane-stress solve uses 1,614 analysis DOFs and returns compliance 198.8871542773, maximum displacement 198.8871542773, relative free-DOF residual 1.02e-12, and relative vertical force imbalance 5.53e-12. The thresholded binary part has a lower compliance than the penalized density model because its retained cells use full material stiffness; these responses belong to different material models and should not be read as a direct optimizer ranking.
 
-The archived mask and metrics are in [`docs/assets/data/mbb-threshold-solid-60x20/`](../docs/assets/data/mbb-threshold-solid-60x20/). The mask image shows the whole-cell 2D realized topology. The underlying optimized density and its run record remain in [`docs/assets/data/mbb-optimized-q1-q2-60x20/q1/`](../docs/assets/data/mbb-optimized-q1-q2-60x20/q1/).
+The case runner now writes a watertight extruded STL, MBB-specific profile and realization record, and independent solid-reanalysis JSON. The whole-cell image and all run artifacts are archived in [`docs/assets/data/mbb-threshold-solid-60x20/`](../docs/assets/data/mbb-threshold-solid-60x20/).
 
 ## Reproduction
 
@@ -27,8 +27,8 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   build/tests-serial/elasticity_mbb serial
 ```
 
-The test also checks that a full mask exactly matches the existing half-MBB Q1 solve, that removing a connected interior cell increases compliance while preserving equilibrium, and that a mask omitting the loaded corner is rejected. The optimized-mask check independently reruns the 60×20 density optimization before thresholding and reanalysis.
+The test also checks that a full mask exactly matches the existing half-MBB Q1 solve, that removing a connected interior cell increases compliance while preserving equilibrium, and that a mask omitting the loaded corner is rejected. The Python realization checks endpoint preservation, island removal, point-contact repair, closed STL volume, and record fields. The full JSON case-runner invocation reproduces the optimizer, STL, and solid reanalysis under the 8 GiB process cap.
 
 ## Remaining work
 
-The solid-mask solver is now available as a C++ API and covered by the half-MBB mechanics check. It is not yet connected to the JSON case runner or Python realization record path, does not export an STL, and has not yet reanalyzed the optimized Q2 field. Add those artifacts and compare Q1/Q2 solid responses on matched meshes before closing roadmap task 2.D.3.
+The Q1 implementation now runs through the JSON case runner and produces a manifold STL, versioned MBB realization record, and full-material plane-stress reanalysis. Q2 solid reanalysis, solid comparisons across the Q1/Q2 refinement ladders, and an independent Q2 literature reference remain open; task 2.D.3 stays in progress.

@@ -11,12 +11,51 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 from boundary_attachments import BoundaryAttachment
 from extrude import validate_closed_surface
-from realization_pipeline import realize_vtu_to_solid
+from realization_pipeline import (
+    realize_vtu_to_mbb_solid,
+    realize_vtu_to_solid,
+)
 from record import read_realization_record
 from test_density_input import write_fixture
 
 
 class RealizationPipelineTests(unittest.TestCase):
+    def test_half_mbb_realization_preserves_corner_conditions_and_removes_islands(self):
+        density_path = (
+            ROOT / "docs/assets/data/mbb-optimized-q1-q2-60x20/q1/density.vtu"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            result = realize_vtu_to_mbb_solid(
+                density_path,
+                profile_path=temporary / "mbb.profile.json",
+                stl_path=temporary / "mbb.stl",
+                record_path=temporary / "mbb.realization.json",
+                source_run_id="mbb-q1-60x20",
+                units="m",
+                threshold=0.5,
+                thickness=0.05,
+                point_force=-1.0,
+            )
+            profile = json.loads(result.profile_path.read_text())
+            record = read_realization_record(result.record_path)
+            stl_exists = result.stl_path.is_file()
+
+        self.assertEqual(result.profile.retained_cells, 606)
+        self.assertTrue(result.profile.mask[0][0])
+        self.assertTrue(result.profile.mask[-1][-1])
+        self.assertAlmostEqual(
+            validate_closed_surface(result.surface), 0.505 * 3.0 * 0.05
+        )
+        self.assertEqual(profile["format"], "TO_D2_MBB_PLANAR_PROFILE")
+        self.assertTrue(profile["boundary_conditions"]["lower_left_point_load"])
+        self.assertEqual(record["format"], "TO_D2_MBB_REALIZATION_2D")
+        self.assertEqual(record["validation"]["threshold_cells"], 609)
+        self.assertEqual(record["validation"]["disconnected_island_cells_removed"], 4)
+        self.assertEqual(record["validation"]["point_contact_repair_cells_added"], 1)
+        self.assertEqual(record["validation"]["retained_cells"], 606)
+        self.assertTrue(stl_exists)
+
     def test_replaying_saved_density_field_recreates_identical_artifacts(self):
         with tempfile.TemporaryDirectory() as directory:
             temporary = Path(directory)
