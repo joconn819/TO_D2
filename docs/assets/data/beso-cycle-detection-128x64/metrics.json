@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "grid": [
+    128,
+    64
+  ],
+  "maximum_updates": 500,
+  "updates_before_cycle_stop": 183,
+  "cycle_start_iteration": 179,
+  "cycle_period": 4,
+  "best_design_iteration": 113,
+  "best_design_restored": true,
+  "target_volume_fraction": 0.39990234375,
+  "retained_cells": 3276,
+  "density_compliance": 2.407190716074939,
+  "solid_compliance": 2.4132386933191334,
+  "p90_member_width_cells": 15.0,
+  "perimeter_edges_per_solid_cell": 0.3125763125763126,
+  "four_neighbor_components": 1,
+  "cells_in_components_10_or_smaller": 0,
+  "watertight": true,
+  "relative_free_residual": 3.146984277405672e-10,
+  "relative_vertical_force_imbalance": 3.221933830843682e-11,
+  "cpu_cuda_binary_fields_identical": true,
+  "cpu_cuda_objective_abs_difference": 1.1e-14,
+  "reference_120_update_solid_compliance": 2.418825456898843
+}

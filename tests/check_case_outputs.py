@@ -33,17 +33,25 @@ def main(output_prefix):
     tolerance = resolved["optimization"].get("change_tolerance", 0.0)
     beso_window = resolved["optimization"].get("beso_stability_window", 0)
     is_beso = resolved.get("optimizer") in {"BESO", "BESO_CONNECTED"}
+    summary = json.loads(Path(str(prefix) + ".optimization.json").read_text())
     if tolerance > 0.0:
         assert 1 <= completed_iterations <= maximum_iterations
         assert len(rows) == completed_iterations + 2
         assert float(rows[-1].split(",")[3]) <= tolerance
+    elif is_beso and summary["stop_reason"] == "beso_cycle":
+        assert 2 <= completed_iterations <= maximum_iterations
+        assert len(rows) == completed_iterations + 2
+        cycle_start = summary.get("cycle_start_iteration")
+        cycle_period = summary.get("cycle_period")
+        assert type(cycle_start) is int and cycle_start >= 0
+        assert type(cycle_period) is int and cycle_period >= 2
+        assert cycle_start + cycle_period == completed_iterations
     elif is_beso and beso_window > 0:
         assert 1 <= completed_iterations <= maximum_iterations
         assert len(rows) == completed_iterations + 2
     else:
         assert completed_iterations == maximum_iterations
         assert len(rows) == maximum_iterations + 2
-    summary = json.loads(Path(str(prefix) + ".optimization.json").read_text())
     assert summary["schema_version"] == 1
     assert summary["physics"] == resolved["physics"]
     assert summary["filter_storage"] == resolved["optimization"]["filter_storage"]
@@ -64,7 +72,8 @@ def main(output_prefix):
         assert summary["filter_neighbor_count"] > 0
     assert summary["iterations"] == completed_iterations
     assert summary["stop_reason"] in {
-        "iteration_limit", "change_tolerance", "beso_stability_window"
+        "iteration_limit", "change_tolerance", "beso_stability_window",
+        "beso_cycle",
     }
     if summary.get("best_design_restored"):
         assert is_beso
@@ -84,7 +93,9 @@ def main(output_prefix):
         resolved["physics"] in {"elasticity", "heat"} and
         resolved["dimension"] in {2, 3}
     )
-    if summary["stop_reason"] == "beso_stability_window":
+    if summary["stop_reason"] == "beso_cycle":
+        assert is_beso
+    elif summary["stop_reason"] == "beso_stability_window":
         assert is_beso and beso_window > 0
         target_cells = math.floor(
             resolved["optimization"]["volume_fraction"] * math.prod(subdivisions) + 1e-12

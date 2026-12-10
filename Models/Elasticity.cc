@@ -1655,6 +1655,9 @@ namespace topd2
       double best_beso_compliance = std::numeric_limits<double>::infinity();
       unsigned int best_beso_iteration = 0;
       bool best_beso_design_restored = false;
+      std::map<std::vector<unsigned char>, unsigned int> seen_beso_designs;
+      unsigned int beso_cycle_start_iteration = 0;
+      unsigned int beso_cycle_period = 0;
       auto record_best_beso_design = [&](const unsigned int design_iteration) {
         if (!is_beso_optimizer(optimizer_type) ||
             std::abs(current_volume_fraction() -
@@ -1670,6 +1673,30 @@ namespace topd2
         best_beso_iteration = design_iteration;
       };
       record_best_beso_design(0);
+      auto record_beso_cycle_state = [&](const unsigned int design_iteration,
+                                         const double max_design_change) {
+        if (!is_beso_optimizer(optimizer_type) ||
+            (design_iteration > 0 && max_design_change == 0.0) ||
+            std::abs(current_volume_fraction() -
+                     beso_target_volume_fraction) > 1e-12)
+          return false;
+        const auto host_design = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), design);
+        std::vector<unsigned char> state(n_cells);
+        for (unsigned int i = 0; i < n_cells; ++i)
+          state[i] = host_design(i) >= 0.5 ? 1 : 0;
+        const auto [found, inserted] =
+          seen_beso_designs.emplace(std::move(state), design_iteration);
+        if (inserted || found->second == design_iteration)
+          return false;
+        const unsigned int period = design_iteration - found->second;
+        if (period < 2)
+          return false;
+        beso_cycle_start_iteration = found->second;
+        beso_cycle_period = period;
+        return true;
+      };
+      record_beso_cycle_state(0, 0.0);
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       topd2::BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
@@ -1912,6 +1939,12 @@ namespace topd2
                 checkpoint.resume_file : checkpoint.checkpoint_file;
               write_restart_checkpoint(path, data);
             }
+          if (record_beso_cycle_state(completed_iterations,
+                                      max_design_change))
+            {
+              stop_reason = "beso_cycle";
+              break;
+            }
           if (change_tolerance > 0.0 && max_design_change <= change_tolerance)
             {
               stop_reason = "change_tolerance";
@@ -1977,6 +2010,8 @@ namespace topd2
       result.optimizer_update_seconds = optimizer_update_seconds;
       result.best_beso_design_restored = best_beso_design_restored;
       result.best_beso_design_iteration = best_beso_iteration;
+      result.beso_cycle_start_iteration = beso_cycle_start_iteration;
+      result.beso_cycle_period = beso_cycle_period;
       return result;
     }
 

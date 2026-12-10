@@ -143,6 +143,8 @@ namespace topd2
     double optimizer_update_seconds = 0.0;
     bool best_beso_design_restored = false;
     unsigned int best_beso_design_iteration = 0;
+    unsigned int beso_cycle_start_iteration = 0;
+    unsigned int beso_cycle_period = 0;
     std::vector<ElasticityLinearSolveRecord> linear_solve_history;
     std::vector<ElasticityLoadCaseResponse> initial_load_case_responses;
     std::vector<ElasticityLoadCaseResponse> final_load_case_responses;
