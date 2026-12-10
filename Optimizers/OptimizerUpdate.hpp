@@ -2,6 +2,7 @@
 
 #include "MovingAsymptotes.hpp"
 #include "BidirectionalEvolution.hpp"
+#include "ConnectedBidirectionalEvolution.hpp"
 #include "ConstrainedMovingAsymptotes.hpp"
 #include "OptimalityCriteria.hpp"
 #include "OptimizerCapabilities.hpp"
@@ -22,7 +23,7 @@ namespace topd2
     const double minimum_density,
     const bool linear_material_law)
   {
-    if (optimizer_type == OptimizerType::bidirectional_evolution &&
+    if (is_beso_optimizer(optimizer_type) &&
         (!std::isfinite(filter_radius) || filter_radius < 0.0 ||
          (filter_radius != 0.0 && !sensitivity_filter) || projection_enabled ||
          regularization_enabled || minimum_density != 0.0 ||
@@ -76,13 +77,17 @@ namespace topd2
                      const double maximum_volume,
                      const double move_limit,
                      const double lower_bound,
-                     const double upper_bound)
+                     const double upper_bound,
+                     ConnectedBidirectionalEvolution<ExecutionSpace> *connected_beso =
+                       nullptr,
+                     const unsigned int cells_x = 0,
+                     const unsigned int cells_y = 0)
   {
     validate_optimizer_request(optimizer_type,
                                OptimizationFormulation::nand,
                                1,
                                0,
-                               optimizer_type != OptimizerType::bidirectional_evolution,
+                               !is_beso_optimizer(optimizer_type),
                                true);
     if (optimizer_type == OptimizerType::optimality_criteria)
       optimality_criteria.update(design,
@@ -111,6 +116,22 @@ namespace topd2
                                      move_limit,
                                      lower_bound,
                                      upper_bound);
+    else if (optimizer_type == OptimizerType::connected_bidirectional_evolution)
+      {
+        if (connected_beso == nullptr || cells_x == 0 || cells_y == 0)
+          throw std::invalid_argument(
+            "BESO_CONNECTED requires its optimizer instance and 2D grid dimensions");
+        connected_beso->update(design,
+                               objective_gradient,
+                               volume_gradient,
+                               updated,
+                               maximum_volume,
+                               move_limit,
+                               lower_bound,
+                               upper_bound,
+                               cells_x,
+                               cells_y);
+      }
     else
       throw std::invalid_argument("unsupported optimizer type");
   }

@@ -1,0 +1,267 @@
+#pragma once
+
+#include "BidirectionalEvolution.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <queue>
+#include <stdexcept>
+#include <vector>
+
+namespace topd2
+{
+  // Connectivity-constrained BESO for uniform 2D cantilever grids. It follows
+  // the classic sensitivity-ranked proposal while admitting only connected
+  // frontier additions and non-articulation deletions, preserving mandatory
+  // attachments and the per-update flip budget.
+  template <typename ExecutionSpace>
+  class ConnectedBidirectionalEvolution
+  {
+  public:
+    using MemorySpace = typename ExecutionSpace::memory_space;
+    using View = Kokkos::View<double *, MemorySpace>;
+
+    void update(const View &design,
+                const View &objective_gradient,
+                const View &volume_gradient,
+                const View &updated,
+                const double target_volume,
+                const double move_limit,
+                const double lower_bound,
+                const double upper_bound,
+                const unsigned int cells_x,
+                const unsigned int cells_y)
+    {
+      const std::size_t n = design.extent(0);
+      if (cells_x == 0 || cells_y == 0 ||
+          static_cast<std::size_t>(cells_x) * cells_y != n)
+        throw std::invalid_argument(
+          "connected BESO requires positive 2D grid dimensions matching the design");
+
+      classic_.update(design, objective_gradient, volume_gradient, updated,
+                      target_volume, move_limit, lower_bound, upper_bound);
+
+      const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
+      const auto df = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), objective_gradient);
+      const auto dv = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), volume_gradient);
+      const auto proposal = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), updated);
+
+      std::vector<unsigned char> required(n, 0);
+      std::vector<unsigned char> active(n, 0);
+      std::vector<unsigned char> desired(n, 0);
+      std::vector<double> score(n, 0.0);
+      std::size_t proposal_count = 0;
+      std::vector<std::size_t> required_cells;
+      for (std::size_t i = 0; i < n; ++i)
+        {
+          desired[i] = proposal(i) >= 0.5 ? 1 : 0;
+          proposal_count += desired[i];
+          active[i] = x(i) >= 0.5 ? 1 : 0;
+          required[i] = df(i) <= -1e20 ? 1 : 0;
+          if (required[i])
+            {
+              required_cells.push_back(i);
+              active[i] = 1;
+            }
+          else
+            {
+              if (!(std::isfinite(df(i)) && std::isfinite(dv(i)) && dv(i) > 0.0))
+                throw std::invalid_argument(
+                  "connected BESO requires finite sensitivities and positive cell volumes");
+              score[i] = -df(i) / dv(i);
+            }
+        }
+
+      if (required_cells.empty())
+        throw std::invalid_argument(
+          "connected BESO requires mandatory support and load attachment cells");
+
+      const double discrete_rate = std::min(move_limit, 0.02);
+      const std::size_t maximum_changes = std::max<std::size_t>(
+        2, static_cast<std::size_t>(
+             std::floor(discrete_rate * static_cast<double>(n) + 1e-12)));
+      std::size_t selected_count = static_cast<std::size_t>(
+        std::count(active.begin(), active.end(), static_cast<unsigned char>(1)));
+      std::vector<std::uint32_t> visited(n, 0);
+      std::vector<std::size_t> bfs_queue(n, 0);
+      std::uint32_t visit_id = 0;
+      auto connected_without = [&](const std::size_t removed) {
+        std::size_t seed = n;
+        for (std::size_t i = 0; i < n; ++i)
+          if (active[i] && i != removed)
+            {
+              seed = i;
+              break;
+            }
+        if (seed == n)
+          return false;
+        if (++visit_id == 0)
+          {
+            std::fill(visited.begin(), visited.end(), 0);
+            visit_id = 1;
+          }
+        std::size_t head = 0;
+        std::size_t tail = 0;
+        bfs_queue[tail++] = seed;
+        visited[seed] = visit_id;
+        while (head < tail)
+          {
+            const auto cell = bfs_queue[head++];
+            for_each_neighbor(cell, cells_x, cells_y, [&](const std::size_t neighbor) {
+              if (neighbor != removed && active[neighbor] &&
+                  visited[neighbor] != visit_id)
+                {
+                  visited[neighbor] = visit_id;
+                  bfs_queue[tail++] = neighbor;
+                }
+            });
+          }
+        return tail + 1 == selected_count;
+      };
+      std::vector<std::size_t> removal_order;
+      for (std::size_t i = 0; i < n; ++i)
+        if (active[i] && !required[i])
+          removal_order.push_back(i);
+      std::stable_sort(removal_order.begin(), removal_order.end(),
+                       [&](const auto a, const auto b) {
+        const bool a_wanted = desired[a] != 0;
+        const bool b_wanted = desired[b] != 0;
+        if (a_wanted != b_wanted)
+          return !a_wanted;
+        return score[a] == score[b] ? a < b : score[a] < score[b];
+      });
+
+      // Preserve connectivity at every edit. Starting above target volume,
+      // remove the weakest non-attachment cells that are not articulation
+      // points. At target volume, exchanges add a desired boundary cell first
+      // and then remove a weaker cell only when connectivity survives.
+      std::size_t changes = 0;
+      std::size_t removal_cursor = 0;
+      while (selected_count > proposal_count && changes < maximum_changes)
+        {
+          bool removed = false;
+          while (removal_cursor < removal_order.size())
+            {
+              const auto cell = removal_order[removal_cursor++];
+              if (!active[cell] || !connected_without(cell))
+                continue;
+              active[cell] = 0;
+              --selected_count;
+              ++changes;
+              removed = true;
+              // A previously blocked cell can become removable as the design
+              // changes, so revisit the sensitivity order after each deletion.
+              removal_cursor = 0;
+              break;
+            }
+          if (!removed)
+            break;
+        }
+      if (selected_count < proposal_count)
+        {
+          while (selected_count < proposal_count && changes < maximum_changes)
+            {
+              std::size_t best = n;
+              for (std::size_t i = 0; i < n; ++i)
+                if (!active[i] && desired[i])
+                  {
+                    bool frontier = false;
+                    for_each_neighbor(i, cells_x, cells_y, [&](const auto neighbor) {
+                      frontier = frontier || active[neighbor];
+                    });
+                    if (frontier && (best == n || score[i] > score[best] ||
+                                     (score[i] == score[best] && i < best)))
+                      best = i;
+                  }
+              if (best == n)
+                break;
+              active[best] = 1;
+              ++selected_count;
+              ++changes;
+            }
+        }
+      else if (selected_count == proposal_count)
+        {
+          std::vector<std::size_t> additions;
+          for (std::size_t i = 0; i < n; ++i)
+            if (!active[i] && desired[i])
+              additions.push_back(i);
+          std::stable_sort(additions.begin(), additions.end(), [&](const auto a, const auto b) {
+            return score[a] == score[b] ? a < b : score[a] > score[b];
+          });
+          for (const auto add : additions)
+            {
+              if (changes + 2 > maximum_changes)
+                break;
+              bool frontier = false;
+              for_each_neighbor(add, cells_x, cells_y, [&](const auto neighbor) {
+                frontier = frontier || active[neighbor];
+              });
+              if (!frontier)
+                continue;
+              active[add] = 1;
+              ++selected_count;
+              std::size_t remove = n;
+              for (const auto cell : removal_order)
+                if (cell != add && active[cell] && !desired[cell] &&
+                    connected_without(cell))
+                  {
+                    remove = cell;
+                    break;
+                  }
+              if (remove == n)
+                {
+                  active[add] = 0;
+                  --selected_count;
+                  continue;
+                }
+              active[remove] = 0;
+              --selected_count;
+              changes += 2;
+            }
+        }
+      std::size_t flips = 0;
+      for (std::size_t i = 0; i < n; ++i)
+        flips += active[i] != (x(i) >= 0.5 ? 1 : 0);
+      if (flips > maximum_changes)
+        {
+          // Keep a final guard against publishing an over-budget update.
+          Kokkos::deep_copy(updated, design);
+          return;
+        }
+
+      auto host_updated = Kokkos::create_mirror_view(updated);
+      for (std::size_t i = 0; i < n; ++i)
+        host_updated(i) = active[i] ? 1.0 : 0.0;
+      Kokkos::deep_copy(updated, host_updated);
+      ExecutionSpace().fence();
+    }
+
+  private:
+    template <typename Function>
+    static void for_each_neighbor(const std::size_t cell,
+                                  const unsigned int cells_x,
+                                  const unsigned int cells_y,
+                                  Function &&function)
+    {
+      const unsigned int x = static_cast<unsigned int>(cell % cells_x);
+      const unsigned int y = static_cast<unsigned int>(cell / cells_x);
+      if (x > 0)
+        function(cell - 1);
+      if (x + 1 < cells_x)
+        function(cell + 1);
+      if (y > 0)
+        function(cell - cells_x);
+      if (y + 1 < cells_y)
+        function(cell + cells_x);
+    }
+
+    BidirectionalEvolution<ExecutionSpace> classic_;
+  };
+} // namespace topd2

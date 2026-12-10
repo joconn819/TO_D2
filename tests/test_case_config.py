@@ -20,6 +20,22 @@ class CaseConfigTests(unittest.TestCase):
         self.addCleanup(Path(handle.name).unlink, missing_ok=True)
         return Path(handle.name)
 
+    def test_accepts_connected_beso_only_on_supported_case(self):
+        data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
+        data["optimizer"] = "BESO_CONNECTED"
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(resolved["optimizer"], "BESO_CONNECTED")
+        self.assertEqual(resolved["physics"], "elasticity")
+        self.assertEqual(resolved["dimension"], 2)
+
+    def test_rejects_connected_beso_on_heat(self):
+        data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
+        data["optimizer"] = "BESO_CONNECTED"
+        data["physics"] = "heat"
+        data["benchmark"] = "volume_to_sink"
+        with self.assertRaisesRegex(CaseConfigError, "BESO variants"):
+            load_case(self.write_case(data))
+
     def test_accepts_and_resolves_minimal_case(self):
         path = self.write_case({"name": "cantilever"})
         case = load_case(path)

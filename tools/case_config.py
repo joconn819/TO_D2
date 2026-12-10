@@ -295,7 +295,7 @@ def load_case(path):
             f"formulation={resolved['formulation']}; supported formulations: "
             + ", ".join(sorted(capabilities["formulations"]))
         )
-    if resolved["optimizer"] == "BESO":
+    if resolved["optimizer"] in {"BESO", "BESO_CONNECTED"}:
         opt = resolved["optimization"]
         if (resolved["physics"] not in capabilities["supported_physics"] or
                 resolved["dimension"] not in capabilities["dimensions"] or
@@ -303,7 +303,7 @@ def load_case(path):
                 resolved["load"]["cases"] or
                 resolved["response"]["type"] != "compliance"):
             raise CaseConfigError(
-                "BESO currently supports only single-load compliance optimization "
+                "BESO variants currently support only single-load compliance optimization "
                 "for 2D elasticity cantilevers"
             )
         linear_interpolation = (
@@ -317,13 +317,13 @@ def load_case(path):
                 opt["regularization_type"] != "none" or
                 opt["minimum_density"] != 0.0 or not linear_interpolation):
             raise CaseConfigError(
-                "BESO currently requires identity or one_field_sensitivity mapping, "
+                "BESO variants currently require identity or one_field_sensitivity mapping, "
                 "no regularization, minimum_density=0, and linear SIMP (p=1) "
                 "or linear RAMP (q=0)"
             )
         if opt["change_tolerance"] != 0.0:
             raise CaseConfigError(
-                "BESO currently uses a fixed iteration budget; change_tolerance must be zero"
+                "BESO variants currently use a fixed iteration budget; change_tolerance must be zero"
             )
     if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
         raise CaseConfigError("dimension must be 2 or 3")
@@ -727,11 +727,11 @@ def load_case(path):
     # two per axis. Keep the input grid intact and expose the actual grid used
     # by the runner so manifests and result metadata describe the solve.
     mesh["effective_subdivisions"] = effective_subdivisions
-    if resolved["optimizer"] == "BESO":
+    if resolved["optimizer"] in {"BESO", "BESO_CONNECTED"}:
         nx, ny = effective_subdivisions[:2]
         if nx * ny < 100:
             raise CaseConfigError(
-                "BESO currently requires at least 100 cells so its discrete update can exchange elements"
+                "BESO variants require at least 100 cells so their discrete update can exchange elements"
             )
         patch = resolved["load"]["patch"]
         passive_load_rows = sum(

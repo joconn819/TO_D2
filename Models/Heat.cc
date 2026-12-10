@@ -471,8 +471,8 @@ namespace topd2
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
-      if (optimizer_type == OptimizerType::bidirectional_evolution)
-        throw std::invalid_argument("BESO currently supports elasticity only");
+      if (is_beso_optimizer(optimizer_type))
+        throw std::invalid_argument("BESO variants currently support elasticity only");
       if (polynomial_degree < 1 || polynomial_degree > 2)
         throw std::invalid_argument("heat polynomial degree must be 1 or 2");
       if (polynomial_degree > 1 &&

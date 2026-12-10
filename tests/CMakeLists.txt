@@ -48,6 +48,8 @@ add_executable(mma_constraints test_mma_constraints.cc)
 deal_ii_setup_target(mma_constraints)
 add_executable(beso test_beso.cc)
 deal_ii_setup_target(beso)
+add_executable(beso_connected test_beso_connected.cc)
+deal_ii_setup_target(beso_connected)
 add_executable(elasticity_optimization
   test_elasticity_optimization.cc
   ../Models/Elasticity.cc)
@@ -83,6 +85,7 @@ add_test(NAME mma_serial COMMAND mma serial)
 add_test(NAME restart_checkpoint_serial COMMAND restart_checkpoint)
 add_test(NAME mma_constraints_serial COMMAND mma_constraints serial)
 add_test(NAME beso_serial COMMAND beso serial)
+add_test(NAME beso_connected_serial COMMAND beso_connected serial)
 add_test(NAME elasticity_optimization_serial COMMAND elasticity_optimization serial)
 add_test(NAME elasticity_gradient_serial COMMAND elasticity_gradient serial)
 add_test(NAME linear_solver_parity COMMAND linear_solver)
@@ -97,6 +100,7 @@ set_tests_properties(backend_serial elasticity_affine_patch elasticity_cantileve
   mma_serial
   mma_constraints_serial
   beso_serial
+  beso_connected_serial
   density_filter_3d_serial
   elasticity_optimization_serial
   elasticity_gradient_serial
@@ -119,6 +123,7 @@ if(Kokkos_ENABLE_CUDA)
   add_test(NAME mma_cuda COMMAND mma cuda)
   add_test(NAME mma_constraints_cuda COMMAND mma_constraints cuda)
   add_test(NAME beso_cuda COMMAND beso cuda)
+  add_test(NAME beso_connected_cuda COMMAND beso_connected cuda)
   add_test(NAME elasticity_optimization_cuda COMMAND elasticity_optimization cuda)
   add_test(NAME elasticity_gradient_cuda COMMAND elasticity_gradient cuda)
   set_tests_properties(backend_cuda PROPERTIES ENVIRONMENT "CUDA_VISIBLE_DEVICES=0")
@@ -131,6 +136,7 @@ if(Kokkos_ENABLE_CUDA)
     mma_serial mma_cuda
     mma_constraints_serial mma_constraints_cuda
     beso_serial beso_cuda
+    beso_connected_serial beso_connected_cuda
     elasticity_optimization_serial elasticity_optimization_cuda
     elasticity_gradient_serial elasticity_gradient_cuda
     linear_solver_parity

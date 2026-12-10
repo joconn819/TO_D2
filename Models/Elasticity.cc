@@ -1470,7 +1470,7 @@ namespace topd2
       auto host_cell_volume = Kokkos::create_mirror_view(cell_volume);
       for (unsigned int i = 0; i < n_cells; ++i)
         {
-          host_design(i) = optimizer_type == topd2::OptimizerType::bidirectional_evolution ?
+          host_design(i) = topd2::is_beso_optimizer(optimizer_type) ?
             1.0 : volume_fraction;
           host_cell_volume(i) = cell_area;
         }
@@ -1648,6 +1648,8 @@ namespace topd2
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       topd2::BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
+      topd2::ConnectedBidirectionalEvolution<ExecutionSpace>
+        connected_bidirectional_evolution;
       unsigned int completed_iterations = restart_state ?
         restart_state->completed_updates : 0;
       if (restart_state)
@@ -1720,7 +1722,7 @@ namespace topd2
               thresholds.eroded);
           if (sensitivity_filter)
             {
-              if (optimizer_type == OptimizerType::bidirectional_evolution)
+              if (is_beso_optimizer(optimizer_type))
                 filter.apply_sensitivity(
                   design, physical_sensitivity, design_sensitivity,
                   std::max(minimum_density, 1e-3));
@@ -1731,7 +1733,7 @@ namespace topd2
             }
           else
             filter.apply_transpose(physical_sensitivity, design_sensitivity);
-          if (optimizer_type == topd2::OptimizerType::bidirectional_evolution)
+          if (topd2::is_beso_optimizer(optimizer_type))
             {
               const auto &patch = load_cases.front().patch;
               auto host_design_sensitivity =
@@ -1763,7 +1765,10 @@ namespace topd2
                                optimizer_target_volume,
                                move_limit,
                                minimum_density,
-                               1.0); });
+                               1.0,
+                               &connected_bidirectional_evolution,
+                               subdivisions_x,
+                               subdivisions_y); });
           if (projection.enabled)
             time_projection_correction(
               filter, design, updated_design, unprojected, volume_field,
@@ -1771,7 +1776,7 @@ namespace topd2
               minimum_density, 1.0, current_projection_beta,
               thresholds.dilated);
           double max_design_change = 0.0;
-          if (optimizer_type == OptimizerType::bidirectional_evolution)
+          if (is_beso_optimizer(optimizer_type))
             {
               Kokkos::parallel_reduce(
                 "beso_fractional_design_change",
@@ -1925,7 +1930,7 @@ namespace topd2
       if (polynomial_degree < 1 || polynomial_degree > 2)
         throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
       using MemorySpace = typename ExecutionSpace::memory_space;
-      if (optimizer_type == topd2::OptimizerType::bidirectional_evolution)
+      if (topd2::is_beso_optimizer(optimizer_type))
         throw std::invalid_argument(
           "BESO currently supports cantilever elasticity only; half-MBB is unsupported");
       topd2::validate_optimizer_design_mapping(
@@ -1994,7 +1999,7 @@ namespace topd2
       auto host_cell_volume = Kokkos::create_mirror_view(cell_volume);
       for (unsigned int i = 0; i < n_cells; ++i)
         {
-          host_design(i) = optimizer_type == topd2::OptimizerType::bidirectional_evolution ?
+          host_design(i) = topd2::is_beso_optimizer(optimizer_type) ?
             1.0 : volume_fraction;
           host_cell_volume(i) = cell_area;
         }
@@ -2157,7 +2162,7 @@ namespace topd2
               thresholds.eroded);
           if (sensitivity_filter)
             {
-              if (optimizer_type == OptimizerType::bidirectional_evolution)
+              if (is_beso_optimizer(optimizer_type))
                 filter.apply_sensitivity(
                   design, physical_sensitivity, design_sensitivity,
                   std::max(minimum_density, 1e-3));
@@ -3247,7 +3252,7 @@ namespace topd2
     if (active_load_cases.empty())
       active_load_cases.push_back({"default", 1.0, vertical_traction, load_patch});
     validate_elasticity_load_cases(active_load_cases);
-    if (optimizer_type == OptimizerType::bidirectional_evolution)
+    if (is_beso_optimizer(optimizer_type))
       {
         if (active_load_cases.size() != 1)
           throw std::invalid_argument("BESO currently requires one cantilever load case");

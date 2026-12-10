@@ -517,8 +517,8 @@ namespace topd2
            operator_representation == LinearOperatorRepresentation::matrix_free_cpu))
         throw std::invalid_argument(
           "Q2 3D elasticity does not support matrix_free_cpu");
-      if (optimizer_type == OptimizerType::bidirectional_evolution)
-        throw std::invalid_argument("BESO currently supports 2D elasticity only");
+      if (is_beso_optimizer(optimizer_type))
+        throw std::invalid_argument("BESO variants currently support 2D elasticity only");
       validate_optimizer_design_mapping(
         optimizer_type, filter_radius, sensitivity_filter, projection.enabled,
         regularization.type != DensityRegularizationType::none,

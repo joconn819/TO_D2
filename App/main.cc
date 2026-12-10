@@ -49,7 +49,7 @@ namespace
                          "[--filter-storage csr|on_the_fly] "
                          "--move-limit M --backend serial|cuda "
                          "[--linear-solver SparseDirectUMFPACK|CG|CGJacobi|CGSSOR|CGMG] "
-                         "[--optimizer OC|MMA|BESO] "
+                         "[--optimizer OC|MMA|BESO|BESO_CONNECTED] "
                          "[--operator-representation assembled|matrix_free|matrix_free_cpu] "
                          "[--fixed-density-reference true] "
                          "[--density-output final|none] "
@@ -606,7 +606,10 @@ namespace
       return topd2::OptimizerType::moving_asymptotes;
     if (name == "BESO")
       return topd2::OptimizerType::bidirectional_evolution;
-    throw std::invalid_argument("--optimizer must be OC, MMA, or BESO");
+    if (name == "BESO_CONNECTED")
+      return topd2::OptimizerType::connected_bidirectional_evolution;
+    throw std::invalid_argument(
+      "--optimizer must be OC, MMA, BESO, or BESO_CONNECTED");
   }
 
   topd2::MaterialInterpolation selected_material_interpolation(
@@ -1662,7 +1665,7 @@ int main(int argc, char **argv)
         throw std::invalid_argument(
           "Q2 supports assembled heat/elasticity cases and matrix_free volume-to-sink heat or cantilever elasticity; matrix_free_cpu remains Q1-only");
       const auto optimizer = selected_optimizer(options);
-      if (optimizer == topd2::OptimizerType::bidirectional_evolution &&
+      if (topd2::is_beso_optimizer(optimizer) &&
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
         throw std::invalid_argument(
           "BESO currently supports only 2D elasticity cantilevers");
@@ -1671,7 +1674,7 @@ int main(int argc, char **argv)
         topd2::OptimizationFormulation::nand,
         1,
         0,
-        optimizer != topd2::OptimizerType::bidirectional_evolution,
+        !topd2::is_beso_optimizer(optimizer),
         true);
       const bool sensitivity_filter = selected_sensitivity_filter(options);
       const auto projection = selected_projection(options);
