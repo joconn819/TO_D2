@@ -25,6 +25,10 @@ if(BUILD_TESTING)
   add_executable(test_implicit_circle2d tests/test_implicit_circle2d.cc)
   add_test(NAME implicit_circle2d COMMAND test_implicit_circle2d)
   set_tests_properties(implicit_circle2d PROPERTIES RUN_SERIAL TRUE)
+  add_executable(test_sampled_level_set2d
+    tests/test_sampled_level_set2d.cc)
+  add_test(NAME sampled_level_set2d COMMAND test_sampled_level_set2d)
+  set_tests_properties(sampled_level_set2d PROPERTIES RUN_SERIAL TRUE)
 
   if(NOT Kokkos_ENABLE_CUDA)
     add_executable(test_heat_sand
@@ -118,6 +122,27 @@ if(BUILD_TESTING)
       "${_sand_heat_long_prefix}")
   set_tests_properties(sand_sqp_heat_converged_case_outputs_serial PROPERTIES
     DEPENDS sand_sqp_heat_converged_case_run_serial)
+  set(_sand_heat_cost_case_file
+    "${CMAKE_SOURCE_DIR}/cases/sand-sqp-heat-8x8-cost-probe.json")
+  set(_sand_heat_cost_directory
+    "${CMAKE_BINARY_DIR}/case-runs/sand-sqp-heat-8x8-cost-probe-serial")
+  set(_sand_heat_cost_prefix
+    "${_sand_heat_cost_directory}/sand-sqp-heat-8x8-5update-cost-probe")
+  add_test(NAME sand_sqp_heat_8x8_cost_probe_run_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 8192 --
+      "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+      "${_sand_heat_cost_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_sand_heat_cost_directory}")
+  add_test(NAME sand_sqp_heat_8x8_cost_probe_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_sand_sqp_heat_cost_probe.py"
+      "${_sand_heat_cost_prefix}")
+  set_tests_properties(sand_sqp_heat_8x8_cost_probe_run_serial
+    sand_sqp_heat_8x8_cost_probe_outputs_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  set_tests_properties(sand_sqp_heat_8x8_cost_probe_outputs_serial PROPERTIES
+    DEPENDS sand_sqp_heat_8x8_cost_probe_run_serial)
   set(_nand_heat_sand_reference_case
     "${CMAKE_SOURCE_DIR}/cases/nand-heat-oc-sand-reference-2d.json")
   set(_nand_heat_sand_reference_directory
