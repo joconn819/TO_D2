@@ -1,0 +1,28 @@
+{
+  "case": "elasticity-two-load-cantilever-2d",
+  "comparison": {
+    "per_load_case_max_relative_error": 1.8081643590088493e-13,
+    "status": "pass",
+    "tolerance": 2e-06,
+    "weighted_compliance_relative_error": 1.803486055363289e-13
+  },
+  "mesh": [
+    24,
+    12
+  ],
+  "per_load_case": [
+    {
+      "compliance": 15.18804228182915,
+      "name": "upper-edge",
+      "weight": 0.5
+    },
+    {
+      "compliance": 15.188042281829176,
+      "name": "lower-edge",
+      "weight": 0.5
+    }
+  ],
+  "reference": "independent_q1_plane_strain_sparse_fem",
+  "uniform_density": 0.4,
+  "weighted_compliance": 15.188042281829162
+}

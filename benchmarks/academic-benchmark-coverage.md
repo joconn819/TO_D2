@@ -11,7 +11,7 @@ This inventory separates runnable integration cases from academic benchmark evid
 | 2D elasticity: full MBB | No dedicated full-domain case found | Missing | Add full symmetry-domain geometry/BCs and compare with a published reference |
 | 2D elasticity: L-bracket | No case found | Missing | Add re-entrant geometry, support/load tags, and a frozen reference; assess stress singularity if stress responses are used |
 | 2D elasticity: bridge deck | No case found | Missing | Select a published deck model, domain/passive regions, load and supports; keep it distinct from the 3D bridge slab |
-| 2D elasticity: two-load cantilever | `cases/elasticity-two-load-cantilever-2d.json` | Internal multi-load integration case | Add a cited benchmark definition and independent aggregate/per-load reference |
+| 2D elasticity: two-load cantilever | `cases/elasticity-two-load-cantilever-2d.json`; [independent fixed-density reference](multiload-cantilever-reference-2d.md) | Literature-inspired adaptation; initial per-load and weighted-compliance values match an independent Q1 plane-strain oracle; CPU/CUDA case checks pass | Reference the optimized density field and refine the load patches/mesh before academic qualification; not a reproduction |
 | 2D elasticity: displacement-constrained cantilever | No mechanical displacement-constraint case found | Missing | Implement a differentiable displacement response constraint and validate its adjoint/reference before optimization |
 | 3D elasticity: prismatic cantilever | `cases/elasticity-cantilever-16x16x32.json`, refined and large-grid cases | Internal scale/reference fixture; not yet independently matched to a paper | Freeze a literature setup and compare Q1/Q2, mesh, response and realized-solid results |
 | 3D elasticity: bridge slab | No bridge-slab case found | Missing | Implement published bridge geometry, passive deck/slab, supports, and distributed load; keep the quarter/symmetry convention explicit |
@@ -38,7 +38,7 @@ The source list in the plan includes the [Top88 88-line MBB reference](https://u
 
 ## Next work
 
-1. Treat the already matched half-MBB and the current heat adaptation as seed cases. Store each frozen numerical specification alongside its input and reference outputs, with a clear reproduction/adaptation/internal label.
+1. Treat the already matched half-MBB, current heat adaptation, and two-load cantilever adaptation as seed cases. Store each frozen numerical specification alongside its input and reference outputs, with a clear reproduction/adaptation/internal label.
 2. Continue Stage 2 task 2.D.3: extend the realized half-MBB response ladder beyond 120×40 and add an independent Q2 reference. Extend representative elasticity and heat cases to 3D with matched physical geometry, recording analysis DoFs, responses, solver work, residuals, and run resources.
 3. Add the missing geometry and response capabilities in dependency order: full MBB and L-bracket/domain support; displacement-response constraints; bridge and two-sink cases; then independent reference implementations and larger converged runs.
 4. Do not count the 28-case integration matrix or fixed-budget C3 screens toward the 16 academic cases. Update this table only when a case has a runnable input, frozen source definition, archived run, and stated comparison tolerance.

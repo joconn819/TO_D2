@@ -266,7 +266,7 @@
 </section>
 <section class="section roadmap-stage" id="stage-8" aria-labelledby="stage-8-title">
   <h2 id="stage-8-title">8. Complete the benchmark suite and reproducible release</h2>
-  <p><span class="tag">Planned</span></p>
+  <p><span class="tag">In progress</span></p>
   <p>Prepare definitions and reference data now. Freeze and execute a case when its required physics, geometry, responses, and solver capabilities have passed their gates.</p>
   <p class="links">
     <a href="https://github.com/joconn819/TO_D2/blob/main/PLAN.md#8-finish-benchmark-coverage-and-release-evidence">Stage 8 requirements</a>
@@ -276,7 +276,7 @@
     <summary>8.A Freeze the qualification procedure</summary>
     <ol class="roadmap-tasks" role="list">
       <li id="task-8-a-1"><a class="roadmap-task-id" href="#task-8-a-1" aria-label="Link to task 8.A.1">8.A.1</a><div><strong>Create one benchmark manifest template.</strong> Include provenance, setup and units, mesh and filter, initial design, tolerances, expected artifacts, and run settings. Label each case as a reproduction, adaptation, or internal reference.</div></li>
-      <li id="task-8-a-2"><a class="roadmap-task-id" href="#task-8-a-2" aria-label="Link to task 8.A.2">8.A.2</a><div><strong>Qualify one case at a time. <span class="tag">In progress</span></strong> The supported 80×80 finite-center-sink heat adaptation now has a standalone Q1 fixed-field reference for the uniform initial state and one saved final density field; relative compliance differences are 1.46e-12 and 9.62e-10. The independent optimization trajectory, arbitrary-field application direct solve, gradient checks, and literature-matched problem definitions remain open. See the <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/heat-uniform-square-center-sink-reference-protocol.md">protocol</a> and <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/heat-uniform-square-center-sink-reference-results.md">results</a>.</div></li>
+      <li id="task-8-a-2"><a class="roadmap-task-id" href="#task-8-a-2" aria-label="Link to task 8.A.2">8.A.2</a><div><strong>Qualify one case at a time. <span class="tag">In progress</span></strong> The supported 80×80 finite-center-sink heat adaptation has a standalone Q1 fixed-field reference for the uniform initial state and one saved final density field; relative compliance differences are 1.46e-12 and 9.62e-10. The 24×12 two-load cantilever adaptation now has an independent Q1 plane-strain check for both initial per-load compliances and their weighted mean (maximum relative error 1.81e-13); its optimized field and a refined load-patch study remain open. Neither setup is claimed as a literature reproduction. See the <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/heat-uniform-square-center-sink-reference-protocol.md">heat protocol</a>, <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/heat-uniform-square-center-sink-reference-results.md">heat results</a>, and <a href="https://github.com/joconn819/TO_D2/blob/main/benchmarks/multiload-cantilever-reference-2d.md">two-load reference report</a>.</div></li>
     </ol>
   </details>
   <details class="roadmap-group" id="task-8-b">
