@@ -1017,6 +1017,45 @@ class ScaleRunnerTests(unittest.TestCase):
         self.assertIsNone(collected["measurements"]["setup_seconds"])
         self.assertIn("fixed_design_solve_seconds", collected["unavailable_metrics"])
 
+    def test_collection_verifies_beso_stability_stop_history(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            manifest = create_manifest(
+                ROOT / "cases/beso-stability-smoke-16x8.json",
+                "beso-stability-001", "reference",
+            )
+            history = temporary / "history.csv"
+            history.write_text(
+                "iteration,compliance,volume_fraction,max_design_change,"
+                "material_interpolation,material_parameter,projection_beta,gray_fraction\n"
+                "0,21.0,0.3984375,0.0,SIMP,1.0,0.0,0.0\n"
+                "1,21.0,0.3984375,0.0,SIMP,1.0,0.0,0.0\n"
+                "2,21.0,0.3984375,0.0,SIMP,1.0,0.0,0.0\n"
+                "3,21.0,0.3984375,0.0,SIMP,1.0,0.0,0.0\n"
+                "4,21.0,0.3984375,0.0,SIMP,1.0,0.0,0.0\n",
+                encoding="utf-8",
+            )
+            summary = temporary / "optimization.json"
+            summary.write_text(json.dumps({
+                "schema_version": 1,
+                "physics": "elasticity",
+                "initial_objective": 22.0,
+                "final_objective": 21.0,
+                "volume_fraction": 0.3984375,
+                "optimization_dofs": 306,
+                "filter_neighbor_count": 0,
+                "filter_storage": "on_the_fly",
+                "iterations": 4,
+                "stop_reason": "beso_stability_window",
+            }), encoding="utf-8")
+            collected = collect_manifest(
+                manifest, history_path=history,
+                optimization_summary_path=summary,
+            )
+        self.assertEqual(
+            collected["measurements"]["stop_reason"], "beso_stability_window"
+        )
+
     def test_schema_is_valid_json_and_versions_the_manifest(self):
         schema = json.loads((ROOT / "benchmarks/scale_manifest.schema.json").read_text())
         self.assertEqual(schema["properties"]["format"]["const"], "TO_D2_SCALE_MANIFEST")

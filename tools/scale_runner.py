@@ -857,7 +857,7 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
                 summary.get("physics") != manifest.get("case", {}).get("physics") or
                 summary.get("stop_reason") not in {
                     "iteration_limit", "change_tolerance",
-                    "fixed_density_reference",
+                    "fixed_density_reference", "beso_stability_window",
                 }):
             raise ScaleManifestError(
                 "optimization summary has an unsupported schema, physics, or stop reason"
@@ -907,13 +907,16 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
                 "optimization summary volume does not match history"
             )
         if history is not None:
-            change_tolerance = manifest.get("case", {}).get(
-                "optimization", {}
-            ).get("change_tolerance", 0.0)
+            case_data = manifest.get("case", {})
+            case_settings = case_data.get("settings", {})
+            optimization = case_settings.get(
+                "optimization", case_data.get("optimization", {})
+            )
+            change_tolerance = optimization.get("change_tolerance", 0.0)
             final_change = history[-1]["max_design_change"]
             supports_change_tolerance = (
-                manifest.get("case", {}).get("physics") in {"elasticity", "heat"} and
-                manifest.get("case", {}).get("dimension") in {2, 3}
+                case_data.get("physics") in {"elasticity", "heat"} and
+                case_data.get("dimension") in {2, 3}
             )
             should_have_stopped_on_tolerance = (
                 supports_change_tolerance and change_tolerance > 0.0 and
@@ -924,6 +927,32 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
                 raise ScaleManifestError(
                     "optimization summary stop reason does not match the case tolerance and history"
                 )
+            if summary["stop_reason"] == "beso_stability_window":
+                window = optimization.get("beso_stability_window", 0)
+                mesh_settings = case_settings.get("mesh", {})
+                subdivisions = mesh_settings.get("effective_subdivisions")
+                if subdivisions is None:
+                    mesh = case_data.get("mesh", {})
+                    subdivisions = [mesh.get("nx"), mesh.get("ny")]
+                if (case_data.get("optimizer") not in {"BESO", "BESO_CONNECTED"} or
+                        type(window) is not int or window <= 0 or
+                        len(subdivisions) != 2 or not history):
+                    raise ScaleManifestError(
+                        "BESO stability stop is not supported by the resolved case"
+                    )
+                cell_count = math.prod(subdivisions)
+                target_volume = math.floor(
+                    optimization["volume_fraction"] * cell_count + 1e-12
+                ) / cell_count
+                stable_tail = history[-window:]
+                if (len(stable_tail) != window or any(
+                        row["max_design_change"] != 0.0 or
+                        not math.isclose(row["volume_fraction"], target_volume,
+                                         rel_tol=0.0, abs_tol=1e-12)
+                        for row in stable_tail)):
+                    raise ScaleManifestError(
+                        "BESO stability stop does not match the final unchanged exact-volume history"
+                    )
         measurements["stop_reason"] = summary["stop_reason"]
         manifest["artifacts"]["optimization_summary"] = str(
             summary_path.resolve()

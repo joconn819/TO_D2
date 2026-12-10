@@ -1366,7 +1366,8 @@ namespace topd2
                                 const double minimum_density,
                                 const unsigned int polynomial_degree,
                                 const DomainGeometry2D &domain, const bool on_the_fly_filter,
-                                const OptimizationCheckpointOptions &checkpoint)
+                                const OptimizationCheckpointOptions &checkpoint,
+                                const BesoEvolutionOptions &beso_options)
     {
       const bool checkpoint_enabled = !checkpoint.checkpoint_file.empty() ||
                                       !checkpoint.resume_file.empty();
@@ -1692,6 +1693,11 @@ namespace topd2
         }
       std::string stop_reason = iterations == 0 ? "fixed_density_reference" :
                                                   "iteration_limit";
+      unsigned int beso_stable_updates = 0;
+      const auto beso_target_cells = static_cast<std::size_t>(std::floor(
+        volume_fraction * static_cast<double>(n_cells) + 1e-12));
+      const double beso_target_volume_fraction =
+        static_cast<double>(beso_target_cells) / n_cells;
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = completed_iterations;
            iteration < iterations; ++iteration)
@@ -1754,6 +1760,11 @@ namespace topd2
                 }
               Kokkos::deep_copy(design_sensitivity, host_design_sensitivity);
             }
+          double iteration_move_limit = move_limit;
+          if (is_beso_optimizer(optimizer_type))
+            iteration_move_limit = beso_evolutionary_rate(
+              move_limit, beso_options.final_evolutionary_rate,
+              beso_options.rate_decay_iterations, iteration);
           time_optimizer_update([&]() { update_design(optimizer_type,
                                optimality_criteria,
                                moving_asymptotes,
@@ -1763,7 +1774,7 @@ namespace topd2
                                design_volume_gradient,
                                updated_design,
                                optimizer_target_volume,
-                               move_limit,
+                               iteration_move_limit,
                                minimum_density,
                                1.0,
                                &connected_bidirectional_evolution,
@@ -1864,6 +1875,20 @@ namespace topd2
             {
               stop_reason = "change_tolerance";
               break;
+            }
+          if (is_beso_optimizer(optimizer_type) &&
+              beso_options.stability_window > 0)
+            {
+              const bool at_target_volume =
+                std::abs(current_volume_fraction() -
+                         beso_target_volume_fraction) <= 1e-12;
+              beso_stable_updates = at_target_volume && max_design_change == 0.0 ?
+                beso_stable_updates + 1 : 0;
+              if (beso_stable_updates >= beso_options.stability_window)
+                {
+                  stop_reason = "beso_stability_window";
+                  break;
+                }
             }
         }
       ExecutionSpace().fence();
@@ -3220,7 +3245,8 @@ namespace topd2
                                  const std::vector<ElasticityLoadCase2D> &load_cases,
                                  const unsigned int polynomial_degree,
                                  const DomainGeometry2D domain, const bool on_the_fly_filter,
-                                 const OptimizationCheckpointOptions &checkpoint)
+                                 const OptimizationCheckpointOptions &checkpoint,
+                                 const BesoEvolutionOptions &beso_options)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -3247,6 +3273,20 @@ namespace topd2
       throw std::invalid_argument("invalid 2D cantilever load patch");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before optimization");
+    if (is_beso_optimizer(optimizer_type))
+      {
+        const double maximum_rate = std::min(move_limit, 0.02);
+        if ((beso_options.rate_decay_iterations != 0 &&
+             beso_options.rate_decay_iterations < 2) ||
+            !(std::isfinite(beso_options.final_evolutionary_rate) &&
+              beso_options.final_evolutionary_rate > 0.0) ||
+            (beso_options.rate_decay_iterations > 0 &&
+             beso_options.final_evolutionary_rate > maximum_rate))
+          throw std::invalid_argument("invalid BESO evolutionary-rate schedule");
+      }
+    else if (beso_options.rate_decay_iterations != 0 ||
+             beso_options.stability_window != 0)
+      throw std::invalid_argument("BESO evolution options require a BESO optimizer");
 
     std::vector<ElasticityLoadCase2D> active_load_cases = load_cases;
     if (active_load_cases.empty())
@@ -3304,7 +3344,7 @@ namespace topd2
                                                           minimum_density,
                                                           polynomial_degree,
                                                           domain, on_the_fly_filter,
-                                                          checkpoint);
+                                                          checkpoint, beso_options);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -3337,7 +3377,7 @@ namespace topd2
                                                         minimum_density,
                                                         polynomial_degree,
                                                         domain, on_the_fly_filter,
-                                                        checkpoint);
+                                                        checkpoint, beso_options);
   }
 
   void

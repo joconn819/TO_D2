@@ -93,6 +93,18 @@ int check_beso(const char *backend)
 
 int main(int argc, char **argv)
 {
+  const auto close_rate = [](const double actual, const double expected) {
+    return std::abs(actual - expected) <= 1e-12;
+  };
+  if (!close_rate(topd2::beso_evolutionary_rate(0.2, 0.005, 0, 10), 0.02) ||
+      !close_rate(topd2::beso_evolutionary_rate(0.2, 0.005, 5, 0), 0.02) ||
+      !close_rate(topd2::beso_evolutionary_rate(0.2, 0.005, 5, 2), 0.0125) ||
+      !close_rate(topd2::beso_evolutionary_rate(0.2, 0.005, 5, 4), 0.005) ||
+      !close_rate(topd2::beso_evolutionary_rate(0.008, 0.005, 5, 9), 0.005))
+    {
+      std::cerr << "BESO rate schedule endpoints or interpolation failed\n";
+      return EXIT_FAILURE;
+    }
   Kokkos::initialize(argc, argv);
   int result = EXIT_FAILURE;
   {

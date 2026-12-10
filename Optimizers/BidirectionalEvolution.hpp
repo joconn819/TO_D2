@@ -9,6 +9,25 @@
 
 namespace topd2
 {
+  inline double beso_evolutionary_rate(const double move_limit,
+                                       const double final_rate,
+                                       const unsigned int decay_iterations,
+                                       const unsigned int zero_based_iteration)
+  {
+    const double initial_rate = std::min(move_limit, 0.02);
+    if (decay_iterations == 0)
+      return initial_rate;
+    if (decay_iterations < 2 ||
+        !(std::isfinite(initial_rate) && initial_rate > 0.0) ||
+        !(std::isfinite(final_rate) && final_rate > 0.0 &&
+          final_rate <= initial_rate))
+      throw std::invalid_argument("invalid BESO evolutionary-rate schedule");
+    const double progress = std::min(
+      1.0,
+      static_cast<double>(zero_based_iteration) / (decay_iterations - 1));
+    return initial_rate + progress * (final_rate - initial_rate);
+  }
+
   // A volume-controlled bidirectional evolutionary update for uniform-cell
   // meshes. Sensitivities are ranked per unit volume. Ties are resolved by
   // cell index so CPU and CUDA produce the same binary design.

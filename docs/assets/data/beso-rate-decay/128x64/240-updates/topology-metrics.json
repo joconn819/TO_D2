@@ -1,0 +1,10 @@
+{
+  "threshold": 0.5,
+  "mean_density": 0.39990234375,
+  "threshold_volume_fraction": 0.39990234375,
+  "gray_fraction_0.05_to_0.95": 0.0,
+  "four_neighbor_components": 1,
+  "largest_component_share": 1.0,
+  "cells_in_components_10_or_smaller": 0,
+  "perimeter_edges_per_solid_cell": 0.30036630036630035
+}

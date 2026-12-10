@@ -31,10 +31,15 @@ def main(output_prefix):
     completed_iterations = int(rows[-1].split(",", maxsplit=1)[0])
     maximum_iterations = resolved["optimization"]["iterations"]
     tolerance = resolved["optimization"].get("change_tolerance", 0.0)
+    beso_window = resolved["optimization"].get("beso_stability_window", 0)
+    is_beso = resolved.get("optimizer") in {"BESO", "BESO_CONNECTED"}
     if tolerance > 0.0:
         assert 1 <= completed_iterations <= maximum_iterations
         assert len(rows) == completed_iterations + 2
         assert float(rows[-1].split(",")[3]) <= tolerance
+    elif is_beso and beso_window > 0:
+        assert 1 <= completed_iterations <= maximum_iterations
+        assert len(rows) == completed_iterations + 2
     else:
         assert completed_iterations == maximum_iterations
         assert len(rows) == maximum_iterations + 2
@@ -58,18 +63,33 @@ def main(output_prefix):
     else:
         assert summary["filter_neighbor_count"] > 0
     assert summary["iterations"] == completed_iterations
-    assert summary["stop_reason"] in {"iteration_limit", "change_tolerance"}
+    assert summary["stop_reason"] in {
+        "iteration_limit", "change_tolerance", "beso_stability_window"
+    }
     supports_change_tolerance = (
         resolved["physics"] in {"elasticity", "heat"} and
         resolved["dimension"] in {2, 3}
     )
-    expected_stop_reason = (
-        "change_tolerance"
-        if (supports_change_tolerance and tolerance > 0.0 and
-            float(rows[-1].split(",")[3]) <= tolerance)
-        else "iteration_limit"
-    )
-    assert summary["stop_reason"] == expected_stop_reason
+    if summary["stop_reason"] == "beso_stability_window":
+        assert is_beso and beso_window > 0
+        target_cells = math.floor(
+            resolved["optimization"]["volume_fraction"] * math.prod(subdivisions) + 1e-12
+        )
+        target_fraction = target_cells / math.prod(subdivisions)
+        stable_rows = rows[-beso_window:]
+        assert len(stable_rows) == beso_window
+        assert all(float(row.split(",")[3]) == 0.0 and
+                   math.isclose(float(row.split(",")[2]), target_fraction,
+                                rel_tol=0.0, abs_tol=1e-12)
+                   for row in stable_rows)
+    else:
+        expected_stop_reason = (
+            "change_tolerance"
+            if (supports_change_tolerance and tolerance > 0.0 and
+                float(rows[-1].split(",")[3]) <= tolerance)
+            else "iteration_limit"
+        )
+        assert summary["stop_reason"] == expected_stop_reason
     objective_column_index = 1
     assert math.isclose(
         summary["final_objective"], float(rows[-1].split(",")[objective_column_index]),

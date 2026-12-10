@@ -202,8 +202,18 @@ OC currently accepts NAND continuous-density cases with one volume
 inequality. BESO is an experimental prototype for single-load 2D elasticity
 cantilevers. It requires binary identity or one-field sensitivity mapping,
 linear SIMP (p=1) or RAMP (q=0), no regularization, zero density lower bound,
-and a uniform mesh. Its first 64×32, 80-update case reached volume 0.3999 but
-it reached volume 0.399902 with a fragmented topology and a strongly nonmonotone history, ending at compliance 20.269938. Its initial compliance 1.258040 is from a full-solid, over-volume design and is not a matched comparison. CPU and CUDA unit checks cover deterministic ranking, discrete volume, stable updates, and nonuniform-cell rejection. This is unqualified implementation evidence, not a research result. MMA accepts the volume bound
+and a uniform mesh. Fixed-rate BESO can be reproduced by leaving
+`beso_rate_decay_iterations` and `beso_stability_window` at zero. Set a positive
+`beso_rate_decay_iterations` (at least two) and a
+`beso_final_evolutionary_rate` no greater than `min(move_limit, 0.02)` to linearly
+decay its per-update flip rate. Set `beso_stability_window` to stop after that
+many unchanged updates at the exact rounded target volume. The 128×64 rate-decay
+screen reduced perimeter and improved compliance relative to the prior matched
+connected-BESO screen, but still changed at update 300 and is not topology
+qualified; see [the report](benchmarks/beso-rate-decay-screen.md). The 16×8
+stability case is only a stop-control check. CPU and CUDA unit checks cover
+deterministic ranking, discrete volume, stable updates, and nonuniform-cell
+rejection. This is unqualified implementation evidence, not a research result. MMA accepts the volume bound
 plus one differentiable mean-temperature upper bound for thermal-compliance heat
 cases in 2D and 3D, currently for one load case. GCMMA, ESO, trust-region, SQP,
 and interior-point methods remain planned and are not aliases for existing updates.

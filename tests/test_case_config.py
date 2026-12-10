@@ -36,6 +36,30 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "BESO variants"):
             load_case(self.write_case(data))
 
+    def test_accepts_beso_rate_decay_and_stability_settings(self):
+        data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
+        data["optimization"].update({
+            "beso_rate_decay_iterations": 80,
+            "beso_final_evolutionary_rate": 0.005,
+            "beso_stability_window": 8,
+        })
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(resolved["optimization"]["beso_rate_decay_iterations"], 80)
+        self.assertEqual(resolved["optimization"]["beso_stability_window"], 8)
+
+    def test_rejects_invalid_beso_final_rate(self):
+        data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
+        data["optimization"]["beso_final_evolutionary_rate"] = 0.03
+        data["optimization"]["beso_rate_decay_iterations"] = 80
+        with self.assertRaisesRegex(CaseConfigError, "beso_final_evolutionary_rate"):
+            load_case(self.write_case(data))
+
+    def test_fixed_rate_beso_does_not_validate_unused_final_rate_bound(self):
+        data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
+        data["optimization"]["move_limit"] = 0.001
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(resolved["optimization"]["beso_rate_decay_iterations"], 0)
+
     def test_accepts_and_resolves_minimal_case(self):
         path = self.write_case({"name": "cantilever"})
         case = load_case(path)

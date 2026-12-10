@@ -154,6 +154,13 @@ namespace topd2
     unsigned int every_updates = 1;
   };
 
+  struct BesoEvolutionOptions
+  {
+    unsigned int rate_decay_iterations = 0;
+    double final_evolutionary_rate = 0.005;
+    unsigned int stability_window = 0;
+  };
+
   struct ElasticityComplianceResult
   {
     double compliance = 0.0;
@@ -296,7 +303,8 @@ namespace topd2
                                  const std::vector<ElasticityLoadCase2D> &load_cases = {},
                                  unsigned int polynomial_degree = 1,
                                  DomainGeometry2D domain = {0.0, 0.0, 2.0, 1.0}, bool on_the_fly_filter = false,
-                                 const OptimizationCheckpointOptions &checkpoint = {});
+                                 const OptimizationCheckpointOptions &checkpoint = {},
+                                 const BesoEvolutionOptions &beso_options = {});
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

@@ -1619,6 +1619,10 @@ int main(int argc, char **argv)
           "--minimum-conductivity-ratio is supported only for heat");
       const auto change_tolerance = optional_finite_number(
         options, "--change-tolerance", 0.0);
+      const topd2::BesoEvolutionOptions beso_options{
+        nonnegative_integer(options, "--beso-rate-decay-iterations", 0),
+        optional_finite_number(options, "--beso-final-evolutionary-rate", 0.005),
+        nonnegative_integer(options, "--beso-stability-window", 0)};
       const topd2::LinearSolverType linear_solver = selected_solver(options);
       const std::uint64_t base_maximum_cells = dimension == 2 ?
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :
@@ -1810,7 +1814,8 @@ int main(int argc, char **argv)
               minimum_density,
               elasticity_load_cases,
               polynomial_degree,
-              geometry_2d, selected_on_the_fly_filter(options), checkpoint);
+              geometry_2d, selected_on_the_fly_filter(options), checkpoint,
+              beso_options);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =

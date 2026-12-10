@@ -98,6 +98,9 @@ DEFAULTS = {
         "minimum_stiffness_ratio": 1e-3,
         "minimum_conductivity_ratio": 1e-3,
         "change_tolerance": 0.0,
+        "beso_rate_decay_iterations": 0,
+        "beso_final_evolutionary_rate": 0.005,
+        "beso_stability_window": 0,
     },
     "response": {
         "type": "compliance",
@@ -295,8 +298,8 @@ def load_case(path):
             f"formulation={resolved['formulation']}; supported formulations: "
             + ", ".join(sorted(capabilities["formulations"]))
         )
+    opt = resolved["optimization"]
     if resolved["optimizer"] in {"BESO", "BESO_CONNECTED"}:
-        opt = resolved["optimization"]
         if (resolved["physics"] not in capabilities["supported_physics"] or
                 resolved["dimension"] not in capabilities["dimensions"] or
                 resolved["benchmark"] not in capabilities["benchmarks"] or
@@ -325,6 +328,22 @@ def load_case(path):
             raise CaseConfigError(
                 "BESO variants currently use a fixed iteration budget; change_tolerance must be zero"
             )
+        for key in ("beso_rate_decay_iterations", "beso_stability_window"):
+            if type(opt[key]) is not int or opt[key] < 0:
+                raise CaseConfigError(f"optimization.{key} must be a non-negative integer")
+        if opt["beso_rate_decay_iterations"] == 1:
+            raise CaseConfigError("optimization.beso_rate_decay_iterations must be zero or at least 2")
+        if (not _finite_number(opt["beso_final_evolutionary_rate"]) or
+                opt["beso_final_evolutionary_rate"] <= 0.0 or
+                (opt["beso_rate_decay_iterations"] > 0 and
+                 opt["beso_final_evolutionary_rate"] > min(opt["move_limit"], 0.02))):
+            raise CaseConfigError(
+                "optimization.beso_final_evolutionary_rate must be positive and, when rate decay is enabled, no greater than min(move_limit, 0.02)"
+            )
+    elif (opt["beso_rate_decay_iterations"] != 0 or
+          opt["beso_stability_window"] != 0 or
+          opt["beso_final_evolutionary_rate"] != 0.005):
+        raise CaseConfigError("BESO evolution settings are available only for BESO cantilever cases")
     if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
         raise CaseConfigError("dimension must be 2 or 3")
     if "origin" not in case.get("mesh", {}):
