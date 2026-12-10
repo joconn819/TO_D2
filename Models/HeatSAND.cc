@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -231,13 +232,13 @@ namespace topd2
           throw std::invalid_argument(
             "SAND heat cell conductivities must be positive and finite");
 
-      std::array<bool, 4> seen{};
+      std::array<bool, 5> seen{};
       bool has_dirichlet = false;
       for (const auto &condition : problem.boundaries)
         {
-          if (condition.boundary_id >= 4 || seen[condition.boundary_id])
+          if (condition.boundary_id >= seen.size() || seen[condition.boundary_id])
             throw std::invalid_argument(
-              "SAND heat boundary IDs 0 through 3 must be unique");
+              "SAND heat boundary IDs 0 through 4 must be unique");
           seen[condition.boundary_id] = true;
           if (condition.type != HeatBoundaryType::insulated &&
               !condition.value)
@@ -249,10 +250,10 @@ namespace topd2
             throw std::invalid_argument("unsupported SAND heat boundary type");
           has_dirichlet |= condition.type == HeatBoundaryType::dirichlet;
         }
-      if (!std::all_of(seen.begin(), seen.end(),
+      if (!std::all_of(seen.begin(), seen.begin() + 4,
                        [](const bool value) { return value; }) || !has_dirichlet)
         throw std::invalid_argument(
-          "SAND heat needs all four boundary IDs and at least one Dirichlet side");
+          "SAND heat needs geometric boundary IDs 0 through 3 and at least one Dirichlet side");
     }
 
     void validate_design(const std::vector<double> &density) const
@@ -506,5 +507,37 @@ namespace topd2
                         cell_action;
       }
     return result;
+  }
+
+  HeatSANDResponseEvaluation2D
+  HeatSANDOperator2D::evaluate_compliance_and_volume(
+    const std::vector<double> &temperature,
+    const std::vector<double> &density,
+    const double maximum_volume_fraction) const
+  {
+    const auto &impl = *implementation_;
+    impl.validate_state(temperature);
+    impl.validate_design(density);
+    if (!(std::isfinite(maximum_volume_fraction) &&
+          maximum_volume_fraction >= 0.0 && maximum_volume_fraction <= 1.0))
+      throw std::invalid_argument(
+        "SAND heat maximum volume fraction must lie in [0, 1]");
+    for (unsigned int i = 0; i < impl.dirichlet_values.size(); ++i)
+      if (impl.constrained[i] && impl.dirichlet_values[i] != 0.0)
+        throw std::invalid_argument(
+          "SAND heat thermal-compliance partials currently require homogeneous Dirichlet data");
+
+    HeatSANDResponseEvaluation2D evaluation;
+    evaluation.thermal_compliance =
+      std::inner_product(impl.rhs.begin(), impl.rhs.end(), temperature.begin(), 0.0);
+    evaluation.volume_constraint_residual =
+      std::accumulate(density.begin(), density.end(), 0.0) /
+        density.size() - maximum_volume_fraction;
+    evaluation.thermal_compliance_temperature_gradient = impl.rhs;
+    evaluation.thermal_compliance_density_gradient.assign(density.size(), 0.0);
+    evaluation.volume_temperature_gradient.assign(temperature.size(), 0.0);
+    evaluation.volume_density_gradient.assign(
+      density.size(), 1.0 / static_cast<double>(density.size()));
+    return evaluation;
   }
 }

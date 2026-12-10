@@ -49,6 +49,14 @@ namespace
        [](const dealii::Point<2> &) { return 0.25; }},
       {2, topd2::HeatBoundaryType::insulated, {}},
       {3, topd2::HeatBoundaryType::insulated, {}}};
+    nand_problem.boundaries.push_back(
+      {4, topd2::HeatBoundaryType::dirichlet,
+       [](const dealii::Point<2> &) { return 0.0; }});
+    nand_problem.boundary_id_selector =
+      [](const dealii::Point<2> &point, const unsigned int geometric_id) {
+        return geometric_id == 0 && point[1] >= 0.25 && point[1] <= 0.75 ?
+          4u : geometric_id;
+      };
 
     // Use full material density for the independent equilibrium check. The
     // separate directional checks below exercise nonuniform interpolated rho.
@@ -83,6 +91,41 @@ namespace
                   << max_residual << '\n';
         return false;
       }
+    const auto response = sand.evaluate_compliance_and_volume(
+      nand.state_solution, solid_density, 0.4);
+    if (std::abs(response.thermal_compliance - nand.compliance) >
+          1e-10 * std::max(1.0, std::abs(nand.compliance)) ||
+        std::abs(response.volume_constraint_residual - 0.6) > 1e-14 ||
+        response.thermal_compliance_temperature_gradient.size() !=
+          nand.state_solution.size() ||
+        response.volume_density_gradient.size() != solid_density.size())
+      {
+        std::cerr << "Q" << degree
+                  << " SAND objective/volume responses disagree with NAND\n";
+        return false;
+      }
+    std::vector<double> state_direction(nand.state_solution.size(), 0.0);
+    for (std::size_t i = 0; i < state_direction.size(); ++i)
+      state_direction[i] = 0.13 - 0.007 * i;
+    constexpr double epsilon = 1e-7;
+    auto perturbed_temperature = nand.state_solution;
+    for (std::size_t i = 0; i < state_direction.size(); ++i)
+      perturbed_temperature[i] += epsilon * state_direction[i];
+    const auto perturbed_response = sand.evaluate_compliance_and_volume(
+      perturbed_temperature, solid_density, 0.4);
+    const double objective_fd =
+      (perturbed_response.thermal_compliance - response.thermal_compliance) /
+      epsilon;
+    if (std::abs(objective_fd - dot(
+          response.thermal_compliance_temperature_gradient,
+          state_direction)) > 1e-8 ||
+        std::abs(dot(response.volume_temperature_gradient, state_direction)) >
+          1e-14)
+      {
+        std::cerr << "Q" << degree
+                  << " SAND response state partial check failed\n";
+        return false;
+      }
     std::cout << "Q" << degree << " NAND state gives SAND residual "
               << max_residual << '\n';
     return true;
@@ -108,6 +151,14 @@ int main(int argc, char **argv)
        [](const dealii::Point<2> &) { return 0.25; }},
       {2, topd2::HeatBoundaryType::insulated, {}},
       {3, topd2::HeatBoundaryType::insulated, {}}};
+    problem.boundaries.push_back(
+      {4, topd2::HeatBoundaryType::dirichlet,
+       [](const dealii::Point<2> &) { return 0.0; }});
+    problem.boundary_id_selector =
+      [](const dealii::Point<2> &point, const unsigned int geometric_id) {
+        return geometric_id == 0 && point[1] >= 0.25 && point[1] <= 0.75 ?
+          4u : geometric_id;
+      };
 
     const topd2::HeatSANDOperator2D op(
       problem, topd2::MaterialInterpolation::simp, 2.0, 0.0, 1e-3);

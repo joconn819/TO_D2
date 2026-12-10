@@ -7,6 +7,16 @@
 
 namespace topd2
 {
+  struct HeatSANDResponseEvaluation2D
+  {
+    double thermal_compliance = 0.0;
+    double volume_constraint_residual = 0.0;
+    std::vector<double> thermal_compliance_temperature_gradient;
+    std::vector<double> thermal_compliance_density_gradient;
+    std::vector<double> volume_temperature_gradient;
+    std::vector<double> volume_density_gradient;
+  };
+
   // Matrix-free-in-variables full-space residual actions for a structured 2D
   // heat problem. The density argument is physical cell density (any filter
   // or projection map is outside this operator). Cells are ordered [y][x],
@@ -54,6 +64,15 @@ namespace topd2
       const std::vector<double> &temperature,
       const std::vector<double> &density,
       const std::vector<double> &direction) const;
+
+    // Evaluate the fixed source/flux work objective and normalized volume
+    // inequality. The compliance partials match solve_heat() when prescribed
+    // Dirichlet temperatures are homogeneous. Nonzero prescribed temperatures
+    // need a separate response convention and are rejected here.
+    HeatSANDResponseEvaluation2D evaluate_compliance_and_volume(
+      const std::vector<double> &temperature,
+      const std::vector<double> &density,
+      double maximum_volume_fraction) const;
 
   private:
     struct Implementation;
