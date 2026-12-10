@@ -406,6 +406,10 @@ namespace topd2
     double sand_pde_residual_inf = 0.0;
     double sand_state_reanalysis_gap_inf = 0.0;
     double sand_projected_stationarity = 0.0;
+    unsigned int sand_restoration_calls = 0;
+    double sand_maximum_restoration_norm = 0.0;
+    double sand_maximum_restoration_residual_before = 0.0;
+    double sand_maximum_restoration_residual_after = 0.0;
     bool sand_kkt_converged = false;
   };
 

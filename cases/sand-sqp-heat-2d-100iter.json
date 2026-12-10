@@ -1,0 +1,32 @@
+{
+  "name": "sand-sqp-heat-2d-100iter",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "SAND",
+  "dimension": 2,
+  "optimizer": "SAND_SQP",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {"type": "generated_rectangle", "nx": 8, "ny": 4, "width": 2.0, "height": 1.0},
+  "material": {"thermal_conductivity": 1.0},
+  "load": {"heat_source": 1.0, "sink": {"center_y": 0.5, "width_y": 0.2}},
+  "response": {"type": "thermal_compliance"},
+  "optimization": {
+    "design_filter": "identity",
+    "volume_fraction": 0.4,
+    "iterations": 100,
+    "filter_radius": 0.0,
+    "move_limit": 0.1,
+    "material_interpolation": "SIMP",
+    "penalty": 3.0,
+    "penalty_final": 3.0,
+    "minimum_density": 0.001,
+    "minimum_conductivity_ratio": 1e-6,
+    "change_tolerance": 0.0,
+    "regularization_type": "none"
+  },
+  "solver_options": {"relative_tolerance": 1e-10, "maximum_iterations": 1000},
+  "realization": {"enabled": false},
+  "outputs": {"directory": "results", "density_field": "final"}
+}

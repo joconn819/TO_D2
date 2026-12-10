@@ -199,5 +199,33 @@ int main()
                 << ", stop=" << redundant_result.diagnostics.stop_reason << '\n';
       return EXIT_FAILURE;
     }
+
+  auto restored_curved_callbacks = curved_callbacks;
+  restored_curved_callbacks.restore_feasibility = [](
+    const DenseVector &, const DenseVector &trial) {
+    DenseVector restored = trial;
+    restored[1] = restored[0] * restored[0];
+    return restored;
+  };
+  auto restored_curved_options = curved_options;
+  restored_curved_options.max_iterations = 40;
+  const auto restored_curved_result = minimize_dense_sand_sqp(
+    {0.5, 0.25}, {-1.0, -1.0}, {1.0, 2.0},
+    restored_curved_callbacks, restored_curved_options);
+  if (!restored_curved_result.diagnostics.converged ||
+      std::abs(restored_curved_result.x[0] - curved_x) > 2e-5 ||
+      std::abs(restored_curved_result.x[1] - 0.5) > 2e-5 ||
+      restored_curved_result.diagnostics.equality_restoration_calls == 0 ||
+      restored_curved_result.diagnostics.maximum_restoration_residual_after >
+        1e-12)
+    {
+      std::cerr << "dense SQP equality restoration check failed: x=("
+                << restored_curved_result.x[0] << ", "
+                << restored_curved_result.x[1] << "), residual="
+                << restored_curved_result.diagnostics.equality_violation
+                << ", stop="
+                << restored_curved_result.diagnostics.stop_reason << '\n';
+      return EXIT_FAILURE;
+    }
   return EXIT_SUCCESS;
 }

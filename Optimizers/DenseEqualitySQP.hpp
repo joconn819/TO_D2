@@ -28,6 +28,11 @@ namespace topd2::optimizers
     std::function<DenseVector(const DenseVector &)> objective_gradient;
     std::function<DenseVector(const DenseVector &)> equalities;
     std::function<DenseMatrix(const DenseVector &)> equality_jacobian;
+    // Optional full-space feasibility correction for nonlinear trial points.
+    // It may adjust state and design variables while preserving the trial's
+    // intended direction as closely as the problem-specific projection allows.
+    std::function<DenseVector(const DenseVector &, const DenseVector &)>
+      restore_feasibility;
     // Inequalities are in g(x) <= 0 convention. Empty callbacks mean none.
     std::function<DenseVector(const DenseVector &)> inequalities;
     std::function<DenseMatrix(const DenseVector &)> inequality_jacobian;
@@ -59,6 +64,7 @@ namespace topd2::optimizers
     unsigned int line_search_backtracks = 0;
     unsigned int active_set_changes = 0;
     unsigned int trust_region_capped_steps = 0;
+    unsigned int equality_restoration_calls = 0;
     double objective = std::numeric_limits<double>::quiet_NaN();
     double equality_violation = std::numeric_limits<double>::infinity();
     double scaled_equality_violation = std::numeric_limits<double>::infinity();
@@ -69,6 +75,9 @@ namespace topd2::optimizers
     double step_norm = 0.0;
     bool trust_region_limited = false;
     double maximum_kkt_regularization = 0.0;
+    double maximum_equality_restoration_norm = 0.0;
+    double maximum_restoration_residual_before = 0.0;
+    double maximum_restoration_residual_after = 0.0;
     bool converged = false;
     std::string stop_reason = "not_started";
   };
@@ -503,9 +512,49 @@ namespace topd2::optimizers
             DenseVector raw(n);
             for (std::size_t i = 0; i < n; ++i) raw[i] = x[i] + alpha * step[i];
             trial = clamp(raw, lower, upper);
+            if (cb.restore_feasibility)
+              {
+                const auto residual_before = cb.equalities(trial);
+                d.maximum_restoration_residual_before = std::max(
+                  d.maximum_restoration_residual_before,
+                  norm_inf(residual_before));
+                const DenseVector uncorrected = trial;
+                trial = cb.restore_feasibility(x, trial);
+                if (trial.size() != n)
+                  throw std::invalid_argument(
+                    "equality restoration returned the wrong variable count");
+                for (std::size_t i = 0; i < n; ++i)
+                  {
+                    if (!std::isfinite(trial[i]) ||
+                        trial[i] < lower[i] - options.feasibility_tolerance ||
+                        trial[i] > upper[i] + options.feasibility_tolerance)
+                      throw std::runtime_error(
+                        "equality restoration returned a non-finite or out-of-bounds variable");
+                    trial[i] = std::max(lower[i], std::min(upper[i], trial[i]));
+                  }
+                DenseVector correction(n);
+                for (std::size_t i = 0; i < n; ++i)
+                  correction[i] = trial[i] - uncorrected[i];
+                d.maximum_equality_restoration_norm = std::max(
+                  d.maximum_equality_restoration_norm, norm_two(correction));
+                ++d.equality_restoration_calls;
+              }
+            // A feasibility correction may enlarge the proposed step. Keep
+            // the actual full-space move inside the same trust region.
+            DenseVector actual_step(n);
+            for (std::size_t i = 0; i < n; ++i)
+              actual_step[i] = trial[i] - x[i];
+            if (norm_two(actual_step) > options.maximum_step_norm * (1.0 + 1e-12))
+              {
+                alpha *= 0.5;
+                ++d.line_search_backtracks;
+                continue;
+              }
             evaluate(trial, trial_f, trial_c, trial_g);
             const double violation = scaled_feasibility_l1(trial_c, trial_g);
-            const double objective_slope = dot(grad, step);
+            d.maximum_restoration_residual_after = std::max(
+              d.maximum_restoration_residual_after, norm_inf(trial_c));
+            const double objective_slope = dot(grad, actual_step);
             const bool objective_accept =
               trial_f <= f + options.armijo * alpha * std::min(0.0, objective_slope) &&
               violation <= current_violation +

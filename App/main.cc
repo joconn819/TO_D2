@@ -506,6 +506,10 @@ namespace
     const double sand_pde_residual_inf = 0.0,
     const double sand_state_reanalysis_gap_inf = 0.0,
     const double sand_projected_stationarity = 0.0,
+    const unsigned int sand_restoration_calls = 0,
+    const double sand_maximum_restoration_norm = 0.0,
+    const double sand_maximum_restoration_residual_before = 0.0,
+    const double sand_maximum_restoration_residual_after = 0.0,
     const bool sand_kkt_converged = false)
   {
     const std::filesystem::path path =
@@ -533,6 +537,14 @@ namespace
              << sand_state_reanalysis_gap_inf << ",\n"
              << "    \"projected_stationarity\": "
              << sand_projected_stationarity << ",\n"
+             << "    \"equality_restoration_calls\": "
+             << sand_restoration_calls << ",\n"
+             << "    \"maximum_restoration_norm\": "
+             << sand_maximum_restoration_norm << ",\n"
+             << "    \"maximum_restoration_residual_before\": "
+             << sand_maximum_restoration_residual_before << ",\n"
+             << "    \"maximum_restoration_residual_after\": "
+             << sand_maximum_restoration_residual_after << ",\n"
              << "    \"kkt_converged\": "
              << (sand_kkt_converged ? "true" : "false") << "\n  }";
     if (best_beso_design_restored)
@@ -2209,6 +2221,14 @@ int main(int argc, char **argv)
                 sand_result.final_state_reanalysis_gap_inf;
               result.sand_projected_stationarity =
                 sand_result.optimizer.projected_stationarity;
+              result.sand_restoration_calls =
+                sand_result.optimizer.equality_restoration_calls;
+              result.sand_maximum_restoration_norm =
+                sand_result.optimizer.maximum_equality_restoration_norm;
+              result.sand_maximum_restoration_residual_before =
+                sand_result.optimizer.maximum_restoration_residual_before;
+              result.sand_maximum_restoration_residual_after =
+                sand_result.optimizer.maximum_restoration_residual_after;
               result.sand_kkt_converged = sand_result.optimizer.converged;
               result.optimization_loop_seconds =
                 std::chrono::duration<double>(Clock::now() -
@@ -2444,6 +2464,10 @@ int main(int argc, char **argv)
             result.sand_pde_residual_inf,
             result.sand_state_reanalysis_gap_inf,
             result.sand_projected_stationarity,
+            result.sand_restoration_calls,
+            result.sand_maximum_restoration_norm,
+            result.sand_maximum_restoration_residual_before,
+            result.sand_maximum_restoration_residual_after,
             result.sand_kkt_converged);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();

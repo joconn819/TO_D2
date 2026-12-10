@@ -24,6 +24,8 @@ def main(prefix):
     assert math.isfinite(diagnostics["independent_state_gap_inf"])
     assert diagnostics["independent_state_gap_inf"] < 1e-4
     assert math.isfinite(diagnostics["projected_stationarity"])
+    assert diagnostics["equality_restoration_calls"] > 0
+    assert diagnostics["maximum_restoration_residual_after"] < 1e-8
     assert isinstance(diagnostics["kkt_converged"], bool)
     if not diagnostics["kkt_converged"]:
         assert summary["stop_reason"] != "feasible_and_stationary"

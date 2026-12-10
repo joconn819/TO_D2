@@ -11,6 +11,43 @@ namespace topd2
 {
   namespace
   {
+    std::vector<double> solve_dense_system(optimizers::DenseMatrix matrix,
+                                           std::vector<double> rhs)
+    {
+      const std::size_t size = rhs.size();
+      if (matrix.size() != size)
+        throw std::invalid_argument("SAND state-restoration system is not square");
+      for (const auto &row : matrix)
+        if (row.size() != size)
+          throw std::invalid_argument("SAND state-restoration system is not square");
+      for (std::size_t pivot = 0; pivot < size; ++pivot)
+        {
+          std::size_t selected = pivot;
+          for (std::size_t row = pivot + 1; row < size; ++row)
+            if (std::abs(matrix[row][pivot]) >
+                std::abs(matrix[selected][pivot]))
+              selected = row;
+          if (std::abs(matrix[selected][pivot]) < 1e-14)
+            throw std::runtime_error(
+              "SAND state-restoration Jacobian is singular");
+          std::swap(matrix[pivot], matrix[selected]);
+          std::swap(rhs[pivot], rhs[selected]);
+          const double diagonal = matrix[pivot][pivot];
+          for (std::size_t column = pivot; column < size; ++column)
+            matrix[pivot][column] /= diagonal;
+          rhs[pivot] /= diagonal;
+          for (std::size_t row = 0; row < size; ++row)
+            if (row != pivot)
+              {
+                const double factor = matrix[row][pivot];
+                for (std::size_t column = pivot; column < size; ++column)
+                  matrix[row][column] -= factor * matrix[pivot][column];
+                rhs[row] -= factor * rhs[pivot];
+              }
+        }
+      return rhs;
+    }
+
     HeatProblem make_sand_heat_problem(
       const HeatSANDOptimizationOptions2D &options,
       const std::vector<double> &cell_conductivity)
@@ -165,6 +202,49 @@ namespace topd2
     callbacks.equalities = [&](const std::vector<double> &x) {
       return sand.residual(temperature_of(x), density_of(x));
     };
+    callbacks.restore_feasibility = [&](
+      const std::vector<double> &current, const std::vector<double> &trial) {
+      std::vector<double> restored = trial;
+      const auto current_density = density_of(current);
+      const auto trial_density = density_of(trial);
+      const double current_volume = std::accumulate(
+        current_density.begin(), current_density.end(), 0.0) / cells;
+      const double trial_volume = std::accumulate(
+        trial_density.begin(), trial_density.end(), 0.0) / cells;
+      if (current_volume <= options.maximum_volume_fraction &&
+          trial_volume > options.maximum_volume_fraction)
+        {
+          // Interpolate along the proposed SQP segment to the volume boundary.
+          // This preserves the optimizer's direction, unlike a uniform density
+          // shift that could erase useful topology changes.
+          const double fraction = std::max(0.0, std::min(1.0,
+            (options.maximum_volume_fraction - current_volume) /
+            (trial_volume - current_volume)));
+          for (std::size_t i = 0; i < restored.size(); ++i)
+            restored[i] = current[i] + fraction * (trial[i] - current[i]);
+        }
+      const auto rho = density_of(restored);
+      const auto temperature = temperature_of(restored);
+      const auto residual = sand.residual(temperature, rho);
+      optimizers::DenseMatrix state_jacobian(
+        dofs, std::vector<double>(dofs, 0.0));
+      for (std::size_t column = 0; column < dofs; ++column)
+        {
+          std::vector<double> direction(dofs, 0.0);
+          direction[column] = 1.0;
+          const auto action = sand.apply_state_jacobian(direction, rho);
+          for (std::size_t row = 0; row < dofs; ++row)
+            state_jacobian[row][column] = action[row];
+        }
+      std::vector<double> rhs(residual.size());
+      std::transform(residual.begin(), residual.end(), rhs.begin(),
+                     [](const double value) { return -value; });
+      const auto correction = solve_dense_system(std::move(state_jacobian),
+                                                 std::move(rhs));
+      for (std::size_t i = 0; i < dofs; ++i)
+        restored[cells + i] += correction[i] / temperature_scale;
+      return restored;
+    };
     callbacks.equality_jacobian = [&](const std::vector<double> &x) {
       const auto rho = density_of(x);
       const auto temperature = temperature_of(x);
@@ -211,7 +291,9 @@ namespace topd2
     // The small dense first SAND case is deliberately conservative: the SQP
     // subproblem is only a local model of the nonlinear SIMP residual.
     sqp.maximum_step_norm = 0.05;
-    sqp.nonlinear_feasibility_allowance = 0.01;
+    // The state Jacobian restores each trial to the nonlinear equality
+    // manifold, so no second-order residual growth needs to be tolerated.
+    sqp.nonlinear_feasibility_allowance = 0.0;
     sqp.equality_scales.assign(equalities, 1.0);
     const auto initial_jacobian = callbacks.equality_jacobian(initial);
     for (std::size_t row = 0; row < equalities; ++row)
