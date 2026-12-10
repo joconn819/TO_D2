@@ -41,8 +41,10 @@ namespace topd2
         throw std::invalid_argument(
           "connected BESO requires positive 2D grid dimensions matching the design");
 
+      std::vector<double> score;
       classic_.update(design, objective_gradient, volume_gradient, updated,
-                      target_volume, move_limit, lower_bound, upper_bound);
+                      target_volume, move_limit, lower_bound, upper_bound,
+                      &score);
 
       const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
       const auto df = Kokkos::create_mirror_view_and_copy(
@@ -55,7 +57,6 @@ namespace topd2
       std::vector<unsigned char> required(n, 0);
       std::vector<unsigned char> active(n, 0);
       std::vector<unsigned char> desired(n, 0);
-      std::vector<double> score(n, 0.0);
       std::size_t proposal_count = 0;
       std::vector<std::size_t> required_cells;
       for (std::size_t i = 0; i < n; ++i)
@@ -74,7 +75,6 @@ namespace topd2
               if (!(std::isfinite(df(i)) && std::isfinite(dv(i)) && dv(i) > 0.0))
                 throw std::invalid_argument(
                   "connected BESO requires finite sensitivities and positive cell volumes");
-              score[i] = -df(i) / dv(i);
             }
         }
 

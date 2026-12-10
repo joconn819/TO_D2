@@ -26,7 +26,8 @@ namespace topd2
                 const double target_volume,
                 const double move_limit,
                 const double lower_bound,
-                const double upper_bound)
+                const double upper_bound,
+                std::vector<double> *ranking_scores = nullptr)
     {
       const std::size_t n = design.extent(0);
       if (n == 0 || objective_gradient.extent(0) != n ||
@@ -60,6 +61,8 @@ namespace topd2
         }
       previous_scores_ = score;
       initialized_scores_ = true;
+      if (ranking_scores != nullptr)
+        *ranking_scores = score;
 
       const std::size_t target_count = std::min(
         n, static_cast<std::size_t>(std::floor(target_volume / cell_volume + 1e-12)));

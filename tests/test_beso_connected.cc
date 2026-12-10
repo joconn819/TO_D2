@@ -139,6 +139,60 @@ int check_connected_beso(const char *backend)
       return EXIT_FAILURE;
     }
 
+  // The connected gate must use the same temporally smoothed ranking as the
+  // classic proposal. Prime A above B, then reverse only their raw ordering;
+  // both remain in the desired target set, so the next connected swap must
+  // choose A by its smoothed score rather than B by its raw score.
+  View ranking_design("connected_beso_ranking_design", n);
+  View ranking_gradient("connected_beso_ranking_gradient", n);
+  View ranking_volume("connected_beso_ranking_volume", n);
+  View ranking_updated("connected_beso_ranking_updated", n);
+  auto h_ranking_design = Kokkos::create_mirror_view(ranking_design);
+  auto h_ranking_gradient = Kokkos::create_mirror_view(ranking_gradient);
+  auto h_ranking_volume = Kokkos::create_mirror_view(ranking_volume);
+  for (std::size_t i = 0; i < n; ++i)
+    {
+      const unsigned int x = static_cast<unsigned int>(i % nx);
+      const unsigned int y = static_cast<unsigned int>(i / nx);
+      const bool required = x == 0 || (x + 1 == nx && (y == 4 || y == 5));
+      const bool in_initial_design = y < 8 || x == 0;
+      const bool low_active_cell = y == 0 && x >= 6;
+      h_ranking_design(i) = in_initial_design ? 1.0 : 0.0;
+      h_ranking_volume(i) = 1.0;
+      h_ranking_gradient(i) = required ? -1e30 :
+        (in_initial_design && !low_active_cell ? -10.0 :
+         (low_active_cell ? 10.0 : 0.0));
+    }
+  // Two desirable void frontier cells rank A > B in the initial call.
+  constexpr std::size_t candidate_a = 8 * nx + 7;
+  constexpr std::size_t candidate_b = 8 * nx + 9;
+  h_ranking_gradient(candidate_a) = -100.0;
+  h_ranking_gradient(candidate_b) = -90.0;
+  Kokkos::deep_copy(ranking_design, h_ranking_design);
+  Kokkos::deep_copy(ranking_gradient, h_ranking_gradient);
+  Kokkos::deep_copy(ranking_volume, h_ranking_volume);
+  topd2::ConnectedBidirectionalEvolution<ExecutionSpace> ranking_optimizer;
+  ranking_optimizer.update(ranking_design, ranking_gradient, ranking_volume,
+                           ranking_updated, 80.0, 0.2, 0.0, 1.0, nx, ny);
+  Kokkos::deep_copy(ranking_design, ranking_updated);
+
+  // Raw ranking now prefers B (81 > 80), while the smoothed ranking remains
+  // A (90 > 85.5). The update budget permits exactly one connected swap.
+  h_ranking_gradient(candidate_a) = -80.0;
+  h_ranking_gradient(candidate_b) = -81.0;
+  Kokkos::deep_copy(ranking_gradient, h_ranking_gradient);
+  ranking_optimizer.update(ranking_design, ranking_gradient, ranking_volume,
+                           ranking_updated, 80.0, 0.2, 0.0, 1.0, nx, ny);
+  const auto h_ranking_updated = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), ranking_updated);
+  if (h_ranking_updated(candidate_a) != 1.0 ||
+      h_ranking_updated(candidate_b) != 0.0)
+    {
+      std::cerr << "BESO_CONNECTED did not use the temporally smoothed ranking on "
+                << backend << '\n';
+      return EXIT_FAILURE;
+    }
+
   bool rejected_bad_dimensions = false;
   try
     {
