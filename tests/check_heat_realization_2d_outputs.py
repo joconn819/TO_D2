@@ -47,4 +47,8 @@ if analysis.get("relative_free_residual", 1) > 1e-8:
     raise SystemExit("2D heat reanalysis residual is too large")
 if analysis.get("relative_heat_imbalance", 1) > 1e-8:
     raise SystemExit("2D heat reanalysis source/sink balance is too large")
+sink_rates = analysis.get("sink_heat_rates", [])
+if (len(sink_rates) != 1 or sink_rates[0] <= 0 or
+        abs(sink_rates[0] - analysis.get("sink_heat_rate", 0.0)) > 1e-10):
+    raise SystemExit("2D heat reanalysis per-sink rate is missing or inconsistent")
 print("2D heat realization artifacts and independent reanalysis validated")

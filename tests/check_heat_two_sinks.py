@@ -51,6 +51,11 @@ assert reanalysis["dofs"] > 0
 assert reanalysis["thermal_compliance"] > 0
 assert math.isclose(reanalysis["generated_heat"], reanalysis["sink_heat_rate"],
                     rel_tol=1e-8, abs_tol=1e-10)
+sink_rates = reanalysis["sink_heat_rates"]
+assert len(sink_rates) == 2 and all(rate > 0 for rate in sink_rates)
+assert math.isclose(sum(sink_rates), reanalysis["sink_heat_rate"],
+                    rel_tol=1e-8, abs_tol=1e-10)
+assert math.isclose(sink_rates[0], sink_rates[1], rel_tol=1e-8, abs_tol=1e-10)
 assert reanalysis["relative_free_residual"] <= 1e-8
 assert reanalysis["relative_heat_imbalance"] <= 1e-8
 assert realization["threshold"] == 0.2

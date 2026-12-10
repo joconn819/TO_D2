@@ -1690,20 +1690,27 @@ namespace
       throw std::invalid_argument(
         "2D heat profile must contain one sink tag per configured sink patch");
     std::vector<unsigned char> expected_sink_rows(ny, 0);
-    for (const auto &interval : sink_intervals)
+    std::vector<unsigned int> sink_patch_by_row(ny, 0);
+    for (std::size_t patch = 0; patch < sink_intervals.size(); ++patch)
       {
+        const auto &interval = sink_intervals[patch];
         bool any_sink_center = false;
         for (unsigned int row = 0; row < ny; ++row)
           if (interval[0] <= (row + 0.5) / ny &&
               (row + 0.5) / ny <= interval[1])
             {
               expected_sink_rows[row] = 1;
+              sink_patch_by_row[row] = static_cast<unsigned int>(patch + 1);
               any_sink_center = true;
             }
         if (!any_sink_center)
-          expected_sink_rows[std::min(
+          {
+            const auto row = std::min(
             ny - 1, static_cast<unsigned int>(
-                      0.5 * (interval[0] + interval[1]) * ny))] = 1;
+                      0.5 * (interval[0] + interval[1]) * ny));
+            expected_sink_rows[row] = 1;
+            sink_patch_by_row[row] = static_cast<unsigned int>(patch + 1);
+          }
       }
     if (expected_sink_rows != sink_rows)
       throw std::invalid_argument(
@@ -1719,7 +1726,8 @@ namespace
       nx, ny, mask, sink_rows,
       finite_number(options, "--thermal-conductivity"),
       finite_number(options, "--heat-source"), selected_solver(options),
-      solver_options, heat_source_regions(options, 2), geometry);
+      solver_options, heat_source_regions(options, 2), geometry,
+      sink_patch_by_row);
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
       std::filesystem::create_directories(output_path.parent_path());
@@ -1742,6 +1750,10 @@ namespace
            << "  \"maximum_temperature\": " << result.maximum_temperature << ",\n"
            << "  \"generated_heat\": " << result.generated_heat << ",\n"
            << "  \"sink_heat_rate\": " << result.sink_heat_rate << ",\n"
+           << "  \"sink_heat_rates\": [";
+    for (std::size_t patch = 0; patch < result.sink_heat_rates.size(); ++patch)
+      output << (patch == 0 ? "" : ", ") << result.sink_heat_rates[patch];
+    output << "],\n"
            << "  \"relative_free_residual\": "
            << result.relative_free_residual << ",\n"
            << "  \"relative_heat_imbalance\": "

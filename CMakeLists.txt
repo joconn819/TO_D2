@@ -865,6 +865,39 @@ if(BUILD_TESTING)
     PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
     "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1" ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  if(Kokkos_ENABLE_CUDA)
+    set(_two_sinks_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-two-sinks-2d-cuda")
+    set(_two_sinks_cuda_prefix
+      "${_two_sinks_cuda_directory}/heat-two-sinks-2d-internal-adaptation")
+    add_test(NAME heat_two_sinks_2d_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 8192 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+        "${_two_sinks_case_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_two_sinks_cuda_directory}")
+    add_test(NAME heat_two_sinks_2d_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_two_sinks.py"
+        "${_two_sinks_cuda_prefix}")
+    add_test(NAME heat_two_sinks_2d_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_two_sinks_prefix}.csv" "${_two_sinks_cuda_prefix}.csv")
+    set_tests_properties(heat_two_sinks_2d_case_outputs_cuda PROPERTIES
+      DEPENDS heat_two_sinks_2d_case_run_cuda)
+    set_tests_properties(heat_two_sinks_2d_backend_parity PROPERTIES
+      DEPENDS
+        "heat_two_sinks_2d_case_run_serial;heat_two_sinks_2d_case_run_cuda")
+    set_tests_properties(
+      heat_two_sinks_2d_case_run_cuda
+      heat_two_sinks_2d_case_outputs_cuda
+      heat_two_sinks_2d_backend_parity
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+      "CUDA_VISIBLE_DEVICES=0;DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
 
   foreach(_source_region_dimension IN ITEMS 2 3)
     set(_source_region_case_file

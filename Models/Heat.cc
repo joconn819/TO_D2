@@ -1020,7 +1020,8 @@ namespace topd2
     const LinearSolverType solver_type,
     const LinearSolverOptions &solver_options,
     const HeatSourceRegions &source_regions,
-    const DomainGeometry2D &domain)
+    const DomainGeometry2D &domain,
+    const std::vector<unsigned int> &sink_patch_by_row)
   {
     using namespace dealii;
     if (!domain.is_valid())
@@ -1033,6 +1034,7 @@ namespace topd2
     const std::size_t n_cells = static_cast<std::size_t>(nx) * ny;
     if (nx == 0 || ny == 0 || cell_mask_yx.size() != n_cells ||
         sink_rows.size() != ny ||
+        (!sink_patch_by_row.empty() && sink_patch_by_row.size() != ny) ||
         !(std::isfinite(conductivity) && conductivity > 0.0) ||
         !(std::isfinite(volumetric_source) && volumetric_source > 0.0))
       throw std::invalid_argument("invalid 2D solid heat reanalysis inputs");
@@ -1064,6 +1066,11 @@ namespace topd2
         }
     if (sink_row_count == 0)
       throw std::invalid_argument("2D solid heat sink must include boundary cells");
+    if (!sink_patch_by_row.empty())
+      for (unsigned int row = 0; row < ny; ++row)
+        if (sink_rows[row] != (sink_patch_by_row[row] > 0))
+          throw std::invalid_argument(
+            "2D solid heat sink patch labels must match sink rows");
     constexpr std::array<std::array<int, 2>, 4> neighbors{{
       {{-1, 0}}, {{1, 0}}, {{0, -1}}, {{0, 1}}}};
     while (!pending.empty())
@@ -1191,13 +1198,43 @@ namespace topd2
     double free_residual_squared = 0.0;
     double rhs_norm_squared = 0.0;
     double sink_reaction = 0.0;
+    const unsigned int sink_patch_count = sink_patch_by_row.empty() ? 1 :
+      *std::max_element(sink_patch_by_row.begin(), sink_patch_by_row.end());
+    std::vector<double> sink_heat_rates(sink_patch_count, 0.0);
+    std::vector<Point<2>> support_points;
+    MappingQ1<2> mapping;
+    DoFTools::map_dofs_to_support_points(mapping, dof_handler, support_points);
     for (types::global_dof_index dof = 0; dof < dof_handler.n_dofs(); ++dof)
       {
         rhs_norm_squared += unconstrained_rhs(dof) * unconstrained_rhs(dof);
         if (boundary_values.count(dof) == 0)
           free_residual_squared += residual(dof) * residual(dof);
         else
-          sink_reaction += residual(dof);
+          {
+            sink_reaction += residual(dof);
+            unsigned int patch = 1;
+            if (!sink_patch_by_row.empty())
+              {
+                const double y = support_points[dof][1];
+                double nearest_distance = std::numeric_limits<double>::infinity();
+                for (unsigned int row = 0; row < ny; ++row)
+                  if (sink_patch_by_row[row] > 0)
+                    {
+                      const double center = domain.origin_y +
+                        (row + 0.5) * domain.height / ny;
+                      const double distance = std::abs(y - center);
+                      if (distance < nearest_distance)
+                        {
+                          nearest_distance = distance;
+                          patch = sink_patch_by_row[row];
+                        }
+                    }
+              }
+            if (patch == 0 || patch > sink_patch_count)
+              throw std::runtime_error(
+                "2D solid heat sink degree of freedom has no patch label");
+            sink_heat_rates[patch - 1] -= residual(dof);
+          }
       }
     const double sink_heat_rate = -sink_reaction;
     return {static_cast<unsigned int>(dof_handler.n_dofs()), retained_cells,
@@ -1206,7 +1243,8 @@ namespace topd2
             std::sqrt(free_residual_squared) /
               std::max(1.0, std::sqrt(rhs_norm_squared)),
             std::abs(generated_heat - sink_heat_rate) /
-              std::max(1.0, std::abs(generated_heat))};
+              std::max(1.0, std::abs(generated_heat)),
+            std::move(sink_heat_rates)};
   }
 
   HeatManufacturedResult solve_heat(const HeatProblem &problem)

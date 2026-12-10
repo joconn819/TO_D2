@@ -513,6 +513,8 @@ namespace topd2
     double sink_heat_rate = 0.0;
     double relative_free_residual = 0.0;
     double relative_heat_imbalance = 0.0;
+    // Integrated outward heat flux, in the configured sink interval order.
+    std::vector<double> sink_heat_rates;
   };
 
   HeatManufacturedResult solve_heat(const HeatProblem &problem);
@@ -527,7 +529,8 @@ namespace topd2
     LinearSolverType solver = LinearSolverType::sparse_direct,
     const LinearSolverOptions &options = {},
     const HeatSourceRegions &source_regions = {},
-    const DomainGeometry2D &domain = {});
+    const DomainGeometry2D &domain = {},
+    const std::vector<unsigned int> &sink_patch_by_row = {});
   HeatSolidReanalysis3DResult solve_heat_solid_mask_3d(
     unsigned int nx,
     unsigned int ny,
