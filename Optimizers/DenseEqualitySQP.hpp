@@ -1,0 +1,588 @@
+#pragma once
+
+// Small-problem, dense SAND_SQP (equality-constrained SQP). Inequalities use g(x) <= 0;
+// variable bounds are enforced by the QP active set and projected line search.
+// maximum_step_norm acts on caller-scaled coordinates, so coupled variables
+// with different physical units should be nondimensionalized by the caller.
+// It evaluates only the supplied SAND callbacks and never calls a NAND solver.
+// This utility is intentionally independent of the production optimizer API.
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <functional>
+#include <limits>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace topd2::optimizers
+{
+  using DenseVector = std::vector<double>;
+  using DenseMatrix = std::vector<DenseVector>;
+
+  struct DenseEqualitySQPCallbacks
+  {
+    std::function<double(const DenseVector &)> objective;
+    std::function<DenseVector(const DenseVector &)> objective_gradient;
+    std::function<DenseVector(const DenseVector &)> equalities;
+    std::function<DenseMatrix(const DenseVector &)> equality_jacobian;
+    // Inequalities are in g(x) <= 0 convention. Empty callbacks mean none.
+    std::function<DenseVector(const DenseVector &)> inequalities;
+    std::function<DenseMatrix(const DenseVector &)> inequality_jacobian;
+  };
+
+  struct DenseEqualitySQPOptions
+  {
+    unsigned int max_iterations = 200;
+    unsigned int max_line_search_steps = 30;
+    unsigned int max_active_set_steps = 2;
+    double feasibility_tolerance = 1e-8;
+    double stationarity_tolerance = 1e-7;
+    double active_tolerance = 1e-7;
+    double initial_hessian_diagonal = 1.0;
+    // Euclidean trust-region radius in the caller's scaled variable coordinates.
+    double maximum_step_norm = 5.0;
+    double minimum_step = 1e-10;
+    double armijo = 1e-4;
+    // Permit the O(step^2) constraint error from a nonlinear SQP model.
+    double nonlinear_feasibility_allowance = 1.0;
+    DenseVector equality_scales;
+    DenseVector inequality_scales;
+  };
+
+  struct DenseEqualitySQPDiagnostics
+  {
+    unsigned int iterations = 0;
+    unsigned int objective_evaluations = 0;
+    unsigned int line_search_backtracks = 0;
+    unsigned int active_set_changes = 0;
+    unsigned int trust_region_capped_steps = 0;
+    double objective = std::numeric_limits<double>::quiet_NaN();
+    double equality_violation = std::numeric_limits<double>::infinity();
+    double scaled_equality_violation = std::numeric_limits<double>::infinity();
+    double inequality_violation = std::numeric_limits<double>::infinity();
+    double scaled_inequality_violation = std::numeric_limits<double>::infinity();
+    double bound_violation = std::numeric_limits<double>::infinity();
+    double projected_stationarity = std::numeric_limits<double>::infinity();
+    double step_norm = 0.0;
+    bool trust_region_limited = false;
+    double maximum_kkt_regularization = 0.0;
+    bool converged = false;
+    std::string stop_reason = "not_started";
+  };
+
+  struct DenseEqualitySQPResult
+  {
+    DenseVector x;
+    DenseEqualitySQPDiagnostics diagnostics;
+  };
+
+  namespace dense_sqp_detail
+  {
+    inline double norm_inf(const DenseVector &v)
+    {
+      double result = 0.0;
+      for (const double value : v)
+        result = std::max(result, std::abs(value));
+      return result;
+    }
+
+    inline double norm_two(const DenseVector &v)
+    {
+      double squared = 0.0;
+      for (const double value : v) squared += value * value;
+      return std::sqrt(squared);
+    }
+
+    inline double dot(const DenseVector &a, const DenseVector &b)
+    {
+      if (a.size() != b.size())
+        throw std::invalid_argument("dense SQP vector size mismatch");
+      double result = 0.0;
+      for (std::size_t i = 0; i < a.size(); ++i)
+        result += a[i] * b[i];
+      return result;
+    }
+
+    inline DenseVector matvec(const DenseMatrix &a, const DenseVector &x)
+    {
+      DenseVector result(a.size(), 0.0);
+      for (std::size_t i = 0; i < a.size(); ++i)
+        result[i] = dot(a[i], x);
+      return result;
+    }
+
+    inline DenseVector solve(DenseMatrix a, DenseVector b)
+    {
+      const std::size_t n = b.size();
+      if (a.size() != n)
+        throw std::invalid_argument("dense SQP linear system is not square");
+      for (const auto &row : a)
+        if (row.size() != n)
+          throw std::invalid_argument("dense SQP linear system is not square");
+      for (std::size_t k = 0; k < n; ++k)
+        {
+          std::size_t pivot = k;
+          for (std::size_t i = k + 1; i < n; ++i)
+            if (std::abs(a[i][k]) > std::abs(a[pivot][k])) pivot = i;
+          if (std::abs(a[pivot][k]) < 1e-14)
+            throw std::runtime_error("singular dense SQP KKT system");
+          std::swap(a[k], a[pivot]);
+          std::swap(b[k], b[pivot]);
+          const double diagonal = a[k][k];
+          for (std::size_t j = k; j < n; ++j) a[k][j] /= diagonal;
+          b[k] /= diagonal;
+          for (std::size_t i = 0; i < n; ++i)
+            if (i != k)
+              {
+                const double factor = a[i][k];
+                for (std::size_t j = k; j < n; ++j)
+                  a[i][j] -= factor * a[k][j];
+                b[i] -= factor * b[k];
+              }
+        }
+      return b;
+    }
+
+    inline double equality_error(const DenseVector &c)
+    {
+      return norm_inf(c);
+    }
+
+    inline double inequality_error(const DenseVector &g)
+    {
+      double result = 0.0;
+      for (const double value : g) result = std::max(result, value);
+      return std::max(0.0, result);
+    }
+
+    inline double bound_error(const DenseVector &x, const DenseVector &lower,
+                              const DenseVector &upper)
+    {
+      double result = 0.0;
+      for (std::size_t i = 0; i < x.size(); ++i)
+        result = std::max(result, std::max(lower[i] - x[i], x[i] - upper[i]));
+      return std::max(0.0, result);
+    }
+
+    inline DenseVector gradient(const DenseEqualitySQPCallbacks &cb,
+                                const DenseVector &x)
+    {
+      auto g = cb.objective_gradient(x);
+      if (g.size() != x.size())
+        throw std::invalid_argument("objective gradient has wrong size");
+      return g;
+    }
+
+    inline DenseMatrix jacobian(const std::function<DenseMatrix(const DenseVector &)> &f,
+                                const DenseVector &x, std::size_t rows)
+    {
+      if (rows == 0) return {};
+      auto j = f(x);
+      if (j.size() != rows)
+        throw std::invalid_argument("constraint Jacobian has wrong row count");
+      for (const auto &row : j)
+        if (row.size() != x.size())
+          throw std::invalid_argument("constraint Jacobian has wrong column count");
+      return j;
+    }
+
+    struct QPSolution
+    {
+      DenseVector step;
+      DenseVector multipliers;
+      double regularization = 0.0;
+    };
+
+    inline QPSolution qp_step(const DenseMatrix &hessian,
+                              const DenseVector &grad,
+                              const DenseMatrix &constraints,
+                              const DenseVector &rhs)
+    {
+      const std::size_t n = grad.size(), m = constraints.size();
+      DenseMatrix base_kkt(n + m, DenseVector(n + m, 0.0));
+      DenseVector b(n + m, 0.0);
+      for (std::size_t i = 0; i < n; ++i)
+        {
+          b[i] = -grad[i];
+          for (std::size_t j = 0; j < n; ++j) base_kkt[i][j] = hessian[i][j];
+        }
+      for (std::size_t r = 0; r < m; ++r)
+        {
+          b[n + r] = rhs[r];
+          for (std::size_t j = 0; j < n; ++j)
+            base_kkt[j][n + r] = base_kkt[n + r][j] = constraints[r][j];
+        }
+      double matrix_scale = 1.0;
+      for (const auto &row : base_kkt)
+        for (const double value : row)
+          matrix_scale = std::max(matrix_scale, std::abs(value));
+      DenseVector solution;
+      double regularization = 0.0;
+      const double retry_scales[] = {0.0, 1e-12, 1e-10, 1e-8,
+                                     1e-6, 1e-4, 1e-2};
+      bool solved = false;
+      for (const double retry_scale : retry_scales)
+        {
+          auto kkt = base_kkt;
+          regularization = retry_scale * matrix_scale;
+          if (regularization > 0.0)
+            for (std::size_t r = 0; r < m; ++r)
+              kkt[n + r][n + r] = -regularization;
+          try
+            {
+              solution = solve(std::move(kkt), b);
+              solved = true;
+              break;
+            }
+          catch (const std::runtime_error &)
+            {}
+        }
+      if (!solved)
+        throw std::runtime_error(
+          "dense SQP KKT system remains singular after regularization retries");
+      QPSolution result;
+      result.step.assign(solution.begin(), solution.begin() + n);
+      result.multipliers.assign(solution.begin() + n, solution.end());
+      result.regularization = regularization;
+      return result;
+    }
+
+    inline DenseVector clamp(const DenseVector &x, const DenseVector &lower,
+                             const DenseVector &upper)
+    {
+      DenseVector result(x.size());
+      for (std::size_t i = 0; i < x.size(); ++i)
+        result[i] = std::max(lower[i], std::min(upper[i], x[i]));
+      return result;
+    }
+  } // namespace dense_sqp_detail
+
+  inline DenseEqualitySQPResult minimize_dense_sand_sqp(
+    DenseVector initial, const DenseVector &lower, const DenseVector &upper,
+    const DenseEqualitySQPCallbacks &cb,
+    const DenseEqualitySQPOptions &options = {})
+  {
+    using namespace dense_sqp_detail;
+    if (initial.empty() || lower.size() != initial.size() ||
+        upper.size() != initial.size() || !cb.objective ||
+        !cb.objective_gradient || !cb.equalities || !cb.equality_jacobian ||
+        options.max_iterations == 0 || options.max_line_search_steps == 0 ||
+        !(options.feasibility_tolerance > 0.0) ||
+        !(options.stationarity_tolerance > 0.0) ||
+        !(std::isfinite(options.maximum_step_norm) &&
+          options.maximum_step_norm > 0.0) ||
+        !(std::isfinite(options.nonlinear_feasibility_allowance) &&
+          options.nonlinear_feasibility_allowance >= 0.0))
+      throw std::invalid_argument("invalid dense equality SQP inputs");
+    for (std::size_t i = 0; i < initial.size(); ++i)
+      if (std::isnan(lower[i]) || std::isnan(upper[i]) || !(lower[i] < upper[i]) ||
+          !std::isfinite(initial[i]))
+        throw std::invalid_argument("dense SQP requires non-NaN ordered bounds and finite initial values");
+    if (static_cast<bool>(cb.inequalities) !=
+        static_cast<bool>(cb.inequality_jacobian))
+      throw std::invalid_argument("inequality callback and Jacobian must be paired");
+
+    DenseEqualitySQPDiagnostics d;
+    DenseVector x = clamp(initial, lower, upper);
+    const std::size_t n = x.size();
+    DenseMatrix bmat(n, DenseVector(n, 0.0));
+    for (std::size_t i = 0; i < n; ++i)
+      bmat[i][i] = options.initial_hessian_diagonal;
+    auto evaluate = [&](const DenseVector &at, double &f, DenseVector &c,
+                        DenseVector &g) {
+      f = cb.objective(at);
+      ++d.objective_evaluations;
+      c = cb.equalities(at);
+      g = cb.inequalities ? cb.inequalities(at) : DenseVector{};
+      if (!std::isfinite(f)) throw std::runtime_error("dense SQP objective is non-finite");
+      for (double v : c) if (!std::isfinite(v)) throw std::runtime_error("non-finite equality");
+      for (double v : g) if (!std::isfinite(v)) throw std::runtime_error("non-finite inequality");
+    };
+    double f = 0.0;
+    DenseVector c, g;
+    evaluate(x, f, c, g);
+    const std::size_t me = c.size();
+    if (me == 0)
+      throw std::invalid_argument("dense equality SQP requires at least one equality");
+    if ((!options.equality_scales.empty() && options.equality_scales.size() != me) ||
+        (!options.inequality_scales.empty() && options.inequality_scales.size() != g.size()))
+      throw std::invalid_argument("dense SQP residual scales have the wrong size");
+    for (double scale : options.equality_scales)
+      if (!(std::isfinite(scale) && scale > 0.0))
+        throw std::invalid_argument("equality scales must be positive");
+    for (double scale : options.inequality_scales)
+      if (!(std::isfinite(scale) && scale > 0.0))
+        throw std::invalid_argument("inequality scales must be positive");
+    auto scaled_eq_error = [&](const DenseVector &values) {
+      double error = 0.0;
+      for (std::size_t i = 0; i < values.size(); ++i)
+        error = std::max(error, std::abs(values[i]) /
+          (options.equality_scales.empty() ? 1.0 : options.equality_scales[i]));
+      return error;
+    };
+    auto scaled_ineq_error = [&](const DenseVector &values) {
+      double error = 0.0;
+      for (std::size_t i = 0; i < values.size(); ++i)
+        error = std::max(error, std::max(0.0, values[i]) /
+          (options.inequality_scales.empty() ? 1.0 : options.inequality_scales[i]));
+      return error;
+    };
+    auto scaled_feasibility_l1 = [&](const DenseVector &equalities,
+                                     const DenseVector &inequalities) {
+      double violation = 0.0;
+      for (std::size_t i = 0; i < equalities.size(); ++i)
+        violation += std::abs(equalities[i]) /
+          (options.equality_scales.empty() ? 1.0 : options.equality_scales[i]);
+      for (std::size_t i = 0; i < inequalities.size(); ++i)
+        violation += std::max(0.0, inequalities[i]) /
+          (options.inequality_scales.empty() ? 1.0 : options.inequality_scales[i]);
+      return violation;
+    };
+    auto eq_scale = [&](std::size_t i) {
+      return options.equality_scales.empty() ? 1.0 : options.equality_scales[i];
+    };
+    auto ineq_scale = [&](std::size_t i) {
+      return options.inequality_scales.empty() ? 1.0 : options.inequality_scales[i];
+    };
+    DenseVector grad = gradient(cb, x);
+
+    for (unsigned int iteration = 0; iteration < options.max_iterations; ++iteration)
+      {
+        auto je = jacobian(cb.equality_jacobian, x, c.size());
+        auto ji = cb.inequalities ? jacobian(cb.inequality_jacobian, x, g.size()) : DenseMatrix{};
+        DenseMatrix active = je;
+        DenseVector rhs(c.size());
+        std::vector<unsigned char> active_is_inequality(c.size(), 0);
+        std::vector<unsigned char> active_may_release(c.size(), 0);
+        const auto no_inequality = std::numeric_limits<std::size_t>::max();
+        std::vector<std::size_t> active_inequality_index(c.size(), no_inequality);
+        for (std::size_t i = 0; i < c.size(); ++i)
+          {
+            rhs[i] = -c[i] / eq_scale(i);
+            for (double &value : active[i]) value /= eq_scale(i);
+          }
+        for (std::size_t r = 0; r < g.size(); ++r)
+          if (g[r] / ineq_scale(r) >= -options.active_tolerance)
+            {
+              auto row = ji[r];
+              for (double &value : row) value /= ineq_scale(r);
+              active.push_back(std::move(row));
+              rhs.push_back(-g[r] / ineq_scale(r));
+              active_is_inequality.push_back(1);
+              active_may_release.push_back(g[r] <= 0.0);
+              active_inequality_index.push_back(r);
+            }
+
+        DenseVector step, multipliers;
+        unsigned int active_set_tries = 0;
+        while (true)
+          {
+            auto qp = qp_step(bmat, grad, active, rhs);
+            d.maximum_kkt_regularization = std::max(
+              d.maximum_kkt_regularization, qp.regularization);
+            step = std::move(qp.step);
+            multipliers = std::move(qp.multipliers);
+            bool released = false;
+            for (std::size_t r = active.size(); r-- > c.size();)
+              if (active_is_inequality[r] && active_may_release[r] &&
+                  multipliers[r] < -options.active_tolerance)
+                {
+                  active.erase(active.begin() + r);
+                  rhs.erase(rhs.begin() + r);
+                  active_is_inequality.erase(active_is_inequality.begin() + r);
+                  active_may_release.erase(active_may_release.begin() + r);
+                  active_inequality_index.erase(active_inequality_index.begin() + r);
+                  released = true;
+                  ++d.active_set_changes;
+                }
+            if (released)
+              {
+                if (++active_set_tries >= options.max_active_set_steps)
+                  {
+                    auto final_qp = qp_step(bmat, grad, active, rhs);
+                    d.maximum_kkt_regularization = std::max(
+                      d.maximum_kkt_regularization, final_qp.regularization);
+                    step = std::move(final_qp.step);
+                    multipliers = std::move(final_qp.multipliers);
+                    break;
+                  }
+                continue;
+              }
+            bool changed = false;
+            for (std::size_t i = 0; i < n; ++i)
+              if (((x[i] <= lower[i] + options.active_tolerance && step[i] < 0.0) ||
+                   (x[i] >= upper[i] - options.active_tolerance && step[i] > 0.0)))
+                {
+                  DenseVector row(n, 0.0);
+                  row[i] = step[i] < 0.0 ? -1.0 : 1.0;
+                  active.push_back(std::move(row)); rhs.push_back(0.0);
+                  active_is_inequality.push_back(1);
+                  active_may_release.push_back(1);
+                  active_inequality_index.push_back(no_inequality);
+                  changed = true; ++d.active_set_changes;
+                }
+            for (std::size_t r = 0; r < g.size(); ++r)
+              if (g[r] / ineq_scale(r) < -options.active_tolerance)
+                {
+                  DenseVector scaled_row = ji[r];
+                  for (double &value : scaled_row) value /= ineq_scale(r);
+                  const double predicted = g[r] / ineq_scale(r) +
+                    dot(scaled_row, step);
+                  if (predicted > options.active_tolerance)
+                    {
+                      auto row = ji[r];
+                      for (double &value : row) value /= ineq_scale(r);
+                      active.push_back(std::move(row));
+                      rhs.push_back(-g[r] / ineq_scale(r));
+                      active_is_inequality.push_back(1);
+                      active_may_release.push_back(1);
+                      active_inequality_index.push_back(r);
+                      changed = true; ++d.active_set_changes;
+                    }
+                }
+            if (!changed) break;
+            if (++active_set_tries >= options.max_active_set_steps)
+              {
+                auto final_qp = qp_step(bmat, grad, active, rhs);
+                d.maximum_kkt_regularization = std::max(
+                  d.maximum_kkt_regularization, final_qp.regularization);
+                step = std::move(final_qp.step);
+                multipliers = std::move(final_qp.multipliers);
+                break;
+              }
+          }
+        DenseVector lagrangian_gradient = grad;
+        double dual_feasibility_violation = 0.0;
+        for (std::size_t r = 0; r < active.size(); ++r)
+          {
+            for (std::size_t i = 0; i < n; ++i)
+              lagrangian_gradient[i] += active[r][i] * multipliers[r];
+            if (active_is_inequality[r])
+              dual_feasibility_violation = std::max(
+                dual_feasibility_violation, std::max(0.0, -multipliers[r]));
+          }
+        d.projected_stationarity = std::max(
+          norm_inf(lagrangian_gradient), dual_feasibility_violation);
+        d.iterations = iteration;
+        d.equality_violation = equality_error(c);
+        d.scaled_equality_violation = scaled_eq_error(c);
+        d.inequality_violation = inequality_error(g);
+        d.scaled_inequality_violation = scaled_ineq_error(g);
+        d.bound_violation = bound_error(x, lower, upper);
+        d.objective = f;
+        d.projected_stationarity /= std::max(1.0, norm_inf(grad));
+        if (d.scaled_equality_violation <= options.feasibility_tolerance &&
+            d.scaled_inequality_violation <= options.feasibility_tolerance &&
+            d.bound_violation <= options.feasibility_tolerance &&
+            d.projected_stationarity <= options.stationarity_tolerance)
+          { d.converged = true; d.stop_reason = "feasible_and_stationary"; break; }
+        const double unconstrained_step_norm = norm_two(step);
+        d.trust_region_limited =
+          unconstrained_step_norm > options.maximum_step_norm;
+        if (d.trust_region_limited)
+          {
+            ++d.trust_region_capped_steps;
+            const double scale = options.maximum_step_norm / unconstrained_step_norm;
+            for (double &value : step) value *= scale;
+          }
+        d.step_norm = norm_two(step);
+        if (norm_inf(step) < options.minimum_step)
+          { d.stop_reason = "stalled_step"; break; }
+
+        const double current_violation = scaled_feasibility_l1(c, g);
+        bool accepted = false;
+        double alpha = 1.0;
+        DenseVector trial;
+        double trial_f = f;
+        DenseVector trial_c, trial_g;
+        for (unsigned int ls = 0; ls < options.max_line_search_steps; ++ls)
+          {
+            DenseVector raw(n);
+            for (std::size_t i = 0; i < n; ++i) raw[i] = x[i] + alpha * step[i];
+            trial = clamp(raw, lower, upper);
+            evaluate(trial, trial_f, trial_c, trial_g);
+            const double violation = scaled_feasibility_l1(trial_c, trial_g);
+            const double objective_slope = dot(grad, step);
+            const bool objective_accept =
+              trial_f <= f + options.armijo * alpha * std::min(0.0, objective_slope) &&
+              violation <= current_violation +
+                std::max(options.feasibility_tolerance, 0.1 * current_violation) +
+                options.nonlinear_feasibility_allowance * alpha * alpha *
+                  d.step_norm * d.step_norm;
+            const bool feasibility_accept =
+              violation < current_violation * (1.0 - 1e-3 * alpha);
+            if (objective_accept || feasibility_accept)
+              { accepted = true; break; }
+            alpha *= 0.5;
+            ++d.line_search_backtracks;
+          }
+        if (!accepted)
+          { d.stop_reason = "line_search_failed"; break; }
+
+        DenseVector new_grad = gradient(cb, trial);
+        // Powell-damped BFGS secant for the Lagrangian at the current QP
+        // multipliers: y = grad_x L(x_{k+1}, lambda_k) - grad_x L(x_k, lambda_k).
+        DenseVector trial_lagrangian_gradient = new_grad;
+        const auto trial_je = jacobian(cb.equality_jacobian, trial, trial_c.size());
+        const auto trial_ji = cb.inequalities ?
+          jacobian(cb.inequality_jacobian, trial, trial_g.size()) : DenseMatrix{};
+        for (std::size_t r = 0; r < active.size(); ++r)
+          {
+            DenseVector row;
+            if (r < c.size())
+              {
+                row = trial_je[r];
+                for (double &value : row) value /= eq_scale(r);
+              }
+            else if (active_inequality_index[r] != no_inequality)
+              {
+                const auto index = active_inequality_index[r];
+                row = trial_ji[index];
+                for (double &value : row) value /= ineq_scale(index);
+              }
+            else
+              row = active[r]; // active variable bound: constant Jacobian
+            for (std::size_t i = 0; i < n; ++i)
+              trial_lagrangian_gradient[i] += row[i] * multipliers[r];
+          }
+        DenseVector s(n), y(n);
+        for (std::size_t i = 0; i < n; ++i)
+          {
+            s[i] = trial[i] - x[i];
+            y[i] = trial_lagrangian_gradient[i] - lagrangian_gradient[i];
+          }
+        const auto bs = matvec(bmat, s);
+        const double sbs = dot(s, bs);
+        double sy = dot(s, y);
+        if (sbs > 1e-14)
+          {
+            if (sy < 0.2 * sbs)
+              {
+                const double theta = 0.8 * sbs / (sbs - sy);
+                for (std::size_t i = 0; i < n; ++i)
+                  y[i] = theta * y[i] + (1.0 - theta) * bs[i];
+                sy = dot(s, y);
+              }
+          }
+        if (sbs > 1e-14 && sy > 1e-14)
+          for (std::size_t i = 0; i < n; ++i)
+            for (std::size_t j = 0; j < n; ++j)
+              bmat[i][j] += y[i] * y[j] / sy - bs[i] * bs[j] / sbs;
+        x = std::move(trial); f = trial_f; c = std::move(trial_c);
+        g = std::move(trial_g); grad = std::move(new_grad);
+      }
+    if (d.stop_reason == "not_started") d.stop_reason = "iteration_limit";
+    if (d.iterations == 0 && options.max_iterations > 0 && !d.converged)
+      d.iterations = options.max_iterations;
+    d.objective = f;
+    d.equality_violation = equality_error(c);
+    d.scaled_equality_violation = scaled_eq_error(c);
+    d.inequality_violation = inequality_error(g);
+    d.scaled_inequality_violation = scaled_ineq_error(g);
+    d.bound_violation = bound_error(x, lower, upper);
+    return {std::move(x), std::move(d)};
+  }
+} // namespace topd2::optimizers

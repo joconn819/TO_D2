@@ -402,6 +402,11 @@ namespace topd2
     std::vector<HeatLoadCaseResponse> final_load_case_responses;
     std::vector<double> initial_response_constraint_residuals;
     std::vector<double> final_response_constraint_residuals;
+    std::string optimization_formulation = "NAND";
+    double sand_pde_residual_inf = 0.0;
+    double sand_state_reanalysis_gap_inf = 0.0;
+    double sand_projected_stationarity = 0.0;
+    bool sand_kkt_converged = false;
   };
 
   struct HeatComplianceResult

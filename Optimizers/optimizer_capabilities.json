@@ -38,6 +38,21 @@
       "requires_hessian": false
     },
     {
+      "name": "SAND_SQP",
+      "enum": "sand_sqp",
+      "supported_physics": ["heat"],
+      "dimensions": [2],
+      "benchmarks": ["volume_to_sink"],
+      "formulations": ["SAND"],
+      "design_variables": ["continuous_density"],
+      "requires_objective_gradient": true,
+      "maximum_inequality_constraints": 1,
+      "constraint_kinds": ["volume"],
+      "equality_constraints": true,
+      "requires_hessian": false,
+      "maximum_design_cells": 128
+    },
+    {
       "name": "BESO",
       "enum": "bidirectional_evolution",
       "supported_physics": ["elasticity"],

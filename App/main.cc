@@ -1,6 +1,7 @@
 #include "../Models/Elasticity.hpp"
 #include "../Models/DesignMetrics.hpp"
 #include "../Models/Heat.hpp"
+#include "../Models/HeatSANDOptimization.hpp"
 #include "../Models/Material.hpp"
 #include "../Optimizers/OptimizerCapabilities.hpp"
 
@@ -28,6 +29,7 @@
 #include <string>
 #include <unordered_map>
 #include <cstdint>
+#include <utility>
 
 namespace
 {
@@ -49,7 +51,8 @@ namespace
                          "[--filter-storage csr|on_the_fly] "
                          "--move-limit M --backend serial|cuda "
                          "[--linear-solver SparseDirectUMFPACK|CG|CGJacobi|CGSSOR|CGMG] "
-                         "[--optimizer OC|MMA|GCMMA|BESO|BESO_CONNECTED] "
+                         "[--optimizer OC|MMA|GCMMA|BESO|BESO_CONNECTED|SAND_SQP] "
+                         "[--formulation NAND|SAND] "
                          "[--operator-representation assembled|matrix_free|matrix_free_cpu] "
                          "[--fixed-density-reference true] "
                          "[--density-output final|none] "
@@ -498,7 +501,12 @@ namespace
     const double beso_local_volume_violation = 0.0,
     const double beso_local_volume_max_fraction = 0.0,
     const std::vector<topd2::BesoCandidateReanalysisRecord> &
-      beso_candidate_reanalysis = {})
+      beso_candidate_reanalysis = {},
+    const std::string &formulation = "NAND",
+    const double sand_pde_residual_inf = 0.0,
+    const double sand_state_reanalysis_gap_inf = 0.0,
+    const double sand_projected_stationarity = 0.0,
+    const bool sand_kkt_converged = false)
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -509,6 +517,7 @@ namespace
     output << std::setprecision(17)
            << "{\n  \"schema_version\": 1,\n"
            << "  \"physics\": \"" << physics << "\",\n"
+           << "  \"formulation\": \"" << formulation << "\",\n"
            << "  \"initial_objective\": " << initial_objective << ",\n"
            << "  \"final_objective\": " << final_objective << ",\n"
            << "  \"volume_fraction\": " << volume_fraction << ",\n"
@@ -517,6 +526,15 @@ namespace
            << "  \"filter_storage\": \"" << filter_storage << "\",\n"
            << "  \"iterations\": " << iterations << ",\n"
            << "  \"stop_reason\": \"" << stop_reason << "\"";
+    if (formulation == "SAND")
+      output << ",\n  \"sand_diagnostics\": {\n"
+             << "    \"pde_residual_inf\": " << sand_pde_residual_inf << ",\n"
+             << "    \"independent_state_gap_inf\": "
+             << sand_state_reanalysis_gap_inf << ",\n"
+             << "    \"projected_stationarity\": "
+             << sand_projected_stationarity << ",\n"
+             << "    \"kkt_converged\": "
+             << (sand_kkt_converged ? "true" : "false") << "\n  }";
     if (best_beso_design_restored)
       output << ",\n  \"best_design_restored\": true,\n"
              << "  \"best_design_iteration\": "
@@ -658,8 +676,22 @@ namespace
       return topd2::OptimizerType::bidirectional_evolution;
     if (name == "BESO_CONNECTED")
       return topd2::OptimizerType::connected_bidirectional_evolution;
+    if (name == "SAND_SQP")
+      return topd2::OptimizerType::sand_sqp;
     throw std::invalid_argument(
-      "--optimizer must be OC, MMA, GCMMA, BESO, or BESO_CONNECTED");
+      "--optimizer must be OC, MMA, GCMMA, BESO, BESO_CONNECTED, or SAND_SQP");
+  }
+
+  topd2::OptimizationFormulation selected_formulation(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--formulation");
+    const std::string name = found == options.end() ? "NAND" : found->second;
+    if (name == "NAND")
+      return topd2::OptimizationFormulation::nand;
+    if (name == "SAND")
+      return topd2::OptimizationFormulation::sand;
+    throw std::invalid_argument("--formulation must be NAND or SAND");
   }
 
   topd2::MaterialInterpolation selected_material_interpolation(
@@ -1844,20 +1876,44 @@ int main(int argc, char **argv)
         throw std::invalid_argument(
           "Q2 supports assembled heat/elasticity cases (including the 2D uniform-square center-sink case) and matrix_free volume-to-sink heat or cantilever elasticity; matrix_free_cpu remains Q1-only");
       const auto optimizer = selected_optimizer(options);
+      const auto formulation = selected_formulation(options);
       if (topd2::is_beso_optimizer(optimizer) &&
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
         throw std::invalid_argument(
           "BESO currently supports only 2D elasticity cantilevers");
       topd2::validate_optimizer_request(
         optimizer,
-        topd2::OptimizationFormulation::nand,
+        formulation,
         1,
-        0,
+        formulation == topd2::OptimizationFormulation::sand ? 1 : 0,
         !topd2::is_beso_optimizer(optimizer),
         true);
       const bool sensitivity_filter = selected_sensitivity_filter(options);
       const auto projection = selected_projection(options);
       const auto regularization = selected_regularization(options);
+      if (formulation == topd2::OptimizationFormulation::sand)
+        {
+          const auto design_filter = options.find("--design-filter");
+          const bool identity_filter = design_filter != options.end() &&
+            design_filter->second == "identity";
+          const auto filter_radius = optional_finite_number(
+            options, "--filter-radius", 0.0);
+          if (optimizer != topd2::OptimizerType::sand_sqp ||
+              physics != "heat" || benchmark != "volume_to_sink" ||
+              dimension != 2 || polynomial_degree != 1 ||
+              backend != "serial" ||
+              linear_solver != topd2::LinearSolverType::sparse_direct ||
+              operator_representation !=
+                topd2::LinearOperatorRepresentation::assembled ||
+              !identity_filter || filter_radius != 0.0 || projection.enabled ||
+              regularization.type != topd2::DensityRegularizationType::none ||
+              selected_material_interpolation(options) !=
+                topd2::MaterialInterpolation::simp ||
+              optional_finite_number(options, "--minimum-density", 1e-3) <= 0.0)
+            throw std::invalid_argument(
+              "SAND_SQP currently supports only 2D Q1 SIMP volume_to_sink heat "
+              "with identity density mapping, no regularization, and Serial assembled direct solves");
+        }
       topd2::LinearSolverOptions solver_options;
       solver_options.relative_tolerance = optional_finite_number(
         options, "--solver-tolerance", solver_options.relative_tolerance);
@@ -2114,7 +2170,77 @@ int main(int argc, char **argv)
             throw std::invalid_argument(
               "heat load cases currently require thermal_compliance response");
           const auto optimization_call_start = Clock::now();
-          if (dimension == 3)
+          if (formulation == topd2::OptimizationFormulation::sand)
+            {
+              if (response_type != "thermal_compliance" ||
+                  !source_regions.empty() || !heat_cases.empty() ||
+                  !response_constraints.empty())
+                throw std::invalid_argument(
+                  "SAND_SQP currently supports thermal_compliance with one "
+                  "uniform source and only the volume inequality");
+              topd2::HeatSANDOptimizationOptions2D sand_options;
+              sand_options.subdivisions_x = subdivisions_x;
+              sand_options.subdivisions_y = subdivisions_y;
+              sand_options.maximum_iterations = iterations;
+              sand_options.conductivity = finite_number(options, "--thermal-conductivity");
+              sand_options.heat_source = finite_number(options, "--heat-source");
+              sand_options.maximum_volume_fraction = volume_fraction;
+              sand_options.minimum_density = minimum_density;
+              sand_options.minimum_conductivity_ratio = minimum_conductivity_ratio;
+              sand_options.penalty = penalty;
+              sand_options.ramp_parameter = ramp_parameter;
+              sand_options.interpolation = material_interpolation;
+              sand_options.sink_patch = heat_sink_patch;
+              sand_options.domain = geometry_2d;
+              const auto sand_result =
+                topd2::optimize_heat_sand_volume_to_sink_2d(sand_options);
+              result.optimization_formulation = "SAND";
+              result.optimization_dofs =
+                sand_result.initial_analysis.dofs +
+                static_cast<unsigned int>(sand_result.final_density.size());
+              result.initial_objective = sand_result.initial_analysis.compliance;
+              result.final_objective = sand_result.final_analysis.compliance;
+              result.final_volume_fraction = sand_result.final_volume_fraction;
+              result.iterations = sand_result.optimizer.iterations;
+              result.stop_reason = sand_result.optimizer.stop_reason;
+              result.final_density = sand_result.final_density;
+              result.sand_pde_residual_inf = sand_result.final_pde_residual_inf;
+              result.sand_state_reanalysis_gap_inf =
+                sand_result.final_state_reanalysis_gap_inf;
+              result.sand_projected_stationarity =
+                sand_result.optimizer.projected_stationarity;
+              result.sand_kkt_converged = sand_result.optimizer.converged;
+              result.optimization_loop_seconds =
+                std::chrono::duration<double>(Clock::now() -
+                  optimization_call_start).count();
+              topd2::HeatOptimizationRecord initial_record;
+              initial_record.iteration = 0;
+              initial_record.objective = result.initial_objective;
+              initial_record.volume_fraction = volume_fraction;
+              initial_record.material_interpolation = "SIMP";
+              initial_record.material_parameter = penalty;
+              initial_record.gray_fraction = topd2::gray_fraction(
+                std::vector<double>(sand_result.final_density.size(), volume_fraction));
+              initial_record.state_solve_diagnostics =
+                sand_result.initial_analysis.state_solve_diagnostics;
+              result.history.push_back(std::move(initial_record));
+              topd2::HeatOptimizationRecord final_record;
+              final_record.iteration = result.iterations;
+              final_record.objective = result.final_objective;
+              final_record.volume_fraction = result.final_volume_fraction;
+              final_record.material_interpolation = "SIMP";
+              final_record.material_parameter = penalty;
+              final_record.gray_fraction = topd2::gray_fraction(result.final_density);
+              final_record.state_solve_diagnostics =
+                sand_result.final_analysis.state_solve_diagnostics;
+              result.history.push_back(std::move(final_record));
+              result.linear_solve_history.push_back({1, 0, "sand_initialization",
+                "state", sand_result.initial_analysis.state_solve_diagnostics});
+              result.linear_solve_history.push_back({2, result.iterations,
+                "sand_final_reanalysis", "state",
+                sand_result.final_analysis.state_solve_diagnostics});
+            }
+          else if (dimension == 3)
             {
               if (response_type == "thermal_compliance")
                 result = topd2::optimize_heat_volume_to_sink_3d(
@@ -2312,7 +2438,13 @@ int main(int argc, char **argv)
                  "weighted_sum" : "worst_case"),
             result.initial_response_constraint_residuals,
             result.final_response_constraint_residuals,
-            selected_on_the_fly_filter(options) ? "on_the_fly" : "csr");
+            selected_on_the_fly_filter(options) ? "on_the_fly" : "csr",
+            0, false, 0, 0, 0, 0.5, 0.0, 0.0, 0.0, {},
+            result.optimization_formulation,
+            result.sand_pde_residual_inf,
+            result.sand_state_reanalysis_gap_inf,
+            result.sand_projected_stationarity,
+            result.sand_kkt_converged);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,

@@ -208,12 +208,6 @@ def main():
         print(f"Realization exported from {density_field} to {output_prefix}")
         return 0
 
-    unsupported = []
-    if case["formulation"] != "NAND":
-        unsupported.append("formulation=NAND")
-    if unsupported:
-        parser.error("run currently supports " + ", ".join(unsupported))
-
     resolved_case = deepcopy(case)
     resolved_case["backend"] = args.backend or case["backend"]
     if (resolved_case["operator_representation"] == "matrix_free_cpu" and
@@ -379,6 +373,7 @@ def main():
         str(case["optimization"]["beso_candidate_reanalysis_count"]),
         "--linear-solver", case["linear_solver"],
         "--optimizer", case["optimizer"],
+        "--formulation", case["formulation"],
         "--operator-representation", case["operator_representation"],
         "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
         "--solver-max-iterations",

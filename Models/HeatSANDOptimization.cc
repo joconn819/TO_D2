@@ -1,0 +1,264 @@
+#include "HeatSANDOptimization.hpp"
+
+#include "Material.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <numeric>
+#include <stdexcept>
+
+namespace topd2
+{
+  namespace
+  {
+    HeatProblem make_sand_heat_problem(
+      const HeatSANDOptimizationOptions2D &options,
+      const std::vector<double> &cell_conductivity)
+    {
+      HeatProblem problem;
+      problem.subdivisions_x = options.subdivisions_x;
+      problem.subdivisions_y = options.subdivisions_y;
+      problem.polynomial_degree = 1;
+      problem.domain = options.domain;
+      problem.conductivity = options.conductivity;
+      problem.source = [source = options.heat_source](const dealii::Point<2> &) {
+        return source;
+      };
+      problem.cell_conductivity = cell_conductivity;
+      problem.boundaries = {
+        {0, HeatBoundaryType::insulated, {}},
+        {1, HeatBoundaryType::insulated, {}},
+        {2, HeatBoundaryType::insulated, {}},
+        {3, HeatBoundaryType::insulated, {}},
+        {4, HeatBoundaryType::dirichlet,
+         [](const dealii::Point<2> &) { return 0.0; }}};
+
+      const auto &domain = options.domain;
+      const double lower = domain.y(
+        options.sink_patch.center_y - 0.5 * options.sink_patch.width_y);
+      const double upper = domain.y(
+        options.sink_patch.center_y + 0.5 * options.sink_patch.width_y);
+      bool has_selected_face = false;
+      for (unsigned int j = 0; j < options.subdivisions_y; ++j)
+        {
+          const double y = domain.y((j + 0.5) / options.subdivisions_y);
+          has_selected_face = has_selected_face || (y >= lower && y <= upper);
+        }
+      const unsigned int nearest = std::min(
+        options.subdivisions_y - 1,
+        static_cast<unsigned int>(std::max(
+          0.0, std::floor(options.sink_patch.center_y * options.subdivisions_y))));
+      const double nearest_y = domain.y(
+        (nearest + 0.5) / options.subdivisions_y);
+      problem.boundary_id_selector = [lower, upper, has_selected_face, nearest_y](
+        const dealii::Point<2> &point, const unsigned int geometric_id) {
+        if (geometric_id != 0)
+          return geometric_id;
+        return (point[1] >= lower && point[1] <= upper) ||
+               (!has_selected_face && std::abs(point[1] - nearest_y) <= 1e-12) ?
+          4u : geometric_id;
+      };
+      return problem;
+    }
+
+    std::vector<double> physical_conductivity(
+      const std::size_t count, const double rho,
+      const HeatSANDOptimizationOptions2D &options)
+    {
+      const double void_k = options.minimum_conductivity_ratio * options.conductivity;
+      const double value = material_stiffness(
+        rho, options.conductivity, void_k, options.penalty,
+        options.ramp_parameter, options.interpolation);
+      return std::vector<double>(count, value);
+    }
+  }
+
+  HeatSANDOptimizationResult2D optimize_heat_sand_volume_to_sink_2d(
+    const HeatSANDOptimizationOptions2D &options)
+  {
+    const std::size_t cells = static_cast<std::size_t>(options.subdivisions_x) *
+                              options.subdivisions_y;
+    if (options.subdivisions_x == 0 || options.subdivisions_y == 0 || cells > 128)
+      throw std::invalid_argument("heat SAND requires a positive mesh with at most 128 cells");
+    if (!(options.domain.is_valid() && std::isfinite(options.conductivity) &&
+          options.conductivity > 0.0 && std::isfinite(options.heat_source) &&
+          options.heat_source > 0.0 &&
+          std::isfinite(options.maximum_volume_fraction) &&
+          options.maximum_volume_fraction > options.minimum_density &&
+          options.maximum_volume_fraction <= 1.0 &&
+          std::isfinite(options.minimum_density) && options.minimum_density > 0.0 &&
+          std::isfinite(options.minimum_conductivity_ratio) &&
+          options.minimum_conductivity_ratio > 0.0 &&
+          options.minimum_conductivity_ratio < 1.0 &&
+          std::isfinite(options.penalty) && options.penalty > 0.0 &&
+          std::isfinite(options.ramp_parameter) && options.ramp_parameter >= 0.0 &&
+          options.maximum_iterations > 0 &&
+          options.sink_patch.width_y > 0.0 && options.sink_patch.width_y <= 1.0 &&
+          options.sink_patch.center_y >= 0.5 * options.sink_patch.width_y &&
+          options.sink_patch.center_y <= 1.0 - 0.5 * options.sink_patch.width_y))
+      throw std::invalid_argument("invalid heat SAND volume-to-sink options");
+
+    // Start from the feasible uniform design. One NAND solve provides a
+    // consistent state vector; no state solves occur in the SQP callbacks.
+    const double initial_density = options.maximum_volume_fraction;
+    auto initial_problem = make_sand_heat_problem(
+      options, physical_conductivity(cells, initial_density, options));
+    initial_problem.return_state_solution = true;
+    HeatSANDOptimizationResult2D result;
+    result.initial_analysis = solve_heat(initial_problem);
+
+    HeatProblem sand_problem = make_sand_heat_problem(
+      options, std::vector<double>(cells, options.conductivity));
+    HeatSANDOperator2D sand(
+      sand_problem, options.interpolation, options.penalty,
+      options.ramp_parameter, options.minimum_conductivity_ratio);
+    const std::size_t dofs = sand.n_dofs();
+    const std::size_t variables = cells + dofs;
+    const std::size_t equalities = dofs;
+    const double source_power = options.heat_source * options.domain.width *
+                                options.domain.height;
+    const double temperature_scale = std::abs(
+      result.initial_analysis.compliance / source_power);
+    if (!(std::isfinite(temperature_scale) && temperature_scale > 0.0))
+      throw std::runtime_error(
+        "heat SAND could not determine a finite temperature variable scale");
+    result.temperature_variable_scale = temperature_scale;
+
+    auto density_of = [cells](const std::vector<double> &x) {
+      return std::vector<double>(x.begin(), x.begin() + cells);
+    };
+    // The physical temperatures are typically tens or hundreds of times
+    // larger than densities. Optimize theta=T/Tref so the dense SQP sees
+    // dimensionless variables with comparable scales.
+    auto temperature_of = [cells, dofs, temperature_scale](
+      const std::vector<double> &x) {
+      std::vector<double> temperature(
+        x.begin() + cells, x.begin() + cells + dofs);
+      for (double &value : temperature)
+        value *= temperature_scale;
+      return temperature;
+    };
+    std::vector<double> initial(variables, initial_density);
+    for (std::size_t i = 0; i < dofs; ++i)
+      initial[cells + i] =
+        result.initial_analysis.state_solution[i] / temperature_scale;
+
+    optimizers::DenseEqualitySQPCallbacks callbacks;
+    callbacks.objective = [&](const std::vector<double> &x) {
+      return sand.evaluate_compliance_and_volume(
+        temperature_of(x), density_of(x), options.maximum_volume_fraction)
+        .thermal_compliance;
+    };
+    callbacks.objective_gradient = [&](const std::vector<double> &x) {
+      const auto response = sand.evaluate_compliance_and_volume(
+        temperature_of(x), density_of(x), options.maximum_volume_fraction);
+      std::vector<double> gradient(variables, 0.0);
+      std::copy(response.thermal_compliance_density_gradient.begin(),
+                response.thermal_compliance_density_gradient.end(), gradient.begin());
+      std::copy(response.thermal_compliance_temperature_gradient.begin(),
+                response.thermal_compliance_temperature_gradient.end(),
+                gradient.begin() + cells);
+      for (std::size_t i = cells; i < variables; ++i)
+        gradient[i] *= temperature_scale;
+      return gradient;
+    };
+    callbacks.equalities = [&](const std::vector<double> &x) {
+      return sand.residual(temperature_of(x), density_of(x));
+    };
+    callbacks.equality_jacobian = [&](const std::vector<double> &x) {
+      const auto rho = density_of(x);
+      const auto temperature = temperature_of(x);
+      optimizers::DenseMatrix jacobian(equalities,
+                                       std::vector<double>(variables, 0.0));
+      for (std::size_t column = 0; column < cells; ++column)
+        {
+          std::vector<double> direction(cells, 0.0);
+          direction[column] = 1.0;
+          const auto action = sand.apply_design_jacobian(
+            temperature, rho, direction);
+          for (std::size_t row = 0; row < equalities; ++row)
+            jacobian[row][column] = action[row];
+        }
+      for (std::size_t column = 0; column < dofs; ++column)
+        {
+          std::vector<double> direction(dofs, 0.0);
+          direction[column] = 1.0;
+          const auto action = sand.apply_state_jacobian(direction, rho);
+          for (std::size_t row = 0; row < equalities; ++row)
+            jacobian[row][cells + column] =
+              temperature_scale * action[row];
+        }
+      return jacobian;
+    };
+    callbacks.inequalities = [&](const std::vector<double> &x) {
+      return std::vector<double>{sand.evaluate_compliance_and_volume(
+        temperature_of(x), density_of(x), options.maximum_volume_fraction)
+        .volume_constraint_residual};
+    };
+    callbacks.inequality_jacobian = [&](const std::vector<double> &x) {
+      const auto response = sand.evaluate_compliance_and_volume(
+        temperature_of(x), density_of(x), options.maximum_volume_fraction);
+      std::vector<double> row(variables, 0.0);
+      std::copy(response.volume_density_gradient.begin(),
+                response.volume_density_gradient.end(), row.begin());
+      return optimizers::DenseMatrix{std::move(row)};
+    };
+
+    optimizers::DenseEqualitySQPOptions sqp;
+    sqp.max_iterations = options.maximum_iterations;
+    sqp.feasibility_tolerance = options.feasibility_tolerance;
+    sqp.stationarity_tolerance = options.stationarity_tolerance;
+    // The small dense first SAND case is deliberately conservative: the SQP
+    // subproblem is only a local model of the nonlinear SIMP residual.
+    sqp.maximum_step_norm = 0.05;
+    sqp.nonlinear_feasibility_allowance = 0.01;
+    sqp.equality_scales.assign(equalities, 1.0);
+    const auto initial_jacobian = callbacks.equality_jacobian(initial);
+    for (std::size_t row = 0; row < equalities; ++row)
+      {
+        double row_norm = 0.0;
+        for (const double value : initial_jacobian[row])
+          row_norm = std::max(row_norm, std::abs(value));
+        sqp.equality_scales[row] = std::max(row_norm, 1e-12);
+      }
+    sqp.inequality_scales = {1.0};
+    std::vector<double> lower(variables, -std::numeric_limits<double>::infinity());
+    std::vector<double> upper(variables, std::numeric_limits<double>::infinity());
+    std::fill(lower.begin(), lower.begin() + cells, options.minimum_density);
+    std::fill(upper.begin(), upper.begin() + cells, 1.0);
+    const auto optimized = optimizers::minimize_dense_sand_sqp(
+      std::move(initial), lower, upper, callbacks, sqp);
+    result.optimizer = optimized.diagnostics;
+    result.final_density = density_of(optimized.x);
+    result.final_temperature = temperature_of(optimized.x);
+    const auto final_residual = sand.residual(
+      result.final_temperature, result.final_density);
+    for (const double value : final_residual)
+      result.final_pde_residual_inf = std::max(
+        result.final_pde_residual_inf, std::abs(value));
+    result.final_volume_fraction = std::accumulate(
+      result.final_density.begin(), result.final_density.end(), 0.0) /
+      result.final_density.size();
+
+    // Independent NAND verification at the final full-space density.
+    auto final_problem = make_sand_heat_problem(
+      options, std::vector<double>(cells, options.conductivity));
+    const double void_k = options.minimum_conductivity_ratio * options.conductivity;
+    final_problem.cell_conductivity.resize(cells);
+    for (std::size_t cell = 0; cell < cells; ++cell)
+      final_problem.cell_conductivity[cell] = material_stiffness(
+        result.final_density[cell], options.conductivity, void_k,
+        options.penalty, options.ramp_parameter, options.interpolation);
+    final_problem.return_state_solution = true;
+    result.final_analysis = solve_heat(final_problem);
+    if (result.final_analysis.state_solution.size() != result.final_temperature.size())
+      throw std::runtime_error(
+        "independent heat reanalysis returned a different state size");
+    for (std::size_t i = 0; i < result.final_temperature.size(); ++i)
+      result.final_state_reanalysis_gap_inf = std::max(
+        result.final_state_reanalysis_gap_inf,
+        std::abs(result.final_temperature[i] -
+                 result.final_analysis.state_solution[i]));
+    return result;
+  }
+}

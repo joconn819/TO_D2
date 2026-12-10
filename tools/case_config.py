@@ -161,6 +161,7 @@ OPTIMIZER_CAPABILITIES = {
         "maximum_inequality_constraints": item[
             "maximum_inequality_constraints"
         ],
+        "maximum_design_cells": item.get("maximum_design_cells"),
         "constraint_kinds": set(item["constraint_kinds"]),
         "equality_constraints": item["equality_constraints"],
         "requires_hessian": item["requires_hessian"],
@@ -313,6 +314,48 @@ def load_case(path):
             + ", ".join(sorted(capabilities["formulations"]))
         )
     opt = resolved["optimization"]
+    if resolved["optimizer"] == "SAND_SQP":
+        if (resolved["physics"] != "heat" or
+                resolved["dimension"] != 2 or
+                resolved["benchmark"] != "volume_to_sink" or
+                resolved["formulation"] != "SAND" or
+                resolved["discretization"]["polynomial_degree"] != 1 or
+                resolved["backend"] != "serial"):
+            raise CaseConfigError(
+                "SAND_SQP currently supports only 2D Q1 heat volume_to_sink "
+                "SAND cases on the Serial backend"
+            )
+        response_type = case.get("response", {}).get(
+            "type", "thermal_compliance"
+        )
+        if response_type != "thermal_compliance":
+            raise CaseConfigError(
+                "SAND_SQP currently supports only thermal_compliance objective"
+            )
+        if resolved["run_mode"] != "optimization":
+            raise CaseConfigError(
+                "SAND_SQP currently supports optimization run_mode only"
+            )
+        if resolved["constraints"] != []:
+            raise CaseConfigError(
+                "SAND_SQP currently supports only the volume inequality; "
+                "response constraints are unsupported"
+            )
+        load = resolved["load"]
+        if (load["cases"] or load["source_regions"] or
+                load["sampled_source"] is not None):
+            raise CaseConfigError(
+                "SAND_SQP currently supports only the default single heat source"
+            )
+        if opt["design_filter"] != "identity":
+            raise CaseConfigError(
+                "SAND_SQP currently requires identity density mapping "
+                "with filter_radius=0"
+            )
+        if opt["material_interpolation"] != "SIMP":
+            raise CaseConfigError("SAND_SQP currently supports SIMP only")
+        if opt["regularization_type"] != "none":
+            raise CaseConfigError("SAND_SQP currently does not support regularization")
     if resolved["optimizer"] == "GCMMA":
         supported_problem = (
             (resolved["physics"] == "elasticity" and
@@ -875,6 +918,13 @@ def load_case(path):
     effective_subdivisions = [value * refinement_factor
                               for value in base_subdivisions]
     effective_cell_count = math.prod(effective_subdivisions)
+    if (resolved["optimizer"] == "SAND_SQP" and
+            effective_cell_count > capabilities["maximum_design_cells"]):
+        raise CaseConfigError(
+            f"SAND_SQP dense preflight is limited to "
+            f"{capabilities['maximum_design_cells']} design cells; "
+            f"requested mesh has {effective_cell_count}"
+        )
     direct_solver = not resolved["linear_solver"].startswith("CG")
     maximum_cells = (
         32768 if dimension == 2 and direct_solver else

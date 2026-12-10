@@ -8,7 +8,8 @@ namespace topd2
     moving_asymptotes,
     gcmma,
     bidirectional_evolution,
-    connected_bidirectional_evolution
+    connected_bidirectional_evolution,
+    sand_sqp
   };
 
   inline constexpr bool is_beso_optimizer(const OptimizerType optimizer)

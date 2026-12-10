@@ -1603,6 +1603,89 @@ class CaseConfigTests(unittest.TestCase):
                 CaseConfigError, "does not support formulation=SAND"):
             load_case(self.write_case(case))
 
+    def test_accepts_bounded_sand_sqp_heat_case(self):
+        case = {
+            "name": "sand-sqp-heat-small",
+            "physics": "heat",
+            "benchmark": "volume_to_sink",
+            "formulation": "SAND",
+            "dimension": 2,
+            "optimizer": "SAND_SQP",
+            "backend": "serial",
+            "discretization": {"polynomial_degree": 1},
+            "mesh": {"nx": 8, "ny": 4},
+            "optimization": {
+                "design_filter": "identity",
+                "filter_radius": 0.0,
+                "material_interpolation": "SIMP",
+                "regularization_type": "none",
+            },
+        }
+        resolved = load_case(self.write_case(case))
+        self.assertEqual(resolved["optimizer"], "SAND_SQP")
+        self.assertEqual(resolved["response"]["type"], "thermal_compliance")
+        self.assertEqual(resolved["mesh"]["effective_subdivisions"], [8, 4])
+
+    def test_rejects_sand_sqp_unsupported_cases_before_mesh_use(self):
+        base = {
+            "name": "sand-sqp-preflight",
+            "physics": "heat",
+            "benchmark": "volume_to_sink",
+            "formulation": "SAND",
+            "dimension": 2,
+            "optimizer": "SAND_SQP",
+            "backend": "serial",
+            "mesh": {"nx": 8, "ny": 4},
+            "optimization": {
+                "design_filter": "identity",
+                "filter_radius": 0.0,
+            },
+        }
+        rejected = (
+            ({"physics": "elasticity", "benchmark": "cantilever"},
+             "2D Q1 heat volume_to_sink SAND"),
+            ({"benchmark": "uniform_square_center_sink"},
+             "2D Q1 heat volume_to_sink SAND"),
+            ({"dimension": 3}, "2D Q1 heat volume_to_sink SAND"),
+            ({"backend": "cuda"}, "2D Q1 heat volume_to_sink SAND"),
+            ({"discretization": {"polynomial_degree": 2}},
+             "2D Q1 heat volume_to_sink SAND"),
+            ({"response": {"type": "mean_temperature"}},
+             "thermal_compliance objective"),
+            ({"constraints": [{"type": "mean_temperature"}]},
+             "only the volume inequality"),
+            ({"load": {"source_regions": [{"name": "extra"}]}},
+             "default single heat source"),
+            ({"load": {"sampled_source": "source.csv"}},
+             "default single heat source"),
+            ({"load": {"cases": [
+                {"name": "case-a", "weight": 0.5, "heat_source": 1.0,
+                 "source_regions": []},
+                {"name": "case-b", "weight": 0.5, "heat_source": 1.0,
+                 "source_regions": []},
+            ]}},
+             "default single heat source"),
+            ({"optimization": {"design_filter": "two_field_density"}},
+             "requires identity density mapping"),
+            ({"optimization": {"material_interpolation": "RAMP"}},
+             "supports SIMP only"),
+            ({"optimization": {"regularization_type": "gradient",
+                                "regularization_weight": 0.2}},
+             "does not support regularization"),
+            ({"mesh": {"nx": 16, "ny": 9}},
+             "limited to 128 design cells"),
+        )
+        for updates, message in rejected:
+            with self.subTest(updates=updates):
+                case = json.loads(json.dumps(base))
+                for key, value in updates.items():
+                    if key in {"mesh", "optimization", "load", "response"}:
+                        case.setdefault(key, {}).update(value)
+                    else:
+                        case[key] = value
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(self.write_case(case))
+
     def test_rejects_boolean_dimension_and_unknown_fields(self):
         path = self.write_case({"name": "bad", "dimension": True})
         with self.assertRaisesRegex(CaseConfigError, "dimension"):
