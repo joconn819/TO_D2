@@ -78,6 +78,18 @@ namespace topd2::optimizers
     double maximum_equality_restoration_norm = 0.0;
     double maximum_restoration_residual_before = 0.0;
     double maximum_restoration_residual_after = 0.0;
+    double last_line_search_alpha = 0.0;
+    double last_line_search_objective_change = 0.0;
+    double last_line_search_directional_derivative = 0.0;
+    double last_line_search_feasibility_l1 = 0.0;
+    double last_qp_step_norm = 0.0;
+    double last_qp_model_directional_derivative = 0.0;
+    double first_line_search_objective_change = 0.0;
+    double first_line_search_directional_derivative = 0.0;
+    double first_line_search_feasibility_l1 = 0.0;
+    double first_line_search_actual_step_norm = 0.0;
+    bool first_line_search_trial_evaluated = false;
+    bool last_line_search_trial_evaluated = false;
     bool converged = false;
     std::string stop_reason = "not_started";
   };
@@ -368,6 +380,7 @@ namespace topd2::optimizers
         std::vector<unsigned char> active_may_release(c.size(), 0);
         const auto no_inequality = std::numeric_limits<std::size_t>::max();
         std::vector<std::size_t> active_inequality_index(c.size(), no_inequality);
+        std::vector<std::size_t> active_bound_index(c.size(), no_inequality);
         for (std::size_t i = 0; i < c.size(); ++i)
           {
             rhs[i] = -c[i] / eq_scale(i);
@@ -383,6 +396,7 @@ namespace topd2::optimizers
               active_is_inequality.push_back(1);
               active_may_release.push_back(g[r] <= 0.0);
               active_inequality_index.push_back(r);
+              active_bound_index.push_back(no_inequality);
             }
 
         DenseVector step, multipliers;
@@ -404,6 +418,7 @@ namespace topd2::optimizers
                   active_is_inequality.erase(active_is_inequality.begin() + r);
                   active_may_release.erase(active_may_release.begin() + r);
                   active_inequality_index.erase(active_inequality_index.begin() + r);
+                  active_bound_index.erase(active_bound_index.begin() + r);
                   released = true;
                   ++d.active_set_changes;
                 }
@@ -427,11 +442,18 @@ namespace topd2::optimizers
                 {
                   DenseVector row(n, 0.0);
                   row[i] = step[i] < 0.0 ? -1.0 : 1.0;
-                  active.push_back(std::move(row)); rhs.push_back(0.0);
-                  active_is_inequality.push_back(1);
-                  active_may_release.push_back(1);
-                  active_inequality_index.push_back(no_inequality);
-                  changed = true; ++d.active_set_changes;
+                  const bool already_active = std::find(
+                    active_bound_index.begin(), active_bound_index.end(), i) !=
+                    active_bound_index.end();
+                  if (!already_active)
+                    {
+                      active.push_back(std::move(row)); rhs.push_back(0.0);
+                      active_is_inequality.push_back(1);
+                      active_may_release.push_back(1);
+                      active_inequality_index.push_back(no_inequality);
+                      active_bound_index.push_back(i);
+                      changed = true; ++d.active_set_changes;
+                    }
                 }
             for (std::size_t r = 0; r < g.size(); ++r)
               if (g[r] / ineq_scale(r) < -options.active_tolerance)
@@ -449,6 +471,7 @@ namespace topd2::optimizers
                       active_is_inequality.push_back(1);
                       active_may_release.push_back(1);
                       active_inequality_index.push_back(r);
+                      active_bound_index.push_back(no_inequality);
                       changed = true; ++d.active_set_changes;
                     }
                 }
@@ -463,6 +486,12 @@ namespace topd2::optimizers
                 break;
               }
           }
+        // The QP's multiplier regularization can leave tiny residuals in
+        // active bound rows. Enforce those simple bound equations exactly;
+        // the equality residual is checked again after trial restoration.
+        for (const auto bound_index : active_bound_index)
+          if (bound_index != no_inequality)
+            step[bound_index] = 0.0;
         DenseVector lagrangian_gradient = grad;
         double dual_feasibility_violation = 0.0;
         for (std::size_t r = 0; r < active.size(); ++r)
@@ -489,6 +518,7 @@ namespace topd2::optimizers
             d.projected_stationarity <= options.stationarity_tolerance)
           { d.converged = true; d.stop_reason = "feasible_and_stationary"; break; }
         const double unconstrained_step_norm = norm_two(step);
+        d.last_qp_step_norm = unconstrained_step_norm;
         d.trust_region_limited =
           unconstrained_step_norm > options.maximum_step_norm;
         if (d.trust_region_limited)
@@ -498,19 +528,35 @@ namespace topd2::optimizers
             for (double &value : step) value *= scale;
           }
         d.step_norm = norm_two(step);
+        d.last_qp_model_directional_derivative = dot(grad, step);
         if (norm_inf(step) < options.minimum_step)
           { d.stop_reason = "stalled_step"; break; }
 
         const double current_violation = scaled_feasibility_l1(c, g);
         bool accepted = false;
         double alpha = 1.0;
+        // Preserve the QP direction when a trial reaches a variable bound.
+        // Componentwise clamping changes the direction and can violate an
+        // active linear constraint such as the volume bound.
+        for (std::size_t i = 0; i < n; ++i)
+          {
+            if (step[i] > 0.0 && std::isfinite(upper[i]))
+              alpha = std::min(alpha, std::max(0.0,
+                (upper[i] - x[i]) / step[i]));
+            else if (step[i] < 0.0 && std::isfinite(lower[i]))
+              alpha = std::min(alpha, std::max(0.0,
+                (lower[i] - x[i]) / step[i]));
+          }
         DenseVector trial;
         double trial_f = f;
         DenseVector trial_c, trial_g;
         for (unsigned int ls = 0; ls < options.max_line_search_steps; ++ls)
           {
+            d.last_line_search_alpha = alpha;
+            d.last_line_search_trial_evaluated = false;
             DenseVector raw(n);
-            for (std::size_t i = 0; i < n; ++i) raw[i] = x[i] + alpha * step[i];
+            for (std::size_t i = 0; i < n; ++i)
+              raw[i] = x[i] + alpha * step[i];
             trial = clamp(raw, lower, upper);
             if (cb.restore_feasibility)
               {
@@ -544,6 +590,8 @@ namespace topd2::optimizers
             DenseVector actual_step(n);
             for (std::size_t i = 0; i < n; ++i)
               actual_step[i] = trial[i] - x[i];
+            if (ls == 0)
+              d.first_line_search_actual_step_norm = norm_two(actual_step);
             if (norm_two(actual_step) > options.maximum_step_norm * (1.0 + 1e-12))
               {
                 alpha *= 0.5;
@@ -552,9 +600,20 @@ namespace topd2::optimizers
               }
             evaluate(trial, trial_f, trial_c, trial_g);
             const double violation = scaled_feasibility_l1(trial_c, trial_g);
+            d.last_line_search_trial_evaluated = true;
+            d.last_line_search_objective_change = trial_f - f;
+            d.last_line_search_feasibility_l1 = violation;
             d.maximum_restoration_residual_after = std::max(
               d.maximum_restoration_residual_after, norm_inf(trial_c));
             const double objective_slope = dot(grad, actual_step);
+            d.last_line_search_directional_derivative = objective_slope;
+            if (ls == 0)
+              {
+                d.first_line_search_trial_evaluated = true;
+                d.first_line_search_objective_change = trial_f - f;
+                d.first_line_search_directional_derivative = objective_slope;
+                d.first_line_search_feasibility_l1 = violation;
+              }
             const bool objective_accept =
               // actual_step already includes the line-search fraction alpha
               // (and any feasibility retraction), so applying alpha again

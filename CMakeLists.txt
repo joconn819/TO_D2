@@ -100,6 +100,47 @@ if(BUILD_TESTING)
   set_tests_properties(sand_sqp_heat_case_run_serial
     sand_sqp_heat_case_outputs_serial PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  set(_sand_heat_long_case_file
+    "${CMAKE_SOURCE_DIR}/cases/sand-sqp-heat-2d-2000iter.json")
+  set(_sand_heat_long_directory
+    "${CMAKE_BINARY_DIR}/case-runs/sand-sqp-heat-2d-converged-serial")
+  set(_sand_heat_long_prefix
+    "${_sand_heat_long_directory}/sand-sqp-heat-2d-2000iter")
+  add_test(NAME sand_sqp_heat_converged_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 8192 --
+      "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+      "${_sand_heat_long_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_sand_heat_long_directory}")
+  add_test(NAME sand_sqp_heat_converged_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_sand_sqp_converged_outputs.py"
+      "${_sand_heat_long_prefix}")
+  set_tests_properties(sand_sqp_heat_converged_case_outputs_serial PROPERTIES
+    DEPENDS sand_sqp_heat_converged_case_run_serial)
+  set(_nand_heat_sand_reference_case
+    "${CMAKE_SOURCE_DIR}/cases/nand-heat-oc-sand-reference-2d.json")
+  set(_nand_heat_sand_reference_directory
+    "${CMAKE_BINARY_DIR}/case-runs/nand-heat-oc-sand-reference-serial")
+  set(_nand_heat_sand_reference_prefix
+    "${_nand_heat_sand_reference_directory}/nand-heat-oc-sand-reference-2d")
+  add_test(NAME nand_heat_sand_reference_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_nand_heat_sand_reference_case}"
+      --executable "$<TARGET_FILE:topd2>" --backend serial
+      --output-dir "${_nand_heat_sand_reference_directory}")
+  add_test(NAME nand_heat_sand_reference_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_nand_heat_sand_reference.py"
+      "${_nand_heat_sand_reference_prefix}")
+  set_tests_properties(nand_heat_sand_reference_case_outputs_serial PROPERTIES
+    DEPENDS nand_heat_sand_reference_case_run_serial)
+  set_tests_properties(
+    sand_sqp_heat_converged_case_run_serial
+    sand_sqp_heat_converged_case_outputs_serial
+    nand_heat_sand_reference_case_run_serial
+    nand_heat_sand_reference_case_outputs_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   if(Kokkos_ENABLE_CUDA)
     set(_gcmma_cuda_directory
       "${CMAKE_BINARY_DIR}/case-runs/gcmma-cantilever-2d-cuda")

@@ -510,7 +510,21 @@ namespace
     const double sand_maximum_restoration_norm = 0.0,
     const double sand_maximum_restoration_residual_before = 0.0,
     const double sand_maximum_restoration_residual_after = 0.0,
-    const bool sand_kkt_converged = false)
+    const bool sand_kkt_converged = false,
+    const unsigned int sand_line_search_backtracks = 0,
+    const unsigned int sand_trust_region_capped_steps = 0,
+    const double sand_last_line_search_alpha = 0.0,
+    const double sand_last_line_search_objective_change = 0.0,
+    const double sand_last_line_search_directional_derivative = 0.0,
+    const double sand_last_line_search_feasibility_l1 = 0.0,
+    const double sand_last_qp_step_norm = 0.0,
+    const double sand_last_qp_model_directional_derivative = 0.0,
+    const double sand_first_line_search_objective_change = 0.0,
+    const double sand_first_line_search_directional_derivative = 0.0,
+    const double sand_first_line_search_feasibility_l1 = 0.0,
+    const double sand_first_line_search_actual_step_norm = 0.0,
+    const bool sand_first_line_search_trial_evaluated = false,
+    const bool sand_last_line_search_trial_evaluated = false)
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -545,6 +559,36 @@ namespace
              << sand_maximum_restoration_residual_before << ",\n"
              << "    \"maximum_restoration_residual_after\": "
              << sand_maximum_restoration_residual_after << ",\n"
+             << "    \"line_search_backtracks\": "
+             << sand_line_search_backtracks << ",\n"
+             << "    \"trust_region_capped_steps\": "
+             << sand_trust_region_capped_steps << ",\n"
+             << "    \"last_line_search_alpha\": "
+             << sand_last_line_search_alpha << ",\n"
+             << "    \"last_line_search_objective_change\": "
+             << sand_last_line_search_objective_change << ",\n"
+             << "    \"last_line_search_directional_derivative\": "
+             << sand_last_line_search_directional_derivative << ",\n"
+             << "    \"last_line_search_feasibility_l1\": "
+             << sand_last_line_search_feasibility_l1 << ",\n"
+             << "    \"last_qp_step_norm\": "
+             << sand_last_qp_step_norm << ",\n"
+             << "    \"last_qp_model_directional_derivative\": "
+             << sand_last_qp_model_directional_derivative << ",\n"
+             << "    \"first_line_search_objective_change\": "
+             << sand_first_line_search_objective_change << ",\n"
+             << "    \"first_line_search_directional_derivative\": "
+             << sand_first_line_search_directional_derivative << ",\n"
+             << "    \"first_line_search_feasibility_l1\": "
+             << sand_first_line_search_feasibility_l1 << ",\n"
+             << "    \"first_line_search_actual_step_norm\": "
+             << sand_first_line_search_actual_step_norm << ",\n"
+             << "    \"first_line_search_trial_evaluated\": "
+             << (sand_first_line_search_trial_evaluated ? "true" : "false")
+             << ",\n"
+             << "    \"last_line_search_trial_evaluated\": "
+             << (sand_last_line_search_trial_evaluated ? "true" : "false")
+             << ",\n"
              << "    \"kkt_converged\": "
              << (sand_kkt_converged ? "true" : "false") << "\n  }";
     if (best_beso_design_restored)
@@ -2229,6 +2273,34 @@ int main(int argc, char **argv)
                 sand_result.optimizer.maximum_restoration_residual_before;
               result.sand_maximum_restoration_residual_after =
                 sand_result.optimizer.maximum_restoration_residual_after;
+              result.sand_line_search_backtracks =
+                sand_result.optimizer.line_search_backtracks;
+              result.sand_trust_region_capped_steps =
+                sand_result.optimizer.trust_region_capped_steps;
+              result.sand_last_line_search_alpha =
+                sand_result.optimizer.last_line_search_alpha;
+              result.sand_last_line_search_objective_change =
+                sand_result.optimizer.last_line_search_objective_change;
+              result.sand_last_line_search_directional_derivative =
+                sand_result.optimizer.last_line_search_directional_derivative;
+              result.sand_last_line_search_feasibility_l1 =
+                sand_result.optimizer.last_line_search_feasibility_l1;
+              result.sand_last_qp_step_norm =
+                sand_result.optimizer.last_qp_step_norm;
+              result.sand_last_qp_model_directional_derivative =
+                sand_result.optimizer.last_qp_model_directional_derivative;
+              result.sand_first_line_search_objective_change =
+                sand_result.optimizer.first_line_search_objective_change;
+              result.sand_first_line_search_directional_derivative =
+                sand_result.optimizer.first_line_search_directional_derivative;
+              result.sand_first_line_search_feasibility_l1 =
+                sand_result.optimizer.first_line_search_feasibility_l1;
+              result.sand_first_line_search_actual_step_norm =
+                sand_result.optimizer.first_line_search_actual_step_norm;
+              result.sand_first_line_search_trial_evaluated =
+                sand_result.optimizer.first_line_search_trial_evaluated;
+              result.sand_last_line_search_trial_evaluated =
+                sand_result.optimizer.last_line_search_trial_evaluated;
               result.sand_kkt_converged = sand_result.optimizer.converged;
               result.optimization_loop_seconds =
                 std::chrono::duration<double>(Clock::now() -
@@ -2468,7 +2540,21 @@ int main(int argc, char **argv)
             result.sand_maximum_restoration_norm,
             result.sand_maximum_restoration_residual_before,
             result.sand_maximum_restoration_residual_after,
-            result.sand_kkt_converged);
+            result.sand_kkt_converged,
+            result.sand_line_search_backtracks,
+            result.sand_trust_region_capped_steps,
+            result.sand_last_line_search_alpha,
+            result.sand_last_line_search_objective_change,
+            result.sand_last_line_search_directional_derivative,
+            result.sand_last_line_search_feasibility_l1,
+            result.sand_last_qp_step_norm,
+            result.sand_last_qp_model_directional_derivative,
+            result.sand_first_line_search_objective_change,
+            result.sand_first_line_search_directional_derivative,
+            result.sand_first_line_search_feasibility_l1,
+            result.sand_first_line_search_actual_step_norm,
+            result.sand_first_line_search_trial_evaluated,
+            result.sand_last_line_search_trial_evaluated);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,

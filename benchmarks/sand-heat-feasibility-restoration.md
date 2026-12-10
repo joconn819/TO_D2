@@ -1,6 +1,6 @@
-# SAND heat feasibility restoration screen
+# Matched SAND/NAND heat pilot verification
 
-This small CPU Serial screen evaluates nonlinear-feasibility restoration and line-search behavior in the bounded 2D Q1 heat SAND_SQP pilot. Reproducible 100- and 2,000-update-budget inputs are [`cases/sand-sqp-heat-2d-100iter.json`](../cases/sand-sqp-heat-2d-100iter.json) and [`cases/sand-sqp-heat-2d-2000iter.json`](../cases/sand-sqp-heat-2d-2000iter.json); the 20-update test input remains [`cases/sand-sqp-heat-2d.json`](../cases/sand-sqp-heat-2d.json).
+This small CPU Serial screen verifies the bounded 2D Q1 heat SAND_SQP pilot against a matched NAND OC run and documents feasibility-restoration and active-bound fixes. Reproducible inputs are [`cases/sand-sqp-heat-2d-2000iter.json`](../cases/sand-sqp-heat-2d-2000iter.json) and [`cases/nand-heat-oc-sand-reference-2d.json`](../cases/nand-heat-oc-sand-reference-2d.json). Both use the same 8×4 mesh, source, sink, conductivity, SIMP p=3 material law, identity design mapping, and 0.4 volume target.
 
 ## Method
 
@@ -8,20 +8,23 @@ After the SQP line search proposes a trial point, the heat adapter projects a de
 
 ## CPU Serial result
 
-| Quantity | 20-update smoke | 100-update screen |
+| Quantity | SAND_SQP | NAND OC |
 | --- | ---: | ---: |
-| Mesh | 8×4 | 8×4 |
-| Compliance | 55.1660 → 48.1225 | 55.1660 → 24.0830 |
-| Volume fraction | 0.399830 | 0.399199 |
-| PDE residual infinity norm | 1.42e-15 | 6.11e-16 |
-| Independent NAND state gap | 6.39e-14 | 2.13e-14 |
-| Projected stationarity | 40.77 | 41.41 |
-| Stop reason | iteration limit | iteration limit |
+| Mesh and optimization DoFs | 8×4; 77 | 8×4; 45 |
+| Initial compliance | 55.1660 | 55.1660 |
+| Final compliance | 10.1130 | 11.1830 |
+| Volume fraction | 0.400000 | 0.400000 |
+| Iterations and stop | 507; `feasible_and_stationary` | 35; `change_tolerance` |
+| Final SAND PDE residual infinity norm | 7.49e-16 | — |
+| Maximum NAND relative true residual | — | 1.58e-14 |
+| Independent NAND state gap | 5.33e-15 | NAND state solve |
+| Projected stationarity | 1.27e-7 | not reported by OC |
+| Wall time / peak RSS | 2.26 s / 65,008 KiB | 0.26 s / 64,232 KiB |
 
-The corrected Armijo test was also exercised with a 2,000-update budget. The run stops at update 180 with `line_search_failed`: compliance 11.7360, volume 0.400000, PDE residual 2.78e-15, independent state gap 8.88e-15, and projected stationarity 5.89. The better objective and stationarity show progress, but the line-search failure and nonzero KKT residual leave the optimizer unqualified.
+The SAND run also reports 581 state-restoration calls, 347 trust-region-capped steps, and 74 line-search backtracks. The last accepted full-space step has norm 7.49e-7, and the KKT stationarity meets the configured 1e-6 tolerance. The bound-active-set duplicate fix and exact enforcement of active simple bounds prevent zero-length line-search steps caused by regularized duplicate bound rows.
 
-Both runs keep the volume bound and independently reanalyze to essentially the same state. The stronger feasibility result does not establish KKT convergence: projected stationarity remains large, the objective continues to change, and these runs stop at their iteration limits. SAND remains experimental. The dense state restoration, small mesh, single heat response, and Serial-only case are explicit scope limits.
+These runs verify a narrow matched heat integration, not an optimizer ranking: the methods use different stopping criteria, and the mesh is only 8×4. The SAND result is independently reanalyzed by the NAND heat solver; the maximum state gap is 5.33e-15. The lower SAND compliance is an observed result for this case and is not a general superiority claim. SAND remains limited to a dense, Serial-only 2D heat adapter capped at 128 design cells; elasticity, 3D, broader responses and constraints, and scale qualification remain open.
 
 ## Validation
 
-`dense_equality_sqp`, `sand_sqp_heat_case_run_serial`, and `sand_sqp_heat_case_outputs_serial` pass in `build/repo-serial`. The 100- and 2,000-update-budget cases completed with one CPU thread under an 8 GiB process virtual-memory cap. The Armijo test now uses the actual corrected step, which already includes the line-search fraction. CUDA SAND optimization is not enabled by this adapter; CUDA build/operator checks do not imply CUDA execution of this pilot.
+`dense_equality_sqp`, `sand_sqp_heat_case_run_serial`, and `sand_sqp_heat_case_outputs_serial` pass in `build/repo-serial`. Both matched cases ran with one CPU thread under an 8 GiB process virtual-memory cap. The Armijo condition uses the actual corrected step, which already includes the line-search fraction. CUDA SAND optimization is not enabled by this adapter; CUDA build/operator checks do not imply CUDA execution of this pilot.

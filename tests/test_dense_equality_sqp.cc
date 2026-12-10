@@ -88,6 +88,47 @@ int main()
       return EXIT_FAILURE;
     }
 
+  DenseEqualitySQPCallbacks multiple_lower_bound_callbacks;
+  multiple_lower_bound_callbacks.objective = [](const DenseVector &x) {
+    return x[0] + 10.0 * x[1] + 9.0 * x[2];
+  };
+  multiple_lower_bound_callbacks.objective_gradient = [](const DenseVector &) {
+    return DenseVector{1.0, 10.0, 9.0};
+  };
+  multiple_lower_bound_callbacks.equalities = [](const DenseVector &x) {
+    return DenseVector{x[0] + x[1] + x[2]};
+  };
+  multiple_lower_bound_callbacks.equality_jacobian = [](const DenseVector &) {
+    return DenseMatrix{{1.0, 1.0, 1.0}};
+  };
+  auto multiple_lower_bound_options = options;
+  multiple_lower_bound_options.max_active_set_steps = 8;
+  multiple_lower_bound_options.inequality_scales.clear();
+  const auto multiple_lower_bound_result = minimize_dense_sand_sqp(
+    {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}, {1.0, 1.0, 1.0},
+    multiple_lower_bound_callbacks, multiple_lower_bound_options);
+  if (!multiple_lower_bound_result.diagnostics.converged ||
+      multiple_lower_bound_result.diagnostics.active_set_changes < 2 ||
+      std::abs(multiple_lower_bound_result.x[0]) > 1e-12 ||
+      std::abs(multiple_lower_bound_result.x[1]) > 1e-12 ||
+      std::abs(multiple_lower_bound_result.x[2]) > 1e-12 ||
+      multiple_lower_bound_result.diagnostics.bound_violation >
+        multiple_lower_bound_options.feasibility_tolerance ||
+      multiple_lower_bound_result.diagnostics.projected_stationarity >
+        multiple_lower_bound_options.stationarity_tolerance)
+    {
+      std::cerr << "dense SQP multiple lower-bound activation failed: x=("
+                << multiple_lower_bound_result.x[0] << ", "
+                << multiple_lower_bound_result.x[1] << ", "
+                << multiple_lower_bound_result.x[2] << "), stationarity="
+                << multiple_lower_bound_result.diagnostics.projected_stationarity
+                << ", active-set changes="
+                << multiple_lower_bound_result.diagnostics.active_set_changes
+                << ", stop="
+                << multiple_lower_bound_result.diagnostics.stop_reason << '\n';
+      return EXIT_FAILURE;
+    }
+
   DenseEqualitySQPCallbacks inactive_constraint_callbacks;
   inactive_constraint_callbacks.objective = [](const DenseVector &x) {
     return (x[0] - 0.2) * (x[0] - 0.2) + x[1] * x[1];

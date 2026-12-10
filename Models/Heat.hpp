@@ -410,6 +410,20 @@ namespace topd2
     double sand_maximum_restoration_norm = 0.0;
     double sand_maximum_restoration_residual_before = 0.0;
     double sand_maximum_restoration_residual_after = 0.0;
+    unsigned int sand_line_search_backtracks = 0;
+    unsigned int sand_trust_region_capped_steps = 0;
+    double sand_last_line_search_alpha = 0.0;
+    double sand_last_line_search_objective_change = 0.0;
+    double sand_last_line_search_directional_derivative = 0.0;
+    double sand_last_line_search_feasibility_l1 = 0.0;
+    double sand_last_qp_step_norm = 0.0;
+    double sand_last_qp_model_directional_derivative = 0.0;
+    double sand_first_line_search_objective_change = 0.0;
+    double sand_first_line_search_directional_derivative = 0.0;
+    double sand_first_line_search_feasibility_l1 = 0.0;
+    double sand_first_line_search_actual_step_norm = 0.0;
+    bool sand_first_line_search_trial_evaluated = false;
+    bool sand_last_line_search_trial_evaluated = false;
     bool sand_kkt_converged = false;
   };
 

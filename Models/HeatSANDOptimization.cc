@@ -212,7 +212,8 @@ namespace topd2
       const double trial_volume = std::accumulate(
         trial_density.begin(), trial_density.end(), 0.0) / cells;
       if (current_volume <= options.maximum_volume_fraction &&
-          trial_volume > options.maximum_volume_fraction)
+          trial_volume > options.maximum_volume_fraction +
+            options.feasibility_tolerance)
         {
           // Interpolate along the proposed SQP segment to the volume boundary.
           // This preserves the optimizer's direction, unlike a uniform density
@@ -286,6 +287,10 @@ namespace topd2
 
     optimizers::DenseEqualitySQPOptions sqp;
     sqp.max_iterations = options.maximum_iterations;
+    // Density box bounds can require several active-set updates before the
+    // QP direction is feasible. Two passes could leave an outward component,
+    // forcing the line search to a zero feasible fraction at an active bound.
+    sqp.max_active_set_steps = static_cast<unsigned int>(cells + 1);
     sqp.feasibility_tolerance = options.feasibility_tolerance;
     sqp.stationarity_tolerance = options.stationarity_tolerance;
     // The small dense first SAND case is deliberately conservative: the SQP
