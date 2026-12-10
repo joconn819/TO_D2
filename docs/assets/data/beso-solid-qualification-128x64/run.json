@@ -1,0 +1,89 @@
+{
+  "application_threads": 1,
+  "element": "Q1 plane strain",
+  "formulation": "NAND",
+  "grid": [
+    128,
+    64
+  ],
+  "load_patch": {
+    "center_y": 0.5,
+    "face": "right",
+    "width_y": 0.2
+  },
+  "methods": [
+    {
+      "attachment_cells_added": 0,
+      "density_compliance": 2.6301709922934857,
+      "design_cell_count": 8192,
+      "design_grid": [
+        128,
+        64
+      ],
+      "max_relative_free_residual": 4.743684020432955e-10,
+      "name": "connected-well-composed",
+      "optimization_iterations": 120,
+      "optimization_stop_reason": "iteration_limit",
+      "optimizer": "BESO_CONNECTED",
+      "relative_force_imbalance": 5.7443161338710524e-11,
+      "solid_cell_count": 3276,
+      "solid_compliance": 2.6706404195735054,
+      "solid_reanalysis_dofs": 7536,
+      "source_run_id": "connected-beso-well-composed-128x64-120",
+      "threshold": 0.5,
+      "watertight_stl": true
+    },
+    {
+      "attachment_cells_added": 46,
+      "density_compliance": 2.8607823712021867,
+      "design_cell_count": 8192,
+      "design_grid": [
+        128,
+        64
+      ],
+      "max_relative_free_residual": 3.222603843883676e-10,
+      "name": "oc-simp3",
+      "optimization_iterations": 120,
+      "optimization_stop_reason": "iteration_limit",
+      "optimizer": "OC",
+      "relative_force_imbalance": 3.4382108271557854e-11,
+      "solid_cell_count": 3276,
+      "solid_compliance": 2.4112072432893608,
+      "solid_reanalysis_dofs": 7556,
+      "source_run_id": "oc-simp3-128x64-120-matched-volume",
+      "threshold": 0.509600818157196,
+      "watertight_stl": true
+    },
+    {
+      "attachment_cells_added": 46,
+      "density_compliance": 2.8619994893379346,
+      "design_cell_count": 8192,
+      "design_grid": [
+        128,
+        64
+      ],
+      "max_relative_free_residual": 3.8515429835565235e-10,
+      "name": "mma-simp3",
+      "optimization_iterations": 55,
+      "optimization_stop_reason": "change_tolerance",
+      "optimizer": "MMA",
+      "relative_force_imbalance": 5.9911520189359635e-12,
+      "solid_cell_count": 3276,
+      "solid_compliance": 2.4087660035824774,
+      "solid_reanalysis_dofs": 7554,
+      "source_run_id": "mma-simp3-128x64-120-matched-volume",
+      "threshold": 0.5153734683990479,
+      "watertight_stl": true
+    }
+  ],
+  "physics": "elasticity",
+  "process_virtual_memory_limit_bytes": 8589934592,
+  "protocol": "matched threshold-realized solid response screen",
+  "qualification_status": "BESO remains unqualified: solid response and upper-tail member-width proxy fail the current gate; BESO run is move-bound.",
+  "relative_tolerance": 1e-08,
+  "schema_version": 1,
+  "solver": "CGSSOR",
+  "support": "full left edge",
+  "target_solid_cells": 3276,
+  "target_solid_volume_fraction": 0.39990234375
+}

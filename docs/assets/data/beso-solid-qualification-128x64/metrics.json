@@ -1,0 +1,124 @@
+{
+  "grid": [
+    128,
+    64
+  ],
+  "methods": [
+    {
+      "attachment_added_cells": 0,
+      "boundary_loop_count": 4,
+      "maximum_displacement": 14.489050606917894,
+      "member_width_proxy": {
+        "discretization_uncertainty_cells": 1.0,
+        "median_cell_units": 7.0,
+        "median_physical": 0.109375,
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "p10_cell_units": 1.0,
+        "p10_physical": 0.015625,
+        "p90_cell_units": 19.0,
+        "p90_physical": 0.296875,
+        "physical_units": "m",
+        "sample_count": 217
+      },
+      "method": "Connected BESO \u00b7 well-composed",
+      "name": "connected-well-composed",
+      "relative_free_residual": 4.743684020432955e-10,
+      "relative_vertical_force_imbalance": 5.7443161338710524e-11,
+      "retained_cells": 3276,
+      "solid_compliance": 2.6706404195735054,
+      "solid_volume_fraction": 0.39990234375,
+      "source_run_id": "connected-beso-well-composed-128x64-120",
+      "threshold": 0.5,
+      "threshold_retained_density_cells": 3276,
+      "topology": {
+        "cells_in_components_10_or_smaller": 0,
+        "four_neighbor_components": 1,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "largest_component_share": 1.0,
+        "mean_density": 0.39990234375,
+        "perimeter_edges_per_solid_cell": 0.30158730158730157,
+        "threshold": 0.5,
+        "threshold_volume_fraction": 0.39990234375
+      },
+      "watertight": true
+    },
+    {
+      "attachment_added_cells": 46,
+      "boundary_loop_count": 5,
+      "maximum_displacement": 12.892297098748429,
+      "member_width_proxy": {
+        "discretization_uncertainty_cells": 1.0,
+        "median_cell_units": 7.246211251235321,
+        "median_physical": 0.1132220508005519,
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "p10_cell_units": 1.0,
+        "p10_physical": 0.015625,
+        "p90_cell_units": 15.0,
+        "p90_physical": 0.234375,
+        "physical_units": "m",
+        "sample_count": 254
+      },
+      "method": "OC \u00b7 SIMP p=3",
+      "name": "oc-simp3",
+      "relative_free_residual": 3.222603843883676e-10,
+      "relative_vertical_force_imbalance": 3.4382108271557854e-11,
+      "retained_cells": 3276,
+      "solid_compliance": 2.4112072432893608,
+      "solid_volume_fraction": 0.39990234375,
+      "source_run_id": "oc-simp3-128x64-120-matched-volume",
+      "threshold": 0.509600818157196,
+      "threshold_retained_density_cells": 3230,
+      "topology": {
+        "cells_in_components_10_or_smaller": 0,
+        "four_neighbor_components": 1,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "largest_component_share": 1.0,
+        "mean_density": 0.39990234375,
+        "perimeter_edges_per_solid_cell": 0.3083028083028083,
+        "threshold": 0.5,
+        "threshold_volume_fraction": 0.39990234375
+      },
+      "watertight": true
+    },
+    {
+      "attachment_added_cells": 46,
+      "boundary_loop_count": 5,
+      "maximum_displacement": 12.879217652329206,
+      "member_width_proxy": {
+        "discretization_uncertainty_cells": 1.0,
+        "median_cell_units": 7.246211251235321,
+        "median_physical": 0.1132220508005519,
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "p10_cell_units": 1.0,
+        "p10_physical": 0.015625,
+        "p90_cell_units": 15.0,
+        "p90_physical": 0.234375,
+        "physical_units": "m",
+        "sample_count": 248
+      },
+      "method": "MMA \u00b7 SIMP p=3",
+      "name": "mma-simp3",
+      "relative_free_residual": 3.8515429835565235e-10,
+      "relative_vertical_force_imbalance": 5.9911520189359635e-12,
+      "retained_cells": 3276,
+      "solid_compliance": 2.4087660035824774,
+      "solid_volume_fraction": 0.39990234375,
+      "source_run_id": "mma-simp3-128x64-120-matched-volume",
+      "threshold": 0.5153734683990479,
+      "threshold_retained_density_cells": 3230,
+      "topology": {
+        "cells_in_components_10_or_smaller": 0,
+        "four_neighbor_components": 1,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "largest_component_share": 1.0,
+        "mean_density": 0.39990234375,
+        "perimeter_edges_per_solid_cell": 0.3076923076923077,
+        "threshold": 0.5,
+        "threshold_volume_fraction": 0.39990234375
+      },
+      "watertight": true
+    }
+  ],
+  "schema_version": 1,
+  "target_volume_fraction": 0.4
+}

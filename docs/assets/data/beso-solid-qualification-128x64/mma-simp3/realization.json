@@ -1,0 +1,41 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "centered-load"
+    ],
+    "supports": [
+      "clamp-left"
+    ]
+  },
+  "geometry": {
+    "area": 0.7998046875,
+    "enclosed_volume": 0.0399902343750011,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      128,
+      64
+    ],
+    "spacing": [
+      0.015625,
+      0.015625
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "mma-simp3-128x64-120-matched-volume",
+  "threshold": 0.5153734683990479,
+  "units": "m",
+  "validation": {
+    "attachment_added_area": 0.01123046875,
+    "attachment_added_cells": 46,
+    "boundary_loop_count": 5,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.39990234375,
+    "retained_density_cells": 3230,
+    "triangle_count": 15120,
+    "volume_relative_error": 2.7415324114797514e-14,
+    "watertight": true
+  }
+}

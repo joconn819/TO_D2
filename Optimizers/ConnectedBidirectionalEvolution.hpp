@@ -16,7 +16,8 @@ namespace topd2
   // Connectivity-constrained BESO for uniform 2D cantilever grids. It follows
   // the classic sensitivity-ranked proposal while admitting only connected
   // frontier additions and non-articulation deletions, preserving mandatory
-  // attachments and the per-update flip budget.
+  // attachments and the per-update flip budget. Local checkerboard edits are
+  // rejected so the pixel boundary does not create non-manifold point contacts.
   template <typename ExecutionSpace>
   class ConnectedBidirectionalEvolution
   {
@@ -93,6 +94,43 @@ namespace topd2
       std::vector<std::uint32_t> visited(n, 0);
       std::vector<std::size_t> bfs_queue(n, 0);
       std::uint32_t visit_id = 0;
+      auto well_composed_after_change = [&](const std::size_t changed_cell,
+                                            const bool new_value) {
+        if (cells_x < 2 || cells_y < 2)
+          return true;
+        const auto old_value = active[changed_cell];
+        active[changed_cell] = new_value ? 1 : 0;
+        const unsigned int x =
+          static_cast<unsigned int>(changed_cell % cells_x);
+        const unsigned int y =
+          static_cast<unsigned int>(changed_cell / cells_x);
+        bool well_composed = true;
+        const unsigned int first_x = x == 0 ? 0 : x - 1;
+        const unsigned int last_x = std::min(x, cells_x - 2);
+        const unsigned int first_y = y == 0 ? 0 : y - 1;
+        const unsigned int last_y = std::min(y, cells_y - 2);
+        for (unsigned int lower_y = first_y;
+             lower_y <= last_y && well_composed; ++lower_y)
+          for (unsigned int lower_x = first_x;
+               lower_x <= last_x && well_composed; ++lower_x)
+            {
+              const auto lower_left =
+                active[static_cast<std::size_t>(lower_y) * cells_x + lower_x];
+              const auto lower_right =
+                active[static_cast<std::size_t>(lower_y) * cells_x + lower_x + 1];
+              const auto upper_left =
+                active[(static_cast<std::size_t>(lower_y) + 1) * cells_x + lower_x];
+              const auto upper_right =
+                active[(static_cast<std::size_t>(lower_y) + 1) * cells_x + lower_x + 1];
+              // A checkerboard 2×2 creates a point contact in the material
+              // contour, which cannot be represented by a manifold STL.
+              if (lower_left == upper_right && lower_right == upper_left &&
+                  lower_left != lower_right)
+                well_composed = false;
+            }
+        active[changed_cell] = old_value;
+        return well_composed;
+      };
       auto connected_without = [&](const std::size_t removed) {
         std::size_t seed = n;
         for (std::size_t i = 0; i < n; ++i)
@@ -151,7 +189,8 @@ namespace topd2
           while (removal_cursor < removal_order.size())
             {
               const auto cell = removal_order[removal_cursor++];
-              if (!active[cell] || !connected_without(cell))
+              if (!active[cell] || !connected_without(cell) ||
+                  !well_composed_after_change(cell, false))
                 continue;
               active[cell] = 0;
               --selected_count;
@@ -177,7 +216,8 @@ namespace topd2
                     for_each_neighbor(i, cells_x, cells_y, [&](const auto neighbor) {
                       frontier = frontier || active[neighbor];
                     });
-                    if (frontier && (best == n || score[i] > score[best] ||
+                    if (frontier && well_composed_after_change(i, true) &&
+                        (best == n || score[i] > score[best] ||
                                      (score[i] == score[best] && i < best)))
                       best = i;
                   }
@@ -209,12 +249,15 @@ namespace topd2
               });
               if (!frontier)
                 continue;
+              if (!well_composed_after_change(add, true))
+                continue;
               active[add] = 1;
               ++selected_count;
               std::size_t remove = n;
               for (const auto cell : removal_order)
                 if (cell != add && active[cell] && !desired[cell] &&
-                    connected_without(cell))
+                    connected_without(cell) &&
+                    well_composed_after_change(cell, false))
                   {
                     remove = cell;
                     break;

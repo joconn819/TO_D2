@@ -11,6 +11,25 @@
 #include <string>
 #include <vector>
 
+template <typename HostView>
+bool has_checkerboard(const HostView &field,
+                      const unsigned int nx,
+                      const unsigned int ny)
+{
+  for (unsigned int y = 0; y + 1 < ny; ++y)
+    for (unsigned int x = 0; x + 1 < nx; ++x)
+      {
+        const auto lower_left = field(y * nx + x) >= 0.5;
+        const auto lower_right = field(y * nx + x + 1) >= 0.5;
+        const auto upper_left = field((y + 1) * nx + x) >= 0.5;
+        const auto upper_right = field((y + 1) * nx + x + 1) >= 0.5;
+        if (lower_left == upper_right && lower_right == upper_left &&
+            lower_left != lower_right)
+          return true;
+      }
+  return false;
+}
+
 template <typename ExecutionSpace>
 int check_connected_beso(const char *backend)
 {
@@ -127,6 +146,12 @@ int check_connected_beso(const char *backend)
                     << backend << " at update " << iteration + 1 << '\n';
           return EXIT_FAILURE;
         }
+      if (has_checkerboard(h_updated, nx, ny))
+        {
+          std::cerr << "BESO_CONNECTED created a non-manifold point contact on "
+                    << backend << " at update " << iteration + 1 << '\n';
+          return EXIT_FAILURE;
+        }
       Kokkos::deep_copy(design, updated);
       h_design = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), design);
@@ -135,6 +160,56 @@ int check_connected_beso(const char *backend)
   if (!exchanged_after_target)
     {
       std::cerr << "BESO_CONNECTED did not exchange cells after reaching target volume on "
+                << backend << '\n';
+      return EXIT_FAILURE;
+    }
+
+  // Removing the low-ranked middle cell would turn this square into two
+  // diagonally touching material cells. There is another legal removal, so
+  // topology safety must reject the attractive but non-manifold deletion.
+  constexpr unsigned int manifold_nx = 5;
+  constexpr unsigned int manifold_ny = 5;
+  constexpr std::size_t manifold_n = manifold_nx * manifold_ny;
+  View manifold_design("connected_beso_manifold_design", manifold_n);
+  View manifold_gradient("connected_beso_manifold_gradient", manifold_n);
+  View manifold_volume("connected_beso_manifold_volume", manifold_n);
+  View manifold_updated("connected_beso_manifold_updated", manifold_n);
+  auto h_manifold_design = Kokkos::create_mirror_view(manifold_design);
+  auto h_manifold_gradient = Kokkos::create_mirror_view(manifold_gradient);
+  auto h_manifold_volume = Kokkos::create_mirror_view(manifold_volume);
+  for (unsigned int y = 0; y < manifold_ny; ++y)
+    for (unsigned int x = 0; x < manifold_nx; ++x)
+      {
+        const auto cell = static_cast<std::size_t>(y) * manifold_nx + x;
+        const bool clamp = x == 0;
+        const bool load = x == manifold_nx - 1 && y == 2;
+        const bool active = clamp || load ||
+          (x == 1 && (y == 0 || y == 1)) ||
+          (x == 2 && (y == 0 || y == 1 || y == 2)) ||
+          (x == 3 && y <= 2);
+        h_manifold_design(cell) = active ? 1.0 : 0.0;
+        h_manifold_volume(cell) = 1.0;
+        h_manifold_gradient(cell) = clamp || load ? -1e30 :
+          (cell == 7 ? -0.001 : (active ? -1.0 : -0.01));
+      }
+  Kokkos::deep_copy(manifold_design, h_manifold_design);
+  Kokkos::deep_copy(manifold_gradient, h_manifold_gradient);
+  Kokkos::deep_copy(manifold_volume, h_manifold_volume);
+  topd2::ConnectedBidirectionalEvolution<ExecutionSpace> manifold_optimizer;
+  manifold_optimizer.update(manifold_design, manifold_gradient, manifold_volume,
+                            manifold_updated, 13.0, 0.2, 0.0, 1.0,
+                            manifold_nx, manifold_ny);
+  const auto h_manifold_updated = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), manifold_updated);
+  const std::size_t point_contact_candidate = 1 * manifold_nx + 2;
+  const std::size_t manifold_solids = static_cast<std::size_t>(std::count_if(
+    h_manifold_updated.data(), h_manifold_updated.data() + manifold_n,
+    [](const double value) { return value >= 0.5; }));
+  if (h_manifold_updated(point_contact_candidate) < 0.5 ||
+      manifold_solids != 13 ||
+      has_checkerboard(h_manifold_updated, manifold_nx, manifold_ny))
+    {
+      std::cerr << "BESO_CONNECTED failed to reject a point-contact deletion on "
                 << backend << '\n';
       return EXIT_FAILURE;
     }
