@@ -17,3 +17,18 @@ The requested eight-update stability window did not trigger in any 128×64 run. 
 ![Connected BESO density after 300 updates with a decayed final rate](../docs/assets/data/beso-rate-decay/128x64/300-updates/preview.png)
 
 Artifacts and previews for all three runs are in [`docs/assets/data/beso-rate-decay/128x64/`](../docs/assets/data/beso-rate-decay/128x64/). Reproduce with the included case JSON files and `python3 tools/topd2.py run CASE --executable build/repo-serial/topd2 --no-realization`.
+
+## One-swap late-phase experiment
+
+After the 300-update result remained rough and kept changing, a bounded CPU Serial follow-up used the same 128×64 geometry, load patch, filter, target volume, and solver. The rate decayed from 2% to 0.01% over 160 updates; at the final rate, the discrete budget permits at most one add/remove swap per update. The case allowed 400 updates and requested an eight-update no-change window. It used one thread, on-the-fly filter storage, and an 8 GiB virtual-memory cap.
+
+| Updates | Final compliance | Volume | Components | Tiny-island cells | Perimeter/solid | Last change | Stop |
+|---:|---:|---:|---:|---:|---:|---:|---|
+| 300-update reference | 2.41840 | 0.399902 | 1 | 0 | 0.30220 | 0.00098 | iteration limit |
+| 400-update one-swap phase | 2.40482 | 0.399902 | 1 | 0 | 0.30403 | 0.00024 | iteration limit |
+
+The one-swap schedule lowers compliance by 0.56% relative to the 300-update reference, while perimeter/solid is essentially unchanged (0.6% higher). It still changes two cells per update and misses the stability window. This is not a usable or converged topology; reducing the move budget alone does not fix the poor-looking BESO members. The method needs a better update/convergence strategy and comparison by independent solid reanalysis before being presented as a successful result.
+
+![Connected BESO after a 400-update one-swap late phase](../docs/assets/data/beso-rate-decay/128x64/400-one-swap/preview.png)
+
+The new case and full history, residuals, timing, summary, density VTU, preview, and topology metrics are archived in [`docs/assets/data/beso-rate-decay/128x64/400-one-swap/`](../docs/assets/data/beso-rate-decay/128x64/400-one-swap/). Reproduce it with [`cases/beso-quality-128x64-connected-one-swap-final.json`](../cases/beso-quality-128x64-connected-one-swap-final.json).
