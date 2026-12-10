@@ -90,6 +90,7 @@ namespace topd2
     {
       if (!domain.is_valid())
         throw std::invalid_argument("invalid 2D heat domain geometry");
+      validate_heat_sink_patch_2d(sink_patch);
       HeatProblem problem;
       problem.subdivisions_x = subdivisions_x;
       problem.subdivisions_y = subdivisions_y;
@@ -103,30 +104,47 @@ namespace topd2
         {2, HeatBoundaryType::insulated, {}},
         {3, HeatBoundaryType::insulated, {}},
         {4, HeatBoundaryType::dirichlet, [](const Point<2> &) { return 0.0; }}};
-      const double lower = domain.y(
-        sink_patch.center_y - 0.5 * sink_patch.width_y);
-      const double upper = domain.y(
-        sink_patch.center_y + 0.5 * sink_patch.width_y);
-      bool any_face_center_selected = false;
-      for (unsigned int i = 0; i < subdivisions_y; ++i)
+      std::vector<std::array<double, 2>> physical_intervals;
+      std::vector<double> fallback_centers;
+      for (const auto &interval : heat_sink_intervals_2d(sink_patch))
         {
-          const double y = domain.y((i + 0.5) / subdivisions_y);
-          any_face_center_selected |= y >= lower && y <= upper;
+          const double lower = domain.y(interval[0]);
+          const double upper = domain.y(interval[1]);
+          physical_intervals.push_back(
+            std::array<double, 2>{{lower, upper}});
+          bool any_face_center_selected = false;
+          for (unsigned int i = 0; i < subdivisions_y; ++i)
+            {
+              const double y = domain.y((i + 0.5) / subdivisions_y);
+              any_face_center_selected |= y >= lower && y <= upper;
+            }
+          if (!any_face_center_selected)
+            {
+              const unsigned int nearest_face = std::min(
+                subdivisions_y - 1,
+                static_cast<unsigned int>(std::max(
+                  0.0, std::floor(0.5 * (interval[0] + interval[1]) *
+                                  subdivisions_y))));
+              fallback_centers.push_back(domain.y(
+                (nearest_face + 0.5) / subdivisions_y));
+            }
         }
-      const unsigned int nearest_face = std::min(
-        subdivisions_y - 1,
-        static_cast<unsigned int>(std::max(
-            0.0, std::floor(sink_patch.center_y * subdivisions_y))));
-      const double nearest_center = domain.y(
-        (nearest_face + 0.5) / subdivisions_y);
       problem.boundary_id_selector =
-        [lower, upper, nearest_center, any_face_center_selected](
+        [physical_intervals = std::move(physical_intervals),
+         fallback_centers = std::move(fallback_centers)](
           const Point<2> &point, const unsigned int geometric_id) {
           if (geometric_id != 0)
             return geometric_id;
-          const bool inside = point[1] >= lower && point[1] <= upper;
-          const bool nearest_fallback = !any_face_center_selected &&
-            std::abs(point[1] - nearest_center) <= 1e-12;
+          const bool inside = std::any_of(
+            physical_intervals.begin(), physical_intervals.end(),
+            [&point](const auto &interval) {
+              return point[1] >= interval[0] && point[1] <= interval[1];
+            });
+          const bool nearest_fallback = std::any_of(
+            fallback_centers.begin(), fallback_centers.end(),
+            [&point](const double center) {
+              return std::abs(point[1] - center) <= 1e-12;
+            });
           return inside || nearest_fallback ? 4u : geometric_id;
         };
       return problem;
@@ -260,6 +278,7 @@ namespace topd2
           HeatSinkPatch2D case_sink_patch = sink_patch;
           if (load_case.has_sink_patch)
             {
+              case_sink_patch.intervals.clear();
               case_sink_patch.center_y =
                 0.5 * (load_case.sink_bounds[0] + load_case.sink_bounds[1]);
               case_sink_patch.width_y =
@@ -531,13 +550,7 @@ namespace topd2
           !(std::isfinite(ramp_parameter_final) &&
             (ramp_parameter_final == -1.0 || ramp_parameter_final >= 0.0)))
         throw std::invalid_argument("SIMP penalties must be positive and finite");
-      if (!std::isfinite(sink_patch.center_y) ||
-          !std::isfinite(sink_patch.width_y) ||
-          !(sink_patch.width_y > 0.0 && sink_patch.width_y <= 1.0) ||
-          sink_patch.center_y < 0.5 * sink_patch.width_y ||
-          sink_patch.center_y > 1.0 - 0.5 * sink_patch.width_y)
-        throw std::invalid_argument(
-          "heat sink interval must be finite and contained in the left edge");
+      validate_heat_sink_patch_2d(sink_patch);
       if (!(std::isfinite(change_tolerance) && change_tolerance >= 0.0))
         throw std::invalid_argument("change tolerance must be finite and nonnegative");
       if (!(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
@@ -1667,13 +1680,9 @@ namespace topd2
           minimum_conductivity_ratio > 0.0 && minimum_conductivity_ratio < 1.0) ||
         polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
-         operator_representation == LinearOperatorRepresentation::matrix_free_cpu) ||
-        !std::isfinite(sink_patch.center_y) ||
-        !std::isfinite(sink_patch.width_y) ||
-        !(sink_patch.width_y > 0.0 && sink_patch.width_y <= 1.0) ||
-        sink_patch.center_y < 0.5 * sink_patch.width_y ||
-        sink_patch.center_y > 1.0 - 0.5 * sink_patch.width_y)
+         operator_representation == LinearOperatorRepresentation::matrix_free_cpu))
       throw std::invalid_argument("invalid heat optimization parameters");
+    validate_heat_sink_patch_2d(sink_patch);
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before heat optimization");
     validate_heat_load_cases(load_cases, 2);
@@ -1935,6 +1944,7 @@ namespace topd2
             HeatSinkPatch2D case_sink_patch = sink_patch;
             if (load_case.has_sink_patch)
               {
+                case_sink_patch.intervals.clear();
                 case_sink_patch.center_y =
                   0.5 * (load_case.sink_bounds[0] + load_case.sink_bounds[1]);
                 case_sink_patch.width_y =

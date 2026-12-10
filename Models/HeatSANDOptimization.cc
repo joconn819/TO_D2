@@ -117,6 +117,10 @@ namespace topd2
                               options.subdivisions_y;
     if (options.subdivisions_x == 0 || options.subdivisions_y == 0 || cells > 128)
       throw std::invalid_argument("heat SAND requires a positive mesh with at most 128 cells");
+    if (!options.sink_patch.intervals.empty())
+      throw std::invalid_argument(
+        "heat SAND supports one sink interval and does not accept sink patch lists");
+    validate_heat_sink_patch_2d(options.sink_patch);
     if (!(options.domain.is_valid() && std::isfinite(options.conductivity) &&
           options.conductivity > 0.0 && std::isfinite(options.heat_source) &&
           options.heat_source > 0.0 &&
@@ -129,10 +133,7 @@ namespace topd2
           options.minimum_conductivity_ratio < 1.0 &&
           std::isfinite(options.penalty) && options.penalty > 0.0 &&
           std::isfinite(options.ramp_parameter) && options.ramp_parameter >= 0.0 &&
-          options.maximum_iterations > 0 &&
-          options.sink_patch.width_y > 0.0 && options.sink_patch.width_y <= 1.0 &&
-          options.sink_patch.center_y >= 0.5 * options.sink_patch.width_y &&
-          options.sink_patch.center_y <= 1.0 - 0.5 * options.sink_patch.width_y))
+          options.maximum_iterations > 0))
       throw std::invalid_argument("invalid heat SAND volume-to-sink options");
 
     // Start from the feasible uniform design. One NAND solve provides a

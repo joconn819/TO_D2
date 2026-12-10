@@ -452,11 +452,18 @@ def main():
                 case["load"]["aggregation"],
             ])
         if case["dimension"] == 2:
-            sink = case["load"]["sink"]
-            command.extend([
-                "--heat-sink-y-center", str(sink["center_y"]),
-                "--heat-sink-y-width", str(sink["width_y"]),
-            ])
+            sinks = case["load"]["sinks"]
+            if sinks:
+                command.extend([
+                    "--heat-sink-y-patches-json",
+                    json.dumps(sinks, separators=(",", ":")),
+                ])
+            else:
+                sink = case["load"]["sink"]
+                command.extend([
+                    "--heat-sink-y-center", str(sink["center_y"]),
+                    "--heat-sink-y-width", str(sink["width_y"]),
+                ])
         else:
             ranges = case["load"]["sink_patch_3d"]["ranges"]
             command.extend([
@@ -554,7 +561,7 @@ def main():
         print(f"realization failed: {error}", file=sys.stderr)
         return 1
     if case["physics"] == "heat":
-        sink = case["load"]["sink"]
+        sinks = case["load"]["sinks"]
         reanalysis_command = [
             str(executable),
             "--solid-heat-profile", str(Path(str(output_prefix) + ".profile.json")),
@@ -564,13 +571,22 @@ def main():
             "--heat-source", str(case["load"]["heat_source"]),
             "--heat-source-regions-json",
             json.dumps(case["load"]["source_regions"], separators=(",", ":")),
-            "--heat-sink-y-center", str(sink["center_y"]),
-            "--heat-sink-y-width", str(sink["width_y"]),
             "--linear-solver", case["linear_solver"],
             "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
             "--solver-max-iterations",
             str(case["solver_options"]["maximum_iterations"]),
         ]
+        if sinks:
+            reanalysis_command.extend([
+                "--heat-sink-y-patches-json",
+                json.dumps(sinks, separators=(",", ":")),
+            ])
+        else:
+            sink = case["load"]["sink"]
+            reanalysis_command.extend([
+                "--heat-sink-y-center", str(sink["center_y"]),
+                "--heat-sink-y-width", str(sink["width_y"]),
+            ])
         if sampled_source_path is not None:
             reanalysis_command.extend([
                 "--heat-source-samples-csv", str(sampled_source_copy_path)

@@ -688,6 +688,48 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["load"]["cases"][0]["sink_patch"], sink)
             self.assertNotIn("sink_patch", resolved["load"]["cases"][1])
 
+    def test_accepts_simultaneous_2d_heat_sinks(self):
+        case = load_case(ROOT / "cases/heat-two-sinks-2d.json")
+        self.assertIn("internal-adaptation", case["name"])
+        self.assertEqual(case["load"]["sinks"], [
+            {"center_y": 0.25, "width_y": 0.125},
+            {"center_y": 0.75, "width_y": 0.125},
+        ])
+        self.assertIsNone(case["load"]["sink"])
+        self.assertEqual(case["formulation"], "NAND")
+
+    def test_rejects_ambiguous_or_invalid_simultaneous_2d_heat_sinks(self):
+        base = json.loads((ROOT / "cases/heat-two-sinks-2d.json").read_text())
+        ambiguous = json.loads(json.dumps(base))
+        ambiguous["load"]["sink"] = {"center_y": 0.5, "width_y": 0.25}
+        overlap = json.loads(json.dumps(base))
+        overlap["load"]["sinks"][1] = {"center_y": 0.35, "width_y": 0.25}
+        out_of_bounds = json.loads(json.dumps(base))
+        out_of_bounds["load"]["sinks"][0] = {"center_y": 0.1, "width_y": 0.3}
+        wrong_dimension = json.loads(json.dumps(base))
+        wrong_dimension["dimension"] = 3
+        sand = json.loads(json.dumps(base))
+        sand["formulation"] = "SAND"
+        sand["optimization"]["design_filter"] = "identity"
+        sand["optimization"]["filter_radius"] = 0.0
+        sand["optimizer"] = "SAND_SQP"
+        aliased = json.loads(json.dumps(base))
+        aliased["load"]["sinks"] = [
+            {"center_y": 0.20, "width_y": 0.002},
+            {"center_y": 0.21, "width_y": 0.002},
+        ]
+        for case, message in (
+            (ambiguous, "either load.sink or load.sinks"),
+            (overlap, "must not overlap"),
+            (out_of_bounds, "contained in the left edge"),
+            (wrong_dimension, "2D heat cases only"),
+            (sand, "currently require NAND"),
+            (aliased, "distinct left-edge mesh face rows"),
+        ):
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(self.write_case(case))
+
     def test_rejects_malformed_case_specific_heat_sinks(self):
         base = json.loads((ROOT / "cases/heat-two-source-cases-2d.json").read_text())
         bad_face = json.loads(json.dumps(base))

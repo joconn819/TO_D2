@@ -66,6 +66,7 @@ DEFAULTS = {
             "center_y": 0.5,
             "width_y": 1.0,
         },
+        "sinks": [],
         "sink_patch_3d": {
             "face": "x_min",
             "ranges": {"y": [0.0, 1.0], "z": [0.0, 1.0]},
@@ -247,6 +248,8 @@ def load_case(path):
                 resolved["load"]["sink"] = {
                     **DEFAULTS["load"]["sink"], **case[section]["sink"]
                 }
+            if section == "load" and "sinks" in case[section]:
+                resolved["load"]["sinks"] = case[section]["sinks"]
             if section == "load" and "sink_patch_3d" in case[section]:
                 patch = case[section]["sink_patch_3d"]
                 if not isinstance(patch, dict) or set(patch) != {"face", "ranges"}:
@@ -645,7 +648,11 @@ def load_case(path):
         raise CaseConfigError(
             "uniform_square_center_sink is supported in 2D only"
         )
-    if "sink" in case.get("load", {}):
+    explicit_sink = "sink" in case.get("load", {})
+    explicit_sinks = "sinks" in case.get("load", {})
+    if explicit_sink and explicit_sinks:
+        raise CaseConfigError("use either load.sink or load.sinks, not both")
+    if explicit_sink:
         sink = resolved["load"]["sink"]
         if resolved["physics"] != "heat" or resolved["dimension"] != 2:
             raise CaseConfigError("load.sink is supported for 2D heat cases only")
@@ -655,8 +662,61 @@ def load_case(path):
                 not 0.5 * sink["width_y"] <= sink["center_y"] <=
                 1.0 - 0.5 * sink["width_y"]):
             raise CaseConfigError("load.sink must be an interval contained in the left edge")
+    if explicit_sinks:
+        sinks = resolved["load"]["sinks"]
+        if resolved["physics"] != "heat" or resolved["dimension"] != 2:
+            raise CaseConfigError("load.sinks is supported for 2D heat cases only")
+        if resolved["formulation"] == "SAND":
+            raise CaseConfigError(
+                "simultaneous load.sinks currently require NAND; SAND supports load.sink"
+            )
+        if not isinstance(sinks, list) or len(sinks) < 2:
+            raise CaseConfigError("load.sinks must contain at least two patches")
+        # Do not expose DEFAULTS.load.sink as if it were also active in the
+        # resolved case. The nonempty list is the selected sink definition.
+        resolved["load"]["sink"] = None
+        intervals = []
+        for index, sink in enumerate(sinks):
+            label = f"load.sinks[{index}]"
+            if not isinstance(sink, dict) or set(sink) != {"center_y", "width_y"}:
+                raise CaseConfigError(
+                    f"{label} must contain exactly center_y and width_y"
+                )
+            center = sink["center_y"]
+            width = sink["width_y"]
+            if (not _finite_number(center) or not _finite_number(width) or
+                    not 0.0 < width <= 1.0 or
+                    not 0.5 * width <= center <= 1.0 - 0.5 * width):
+                raise CaseConfigError(
+                    f"{label} must be a finite interval contained in the left edge"
+                )
+            intervals.append((center - 0.5 * width,
+                              center + 0.5 * width))
+        intervals.sort()
+        if any(intervals[i][0] < intervals[i - 1][1]
+               for i in range(1, len(intervals))):
+            raise CaseConfigError("load.sinks intervals must not overlap")
+        sinks = sorted(sinks, key=lambda item:
+                       item["center_y"] - 0.5 * item["width_y"])
+        resolved["load"]["sinks"] = sinks
+        base_ny = resolved["mesh"]["ny"]
+        refinement = resolved["mesh"]["refinement_level"]
+        if type(base_ny) is int and base_ny > 0 and type(refinement) is int and refinement >= 0:
+            ny = base_ny * (2 ** refinement)
+            selected_rows = set()
+            for lower, upper in sorted(intervals):
+                rows = [row for row in range(ny)
+                        if lower <= (row + 0.5) / ny <= upper]
+                if not rows:
+                    rows = [min(ny - 1,
+                                 int(0.5 * (lower + upper) * ny))]
+                if selected_rows.intersection(rows):
+                    raise CaseConfigError(
+                        "load.sinks must map to distinct left-edge mesh face rows"
+                    )
+                selected_rows.update(rows)
         if (resolved["benchmark"] == "uniform_square_center_sink" and
-                sink["width_y"] >= 1.0):
+                any(upper - lower >= 1.0 for lower, upper in intervals)):
             raise CaseConfigError(
                 "uniform_square_center_sink requires a finite sink interval inside the edge"
             )
@@ -1095,39 +1155,46 @@ def load_case(path):
             )
     if heat_2d_realization:
         attachments = realization["attachments"]
-        if len(attachments) != 1 or not isinstance(attachments[0], dict):
+        configured_sinks = resolved["load"]["sinks"]
+        if not configured_sinks:
+            configured_sinks = [resolved["load"]["sink"]]
+        if len(attachments) != len(configured_sinks):
             raise CaseConfigError(
-                "2D heat realization requires one sink attachment"
+                "2D heat realization requires one sink attachment per configured sink"
             )
-        sink_attachment = attachments[0]
-        if set(sink_attachment) != {"name", "kind", "side", "start", "end"}:
-            raise CaseConfigError(
-                "2D heat sink attachment must contain name, kind, side, start, and end"
-            )
-        sink = resolved["load"]["sink"]
-        center = sink["center_y"]
-        width = sink["width_y"]
-        if (not isinstance(sink_attachment["name"], str) or
-                not sink_attachment["name"].strip() or
-                sink_attachment["kind"] != "sink" or
-                sink_attachment["side"] != "left" or
-                type(sink_attachment["start"]) is not int or
-                type(sink_attachment["end"]) is not int):
-            raise CaseConfigError(
-                "2D heat realization must preserve its sink on the left boundary"
-            )
-        selected_rows = [
-            row for row in range(mesh["ny"])
-            if center - 0.5 * width <= (row + 0.5) / mesh["ny"] <= center + 0.5 * width
-        ]
-        if not selected_rows:
-            selected_rows = [min(mesh["ny"] - 1,
-                                 max(0, int(center * mesh["ny"])))]
-        if (sink_attachment["start"] != selected_rows[0] or
-                sink_attachment["end"] != selected_rows[-1]):
-            raise CaseConfigError(
-                "2D heat sink attachment must exactly preserve the configured sink rows"
-            )
+        intervals = sorted(
+            (sink["center_y"] - 0.5 * sink["width_y"],
+             sink["center_y"] + 0.5 * sink["width_y"])
+            for sink in configured_sinks
+        )
+        for index, (sink_attachment, (lower, upper)) in enumerate(
+                zip(attachments, intervals)):
+            if (not isinstance(sink_attachment, dict) or
+                    set(sink_attachment) != {"name", "kind", "side", "start", "end"}):
+                raise CaseConfigError(
+                    f"2D heat sink attachment {index} must contain name, kind, side, start, and end"
+                )
+            if (not isinstance(sink_attachment["name"], str) or
+                    not sink_attachment["name"].strip() or
+                    sink_attachment["kind"] != "sink" or
+                    sink_attachment["side"] != "left" or
+                    type(sink_attachment["start"]) is not int or
+                    type(sink_attachment["end"]) is not int):
+                raise CaseConfigError(
+                    "2D heat realization must preserve each sink on the left boundary"
+                )
+            selected_rows = [
+                row for row in range(mesh["ny"])
+                if lower <= (row + 0.5) / mesh["ny"] <= upper
+            ]
+            if not selected_rows:
+                selected_rows = [min(mesh["ny"] - 1,
+                                     max(0, int(0.5 * (lower + upper) * mesh["ny"])))]
+            if (sink_attachment["start"] != selected_rows[0] or
+                    sink_attachment["end"] != selected_rows[-1]):
+                raise CaseConfigError(
+                    f"2D heat sink attachment {index} must exactly preserve its configured sink rows"
+                )
         if (not _finite_number(resolved["load"]["heat_source"]) or
                 resolved["load"]["heat_source"] <= 0.0 or
                 not _finite_number(resolved["material"]["thermal_conductivity"]) or
@@ -1541,16 +1608,22 @@ def load_case(path):
             if not math.isclose(total_weight, 1.0, rel_tol=0.0, abs_tol=1e-10):
                 raise CaseConfigError("heat load.cases weights must sum to one")
         if resolved["benchmark"] == "uniform_square_center_sink":
-            sink = resolved["load"]["sink"]
-            for key in ("center_y", "width_y"):
-                if not _finite_number(sink[key]):
-                    raise CaseConfigError(f"load.sink.{key} must be finite")
-            if (not 0.0 < sink["width_y"] < 1.0 or
-                    not 0.5 * sink["width_y"] <= sink["center_y"] <=
-                    1.0 - 0.5 * sink["width_y"]):
-                raise CaseConfigError(
-                    "load.sink must be a finite interval contained in the edge"
-                )
+            if explicit_sinks:
+                if any(sink["width_y"] >= 1.0 for sink in resolved["load"]["sinks"]):
+                    raise CaseConfigError(
+                        "load.sinks must contain finite sink intervals for this benchmark"
+                    )
+            else:
+                sink = resolved["load"]["sink"]
+                for key in ("center_y", "width_y"):
+                    if not _finite_number(sink[key]):
+                        raise CaseConfigError(f"load.sink.{key} must be finite")
+                if (not 0.0 < sink["width_y"] < 1.0 or
+                        not 0.5 * sink["width_y"] <= sink["center_y"] <=
+                        1.0 - 0.5 * sink["width_y"]):
+                    raise CaseConfigError(
+                        "load.sink must be a finite interval contained in the edge"
+                    )
 
     optimization = resolved["optimization"]
     volume_fraction = optimization["volume_fraction"]

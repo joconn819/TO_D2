@@ -354,6 +354,46 @@ namespace
             optional_finite_number(options, "--heat-sink-z-max", 1.0)};
   }
 
+  topd2::HeatSinkPatch2D parse_heat_sink_patch_2d(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    topd2::HeatSinkPatch2D patch{
+      optional_finite_number(options, "--heat-sink-y-center", 0.5),
+      optional_finite_number(options, "--heat-sink-y-width", 1.0),
+      {}};
+    const auto found = options.find("--heat-sink-y-patches-json");
+    if (found != options.end())
+      {
+        if (options.count("--heat-sink-y-center") != 0 ||
+            options.count("--heat-sink-y-width") != 0)
+          throw std::invalid_argument(
+            "use either --heat-sink-y-patches-json or scalar sink options");
+        namespace pt = boost::property_tree;
+        std::istringstream input(found->second);
+        pt::ptree root;
+        pt::read_json(input, root);
+        if (root.size() < 2)
+          throw std::invalid_argument(
+            "--heat-sink-y-patches-json must contain at least two patches");
+        for (const auto &entry : root)
+          {
+            if (!entry.first.empty())
+              throw std::invalid_argument(
+                "--heat-sink-y-patches-json must be a JSON array");
+            const auto &item = entry.second;
+            if (item.size() != 2)
+              throw std::invalid_argument(
+                "each 2D sink patch must contain center_y and width_y");
+            const double center = item.get<double>("center_y");
+            const double width = item.get<double>("width_y");
+            patch.intervals.push_back(
+              {{center - 0.5 * width, center + 0.5 * width}});
+          }
+      }
+    topd2::validate_heat_sink_patch_2d(patch);
+    return patch;
+  }
+
   std::vector<topd2::ElasticityLoadCase2D> elasticity_load_cases(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -1644,30 +1684,27 @@ namespace
             sink_rows[row] = 1;
           }
       }
-    if (sink_tags != 1)
-      throw std::invalid_argument("2D heat profile must contain exactly one sink tag");
-
-    const double sink_center = optional_finite_number(
-      options, "--heat-sink-y-center", 0.5);
-    const double sink_width = optional_finite_number(
-      options, "--heat-sink-y-width", 1.0);
-    if (!(sink_width > 0.0 && sink_width <= 1.0 &&
-          sink_center >= 0.5 * sink_width &&
-          sink_center <= 1.0 - 0.5 * sink_width))
-      throw std::invalid_argument("2D heat sink interval must lie inside the edge");
-    const double lower = sink_center - 0.5 * sink_width;
-    const double upper = sink_center + 0.5 * sink_width;
+    const auto sink_patch = parse_heat_sink_patch_2d(options);
+    const auto sink_intervals = topd2::heat_sink_intervals_2d(sink_patch);
+    if (sink_tags != sink_intervals.size())
+      throw std::invalid_argument(
+        "2D heat profile must contain one sink tag per configured sink patch");
     std::vector<unsigned char> expected_sink_rows(ny, 0);
-    bool any_sink_center = false;
-    for (unsigned int row = 0; row < ny; ++row)
+    for (const auto &interval : sink_intervals)
       {
-        const double center = (row + 0.5) / ny;
-        expected_sink_rows[row] = center >= lower && center <= upper;
-        any_sink_center |= expected_sink_rows[row] != 0;
+        bool any_sink_center = false;
+        for (unsigned int row = 0; row < ny; ++row)
+          if (interval[0] <= (row + 0.5) / ny &&
+              (row + 0.5) / ny <= interval[1])
+            {
+              expected_sink_rows[row] = 1;
+              any_sink_center = true;
+            }
+        if (!any_sink_center)
+          expected_sink_rows[std::min(
+            ny - 1, static_cast<unsigned int>(
+                      0.5 * (interval[0] + interval[1]) * ny))] = 1;
       }
-    if (!any_sink_center)
-      expected_sink_rows[std::min(
-        ny - 1, static_cast<unsigned int>(sink_center * ny))] = 1;
     if (expected_sink_rows != sink_rows)
       throw std::invalid_argument(
         "2D heat profile sink rows do not match the configured sink interval");
@@ -2222,19 +2259,25 @@ int main(int argc, char **argv)
               response_type != "thermal_compliance")
             throw std::invalid_argument(
               "uniform_square_center_sink requires thermal_compliance response");
-          const topd2::HeatSinkPatch2D heat_sink_patch{
-            optional_finite_number(options, "--heat-sink-y-center", 0.5),
-            optional_finite_number(options, "--heat-sink-y-width", 1.0)};
+          const topd2::HeatSinkPatch2D heat_sink_patch =
+            parse_heat_sink_patch_2d(options);
           const topd2::HeatSinkPatch3D heat_sink_patch_3d =
             parse_heat_sink_patch_3d(options);
-          if (benchmark == "uniform_square_center_sink" &&
-              !(heat_sink_patch.width_y > 0.0 &&
-                heat_sink_patch.width_y < 1.0 &&
-                heat_sink_patch.center_y >= 0.5 * heat_sink_patch.width_y &&
-                heat_sink_patch.center_y <=
-                  1.0 - 0.5 * heat_sink_patch.width_y))
-            throw std::invalid_argument(
-              "uniform_square_center_sink requires a finite sink interval inside the edge");
+          if (benchmark == "uniform_square_center_sink")
+            {
+              if (heat_sink_patch.intervals.empty() &&
+                  !(heat_sink_patch.width_y > 0.0 &&
+                    heat_sink_patch.width_y < 1.0 &&
+                    heat_sink_patch.center_y >= 0.5 * heat_sink_patch.width_y &&
+                    heat_sink_patch.center_y <=
+                      1.0 - 0.5 * heat_sink_patch.width_y))
+                throw std::invalid_argument(
+                  "uniform_square_center_sink requires a finite sink interval inside the edge");
+              for (const auto &interval : heat_sink_patch.intervals)
+                if (!(interval[1] - interval[0] < 1.0))
+                  throw std::invalid_argument(
+                    "uniform_square_center_sink requires finite sink intervals inside the edge");
+            }
           topd2::HeatOptimizationResult result;
           const auto source_regions = heat_source_regions(options, dimension);
           const auto heat_cases = heat_load_cases(options, dimension);
@@ -2248,6 +2291,9 @@ int main(int argc, char **argv)
           const auto optimization_call_start = Clock::now();
           if (formulation == topd2::OptimizationFormulation::sand)
             {
+              if (!heat_sink_patch.intervals.empty())
+                throw std::invalid_argument(
+                  "SAND_SQP currently supports one 2D heat sink interval; simultaneous sink patches require NAND");
               if (response_type != "thermal_compliance" ||
                   !source_regions.empty() || !heat_cases.empty() ||
                   !response_constraints.empty())

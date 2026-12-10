@@ -246,7 +246,49 @@ namespace topd2
   {
     double center_y = 0.5;
     double width_y = 1.0;
+    // When nonempty, these normalized intervals replace center_y/width_y.
+    // This retains the existing single-patch API while allowing simultaneous
+    // disjoint sinks on the x_min face.
+    std::vector<std::array<double, 2>> intervals;
   };
+
+  inline std::vector<std::array<double, 2>> heat_sink_intervals_2d(
+    const HeatSinkPatch2D &sink)
+  {
+    if (!sink.intervals.empty())
+      return sink.intervals;
+    return std::vector<std::array<double, 2>>{{
+      {sink.center_y - 0.5 * sink.width_y,
+       sink.center_y + 0.5 * sink.width_y}}};
+  }
+
+  inline void validate_heat_sink_patch_2d(const HeatSinkPatch2D &sink)
+  {
+    const auto intervals = heat_sink_intervals_2d(sink);
+    if (sink.intervals.empty() &&
+        (!std::isfinite(sink.center_y) || !std::isfinite(sink.width_y) ||
+         !(sink.width_y > 0.0 && sink.width_y <= 1.0) ||
+         sink.center_y < 0.5 * sink.width_y ||
+         sink.center_y > 1.0 - 0.5 * sink.width_y))
+      throw std::invalid_argument(
+        "heat sink interval must be finite and contained in the left edge");
+    if (intervals.empty())
+      throw std::invalid_argument("heat sink list must not be empty");
+    double previous_upper = -1.0;
+    for (const auto &interval : intervals)
+      {
+        const double lower = interval[0];
+        const double upper = interval[1];
+        if (!(std::isfinite(lower) && std::isfinite(upper) &&
+              0.0 <= lower && lower < upper && upper <= 1.0))
+          throw std::invalid_argument(
+            "heat sink intervals must be ordered inside [0, 1]");
+        if (lower < previous_upper)
+          throw std::invalid_argument(
+            "heat sink intervals must not overlap");
+        previous_upper = upper;
+      }
+  }
 
   struct HeatSinkPatch3D
   {
