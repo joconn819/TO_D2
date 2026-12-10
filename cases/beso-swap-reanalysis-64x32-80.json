@@ -47,7 +47,10 @@
     "beso_local_volume_dual_step": 1.0,
     "beso_local_volume_multiplier_cap": 100.0,
     "beso_local_volume_ks_tolerance": 0.02,
-    "beso_candidate_reanalysis_count": 8
+    "beso_candidate_reanalysis_count": 8,
+    "beso_candidate_reanalysis_state_count": 5,
+    "beso_candidate_reanalysis_state_interval": 10,
+    "beso_candidate_reanalysis_cg_iterations": 40
   },
   "solver_options": {
     "relative_tolerance": 1e-08,

@@ -1959,7 +1959,10 @@ int main(int argc, char **argv)
         optional_finite_number(options, "--beso-local-volume-dual-step", 1.0),
         optional_finite_number(options, "--beso-local-volume-multiplier-cap", 100.0),
         optional_finite_number(options, "--beso-local-volume-ks-tolerance", 0.02),
-        nonnegative_integer(options, "--beso-candidate-reanalysis-count", 0)};
+        nonnegative_integer(options, "--beso-candidate-reanalysis-count", 0),
+        nonnegative_integer(options, "--beso-candidate-reanalysis-state-count", 1),
+        nonnegative_integer(options, "--beso-candidate-reanalysis-state-interval", 10),
+        nonnegative_integer(options, "--beso-candidate-reanalysis-cg-iterations", 40)};
       const topd2::LinearSolverType linear_solver = selected_solver(options);
       const std::uint64_t base_maximum_cells = dimension == 2 ?
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :

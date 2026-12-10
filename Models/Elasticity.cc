@@ -1725,7 +1725,17 @@ namespace topd2
                          current_gray_fraction()});
       std::vector<double> best_beso_design;
       std::vector<BesoCandidateReanalysisRecord> beso_candidate_reanalysis;
-      bool beso_candidate_reanalysis_done = false;
+      unsigned int beso_candidate_reanalysis_states = 0;
+      unsigned int beso_candidate_reanalysis_next_iteration = 0;
+      auto should_reanalyze_beso_candidates = [&](const unsigned int current_iteration) {
+        return beso_options.candidate_reanalysis_count > 0 &&
+          beso_candidate_reanalysis_states <
+            beso_options.candidate_reanalysis_state_count &&
+          std::abs(current_volume_fraction() -
+                   beso_target_volume_fraction) <= 1e-12 &&
+          (beso_candidate_reanalysis_states == 0 ||
+           current_iteration >= beso_candidate_reanalysis_next_iteration);
+      };
       double best_beso_compliance = std::numeric_limits<double>::infinity();
       unsigned int best_beso_iteration = 0;
       bool best_beso_design_restored = false;
@@ -1988,14 +1998,11 @@ namespace topd2
                                beso_options.local_volume_dual_step,
                                beso_options.local_volume_multiplier_cap,
                                beso_options.local_volume_ks_tolerance,
-                               beso_candidate_reanalysis_done ? 0 :
-                                 beso_options.candidate_reanalysis_count); });
+                               should_reanalyze_beso_candidates(iteration) ?
+                                 beso_options.candidate_reanalysis_count : 0); });
           const auto &candidate_swaps =
             connected_bidirectional_evolution.candidate_swaps();
-          if (!beso_candidate_reanalysis_done &&
-              beso_options.candidate_reanalysis_count > 0 &&
-              std::abs(current_volume_fraction() -
-                       beso_target_volume_fraction) <= 1e-12)
+          if (should_reanalyze_beso_candidates(iteration))
             {
               const auto baseline_design = Kokkos::create_mirror_view_and_copy(
                 Kokkos::HostSpace(), design);
@@ -2015,7 +2022,8 @@ namespace topd2
                   candidate_density[candidate.remove_cell] = 0.0;
                   LinearSolverOptions cgm_options;
                   cgm_options.relative_tolerance = 1e-15;
-                  cgm_options.maximum_iterations = 40;
+                  cgm_options.maximum_iterations =
+                    beso_options.candidate_reanalysis_cg_iterations;
                   cgm_options.use_initial_guess = true;
                   cgm_options.allow_incomplete_solution = true;
                   const auto cgm_evaluation = solve_density_cantilever(
@@ -2065,7 +2073,9 @@ namespace topd2
                     direct_compliance - current_evaluation.compliance;
                   beso_candidate_reanalysis.push_back(record);
                 }
-              beso_candidate_reanalysis_done = true;
+              ++beso_candidate_reanalysis_states;
+              beso_candidate_reanalysis_next_iteration = iteration +
+                beso_options.candidate_reanalysis_state_interval;
             }
           const double beso_local_volume_multiplier_before_update =
             connected_bidirectional_evolution.local_volume_multiplier();
@@ -3958,6 +3968,16 @@ namespace topd2
             (beso_options.local_volume_radius_cells > 0 &&
              beso_options.maximum_member_width_penalty > 0.0) ||
             beso_options.candidate_reanalysis_count > 8 ||
+            beso_options.candidate_reanalysis_state_count < 1 ||
+            beso_options.candidate_reanalysis_state_count > 8 ||
+            beso_options.candidate_reanalysis_state_interval < 1 ||
+            beso_options.candidate_reanalysis_state_interval > 1000 ||
+            beso_options.candidate_reanalysis_cg_iterations < 1 ||
+            beso_options.candidate_reanalysis_cg_iterations > 1000 ||
+            (beso_options.candidate_reanalysis_count == 0 &&
+             beso_options.candidate_reanalysis_cg_iterations != 40) ||
+            (beso_options.candidate_reanalysis_count == 0 &&
+             beso_options.candidate_reanalysis_state_count != 1) ||
             (beso_options.candidate_reanalysis_count > 0 &&
              optimizer_type != OptimizerType::connected_bidirectional_evolution) ||
             (beso_options.candidate_reanalysis_count > 0 &&

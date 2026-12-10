@@ -28,6 +28,36 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(resolved["physics"], "elasticity")
         self.assertEqual(resolved["dimension"], 2)
 
+
+    def test_accepts_beso_candidate_diagnostics_at_multiple_states(self):
+        data = json.loads(
+            (ROOT / "cases" / "beso-cantilever-2d.json").read_text()
+        )
+        data["optimizer"] = "BESO_CONNECTED"
+        data["optimization"]["beso_candidate_reanalysis_count"] = 8
+        data["optimization"]["beso_candidate_reanalysis_state_count"] = 5
+        data["optimization"]["beso_candidate_reanalysis_state_interval"] = 10
+        data["optimization"]["beso_candidate_reanalysis_cg_iterations"] = 160
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(
+            resolved["optimization"]["beso_candidate_reanalysis_state_count"], 5
+        )
+        self.assertEqual(
+            resolved["optimization"]["beso_candidate_reanalysis_state_interval"], 10
+        )
+        self.assertEqual(
+            resolved["optimization"]["beso_candidate_reanalysis_cg_iterations"], 160
+        )
+
+    def test_rejects_multistate_beso_diagnostic_when_disabled(self):
+        data = json.loads(
+            (ROOT / "cases" / "beso-cantilever-2d.json").read_text()
+        )
+        data["optimizer"] = "BESO_CONNECTED"
+        data["optimization"]["beso_candidate_reanalysis_state_count"] = 2
+        with self.assertRaisesRegex(CaseConfigError, "must be 1 when candidate reanalysis is disabled"):
+            load_case(self.write_case(data))
+
     def test_rejects_connected_beso_on_heat(self):
         data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
         data["optimizer"] = "BESO_CONNECTED"

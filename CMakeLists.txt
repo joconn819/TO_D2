@@ -1505,6 +1505,14 @@ if(BUILD_TESTING)
     ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 
+  add_test(NAME mbb_q2_independent_reference
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 8192 --
+      "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_mbb_q2_reference.py")
+  set_tests_properties(mbb_q2_independent_reference PROPERTIES
+    RUN_SERIAL TRUE TIMEOUT 60
+    ENVIRONMENT "OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1;OMP_NUM_THREADS=1")
+
   set(_cg_case_file "${CMAKE_SOURCE_DIR}/cases/minimal-cg.json")
   set(_cg_serial_directory "${CMAKE_BINARY_DIR}/case-runs/cg-serial")
   set(_cg_serial_prefix "${_cg_serial_directory}/minimal-cg-elasticity")

@@ -202,6 +202,9 @@ namespace topd2
     double local_volume_multiplier_cap = 100.0;
     double local_volume_ks_tolerance = 0.02;
     unsigned int candidate_reanalysis_count = 0;
+    unsigned int candidate_reanalysis_state_count = 1;
+    unsigned int candidate_reanalysis_state_interval = 10;
+    unsigned int candidate_reanalysis_cg_iterations = 40;
   };
 
   struct ElasticityComplianceResult

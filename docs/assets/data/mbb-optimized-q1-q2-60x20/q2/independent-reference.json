@@ -1,0 +1,14 @@
+{
+  "applied_vertical_force": -1.0,
+  "compliance": 226.6102864902402,
+  "degrees_of_freedom": 9922,
+  "density_source": "docs/assets/data/mbb-optimized-q1-q2-60x20/q2/density.vtu",
+  "density_volume_fraction": 0.5000000002540144,
+  "free_degrees_of_freedom": 9880,
+  "horizontal_support_reaction": -8.719691635405979e-13,
+  "nx": 60,
+  "ny": 20,
+  "relative_free_residual": 3.642707874038243e-12,
+  "relative_vertical_force_imbalance": 1.0388134796812665e-11,
+  "vertical_support_reaction": 0.9999999999896119
+}

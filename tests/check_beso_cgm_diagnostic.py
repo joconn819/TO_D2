@@ -13,21 +13,39 @@ def load_run(prefix):
     optimization = json.loads(
         prefix.with_suffix(".optimization.json").read_text(encoding="utf-8")
     )
-    return prefix, optimization
+    resolved = json.loads(
+        prefix.with_suffix(".resolved.json").read_text(encoding="utf-8")
+    )
+    options = resolved.get("optimization", {})
+    expected_state_count = options.get("beso_candidate_reanalysis_state_count", 1)
+    expected_interval = options.get("beso_candidate_reanalysis_state_interval", 10)
+    expected_cg_iterations = options.get("beso_candidate_reanalysis_cg_iterations", 40)
+    return prefix, optimization, expected_state_count, expected_interval, expected_cg_iterations
 
 
-def check_run(prefix, optimization, reference):
+def check_run(prefix, optimization, expected_state_count, expected_interval,
+              expected_cg_iterations, reference):
     candidates = optimization.get("beso_candidate_reanalysis", [])
-    if len(candidates) != 8:
-        raise SystemExit(f"expected 8 candidate records at {prefix}, got {len(candidates)}")
+    states = {}
+    for candidate in candidates:
+        states.setdefault(candidate["iteration"], []).append(candidate)
+    state_iterations = sorted(states)
+    if len(state_iterations) != expected_state_count:
+        raise SystemExit(
+            f"expected {expected_state_count} candidate states at {prefix}, "
+            f"got {state_iterations}"
+        )
+    if any(len(state_candidates) != 8 for state_candidates in states.values()):
+        raise SystemExit("each sampled BESO state must contain eight legal swaps")
+    if any(right - left != expected_interval for left, right in
+           zip(state_iterations, state_iterations[1:])):
+        raise SystemExit(f"candidate state spacing differs from {expected_interval}")
     if not math.isclose(optimization["final_objective"], 2.854612679800027,
                         rel_tol=0.0, abs_tol=2e-10):
         raise SystemExit(f"diagnostic changed final BESO response at {prefix}")
     for candidate in candidates:
-        if candidate["iteration"] != 31:
-            raise SystemExit("candidate diagnostic ran at an unexpected state")
-        if candidate["cgm_iterations"] != 40:
-            raise SystemExit("warm-start CG diagnostic did not use 40 iterations")
+        if not 1 <= candidate["cgm_iterations"] <= expected_cg_iterations:
+            raise SystemExit("warm-start CG diagnostic exceeded its iteration cap")
         if not all(math.isfinite(candidate[key]) for key in (
             "first_order_compliance_change", "cgm_compliance_change",
             "cgm_relative_residual", "direct_compliance_change")):
@@ -58,11 +76,17 @@ def check_run(prefix, optimization, reference):
 def main(cpu_prefix, cuda_prefix=None):
     repository = Path(__file__).resolve().parents[1]
     reference = repository / "docs/assets/data/beso-finite-change-swap-screen"
-    cpu_prefix, cpu_data = load_run(cpu_prefix)
-    cpu_candidates = check_run(cpu_prefix, cpu_data, reference)
+    (cpu_prefix, cpu_data, expected_states, expected_interval,
+     expected_cg_iterations) = load_run(cpu_prefix)
+    cpu_candidates = check_run(cpu_prefix, cpu_data, expected_states,
+                               expected_interval, expected_cg_iterations, reference)
     if cuda_prefix is None:
         return
-    cuda_prefix, cuda_data = load_run(cuda_prefix)
+    (cuda_prefix, cuda_data, cuda_expected_states, cuda_expected_interval,
+     cuda_expected_cg_iterations) = load_run(cuda_prefix)
+    if (cuda_expected_states, cuda_expected_interval, cuda_expected_cg_iterations) != \
+            (expected_states, expected_interval, expected_cg_iterations):
+        raise SystemExit("CPU and CUDA candidate sampling contracts differ")
     cuda_candidates = cuda_data.get("beso_candidate_reanalysis", [])
     if len(cuda_candidates) != len(cpu_candidates):
         raise SystemExit("CPU and CUDA diagnostic candidate counts differ")

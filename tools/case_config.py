@@ -114,6 +114,9 @@ DEFAULTS = {
         "beso_local_volume_multiplier_cap": 100.0,
         "beso_local_volume_ks_tolerance": 0.02,
         "beso_candidate_reanalysis_count": 0,
+        "beso_candidate_reanalysis_state_count": 1,
+        "beso_candidate_reanalysis_state_interval": 10,
+        "beso_candidate_reanalysis_cg_iterations": 40,
     },
     "response": {
         "type": "compliance",
@@ -486,6 +489,32 @@ def load_case(path):
             raise CaseConfigError(
                 "optimization.beso_candidate_reanalysis_count must be an integer in [0, 8]"
             )
+        candidate_state_count = opt["beso_candidate_reanalysis_state_count"]
+        if (type(candidate_state_count) is not int or
+                candidate_state_count < 1 or candidate_state_count > 8):
+            raise CaseConfigError(
+                "optimization.beso_candidate_reanalysis_state_count must be an integer in [1, 8]"
+            )
+        candidate_state_interval = opt["beso_candidate_reanalysis_state_interval"]
+        if (type(candidate_state_interval) is not int or
+                candidate_state_interval < 1 or candidate_state_interval > 1000):
+            raise CaseConfigError(
+                "optimization.beso_candidate_reanalysis_state_interval must be an integer in [1, 1000]"
+            )
+        if (candidate_reanalysis_count == 0 and candidate_state_count != 1):
+            raise CaseConfigError(
+                "optimization.beso_candidate_reanalysis_state_count must be 1 when candidate reanalysis is disabled"
+            )
+        candidate_cg_iterations = opt["beso_candidate_reanalysis_cg_iterations"]
+        if (type(candidate_cg_iterations) is not int or
+                candidate_cg_iterations < 1 or candidate_cg_iterations > 1000):
+            raise CaseConfigError(
+                "optimization.beso_candidate_reanalysis_cg_iterations must be an integer in [1, 1000]"
+            )
+        if (candidate_reanalysis_count == 0 and candidate_cg_iterations != 40):
+            raise CaseConfigError(
+                "optimization.beso_candidate_reanalysis_cg_iterations must be 40 when candidate reanalysis is disabled"
+            )
         if (candidate_reanalysis_count > 0 and
                 resolved["optimizer"] != "BESO_CONNECTED"):
             raise CaseConfigError(
@@ -540,7 +569,10 @@ def load_case(path):
           opt["beso_maximum_member_width_cells"] != 0 or
           opt["beso_maximum_member_width_penalty"] != 0.0 or
           opt["beso_local_volume_radius_cells"] != 0 or
-          opt["beso_candidate_reanalysis_count"] != 0):
+          opt["beso_candidate_reanalysis_count"] != 0 or
+          opt["beso_candidate_reanalysis_state_count"] != 1 or
+          opt["beso_candidate_reanalysis_state_interval"] != 10 or
+          opt["beso_candidate_reanalysis_cg_iterations"] != 40):
         raise CaseConfigError("BESO evolution settings are available only for BESO cantilever cases")
     if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
         raise CaseConfigError("dimension must be 2 or 3")
