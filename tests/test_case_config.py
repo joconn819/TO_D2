@@ -59,6 +59,29 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(resolved["optimization"]["beso_maximum_addition_ratio"], 0.02)
         self.assertEqual(resolved["optimization"]["beso_swap_budget_ratio"], 0.01)
 
+    def test_accepts_independent_beso_budgets_at_fixed_target_volume(self):
+        data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
+        data["optimization"].update({
+            "beso_maximum_addition_ratio": 0.02,
+            "beso_swap_budget_ratio": 0.002,
+        })
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(resolved["optimization"]["beso_volume_evolution_rate"], 0.0)
+        self.assertEqual(resolved["optimization"]["beso_maximum_addition_ratio"], 0.02)
+        self.assertEqual(resolved["optimization"]["beso_swap_budget_ratio"], 0.002)
+
+        data["optimization"].update({
+            "beso_maximum_addition_ratio": 0.005,
+            "beso_swap_budget_ratio": 0.01,
+        })
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(resolved["optimization"]["beso_maximum_addition_ratio"], 0.005)
+        self.assertEqual(resolved["optimization"]["beso_swap_budget_ratio"], 0.01)
+
+        data["optimization"]["beso_swap_tabu_updates"] = 4
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(resolved["optimization"]["beso_swap_tabu_updates"], 4)
+
     def test_rejects_volume_evolving_beso_without_independent_swap_budget(self):
         data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
         data["optimization"]["beso_volume_evolution_rate"] = 0.01

@@ -1625,7 +1625,8 @@ int main(int argc, char **argv)
         nonnegative_integer(options, "--beso-stability-window", 0),
         optional_finite_number(options, "--beso-volume-evolution-rate", 0.0),
         optional_finite_number(options, "--beso-maximum-addition-ratio", 0.02),
-        optional_finite_number(options, "--beso-swap-budget-ratio", 0.0)};
+        optional_finite_number(options, "--beso-swap-budget-ratio", 0.0),
+        nonnegative_integer(options, "--beso-swap-tabu-updates", 0)};
       const topd2::LinearSolverType linear_solver = selected_solver(options);
       const std::uint64_t base_maximum_cells = dimension == 2 ?
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :

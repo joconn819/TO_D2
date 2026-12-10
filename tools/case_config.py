@@ -104,6 +104,7 @@ DEFAULTS = {
         "beso_volume_evolution_rate": 0.0,
         "beso_maximum_addition_ratio": 0.02,
         "beso_swap_budget_ratio": 0.0,
+        "beso_swap_tabu_updates": 0,
     },
     "response": {
         "type": "compliance",
@@ -331,7 +332,8 @@ def load_case(path):
             raise CaseConfigError(
                 "BESO variants currently use a fixed iteration budget; change_tolerance must be zero"
             )
-        for key in ("beso_rate_decay_iterations", "beso_stability_window"):
+        for key in ("beso_rate_decay_iterations", "beso_stability_window",
+                    "beso_swap_tabu_updates"):
             if type(opt[key]) is not int or opt[key] < 0:
                 raise CaseConfigError(f"optimization.{key} must be a non-negative integer")
         if opt["beso_rate_decay_iterations"] == 1:
@@ -368,16 +370,13 @@ def load_case(path):
                 raise CaseConfigError(
                     "volume-evolving BESO requires a swap_budget_ratio, no rate-decay schedule, and volume_evolution_rate <= min(move_limit, 0.02)"
                 )
-        elif opt["beso_swap_budget_ratio"] != 0.0 or opt["beso_maximum_addition_ratio"] != 0.02:
-            raise CaseConfigError(
-                "BESO addition and swap-budget ratios require a positive volume_evolution_rate"
-            )
     elif (opt["beso_rate_decay_iterations"] != 0 or
           opt["beso_stability_window"] != 0 or
           opt["beso_final_evolutionary_rate"] != 0.005 or
           opt["beso_volume_evolution_rate"] != 0.0 or
           opt["beso_maximum_addition_ratio"] != 0.02 or
-          opt["beso_swap_budget_ratio"] != 0.0):
+          opt["beso_swap_budget_ratio"] != 0.0 or
+          opt["beso_swap_tabu_updates"] != 0):
         raise CaseConfigError("BESO evolution settings are available only for BESO cantilever cases")
     if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
         raise CaseConfigError("dimension must be 2 or 3")

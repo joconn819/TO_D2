@@ -36,7 +36,8 @@ namespace topd2
                 const unsigned int cells_x,
                 const unsigned int cells_y,
                 const double maximum_addition_ratio = -1.0,
-                const double swap_budget_ratio = 0.0)
+                const double swap_budget_ratio = 0.0,
+                const unsigned int swap_tabu_updates = 0)
     {
       const std::size_t n = design.extent(0);
       if (cells_x == 0 || cells_y == 0 ||
@@ -56,6 +57,10 @@ namespace topd2
         Kokkos::HostSpace(), volume_gradient);
       const auto proposal = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), updated);
+
+      ++update_index_;
+      if (tabu_until_.size() != n)
+        tabu_until_.assign(n, 0);
 
       std::vector<unsigned char> required(n, 0);
       std::vector<unsigned char> active(n, 0);
@@ -249,6 +254,8 @@ namespace topd2
               });
               if (!frontier)
                 continue;
+              if (swap_tabu_updates > 0 && tabu_until_[add] >= update_index_)
+                continue;
               if (!well_composed_after_change(add, true))
                 continue;
               active[add] = 1;
@@ -256,6 +263,8 @@ namespace topd2
               std::size_t remove = n;
               for (const auto cell : removal_order)
                 if (cell != add && active[cell] && !desired[cell] &&
+                    !(swap_tabu_updates > 0 &&
+                      tabu_until_[cell] >= update_index_) &&
                     connected_without(cell) &&
                     well_composed_after_change(cell, false))
                   {
@@ -291,7 +300,12 @@ namespace topd2
 
       auto host_updated = Kokkos::create_mirror_view(updated);
       for (std::size_t i = 0; i < n; ++i)
-        host_updated(i) = active[i] ? 1.0 : 0.0;
+        {
+          const bool old_value = x(i) >= 0.5;
+          host_updated(i) = active[i] ? 1.0 : 0.0;
+          if (old_value != static_cast<bool>(active[i]) && swap_tabu_updates > 0)
+            tabu_until_[i] = update_index_ + swap_tabu_updates;
+        }
       Kokkos::deep_copy(updated, host_updated);
       ExecutionSpace().fence();
     }
@@ -316,5 +330,7 @@ namespace topd2
     }
 
     BidirectionalEvolution<ExecutionSpace> classic_;
+    std::size_t update_index_ = 0;
+    std::vector<std::size_t> tabu_until_;
   };
 } // namespace topd2

@@ -162,6 +162,7 @@ namespace topd2
     double volume_evolution_rate = 0.0;
     double maximum_addition_ratio = 0.02;
     double swap_budget_ratio = 0.0;
+    unsigned int swap_tabu_updates = 0;
   };
 
   struct ElasticityComplianceResult

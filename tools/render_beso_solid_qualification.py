@@ -177,7 +177,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--artifact-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--methods-file", type=Path,
+                        help="JSON object mapping run-folder names to panel labels")
     args = parser.parse_args()
+    if args.methods_file:
+        global METHODS
+        METHODS = json.loads(args.methods_file.read_text())
+        if not isinstance(METHODS, dict) or not METHODS or any(
+                not isinstance(name, str) or not isinstance(label, str)
+                for name, label in METHODS.items()):
+            parser.error("methods file must map non-empty run names to labels")
     items = [load_item(args.artifact_root, name) for name in METHODS]
     for item in items:
         item.pop("mask")

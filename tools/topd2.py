@@ -343,6 +343,8 @@ def main():
         str(case["optimization"]["beso_maximum_addition_ratio"]),
         "--beso-swap-budget-ratio",
         str(case["optimization"]["beso_swap_budget_ratio"]),
+        "--beso-swap-tabu-updates",
+        str(case["optimization"]["beso_swap_tabu_updates"]),
         "--linear-solver", case["linear_solver"],
         "--optimizer", case["optimizer"],
         "--operator-representation", case["operator_representation"],
