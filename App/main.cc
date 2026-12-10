@@ -1013,7 +1013,9 @@ namespace
       finite_number(options, "--poisson-ratio"),
       finite_number(options, "--point-force"),
       selected_solver(options),
-      solver_options);
+      solver_options,
+      options.count("--solid-fe-degree") == 0 ? 1 :
+        positive_integer(options, "--solid-fe-degree"));
 
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
@@ -1027,6 +1029,9 @@ namespace
            << "  \"analysis\": \"solid_only_elasticity\",\n"
            << "  \"benchmark\": \"mbb_half\",\n"
            << "  \"material_model\": \"plane_stress\",\n"
+           << "  \"polynomial_degree\": "
+           << (options.count("--solid-fe-degree") == 0 ? 1 :
+                 positive_integer(options, "--solid-fe-degree")) << ",\n"
            << "  \"dofs\": " << result.dofs << ",\n"
            << "  \"retained_cells\": " << result.retained_cells << ",\n"
            << "  \"compliance\": " << result.compliance << ",\n"

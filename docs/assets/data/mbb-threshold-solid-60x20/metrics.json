@@ -58,5 +58,36 @@
     "timing": "full-run/mbb-realized-q1-60x20.timing.json",
     "gnu_time": "full-run.gnu-time.txt"
   },
-  "reproduction": "python3 tools/topd2.py run cases/mbb-realized-q1-60x20.json --executable build/repo-serial/topd2 --output-dir OUTPUT_DIR --gnu-time /usr/bin/time --gnu-time-log OUTPUT_DIR.gnu-time.txt"
+  "reproduction": "python3 tools/topd2.py run cases/mbb-realized-q1-60x20.json --executable build/repo-serial/topd2 --output-dir OUTPUT_DIR --gnu-time /usr/bin/time --gnu-time-log OUTPUT_DIR.gnu-time.txt",
+  "solid_analysis_comparison": {
+    "same_source_design_case": "mbb-realized-q1-60x20",
+    "same_binary_mask": true,
+    "q1": {
+      "schema_version": 1,
+      "analysis": "solid_only_elasticity",
+      "benchmark": "mbb_half",
+      "material_model": "plane_stress",
+      "dofs": 1614,
+      "retained_cells": 606,
+      "compliance": 198.88715427734093,
+      "maximum_displacement": 198.88715427734093,
+      "relative_free_residual": 1.0193204969581316e-12,
+      "relative_vertical_force_imbalance": 5.53335155473178e-12
+    },
+    "q2": {
+      "schema_version": 1,
+      "analysis": "solid_only_elasticity",
+      "benchmark": "mbb_half",
+      "material_model": "plane_stress",
+      "polynomial_degree": 2,
+      "dofs": 5664,
+      "retained_cells": 606,
+      "compliance": 210.2847785425013,
+      "maximum_displacement": 210.2847785425013,
+      "relative_free_residual": 4.204651499465297e-12,
+      "relative_vertical_force_imbalance": 1.276534433714005e-11
+    },
+    "compliance_relative_difference_q2_vs_q1": 0.057306990522207446,
+    "scope_note": "Same Q1-designed, thresholded binary mask; mesh/order comparison only, not a Q2 literature reference or convergence result."
+  }
 }

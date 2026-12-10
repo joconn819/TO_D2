@@ -131,6 +131,7 @@ DEFAULTS = {
         "enabled": False,
         "threshold": 0.5,
         "extrusion_thickness": 0.05,
+        "solid_polynomial_degree": 1,
         "units": "m",
         "attachments": [],
     },
@@ -919,6 +920,10 @@ def load_case(path):
         raise CaseConfigError(
             "realization.extrusion_thickness must be positive and finite"
         )
+    if type(realization["solid_polynomial_degree"]) is not int or not 1 <= realization["solid_polynomial_degree"] <= 2:
+        raise CaseConfigError(
+            "realization.solid_polynomial_degree must be 1 or 2"
+        )
     if not isinstance(realization["units"], str) or not realization["units"].strip():
         raise CaseConfigError("realization.units must be a non-empty string")
     if not isinstance(realization["attachments"], list):
@@ -943,6 +948,10 @@ def load_case(path):
         raise CaseConfigError(
             "half-MBB realization uses its point-load and roller corners; "
             "realization.attachments must be empty"
+        )
+    if realization["solid_polynomial_degree"] != 1 and not mbb_2d_realization:
+        raise CaseConfigError(
+            "realization.solid_polynomial_degree=2 is currently supported only for half-MBB"
         )
     if heat_3d_realization:
         attachments = realization["attachments"]
@@ -1180,6 +1189,8 @@ def load_case(path):
           (realization["threshold"] != DEFAULTS["realization"]["threshold"] or
           realization["extrusion_thickness"] !=
           DEFAULTS["realization"]["extrusion_thickness"] or
+          realization["solid_polynomial_degree"] !=
+          DEFAULTS["realization"]["solid_polynomial_degree"] or
           realization["units"] != DEFAULTS["realization"]["units"] or
           realization["attachments"])):
         raise CaseConfigError(

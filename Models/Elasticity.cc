@@ -3161,7 +3161,8 @@ namespace topd2
     const double poisson_ratio,
     const double point_force,
     const LinearSolverType solver_type,
-    const LinearSolverOptions &solver_options)
+    const LinearSolverOptions &solver_options,
+    const unsigned int polynomial_degree)
   {
     using namespace dealii;
     constexpr double width = 3.0;
@@ -3174,7 +3175,8 @@ namespace topd2
         !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
         !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
           poisson_ratio < 0.5) ||
-        !(std::isfinite(point_force) && point_force < 0.0))
+        !(std::isfinite(point_force) && point_force < 0.0) ||
+        polynomial_degree < 1 || polynomial_degree > 2)
       throw std::invalid_argument("invalid half-MBB solid reanalysis inputs");
 
     unsigned int retained_cells = 0;
@@ -3254,7 +3256,7 @@ namespace topd2
         if (face->at_boundary() && std::abs(face->center()[0]) < tolerance)
           face->set_boundary_id(1);
 
-    FESystem<2> finite_element(FE_Q<2>(1), 2);
+    FESystem<2> finite_element(FE_Q<2>(polynomial_degree), 2);
     DoFHandler<2> dof_handler(triangulation);
     dof_handler.distribute_dofs(finite_element);
     const FEValuesExtractors::Scalar x_displacement(0);
@@ -3301,7 +3303,7 @@ namespace topd2
     Vector<double> solution(dof_handler.n_dofs());
     system_rhs(load_dof) = point_force;
     const Vector<double> unconstrained_rhs(system_rhs);
-    const QGauss<2> quadrature(2);
+    const QGauss<2> quadrature(polynomial_degree + 1);
     FEValues<2> fe_values(finite_element,
                           quadrature,
                           update_gradients | update_JxW_values);

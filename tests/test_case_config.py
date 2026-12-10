@@ -814,6 +814,33 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["benchmark"], "mbb_half")
         self.assertEqual(case["realization"]["attachments"], [])
 
+    def test_accepts_q2_half_mbb_solid_reanalysis(self):
+        data = {
+            "name": "mbb-q2-solid-realization",
+            "physics": "elasticity",
+            "benchmark": "mbb_half",
+            "dimension": 2,
+            "mesh": {
+                "type": "generated_rectangle", "nx": 60, "ny": 20,
+                "width": 3.0, "height": 1.0,
+            },
+            "realization": {
+                "enabled": True,
+                "solid_polynomial_degree": 2,
+                "attachments": [],
+            },
+        }
+        case = load_case(self.write_case(data))
+        self.assertEqual(case["realization"]["solid_polynomial_degree"], 2)
+
+    def test_rejects_q2_solid_reanalysis_outside_half_mbb(self):
+        data = json.loads((ROOT / "cases/mbb-realized-q1-60x20.json").read_text())
+        data["benchmark"] = "cantilever"
+        data["mesh"]["width"] = 2.0
+        data["realization"]["solid_polynomial_degree"] = 2
+        with self.assertRaisesRegex(CaseConfigError, "only for half-MBB"):
+            load_case(self.write_case(data))
+
     def test_rejects_user_side_attachments_for_half_mbb_realization(self):
         with self.assertRaisesRegex(CaseConfigError, "attachments must be empty"):
             load_case(self.write_case({

@@ -1,0 +1,50 @@
+{
+  "name": "mbb-realized-q1-design-q2-solid-60x20",
+  "physics": "elasticity",
+  "benchmark": "mbb_half",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "SparseDirectUMFPACK",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 60,
+    "ny": 20,
+    "width": 3.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "point_force": -1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.5,
+    "iterations": 500,
+    "filter_radius": 0.075,
+    "move_limit": 0.2,
+    "penalty": 3.0,
+    "minimum_density": 0.0,
+    "minimum_stiffness_ratio": 1e-09,
+    "change_tolerance": 0.01
+  },
+  "outputs": {
+    "directory": "results/mbb-realized-q1-design-q2-solid-60x20",
+    "density_field": "final"
+  },
+  "discretization": {
+    "polynomial_degree": 1
+  },
+  "operator_representation": "assembled",
+  "realization": {
+    "enabled": true,
+    "threshold": 0.5,
+    "extrusion_thickness": 0.05,
+    "units": "m",
+    "attachments": [],
+    "solid_polynomial_degree": 2
+  }
+}

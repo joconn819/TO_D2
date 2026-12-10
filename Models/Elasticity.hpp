@@ -258,7 +258,8 @@ namespace topd2
     double poisson_ratio,
     double point_force = -1.0,
     LinearSolverType solver = LinearSolverType::sparse_direct,
-    const LinearSolverOptions &solver_options = {});
+    const LinearSolverOptions &solver_options = {},
+    unsigned int polynomial_degree = 1);
   ElasticityAnalysisResult solve_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

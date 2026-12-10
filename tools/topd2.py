@@ -588,6 +588,8 @@ def main():
             "--young-modulus", str(case["material"]["young_modulus"]),
             "--poisson-ratio", str(case["material"]["poisson_ratio"]),
             "--point-force", str(case["load"]["point_force"]),
+            "--solid-fe-degree",
+            str(case["realization"]["solid_polynomial_degree"]),
             "--linear-solver", case["linear_solver"],
             "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
             "--solver-max-iterations",
