@@ -107,6 +107,11 @@ DEFAULTS = {
         "beso_swap_tabu_updates": 0,
         "beso_maximum_member_width_cells": 0,
         "beso_maximum_member_width_penalty": 0.0,
+        "beso_local_volume_radius_cells": 0,
+        "beso_local_volume_max_fraction": 0.5,
+        "beso_local_volume_dual_step": 1.0,
+        "beso_local_volume_multiplier_cap": 100.0,
+        "beso_local_volume_ks_tolerance": 0.02,
     },
     "response": {
         "type": "compliance",
@@ -355,6 +360,30 @@ def load_case(path):
             raise CaseConfigError(
                 "optimization.beso_maximum_member_width_cells currently requires BESO_CONNECTED"
             )
+        local_radius = opt["beso_local_volume_radius_cells"]
+        if type(local_radius) is not int or local_radius < 0:
+            raise CaseConfigError(
+                "optimization.beso_local_volume_radius_cells must be a non-negative integer"
+            )
+        for key in ("beso_local_volume_max_fraction",
+                    "beso_local_volume_dual_step",
+                    "beso_local_volume_multiplier_cap",
+                    "beso_local_volume_ks_tolerance"):
+            if not _finite_number(opt[key]):
+                raise CaseConfigError(f"optimization.{key} must be finite")
+        if not (0.0 < opt["beso_local_volume_max_fraction"] < 1.0 and
+                opt["beso_local_volume_dual_step"] > 0.0 and
+                opt["beso_local_volume_multiplier_cap"] > 0.0 and
+                0.0 < opt["beso_local_volume_ks_tolerance"] < 1.0):
+            raise CaseConfigError("invalid connected-BESO local-volume controls")
+        if local_radius > 0 and resolved["optimizer"] != "BESO_CONNECTED":
+            raise CaseConfigError(
+                "optimization.beso_local_volume_radius_cells currently requires BESO_CONNECTED"
+            )
+        if local_radius > 0 and width_penalty > 0.0:
+            raise CaseConfigError(
+                "the BESO local-volume constraint and experimental width penalty cannot be combined"
+            )
         if opt["beso_rate_decay_iterations"] == 1:
             raise CaseConfigError("optimization.beso_rate_decay_iterations must be zero or at least 2")
         if (not _finite_number(opt["beso_final_evolutionary_rate"]) or
@@ -397,7 +426,8 @@ def load_case(path):
           opt["beso_swap_budget_ratio"] != 0.0 or
           opt["beso_swap_tabu_updates"] != 0 or
           opt["beso_maximum_member_width_cells"] != 0 or
-          opt["beso_maximum_member_width_penalty"] != 0.0):
+          opt["beso_maximum_member_width_penalty"] != 0.0 or
+          opt["beso_local_volume_radius_cells"] != 0):
         raise CaseConfigError("BESO evolution settings are available only for BESO cantilever cases")
     if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
         raise CaseConfigError("dimension must be 2 or 3")

@@ -86,7 +86,12 @@ namespace topd2
                      const double swap_budget_ratio = 0.0,
                      const unsigned int swap_tabu_updates = 0,
                      const unsigned int maximum_member_width_cells = 0,
-                     const double maximum_member_width_penalty = 0.0)
+                     const double maximum_member_width_penalty = 0.0,
+                     const unsigned int local_volume_radius_cells = 0,
+                     const double local_volume_max_fraction = 0.5,
+                     const double local_volume_dual_step = 1.0,
+                     const double local_volume_multiplier_cap = 100.0,
+                     const double local_volume_ks_tolerance = 0.02)
   {
     validate_optimizer_request(optimizer_type,
                                OptimizationFormulation::nand,
@@ -143,7 +148,12 @@ namespace topd2
                                     swap_budget_ratio,
                                     swap_tabu_updates,
                                     maximum_member_width_cells,
-                                    maximum_member_width_penalty);
+                                    maximum_member_width_penalty,
+                                    local_volume_radius_cells,
+                                    local_volume_max_fraction,
+                                    local_volume_dual_step,
+                                    local_volume_multiplier_cap,
+                                    local_volume_ks_tolerance);
       }
     else
       throw std::invalid_argument("unsupported optimizer type");

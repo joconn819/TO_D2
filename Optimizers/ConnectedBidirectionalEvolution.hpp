@@ -25,6 +25,10 @@ namespace topd2
     using MemorySpace = typename ExecutionSpace::memory_space;
     using View = Kokkos::View<double *, MemorySpace>;
 
+    double local_volume_multiplier() const { return local_volume_multiplier_; }
+    double local_volume_violation() const { return local_volume_violation_; }
+    double local_volume_max_fraction() const { return local_volume_max_fraction_; }
+
     bool has_active_swap_tabu() const
     {
       return std::any_of(tabu_until_.begin(), tabu_until_.end(),
@@ -47,7 +51,12 @@ namespace topd2
                 const double swap_budget_ratio = 0.0,
                 const unsigned int swap_tabu_updates = 0,
                 const unsigned int maximum_member_width_cells = 0,
-                const double maximum_member_width_penalty = 0.0)
+                const double maximum_member_width_penalty = 0.0,
+                const unsigned int local_volume_radius_cells = 0,
+                const double local_volume_max_fraction = 0.5,
+                const double local_volume_dual_step = 1.0,
+                const double local_volume_multiplier_cap = 100.0,
+                const double local_volume_ks_tolerance = 0.02)
     {
       const std::size_t n = design.extent(0);
       if (cells_x == 0 || cells_y == 0 ||
@@ -62,6 +71,17 @@ namespace topd2
         throw std::invalid_argument(
           "connected BESO maximum-width control requires a positive cell width "
           "and penalty in (0, 10], or both controls disabled");
+      if (!(std::isfinite(local_volume_max_fraction) &&
+            local_volume_max_fraction > 0.0 && local_volume_max_fraction < 1.0 &&
+            std::isfinite(local_volume_dual_step) && local_volume_dual_step > 0.0 &&
+            std::isfinite(local_volume_multiplier_cap) &&
+            local_volume_multiplier_cap > 0.0 &&
+            std::isfinite(local_volume_ks_tolerance) &&
+            local_volume_ks_tolerance > 0.0 && local_volume_ks_tolerance < 1.0) ||
+          (local_volume_radius_cells > 0 && maximum_member_width_penalty > 0.0))
+        throw std::invalid_argument(
+          "connected BESO local-volume constraint options are invalid or conflict "
+          "with the experimental width penalty");
 
       std::vector<double> score;
       classic_.update(design, objective_gradient, volume_gradient, updated,
@@ -107,6 +127,149 @@ namespace topd2
       if (required_cells.empty())
         throw std::invalid_argument(
           "connected BESO requires mandatory support and load attachment cells");
+
+      const std::size_t local_constraint_target_count =
+        static_cast<std::size_t>(std::floor(
+          target_volume / dv(0) + 1e-12));
+      const std::size_t local_constraint_current_count =
+        static_cast<std::size_t>(std::count(
+          active.begin(), active.end(), static_cast<unsigned char>(1)));
+      // During the initial removal from a solid block, the local-volume
+      // gradient is nearly uniform and can distort the load path without
+      // distinguishing useful member layouts. Activate the dual constraint
+      // only once the binary design reaches its target volume.
+      if (local_volume_radius_cells > 0 &&
+          local_constraint_current_count <= local_constraint_target_count)
+        {
+          // Aggregate local solid-fraction bounds with a conservative KS
+          // maximum. Windows intersecting mandatory attachment cells are
+          // excluded, defining an explicit transition band around pads.
+          const std::size_t stride = static_cast<std::size_t>(cells_x) + 1;
+          std::vector<double> solid_prefix(
+            (static_cast<std::size_t>(cells_y) + 1) * stride, 0.0);
+          std::vector<double> required_prefix(solid_prefix.size(), 0.0);
+          for (unsigned int y = 0; y < cells_y; ++y)
+            for (unsigned int x_cell = 0; x_cell < cells_x; ++x_cell)
+              {
+                const auto cell = static_cast<std::size_t>(y) * cells_x + x_cell;
+                const auto prefix_index =
+                  (static_cast<std::size_t>(y) + 1) * stride + x_cell + 1;
+                const auto above = static_cast<std::size_t>(y) * stride + x_cell + 1;
+                const auto left = (static_cast<std::size_t>(y) + 1) * stride + x_cell;
+                const auto corner = static_cast<std::size_t>(y) * stride + x_cell;
+                solid_prefix[prefix_index] = (active[cell] ? 1.0 : 0.0) +
+                  solid_prefix[above] + solid_prefix[left] - solid_prefix[corner];
+                required_prefix[prefix_index] = (required[cell] ? 1.0 : 0.0) +
+                  required_prefix[above] + required_prefix[left] -
+                  required_prefix[corner];
+              }
+
+          struct Window
+          {
+            unsigned int x0, y0, x1, y1;
+            double area, fraction, constraint;
+          };
+          std::vector<Window> windows;
+          const unsigned int radius = local_volume_radius_cells;
+          double max_constraint = -std::numeric_limits<double>::infinity();
+          double max_fraction = 0.0;
+          for (unsigned int y = 0; y < cells_y; ++y)
+            for (unsigned int x_cell = 0; x_cell < cells_x; ++x_cell)
+              {
+                const unsigned int x0 = x_cell > radius ? x_cell - radius : 0;
+                const unsigned int y0 = y > radius ? y - radius : 0;
+                const unsigned int x1 = std::min(cells_x, x_cell + radius + 1);
+                const unsigned int y1 = std::min(cells_y, y + radius + 1);
+                const auto rect_sum = [&](const std::vector<double> &prefix) {
+                  return prefix[static_cast<std::size_t>(y1) * stride + x1] -
+                    prefix[static_cast<std::size_t>(y0) * stride + x1] -
+                    prefix[static_cast<std::size_t>(y1) * stride + x0] +
+                    prefix[static_cast<std::size_t>(y0) * stride + x0];
+                };
+                if (rect_sum(required_prefix) > 0.0)
+                  continue;
+                const double area = static_cast<double>(x1 - x0) * (y1 - y0);
+                const double fraction = rect_sum(solid_prefix) / area;
+                const double constraint = fraction - local_volume_max_fraction;
+                windows.push_back({x0, y0, x1, y1, area, fraction, constraint});
+                max_constraint = std::max(max_constraint, constraint);
+                max_fraction = std::max(max_fraction, fraction);
+              }
+          if (windows.empty())
+            throw std::invalid_argument(
+              "connected BESO local-volume constraint has no feasible windows "
+              "outside mandatory attachment transition bands");
+
+          const double kappa = std::max(
+            1.0, std::log(static_cast<double>(windows.size())) /
+              local_volume_ks_tolerance);
+          double exp_sum = 0.0;
+          std::vector<double> exp_weights(windows.size());
+          for (std::size_t i = 0; i < windows.size(); ++i)
+            {
+              exp_weights[i] = std::exp(kappa *
+                (windows[i].constraint - max_constraint));
+              exp_sum += exp_weights[i];
+            }
+          local_volume_violation_ = max_constraint + std::log(exp_sum) / kappa;
+          local_volume_max_fraction_ = max_fraction;
+          local_volume_multiplier_ = std::clamp(
+            local_volume_multiplier_ + local_volume_dual_step *
+              local_volume_violation_,
+            0.0, local_volume_multiplier_cap);
+
+          std::vector<double> derivative_difference(
+            (static_cast<std::size_t>(cells_y) + 1) * stride, 0.0);
+          for (std::size_t i = 0; i < windows.size(); ++i)
+            {
+              const auto &window = windows[i];
+              const double contribution = exp_weights[i] / (exp_sum * window.area);
+              derivative_difference[static_cast<std::size_t>(window.y0) * stride +
+                                    window.x0] += contribution;
+              derivative_difference[static_cast<std::size_t>(window.y0) * stride +
+                                    window.x1] -= contribution;
+              derivative_difference[static_cast<std::size_t>(window.y1) * stride +
+                                    window.x0] -= contribution;
+              derivative_difference[static_cast<std::size_t>(window.y1) * stride +
+                                    window.x1] += contribution;
+            }
+          for (unsigned int y = 0; y < cells_y; ++y)
+            for (unsigned int x_cell = 0; x_cell < cells_x; ++x_cell)
+              {
+                const auto position = static_cast<std::size_t>(y) * stride + x_cell;
+                double gradient = derivative_difference[position];
+                if (x_cell > 0) gradient += derivative_difference[position - 1];
+                if (y > 0) gradient += derivative_difference[position - stride];
+                if (x_cell > 0 && y > 0)
+                  gradient -= derivative_difference[position - stride - 1];
+                derivative_difference[position] = gradient;
+                const auto cell = static_cast<std::size_t>(y) * cells_x + x_cell;
+                if (!required[cell] && gradient > 0.0)
+                  score[cell] -= local_volume_multiplier_ * gradient / dv(cell);
+              }
+
+          // The local constraint changes the sensitivity ordering, so rebuild
+          // the proposal set at the same target count before connectivity,
+          // attachment, and swap-budget gates are applied.
+          std::fill(desired.begin(), desired.end(), 0);
+          for (const auto cell : required_cells)
+            desired[cell] = 1;
+          std::vector<std::size_t> ranking;
+          ranking.reserve(n - required_cells.size());
+          for (std::size_t i = 0; i < n; ++i)
+            if (!required[i])
+              ranking.push_back(i);
+          std::stable_sort(ranking.begin(), ranking.end(), [&](const auto a, const auto b) {
+            return score[a] == score[b] ? a < b : score[a] > score[b];
+          });
+          std::size_t desired_count = required_cells.size();
+          for (const auto cell : ranking)
+            if (desired_count < proposal_count)
+              {
+                desired[cell] = 1;
+                ++desired_count;
+              }
+        }
 
       // Experimental maximum member-width control. For each cell-centered
       // (2w+1)-cell window, penalize the fourth power of solid fraction above
@@ -462,5 +625,8 @@ namespace topd2
     BidirectionalEvolution<ExecutionSpace> classic_;
     std::size_t update_index_ = 0;
     std::vector<std::size_t> tabu_until_;
+    double local_volume_multiplier_ = 0.0;
+    double local_volume_violation_ = 0.0;
+    double local_volume_max_fraction_ = 0.0;
   };
 } // namespace topd2

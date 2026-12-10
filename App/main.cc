@@ -491,7 +491,12 @@ namespace
     const unsigned int best_beso_design_iteration = 0,
     const bool best_beso_design_restored = false,
     const unsigned int beso_cycle_start_iteration = 0,
-    const unsigned int beso_cycle_period = 0)
+    const unsigned int beso_cycle_period = 0,
+    const unsigned int beso_local_volume_radius_cells = 0,
+    const double beso_local_volume_limit_fraction = 0.5,
+    const double beso_local_volume_multiplier = 0.0,
+    const double beso_local_volume_violation = 0.0,
+    const double beso_local_volume_max_fraction = 0.0)
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -518,6 +523,15 @@ namespace
       output << ",\n  \"cycle_start_iteration\": "
              << beso_cycle_start_iteration
              << ",\n  \"cycle_period\": " << beso_cycle_period;
+    if (beso_local_volume_radius_cells > 0)
+      output << ",\n  \"local_volume_constraint\": {\n"
+             << "    \"radius_cells\": " << beso_local_volume_radius_cells << ",\n"
+             << "    \"max_fraction_target\": "
+             << beso_local_volume_limit_fraction << ",\n"
+             << "    \"last_multiplier\": " << beso_local_volume_multiplier << ",\n"
+             << "    \"last_ks_violation\": " << beso_local_volume_violation << ",\n"
+             << "    \"last_max_local_fraction\": "
+             << beso_local_volume_max_fraction << "\n  }";
     if (!heat_case_aggregation.empty())
       output << ",\n  \"load_case_aggregation\": \""
              << heat_case_aggregation << "\"";
@@ -1640,7 +1654,12 @@ int main(int argc, char **argv)
         optional_finite_number(options, "--beso-swap-budget-ratio", 0.0),
         nonnegative_integer(options, "--beso-swap-tabu-updates", 0),
         nonnegative_integer(options, "--beso-maximum-member-width-cells", 0),
-        optional_finite_number(options, "--beso-maximum-member-width-penalty", 0.0)};
+        optional_finite_number(options, "--beso-maximum-member-width-penalty", 0.0),
+        nonnegative_integer(options, "--beso-local-volume-radius-cells", 0),
+        optional_finite_number(options, "--beso-local-volume-max-fraction", 0.5),
+        optional_finite_number(options, "--beso-local-volume-dual-step", 1.0),
+        optional_finite_number(options, "--beso-local-volume-multiplier-cap", 100.0),
+        optional_finite_number(options, "--beso-local-volume-ks-tolerance", 0.02)};
       const topd2::LinearSolverType linear_solver = selected_solver(options);
       const std::uint64_t base_maximum_cells = dimension == 2 ?
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :
@@ -1873,7 +1892,12 @@ int main(int argc, char **argv)
             result.best_beso_design_iteration,
             result.best_beso_design_restored,
             result.beso_cycle_start_iteration,
-            result.beso_cycle_period);
+            result.beso_cycle_period,
+            result.beso_local_volume_radius_cells,
+            result.beso_local_volume_limit_fraction,
+            result.beso_local_volume_multiplier,
+            result.beso_local_volume_violation,
+            result.beso_local_volume_max_fraction);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,

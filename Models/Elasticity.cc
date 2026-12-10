@@ -1848,7 +1848,18 @@ namespace topd2
                                swap_budget_ratio,
                                beso_options.swap_tabu_updates,
                                beso_options.maximum_member_width_cells,
-                               beso_options.maximum_member_width_penalty); });
+                               beso_options.maximum_member_width_penalty,
+                               beso_options.local_volume_radius_cells,
+                               beso_options.local_volume_max_fraction,
+                               beso_options.local_volume_dual_step,
+                               beso_options.local_volume_multiplier_cap,
+                               beso_options.local_volume_ks_tolerance); });
+          const double beso_local_volume_multiplier_before_update =
+            connected_bidirectional_evolution.local_volume_multiplier();
+          const double beso_local_volume_ks_violation =
+            connected_bidirectional_evolution.local_volume_violation();
+          const double beso_local_volume_max_local_fraction =
+            connected_bidirectional_evolution.local_volume_max_fraction();
           if (projection.enabled)
             time_projection_correction(
               filter, design, updated_design, unprojected, volume_field,
@@ -1896,6 +1907,12 @@ namespace topd2
                                                       current_ramp_parameter),
                              projection.enabled ? current_projection_beta : 0.0,
                              current_gray_fraction()});
+          history.back().beso_local_volume_multiplier_before_update =
+            beso_local_volume_multiplier_before_update;
+          history.back().beso_local_volume_ks_violation =
+            beso_local_volume_ks_violation;
+          history.back().beso_local_volume_max_local_fraction =
+            beso_local_volume_max_local_fraction;
           record_best_beso_design(iteration + 1);
           completed_iterations = iteration + 1;
           if (checkpoint_enabled &&
@@ -2014,6 +2031,16 @@ namespace topd2
       result.best_beso_design_iteration = best_beso_iteration;
       result.beso_cycle_start_iteration = beso_cycle_start_iteration;
       result.beso_cycle_period = beso_cycle_period;
+      result.beso_local_volume_radius_cells =
+        beso_options.local_volume_radius_cells;
+      result.beso_local_volume_limit_fraction =
+        beso_options.local_volume_max_fraction;
+      result.beso_local_volume_multiplier =
+        connected_bidirectional_evolution.local_volume_multiplier();
+      result.beso_local_volume_violation =
+        connected_bidirectional_evolution.local_volume_violation();
+      result.beso_local_volume_max_fraction =
+        connected_bidirectional_evolution.local_volume_max_fraction();
       return result;
     }
 
@@ -3407,6 +3434,20 @@ namespace topd2
              (beso_options.maximum_member_width_penalty == 0.0)) ||
             (beso_options.maximum_member_width_cells > 0 &&
              optimizer_type != OptimizerType::connected_bidirectional_evolution) ||
+            (beso_options.local_volume_radius_cells > 0 &&
+             optimizer_type != OptimizerType::connected_bidirectional_evolution) ||
+            (beso_options.local_volume_radius_cells > 0 &&
+             beso_options.maximum_member_width_penalty > 0.0) ||
+            !(std::isfinite(beso_options.local_volume_max_fraction) &&
+              beso_options.local_volume_max_fraction > 0.0 &&
+              beso_options.local_volume_max_fraction < 1.0) ||
+            !(std::isfinite(beso_options.local_volume_dual_step) &&
+              beso_options.local_volume_dual_step > 0.0) ||
+            !(std::isfinite(beso_options.local_volume_multiplier_cap) &&
+              beso_options.local_volume_multiplier_cap > 0.0) ||
+            !(std::isfinite(beso_options.local_volume_ks_tolerance) &&
+              beso_options.local_volume_ks_tolerance > 0.0 &&
+              beso_options.local_volume_ks_tolerance < 1.0) ||
             (beso_options.volume_evolution_rate > 0.0 &&
              (beso_options.rate_decay_iterations != 0 ||
               beso_options.swap_budget_ratio <= 0.0 ||
@@ -3420,6 +3461,7 @@ namespace topd2
              beso_options.swap_tabu_updates != 0 ||
              beso_options.maximum_member_width_cells != 0 ||
              beso_options.maximum_member_width_penalty != 0.0 ||
+             beso_options.local_volume_radius_cells != 0 ||
              beso_options.maximum_addition_ratio != 0.02)
       throw std::invalid_argument("BESO evolution options require a BESO optimizer");
 
@@ -3525,13 +3567,16 @@ namespace topd2
     std::ofstream output(file_path);
     if (!output)
       throw std::runtime_error("could not open optimization history CSV: " + file_path);
-    output << "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction\n";
+    output << "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,beso_local_volume_max_local_fraction\n";
     output << std::setprecision(17);
     for (const auto &record : result.history)
       output << record.iteration << ',' << record.compliance << ','
              << record.volume_fraction << ',' << record.max_design_change << ','
              << record.material_interpolation << ',' << record.material_parameter
-             << ',' << record.projection_beta << ',' << record.gray_fraction << '\n';
+             << ',' << record.projection_beta << ',' << record.gray_fraction
+             << ',' << record.beso_local_volume_multiplier_before_update
+             << ',' << record.beso_local_volume_ks_violation
+             << ',' << record.beso_local_volume_max_local_fraction << '\n';
     if (!output)
       throw std::runtime_error("failed while writing optimization history CSV: " +
                                file_path);

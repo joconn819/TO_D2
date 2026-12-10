@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "initial_objective": 1.2374647312485818,
+  "final_objective": 4.8687078648580862,
+  "volume_fraction": 0.39990234375,
+  "optimization_dofs": 4290,
+  "filter_neighbor_count": 128496,
+  "filter_storage": "csr",
+  "iterations": 80,
+  "stop_reason": "iteration_limit",
+  "best_design_restored": true,
+  "best_design_iteration": 33,
+  "local_volume_constraint": {
+    "radius_cells": 6,
+    "max_fraction_target": 0.65000000000000002,
+    "last_multiplier": 12.832349954195221,
+    "last_ks_violation": 0.10833211084965497,
+    "last_max_local_fraction": 0.75824175824175821
+  },
+  "load_case_responses": [
+    {"name": "default", "weight": 1, "initial_compliance": 1.2374647312485818, "final_compliance": 4.8687078648580862}
+  ]
+}

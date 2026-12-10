@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "grid": [
+    64,
+    32
+  ],
+  "target_volume_fraction": 0.4,
+  "updates": 80,
+  "backend": "CPU Serial",
+  "threads": 1,
+  "memory_cap_gib": 8,
+  "local_window_radius_cells": 6,
+  "attachment_windows_excluded": true,
+  "runs": {
+    "baseline": {
+      "solid_compliance": 2.86971871540654,
+      "density_compliance": 2.854612679800027,
+      "volume_fraction": 0.39990234375,
+      "p90_member_width_cells": 10.695713410721543,
+      "perimeter_edges_per_solid_cell": 0.5372405372405372,
+      "four_neighbor_components": 1,
+      "max_eligible_local_fraction_final_design": 0.9340659340659341,
+      "local_volume_multiplier_last_dual_update": 0.0,
+      "ks_violation_last_dual_update": 0.0,
+      "iterations": 80,
+      "best_design_restored": true,
+      "best_design_iteration": 44,
+      "relative_free_residual": 4.939204840610856e-10,
+      "relative_vertical_force_imbalance": 5.646533240977192e-11
+    },
+    "dual-step-005": {
+      "solid_compliance": 3.164885018652812,
+      "density_compliance": 3.1340383419689433,
+      "volume_fraction": 0.39990234375,
+      "p90_member_width_cells": 9.0,
+      "perimeter_edges_per_solid_cell": 0.5347985347985348,
+      "four_neighbor_components": 1,
+      "max_eligible_local_fraction_final_design": 0.8791208791208791,
+      "local_volume_multiplier_last_dual_update": 0.5355753577816941,
+      "ks_violation_last_dual_update": 0.24201907786960544,
+      "iterations": 80,
+      "best_design_restored": true,
+      "best_design_iteration": 39,
+      "relative_free_residual": 3.8572444358898056e-10,
+      "relative_vertical_force_imbalance": 6.6055216851879095e-12
+    },
+    "dual-step-2": {
+      "solid_compliance": 5.070416273606657,
+      "density_compliance": 4.868707864858086,
+      "volume_fraction": 0.39990234375,
+      "p90_member_width_cells": 11.0,
+      "perimeter_edges_per_solid_cell": 0.568986568986569,
+      "four_neighbor_components": 1,
+      "max_eligible_local_fraction_final_design": 0.8351648351648352,
+      "local_volume_multiplier_last_dual_update": 12.832349954195221,
+      "ks_violation_last_dual_update": 0.10833211084965497,
+      "iterations": 80,
+      "best_design_restored": true,
+      "best_design_iteration": 33,
+      "relative_free_residual": 5.360666766060272e-10,
+      "relative_vertical_force_imbalance": 2.5848767570835207e-13
+    }
+  },
+  "backend_parity": {
+    "case": "dual-step-005",
+    "cpu": "CPU Serial",
+    "gpu": "CUDA on Nvidia GeForce RTX 4060 Laptop GPU",
+    "binary_density_fields_identical": true,
+    "realization_record_identical": true,
+    "max_objective_history_absolute_difference": 1.1972645097557688e-12,
+    "volume_history_identical": true,
+    "local_volume_multiplier_history_identical": true,
+    "ks_violation_history_identical": true,
+    "max_solid_compliance_absolute_difference": 1.5587531265737198e-13
+  }
+}

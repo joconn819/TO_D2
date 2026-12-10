@@ -113,6 +113,9 @@ namespace topd2
     double       material_parameter = 3.0;
     double       projection_beta = 0.0;
     double       gray_fraction = 0.0;
+    double       beso_local_volume_multiplier_before_update = 0.0;
+    double       beso_local_volume_ks_violation = 0.0;
+    double       beso_local_volume_max_local_fraction = 0.0;
   };
 
   struct ElasticityLinearSolveRecord
@@ -145,6 +148,11 @@ namespace topd2
     unsigned int best_beso_design_iteration = 0;
     unsigned int beso_cycle_start_iteration = 0;
     unsigned int beso_cycle_period = 0;
+    unsigned int beso_local_volume_radius_cells = 0;
+    double beso_local_volume_limit_fraction = 0.5;
+    double beso_local_volume_multiplier = 0.0;
+    double beso_local_volume_violation = 0.0;
+    double beso_local_volume_max_fraction = 0.0;
     std::vector<ElasticityLinearSolveRecord> linear_solve_history;
     std::vector<ElasticityLoadCaseResponse> initial_load_case_responses;
     std::vector<ElasticityLoadCaseResponse> final_load_case_responses;
@@ -169,6 +177,11 @@ namespace topd2
     unsigned int swap_tabu_updates = 0;
     unsigned int maximum_member_width_cells = 0;
     double maximum_member_width_penalty = 0.0;
+    unsigned int local_volume_radius_cells = 0;
+    double local_volume_max_fraction = 0.5;
+    double local_volume_dual_step = 1.0;
+    double local_volume_multiplier_cap = 100.0;
+    double local_volume_ks_tolerance = 0.02;
   };
 
   struct ElasticityComplianceResult
