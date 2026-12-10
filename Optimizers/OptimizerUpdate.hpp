@@ -84,7 +84,9 @@ namespace topd2
                      const unsigned int cells_y = 0,
                      const double maximum_addition_ratio = -1.0,
                      const double swap_budget_ratio = 0.0,
-                     const unsigned int swap_tabu_updates = 0)
+                     const unsigned int swap_tabu_updates = 0,
+                     const unsigned int maximum_member_width_cells = 0,
+                     const double maximum_member_width_penalty = 0.0)
   {
     validate_optimizer_request(optimizer_type,
                                OptimizationFormulation::nand,
@@ -139,7 +141,9 @@ namespace topd2
                                cells_y,
                                maximum_addition_ratio,
                                     swap_budget_ratio,
-                                    swap_tabu_updates);
+                                    swap_tabu_updates,
+                                    maximum_member_width_cells,
+                                    maximum_member_width_penalty);
       }
     else
       throw std::invalid_argument("unsupported optimizer type");

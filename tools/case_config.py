@@ -105,6 +105,8 @@ DEFAULTS = {
         "beso_maximum_addition_ratio": 0.02,
         "beso_swap_budget_ratio": 0.0,
         "beso_swap_tabu_updates": 0,
+        "beso_maximum_member_width_cells": 0,
+        "beso_maximum_member_width_penalty": 0.0,
     },
     "response": {
         "type": "compliance",
@@ -336,6 +338,23 @@ def load_case(path):
                     "beso_swap_tabu_updates"):
             if type(opt[key]) is not int or opt[key] < 0:
                 raise CaseConfigError(f"optimization.{key} must be a non-negative integer")
+        width_cells = opt["beso_maximum_member_width_cells"]
+        width_penalty = opt["beso_maximum_member_width_penalty"]
+        if type(width_cells) is not int or width_cells < 0:
+            raise CaseConfigError(
+                "optimization.beso_maximum_member_width_cells must be a non-negative integer"
+            )
+        if (not _finite_number(width_penalty) or width_penalty < 0.0 or
+                width_penalty > 10.0 or
+                ((width_cells == 0) != (width_penalty == 0.0))):
+            raise CaseConfigError(
+                "optimization BESO maximum-width control requires a positive cell width "
+                "and penalty in (0, 10], or both controls disabled"
+            )
+        if width_cells > 0 and resolved["optimizer"] != "BESO_CONNECTED":
+            raise CaseConfigError(
+                "optimization.beso_maximum_member_width_cells currently requires BESO_CONNECTED"
+            )
         if opt["beso_rate_decay_iterations"] == 1:
             raise CaseConfigError("optimization.beso_rate_decay_iterations must be zero or at least 2")
         if (not _finite_number(opt["beso_final_evolutionary_rate"]) or
@@ -376,7 +395,9 @@ def load_case(path):
           opt["beso_volume_evolution_rate"] != 0.0 or
           opt["beso_maximum_addition_ratio"] != 0.02 or
           opt["beso_swap_budget_ratio"] != 0.0 or
-          opt["beso_swap_tabu_updates"] != 0):
+          opt["beso_swap_tabu_updates"] != 0 or
+          opt["beso_maximum_member_width_cells"] != 0 or
+          opt["beso_maximum_member_width_penalty"] != 0.0):
         raise CaseConfigError("BESO evolution settings are available only for BESO cantilever cases")
     if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
         raise CaseConfigError("dimension must be 2 or 3")

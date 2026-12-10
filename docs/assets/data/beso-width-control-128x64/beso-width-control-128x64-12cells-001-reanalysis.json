@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "analysis": "solid_only_elasticity",
+  "material_model": "plane_strain",
+  "origin": [0, 0],
+  "dimensions": [2, 1],
+  "dofs": 7996,
+  "retained_cells": 3276,
+  "compliance": 8.4781451102522336,
+  "maximum_displacement": 83.223282437085942,
+  "relative_free_residual": 4.7405034724631537e-10,
+  "relative_vertical_force_imbalance": 9.8780622570515675e-11
+}

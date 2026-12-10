@@ -1846,7 +1846,9 @@ namespace topd2
                                subdivisions_y,
                                maximum_addition_ratio,
                                swap_budget_ratio,
-                               beso_options.swap_tabu_updates); });
+                               beso_options.swap_tabu_updates,
+                               beso_options.maximum_member_width_cells,
+                               beso_options.maximum_member_width_penalty); });
           if (projection.enabled)
             time_projection_correction(
               filter, design, updated_design, unprojected, volume_field,
@@ -3398,6 +3400,13 @@ namespace topd2
             !(std::isfinite(beso_options.swap_budget_ratio) &&
               beso_options.swap_budget_ratio >= 0.0 &&
               beso_options.swap_budget_ratio <= 1.0) ||
+            !(std::isfinite(beso_options.maximum_member_width_penalty) &&
+              beso_options.maximum_member_width_penalty >= 0.0 &&
+              beso_options.maximum_member_width_penalty <= 10.0) ||
+            ((beso_options.maximum_member_width_cells == 0) !=
+             (beso_options.maximum_member_width_penalty == 0.0)) ||
+            (beso_options.maximum_member_width_cells > 0 &&
+             optimizer_type != OptimizerType::connected_bidirectional_evolution) ||
             (beso_options.volume_evolution_rate > 0.0 &&
              (beso_options.rate_decay_iterations != 0 ||
               beso_options.swap_budget_ratio <= 0.0 ||
@@ -3409,6 +3418,8 @@ namespace topd2
              beso_options.volume_evolution_rate != 0.0 ||
              beso_options.swap_budget_ratio != 0.0 ||
              beso_options.swap_tabu_updates != 0 ||
+             beso_options.maximum_member_width_cells != 0 ||
+             beso_options.maximum_member_width_penalty != 0.0 ||
              beso_options.maximum_addition_ratio != 0.02)
       throw std::invalid_argument("BESO evolution options require a BESO optimizer");
 

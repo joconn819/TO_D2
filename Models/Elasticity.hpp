@@ -167,6 +167,8 @@ namespace topd2
     double maximum_addition_ratio = 0.02;
     double swap_budget_ratio = 0.0;
     unsigned int swap_tabu_updates = 0;
+    unsigned int maximum_member_width_cells = 0;
+    double maximum_member_width_penalty = 0.0;
   };
 
   struct ElasticityComplianceResult

@@ -45,13 +45,23 @@ namespace topd2
                 const unsigned int cells_y,
                 const double maximum_addition_ratio = -1.0,
                 const double swap_budget_ratio = 0.0,
-                const unsigned int swap_tabu_updates = 0)
+                const unsigned int swap_tabu_updates = 0,
+                const unsigned int maximum_member_width_cells = 0,
+                const double maximum_member_width_penalty = 0.0)
     {
       const std::size_t n = design.extent(0);
       if (cells_x == 0 || cells_y == 0 ||
           static_cast<std::size_t>(cells_x) * cells_y != n)
         throw std::invalid_argument(
           "connected BESO requires positive 2D grid dimensions matching the design");
+      if (!(std::isfinite(maximum_member_width_penalty) &&
+            maximum_member_width_penalty >= 0.0 &&
+            maximum_member_width_penalty <= 10.0) ||
+          ((maximum_member_width_cells == 0) !=
+           (maximum_member_width_penalty == 0.0)))
+        throw std::invalid_argument(
+          "connected BESO maximum-width control requires a positive cell width "
+          "and penalty in (0, 10], or both controls disabled");
 
       std::vector<double> score;
       classic_.update(design, objective_gradient, volume_gradient, updated,
@@ -97,6 +107,113 @@ namespace topd2
       if (required_cells.empty())
         throw std::invalid_argument(
           "connected BESO requires mandatory support and load attachment cells");
+
+      // Experimental maximum member-width control. For each cell-centered
+      // (2w+1)-cell window, penalize the fourth power of solid fraction above
+      // one half. Its exact discrete derivative is accumulated by rectangle
+      // prefix sums, then combined with BESO's filtered sensitivity ranking.
+      // This is a ranking regularizer, not a strict geometric guarantee.
+      if (maximum_member_width_cells > 0)
+        {
+          const std::size_t stride = static_cast<std::size_t>(cells_x) + 1;
+          std::vector<double> prefix(
+            (static_cast<std::size_t>(cells_y) + 1) * stride, 0.0);
+          for (unsigned int y = 0; y < cells_y; ++y)
+            for (unsigned int x_cell = 0; x_cell < cells_x; ++x_cell)
+              prefix[(static_cast<std::size_t>(y) + 1) * stride + x_cell + 1] =
+                (active[static_cast<std::size_t>(y) * cells_x + x_cell] ? 1.0 : 0.0) +
+                prefix[static_cast<std::size_t>(y) * stride + x_cell + 1] +
+                prefix[(static_cast<std::size_t>(y) + 1) * stride + x_cell] -
+                prefix[static_cast<std::size_t>(y) * stride + x_cell];
+
+          std::vector<double> derivative_difference(
+            (static_cast<std::size_t>(cells_y) + 1) * stride, 0.0);
+          const unsigned int radius = maximum_member_width_cells;
+          const double threshold = 0.5;
+          for (unsigned int y = 0; y < cells_y; ++y)
+            for (unsigned int x_cell = 0; x_cell < cells_x; ++x_cell)
+              {
+                const unsigned int x0 = x_cell > radius ? x_cell - radius : 0;
+                const unsigned int y0 = y > radius ? y - radius : 0;
+                const unsigned int x1 = std::min(
+                  cells_x, x_cell + radius + 1);
+                const unsigned int y1 = std::min(cells_y, y + radius + 1);
+                const double area = static_cast<double>(x1 - x0) * (y1 - y0);
+                const double solid_count =
+                  prefix[static_cast<std::size_t>(y1) * stride + x1] -
+                  prefix[static_cast<std::size_t>(y0) * stride + x1] -
+                  prefix[static_cast<std::size_t>(y1) * stride + x0] +
+                  prefix[static_cast<std::size_t>(y0) * stride + x0];
+                const double excess = std::max(0.0, solid_count / area - threshold);
+                if (excess == 0.0)
+                  continue;
+                const double contribution = 4.0 * excess * excess * excess / area;
+                derivative_difference[static_cast<std::size_t>(y0) * stride + x0] +=
+                  contribution;
+                derivative_difference[static_cast<std::size_t>(y0) * stride + x1] -=
+                  contribution;
+                derivative_difference[static_cast<std::size_t>(y1) * stride + x0] -=
+                  contribution;
+                derivative_difference[static_cast<std::size_t>(y1) * stride + x1] +=
+                  contribution;
+              }
+
+          std::vector<double> width_gradient(n, 0.0);
+          double maximum_gradient = 0.0;
+          for (unsigned int y = 0; y < cells_y; ++y)
+            for (unsigned int x_cell = 0; x_cell < cells_x; ++x_cell)
+              {
+                const auto position =
+                  static_cast<std::size_t>(y) * stride + x_cell;
+                double value = derivative_difference[position];
+                if (x_cell > 0)
+                  value += derivative_difference[position - 1];
+                if (y > 0)
+                  value += derivative_difference[position - stride];
+                if (x_cell > 0 && y > 0)
+                  value -= derivative_difference[position - stride - 1];
+                derivative_difference[position] = value;
+                const auto cell = static_cast<std::size_t>(y) * cells_x + x_cell;
+                width_gradient[cell] = value;
+                maximum_gradient = std::max(maximum_gradient, value);
+              }
+
+          double minimum_score = std::numeric_limits<double>::infinity();
+          double maximum_score = -std::numeric_limits<double>::infinity();
+          for (std::size_t i = 0; i < n; ++i)
+            if (!required[i])
+              {
+                minimum_score = std::min(minimum_score, score[i]);
+                maximum_score = std::max(maximum_score, score[i]);
+              }
+          const double score_scale = std::max(
+            maximum_score - minimum_score,
+            1e-12 * std::max(1.0, std::abs(maximum_score)));
+          if (maximum_gradient > 0.0)
+            for (std::size_t i = 0; i < n; ++i)
+              if (!required[i])
+                score[i] -= maximum_member_width_penalty * score_scale *
+                  width_gradient[i] / maximum_gradient;
+
+          std::fill(desired.begin(), desired.end(), 0);
+          for (const auto cell : required_cells)
+            desired[cell] = 1;
+          std::vector<std::size_t> ranking;
+          ranking.reserve(n - required_cells.size());
+          for (std::size_t i = 0; i < n; ++i)
+            if (!required[i])
+              ranking.push_back(i);
+          std::stable_sort(ranking.begin(), ranking.end(), [&](const auto a, const auto b) {
+            return score[a] == score[b] ? a < b : score[a] > score[b];
+          });
+          std::size_t desired_count = required_cells.size();
+          for (const auto cell : ranking)
+            if (desired_count < proposal_count)
+              {
+                desired[cell] = 1;
+                ++desired_count;
+              }
+        }
 
       const double discrete_rate = std::min(move_limit, 0.02);
       const std::size_t maximum_changes = std::max<std::size_t>(
