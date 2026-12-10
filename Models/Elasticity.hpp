@@ -247,6 +247,18 @@ namespace topd2
     const LinearSolverOptions &solver_options,
     const ElasticityLoadPatch2D &load_patch,
     const DomainGeometry2D &domain);
+  // Full-material, plane-stress reanalysis of a thresholded half-MBB cell mask.
+  // The lower-left point load, left-edge horizontal support, and upper-right
+  // vertical roller match the half-MBB optimization model.
+  ElasticitySolidReanalysisResult solve_elasticity_mbb_solid_mask(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    const std::vector<unsigned char> &cell_mask,
+    double young_modulus,
+    double poisson_ratio,
+    double point_force = -1.0,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {});
   ElasticityAnalysisResult solve_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

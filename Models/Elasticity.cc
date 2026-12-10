@@ -3153,6 +3153,221 @@ namespace topd2
               force_scale};
   }
 
+  ElasticitySolidReanalysisResult solve_elasticity_mbb_solid_mask(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const std::vector<unsigned char> &cell_mask,
+    const double young_modulus,
+    const double poisson_ratio,
+    const double point_force,
+    const LinearSolverType solver_type,
+    const LinearSolverOptions &solver_options)
+  {
+    using namespace dealii;
+    constexpr double width = 3.0;
+    constexpr double height = 1.0;
+    constexpr double tolerance = 1e-12;
+    const std::size_t cell_count =
+      static_cast<std::size_t>(subdivisions_x) * subdivisions_y;
+    if (subdivisions_x == 0 || subdivisions_y == 0 ||
+        cell_mask.size() != cell_count ||
+        !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
+        !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
+          poisson_ratio < 0.5) ||
+        !(std::isfinite(point_force) && point_force < 0.0))
+      throw std::invalid_argument("invalid half-MBB solid reanalysis inputs");
+
+    unsigned int retained_cells = 0;
+    for (const unsigned char value : cell_mask)
+      {
+        if (value > 1)
+          throw std::invalid_argument(
+            "half-MBB solid mask must contain only 0 or 1");
+        retained_cells += value;
+      }
+    if (retained_cells == 0)
+      throw std::invalid_argument("half-MBB solid mask is empty");
+
+    std::vector<unsigned char> visited(cell_count, 0);
+    std::queue<unsigned int> pending;
+    const auto first_solid =
+      std::find(cell_mask.begin(), cell_mask.end(), 1);
+    pending.push(static_cast<unsigned int>(
+      std::distance(cell_mask.begin(), first_solid)));
+    visited[pending.front()] = 1;
+    unsigned int connected_cells = 0;
+    while (!pending.empty())
+      {
+        const unsigned int index = pending.front();
+        pending.pop();
+        ++connected_cells;
+        const unsigned int x = index % subdivisions_x;
+        const unsigned int y = index / subdivisions_x;
+        const std::array<std::pair<int, int>, 4> offsets = {
+          std::pair<int, int>{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        for (const auto &[dx, dy] : offsets)
+          {
+            const int neighbor_x = static_cast<int>(x) + dx;
+            const int neighbor_y = static_cast<int>(y) + dy;
+            if (neighbor_x < 0 || neighbor_y < 0 ||
+                neighbor_x >= static_cast<int>(subdivisions_x) ||
+                neighbor_y >= static_cast<int>(subdivisions_y))
+              continue;
+            const unsigned int neighbor =
+              static_cast<unsigned int>(neighbor_y) * subdivisions_x +
+              static_cast<unsigned int>(neighbor_x);
+            if (cell_mask[neighbor] && !visited[neighbor])
+              {
+                visited[neighbor] = 1;
+                pending.push(neighbor);
+              }
+          }
+      }
+    if (connected_cells != retained_cells)
+      throw std::invalid_argument(
+        "half-MBB solid mask must be edge-connected");
+
+    Triangulation<2> full_grid;
+    GridGenerator::subdivided_hyper_rectangle(
+      full_grid,
+      {subdivisions_x, subdivisions_y},
+      Point<2>(0.0, 0.0),
+      Point<2>(width, height));
+    std::set<Triangulation<2>::active_cell_iterator> cells_to_remove;
+    for (const auto &cell : full_grid.active_cell_iterators())
+      {
+        const unsigned int x = static_cast<unsigned int>(std::llround(
+          cell->center()[0] / width * subdivisions_x - 0.5));
+        const unsigned int y = static_cast<unsigned int>(std::llround(
+          cell->center()[1] / height * subdivisions_y - 0.5));
+        if (x >= subdivisions_x || y >= subdivisions_y)
+          throw std::runtime_error("could not map half-MBB solid cell");
+        if (!cell_mask[y * subdivisions_x + x])
+          cells_to_remove.insert(cell);
+      }
+    Triangulation<2> triangulation;
+    GridGenerator::create_triangulation_with_removed_cells(
+      full_grid, cells_to_remove, triangulation);
+
+    for (const auto &cell : triangulation.active_cell_iterators())
+      for (const auto &face : cell->face_iterators())
+        if (face->at_boundary() && std::abs(face->center()[0]) < tolerance)
+          face->set_boundary_id(1);
+
+    FESystem<2> finite_element(FE_Q<2>(1), 2);
+    DoFHandler<2> dof_handler(triangulation);
+    dof_handler.distribute_dofs(finite_element);
+    const FEValuesExtractors::Scalar x_displacement(0);
+    const FEValuesExtractors::Scalar y_displacement(1);
+    std::map<types::global_dof_index, double> boundary_values;
+    const Functions::ZeroFunction<2> zero_displacement(2);
+    VectorTools::interpolate_boundary_values(
+      dof_handler,
+      1,
+      zero_displacement,
+      boundary_values,
+      finite_element.component_mask(x_displacement));
+
+    const IndexSet y_dofs = DoFTools::extract_dofs(
+      dof_handler, finite_element.component_mask(y_displacement));
+    std::vector<Point<2>> support_points;
+    MappingQ1<2> mapping;
+    DoFTools::map_dofs_to_support_points(mapping, dof_handler, support_points);
+    types::global_dof_index load_dof = numbers::invalid_dof_index;
+    types::global_dof_index roller_dof = numbers::invalid_dof_index;
+    for (types::global_dof_index dof = 0; dof < support_points.size(); ++dof)
+      if (y_dofs.is_element(dof))
+        {
+          const auto &point = support_points[dof];
+          if (std::abs(point[0]) < tolerance &&
+              std::abs(point[1]) < tolerance)
+            load_dof = dof;
+          if (std::abs(point[0] - width) < tolerance &&
+              std::abs(point[1] - height) < tolerance)
+            roller_dof = dof;
+        }
+    if (load_dof == numbers::invalid_dof_index ||
+        roller_dof == numbers::invalid_dof_index)
+      throw std::invalid_argument(
+        "half-MBB solid mask must retain the loaded and roller corners");
+    boundary_values[roller_dof] = 0.0;
+
+    DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
+    DoFTools::make_sparsity_pattern(dof_handler, dynamic_sparsity);
+    SparsityPattern sparsity;
+    sparsity.copy_from(dynamic_sparsity);
+    SparseMatrix<double> system_matrix(sparsity);
+    Vector<double> system_rhs(dof_handler.n_dofs());
+    Vector<double> solution(dof_handler.n_dofs());
+    system_rhs(load_dof) = point_force;
+    const Vector<double> unconstrained_rhs(system_rhs);
+    const QGauss<2> quadrature(2);
+    FEValues<2> fe_values(finite_element,
+                          quadrature,
+                          update_gradients | update_JxW_values);
+    const FEValuesExtractors::Vector displacement(0);
+    const double mu = young_modulus / (2.0 * (1.0 + poisson_ratio));
+    const double lambda_plane_stress =
+      young_modulus * poisson_ratio / (1.0 - poisson_ratio * poisson_ratio);
+    const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
+    FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
+    std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      {
+        fe_values.reinit(cell);
+        cell_matrix = 0.0;
+        for (unsigned int i = 0; i < dofs_per_cell; ++i)
+          for (unsigned int j = 0; j < dofs_per_cell; ++j)
+            for (unsigned int q = 0; q < quadrature.size(); ++q)
+              {
+                const auto strain_i =
+                  fe_values[displacement].symmetric_gradient(i, q);
+                const auto strain_j =
+                  fe_values[displacement].symmetric_gradient(j, q);
+                cell_matrix(i, j) +=
+                  (2.0 * mu * scalar_product(strain_i, strain_j) +
+                   lambda_plane_stress * trace(strain_i) * trace(strain_j)) *
+                  fe_values.JxW(q);
+              }
+        cell->get_dof_indices(local_dof_indices);
+        system_matrix.add(local_dof_indices, cell_matrix);
+      }
+
+    SparseMatrix<double> unconstrained_matrix(sparsity);
+    unconstrained_matrix.copy_from(system_matrix);
+    MatrixTools::apply_boundary_values(boundary_values,
+                                       system_matrix,
+                                       solution,
+                                       system_rhs);
+    solve_linear_system(system_matrix,
+                        system_rhs,
+                        solution,
+                        solver_type,
+                        solver_options);
+    Vector<double> residual(dof_handler.n_dofs());
+    unconstrained_matrix.vmult(residual, solution);
+    residual -= unconstrained_rhs;
+    double free_residual_squared = 0.0;
+    double load_norm_squared = 0.0;
+    double vertical_support_reaction = 0.0;
+    for (types::global_dof_index dof = 0; dof < dof_handler.n_dofs(); ++dof)
+      {
+        load_norm_squared += unconstrained_rhs(dof) * unconstrained_rhs(dof);
+        if (boundary_values.count(dof) == 0)
+          free_residual_squared += residual(dof) * residual(dof);
+        else if (y_dofs.is_element(dof))
+          vertical_support_reaction += residual(dof);
+      }
+    const double force_scale = std::max(1.0, std::abs(point_force));
+    return {static_cast<unsigned int>(dof_handler.n_dofs()),
+            retained_cells,
+            unconstrained_rhs * solution,
+            solution.linfty_norm(),
+            std::sqrt(free_residual_squared) /
+              std::max(1.0, std::sqrt(load_norm_squared)),
+            std::abs(vertical_support_reaction + point_force) / force_scale};
+  }
+
   ElasticityMBBResult solve_elasticity_mbb_half_beam(
     const unsigned int subdivisions_x,
     const unsigned int subdivisions_y,

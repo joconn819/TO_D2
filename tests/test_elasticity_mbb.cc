@@ -6,8 +6,10 @@
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <iomanip>
 #include <numeric>
 #include <string>
+#include <queue>
 #include <vector>
 
 namespace
@@ -26,6 +28,45 @@ namespace
                   << ", vertical support reaction="
                   << result.vertical_support_reaction
                   << ", free residual=" << result.relative_free_residual << '\n';
+        return EXIT_FAILURE;
+      }
+
+    const std::vector<unsigned char> full_mask(12 * 4, 1);
+    const auto full_solid = topd2::solve_elasticity_mbb_solid_mask(
+      12, 4, full_mask, 1.0, 0.3, -1.0);
+    std::vector<unsigned char> perforated_mask = full_mask;
+    perforated_mask[2 * 12 + 6] = 0;
+    const auto perforated_solid = topd2::solve_elasticity_mbb_solid_mask(
+      12, 4, perforated_mask, 1.0, 0.3, -1.0);
+    bool rejected_missing_loaded_corner = false;
+    auto missing_loaded_corner = full_mask;
+    missing_loaded_corner[0] = 0;
+    try
+      {
+        (void)topd2::solve_elasticity_mbb_solid_mask(
+          12, 4, missing_loaded_corner, 1.0, 0.3, -1.0);
+      }
+    catch (const std::invalid_argument &)
+      {
+        rejected_missing_loaded_corner = true;
+      }
+    if (full_solid.retained_cells != full_mask.size() ||
+        full_solid.dofs != result.dofs ||
+        std::abs(full_solid.compliance - result.compliance) > 1e-10 ||
+        full_solid.relative_free_residual > 1e-10 ||
+        full_solid.relative_vertical_force_imbalance > 1e-10 ||
+        perforated_solid.retained_cells + 1 != full_solid.retained_cells ||
+        !(perforated_solid.compliance > full_solid.compliance) ||
+        perforated_solid.relative_free_residual > 1e-10 ||
+        perforated_solid.relative_vertical_force_imbalance > 1e-10 ||
+        !rejected_missing_loaded_corner)
+      {
+        std::cerr << "half-MBB solid-mask reanalysis failed on " << backend
+                  << ": full compliance=" << full_solid.compliance
+                  << ", reference compliance=" << result.compliance
+                  << ", perforated compliance=" << perforated_solid.compliance
+                  << ", missing load rejected="
+                  << rejected_missing_loaded_corner << '\n';
         return EXIT_FAILURE;
       }
 
@@ -144,6 +185,89 @@ namespace
                       << reference.history.back().max_design_change << '\n';
             return EXIT_FAILURE;
           }
+
+        constexpr unsigned int nx = 60;
+        constexpr unsigned int ny = 20;
+        std::vector<unsigned char> threshold_mask(nx * ny, 0);
+        for (std::size_t i = 0; i < reference.final_density.size(); ++i)
+          threshold_mask[i] = reference.final_density[i] >= 0.5;
+        const unsigned int threshold_cells = std::accumulate(
+          threshold_mask.begin(), threshold_mask.end(), 0u);
+        unsigned int attachment_cells = 0;
+        for (const unsigned int corner : {0u, nx * ny - 1})
+          if (!threshold_mask[corner])
+            {
+              threshold_mask[corner] = 1;
+              ++attachment_cells;
+            }
+        std::vector<unsigned char> connected(nx * ny, 0);
+        std::queue<unsigned int> pending;
+        pending.push(0);
+        connected[0] = 1;
+        while (!pending.empty())
+          {
+            const unsigned int cell = pending.front();
+            pending.pop();
+            const int x = static_cast<int>(cell % nx);
+            const int y = static_cast<int>(cell / nx);
+            for (const auto &[dx, dy] :
+                 {std::pair<int, int>{-1, 0}, {1, 0}, {0, -1}, {0, 1}})
+              {
+                const int next_x = x + dx;
+                const int next_y = y + dy;
+                if (next_x < 0 || next_y < 0 || next_x >= static_cast<int>(nx) ||
+                    next_y >= static_cast<int>(ny))
+                  continue;
+                const unsigned int next =
+                  static_cast<unsigned int>(next_y) * nx +
+                  static_cast<unsigned int>(next_x);
+                if (threshold_mask[next] && !connected[next])
+                  {
+                    connected[next] = 1;
+                    pending.push(next);
+                  }
+              }
+          }
+        if (!connected.back())
+          {
+            std::cerr << "thresholded half-MBB misses connection to roller\n";
+            return EXIT_FAILURE;
+          }
+        unsigned int island_cells = 0;
+        for (std::size_t i = 0; i < threshold_mask.size(); ++i)
+          if (!connected[i] && threshold_mask[i])
+            {
+              threshold_mask[i] = 0;
+              ++island_cells;
+            }
+        const auto realized = topd2::solve_elasticity_mbb_solid_mask(
+          nx, ny, threshold_mask, 1.0, 0.3, -1.0);
+        if (realized.retained_cells + island_cells !=
+              threshold_cells + attachment_cells ||
+            realized.dofs == 0 || !std::isfinite(realized.compliance) ||
+            realized.relative_free_residual > 1e-8 ||
+            realized.relative_vertical_force_imbalance > 1e-8)
+          {
+            std::cerr << "thresholded half-MBB solid reanalysis failed: "
+                      << "cells=" << realized.retained_cells
+                      << ", dofs=" << realized.dofs
+                      << ", compliance=" << realized.compliance
+                      << ", residual=" << realized.relative_free_residual
+                      << ", force imbalance="
+                      << realized.relative_vertical_force_imbalance << '\n';
+            return EXIT_FAILURE;
+          }
+        std::cout << std::setprecision(15)
+                  << "half-MBB threshold solid: " << realized.retained_cells
+                  << " connected cells, " << attachment_cells
+                  << " endpoint attachments, " << island_cells
+                  << " removed island cells, compliance "
+                  << realized.compliance << ", " << realized.dofs
+                  << " DoFs, residual " << realized.relative_free_residual
+                  << ", force imbalance "
+                  << realized.relative_vertical_force_imbalance
+                  << ", max displacement " << realized.maximum_displacement
+                  << '\n';
       }
 
     std::cout << "half-MBB mechanics, optimization, and gradient passed on "
