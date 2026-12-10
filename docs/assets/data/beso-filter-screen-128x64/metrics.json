@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "grid": [
+    128,
+    64
+  ],
+  "target_volume_fraction": 0.4,
+  "swap_budget_ratio": 0.002,
+  "iterations": 120,
+  "methods": [
+    {
+      "key": "filter-0.075-swap-0.2-percent",
+      "label": "Filter radius 0.075",
+      "density_compliance": 2.412539516,
+      "solid_compliance": 2.418825456898843,
+      "perimeter": 0.3125763125763126,
+      "filter_radius": 0.075,
+      "topology": {
+        "threshold": 0.5,
+        "mean_density": 0.39990234375,
+        "threshold_volume_fraction": 0.39990234375,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "four_neighbor_components": 1,
+        "largest_component_share": 1.0,
+        "cells_in_components_10_or_smaller": 0,
+        "perimeter_edges_per_solid_cell": 0.3125763125763126
+      },
+      "member_width_proxy": {
+        "sample_count": 287,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 7.246211251235321,
+        "p90_cell_units": 15.0,
+        "p10_physical": 0.015625,
+        "median_physical": 0.1132220508005519,
+        "p90_physical": 0.234375,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "retained_cells": 3276
+    },
+    {
+      "key": "filter-0.06",
+      "label": "Filter radius 0.060",
+      "density_compliance": 2.53346,
+      "solid_compliance": 2.5597078355210092,
+      "perimeter": 0.3974358974358974,
+      "filter_radius": 0.06,
+      "topology": {
+        "threshold": 0.5,
+        "mean_density": 0.39990234375,
+        "threshold_volume_fraction": 0.39990234375,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "four_neighbor_components": 1,
+        "largest_component_share": 1.0,
+        "cells_in_components_10_or_smaller": 0,
+        "perimeter_edges_per_solid_cell": 0.3974358974358974
+      },
+      "member_width_proxy": {
+        "sample_count": 296,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 4.656854249492381,
+        "p90_cell_units": 13.0,
+        "p10_physical": 0.015625,
+        "median_physical": 0.07276334764831845,
+        "p90_physical": 0.203125,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "retained_cells": 3276
+    },
+    {
+      "key": "filter-0.05",
+      "label": "Filter radius 0.050",
+      "density_compliance": 2.55817,
+      "solid_compliance": 2.593623617131735,
+      "perimeter": 0.4188034188034188,
+      "filter_radius": 0.05,
+      "topology": {
+        "threshold": 0.5,
+        "mean_density": 0.39990234375,
+        "threshold_volume_fraction": 0.39990234375,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "four_neighbor_components": 1,
+        "largest_component_share": 1.0,
+        "cells_in_components_10_or_smaller": 0,
+        "perimeter_edges_per_solid_cell": 0.4188034188034188
+      },
+      "member_width_proxy": {
+        "sample_count": 337,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 3.4721359549995796,
+        "p90_cell_units": 7.098484500494137,
+        "p10_physical": 0.015625,
+        "median_physical": 0.05425212429686843,
+        "p90_physical": 0.11091382032022089,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "retained_cells": 3276
+    },
+    {
+      "key": "filter-0.07",
+      "label": "Filter radius 0.070",
+      "filter_radius": 0.07,
+      "density_compliance": 2.56875,
+      "solid_compliance": 2.588290764439348,
+      "perimeter": 0.3553113553113553,
+      "retained_cells": 3276,
+      "topology": {
+        "four_neighbor_components": 1,
+        "cells_in_components_10_or_smaller": 0,
+        "perimeter_edges_per_solid_cell": 0.3553113553113553
+      },
+      "member_width_proxy": {
+        "p10_cell_units": 1.0,
+        "median_cell_units": 5.324555320336759,
+        "p90_cell_units": 15.0,
+        "discretization_uncertainty_cells": 1.0
+      }
+    }
+  ]
+}

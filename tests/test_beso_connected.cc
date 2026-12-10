@@ -368,7 +368,7 @@ int check_connected_beso(const char *backend)
   topd2::ConnectedBidirectionalEvolution<ExecutionSpace> budget_optimizer;
   budget_optimizer.update(budget_design, budget_gradient, budget_volume,
                           budget_updated, 196.0, 0.2, 0.0, 1.0,
-                          budget_nx, budget_ny, 0.01, 0.02);
+                          budget_nx, budget_ny, 0.01, 0.02, 4);
   const auto h_budget_updated = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), budget_updated);
   std::size_t budget_changes = 0;
@@ -383,6 +383,12 @@ int check_connected_beso(const char *backend)
       std::cerr << "BESO_CONNECTED did not independently cap additions and swaps on "
                 << backend << ": changes=" << budget_changes
                 << " solids=" << budget_solids << '\n';
+      return EXIT_FAILURE;
+    }
+  if (!budget_optimizer.has_active_swap_tabu())
+    {
+      std::cerr << "BESO_CONNECTED did not mark swapped cells as temporarily tabu on "
+                << backend << '\n';
       return EXIT_FAILURE;
     }
   return EXIT_SUCCESS;

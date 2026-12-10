@@ -1898,7 +1898,8 @@ namespace topd2
               break;
             }
           if (is_beso_optimizer(optimizer_type) &&
-              beso_options.stability_window > 0)
+              beso_options.stability_window > 0 &&
+              !connected_bidirectional_evolution.has_active_swap_tabu())
             {
               const bool at_target_volume =
                 std::abs(current_volume_fraction() -

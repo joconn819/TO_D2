@@ -25,6 +25,14 @@ namespace topd2
     using MemorySpace = typename ExecutionSpace::memory_space;
     using View = Kokkos::View<double *, MemorySpace>;
 
+    bool has_active_swap_tabu() const
+    {
+      return std::any_of(tabu_until_.begin(), tabu_until_.end(),
+                         [&](const auto expiry) {
+        return expiry >= update_index_ && expiry != 0;
+      });
+    }
+
     void update(const View &design,
                 const View &objective_gradient,
                 const View &volume_gradient,
