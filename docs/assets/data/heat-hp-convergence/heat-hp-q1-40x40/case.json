@@ -1,0 +1,57 @@
+{
+  "name": "heat-hp-q1-40x40",
+  "physics": "heat",
+  "benchmark": "uniform_square_center_sink",
+  "formulation": "NAND",
+  "dimension": 2,
+  "run_mode": "fixed_density_reference",
+  "optimizer": "OC",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "discretization": {
+    "polynomial_degree": 1
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-10,
+    "maximum_iterations": 10000
+  },
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 40,
+    "ny": 40,
+    "width": 1.0,
+    "height": 1.0
+  },
+  "material": {
+    "thermal_conductivity": 1.0
+  },
+  "load": {
+    "heat_source": 1.0,
+    "sink": {
+      "center_y": 0.5,
+      "width_y": 0.05
+    }
+  },
+  "response": {
+    "type": "thermal_compliance"
+  },
+  "optimization": {
+    "volume_fraction": 1.0,
+    "iterations": 0,
+    "filter_radius": 0.0,
+    "design_filter": "identity",
+    "move_limit": 0.1,
+    "penalty": 1.0,
+    "penalty_final": 1.0,
+    "minimum_density": 0.0,
+    "change_tolerance": 0.0
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "results/heat-hp-convergence-v1/heat-hp-q1-40x40",
+    "density_field": "none"
+  }
+}

@@ -270,6 +270,19 @@ class CaseConfigTests(unittest.TestCase):
             "mesh": {"nx": 8, "ny": 4, "width": 1.0, "height": 1.0},
         }))
         self.assertEqual(q2_heat["discretization"]["polynomial_degree"], 2)
+        q2_center_sink = load_case(self.write_case({
+            "name": "q2-center-sink-heat",
+            "physics": "heat",
+            "benchmark": "uniform_square_center_sink",
+            "discretization": {"polynomial_degree": 2},
+            "linear_solver": "SparseDirectUMFPACK",
+            "operator_representation": "assembled",
+            "load": {"heat_source": 1.0,
+                     "sink": {"center_y": 0.5, "width_y": 0.05}},
+            "mesh": {"nx": 20, "ny": 20, "width": 1.0, "height": 1.0},
+        }))
+        self.assertEqual(q2_center_sink["benchmark"], "uniform_square_center_sink")
+        self.assertEqual(q2_center_sink["discretization"]["polynomial_degree"], 2)
         q2_heat_3d = load_case(self.write_case({
             "name": "q2-heat-3d",
             "physics": "heat",
@@ -348,7 +361,8 @@ class CaseConfigTests(unittest.TestCase):
              "operator_representation": "matrix_free_cpu",
              "linear_solver": "CGJacobi"},
             {"discretization": {"polynomial_degree": 2},
-             "benchmark": "uniform_square_center_sink"},
+             "benchmark": "uniform_square_center_sink",
+             "response": {"type": "mean_temperature"}},
             {"discretization": {"polynomial_degree": 2},
              "response": {"type": "mean_temperature"}},
             {"discretization": {"polynomial_degree": 2},

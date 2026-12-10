@@ -547,7 +547,7 @@ def load_case(path):
     q2_case_supported = (
         (resolved["physics"] == "heat" and
          resolved["dimension"] in {2, 3} and
-         resolved["benchmark"] == "volume_to_sink" and
+         resolved["benchmark"] in {"volume_to_sink", "uniform_square_center_sink"} and
          (resolved["response"]["type"] == "thermal_compliance" or
           "response" not in case)) or
         (resolved["physics"] == "elasticity" and

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 590" role="img" aria-labelledby="title desc">
+<title id="title">Square heat fixed-density Q1 and Q2 response ladder</title>
+<desc id="desc">Thermal compliance versus analysis degrees of freedom for Q1 and Q2 meshes. The coarsest Q2 point is pre-asymptotic; the two finer equal-DoF pairs differ by about one half to one percent.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<style>text{font-family:system-ui,sans-serif;fill:#183553}.axis{stroke:#536579;stroke-width:2}.grid{stroke:#d9e1e8;stroke-width:1}.q1{stroke:#2563a6;fill:#2563a6}.q2{stroke:#ba5a18;fill:#ba5a18}.line{fill:none;stroke-width:4}.tick{font-size:16px}.title{font-size:22px;font-weight:700}.legend{font-size:17px}.note{font-size:13px;fill:#526170}</style>
+<text class="title" x="100" y="30">Fixed-density square heat thermal compliance</text>
+<line class="grid" x1="100" y1="465.0" x2="950" y2="465.0"/>
+<text class="tick" x="88" y="470.0" text-anchor="end">0.876</text>
+<line class="grid" x1="100" y1="362.5" x2="950" y2="362.5"/>
+<text class="tick" x="88" y="367.5" text-anchor="end">0.947</text>
+<line class="grid" x1="100" y1="260.0" x2="950" y2="260.0"/>
+<text class="tick" x="88" y="265.0" text-anchor="end">1.018</text>
+<line class="grid" x1="100" y1="157.5" x2="950" y2="157.5"/>
+<text class="tick" x="88" y="162.5" text-anchor="end">1.090</text>
+<line class="grid" x1="100" y1="55.0" x2="950" y2="55.0"/>
+<text class="tick" x="88" y="60.0" text-anchor="end">1.161</text>
+<line class="grid" x1="100.0" y1="55" x2="100.0" y2="465"/>
+<text class="tick" x="100.0" y="493" text-anchor="middle">1,681</text>
+<line class="grid" x1="523.1" y1="55" x2="523.1" y2="465"/>
+<text class="tick" x="523.1" y="493" text-anchor="middle">6,561</text>
+<line class="grid" x1="950.0" y1="55" x2="950.0" y2="465"/>
+<text class="tick" x="950.0" y="493" text-anchor="middle">25,921</text>
+<line class="axis" x1="100" y1="465" x2="950" y2="465"/>
+<line class="axis" x1="100" y1="55" x2="100" y2="465"/>
+<text class="tick" x="525.0" y="527" text-anchor="middle">Analysis degrees of freedom (log scale)</text>
+<text class="tick" transform="translate(28 260.0) rotate(-90)" text-anchor="middle">Thermal compliance</text>
+<text class="note" x="100" y="570">Unit 1×1 square · unit uniform source · centered 5% isothermal sink · full-density field</text>
+<polyline class="line q1" points="100.0,168.0 523.1,125.3 950.0,102.9"/>
+<circle class="q1" cx="100.0" cy="168.0" r="7"><title>Q1, 40×40, 1,681 analysis DoFs, thermal compliance 1.08230483</title></circle>
+<text class="tick" x="100.0" y="155.0" text-anchor="middle">40×40</text>
+<circle class="q1" cx="523.1" cy="125.3" r="7"><title>Q1, 80×80, 6,561 analysis DoFs, thermal compliance 1.11194515</title></circle>
+<text class="tick" x="523.1" y="112.3" text-anchor="middle">80×80</text>
+<circle class="q1" cx="950.0" cy="102.9" r="7"><title>Q1, 160×160, 25,921 analysis DoFs, thermal compliance 1.12749183</title></circle>
+<text class="tick" x="950.0" y="89.9" text-anchor="middle">160×160</text>
+<polyline class="line q2" points="100.0,425.3 523.1,109.1 950.0,94.7"/>
+<circle class="q2" cx="100.0" cy="425.3" r="7"><title>Q2, 20×20, 1,681 analysis DoFs, thermal compliance 0.90365805</title></circle>
+<text class="tick" x="100.0" y="452.3" text-anchor="middle">20×20</text>
+<circle class="q2" cx="523.1" cy="109.1" r="7"><title>Q2, 40×40, 6,561 analysis DoFs, thermal compliance 1.12318663</title></circle>
+<text class="tick" x="523.1" y="136.1" text-anchor="middle">40×40</text>
+<circle class="q2" cx="950.0" cy="94.7" r="7"><title>Q2, 80×80, 25,921 analysis DoFs, thermal compliance 1.13319254</title></circle>
+<text class="tick" x="950.0" y="121.7" text-anchor="middle">80×80</text>
+<line class="q1" x1="790" y1="36" x2="825" y2="36" stroke-width="4"/>
+<text class="legend" x="835" y="42">Q1</text>
+<line class="q2" x1="880" y1="36" x2="915" y2="36" stroke-width="4"/>
+<text class="legend" x="925" y="42">Q2</text>
+</svg>

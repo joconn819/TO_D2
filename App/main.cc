@@ -1652,7 +1652,8 @@ int main(int argc, char **argv)
         selected_operator_representation(options);
       const bool q2_heat_case = physics == "heat" &&
         (dimension == 2 || dimension == 3) &&
-        benchmark == "volume_to_sink";
+        (benchmark == "volume_to_sink" ||
+         (dimension == 2 && benchmark == "uniform_square_center_sink"));
       const bool q2_elasticity_case = physics == "elasticity" &&
         ((dimension == 2 &&
           (benchmark == "cantilever" || benchmark == "mbb_half")) ||
@@ -1667,7 +1668,7 @@ int main(int argc, char **argv)
               topd2::LinearOperatorRepresentation::assembled &&
             !q2_matrix_free_case)))
         throw std::invalid_argument(
-          "Q2 supports assembled heat/elasticity cases and matrix_free volume-to-sink heat or cantilever elasticity; matrix_free_cpu remains Q1-only");
+          "Q2 supports assembled heat/elasticity cases (including the 2D uniform-square center-sink case) and matrix_free volume-to-sink heat or cantilever elasticity; matrix_free_cpu remains Q1-only");
       const auto optimizer = selected_optimizer(options);
       if (topd2::is_beso_optimizer(optimizer) &&
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
