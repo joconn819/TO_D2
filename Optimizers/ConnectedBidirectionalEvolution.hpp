@@ -273,6 +273,11 @@ namespace topd2
                 if (cell != add && active[cell] && !desired[cell] &&
                     !(swap_tabu_updates > 0 &&
                       tabu_until_[cell] >= update_index_) &&
+                    // A connected edit must preserve the same first-order
+                    // objective acceptance rule as classic BESO. Connectivity
+                    // can restrict the removal candidates, but must not turn
+                    // an otherwise unfavorable exchange into an accepted move.
+                    score[add] > score[cell] &&
                     connected_without(cell) &&
                     well_composed_after_change(cell, false))
                   {
