@@ -54,4 +54,4 @@ python3 tools/render_heat_hp_convergence.py \
 
 ## Next
 
-Continue task 2.D.3 with optimized and realized half-MBB designs, then repeat representative heat and elasticity ladders in 3D. The heat source/sink adaptation still needs an independent optimized-design reference before it counts as an academic benchmark.
+Continue task 2.D.3 by implementing MBB-specific threshold realization and plane-stress solid reanalysis, then compare optimized and realized half-MBB designs across the existing resolutions. Repeat representative heat and elasticity ladders in 3D. The heat source/sink adaptation still needs an independent optimized-design reference before it counts as an academic benchmark.

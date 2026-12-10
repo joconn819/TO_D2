@@ -378,6 +378,12 @@ reproducible run artifacts are archived under
 `benchmarks/mbb-half-reference-120x40.json`. CTest runs the 120×40 outputs and
 comparison gate as `mbb_reference_120x40_*`. Regenerate its independent reference
 with `python3 benchmarks/top88_reference.py --nx 120 --ny 40 --filter-radius 3.0`.
+
+A matched optimized Q1/Q2 pair now uses the same 60×20 design grid, reaching the
+0.01 change stop in both orders. Q2 compliance is 3.57% higher, but it has no
+independent reference and neither density has an MBB-compatible solid reanalysis
+yet. See the [comparison report](benchmarks/mbb-optimized-q1-q2-60x20.md) and
+[roadmap task 2.D.3](docs/plan.html#task-2-d-3).
 Elementwise topology agreement is not yet a regression gate. Re-run the full
 case with
 `ctest --test-dir build/app --output-on-failure -R mbb_reference`.

@@ -1,0 +1,15 @@
+{
+  "cells_in_components_10_or_smaller": 7,
+  "final_compliance": 226.6102865495977,
+  "four_neighbor_components": 5,
+  "gray_fraction_0.05_to_0.95": 0.3258333333333333,
+  "iterations": 205,
+  "largest_component_share": 0.9885057471264368,
+  "last_max_design_change": 0.00835841392348824,
+  "mean_density": 0.5000000002540144,
+  "perimeter_edges_per_solid_cell": 0.6305418719211823,
+  "polynomial_degree": 2,
+  "stop_reason": "change_tolerance",
+  "threshold": 0.5,
+  "threshold_volume_fraction": 0.5075
+}

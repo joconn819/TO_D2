@@ -16,7 +16,7 @@ All seven solves use CPU Serial, assembled `SparseDirectUMFPACK`, one thread, an
 
 The Q1 response rises by 2.23%, 1.93%, and 1.83% over successive refinements. Q2 rises by 1.82% and 1.79%. For the equal-DoF pairs, the Q2 compliance is 1.19%, 1.09%, and 1.05% higher than Q1. The trend is consistent across both orders, but the response has not converged to within 1%; keep this as discretization evidence rather than a converged reference. Residuals are well below the 1e-8 solver gate, and peak RSS is below 202 MiB for the largest cases.
 
-This is a uniform-density solve ladder, not an optimized-design or realized-solid comparison. The point load remains singular in the continuum limit, and the existing Top88 comparison remains specific to its documented Q1 optimized setup. Next add a matching fixed-density heat ladder, then compare optimized and realized half-MBB designs across these analysis resolutions and include both dimensions.
+This is a uniform-density solve ladder, not an optimized-design or realized-solid comparison. The point load remains singular in the continuum limit, and the existing Top88 comparison remains specific to its documented Q1 optimized setup. A matched optimized Q1/Q2 pair now uses the same 60×20 density grid and is documented in the [optimized comparison report](mbb-optimized-q1-q2-60x20.md). Next implement MBB-specific threshold realization and plane-stress solid reanalysis, then compare optimized and realized designs across analysis resolutions and include both dimensions.
 
 ![Half-MBB Q1 and Q2 compliance versus analysis degrees of freedom](../docs/assets/data/mbb-hp-convergence/compliance-vs-dofs.svg)
 
