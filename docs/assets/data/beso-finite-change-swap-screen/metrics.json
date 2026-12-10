@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "method": "one-time direct finite-change comparison for legal connected BESO swaps; normal optimizer trajectory is unchanged",
+  "case": {
+    "grid": [
+      64,
+      32
+    ],
+    "design_cells": 2048,
+    "analysis_dofs": 4290,
+    "target_volume_fraction": 0.4,
+    "material": "linear SIMP p=1",
+    "filter_radius_m": 0.15,
+    "load_patch_width_fraction": 0.2,
+    "fixed_update_cap": 80
+  },
+  "probe": {
+    "iteration": 31,
+    "candidate_count": 8,
+    "all_first_order_and_direct_changes_improved": true,
+    "first_order_vs_direct_delta_spearman": 0.40476190476190477,
+    "filtered_ranking_gain_vs_direct_improvement_spearman": 0.7142857142857143,
+    "mean_absolute_first_order_error": 0.24112163892957542,
+    "median_first_order_to_direct_magnitude_ratio": 16.55093160865709,
+    "direct_compliance_change_range": [
+      -0.05660568221126816,
+      -0.0009352855577278163
+    ],
+    "first_order_compliance_change_range": [
+      -0.33562575976221104,
+      -0.14483286369628257
+    ]
+  },
+  "trajectory_check": {
+    "cpu_final_compliance": 2.854612679800027,
+    "reference_final_compliance": 2.854612679800027,
+    "cpu_final_matches_reference": true,
+    "cpu_best_iteration": 44,
+    "cpu_history_identical_to_reference": true,
+    "cuda_final_compliance": 2.8546126798000535,
+    "max_cpu_cuda_history_compliance_difference": 1.1972645097557688e-12,
+    "cpu_cuda_volume_history_identical": true,
+    "candidate_cell_pairs_identical": true,
+    "max_cpu_cuda_direct_delta_difference": 2.469136006766348e-12,
+    "cpu_cuda_final_compliance_difference": 2.6645352591003757e-14
+  },
+  "resources": {
+    "cpu_peak_rss_kib": 67184,
+    "cuda_peak_rss_kib": 290692,
+    "process_virtual_memory_cap_gib": 8,
+    "threads": 1
+  },
+  "realized_solid": {
+    "retained_cells": 819,
+    "analysis_dofs": 2072,
+    "cpu_compliance": 2.86971871540654,
+    "cuda_compliance": 2.869718715406494,
+    "cpu_cuda_compliance_difference": 4.618527782440651e-14,
+    "cpu_cuda_stl_identical": true,
+    "stl_matches_no_probe_reference": true,
+    "sha256": "c671d2d5c055acba0082306976a2dcefbba7b40880eeb0f5fadb32d6f82a5d8f",
+    "cpu_relative_free_residual": 4.939204840610856e-10,
+    "cuda_relative_free_residual": 4.939301592569141e-10
+  }
+}

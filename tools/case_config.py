@@ -112,6 +112,7 @@ DEFAULTS = {
         "beso_local_volume_dual_step": 1.0,
         "beso_local_volume_multiplier_cap": 100.0,
         "beso_local_volume_ks_tolerance": 0.02,
+        "beso_candidate_reanalysis_count": 0,
     },
     "response": {
         "type": "compliance",
@@ -384,6 +385,22 @@ def load_case(path):
             raise CaseConfigError(
                 "the BESO local-volume constraint and experimental width penalty cannot be combined"
             )
+        candidate_reanalysis_count = opt["beso_candidate_reanalysis_count"]
+        if (type(candidate_reanalysis_count) is not int or
+                candidate_reanalysis_count < 0 or candidate_reanalysis_count > 8):
+            raise CaseConfigError(
+                "optimization.beso_candidate_reanalysis_count must be an integer in [0, 8]"
+            )
+        if (candidate_reanalysis_count > 0 and
+                resolved["optimizer"] != "BESO_CONNECTED"):
+            raise CaseConfigError(
+                "optimization.beso_candidate_reanalysis_count currently requires BESO_CONNECTED"
+            )
+        if (candidate_reanalysis_count > 0 and
+                (local_radius > 0 or width_penalty > 0.0)):
+            raise CaseConfigError(
+                "BESO direct-swap reanalysis cannot be combined with the experimental local-width controls"
+            )
         if opt["beso_rate_decay_iterations"] == 1:
             raise CaseConfigError("optimization.beso_rate_decay_iterations must be zero or at least 2")
         if (not _finite_number(opt["beso_final_evolutionary_rate"]) or
@@ -427,7 +444,8 @@ def load_case(path):
           opt["beso_swap_tabu_updates"] != 0 or
           opt["beso_maximum_member_width_cells"] != 0 or
           opt["beso_maximum_member_width_penalty"] != 0.0 or
-          opt["beso_local_volume_radius_cells"] != 0):
+          opt["beso_local_volume_radius_cells"] != 0 or
+          opt["beso_candidate_reanalysis_count"] != 0):
         raise CaseConfigError("BESO evolution settings are available only for BESO cantilever cases")
     if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
         raise CaseConfigError("dimension must be 2 or 3")

@@ -1652,6 +1652,8 @@ namespace topd2
                          projection.enabled ? current_projection_beta : 0.0,
                          current_gray_fraction()});
       std::vector<double> best_beso_design;
+      std::vector<BesoCandidateReanalysisRecord> beso_candidate_reanalysis;
+      bool beso_candidate_reanalysis_done = false;
       double best_beso_compliance = std::numeric_limits<double>::infinity();
       unsigned int best_beso_iteration = 0;
       bool best_beso_design_restored = false;
@@ -1853,7 +1855,63 @@ namespace topd2
                                beso_options.local_volume_max_fraction,
                                beso_options.local_volume_dual_step,
                                beso_options.local_volume_multiplier_cap,
-                               beso_options.local_volume_ks_tolerance); });
+                               beso_options.local_volume_ks_tolerance,
+                               beso_candidate_reanalysis_done ? 0 :
+                                 beso_options.candidate_reanalysis_count); });
+          const auto &candidate_swaps =
+            connected_bidirectional_evolution.candidate_swaps();
+          if (!beso_candidate_reanalysis_done &&
+              beso_options.candidate_reanalysis_count > 0 &&
+              std::abs(current_volume_fraction() -
+                       beso_target_volume_fraction) <= 1e-12)
+            {
+              const auto baseline_design = Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design);
+              const auto &candidate_raw_sensitivity =
+                current_evaluation.sensitivities;
+              beso_candidate_reanalysis.reserve(candidate_swaps.size());
+              for (const auto &candidate : candidate_swaps)
+                {
+                  if (candidate.add_cell >= n_cells ||
+                      candidate.remove_cell >= n_cells ||
+                      candidate.add_cell == candidate.remove_cell)
+                    continue;
+                  std::vector<double> candidate_density(n_cells);
+                  for (unsigned int i = 0; i < n_cells; ++i)
+                    candidate_density[i] = baseline_design(i);
+                  candidate_density[candidate.add_cell] = 1.0;
+                  candidate_density[candidate.remove_cell] = 0.0;
+                  double direct_compliance = 0.0;
+                  for (const auto &load_case : load_cases)
+                    {
+                      const auto candidate_evaluation = solve_density_cantilever(
+                        subdivisions_x, subdivisions_y, young_modulus,
+                        poisson_ratio, load_case.vertical_traction,
+                        current_penalty, void_fraction, candidate_density,
+                        solver_type, solver_options, operator_representation,
+                        material_interpolation, current_ramp_parameter,
+                        load_case.patch, polynomial_degree, domain);
+                      direct_compliance += load_case.weight *
+                        candidate_evaluation.compliance;
+                      linear_solve_history.push_back({
+                        linear_solve_evaluation++, iteration,
+                        "beso_candidate_reanalysis",
+                        candidate_evaluation.state_solve});
+                    }
+                  BesoCandidateReanalysisRecord record;
+                  record.iteration = iteration;
+                  record.add_cell = static_cast<unsigned int>(candidate.add_cell);
+                  record.remove_cell = static_cast<unsigned int>(candidate.remove_cell);
+                  record.filtered_ranking_gain = candidate.ranking_gain;
+                  record.first_order_compliance_change =
+                    candidate_raw_sensitivity[candidate.add_cell] -
+                    candidate_raw_sensitivity[candidate.remove_cell];
+                  record.direct_compliance_change =
+                    direct_compliance - current_evaluation.compliance;
+                  beso_candidate_reanalysis.push_back(record);
+                }
+              beso_candidate_reanalysis_done = true;
+            }
           const double beso_local_volume_multiplier_before_update =
             connected_bidirectional_evolution.local_volume_multiplier();
           const double beso_local_volume_ks_violation =
@@ -2041,6 +2099,7 @@ namespace topd2
         connected_bidirectional_evolution.local_volume_violation();
       result.beso_local_volume_max_fraction =
         connected_bidirectional_evolution.local_volume_max_fraction();
+      result.beso_candidate_reanalysis = std::move(beso_candidate_reanalysis);
       return result;
     }
 
@@ -3438,6 +3497,12 @@ namespace topd2
              optimizer_type != OptimizerType::connected_bidirectional_evolution) ||
             (beso_options.local_volume_radius_cells > 0 &&
              beso_options.maximum_member_width_penalty > 0.0) ||
+            beso_options.candidate_reanalysis_count > 8 ||
+            (beso_options.candidate_reanalysis_count > 0 &&
+             optimizer_type != OptimizerType::connected_bidirectional_evolution) ||
+            (beso_options.candidate_reanalysis_count > 0 &&
+             (beso_options.local_volume_radius_cells > 0 ||
+              beso_options.maximum_member_width_penalty > 0.0)) ||
             !(std::isfinite(beso_options.local_volume_max_fraction) &&
               beso_options.local_volume_max_fraction > 0.0 &&
               beso_options.local_volume_max_fraction < 1.0) ||
@@ -3462,6 +3527,7 @@ namespace topd2
              beso_options.maximum_member_width_cells != 0 ||
              beso_options.maximum_member_width_penalty != 0.0 ||
              beso_options.local_volume_radius_cells != 0 ||
+             beso_options.candidate_reanalysis_count != 0 ||
              beso_options.maximum_addition_ratio != 0.02)
       throw std::invalid_argument("BESO evolution options require a BESO optimizer");
 

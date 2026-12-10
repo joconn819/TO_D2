@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "initial_objective": 1.2374647312485818,
+  "final_objective": 2.8546126798000269,
+  "volume_fraction": 0.39990234375,
+  "optimization_dofs": 4290,
+  "filter_neighbor_count": 128496,
+  "filter_storage": "csr",
+  "iterations": 80,
+  "stop_reason": "iteration_limit",
+  "best_design_restored": true,
+  "best_design_iteration": 44,
+  "load_case_responses": [
+    {"name": "default", "weight": 1, "initial_compliance": 1.2374647312485818, "final_compliance": 2.8546126798000269}
+  ],
+  "beso_candidate_reanalysis": [
+    {"iteration": 31, "add_cell": 626, "remove_cell": 1761, "filtered_ranking_gain": 9158.4359903018194, "first_order_compliance_change": -0.33561517810763558, "direct_compliance_change": -0.056594310481304255},
+    {"iteration": 31, "add_cell": 1458, "remove_cell": 289, "filtered_ranking_gain": 9152.5500912896277, "first_order_compliance_change": -0.33562575976221104, "direct_compliance_change": -0.05660568221126816},
+    {"iteration": 31, "add_cell": 560, "remove_cell": 1496, "filtered_ranking_gain": 8544.0785805047417, "first_order_compliance_change": -0.29820782441713911, "direct_compliance_change": -0.054168069138773589},
+    {"iteration": 31, "add_cell": 1520, "remove_cell": 536, "filtered_ranking_gain": 8541.8186684542143, "first_order_compliance_change": -0.29824002484225248, "direct_compliance_change": -0.054178310746694436},
+    {"iteration": 31, "add_cell": 625, "remove_cell": 1681, "filtered_ranking_gain": 8207.3549731483763, "first_order_compliance_change": -0.30089381528861953, "direct_compliance_change": -0.0009352855577278163},
+    {"iteration": 31, "add_cell": 1457, "remove_cell": 337, "filtered_ranking_gain": 8203.4212856202375, "first_order_compliance_change": -0.30083268538716529, "direct_compliance_change": -0.0010030107818614908},
+    {"iteration": 31, "add_cell": 691, "remove_cell": 335, "filtered_ranking_gain": 7699.064460538556, "first_order_compliance_change": -0.14483286369628257, "direct_compliance_change": -0.0023536342870293936},
+    {"iteration": 31, "add_cell": 1395, "remove_cell": 1618, "filtered_ranking_gain": 7691.8687964924602, "first_order_compliance_change": -0.14593408057068541, "direct_compliance_change": -0.0053708174307285361}
+  ]
+}

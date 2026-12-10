@@ -13,6 +13,13 @@
 
 namespace topd2
 {
+  struct BesoSwapCandidate
+  {
+    std::size_t add_cell = 0;
+    std::size_t remove_cell = 0;
+    double ranking_gain = 0.0;
+  };
+
   // Connectivity-constrained BESO for uniform 2D cantilever grids. It follows
   // the classic sensitivity-ranked proposal while admitting only connected
   // frontier additions and non-articulation deletions, preserving mandatory
@@ -28,6 +35,10 @@ namespace topd2
     double local_volume_multiplier() const { return local_volume_multiplier_; }
     double local_volume_violation() const { return local_volume_violation_; }
     double local_volume_max_fraction() const { return local_volume_max_fraction_; }
+    const std::vector<BesoSwapCandidate> &candidate_swaps() const
+    {
+      return candidate_swaps_;
+    }
 
     bool has_active_swap_tabu() const
     {
@@ -56,8 +67,10 @@ namespace topd2
                 const double local_volume_max_fraction = 0.5,
                 const double local_volume_dual_step = 1.0,
                 const double local_volume_multiplier_cap = 100.0,
-                const double local_volume_ks_tolerance = 0.02)
+                const double local_volume_ks_tolerance = 0.02,
+                const unsigned int candidate_reanalysis_count = 0)
     {
+      candidate_swaps_.clear();
       const std::size_t n = design.extent(0);
       if (cells_x == 0 || cells_y == 0 ||
           static_cast<std::size_t>(cells_x) * cells_y != n)
@@ -470,6 +483,67 @@ namespace topd2
         return score[a] == score[b] ? a < b : score[a] < score[b];
       });
 
+      // Optional finite-change diagnostic: expose a small, deterministic
+      // shortlist of legal target-volume swaps before the heuristic edits the
+      // working mask. The model layer can reanalyze these one at a time.
+      if (candidate_reanalysis_count > 0 && selected_count == proposal_count)
+        {
+          std::vector<std::size_t> additions;
+          for (std::size_t i = 0; i < n; ++i)
+            if (!active[i] && desired[i])
+              additions.push_back(i);
+          std::stable_sort(additions.begin(), additions.end(), [&](const auto a, const auto b) {
+            return score[a] == score[b] ? a < b : score[a] > score[b];
+          });
+          if (additions.size() > 16)
+            additions.resize(16);
+          std::vector<std::size_t> diagnostic_removals;
+          for (const auto add : additions)
+            {
+              bool frontier = false;
+              for_each_neighbor(add, cells_x, cells_y, [&](const auto neighbor) {
+                frontier = frontier || active[neighbor];
+              });
+              if (!frontier ||
+                  (swap_tabu_updates > 0 && tabu_until_[add] >= update_index_) ||
+                  !well_composed_after_change(add, true))
+                continue;
+              active[add] = 1;
+              ++selected_count;
+              for (const auto remove : removal_order)
+                if (remove != add && active[remove] && !desired[remove] &&
+                    std::find(diagnostic_removals.begin(),
+                              diagnostic_removals.end(), remove) ==
+                      diagnostic_removals.end() &&
+                    !(swap_tabu_updates > 0 &&
+                      tabu_until_[remove] >= update_index_) &&
+                    score[add] > score[remove] &&
+                    connected_without(remove) &&
+                    well_composed_after_change(remove, false))
+                  {
+                    candidate_swaps_.push_back(
+                      {add, remove, score[add] - score[remove]});
+                    diagnostic_removals.push_back(remove);
+                    // Keep the diagnostic shortlist diverse in additions:
+                    // several removals for one cell would overstate rank
+                    // agreement without sampling different candidate members.
+                    break;
+                  }
+              active[add] = 0;
+              --selected_count;
+            }
+          std::stable_sort(candidate_swaps_.begin(), candidate_swaps_.end(),
+                           [](const auto &a, const auto &b) {
+            if (a.ranking_gain != b.ranking_gain)
+              return a.ranking_gain > b.ranking_gain;
+            if (a.add_cell != b.add_cell)
+              return a.add_cell < b.add_cell;
+            return a.remove_cell < b.remove_cell;
+          });
+          if (candidate_swaps_.size() > candidate_reanalysis_count)
+            candidate_swaps_.resize(candidate_reanalysis_count);
+        }
+
       // Preserve connectivity at every edit. Starting above target volume,
       // remove the weakest non-attachment cells that are not articulation
       // points. At target volume, exchanges add a desired boundary cell first
@@ -628,5 +702,6 @@ namespace topd2
     double local_volume_multiplier_ = 0.0;
     double local_volume_violation_ = 0.0;
     double local_volume_max_fraction_ = 0.0;
+    std::vector<BesoSwapCandidate> candidate_swaps_;
   };
 } // namespace topd2

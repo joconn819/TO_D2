@@ -91,7 +91,8 @@ namespace topd2
                      const double local_volume_max_fraction = 0.5,
                      const double local_volume_dual_step = 1.0,
                      const double local_volume_multiplier_cap = 100.0,
-                     const double local_volume_ks_tolerance = 0.02)
+                     const double local_volume_ks_tolerance = 0.02,
+                     const unsigned int candidate_reanalysis_count = 0)
   {
     validate_optimizer_request(optimizer_type,
                                OptimizationFormulation::nand,
@@ -153,7 +154,8 @@ namespace topd2
                                     local_volume_max_fraction,
                                     local_volume_dual_step,
                                     local_volume_multiplier_cap,
-                                    local_volume_ks_tolerance);
+                                    local_volume_ks_tolerance,
+                                    candidate_reanalysis_count);
       }
     else
       throw std::invalid_argument("unsupported optimizer type");

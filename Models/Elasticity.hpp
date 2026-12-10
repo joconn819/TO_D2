@@ -126,6 +126,16 @@ namespace topd2
     LinearSolveDiagnostics state_solve;
   };
 
+  struct BesoCandidateReanalysisRecord
+  {
+    unsigned int iteration = 0;
+    unsigned int add_cell = 0;
+    unsigned int remove_cell = 0;
+    double filtered_ranking_gain = 0.0;
+    double first_order_compliance_change = 0.0;
+    double direct_compliance_change = 0.0;
+  };
+
   struct ElasticityOptimizationResult
   {
     unsigned int optimization_dofs = 0;
@@ -153,6 +163,7 @@ namespace topd2
     double beso_local_volume_multiplier = 0.0;
     double beso_local_volume_violation = 0.0;
     double beso_local_volume_max_fraction = 0.0;
+    std::vector<BesoCandidateReanalysisRecord> beso_candidate_reanalysis;
     std::vector<ElasticityLinearSolveRecord> linear_solve_history;
     std::vector<ElasticityLoadCaseResponse> initial_load_case_responses;
     std::vector<ElasticityLoadCaseResponse> final_load_case_responses;
@@ -182,6 +193,7 @@ namespace topd2
     double local_volume_dual_step = 1.0;
     double local_volume_multiplier_cap = 100.0;
     double local_volume_ks_tolerance = 0.02;
+    unsigned int candidate_reanalysis_count = 0;
   };
 
   struct ElasticityComplianceResult

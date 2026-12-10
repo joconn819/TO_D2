@@ -359,6 +359,8 @@ def main():
         str(case["optimization"]["beso_local_volume_multiplier_cap"]),
         "--beso-local-volume-ks-tolerance",
         str(case["optimization"]["beso_local_volume_ks_tolerance"]),
+        "--beso-candidate-reanalysis-count",
+        str(case["optimization"]["beso_candidate_reanalysis_count"]),
         "--linear-solver", case["linear_solver"],
         "--optimizer", case["optimizer"],
         "--operator-representation", case["operator_representation"],

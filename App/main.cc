@@ -496,7 +496,9 @@ namespace
     const double beso_local_volume_limit_fraction = 0.5,
     const double beso_local_volume_multiplier = 0.0,
     const double beso_local_volume_violation = 0.0,
-    const double beso_local_volume_max_fraction = 0.0)
+    const double beso_local_volume_max_fraction = 0.0,
+    const std::vector<topd2::BesoCandidateReanalysisRecord> &
+      beso_candidate_reanalysis = {})
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -579,6 +581,26 @@ namespace
               output << ',';
             output << "\n    {\"initial\": " << initial_heat_constraints[i]
                    << ", \"final\": " << final_heat_constraints[i] << '}';
+          }
+        output << "\n  ]";
+      }
+    if (!beso_candidate_reanalysis.empty())
+      {
+        output << ",\n  \"beso_candidate_reanalysis\": [";
+        for (std::size_t i = 0; i < beso_candidate_reanalysis.size(); ++i)
+          {
+            const auto &candidate = beso_candidate_reanalysis[i];
+            if (i != 0)
+              output << ',';
+            output << "\n    {\"iteration\": " << candidate.iteration
+                   << ", \"add_cell\": " << candidate.add_cell
+                   << ", \"remove_cell\": " << candidate.remove_cell
+                   << ", \"filtered_ranking_gain\": "
+                   << candidate.filtered_ranking_gain
+                   << ", \"first_order_compliance_change\": "
+                   << candidate.first_order_compliance_change
+                   << ", \"direct_compliance_change\": "
+                   << candidate.direct_compliance_change << '}';
           }
         output << "\n  ]";
       }
@@ -1659,7 +1681,8 @@ int main(int argc, char **argv)
         optional_finite_number(options, "--beso-local-volume-max-fraction", 0.5),
         optional_finite_number(options, "--beso-local-volume-dual-step", 1.0),
         optional_finite_number(options, "--beso-local-volume-multiplier-cap", 100.0),
-        optional_finite_number(options, "--beso-local-volume-ks-tolerance", 0.02)};
+        optional_finite_number(options, "--beso-local-volume-ks-tolerance", 0.02),
+        nonnegative_integer(options, "--beso-candidate-reanalysis-count", 0)};
       const topd2::LinearSolverType linear_solver = selected_solver(options);
       const std::uint64_t base_maximum_cells = dimension == 2 ?
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :
@@ -1897,7 +1920,8 @@ int main(int argc, char **argv)
             result.beso_local_volume_limit_fraction,
             result.beso_local_volume_multiplier,
             result.beso_local_volume_violation,
-            result.beso_local_volume_max_fraction);
+            result.beso_local_volume_max_fraction,
+            result.beso_candidate_reanalysis);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,
