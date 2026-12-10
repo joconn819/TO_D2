@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" role="img" aria-labelledby="title desc">
+<title id="title">Half-MBB fixed-density Q1 and Q2 response ladder</title>
+<desc id="desc">Compliance increases with analysis degrees of freedom for Q1 and Q2; the mesh and polynomial-order effects are not yet converged.</desc>
+<rect width="100%" height="100%" fill="#fff"/>
+<style>text{font-family:system-ui,sans-serif;fill:#183553}.axis{stroke:#536579;stroke-width:2}.grid{stroke:#d9e1e8;stroke-width:1}.q1{stroke:#2563a6;fill:#2563a6}.q2{stroke:#ba5a18;fill:#ba5a18}.line{fill:none;stroke-width:4}.tick{font-size:16px}.title{font-size:22px;font-weight:700}.legend{font-size:17px}</style>
+<text class="title" x="100" y="30">Fixed-density half-MBB compliance</text>
+<line class="grid" x1="100" y1="465.0" x2="950" y2="465.0"/>
+<text class="tick" x="88" y="470.0" text-anchor="end">244</text>
+<line class="grid" x1="100" y1="362.5" x2="950" y2="362.5"/>
+<text class="tick" x="88" y="367.5" text-anchor="end">249</text>
+<line class="grid" x1="100" y1="260.0" x2="950" y2="260.0"/>
+<text class="tick" x="88" y="265.0" text-anchor="end">255</text>
+<line class="grid" x1="100" y1="157.5" x2="950" y2="157.5"/>
+<text class="tick" x="88" y="162.5" text-anchor="end">261</text>
+<line class="grid" x1="100" y1="55.0" x2="950" y2="55.0"/>
+<text class="tick" x="88" y="60.0" text-anchor="end">266</text>
+<line class="grid" x1="100.0" y1="55" x2="100.0" y2="465"/>
+<text class="tick" x="100.0" y="493" text-anchor="middle">682</text>
+<line class="grid" x1="312.5" y1="55" x2="312.5" y2="465"/>
+<text class="tick" x="312.5" y="493" text-anchor="middle">1,876</text>
+<line class="grid" x1="525.0" y1="55" x2="525.0" y2="465"/>
+<text class="tick" x="525.0" y="493" text-anchor="middle">5,160</text>
+<line class="grid" x1="737.5" y1="55" x2="737.5" y2="465"/>
+<text class="tick" x="737.5" y="493" text-anchor="middle">14,194</text>
+<line class="grid" x1="950.0" y1="55" x2="950.0" y2="465"/>
+<text class="tick" x="950.0" y="493" text-anchor="middle">39,042</text>
+<line class="axis" x1="100" y1="465" x2="950" y2="465"/>
+<line class="axis" x1="100" y1="55" x2="100" y2="465"/>
+<text class="tick" x="525.0" y="538" text-anchor="middle">Analysis degrees of freedom (log scale)</text>
+<text class="tick" transform="translate(28 260.0) rotate(-90)" text-anchor="middle">Compliance</text>
+<polyline class="line q1" points="100.0,425.3 378.0,322.9 662.3,232.5 950.0,145.1"/>
+<circle class="q1" cx="100.0" cy="425.3" r="7"><title>Q1, 30×10, 682 DoFs, compliance 245.892810</title></circle>
+<text class="tick" x="100.0" y="413.3" text-anchor="middle">30×10</text>
+<circle class="q1" cx="378.0" cy="322.9" r="7"><title>Q1, 60×20, 2,562 DoFs, compliance 251.504023</title></circle>
+<text class="tick" x="378.0" y="310.9" text-anchor="middle">60×20</text>
+<circle class="q1" cx="662.3" cy="232.5" r="7"><title>Q1, 120×40, 9,922 DoFs, compliance 256.454313</title></circle>
+<text class="tick" x="662.3" y="220.5" text-anchor="middle">120×40</text>
+<circle class="q1" cx="950.0" cy="145.1" r="7"><title>Q1, 240×80, 39,042 DoFs, compliance 261.238151</title></circle>
+<text class="tick" x="950.0" y="133.1" text-anchor="middle">240×80</text>
+<polyline class="line q2" points="378.0,267.3 662.3,181.0 950.0,94.7"/>
+<circle class="q2" cx="378.0" cy="267.3" r="7"><title>Q2, 30×10, 2,562 DoFs, compliance 254.545513</title></circle>
+<text class="tick" x="378.0" y="255.3" text-anchor="middle">30×10</text>
+<circle class="q2" cx="662.3" cy="181.0" r="7"><title>Q2, 60×20, 9,922 DoFs, compliance 259.274092</title></circle>
+<text class="tick" x="662.3" y="169.0" text-anchor="middle">60×20</text>
+<circle class="q2" cx="950.0" cy="94.7" r="7"><title>Q2, 120×40, 39,042 DoFs, compliance 264.002366</title></circle>
+<text class="tick" x="950.0" y="82.7" text-anchor="middle">120×40</text>
+<line class="q1" x1="790" y1="36" x2="825" y2="36" stroke-width="4"/>
+<text class="legend" x="835" y="42">Q1</text>
+<line class="q2" x1="880" y1="36" x2="915" y2="36" stroke-width="4"/>
+<text class="legend" x="925" y="42">Q2</text>
+</svg>

@@ -60,6 +60,14 @@ namespace
     if (!(optimized.final_compliance < optimized.initial_compliance) ||
         std::abs(optimized.final_volume_fraction - 0.5) > 1e-6 ||
         optimized.iterations != 8 || optimized.history.size() != 9 ||
+        optimized.linear_solve_history.size() != optimized.history.size() ||
+        optimized.linear_solve_history.front().phase != "initial_design" ||
+        optimized.linear_solve_history.back().phase != "updated_design" ||
+        std::any_of(optimized.linear_solve_history.begin(),
+                    optimized.linear_solve_history.end(),
+                    [](const auto &solve) {
+                      return solve.state_solve.relative_residual > 1e-8;
+                    }) ||
         optimized.final_density.size() != 48 ||
         !(sensitivity_optimized.final_compliance <
           sensitivity_optimized.initial_compliance) ||

@@ -34,11 +34,11 @@ The source list in the plan includes the [Top88 88-line MBB reference](https://u
 | Evolving interface, both physics | No evolving sharp-interface optimizer found | Future method and shape-derivative work |
 | Matched NAND/SAND runs | NAND cases are established; no qualified SAND optimization run found | SAND implementation and matched solver/optimizer evidence remain open |
 | CPU/GPU repeats | Multiple small CPU/CUDA design-kernel parity matrices exist | Integration coverage only; each academic case still needs its own declared CPU/GPU support and parity evidence |
-| Uniform h and Q1/Q2 ladders | `mesh.refinement_level`, Q2 assembled and generic matrix-free cases exist | Selectable plumbing is verified; the planned matched response/solver-work ladders are not yet archived |
+| Uniform h and Q1/Q2 ladders | Seven fixed-density half-MBB Q1/Q2 CPU Serial direct solves, with three equal-DoF pairs and residual/resource traces | Initial 2D elasticity analysis ladder archived; response still changes by 1.8% on the finest steps. Heat, 3D, optimization, and realized-design ladders remain open |
 
 ## Next work
 
 1. Treat the already matched half-MBB and the current heat adaptation as seed cases. Store each frozen numerical specification alongside its input and reference outputs, with a clear reproduction/adaptation/internal label.
-2. Complete Stage 2 task 2.D.3: compare uniform h and Q1/Q2 on fixed physical geometries and filter radii, recording analysis DoFs, objective responses, solver iterations, residuals, and run resources. Start from the existing half-MBB resolutions, then add representative heat and elasticity cases in both dimensions.
+2. Continue Stage 2 task 2.D.3: add a matched fixed-density heat ladder, then compare optimized and realized half-MBB designs over the existing Q1/Q2 resolutions. Extend representative elasticity and heat cases to 3D with the same physical geometry and filter radius, recording analysis DoFs, responses, solver work, residuals, and run resources.
 3. Add the missing geometry and response capabilities in dependency order: full MBB and L-bracket/domain support; displacement-response constraints; bridge and two-sink cases; then independent reference implementations and larger converged runs.
 4. Do not count the 28-case integration matrix or fixed-budget C3 screens toward the 16 academic cases. Update this table only when a case has a runnable input, frozen source definition, archived run, and stated comparison tolerance.

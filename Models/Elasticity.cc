@@ -1292,15 +1292,16 @@ namespace topd2
                                          system_matrix,
                                          solution,
                                          system_rhs);
-      solve_linear_system(system_matrix,
-                          system_rhs,
-                          solution,
-                          solver_type,
-                          solver_options);
+      const auto state_solve = solve_linear_system(system_matrix,
+                                                   system_rhs,
+                                                   solution,
+                                                   solver_type,
+                                                   solver_options);
 
       DensityElasticityEvaluation evaluation;
       evaluation.dofs = dof_handler.n_dofs();
       evaluation.compliance = unconstrained_rhs * solution;
+      evaluation.state_solve = state_solve;
       evaluation.sensitivities.resize(density.size());
       Vector<double> local_solution(dofs_per_cell);
       Vector<double> local_product(dofs_per_cell);
@@ -2051,6 +2052,10 @@ namespace topd2
           filter.apply_transpose(cell_volume, design_volume_gradient);
       };
 
+      std::vector<ElasticityLinearSolveRecord> linear_solve_history;
+      unsigned int linear_solve_evaluation = 0;
+      unsigned int linear_solve_optimization_iteration = 0;
+      std::string linear_solve_phase = "initial_design";
       auto evaluate_current_design = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(unprojected, design);
@@ -2078,6 +2083,10 @@ namespace topd2
           current_penalty, void_fraction, point_load, physical_density,
           solver_type, solver_options, material_interpolation,
           current_ramp_parameter, polynomial_degree);
+        linear_solve_history.push_back({linear_solve_evaluation++,
+                                        linear_solve_optimization_iteration,
+                                        linear_solve_phase,
+                                        evaluation.state_solve});
         if (regularization.type != DensityRegularizationType::none)
           {
             const double value =
@@ -2166,11 +2175,15 @@ namespace topd2
         {
           if (projection.enabled)
             {
+              linear_solve_optimization_iteration = iteration + 1;
+              linear_solve_phase = "pre_update_projected_design";
               current_projection_beta = projection_continuation_beta(
                 projection.beta, projection.beta_final,
                 projection.continuation_iterations, iteration + 1);
               current = evaluate_timed_design();
             }
+          linear_solve_optimization_iteration = iteration + 1;
+          linear_solve_phase = "updated_design";
           update_volume_gradient();
           const double optimizer_target_volume = projection.enabled ?
             topd2::projection_linearized_volume_target<ExecutionSpace>(
@@ -2275,6 +2288,7 @@ namespace topd2
       result.projection_volume_correction_seconds = projection_volume_correction_seconds;
       result.gradient_evaluation_seconds = gradient_evaluation_seconds;
       result.optimizer_update_seconds = optimizer_update_seconds;
+      result.linear_solve_history = std::move(linear_solve_history);
       return result;
     }
 

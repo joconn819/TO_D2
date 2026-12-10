@@ -1,0 +1,57 @@
+{
+  "name": "mbb-hp-q1-30x10",
+  "physics": "elasticity",
+  "benchmark": "mbb_half",
+  "formulation": "NAND",
+  "dimension": 2,
+  "run_mode": "fixed_density_reference",
+  "optimizer": "OC",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "discretization": {
+    "polynomial_degree": 1
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-10,
+    "maximum_iterations": 10000
+  },
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 30,
+    "ny": 10,
+    "width": 3.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "point_force": -1.0
+  },
+  "response": {
+    "type": "compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.5,
+    "iterations": 0,
+    "filter_radius": 0.075,
+    "design_filter": "one_field_sensitivity",
+    "move_limit": 0.2,
+    "penalty": 1.0,
+    "penalty_final": 1.0,
+    "penalty_continuation_iterations": 0,
+    "material_interpolation": "SIMP",
+    "minimum_density": 0.0,
+    "minimum_stiffness_ratio": 0.001,
+    "change_tolerance": 0.0
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "none"
+  }
+}
