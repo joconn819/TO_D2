@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "physics": "heat",
+  "formulation": "NAND",
+  "initial_objective": 5.1332594143977621,
+  "final_objective": 5.1332594143977621,
+  "volume_fraction": 0.39999999999999936,
+  "optimization_dofs": 1331,
+  "filter_neighbor_count": 0,
+  "filter_storage": "csr",
+  "iterations": 0,
+  "stop_reason": "fixed_density_reference"
+}

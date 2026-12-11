@@ -1,0 +1,56 @@
+{
+  "name": "elasticity-3d-q2-coarse-matrix-free-fixed-reference",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 3,
+  "run_mode": "fixed_density_reference",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 5,
+    "ny": 5,
+    "nz": 5,
+    "width": 2.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 0,
+    "filter_radius": 0.0,
+    "design_filter": "identity",
+    "minimum_density": 0.0,
+    "penalty": 3.0,
+    "change_tolerance": 0.0
+  },
+  "discretization": {
+    "polynomial_degree": 2
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "build/case-runs/elasticity-3d-q2-coarse-matrix-free-fixed-reference",
+    "density_field": "final"
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {
+      "center_y": 0.5,
+      "center_z": 0.5,
+      "width_y": 0.25,
+      "width_z": 0.25
+    }
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-10,
+    "maximum_iterations": 5000
+  }
+}
