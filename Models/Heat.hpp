@@ -333,6 +333,12 @@ namespace topd2
 
   struct HeatProblem
   {
+    // Optional external Gmsh mesh. The stream reader supports the deal.II
+    // build's ASCII MSH subset; physical boundary IDs are remapped to the
+    // solver's canonical 0..3 IDs before assembly.
+    std::string gmsh_mesh_file;
+    std::vector<std::pair<unsigned int, unsigned int>>
+      gmsh_boundary_id_remapping;
     unsigned int subdivisions_x = 1;
     unsigned int subdivisions_y = 1;
     DomainGeometry2D domain;

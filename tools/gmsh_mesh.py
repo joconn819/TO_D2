@@ -447,6 +447,8 @@ def _inspect_gmsh(path: str | Path,
         "dimension": domain_dimension,
         "node_count": len(nodes),
         "element_count": len(elements),
+        "elements_with_multiple_physical_tags": sum(
+            len(element.physical_tags) > 1 for element in elements),
         "domain_measure": domain_measure,
         "measure_units": f"coordinate_units^{domain_dimension}",
         "domain_groups": domain_groups,

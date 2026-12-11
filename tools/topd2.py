@@ -155,6 +155,21 @@ def main():
         "--max-file-mib", type=float, default=128.0,
         help="maximum ASCII mesh size read into memory (default: 128 MiB)",
     )
+    gmsh_heat = commands.add_parser(
+        "gmsh-heat-reference",
+        help="run a fixed-density Q1 heat reference on a named-group Gmsh mesh",
+    )
+    gmsh_heat.add_argument("mesh", help="ASCII Gmsh mesh file")
+    gmsh_heat.add_argument("--executable", required=True,
+                           help="path to the compiled TO_D2 executable")
+    gmsh_heat.add_argument("--dirichlet-group", required=True,
+                           help="named 1D physical group held at sink temperature")
+    gmsh_heat.add_argument("--source", type=float, default=1.0,
+                           help="uniform volumetric heat source")
+    gmsh_heat.add_argument("--conductivity", type=float, default=1.0,
+                           help="uniform conductivity")
+    gmsh_heat.add_argument("--sink-temperature", type=float, default=0.0,
+                           help="constant temperature on the selected group")
     args = parser.parse_args()
     if args.command == "inspect-mesh":
         try:
@@ -174,6 +189,52 @@ def main():
         except GmshMeshError as error:
             parser.error(str(error))
         return 0
+    if args.command == "gmsh-heat-reference":
+        if not all(math.isfinite(value) for value in
+                   (args.source, args.conductivity, args.sink_temperature)):
+            parser.error("source, conductivity, and sink temperature must be finite")
+        if args.conductivity <= 0:
+            parser.error("conductivity must be positive")
+        try:
+            mesh = inspect_gmsh(
+                args.mesh, expected_dimension=2,
+                required_groups=((1, args.dirichlet_group),))
+        except GmshMeshError as error:
+            parser.error(str(error))
+        if len(mesh["domain_groups"]) != 1:
+            parser.error(
+                "fixed-density heat reference requires exactly one named domain group")
+        if not (mesh["gmsh_version"].startswith("2.") or
+                mesh["gmsh_version"] in {"4.0", "4.1"}):
+            parser.error("deal.II Gmsh stream import requires MSH 2.x, 4.0, or 4.1")
+        if mesh["elements_with_multiple_physical_tags"]:
+            parser.error("deal.II Gmsh stream import requires one physical tag per element entity")
+        supported_types = {"line2", "quadrilateral4"}
+        if any(item["type"] not in supported_types
+               for item in mesh["element_types"]):
+            parser.error(
+                "fixed-density heat reference currently requires linear quadrilaterals and boundary lines")
+        boundary_groups = [group for group in mesh["physical_groups"]
+                           if group["dimension"] == 1]
+        if not boundary_groups:
+            parser.error("Gmsh mesh has no named physical boundary groups")
+        if not any(group["name"] == args.dirichlet_group
+                   for group in boundary_groups):
+            parser.error("selected Dirichlet group must be a 1D boundary group")
+        remapping = []
+        selected_tag = next(group["tag"] for group in boundary_groups
+                            if group["name"] == args.dirichlet_group)
+        for group in boundary_groups:
+            remapping.append(
+                f"{group['tag']}:{0 if group['tag'] == selected_tag else 1}")
+        completed = subprocess.run(
+            [args.executable, "--gmsh-heat-reference", args.mesh,
+             "--conductivity", str(args.conductivity),
+             "--source-strength", str(args.source),
+             "--sink-temperature", str(args.sink_temperature),
+             "--gmsh-boundary-remapping", ",".join(remapping)],
+            check=False, text=True)
+        return completed.returncode
     try:
         case = load_case(args.case)
     except CaseConfigError as error:

@@ -16,6 +16,7 @@
 #include <deal.II/fe/fe_q.h>
 #include <deal.II/fe/fe_values.h>
 #include <deal.II/grid/grid_generator.h>
+#include <deal.II/grid/grid_in.h>
 #include <deal.II/lac/affine_constraints.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
 #include <deal.II/lac/sparsity_pattern.h>
@@ -1250,19 +1251,17 @@ namespace topd2
   HeatManufacturedResult solve_heat(const HeatProblem &problem)
   {
     using namespace dealii;
+    const bool imported_mesh = !problem.gmsh_mesh_file.empty();
     if (!(std::isfinite(problem.conductivity) && problem.conductivity > 0.0))
       throw std::invalid_argument("heat conductivity must be positive and finite");
     if (!problem.source)
       throw std::invalid_argument("heat source field is required");
-    if (problem.subdivisions_x == 0 || problem.subdivisions_y == 0)
+    if (!imported_mesh &&
+        (problem.subdivisions_x == 0 || problem.subdivisions_y == 0))
       throw std::invalid_argument("heat mesh subdivisions must be positive");
-    if (!problem.domain.is_valid())
+    if ((!imported_mesh || !problem.mean_temperature_region.name.empty()) &&
+        !problem.domain.is_valid())
       throw std::invalid_argument("invalid 2D heat domain geometry");
-    const std::size_t n_cells =
-      static_cast<std::size_t>(problem.subdivisions_x) * problem.subdivisions_y;
-    if (!problem.cell_conductivity.empty() &&
-        problem.cell_conductivity.size() != n_cells)
-      throw std::invalid_argument("cell conductivity size does not match heat mesh");
     for (const double conductivity : problem.cell_conductivity)
       if (!(std::isfinite(conductivity) && conductivity > 0.0))
         throw std::invalid_argument("cell conductivities must be positive and finite");
@@ -1302,27 +1301,79 @@ namespace topd2
       throw std::invalid_argument("at least one heat boundary must prescribe temperature");
 
     Triangulation<2> triangulation;
-    GridGenerator::subdivided_hyper_rectangle(
-      triangulation,
-      {problem.subdivisions_x, problem.subdivisions_y},
-      Point<2>(problem.domain.origin_x, problem.domain.origin_y),
-      Point<2>(problem.domain.x_max(), problem.domain.y_max()));
-    for (const auto &cell : triangulation.active_cell_iterators())
-      for (const auto &face : cell->face_iterators())
-        if (face->at_boundary())
+    if (imported_mesh)
+      {
+        if (problem.boundary_id_selector)
+          throw std::invalid_argument(
+            "imported Gmsh meshes use physical-tag remapping, not the generated-mesh boundary selector");
+        if (problem.gmsh_boundary_id_remapping.empty())
+          throw std::invalid_argument(
+            "imported Gmsh meshes require a physical boundary ID remapping");
+        std::map<unsigned int, unsigned int> remapping;
+        for (const auto &[physical_id, solver_id] :
+             problem.gmsh_boundary_id_remapping)
+          if (solver_id >= 4 || !remapping.emplace(physical_id, solver_id).second)
+            throw std::invalid_argument(
+              "Gmsh boundary remapping requires unique physical IDs and solver IDs in [0, 3]");
+        std::ifstream input(problem.gmsh_mesh_file);
+        if (!input)
+          throw std::invalid_argument("could not open Gmsh mesh file: " +
+                                      problem.gmsh_mesh_file);
+        GridIn<2> grid_in;
+        grid_in.attach_triangulation(triangulation);
+        grid_in.read_msh(input);
+        if (triangulation.n_active_cells() == 0)
+          throw std::invalid_argument("Gmsh mesh contains no active cells");
+        for (const auto &cell : triangulation.active_cell_iterators())
           {
-            const auto geometric_id = boundary_id(face->center(), problem.domain);
-            const auto selected_id = problem.boundary_id_selector ?
-              problem.boundary_id_selector(face->center(), geometric_id) :
-              geometric_id;
-            if (selected_id >= boundary_conditions.size())
+            if (!cell->reference_cell().is_hyper_cube())
               throw std::invalid_argument(
-                "heat boundary selector returned an ID outside [0, 4]");
-            if (boundary_conditions[selected_id] == nullptr)
-              throw std::invalid_argument(
-                "heat boundary selector returned an ID without a condition");
-            face->set_boundary_id(selected_id);
+                "fixed-density heat import currently requires quadrilateral cells");
+            for (const auto &face : cell->face_iterators())
+              if (face->at_boundary())
+                {
+                  const auto found = remapping.find(face->boundary_id());
+                  if (found == remapping.end())
+                    throw std::invalid_argument(
+                      "Gmsh boundary face has no physical-tag remapping");
+                  if (boundary_conditions[found->second] == nullptr)
+                    throw std::invalid_argument(
+                      "Gmsh boundary remapping selected an ID without a heat condition");
+                  face->set_boundary_id(found->second);
+                }
           }
+      }
+    else
+      {
+        if (!problem.gmsh_boundary_id_remapping.empty())
+          throw std::invalid_argument(
+            "Gmsh boundary remapping requires an imported mesh file");
+        GridGenerator::subdivided_hyper_rectangle(
+          triangulation,
+          {problem.subdivisions_x, problem.subdivisions_y},
+          Point<2>(problem.domain.origin_x, problem.domain.origin_y),
+          Point<2>(problem.domain.x_max(), problem.domain.y_max()));
+        for (const auto &cell : triangulation.active_cell_iterators())
+          for (const auto &face : cell->face_iterators())
+            if (face->at_boundary())
+              {
+                const auto geometric_id = boundary_id(face->center(), problem.domain);
+                const auto selected_id = problem.boundary_id_selector ?
+                  problem.boundary_id_selector(face->center(), geometric_id) :
+                  geometric_id;
+                if (selected_id >= boundary_conditions.size())
+                  throw std::invalid_argument(
+                    "heat boundary selector returned an ID outside [0, 4]");
+                if (boundary_conditions[selected_id] == nullptr)
+                  throw std::invalid_argument(
+                    "heat boundary selector returned an ID without a condition");
+                face->set_boundary_id(selected_id);
+              }
+      }
+    const std::size_t n_cells = triangulation.n_active_cells();
+    if (!problem.cell_conductivity.empty() &&
+        problem.cell_conductivity.size() != n_cells)
+      throw std::invalid_argument("cell conductivity size does not match heat mesh");
 
     if (problem.polynomial_degree < 1 || problem.polynomial_degree > 2)
       throw std::invalid_argument("heat polynomial degree must be 1 or 2");

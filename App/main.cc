@@ -1798,6 +1798,51 @@ int main(int argc, char **argv)
   try
     {
       const auto options = parse_arguments(argc, argv);
+      if (options.count("--gmsh-heat-reference") != 0)
+        {
+          topd2::HeatProblem problem;
+          problem.gmsh_mesh_file = required(options, "--gmsh-heat-reference");
+          problem.conductivity = options.count("--conductivity") ?
+            finite_number(options, "--conductivity") : 1.0;
+          const double source = options.count("--source-strength") ?
+            finite_number(options, "--source-strength") : 1.0;
+          const double sink_temperature = options.count("--sink-temperature") ?
+            finite_number(options, "--sink-temperature") : 0.0;
+          problem.source = [source](const dealii::Point<2> &) { return source; };
+          problem.boundaries = {
+            {0, topd2::HeatBoundaryType::dirichlet,
+             [sink_temperature](const dealii::Point<2> &) {
+               return sink_temperature;
+             }},
+            {1, topd2::HeatBoundaryType::insulated, {}},
+            {2, topd2::HeatBoundaryType::insulated, {}},
+            {3, topd2::HeatBoundaryType::insulated, {}}};
+          const auto remapping_text = required(options, "--gmsh-boundary-remapping");
+          std::istringstream remapping_stream(remapping_text);
+          std::string item;
+          while (std::getline(remapping_stream, item, ','))
+            {
+              const auto separator = item.find(':');
+              if (separator == std::string::npos)
+                throw std::invalid_argument(
+                  "--gmsh-boundary-remapping items must be physical:solver IDs");
+              const auto physical_id = static_cast<unsigned int>(
+                std::stoul(item.substr(0, separator)));
+              const auto solver_id = static_cast<unsigned int>(
+                std::stoul(item.substr(separator + 1)));
+              problem.gmsh_boundary_id_remapping.emplace_back(
+                physical_id, solver_id);
+            }
+          const auto result = topd2::solve_heat(problem);
+          std::cout << std::setprecision(17)
+                    << "{\"dofs\":" << result.dofs
+                    << ",\"compliance\":" << result.compliance
+                    << ",\"source_integral\":" << result.source_integral
+                    << ",\"relative_solve_residual\":"
+                    << result.state_solve_diagnostics.relative_residual
+                    << "}\n";
+          return EXIT_SUCCESS;
+        }
       const unsigned int solid_modes =
         (options.count("--solid-profile") != 0) +
         (options.count("--solid-mbb-profile") != 0) +

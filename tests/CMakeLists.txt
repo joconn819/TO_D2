@@ -149,6 +149,8 @@ add_executable(heat_manufactured
   test_heat_manufactured.cc
   ../Models/Heat.cc)
 deal_ii_setup_target(heat_manufactured)
+target_compile_definitions(heat_manufactured PRIVATE
+  TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME heat_manufactured COMMAND heat_manufactured)
 set_tests_properties(heat_manufactured PROPERTIES ENVIRONMENT_MODIFICATION
   "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")

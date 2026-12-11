@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <string>
 
 namespace
 {
@@ -77,6 +78,66 @@ int main()
   if (!(std::isfinite(rectangular.l2_error) && rectangular.l2_error > 0.0))
     {
       std::cerr << "rectangular non-power-of-two heat mesh was not solved\n";
+      return 1;
+    }
+
+  topd2::HeatProblem generated_reference;
+  generated_reference.source = [](const dealii::Point<2> &) { return 1.0; };
+  generated_reference.boundaries = {
+    {0, topd2::HeatBoundaryType::dirichlet,
+     [](const dealii::Point<2> &) { return 0.0; }},
+    {1, topd2::HeatBoundaryType::insulated, {}},
+    {2, topd2::HeatBoundaryType::insulated, {}},
+    {3, topd2::HeatBoundaryType::insulated, {}}};
+  generated_reference.return_state_solution = true;
+  const auto generated_heat = topd2::solve_heat(generated_reference);
+  auto imported_reference = generated_reference;
+  imported_reference.gmsh_mesh_file =
+    std::string(TO_D2_TEST_SOURCE_DIR) + "/fixtures/gmsh/heat-square-v2.msh";
+  imported_reference.gmsh_boundary_id_remapping = {
+    {1, 0}, {2, 1}, {3, 2}, {4, 3}};
+  imported_reference.subdivisions_x = 0;
+  imported_reference.subdivisions_y = 0;
+  const auto imported_heat = topd2::solve_heat(imported_reference);
+  double imported_state_difference = 0.0;
+  if (imported_heat.state_solution.size() ==
+      generated_heat.state_solution.size())
+    for (std::size_t i = 0; i < imported_heat.state_solution.size(); ++i)
+      imported_state_difference = std::max(
+        imported_state_difference,
+        std::abs(imported_heat.state_solution[i] -
+                 generated_heat.state_solution[i]));
+  if (imported_heat.dofs != generated_heat.dofs ||
+      std::abs(imported_heat.compliance - generated_heat.compliance) > 1e-12 ||
+      std::abs(imported_heat.source_integral - 1.0) > 1e-12 ||
+      imported_state_difference > 1e-12)
+    {
+      std::cerr << "Gmsh heat solve disagrees with the equivalent generated Q1 mesh: "
+                << imported_heat.compliance << " vs "
+                << generated_heat.compliance << ", state difference "
+                << imported_state_difference << ", source "
+                << imported_heat.source_integral << '\n';
+      return 1;
+    }
+  imported_reference.gmsh_mesh_file =
+    std::string(TO_D2_TEST_SOURCE_DIR) + "/fixtures/gmsh/heat-square-v4.msh";
+  const auto imported_v4_heat = topd2::solve_heat(imported_reference);
+  double imported_v4_state_difference = 0.0;
+  if (imported_v4_heat.state_solution.size() ==
+      generated_heat.state_solution.size())
+    for (std::size_t i = 0; i < imported_v4_heat.state_solution.size(); ++i)
+      imported_v4_state_difference = std::max(
+        imported_v4_state_difference,
+        std::abs(imported_v4_heat.state_solution[i] -
+                 generated_heat.state_solution[i]));
+  if (imported_v4_heat.dofs != generated_heat.dofs ||
+      std::abs(imported_v4_heat.compliance - generated_heat.compliance) > 1e-12 ||
+      imported_v4_state_difference > 1e-12)
+    {
+      std::cerr << "Gmsh 4.x heat solve disagrees with generated Q1 mesh: "
+                << imported_v4_heat.compliance << " vs "
+                << generated_heat.compliance << ", state difference "
+                << imported_v4_state_difference << '\n';
       return 1;
     }
 
