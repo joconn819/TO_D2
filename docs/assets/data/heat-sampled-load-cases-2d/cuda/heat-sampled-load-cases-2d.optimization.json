@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "physics": "heat",
+  "formulation": "NAND",
+  "initial_objective": 1.1709903709830431,
+  "final_objective": 0.85473611774438107,
+  "volume_fraction": 0.50000000000000011,
+  "optimization_dofs": 25,
+  "filter_neighbor_count": 100,
+  "filter_storage": "csr",
+  "iterations": 1,
+  "stop_reason": "iteration_limit",
+  "load_case_aggregation": "weighted_sum",
+  "load_case_responses": [
+    {"name": "left-hot", "weight": 0.5, "initial_response": 0.77377090722931796, "final_response": 0.49057651018991977},
+    {"name": "right-hot", "weight": 0.5, "initial_response": 1.5682098347367686, "final_response": 1.2188957252988424}
+  ]
+}

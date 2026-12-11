@@ -1314,6 +1314,31 @@ if(BUILD_TESTING)
     PROPERTIES DEPENDS
     "heat_sampled_source_3d_case_run_serial;heat_sampled_source_3d_baseline_case_run_serial")
 
+  set(_sampled_heat_load_cases_2d_file
+    "${CMAKE_SOURCE_DIR}/cases/heat-sampled-load-cases-2d.json")
+  set(_sampled_heat_load_cases_2d_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/heat-sampled-load-cases-2d-serial")
+  set(_sampled_heat_load_cases_2d_serial_prefix
+    "${_sampled_heat_load_cases_2d_serial_directory}/heat-sampled-load-cases-2d")
+  add_test(NAME heat_sampled_load_cases_2d_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py"
+      --memory-mib 4096 -- "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+      run "${_sampled_heat_load_cases_2d_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_sampled_heat_load_cases_2d_serial_directory}")
+  add_test(NAME heat_sampled_load_cases_2d_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_sampled_heat_load_cases.py"
+      "${_sampled_heat_load_cases_2d_file}"
+      "${_sampled_heat_load_cases_2d_serial_prefix}")
+  set_tests_properties(
+    heat_sampled_load_cases_2d_case_run_serial
+    heat_sampled_load_cases_2d_outputs_serial
+    PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+    "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1" ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  set_tests_properties(heat_sampled_load_cases_2d_outputs_serial PROPERTIES
+    DEPENDS heat_sampled_load_cases_2d_case_run_serial)
+
   set(_multi_load_single_case_file
     "${CMAKE_SOURCE_DIR}/cases/elasticity-single-load-cantilever-reference-2d.json")
   set(_multi_load_case_file
@@ -1779,6 +1804,32 @@ if(BUILD_TESTING)
         PROPERTIES DEPENDS
         "heat_single_source_reference_${_heat_load_dimension}d_case_run;heat_worst_case_sources_${_heat_load_dimension}d_case_run_serial;heat_worst_case_sources_${_heat_load_dimension}d_case_run_cuda")
     endforeach()
+
+    set(_sampled_heat_load_cases_2d_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-sampled-load-cases-2d-cuda")
+    set(_sampled_heat_load_cases_2d_cuda_prefix
+      "${_sampled_heat_load_cases_2d_cuda_directory}/heat-sampled-load-cases-2d")
+    add_test(NAME heat_sampled_load_cases_2d_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py"
+        --memory-mib 4096 -- "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_sampled_heat_load_cases_2d_file}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_sampled_heat_load_cases_2d_cuda_directory}")
+    add_test(NAME heat_sampled_load_cases_2d_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_sampled_heat_load_cases.py"
+        "${_sampled_heat_load_cases_2d_file}"
+        "${_sampled_heat_load_cases_2d_serial_prefix}"
+        "${_sampled_heat_load_cases_2d_cuda_prefix}")
+    set_tests_properties(
+      heat_sampled_load_cases_2d_case_run_cuda
+      heat_sampled_load_cases_2d_backend_parity
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+      "CUDA_VISIBLE_DEVICES=0;DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1" ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set_tests_properties(heat_sampled_load_cases_2d_backend_parity PROPERTIES
+      DEPENDS
+      "heat_sampled_load_cases_2d_case_run_serial;heat_sampled_load_cases_2d_case_run_cuda")
+
     foreach(_source_region_dimension IN ITEMS 2 3)
       set(_source_region_case_file
         "${CMAKE_SOURCE_DIR}/cases/heat-source-region-${_source_region_dimension}d-realization.json")
