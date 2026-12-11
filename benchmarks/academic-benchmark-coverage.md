@@ -25,6 +25,10 @@ This inventory separates runnable integration cases from academic benchmark evid
 
 The source list in the plan includes the [Top88 88-line MBB reference](https://userweb.fct.unl.pt/~pgc/tame/Artigo88code.pdf), a [3D bridge-slab study by Zegard and Paulino](https://paulino.scholar.princeton.edu/sites/g/files/toruqf6546/files/documents/SMO_16_BridgingTopologyOptimization_0.pdf), and a [published 3D heat volume-to-surface problem](https://doi.org/10.1016/j.ijheatmasstransfer.2013.08.015). These are candidate source definitions; no absent case is represented here as implemented or reproduced. The [Dirker–Meyer-inspired square heat case](https://doi.org/10.1115/1.4024615) remains explicitly an adaptation, and its independent fixed-field comparisons do not validate an optimized academic benchmark.
 
+## Mesh-input groundwork
+
+`python3 tools/topd2.py inspect-mesh FILE.msh` now reads ASCII Gmsh 2.x/4.x named physical groups, checks node references, and reports corner-linearized 2D/3D domain measures. The unit fixtures cover one 2D square and one 3D cube. This is input validation only: it does not make the missing L-bracket, bridge, or L-shaped heat cases runnable, because PDE assembly and optimization still use structured cell indexing. See [the mesh inspector report](gmsh-mesh-inspection.md).
+
 ## Additional formulation and mesh variants
 
 | Planned variant | Current evidence | Status |

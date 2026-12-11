@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -10,6 +11,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from case_config import CaseConfigError, load_case, optimizer_capabilities
+from gmsh_mesh import GmshMeshError, inspect_gmsh
 
 REALIZATION_PATH = Path(__file__).resolve().parents[1] / "realization"
 sys.path.insert(0, str(REALIZATION_PATH))
@@ -139,7 +141,39 @@ def main():
     realize.add_argument("--output-dir", help="override the case output directory")
     realize.add_argument("--source-run-id",
                          help="provenance ID for the density field (defaults to case name)")
+    inspect_mesh = commands.add_parser(
+        "inspect-mesh", help="validate and summarize a Gmsh ASCII mesh's physical groups"
+    )
+    inspect_mesh.add_argument("mesh", help="Gmsh .msh file (ASCII version 2.x or 4.x)")
+    inspect_mesh.add_argument("--dimension", type=int, choices=(2, 3),
+                              help="require a 2D or 3D domain mesh")
+    inspect_mesh.add_argument(
+        "--require-group", action="append", default=[], metavar="DIM:NAME",
+        help="require a non-empty physical group; may be repeated",
+    )
+    inspect_mesh.add_argument(
+        "--max-file-mib", type=float, default=128.0,
+        help="maximum ASCII mesh size read into memory (default: 128 MiB)",
+    )
     args = parser.parse_args()
+    if args.command == "inspect-mesh":
+        try:
+            required_groups = []
+            for value in args.require_group:
+                dimension_text, separator, name = value.partition(":")
+                if not separator or not name or dimension_text not in {"0", "1", "2", "3"}:
+                    parser.error("--require-group must use DIM:NAME with DIM in 0..3")
+                required_groups.append((int(dimension_text), name))
+            if not math.isfinite(args.max_file_mib) or args.max_file_mib <= 0:
+                parser.error("--max-file-mib must be a positive finite number")
+            print(json.dumps(inspect_gmsh(
+                args.mesh, expected_dimension=args.dimension,
+                required_groups=tuple(required_groups),
+                max_file_bytes=int(args.max_file_mib * 1024 * 1024)),
+                indent=2, sort_keys=True))
+        except GmshMeshError as error:
+            parser.error(str(error))
+        return 0
     try:
         case = load_case(args.case)
     except CaseConfigError as error:
