@@ -557,6 +557,37 @@ class CaseConfigTests(unittest.TestCase):
                          "width": 1.0, "height": 1.0},
             }))
 
+    def test_3d_direct_q2_budget_accepts_measured_1024_cell_rung(self):
+        case = load_case(self.write_case({
+            "name": "q2-direct-3d-measured-rung",
+            "physics": "elasticity",
+            "benchmark": "cantilever",
+            "dimension": 3,
+            "run_mode": "fixed_density_reference",
+            "linear_solver": "SparseDirectUMFPACK",
+            "optimization": {"iterations": 0},
+            "discretization": {"polynomial_degree": 2},
+            "mesh": {"type": "generated_box", "nx": 8, "ny": 8,
+                     "nz": 16, "width": 2.0, "height": 1.0,
+                     "depth": 1.0},
+        }))
+        self.assertEqual(case["mesh"]["effective_subdivisions"], [8, 8, 16])
+
+        with self.assertRaisesRegex(CaseConfigError, "preflight limit"):
+            load_case(self.write_case({
+                "name": "q2-direct-3d-over-measured-rung",
+                "physics": "elasticity",
+                "benchmark": "cantilever",
+                "dimension": 3,
+                "run_mode": "fixed_density_reference",
+                "linear_solver": "SparseDirectUMFPACK",
+                "optimization": {"iterations": 0},
+                "discretization": {"polynomial_degree": 2},
+                "mesh": {"type": "generated_box", "nx": 8, "ny": 8,
+                         "nz": 17, "width": 2.0, "height": 1.0,
+                         "depth": 1.0},
+            }))
+
     def test_accepts_heat_mean_temperature_inequality_constraint(self):
         case = load_case(self.write_case({
             "name": "heat-temperature-cap",

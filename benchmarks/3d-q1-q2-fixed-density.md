@@ -23,4 +23,4 @@ The vertical traction is integrated over the exact intersection of the requested
 
 ## Reproduction and archives
 
-Run any archived case with `python3 tools/topd2.py run cases/<case>.json --executable build/repo-serial/topd2`. The archived resolved settings, history, linear-solve trace, timing record, GNU time report, and case are under [`docs/assets/data/3d-q1-q2-fixed-density/`](../docs/assets/data/3d-q1-q2-fixed-density/). See `summary.csv` or `summary.json` for all eight runs. The input cases are in [`cases/`](../cases/).
+Run any archived case with `python3 tools/topd2.py run cases/<case>.json --executable build/repo-serial/topd2`. The archived resolved settings, history, linear-solve trace, timing record, GNU time report, and case are under [`docs/assets/data/3d-q1-q2-fixed-density/`](../docs/assets/data/3d-q1-q2-fixed-density/). See `summary.csv` or `summary.json` for all eight runs. The input cases are in [`cases/`](../cases/). A separate 16×16×32/8×8×16 equal-DoF cantilever rung uses the optimized reference’s narrower 0.20×0.20 patch and is documented in the [refined cantilever report](3d-cantilever-16x16x32-q1-q2.md).

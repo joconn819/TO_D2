@@ -1040,10 +1040,10 @@ def load_case(path):
     )
     if degree == 2:
         # Q2 has 9 versus 4 local scalar basis functions in 2D and 27 versus
-        # 8 in 3D. Tighten 3D direct solves further for factorization fill;
-        # these conservative cell caps remain until degree-aware memory
-        # measurements are available.
-        divisor = 16 if dimension == 3 and direct_solver else (
+        # 8 in 3D. The 1024-cell 3D direct-Q2 cap is measured on the
+        # 16x16x32-equivalent cantilever rung; larger direct Q2 meshes remain
+        # outside the measured memory envelope.
+        divisor = 8 if dimension == 3 and direct_solver else (
             8 if dimension == 3 else 4
         )
         maximum_cells = max(1, maximum_cells // divisor)

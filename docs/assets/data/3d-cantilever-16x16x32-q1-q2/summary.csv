@@ -1,0 +1,6 @@
+order,solver,operator,case,cells,cell_count,global_dofs,response,volume_fraction,iterations,true_residual,wall_seconds,wall_time,peak_rss_kib,backend
+Q1,CGJacobi,matrix_free,elasticity-3d-q1-16x16x32-matrix-free-fixed-reference,16x16x32,8192,28611,0.9787799461277432,0.4000000000000575,364,9.703119295924067e-11,12.04,0:12.04,74932,serial
+Q1,SparseDirectUMFPACK,assembled,elasticity-3d-q1-16x16x32-direct-fixed-reference,16x16x32,8192,28611,0.9787799461260055,0.4000000000000575,1,3.5778384325222146e-13,11.10,0:11.10,1056444,serial
+Q2,CGJacobi,matrix_free,elasticity-3d-q2-16x16x32-cuda-fixed-reference,8x8x16,1024,28611,0.9945124904595365,0.39999999999999397,430,9.271596861679574e-11,20.85,0:20.85,286404,cuda
+Q2,CGJacobi,matrix_free,elasticity-3d-q2-16x16x32-matrix-free-fixed-reference,8x8x16,1024,28611,0.9945124904595345,0.39999999999999397,430,9.28473704218906e-11,20.22,0:20.22,65316,serial
+Q2,SparseDirectUMFPACK,assembled,elasticity-3d-q2-16x16x32-direct-fixed-reference,8x8x16,1024,28611,0.9945124904595091,0.39999999999999397,1,8.491120413972327e-13,11.06,0:11.06,791040,serial

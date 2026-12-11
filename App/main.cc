@@ -1979,8 +1979,10 @@ int main(int argc, char **argv)
       const std::uint64_t base_maximum_cells = dimension == 2 ?
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 8192 : 65536);
+      // The 1024-cell direct-Q2 ceiling has a measured 16x16x32-equivalent
+      // cantilever point; larger direct Q2 meshes remain unqualified.
       const std::uint64_t q2_cell_budget_divisor = dimension == 3 &&
-          linear_solver == topd2::LinearSolverType::sparse_direct ? 16 :
+          linear_solver == topd2::LinearSolverType::sparse_direct ? 8 :
         dimension == 3 ? 8 : 4;
       const std::uint64_t maximum_cells = polynomial_degree == 2 ?
         std::max<std::uint64_t>(1, base_maximum_cells / q2_cell_budget_divisor) :

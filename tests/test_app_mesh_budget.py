@@ -38,8 +38,8 @@ def main(executable):
             )
 
         q2_3d_budget = command.copy()
-        q2_3d_budget[q2_3d_budget.index("--nx") + 1] = "9"
-        q2_3d_budget[q2_3d_budget.index("--ny") + 1] = "9"
+        q2_3d_budget[q2_3d_budget.index("--nx") + 1] = "11"
+        q2_3d_budget[q2_3d_budget.index("--ny") + 1] = "11"
         q2_3d_budget[q2_3d_budget.index("CGJacobi")] = "SparseDirectUMFPACK"
         q2_3d_budget.extend(
             ["--dimension", "3", "--nz", "9", "--depth", "1", "--fe-degree", "2"]

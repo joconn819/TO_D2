@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "case_count": 5,
+  "mesh_pair": {
+    "q1": [
+      16,
+      16,
+      32
+    ],
+    "q2": [
+      8,
+      8,
+      16
+    ],
+    "equal_global_dofs": 28611,
+    "clamp_constrained_dofs": 1683,
+    "free_dofs": 26928
+  },
+  "load": {
+    "traction": -1.0,
+    "patch_width_y": 0.2,
+    "patch_width_z": 0.2,
+    "resultant_vertical_force": -0.04
+  },
+  "resource_protocol": {
+    "threads": 1,
+    "virtual_memory_cap_kib": 8388608,
+    "runs_sequential": true
+  },
+  "runs": [
+    {
+      "order": "Q1",
+      "solver": "CGJacobi",
+      "operator": "matrix_free",
+      "case": "elasticity-3d-q1-16x16x32-matrix-free-fixed-reference",
+      "cells": "16x16x32",
+      "cell_count": "8192",
+      "global_dofs": "28611",
+      "response": "0.9787799461277432",
+      "volume_fraction": "0.4000000000000575",
+      "iterations": "364",
+      "true_residual": "9.703119295924067e-11",
+      "wall_seconds": "12.04",
+      "wall_time": "0:12.04",
+      "peak_rss_kib": "74932",
+      "backend": "serial"
+    },
+    {
+      "order": "Q1",
+      "solver": "SparseDirectUMFPACK",
+      "operator": "assembled",
+      "case": "elasticity-3d-q1-16x16x32-direct-fixed-reference",
+      "cells": "16x16x32",
+      "cell_count": "8192",
+      "global_dofs": "28611",
+      "response": "0.9787799461260055",
+      "volume_fraction": "0.4000000000000575",
+      "iterations": "1",
+      "true_residual": "3.5778384325222146e-13",
+      "wall_seconds": "11.10",
+      "wall_time": "0:11.10",
+      "peak_rss_kib": "1056444",
+      "backend": "serial"
+    },
+    {
+      "order": "Q2",
+      "solver": "CGJacobi",
+      "operator": "matrix_free",
+      "case": "elasticity-3d-q2-16x16x32-cuda-fixed-reference",
+      "cells": "8x8x16",
+      "cell_count": 1024,
+      "global_dofs": 28611,
+      "response": 0.9945124904595365,
+      "volume_fraction": 0.39999999999999397,
+      "iterations": 430,
+      "true_residual": 9.271596861679574e-11,
+      "wall_seconds": 20.85,
+      "wall_time": "0:20.85",
+      "peak_rss_kib": 286404,
+      "backend": "cuda"
+    },
+    {
+      "order": "Q2",
+      "solver": "CGJacobi",
+      "operator": "matrix_free",
+      "case": "elasticity-3d-q2-16x16x32-matrix-free-fixed-reference",
+      "cells": "8x8x16",
+      "cell_count": "1024",
+      "global_dofs": "28611",
+      "response": "0.9945124904595345",
+      "volume_fraction": "0.39999999999999397",
+      "iterations": "430",
+      "true_residual": "9.28473704218906e-11",
+      "wall_seconds": "20.22",
+      "wall_time": "0:20.22",
+      "peak_rss_kib": "65316",
+      "backend": "serial"
+    },
+    {
+      "order": "Q2",
+      "solver": "SparseDirectUMFPACK",
+      "operator": "assembled",
+      "case": "elasticity-3d-q2-16x16x32-direct-fixed-reference",
+      "cells": "8x8x16",
+      "cell_count": "1024",
+      "global_dofs": "28611",
+      "response": "0.9945124904595091",
+      "volume_fraction": "0.39999999999999397",
+      "iterations": "1",
+      "true_residual": "8.491120413972327e-13",
+      "wall_seconds": "11.06",
+      "wall_time": "0:11.06",
+      "peak_rss_kib": "791040",
+      "backend": "serial"
+    }
+  ],
+  "cuda_design_backend_check": {
+    "case": "elasticity-3d-q2-16x16x32-cuda-fixed-reference",
+    "response": 0.9945124904595365,
+    "relative_difference_vs_serial_q2_matrix_free": 2.0094282007477616e-15,
+    "iterations": 430,
+    "true_residual": 9.271596861679574e-11,
+    "wall_time": "0:20.85",
+    "peak_host_rss_kib": 286404,
+    "pde_solver_location": "host; CUDA backend exercises Kokkos design operations"
+  }
+}
