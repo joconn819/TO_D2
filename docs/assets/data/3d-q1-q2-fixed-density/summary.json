@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "description": "Uniform physical density 0.4, assembled SparseDirectUMFPACK fixed-density references.",
+  "runs": [
+    {
+      "physics": "elasticity",
+      "rung": "coarse",
+      "degree": 1,
+      "cells": "10x10x10",
+      "analysis_dofs": 3993,
+      "response": 0.9486347918679576,
+      "volume": 0.40000000000000735,
+      "max_true_residual": 1.1885407402611355e-13,
+      "wall_time": "0:00.50",
+      "peak_rss_kib": 112148
+    },
+    {
+      "physics": "elasticity",
+      "rung": "fine",
+      "degree": 1,
+      "cells": "16x16x16",
+      "analysis_dofs": 14739,
+      "response": 2.3419555738152256,
+      "volume": 0.40000000000002406,
+      "max_true_residual": 2.5843899319216314e-13,
+      "wall_time": "0:02.95",
+      "peak_rss_kib": 379532
+    },
+    {
+      "physics": "elasticity",
+      "rung": "coarse",
+      "degree": 2,
+      "cells": "5x5x5",
+      "analysis_dofs": 3993,
+      "response": 0.9814363772050293,
+      "volume": 0.39999999999999936,
+      "max_true_residual": 2.979239731793786e-13,
+      "wall_time": "0:00.98",
+      "peak_rss_kib": 122288
+    },
+    {
+      "physics": "elasticity",
+      "rung": "fine",
+      "degree": 2,
+      "cells": "8x8x8",
+      "analysis_dofs": 14739,
+      "response": 2.3770057217982457,
+      "volume": 0.4000000000000036,
+      "max_true_residual": 6.859692246412669e-13,
+      "wall_time": "0:04.63",
+      "peak_rss_kib": 403952
+    },
+    {
+      "physics": "heat",
+      "rung": "coarse",
+      "degree": 1,
+      "cells": "10x10x10",
+      "analysis_dofs": 1331,
+      "response": 5.1204262658618,
+      "volume": 0.40000000000000735,
+      "max_true_residual": 1.6236530875982863e-14,
+      "wall_time": "0:00.26",
+      "peak_rss_kib": 67120
+    },
+    {
+      "physics": "heat",
+      "rung": "fine",
+      "degree": 1,
+      "cells": "16x16x16",
+      "analysis_dofs": 4913,
+      "response": 5.1282464657509435,
+      "volume": 0.40000000000002406,
+      "max_true_residual": 3.939740025634619e-14,
+      "wall_time": "0:00.40",
+      "peak_rss_kib": 100980
+    },
+    {
+      "physics": "heat",
+      "rung": "coarse",
+      "degree": 2,
+      "cells": "5x5x5",
+      "analysis_dofs": 1331,
+      "response": 5.133259414397604,
+      "volume": 0.39999999999999936,
+      "max_true_residual": 4.508791351853024e-14,
+      "wall_time": "0:00.26",
+      "peak_rss_kib": 67676
+    },
+    {
+      "physics": "heat",
+      "rung": "fine",
+      "degree": 2,
+      "cells": "8x8x8",
+      "analysis_dofs": 4913,
+      "response": 5.133259414398071,
+      "volume": 0.4000000000000036,
+      "max_true_residual": 1.1766956996516878e-13,
+      "wall_time": "0:00.37",
+      "peak_rss_kib": 101332
+    }
+  ]
+}
