@@ -16,6 +16,8 @@ add_executable(elasticity_cantilever
   test_elasticity_cantilever.cc
   ../Models/Elasticity.cc)
 deal_ii_setup_target(elasticity_cantilever)
+target_compile_definitions(elasticity_cantilever PRIVATE
+  TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_executable(elasticity_solid_reanalysis
   test_elasticity_solid_reanalysis.cc
   ../Models/Elasticity.cc)

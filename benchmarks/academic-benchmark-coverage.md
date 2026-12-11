@@ -27,7 +27,7 @@ The source list in the plan includes the [Top88 88-line MBB reference](https://u
 
 ## Mesh-input groundwork
 
-`python3 tools/topd2.py inspect-mesh FILE.msh` now reads ASCII Gmsh 2.x/4.x named physical groups, checks node references, and reports corner-linearized 2D/3D domain measures. The unit fixtures cover one 2D square and one 3D cube. This is input validation only: it does not make the missing L-bracket, bridge, or L-shaped heat cases runnable, because PDE assembly and optimization still use structured cell indexing. See [the mesh inspector report](gmsh-mesh-inspection.md).
+`python3 tools/topd2.py inspect-mesh FILE.msh` reads ASCII Gmsh 2.x/4.x named physical groups, checks node references, and reports corner-linearized 2D/3D domain measures. In addition, narrow fixed-density 2D Q1 heat and elasticity references import linear quadrilaterals from MSH 2.2/4.1 and match equivalent generated responses; see the [heat](gmsh-fixed-heat-reference.md) and [elasticity](gmsh-fixed-elasticity-reference.md) reports. These input and response references do not implement imported-mesh optimization and do not make missing L-bracket, bridge, or L-shaped heat cases runnable, because general PDE contracts and optimization still use structured cell indexing. See [the mesh inspector report](gmsh-mesh-inspection.md).
 
 ## Additional formulation and mesh variants
 

@@ -14,6 +14,7 @@
 #include <deal.II/fe/mapping_q1.h>
 #include <deal.II/fe/fe_values.h>
 #include <deal.II/grid/grid_generator.h>
+#include <deal.II/grid/grid_in.h>
 #include <deal.II/lac/affine_constraints.h>
 #include <deal.II/lac/diagonal_matrix.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
@@ -3220,6 +3221,138 @@ namespace topd2
     constraints.distribute(solution);
     return {static_cast<unsigned int>(dof_handler.n_dofs()),
             system_rhs * solution};
+  }
+
+  ElasticityGmshReferenceResult solve_elasticity_gmsh_reference(
+    const ElasticityGmshReferenceProblem &problem)
+  {
+    using namespace dealii;
+    if (problem.mesh_file.empty() ||
+        problem.clamp_boundary_physical_id == 0 ||
+        problem.load_boundary_physical_id == 0 ||
+        problem.clamp_boundary_physical_id ==
+          problem.load_boundary_physical_id ||
+        !(std::isfinite(problem.young_modulus) &&
+          problem.young_modulus > 0.0) ||
+        !(std::isfinite(problem.poisson_ratio) &&
+          problem.poisson_ratio > -1.0 && problem.poisson_ratio < 0.5) ||
+        !std::isfinite(problem.vertical_traction))
+      throw std::invalid_argument("invalid imported elasticity reference settings");
+
+    Triangulation<2> triangulation;
+    std::ifstream input(problem.mesh_file);
+    if (!input)
+      throw std::invalid_argument("could not open Gmsh mesh file: " +
+                                  problem.mesh_file);
+    GridIn<2> grid_in;
+    grid_in.attach_triangulation(triangulation);
+    grid_in.read_msh(input);
+    if (triangulation.n_active_cells() == 0)
+      throw std::invalid_argument("Gmsh mesh contains no active cells");
+
+    bool has_clamp = false;
+    bool has_load = false;
+    for (const auto &cell : triangulation.active_cell_iterators())
+      {
+        if (!cell->reference_cell().is_hyper_cube())
+          throw std::invalid_argument(
+            "fixed-density elasticity import currently requires quadrilateral cells");
+        for (const auto &face : cell->face_iterators())
+          if (face->at_boundary())
+            {
+              has_clamp |= face->boundary_id() ==
+                           problem.clamp_boundary_physical_id;
+              has_load |= face->boundary_id() ==
+                          problem.load_boundary_physical_id;
+            }
+      }
+    if (!has_clamp || !has_load)
+      throw std::invalid_argument(
+        "Gmsh mesh must contain the selected clamp and load physical boundaries");
+
+    FESystem<2> finite_element(FE_Q<2>(1), 2);
+    DoFHandler<2> dof_handler(triangulation);
+    dof_handler.distribute_dofs(finite_element);
+    AffineConstraints<double> constraints;
+    DoFTools::make_hanging_node_constraints(dof_handler, constraints);
+    Functions::ZeroFunction<2> zero_displacement(2);
+    VectorTools::interpolate_boundary_values(
+      dof_handler, problem.clamp_boundary_physical_id,
+      zero_displacement, constraints);
+    constraints.close();
+
+    DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
+    DoFTools::make_sparsity_pattern(dof_handler, dynamic_sparsity,
+                                    constraints, false);
+    SparsityPattern sparsity;
+    sparsity.copy_from(dynamic_sparsity);
+    SparseMatrix<double> system_matrix(sparsity);
+    Vector<double> system_rhs(dof_handler.n_dofs());
+    Vector<double> solution(dof_handler.n_dofs());
+
+    const QGauss<2> quadrature(2);
+    const QGauss<1> face_quadrature(2);
+    FEValues<2> fe_values(finite_element, quadrature,
+                          update_gradients | update_JxW_values);
+    FEFaceValues<2> face_values(finite_element, face_quadrature,
+                                update_values | update_JxW_values);
+    const FEValuesExtractors::Vector displacement(0);
+    const double lambda = problem.young_modulus * problem.poisson_ratio /
+      ((1.0 + problem.poisson_ratio) * (1.0 - 2.0 * problem.poisson_ratio));
+    const double mu = problem.young_modulus / (2.0 * (1.0 + problem.poisson_ratio));
+    const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
+    FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
+    Vector<double> cell_rhs(dofs_per_cell);
+    std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
+    Tensor<1, 2> traction;
+    traction[1] = problem.vertical_traction;
+    double applied_vertical_force = 0.0;
+
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      {
+        fe_values.reinit(cell);
+        cell_matrix = 0.0;
+        cell_rhs = 0.0;
+        for (unsigned int i = 0; i < dofs_per_cell; ++i)
+          for (unsigned int j = 0; j < dofs_per_cell; ++j)
+            for (unsigned int q = 0; q < quadrature.size(); ++q)
+              {
+                const auto strain_i =
+                  fe_values[displacement].symmetric_gradient(i, q);
+                const auto strain_j =
+                  fe_values[displacement].symmetric_gradient(j, q);
+                cell_matrix(i, j) +=
+                  (2.0 * mu * scalar_product(strain_i, strain_j) +
+                   lambda * trace(strain_i) * trace(strain_j)) *
+                  fe_values.JxW(q);
+              }
+        for (const auto &face : cell->face_iterators())
+          if (face->at_boundary() &&
+              face->boundary_id() == problem.load_boundary_physical_id)
+            {
+              face_values.reinit(cell, face);
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                  cell_rhs(i) += scalar_product(
+                    face_values[displacement].value(i, q), traction) *
+                    face_values.JxW(q);
+              for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                applied_vertical_force +=
+                  problem.vertical_traction * face_values.JxW(q);
+            }
+        cell->get_dof_indices(local_dof_indices);
+        constraints.distribute_local_to_global(
+          cell_matrix, cell_rhs, local_dof_indices, system_matrix, system_rhs);
+      }
+
+    LinearSystemSolver<SparseMatrix<double>, Vector<double>> solver(
+      system_matrix, LinearSolverType::sparse_direct);
+    const LinearSolveDiagnostics diagnostics = solver.solve(system_rhs, solution);
+    constraints.distribute(solution);
+    return {static_cast<unsigned int>(dof_handler.n_dofs()),
+            system_rhs * solution,
+            diagnostics.relative_residual,
+            applied_vertical_force};
   }
 
   ElasticitySolidReanalysisResult solve_elasticity_solid_mask(

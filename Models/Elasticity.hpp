@@ -73,6 +73,24 @@ namespace topd2
     double       compliance = 0.0;
   };
 
+  struct ElasticityGmshReferenceProblem
+  {
+    std::string mesh_file;
+    unsigned int clamp_boundary_physical_id = 0;
+    unsigned int load_boundary_physical_id = 0;
+    double young_modulus = 1.0;
+    double poisson_ratio = 0.3;
+    double vertical_traction = -1.0;
+  };
+
+  struct ElasticityGmshReferenceResult
+  {
+    unsigned int dofs = 0;
+    double compliance = 0.0;
+    double relative_solve_residual = 0.0;
+    double applied_vertical_force = 0.0;
+  };
+
   struct ElasticitySolidReanalysisResult
   {
     unsigned int dofs = 0;
@@ -228,6 +246,8 @@ namespace topd2
                                                         LinearSolverType solver = LinearSolverType::sparse_direct,
                                                         const LinearSolverOptions &solver_options = {},
                                                         LinearOperatorRepresentation operator_representation = LinearOperatorRepresentation::assembled);
+  ElasticityGmshReferenceResult solve_elasticity_gmsh_reference(
+    const ElasticityGmshReferenceProblem &problem);
   ElasticitySolidReanalysisResult solve_elasticity_solid_mask(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

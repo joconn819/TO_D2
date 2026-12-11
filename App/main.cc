@@ -1798,6 +1798,30 @@ int main(int argc, char **argv)
   try
     {
       const auto options = parse_arguments(argc, argv);
+      if (options.count("--gmsh-elasticity-reference") != 0)
+        {
+          topd2::ElasticityGmshReferenceProblem problem;
+          problem.mesh_file = required(options, "--gmsh-elasticity-reference");
+          problem.clamp_boundary_physical_id = positive_integer(
+            options, "--clamp-boundary-physical-id");
+          problem.load_boundary_physical_id = positive_integer(
+            options, "--load-boundary-physical-id");
+          problem.young_modulus = options.count("--young-modulus") ?
+            finite_number(options, "--young-modulus") : 1.0;
+          problem.poisson_ratio = options.count("--poisson-ratio") ?
+            finite_number(options, "--poisson-ratio") : 0.3;
+          problem.vertical_traction = options.count("--vertical-traction") ?
+            finite_number(options, "--vertical-traction") : -1.0;
+          const auto result = topd2::solve_elasticity_gmsh_reference(problem);
+          std::cout << std::setprecision(17)
+                    << "{\"dofs\":" << result.dofs
+                    << ",\"compliance\":" << result.compliance
+                    << ",\"applied_vertical_force\":"
+                    << result.applied_vertical_force
+                    << ",\"relative_solve_residual\":"
+                    << result.relative_solve_residual << "}\n";
+          return EXIT_SUCCESS;
+        }
       if (options.count("--gmsh-heat-reference") != 0)
         {
           topd2::HeatProblem problem;

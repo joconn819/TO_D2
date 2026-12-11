@@ -170,6 +170,23 @@ def main():
                            help="uniform conductivity")
     gmsh_heat.add_argument("--sink-temperature", type=float, default=0.0,
                            help="constant temperature on the selected group")
+    gmsh_elasticity = commands.add_parser(
+        "gmsh-elasticity-reference",
+        help="run a fixed-density Q1 elasticity reference on named Gmsh boundaries",
+    )
+    gmsh_elasticity.add_argument("mesh", help="ASCII Gmsh mesh file")
+    gmsh_elasticity.add_argument("--executable", required=True,
+                                  help="path to the compiled TO_D2 executable")
+    gmsh_elasticity.add_argument("--clamp-group", required=True,
+                                 help="named 1D physical group fixed at zero displacement")
+    gmsh_elasticity.add_argument("--load-group", required=True,
+                                 help="named 1D physical group receiving vertical traction")
+    gmsh_elasticity.add_argument("--traction", type=float, default=-1.0,
+                                 help="constant vertical traction (default: -1)")
+    gmsh_elasticity.add_argument("--young-modulus", type=float, default=1.0,
+                                 help="Young's modulus (default: 1)")
+    gmsh_elasticity.add_argument("--poisson-ratio", type=float, default=0.3,
+                                 help="Poisson ratio (default: 0.3)")
     args = parser.parse_args()
     if args.command == "inspect-mesh":
         try:
@@ -233,6 +250,44 @@ def main():
              "--source-strength", str(args.source),
              "--sink-temperature", str(args.sink_temperature),
              "--gmsh-boundary-remapping", ",".join(remapping)],
+            check=False, text=True)
+        return completed.returncode
+    if args.command == "gmsh-elasticity-reference":
+        if args.clamp_group == args.load_group:
+            parser.error("clamp and load groups must be different")
+        if not all(math.isfinite(value) for value in
+                   (args.traction, args.young_modulus, args.poisson_ratio)):
+            parser.error("traction and material parameters must be finite")
+        if args.young_modulus <= 0 or not -1 < args.poisson_ratio < 0.5:
+            parser.error("Young's modulus must be positive and Poisson ratio in (-1, 0.5)")
+        try:
+            mesh = inspect_gmsh(
+                args.mesh, expected_dimension=2,
+                required_groups=((1, args.clamp_group), (1, args.load_group)))
+        except GmshMeshError as error:
+            parser.error(str(error))
+        if len(mesh["domain_groups"]) != 1:
+            parser.error(
+                "fixed-density elasticity reference requires exactly one named domain group")
+        if not (mesh["gmsh_version"].startswith("2.") or
+                mesh["gmsh_version"] in {"4.0", "4.1"}):
+            parser.error("deal.II Gmsh stream import requires MSH 2.x, 4.0, or 4.1")
+        if mesh["elements_with_multiple_physical_tags"]:
+            parser.error("deal.II Gmsh stream import requires one physical tag per element entity")
+        if any(item["type"] not in {"line2", "quadrilateral4"}
+               for item in mesh["element_types"]):
+            parser.error(
+                "fixed-density elasticity reference currently requires linear quadrilaterals and boundary lines")
+        groups = {group["name"]: group["tag"]
+                  for group in mesh["physical_groups"]
+                  if group["dimension"] == 1}
+        completed = subprocess.run(
+            [args.executable, "--gmsh-elasticity-reference", args.mesh,
+             "--clamp-boundary-physical-id", str(groups[args.clamp_group]),
+             "--load-boundary-physical-id", str(groups[args.load_group]),
+             "--young-modulus", str(args.young_modulus),
+             "--poisson-ratio", str(args.poisson_ratio),
+             "--vertical-traction", str(args.traction)],
             check=False, text=True)
         return completed.returncode
     try:
