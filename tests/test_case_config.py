@@ -49,6 +49,23 @@ class CaseConfigTests(unittest.TestCase):
             resolved["optimization"]["beso_candidate_reanalysis_cg_iterations"], 160
         )
 
+    def test_beso_candidate_diagnostics_require_assembled_q1(self):
+        base = json.loads(
+            (ROOT / "cases" / "beso-cantilever-2d.json").read_text()
+        )
+        base["optimizer"] = "BESO_CONNECTED"
+        base["optimization"]["beso_candidate_reanalysis_count"] = 8
+        for changes in (
+            {"discretization": {"polynomial_degree": 2}},
+            {"operator_representation": "matrix_free"},
+        ):
+            data = json.loads(json.dumps(base))
+            data.update(changes)
+            with self.subTest(changes=changes), self.assertRaisesRegex(
+                CaseConfigError, "currently require assembled Q1"
+            ):
+                load_case(self.write_case(data))
+
     def test_rejects_multistate_beso_diagnostic_when_disabled(self):
         data = json.loads(
             (ROOT / "cases" / "beso-cantilever-2d.json").read_text()

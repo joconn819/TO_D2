@@ -141,6 +141,10 @@ namespace topd2
     double cgm_compliance_change = 0.0;
     unsigned int cgm_iterations = 0;
     double cgm_relative_residual = 0.0;
+    double woodbury_compliance_change = 0.0;
+    double woodbury_seconds = 0.0;
+    double woodbury_factorization_seconds = 0.0;
+    double direct_reanalysis_seconds = 0.0;
     double direct_compliance_change = 0.0;
   };
 

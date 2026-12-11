@@ -83,6 +83,11 @@ namespace topd2
       unsigned int constrained_dofs = 0;
       std::vector<double> sensitivities;
       std::vector<double> state_solution;
+      std::shared_ptr<SparsityPattern> captured_sparsity;
+      std::shared_ptr<SparseMatrix<double>> captured_system_matrix;
+      std::vector<types::global_dof_index> captured_cell_dof_indices;
+      std::vector<unsigned char> captured_constrained_dofs;
+      std::vector<double> captured_unit_cell_matrices;
       LinearSolveDiagnostics state_solve;
     };
 
@@ -909,8 +914,8 @@ namespace topd2
                                                constraints);
       constraints.close();
 
-      std::unique_ptr<SparsityPattern> sparsity;
-      std::unique_ptr<SparseMatrix<double>> system_matrix;
+      std::shared_ptr<SparsityPattern> sparsity;
+      std::shared_ptr<SparseMatrix<double>> system_matrix;
       if (operator_representation == LinearOperatorRepresentation::assembled)
         {
           DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
@@ -918,9 +923,9 @@ namespace topd2
                                           dynamic_sparsity,
                                           constraints,
                                           false);
-          sparsity = std::make_unique<SparsityPattern>();
+          sparsity = std::make_shared<SparsityPattern>();
           sparsity->copy_from(dynamic_sparsity);
-          system_matrix = std::make_unique<SparseMatrix<double>>(*sparsity);
+          system_matrix = std::make_shared<SparseMatrix<double>>(*sparsity);
         }
       else if (operator_representation != LinearOperatorRepresentation::matrix_free &&
                operator_representation != LinearOperatorRepresentation::matrix_free_cpu)
@@ -1022,6 +1027,28 @@ namespace topd2
               }
 
           cell->get_dof_indices(local_dof_indices);
+          if (capture_state_solution && system_matrix)
+            {
+              if (evaluation.captured_cell_dof_indices.empty())
+                {
+                  evaluation.captured_cell_dof_indices.resize(
+                    static_cast<std::size_t>(n_cells) * dofs_per_cell);
+                  evaluation.captured_unit_cell_matrices.resize(
+                    static_cast<std::size_t>(n_cells) * dofs_per_cell *
+                    dofs_per_cell);
+                }
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                {
+                  const auto offset = static_cast<std::size_t>(design_index) *
+                    dofs_per_cell + i;
+                  evaluation.captured_cell_dof_indices[offset] =
+                    local_dof_indices[i];
+                  for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                    evaluation.captured_unit_cell_matrices[
+                      (static_cast<std::size_t>(design_index) * dofs_per_cell + i) *
+                        dofs_per_cell + j] = unit_cell_matrix(i, j);
+                }
+            }
           if (system_matrix)
             constraints.distribute_local_to_global(cell_matrix,
                                                    cell_rhs,
@@ -1153,6 +1180,15 @@ namespace topd2
           evaluation.state_solution.resize(solution.size());
           for (types::global_dof_index i = 0; i < solution.size(); ++i)
             evaluation.state_solution[i] = solution[i];
+          if (system_matrix)
+            {
+              evaluation.captured_sparsity = sparsity;
+              evaluation.captured_system_matrix = system_matrix;
+              evaluation.captured_constrained_dofs.resize(dof_handler.n_dofs());
+              for (types::global_dof_index i = 0; i < dof_handler.n_dofs(); ++i)
+                evaluation.captured_constrained_dofs[i] =
+                  constraints.is_constrained(i) ? 1 : 0;
+            }
         }
 
       evaluation.compliance = system_rhs * solution;
@@ -1630,8 +1666,20 @@ namespace topd2
             evaluation.state_solve = load_evaluation.state_solve;
             evaluation.dofs = load_evaluation.dofs;
             if (beso_options.candidate_reanalysis_count > 0)
-              evaluation.state_solution =
-                std::move(load_evaluation.state_solution);
+              {
+                evaluation.state_solution =
+                  std::move(load_evaluation.state_solution);
+                evaluation.captured_sparsity =
+                  std::move(load_evaluation.captured_sparsity);
+                evaluation.captured_system_matrix =
+                  std::move(load_evaluation.captured_system_matrix);
+                evaluation.captured_cell_dof_indices =
+                  std::move(load_evaluation.captured_cell_dof_indices);
+                evaluation.captured_constrained_dofs =
+                  std::move(load_evaluation.captured_constrained_dofs);
+                evaluation.captured_unit_cell_matrices =
+                  std::move(load_evaluation.captured_unit_cell_matrices);
+              }
             current_load_case_responses.push_back(
               {load_case.name, load_case.weight, load_evaluation.compliance});
             linear_solve_history.push_back({linear_solve_evaluation++,
@@ -2004,6 +2052,116 @@ namespace topd2
             connected_bidirectional_evolution.candidate_swaps();
           if (should_reanalyze_beso_candidates(iteration))
             {
+              if (!current_evaluation.captured_system_matrix ||
+                  !current_evaluation.captured_sparsity ||
+                  current_evaluation.state_solution.empty())
+                throw std::runtime_error(
+                  "BESO Woodbury diagnostic requires captured assembled state data");
+              const auto &woodbury_matrix =
+                *current_evaluation.captured_system_matrix;
+              const unsigned int dofs_per_cell = 8;
+              const double stiffness_delta =
+                (material_stiffness(1.0, young_modulus,
+                                    young_modulus * void_fraction, current_penalty,
+                                    current_ramp_parameter,
+                                    material_interpolation) -
+                 material_stiffness(0.0, young_modulus,
+                                    young_modulus * void_fraction, current_penalty,
+                                    current_ramp_parameter,
+                                    material_interpolation)) / young_modulus;
+              const auto woodbury_factorization_start =
+                std::chrono::steady_clock::now();
+              LinearSystemSolver<SparseMatrix<double>, Vector<double>>
+                woodbury_solver(woodbury_matrix,
+                                LinearSolverType::sparse_direct);
+              const double woodbury_factorization_seconds =
+                std::chrono::duration<double>(
+                  std::chrono::steady_clock::now() -
+                  woodbury_factorization_start).count();
+              auto estimate_woodbury_change =
+                [&](const unsigned int add_cell, const unsigned int remove_cell) {
+                  std::vector<types::global_dof_index> local_dofs;
+                  for (const auto cell_index : {add_cell, remove_cell})
+                    for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                      {
+                        const auto dof =
+                          current_evaluation.captured_cell_dof_indices[
+                            static_cast<std::size_t>(cell_index) * dofs_per_cell + i];
+                        if (!current_evaluation.captured_constrained_dofs[dof] &&
+                            std::find(local_dofs.begin(), local_dofs.end(), dof) ==
+                              local_dofs.end())
+                          local_dofs.push_back(dof);
+                      }
+                  std::sort(local_dofs.begin(), local_dofs.end());
+                  if (local_dofs.empty())
+                    throw std::runtime_error(
+                      "BESO Woodbury candidate has no unconstrained DoFs");
+                  std::map<types::global_dof_index, unsigned int> local_index;
+                  for (unsigned int i = 0; i < local_dofs.size(); ++i)
+                    local_index.emplace(local_dofs[i], i);
+
+                  FullMatrix<double> local_delta(local_dofs.size(), local_dofs.size());
+                  for (const auto [cell_index, sign] :
+                       {std::pair<unsigned int, double>{add_cell, 1.0},
+                        std::pair<unsigned int, double>{remove_cell, -1.0}})
+                    for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                      {
+                        const auto dof_i =
+                          current_evaluation.captured_cell_dof_indices[
+                            static_cast<std::size_t>(cell_index) * dofs_per_cell + i];
+                        if (current_evaluation.captured_constrained_dofs[dof_i])
+                          continue;
+                        const unsigned int row = local_index.at(dof_i);
+                        for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                          {
+                            const auto dof_j =
+                              current_evaluation.captured_cell_dof_indices[
+                                static_cast<std::size_t>(cell_index) * dofs_per_cell + j];
+                            if (current_evaluation.captured_constrained_dofs[dof_j])
+                              continue;
+                            const unsigned int column = local_index.at(dof_j);
+                            const double unit_entry =
+                              current_evaluation.captured_unit_cell_matrices[
+                                (static_cast<std::size_t>(cell_index) * dofs_per_cell + i) *
+                                  dofs_per_cell + j];
+                            local_delta(row, column) +=
+                              sign * stiffness_delta * unit_entry;
+                          }
+                      }
+
+                  const unsigned int n_local = local_dofs.size();
+                  FullMatrix<double> gram(n_local, n_local);
+                  Vector<double> local_state(n_local);
+                  for (unsigned int i = 0; i < n_local; ++i)
+                    local_state[i] = current_evaluation.state_solution[local_dofs[i]];
+                  for (unsigned int column = 0; column < n_local; ++column)
+                    {
+                      Vector<double> rhs(woodbury_matrix.m());
+                      rhs[local_dofs[column]] = 1.0;
+                      Vector<double> inverse_column(woodbury_matrix.m());
+                      woodbury_solver.solve(rhs, inverse_column);
+                      for (unsigned int row = 0; row < n_local; ++row)
+                        gram(row, column) = inverse_column[local_dofs[row]];
+                    }
+
+                  FullMatrix<double> small_system(n_local, n_local);
+                  Vector<double> small_rhs(n_local);
+                  for (unsigned int i = 0; i < n_local; ++i)
+                    {
+                      for (unsigned int j = 0; j < n_local; ++j)
+                        {
+                          double product = 0.0;
+                          for (unsigned int k = 0; k < n_local; ++k)
+                            product += local_delta(i, k) * gram(k, j);
+                          small_system(i, j) = product + (i == j ? 1.0 : 0.0);
+                          small_rhs[i] += local_delta(i, j) * local_state[j];
+                        }
+                    }
+                  small_system.gauss_jordan();
+                  Vector<double> correction(n_local);
+                  small_system.vmult(correction, small_rhs);
+                  return -(local_state * correction);
+                };
               const auto baseline_design = Kokkos::create_mirror_view_and_copy(
                 Kokkos::HostSpace(), design);
               const auto &candidate_raw_sensitivity =
@@ -2039,6 +2197,8 @@ namespace topd2
                     linear_solve_evaluation++, iteration,
                     "beso_cgm_candidate_estimate",
                     cgm_evaluation.state_solve});
+                  const auto direct_reanalysis_start =
+                    std::chrono::steady_clock::now();
                   double direct_compliance = 0.0;
                   for (const auto &load_case : load_cases)
                     {
@@ -2056,6 +2216,10 @@ namespace topd2
                         "beso_candidate_reanalysis",
                         candidate_evaluation.state_solve});
                     }
+                  const double direct_reanalysis_seconds =
+                    std::chrono::duration<double>(
+                      std::chrono::steady_clock::now() -
+                      direct_reanalysis_start).count();
                   BesoCandidateReanalysisRecord record;
                   record.iteration = iteration;
                   record.add_cell = static_cast<unsigned int>(candidate.add_cell);
@@ -2069,6 +2233,15 @@ namespace topd2
                   record.cgm_iterations = cgm_evaluation.state_solve.iterations;
                   record.cgm_relative_residual =
                     cgm_evaluation.state_solve.relative_residual;
+                  const auto woodbury_start =
+                    std::chrono::steady_clock::now();
+                  record.woodbury_compliance_change = estimate_woodbury_change(
+                    candidate.add_cell, candidate.remove_cell);
+                  record.woodbury_seconds = std::chrono::duration<double>(
+                    std::chrono::steady_clock::now() - woodbury_start).count();
+                  record.woodbury_factorization_seconds =
+                    woodbury_factorization_seconds;
+                  record.direct_reanalysis_seconds = direct_reanalysis_seconds;
                   record.direct_compliance_change =
                     direct_compliance - current_evaluation.compliance;
                   beso_candidate_reanalysis.push_back(record);
@@ -3937,6 +4110,11 @@ namespace topd2
       throw std::invalid_argument("invalid 2D cantilever load patch");
     if (!Kokkos::is_initialized())
       throw std::logic_error("Kokkos must be initialized before optimization");
+    if (beso_options.candidate_reanalysis_count > 0 &&
+        (polynomial_degree != 1 ||
+         operator_representation != LinearOperatorRepresentation::assembled))
+      throw std::invalid_argument(
+        "BESO finite-variation diagnostics currently require assembled Q1 elasticity");
     if (is_beso_optimizer(optimizer_type))
       {
         const double maximum_rate = std::min(move_limit, 0.02);

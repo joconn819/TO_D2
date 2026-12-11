@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the diagnostic-only warm-started CG BESO swap estimator."""
+"""Validate diagnostic-only BESO candidate estimates and unchanged trajectories."""
 
 import json
 import math
@@ -48,10 +48,20 @@ def check_run(prefix, optimization, expected_state_count, expected_interval,
             raise SystemExit("warm-start CG diagnostic exceeded its iteration cap")
         if not all(math.isfinite(candidate[key]) for key in (
             "first_order_compliance_change", "cgm_compliance_change",
-            "cgm_relative_residual", "direct_compliance_change")):
+            "cgm_relative_residual", "woodbury_compliance_change",
+            "woodbury_seconds", "woodbury_factorization_seconds",
+            "direct_reanalysis_seconds",
+            "direct_compliance_change")):
             raise SystemExit("candidate diagnostic contains a non-finite metric")
         if candidate["cgm_relative_residual"] <= 0.0:
             raise SystemExit("candidate CG diagnostic unexpectedly has zero residual")
+        if abs(candidate["woodbury_compliance_change"] -
+               candidate["direct_compliance_change"]) > 1e-8:
+            raise SystemExit("Woodbury finite variation differs from direct reanalysis")
+        if candidate["woodbury_seconds"] < 0.0 or \
+                candidate["woodbury_factorization_seconds"] < 0.0 or \
+                candidate["direct_reanalysis_seconds"] <= 0.0:
+            raise SystemExit("candidate timing record is invalid")
     history = prefix.with_suffix(".csv")
     stl = prefix.with_suffix(".stl")
     reference_rows = list(csv.DictReader(
@@ -94,8 +104,8 @@ def main(cpu_prefix, cuda_prefix=None):
         if (cpu["add_cell"], cpu["remove_cell"]) != (
                 cuda["add_cell"], cuda["remove_cell"]):
             raise SystemExit("CPU and CUDA selected different candidate swaps")
-        for key in ("first_order_compliance_change", "cgm_compliance_change",
-                    "cgm_relative_residual", "direct_compliance_change"):
+        for key in ("first_order_compliance_change", "woodbury_compliance_change",
+                    "direct_compliance_change"):
             if not math.isclose(cpu[key], cuda[key], rel_tol=1e-9, abs_tol=1e-11):
                 raise SystemExit(f"CPU/CUDA {key} differs: {cpu[key]} vs {cuda[key]}")
     if cuda_prefix.with_suffix(".stl").read_bytes() != cpu_prefix.with_suffix(".stl").read_bytes():

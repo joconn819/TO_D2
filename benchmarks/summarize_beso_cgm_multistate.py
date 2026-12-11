@@ -42,6 +42,7 @@ def selected_regret(records, score_key):
 def score_state(records, iteration):
     direct = [r["direct_compliance_change"] for r in records]
     estimates = [r["cgm_compliance_change"] for r in records]
+    woodbury = [r["woodbury_compliance_change"] for r in records]
     first_order = [r["first_order_compliance_change"] for r in records]
     return {
         "iteration": iteration,
@@ -59,6 +60,15 @@ def score_state(records, iteration):
         "cgm_relative_residual_max": max(r["cgm_relative_residual"] for r in records),
         "best_direct_delta": min(direct),
         "cgm_top1_regret": selected_regret(records, "cgm_compliance_change"),
+        "woodbury_sign_accuracy": sum((a <= 0) == (b <= 0)
+                                        for a, b in zip(woodbury, direct)) / len(records),
+        "woodbury_spearman": spearman(woodbury, direct),
+        "woodbury_mean_absolute_error": statistics.mean(
+            abs(a - b) for a, b in zip(woodbury, direct)),
+        "woodbury_top1_regret": selected_regret(
+            records, "woodbury_compliance_change"),
+        "woodbury_max_absolute_error": max(
+            abs(a - b) for a, b in zip(woodbury, direct)),
         "first_order_sign_accuracy": sum((a <= 0) == (b <= 0)
                                           for a, b in zip(first_order, direct)) / len(records),
         "first_order_spearman": spearman(first_order, direct),
@@ -89,6 +99,7 @@ def summarize_variant(archive, cg_cap):
     held_records = [c for c in candidates if c["iteration"] != states[0]["iteration"]]
     direct = [r["direct_compliance_change"] for r in held_records]
     estimates = [r["cgm_compliance_change"] for r in held_records]
+    woodbury = [r["woodbury_compliance_change"] for r in held_records]
     first_order = [r["first_order_compliance_change"] for r in held_records]
     return {
         "maximum_cg_iterations": cg_cap,
@@ -105,6 +116,16 @@ def summarize_variant(archive, cg_cap):
                 s["cgm_spearman"] for s in held_out),
             "mean_top1_regret": statistics.mean(s["cgm_top1_regret"]
                                                 for s in held_out),
+            "woodbury_sign_accuracy": sum((a <= 0) == (b <= 0)
+                                            for a, b in zip(woodbury, direct)) / len(direct),
+            "woodbury_mean_absolute_error": statistics.mean(
+                abs(a - b) for a, b in zip(woodbury, direct)),
+            "woodbury_mean_within_state_spearman": statistics.mean(
+                s["woodbury_spearman"] for s in held_out),
+            "woodbury_mean_top1_regret": statistics.mean(
+                s["woodbury_top1_regret"] for s in held_out),
+            "woodbury_max_absolute_error": max(
+                s["woodbury_max_absolute_error"] for s in held_out),
             "maximum_relative_residual": max(
                 r["cgm_relative_residual"] for r in held_records),
             "first_order_sign_accuracy": sum((a <= 0) == (b <= 0)
@@ -163,6 +184,10 @@ def main():
                 for a, b in zip(cpu_candidates, cuda_candidates)),
             "maximum_cpu_cuda_candidate_cgm_difference": max(
                 abs(a["cgm_compliance_change"] - b["cgm_compliance_change"])
+                for a, b in zip(cpu_candidates, cuda_candidates)),
+            "maximum_cpu_cuda_candidate_woodbury_difference": max(
+                abs(a["woodbury_compliance_change"] -
+                    b["woodbury_compliance_change"])
                 for a, b in zip(cpu_candidates, cuda_candidates)),
             "maximum_cpu_cuda_direct_difference": max(
                 abs(a["direct_compliance_change"] - b["direct_compliance_change"])

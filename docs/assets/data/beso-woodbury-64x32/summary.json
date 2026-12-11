@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "classification": "diagnostic-only exact Woodbury finite-variation check; no estimator-guided moves",
+  "physics": "2D plane-strain elasticity cantilever",
+  "grid": [
+    64,
+    32
+  ],
+  "design_cells": 2048,
+  "analysis_dofs": 4290,
+  "filter": "one-field density-weighted sensitivity filter, radius 0.15 m",
+  "target_volume_fraction": 0.4,
+  "sampled_states": [
+    31,
+    41,
+    51,
+    61,
+    71
+  ],
+  "legal_swaps_per_state": 8,
+  "cpu": {
+    "candidate_count": 40,
+    "development_iteration": 31,
+    "state_metrics": [
+      {
+        "iteration": 31,
+        "candidate_count": 8,
+        "sign_accuracy": 1.0,
+        "spearman": 1.0,
+        "mean_absolute_error": 4.3302423279045765e-12,
+        "maximum_absolute_error": 1.4032358608417894e-11,
+        "top1_regret": 0.0,
+        "woodbury_factorization_seconds": 0.014069958,
+        "woodbury_local_update_seconds": 0.13767112,
+        "direct_reanalysis_seconds": 0.31300716900000003
+      },
+      {
+        "iteration": 41,
+        "candidate_count": 8,
+        "sign_accuracy": 1.0,
+        "spearman": 1.0,
+        "mean_absolute_error": 4.860967314432307e-12,
+        "maximum_absolute_error": 1.2462891829656542e-11,
+        "top1_regret": 0.0,
+        "woodbury_factorization_seconds": 0.012854715,
+        "woodbury_local_update_seconds": 0.12646658800000002,
+        "direct_reanalysis_seconds": 0.307503183
+      },
+      {
+        "iteration": 51,
+        "candidate_count": 8,
+        "sign_accuracy": 1.0,
+        "spearman": 1.0,
+        "mean_absolute_error": 5.325724019775158e-12,
+        "maximum_absolute_error": 1.8458318207237312e-11,
+        "top1_regret": 0.0,
+        "woodbury_factorization_seconds": 0.013327487,
+        "woodbury_local_update_seconds": 0.134966459,
+        "direct_reanalysis_seconds": 0.310364443
+      },
+      {
+        "iteration": 61,
+        "candidate_count": 8,
+        "sign_accuracy": 1.0,
+        "spearman": 1.0,
+        "mean_absolute_error": 5.6853664571338e-12,
+        "maximum_absolute_error": 1.691217825505742e-11,
+        "top1_regret": 0.0,
+        "woodbury_factorization_seconds": 0.013020168,
+        "woodbury_local_update_seconds": 0.131761772,
+        "direct_reanalysis_seconds": 0.309263617
+      },
+      {
+        "iteration": 71,
+        "candidate_count": 8,
+        "sign_accuracy": 1.0,
+        "spearman": 1.0,
+        "mean_absolute_error": 2.2962280948196634e-12,
+        "maximum_absolute_error": 4.977102063818961e-12,
+        "top1_regret": 0.0,
+        "woodbury_factorization_seconds": 0.012704932,
+        "woodbury_local_update_seconds": 0.125288425,
+        "direct_reanalysis_seconds": 0.272281195
+      }
+    ],
+    "held_out": {
+      "iterations": [
+        41,
+        51,
+        61,
+        71
+      ],
+      "candidate_count": 32,
+      "sign_accuracy": 1.0,
+      "mean_absolute_error": 4.542071471540232e-12,
+      "maximum_absolute_error": 1.8458318207237312e-11,
+      "mean_within_state_spearman": 1.0,
+      "mean_top1_regret": 0.0,
+      "woodbury_factorization_seconds_total": 0.051907302,
+      "woodbury_local_update_seconds_total": 0.518483244,
+      "direct_reanalysis_seconds_total": 1.199412438
+    },
+    "final_objective": 2.854612679800027
+  },
+  "cuda_design_backend": {
+    "candidate_count": 40,
+    "development_iteration": 31,
+    "state_metrics": [
+      {
+        "iteration": 31,
+        "candidate_count": 8,
+        "sign_accuracy": 1.0,
+        "spearman": 1.0,
+        "mean_absolute_error": 4.902561212896672e-12,
+        "maximum_absolute_error": 1.4758971822459444e-11,
+        "top1_regret": 0.0,
+        "woodbury_factorization_seconds": 0.013052088,
+        "woodbury_local_update_seconds": 0.133698302,
+        "direct_reanalysis_seconds": 0.313552409
+      },
+      {
+        "iteration": 41,
+        "candidate_count": 8,
+        "sign_accuracy": 1.0,
+        "spearman": 1.0,
+        "mean_absolute_error": 4.904735038252506e-12,
+        "maximum_absolute_error": 1.2398373994138012e-11,
+        "top1_regret": 0.0,
+        "woodbury_factorization_seconds": 0.012606797,
+        "woodbury_local_update_seconds": 0.12800912,
+        "direct_reanalysis_seconds": 0.312658121
+      },
+      {
+        "iteration": 51,
+        "candidate_count": 8,
+        "sign_accuracy": 1.0,
+        "spearman": 1.0,
+        "mean_absolute_error": 5.29498309347759e-12,
+        "maximum_absolute_error": 1.8365725606983574e-11,
+        "top1_regret": 0.0,
+        "woodbury_factorization_seconds": 0.013708106,
+        "woodbury_local_update_seconds": 0.126492175,
+        "direct_reanalysis_seconds": 0.314050878
+      },
+      {
+        "iteration": 61,
+        "candidate_count": 8,
+        "sign_accuracy": 1.0,
+        "spearman": 1.0,
+        "mean_absolute_error": 5.687205047177901e-12,
+        "maximum_absolute_error": 1.6912582445627322e-11,
+        "top1_regret": 0.0,
+        "woodbury_factorization_seconds": 0.012541344,
+        "woodbury_local_update_seconds": 0.125738894,
+        "direct_reanalysis_seconds": 0.30770819
+      },
+      {
+        "iteration": 71,
+        "candidate_count": 8,
+        "sign_accuracy": 1.0,
+        "spearman": 1.0,
+        "mean_absolute_error": 2.2472032915055173e-12,
+        "maximum_absolute_error": 5.192467983361482e-12,
+        "top1_regret": 0.0,
+        "woodbury_factorization_seconds": 0.012691327,
+        "woodbury_local_update_seconds": 0.125257379,
+        "direct_reanalysis_seconds": 0.273542052
+      }
+    ],
+    "held_out": {
+      "iterations": [
+        41,
+        51,
+        61,
+        71
+      ],
+      "candidate_count": 32,
+      "sign_accuracy": 1.0,
+      "mean_absolute_error": 4.5335316176033785e-12,
+      "maximum_absolute_error": 1.8365725606983574e-11,
+      "mean_within_state_spearman": 1.0,
+      "mean_top1_regret": 0.0,
+      "woodbury_factorization_seconds_total": 0.051547574,
+      "woodbury_local_update_seconds_total": 0.505497568,
+      "direct_reanalysis_seconds_total": 1.207959241
+    },
+    "final_objective": 2.8546126798000535
+  },
+  "cpu_cuda": {
+    "candidate_pairs_identical": true,
+    "maximum_woodbury_difference": 2.421361722237947e-13,
+    "maximum_direct_reanalysis_difference": 2.469136006766348e-12,
+    "final_objective_difference": 2.6645352591003757e-14
+  },
+  "interpretation": [
+    "Woodbury uses the current assembled Q1 FE stiffness and signed local element stiffness changes; direct candidate reanalysis is the oracle.",
+    "The estimator is not used to select BESO moves, and the density-weighted filter remains unchanged.",
+    "The CUDA backend covers Kokkos design operations; deal.II FE assembly and solves remain host-side."
+  ]
+}

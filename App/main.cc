@@ -739,6 +739,14 @@ namespace
                    << candidate.cgm_iterations
                    << ", \"cgm_relative_residual\": "
                    << candidate.cgm_relative_residual
+                   << ", \"woodbury_compliance_change\": "
+                   << candidate.woodbury_compliance_change
+                   << ", \"woodbury_seconds\": "
+                   << candidate.woodbury_seconds
+                   << ", \"woodbury_factorization_seconds\": "
+                   << candidate.woodbury_factorization_seconds
+                   << ", \"direct_reanalysis_seconds\": "
+                   << candidate.direct_reanalysis_seconds
                    << ", \"direct_compliance_change\": "
                    << candidate.direct_compliance_change << '}';
           }

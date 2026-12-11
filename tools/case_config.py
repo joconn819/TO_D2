@@ -526,6 +526,12 @@ def load_case(path):
                 "optimization.beso_candidate_reanalysis_count currently requires BESO_CONNECTED"
             )
         if (candidate_reanalysis_count > 0 and
+                (resolved["operator_representation"] != "assembled" or
+                 resolved["discretization"]["polynomial_degree"] != 1)):
+            raise CaseConfigError(
+                "BESO candidate finite-variation diagnostics currently require assembled Q1"
+            )
+        if (candidate_reanalysis_count > 0 and
                 (local_radius > 0 or width_penalty > 0.0)):
             raise CaseConfigError(
                 "BESO direct-swap reanalysis cannot be combined with the experimental local-width controls"
