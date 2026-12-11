@@ -74,6 +74,14 @@ namespace
       {
         rejected_q3_solid = true;
       }
+    const auto full_solid_refined_level_three =
+      topd2::solve_elasticity_mbb_solid_mask(
+        12, 4, full_mask, 1.0, 0.3, -1.0,
+        topd2::LinearSolverType::sparse_direct, {}, 1, 3);
+    const auto full_solid_refined_level_four =
+      topd2::solve_elasticity_mbb_solid_mask(
+        12, 4, full_mask, 1.0, 0.3, -1.0,
+        topd2::LinearSolverType::sparse_direct, {}, 1, 4);
     bool rejected_excessive_solid_refinement = false;
     try
       {
@@ -122,6 +130,16 @@ namespace
         !std::isfinite(full_solid_q2_refined_level_two.compliance) ||
         full_solid_q2_refined_level_two.relative_free_residual > 1e-10 ||
         full_solid_q2_refined_level_two.relative_vertical_force_imbalance > 1e-10 ||
+        full_solid_refined_level_three.retained_cells != 64 * full_mask.size() ||
+        full_solid_refined_level_three.dofs != 2 * 97 * 33 ||
+        !std::isfinite(full_solid_refined_level_three.compliance) ||
+        full_solid_refined_level_three.relative_free_residual > 1e-10 ||
+        full_solid_refined_level_three.relative_vertical_force_imbalance > 1e-10 ||
+        full_solid_refined_level_four.retained_cells != 256 * full_mask.size() ||
+        full_solid_refined_level_four.dofs != 2 * 193 * 65 ||
+        !std::isfinite(full_solid_refined_level_four.compliance) ||
+        full_solid_refined_level_four.relative_free_residual > 1e-10 ||
+        full_solid_refined_level_four.relative_vertical_force_imbalance > 1e-10 ||
         !rejected_q3_solid ||
         !rejected_excessive_solid_refinement ||
         perforated_solid.retained_cells + 1 != full_solid.retained_cells ||

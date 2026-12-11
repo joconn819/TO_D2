@@ -1090,9 +1090,30 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "only for half-MBB"):
             load_case(self.write_case(data))
 
-    def test_rejects_unsupported_solid_refinement_level(self):
+    def test_accepts_level_three_q1_half_mbb_solid_refinement(self):
         data = json.loads((ROOT / "cases/mbb-realized-q1-60x20.json").read_text())
         data["realization"]["solid_refinement_level"] = 3
+        case = load_case(self.write_case(data))
+        self.assertEqual(case["realization"]["solid_refinement_level"], 3)
+        self.assertEqual(case["mesh"]["effective_subdivisions"], [60, 20])
+
+    def test_accepts_level_four_q1_half_mbb_solid_refinement(self):
+        data = json.loads((ROOT / "cases/mbb-realized-q1-60x20.json").read_text())
+        data["realization"]["solid_refinement_level"] = 4
+        case = load_case(self.write_case(data))
+        self.assertEqual(case["realization"]["solid_refinement_level"], 4)
+        self.assertEqual(case["mesh"]["effective_subdivisions"], [60, 20])
+
+    def test_rejects_level_three_q2_half_mbb_assembled_solid(self):
+        data = json.loads((ROOT / "cases/mbb-realized-q1-60x20.json").read_text())
+        data["realization"]["solid_polynomial_degree"] = 2
+        data["realization"]["solid_refinement_level"] = 3
+        with self.assertRaisesRegex(CaseConfigError, "assembled-matrix memory limit"):
+            load_case(self.write_case(data))
+
+    def test_rejects_solid_refinement_above_level_four(self):
+        data = json.loads((ROOT / "cases/mbb-realized-q1-60x20.json").read_text())
+        data["realization"]["solid_refinement_level"] = 5
         with self.assertRaisesRegex(CaseConfigError, "solid_refinement_level"):
             load_case(self.write_case(data))
 

@@ -1209,9 +1209,15 @@ namespace
       positive_integer(options, "--solver-max-iterations");
     const unsigned int solid_refinement_level =
       nonnegative_integer(options, "--solid-refinement-level", 0);
-    if (solid_refinement_level > 2)
+    const unsigned int solid_fe_degree = options.count("--solid-fe-degree") == 0 ?
+      1 : positive_integer(options, "--solid-fe-degree");
+    if (solid_refinement_level > 4)
       throw std::invalid_argument(
-        "--solid-refinement-level must be 0, 1, or 2 for half-MBB reanalysis");
+        "--solid-refinement-level must be from 0 through 4 for half-MBB reanalysis");
+    if (solid_refinement_level > 2 && solid_fe_degree > 1)
+      throw std::invalid_argument(
+        "Q2 half-MBB solid analysis is capped at refinement level 2 "
+        "by the assembled-matrix memory limit");
     const unsigned int solid_refinement_factor =
       1u << solid_refinement_level;
     if (nx > std::numeric_limits<unsigned int>::max() /
@@ -1229,8 +1235,7 @@ namespace
       finite_number(options, "--point-force"),
       selected_solver(options),
       solver_options,
-      options.count("--solid-fe-degree") == 0 ? 1 :
-        positive_integer(options, "--solid-fe-degree"),
+      solid_fe_degree,
       solid_refinement_level);
 
     const std::filesystem::path output_path = required(options, "--solid-output");

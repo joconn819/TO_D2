@@ -1,0 +1,42 @@
+{
+  "classification": "internal fixed-density half-MBB solid mesh-refinement comparison",
+  "source_density_vtu_sha256": "79502f0d4e21f57baaf06220da25fc0616ef262d2003689cbb3690e08b307f5d",
+  "reference_mask_sha256": "2a72dd1e006f41f67d119643cd3976c3803488c0a2ef94d0af31322422b35590",
+  "same_mask_as_levels_0_to_2": true,
+  "level_4_q1": {
+    "polynomial_degree": 1,
+    "refinement_level": 4,
+    "design_subdivisions": [
+      60,
+      20
+    ],
+    "analysis_subdivisions": [
+      960,
+      320
+    ],
+    "retained_design_cells": 606,
+    "refined_full_material_cells": 155136,
+    "dofs": 316884,
+    "compliance": 218.4121255995003,
+    "relative_free_residual": 1.6895656337780054e-11,
+    "relative_vertical_force_imbalance": 1.3000223120229748e-09,
+    "reanalysis_wall_seconds": 3.76,
+    "reanalysis_peak_rss_kib": 1104244,
+    "profile_path": "../q1-design-q1-level2-solid/profile.json",
+    "profile_sha256": "b43e1e9b492768382b0e8e8ce8547846e0aa92984c793685fb803f914ca31354",
+    "source_density_vtu_path": "../full-run/mbb-realized-q1-60x20.vtu",
+    "source_density_vtu_sha256": "79502f0d4e21f57baaf06220da25fc0616ef262d2003689cbb3690e08b307f5d",
+    "stl_path": "../full-run/mbb-realized-q1-60x20.stl",
+    "stl_sha256": "a46418345cc209d1c5105026410a962db6a863cbbe1526c20848c3c13c6429de",
+    "reference_mask_sha256": "2a72dd1e006f41f67d119643cd3976c3803488c0a2ef94d0af31322422b35590",
+    "process_virtual_memory_cap_gib": 4,
+    "scope": "Q1-only fixed-density solid-analysis refinement; not a convergence certificate"
+  },
+  "successive_q1_change_percent": 1.3414039304718406,
+  "limits": [
+    "Q1 only at this refinement level; Q2 remains capped at level 2 pending assembled-matrix memory measurement",
+    "CPU Serial SparseDirectUMFPACK",
+    "4 GiB process virtual-memory cap",
+    "fixed-density response ladder, not a literature reproduction or convergence certificate"
+  ]
+}

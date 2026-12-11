@@ -1,0 +1,29 @@
+{
+  "polynomial_degree": 1,
+  "refinement_level": 3,
+  "design_subdivisions": [
+    60,
+    20
+  ],
+  "analysis_subdivisions": [
+    480,
+    160
+  ],
+  "retained_design_cells": 606,
+  "refined_full_material_cells": 38784,
+  "dofs": 80868,
+  "compliance": 215.52111686685154,
+  "relative_free_residual": 8.36665420368941e-12,
+  "relative_vertical_force_imbalance": 2.5432012051851416e-10,
+  "reanalysis_wall_seconds": 0.89,
+  "reanalysis_peak_rss_kib": 301620,
+  "profile_path": "../q1-design-q1-level2-solid/profile.json",
+  "profile_sha256": "b43e1e9b492768382b0e8e8ce8547846e0aa92984c793685fb803f914ca31354",
+  "source_density_vtu_path": "../full-run/mbb-realized-q1-60x20.vtu",
+  "source_density_vtu_sha256": "79502f0d4e21f57baaf06220da25fc0616ef262d2003689cbb3690e08b307f5d",
+  "stl_path": "../full-run/mbb-realized-q1-60x20.stl",
+  "stl_sha256": "a46418345cc209d1c5105026410a962db6a863cbbe1526c20848c3c13c6429de",
+  "reference_mask_sha256": "2a72dd1e006f41f67d119643cd3976c3803488c0a2ef94d0af31322422b35590",
+  "process_virtual_memory_cap_gib": 8,
+  "scope": "Q1-only fixed-density solid-analysis refinement; not a convergence certificate"
+}

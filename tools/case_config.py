@@ -1230,9 +1230,15 @@ def load_case(path):
             "realization.solid_polynomial_degree must be 1 or 2"
         )
     if (type(realization["solid_refinement_level"]) is not int or
-            not 0 <= realization["solid_refinement_level"] <= 2):
+            not 0 <= realization["solid_refinement_level"] <= 4):
         raise CaseConfigError(
-            "realization.solid_refinement_level must be 0, 1, or 2"
+            "realization.solid_refinement_level must be 0, 1, 2, 3, or 4"
+        )
+    if (realization["solid_refinement_level"] > 2 and
+            realization["solid_polynomial_degree"] > 1):
+        raise CaseConfigError(
+            "Q2 half-MBB solid analysis is capped at refinement level 2 "
+            "by the assembled-matrix memory limit"
         )
     if not isinstance(realization["units"], str) or not realization["units"].strip():
         raise CaseConfigError("realization.units must be a non-empty string")

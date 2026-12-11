@@ -185,9 +185,59 @@
       "q1_level0_to_level1": 4.067295985202879,
       "q1_level1_to_level2": 2.4175872290847167,
       "q2_level0_to_level1": 1.910582889263357,
-      "q2_level1_to_level2": 1.4065465236504426
+      "q2_level1_to_level2": 1.4065465236504426,
+      "q1_level2_to_level3": 1.6703419952147858,
+      "q1_level3_to_level4": 1.3414039304718406
     },
     "same_mask_sha256": "2a72dd1e006f41f67d119643cd3976c3803488c0a2ef94d0af31322422b35590",
-    "source_density_vtu_sha256": "79502f0d4e21f57baaf06220da25fc0616ef262d2003689cbb3690e08b307f5d"
+    "source_density_vtu_sha256": "79502f0d4e21f57baaf06220da25fc0616ef262d2003689cbb3690e08b307f5d",
+    "q1_refinement_level_3": {
+      "schema_version": 1,
+      "analysis": "solid_only_elasticity",
+      "benchmark": "mbb_half",
+      "material_model": "plane_stress",
+      "polynomial_degree": 1,
+      "refinement_level": 3,
+      "design_subdivisions": [
+        60,
+        20
+      ],
+      "effective_subdivisions": [
+        480,
+        160
+      ],
+      "dofs": 80868,
+      "retained_cells": 38784,
+      "compliance": 215.52111686685154,
+      "maximum_displacement": 215.52111686685154,
+      "relative_free_residual": 8.36665420368941e-12,
+      "relative_vertical_force_imbalance": 2.5432012051851416e-10,
+      "reanalysis_wall_seconds": 0.89,
+      "reanalysis_peak_rss_kib": 301620
+    },
+    "q1_refinement_level_4": {
+      "schema_version": 1,
+      "analysis": "solid_only_elasticity",
+      "benchmark": "mbb_half",
+      "material_model": "plane_stress",
+      "polynomial_degree": 1,
+      "refinement_level": 4,
+      "design_subdivisions": [
+        60,
+        20
+      ],
+      "effective_subdivisions": [
+        960,
+        320
+      ],
+      "dofs": 316884,
+      "retained_cells": 155136,
+      "compliance": 218.4121255995003,
+      "maximum_displacement": 218.4121255995003,
+      "relative_free_residual": 1.6895656337780054e-11,
+      "relative_vertical_force_imbalance": 1.3000223120229748e-09,
+      "reanalysis_wall_seconds": 3.76,
+      "reanalysis_peak_rss_kib": 1104244
+    }
   }
 }
