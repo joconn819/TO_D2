@@ -209,6 +209,8 @@ namespace topd2
     unsigned int candidate_reanalysis_state_count = 1;
     unsigned int candidate_reanalysis_state_interval = 10;
     unsigned int candidate_reanalysis_cg_iterations = 40;
+    std::string initialization = "full";
+    unsigned int initial_seed = 0;
   };
 
   struct ElasticityComplianceResult

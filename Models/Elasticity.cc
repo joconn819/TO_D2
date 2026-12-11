@@ -3,6 +3,7 @@
 #include "../Design/DensityFilter.hpp"
 #include "DesignMetrics.hpp"
 #include "../Models/Material.hpp"
+#include "../Optimizers/BesoInitialDesign.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
 #include "../Optimizers/RestartCheckpoint.hpp"
 #include "../Solvers/LinearSolver.hpp"
@@ -1579,6 +1580,17 @@ namespace topd2
           host_design(i) = topd2::is_beso_optimizer(optimizer_type) ?
             1.0 : volume_fraction;
           host_cell_volume(i) = cell_area;
+        }
+      if (beso_options.initialization == "connected_random")
+        {
+          const auto initial_mask =
+            topd2::make_connected_random_beso_initial_design(
+              subdivisions_x, subdivisions_y, volume_fraction,
+              load_cases.front().patch.center_y,
+              load_cases.front().patch.width_y,
+              static_cast<std::uint32_t>(beso_options.initial_seed));
+          for (unsigned int i = 0; i < n_cells; ++i)
+            host_design(i) = initial_mask[i] ? 1.0 : 0.0;
         }
       if (restart_state)
         {
@@ -4158,6 +4170,13 @@ namespace topd2
              beso_options.candidate_reanalysis_state_count != 1) ||
             (beso_options.candidate_reanalysis_count > 0 &&
              optimizer_type != OptimizerType::connected_bidirectional_evolution) ||
+            (beso_options.initialization != "full" &&
+             beso_options.initialization != "connected_random") ||
+            (beso_options.initialization == "connected_random" &&
+             optimizer_type != OptimizerType::connected_bidirectional_evolution) ||
+            beso_options.initial_seed > 1000000 ||
+            (beso_options.initialization == "full" &&
+             beso_options.initial_seed != 0) ||
             (beso_options.candidate_reanalysis_count > 0 &&
              (beso_options.local_volume_radius_cells > 0 ||
               beso_options.maximum_member_width_penalty > 0.0)) ||

@@ -28,6 +28,28 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(resolved["physics"], "elasticity")
         self.assertEqual(resolved["dimension"], 2)
 
+    def test_accepts_seeded_connected_beso_initialization(self):
+        data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
+        data["optimizer"] = "BESO_CONNECTED"
+        data["optimization"]["beso_initialization"] = "connected_random"
+        data["optimization"]["beso_initial_seed"] = 17
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(
+            resolved["optimization"]["beso_initialization"], "connected_random"
+        )
+        self.assertEqual(resolved["optimization"]["beso_initial_seed"], 17)
+
+    def test_rejects_connected_random_initialization_outside_connected_beso(self):
+        data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
+        data["optimizer"] = "BESO"
+        data["optimization"]["beso_initialization"] = "connected_random"
+        with self.assertRaisesRegex(CaseConfigError, "requires BESO_CONNECTED"):
+            load_case(self.write_case(data))
+
+        data["optimizer"] = "OC"
+        with self.assertRaisesRegex(CaseConfigError, "available only for BESO"):
+            load_case(self.write_case(data))
+
 
     def test_accepts_beso_candidate_diagnostics_at_multiple_states(self):
         data = json.loads(

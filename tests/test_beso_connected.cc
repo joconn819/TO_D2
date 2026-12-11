@@ -1,4 +1,5 @@
 #include "../Optimizers/ConnectedBidirectionalEvolution.hpp"
+#include "../Optimizers/BesoInitialDesign.hpp"
 
 #include <Kokkos_Core.hpp>
 
@@ -30,6 +31,98 @@ bool has_checkerboard(const HostView &field,
   return false;
 }
 
+bool check_seeded_initial_design(const char *backend)
+{
+  constexpr unsigned int nx = 10;
+  constexpr unsigned int ny = 10;
+  constexpr double target_volume = 0.4;
+  const auto first = topd2::make_connected_random_beso_initial_design(
+    nx, ny, target_volume, 0.5, 0.2, 17);
+  const auto repeated = topd2::make_connected_random_beso_initial_design(
+    nx, ny, target_volume, 0.5, 0.2, 17);
+  const auto alternate = topd2::make_connected_random_beso_initial_design(
+    nx, ny, target_volume, 0.5, 0.2, 29);
+  if (first != repeated || first == alternate ||
+      std::count(first.begin(), first.end(), static_cast<unsigned char>(1)) != 40 ||
+      topd2::beso_mask_has_checkerboard(first, nx, ny))
+    {
+      std::cerr << "seeded BESO initialization is not reproducible, distinct, "
+                   "exact-volume, and well-composed on " << backend << '\n';
+      return false;
+    }
+  for (unsigned int y = 0; y < ny; ++y)
+    if (!first[static_cast<std::size_t>(y) * nx])
+      {
+        std::cerr << "seeded BESO initialization removed a clamp cell on "
+                  << backend << '\n';
+        return false;
+      }
+
+  std::vector<unsigned int> load_rows;
+  for (unsigned int y = 0; y < ny; ++y)
+    if (std::abs((static_cast<double>(y) + 0.5) / ny - 0.5) <= 0.1 + 1e-12)
+      load_rows.push_back(y);
+  for (const auto y : load_rows)
+    if (!first[static_cast<std::size_t>(y) * nx + nx - 1])
+      {
+        std::cerr << "seeded BESO initialization removed a load attachment on "
+                  << backend << '\n';
+        return false;
+      }
+
+  const auto start = static_cast<std::size_t>(
+    std::find(first.begin(), first.end(), static_cast<unsigned char>(1)) -
+    first.begin());
+  std::vector<unsigned char> visited(first.size(), 0);
+  std::queue<std::size_t> queue;
+  queue.push(start);
+  visited[start] = 1;
+  while (!queue.empty())
+    {
+      const auto cell = queue.front();
+      queue.pop();
+      const unsigned int x = cell % nx;
+      const unsigned int y = cell / nx;
+      auto visit = [&](const std::size_t neighbor) {
+        if (first[neighbor] && !visited[neighbor])
+          {
+            visited[neighbor] = 1;
+            queue.push(neighbor);
+          }
+      };
+      if (x > 0) visit(cell - 1);
+      if (x + 1 < nx) visit(cell + 1);
+      if (y > 0) visit(cell - nx);
+      if (y + 1 < ny) visit(cell + nx);
+    }
+  std::size_t reachable_solids = 0;
+  for (std::size_t i = 0; i < first.size(); ++i)
+    reachable_solids += first[i] && visited[i];
+  if (reachable_solids != 40)
+    {
+      std::cerr << "seeded BESO initialization is disconnected on "
+                << backend << '\n';
+      return false;
+    }
+  bool rejected_small_target = false;
+  try
+    {
+      (void)topd2::make_connected_random_beso_initial_design(
+        nx, ny, 0.1, 0.5, 0.2, 17);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejected_small_target = true;
+    }
+  if (!rejected_small_target)
+    {
+      std::cerr << "seeded BESO initialization accepted an infeasible target on "
+                << backend << '\n';
+      return false;
+    }
+  return true;
+}
+
 template <typename ExecutionSpace>
 int check_connected_beso(const char *backend)
 {
@@ -38,6 +131,8 @@ int check_connected_beso(const char *backend)
   constexpr unsigned int nx = 10;
   constexpr unsigned int ny = 10;
   constexpr std::size_t n = nx * ny;
+  if (!check_seeded_initial_design(backend))
+    return EXIT_FAILURE;
   View design("connected_beso_design", n);
   View gradient("connected_beso_gradient", n);
   View cell_volume("connected_beso_cell_volume", n);

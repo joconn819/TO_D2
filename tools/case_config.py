@@ -117,6 +117,8 @@ DEFAULTS = {
         "beso_candidate_reanalysis_state_count": 1,
         "beso_candidate_reanalysis_state_interval": 10,
         "beso_candidate_reanalysis_cg_iterations": 40,
+        "beso_initialization": "full",
+        "beso_initial_seed": 0,
     },
     "response": {
         "type": "compliance",
@@ -443,6 +445,25 @@ def load_case(path):
             raise CaseConfigError(
                 "BESO variants currently use a fixed iteration budget; change_tolerance must be zero"
             )
+        if opt["beso_initialization"] not in {"full", "connected_random"}:
+            raise CaseConfigError(
+                "optimization.beso_initialization must be full or connected_random"
+            )
+        if (type(opt["beso_initial_seed"]) is not int or
+                not 0 <= opt["beso_initial_seed"] <= 1_000_000):
+            raise CaseConfigError(
+                "optimization.beso_initial_seed must be an integer in [0, 1000000]"
+            )
+        if (opt["beso_initialization"] == "connected_random" and
+                resolved["optimizer"] != "BESO_CONNECTED"):
+            raise CaseConfigError(
+                "optimization.beso_initialization=connected_random requires BESO_CONNECTED"
+            )
+        if (opt["beso_initialization"] == "full" and
+                opt["beso_initial_seed"] != 0):
+            raise CaseConfigError(
+                "optimization.beso_initial_seed must be 0 for full initialization"
+            )
         for key in ("beso_rate_decay_iterations", "beso_stability_window",
                     "beso_swap_tabu_updates"):
             if type(opt[key]) is not int or opt[key] < 0:
@@ -583,7 +604,9 @@ def load_case(path):
           opt["beso_candidate_reanalysis_count"] != 0 or
           opt["beso_candidate_reanalysis_state_count"] != 1 or
           opt["beso_candidate_reanalysis_state_interval"] != 10 or
-          opt["beso_candidate_reanalysis_cg_iterations"] != 40):
+          opt["beso_candidate_reanalysis_cg_iterations"] != 40 or
+          opt["beso_initialization"] != "full" or
+          opt["beso_initial_seed"] != 0):
         raise CaseConfigError("BESO evolution settings are available only for BESO cantilever cases")
     if type(resolved["dimension"]) is not int or resolved["dimension"] not in {2, 3}:
         raise CaseConfigError("dimension must be 2 or 3")
@@ -1083,6 +1106,23 @@ def load_case(path):
             raise CaseConfigError(
                 "BESO target volume is smaller than its required clamp and load attachment cells"
             )
+        if resolved["optimization"]["beso_initialization"] == "connected_random":
+            center_row = min(
+                range(ny),
+                key=lambda row: abs((row + 0.5) / ny - patch["center_y"]),
+            )
+            load_rows = [
+                row for row in range(ny)
+                if abs((row + 0.5) / ny - patch["center_y"]) <=
+                0.5 * patch["width_y"] + 1e-12
+            ] or [center_row]
+            seed_cells = {(0, row) for row in range(ny)}
+            seed_cells.update((x, center_row) for x in range(1, nx))
+            seed_cells.update((nx - 1, row) for row in load_rows)
+            if target_cells < len(seed_cells):
+                raise CaseConfigError(
+                    "BESO target volume is too small for the connected-random support path"
+                )
     axes = ("x", "y", "z")[:dimension]
     origin = mesh["origin"]
     if (not isinstance(origin, list) or len(origin) != dimension or
