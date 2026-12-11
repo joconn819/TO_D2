@@ -6,75 +6,53 @@
     "formulation": "NAND",
     "linear_solver": "CGJacobi",
     "load": {
-      "heat_source": 1.0,
+      "vertical_traction": -1.0,
       "patch": {
         "center_y": 0.5,
         "center_z": 0.5,
         "width_y": 0.2,
         "width_z": 0.2
-      },
-      "point_force": -1.0,
-      "sink": {
-        "center_y": 0.5,
-        "width_y": 1.0
-      },
-      "vertical_traction": -1.0
+      }
     },
     "material": {
-      "poisson_ratio": 0.3,
-      "thermal_conductivity": 1.0,
-      "young_modulus": 1.0
+      "young_modulus": 1.0,
+      "poisson_ratio": 0.3
     },
     "mesh": {
-      "depth": 1.0,
-      "height": 1.0,
+      "type": "generated_box",
       "nx": 16,
       "ny": 16,
       "nz": 32,
-      "type": "generated_box",
-      "width": 2.0
+      "width": 2.0,
+      "height": 1.0,
+      "depth": 1.0
     },
     "name": "elasticity-cantilever-16x16x32-realization",
     "operator": "symmetric",
     "operator_representation": "matrix_free",
     "optimization": {
-      "change_tolerance": 0.0,
-      "design_filter": "two_field_density",
-      "filter_radius": 0.15,
       "iterations": 15,
+      "volume_fraction": 0.4,
+      "filter_radius": 0.15,
+      "design_filter": "two_field_density",
       "material_interpolation": "SIMP",
-      "minimum_density": 0.001,
-      "minimum_stiffness_ratio": 0.001,
-      "move_limit": 0.1,
-      "penalty": 3.0,
-      "penalty_continuation_iterations": 0,
-      "penalty_final": 3.0,
-      "projection_beta": 1.0,
-      "projection_beta_continuation_iterations": 0,
-      "projection_beta_final": 1.0,
-      "projection_mode": "single",
-      "projection_threshold": 0.5,
-      "projection_threshold_offset": 0.05,
-      "ramp_parameter": 3.0,
-      "ramp_parameter_continuation_iterations": 0,
-      "ramp_parameter_final": 3.0,
-      "regularization_length_scale": 1.0,
-      "regularization_type": "none",
-      "regularization_weight": 0.0,
-      "volume_fraction": 0.4
+      "penalty": 3,
+      "move_limit": 0.1
     },
     "optimizer": "OC",
     "outputs": {
-      "density_field": "final",
       "directory": "build/case-runs/elasticity-cantilever-16x16x32-realization"
     },
     "physics": "elasticity",
     "realization": {
+      "enabled": true,
+      "threshold": 0.48,
+      "units": "m",
       "attachments": [
         {
-          "face": "x_min",
-          "kind": "support",
           "name": "clamp-left",
+          "kind": "support",
+          "face": "x_min",
           "ranges": {
             "y": [
               0.0,
@@ -87,9 +65,9 @@
           }
         },
         {
-          "face": "x_max",
-          "kind": "load",
           "name": "centered-load",
+          "kind": "load",
+          "face": "x_max",
           "ranges": {
             "y": [
               0.4,
@@ -101,89 +79,76 @@
             ]
           }
         }
-      ],
-      "enabled": true,
-      "extrusion_thickness": 0.05,
-      "threshold": 0.5,
-      "units": "m"
+      ]
     },
     "response": {
-      "region": {
-        "name": "",
-        "x_max": 1.0,
-        "x_min": 0.0,
-        "y_max": 1.0,
-        "y_min": 0.0,
-        "z_max": 1.0,
-        "z_min": 0.0
-      },
       "type": "compliance"
     },
     "schema_version": 1,
     "solver_options": {
-      "maximum_iterations": 1500,
-      "relative_tolerance": 1e-08
+      "relative_tolerance": 1e-08,
+      "maximum_iterations": 1500
     }
   },
   "execution": {
     "device": "CPU Serial",
-    "elapsed_wall_time": "3:27.39",
-    "limit_note": "Single app process was run with an 8 GiB virtual-address-space cap.",
-    "linear_solver": "CGJacobi",
-    "maximum_resident_set_kib": 301608,
+    "elapsed_wall_time": "2:45.52",
+    "user_time_seconds": 165.16,
+    "system_time_seconds": 0.14,
+    "maximum_resident_set_kib": 95528,
     "memory_limit_virtual_kib": 8388608,
+    "linear_solver": "CGJacobi",
     "operator_representation": "matrix_free",
-    "system_time_seconds": 45.33,
-    "user_time_seconds": 231.99
+    "limit_note": "Single app process was run with an 8 GiB virtual-address-space cap."
   },
   "optimization": {
-    "final_compliance": 0.19951539520585576,
+    "initial_compliance": 0.9787799461277437,
+    "final_compliance": 0.14577912502870502,
     "final_gray_fraction": 0.34375,
-    "final_maximum_change": 0.10000000000000003,
-    "final_volume_fraction": 0.4000000000000183,
-    "initial_compliance": 1.3369604816522243,
+    "final_maximum_change": 0.1,
+    "final_volume_fraction": 0.40000000000001623,
     "iterations": 15,
     "status": "fixed-budget baseline; final change remained at move limit"
   },
   "realization": {
     "attachment_added_voxels": 320,
-    "enclosed_volume": 0.869140625,
-    "mask_sha256": "2cc74f73424f5bf541e52fd7653506684cb2b3ea736697d1531a940a3de6d9d9",
-    "retained_voxels": 3560,
-    "surface_triangles": 5744,
-    "threshold": 0.5,
-    "threshold_retained_voxels": 3240,
+    "enclosed_volume": 0.8955078125,
+    "mask_sha256": "70b27ad89121788195294de937d89a88f4e495c0d1ac6e444372111721ccfc32",
+    "retained_voxels": 3668,
+    "surface_triangles": 5760,
+    "threshold": 0.48,
+    "threshold_retained_voxels": 3348,
     "vertex_manifold": true,
     "volume_relative_error": 0.0,
     "watertight": true
   },
   "solid_reanalysis": {
+    "schema_version": 1,
     "analysis": "solid_only_elasticity_3d",
-    "applied_vertical_force": -0.046875,
-    "compliance": 0.1521408869678417,
+    "material_model": "three_dimensional_linear_elasticity",
     "dimensions": [
       16,
       16,
       32
     ],
-    "dofs": 15168,
-    "elapsed_wall_time": "0:01.07",
-    "material_model": "three_dimensional_linear_elasticity",
-    "maximum_displacement": 3.2861564406412715,
-    "maximum_resident_set_kib": 304288,
+    "dofs": 15498,
+    "retained_voxels": 3668,
+    "compliance": 0.10796691703339287,
+    "maximum_displacement": 2.7348500880973705,
+    "applied_vertical_force": -0.039999999999999994,
+    "vertical_support_reaction": 0.039999999915906005,
+    "relative_free_residual": 7.733906127927953e-11,
+    "relative_vertical_force_imbalance": 8.409398871700446e-11,
+    "elapsed_wall_time": "0:00.64",
+    "maximum_resident_set_kib": 95140,
     "memory_limit_virtual_kib": 8388608,
-    "relative_free_residual": 7.683817160048263e-11,
-    "relative_vertical_force_imbalance": 1.5190952662447188e-11,
-    "retained_voxels": 3560,
-    "schema_version": 1,
-    "vertical_support_reaction": 0.04687500001519095,
-    "wall_time": "mm:ss or m:ss): 0:01.07"
+    "wall_time": "0:00.64"
   },
   "solver_diagnostics": {
-    "maximum_iterations": 332,
-    "maximum_recomputed_relative_residual": 9.8902190145394e-09,
-    "mean_iterations": 316.0625,
-    "minimum_iterations": 304,
+    "maximum_iterations": 331,
+    "minimum_iterations": 303,
+    "mean_iterations": 315.9375,
+    "maximum_recomputed_relative_residual": 9.98032021080706e-09,
     "relative_tolerance": 1e-08,
     "state_solve_count": 16
   }

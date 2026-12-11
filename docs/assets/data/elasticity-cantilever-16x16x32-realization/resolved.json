@@ -1,10 +1,16 @@
 {
   "backend": "serial",
   "benchmark": "cantilever",
+  "constraints": [],
   "dimension": 3,
+  "discretization": {
+    "polynomial_degree": 1
+  },
   "formulation": "NAND",
   "linear_solver": "CGJacobi",
   "load": {
+    "aggregation": "weighted_sum",
+    "cases": [],
     "heat_source": 1.0,
     "patch": {
       "center_y": 0.5,
@@ -13,10 +19,26 @@
       "width_z": 0.2
     },
     "point_force": -1.0,
+    "sampled_source": null,
     "sink": {
       "center_y": 0.5,
       "width_y": 1.0
     },
+    "sink_patch_3d": {
+      "face": "x_min",
+      "ranges": {
+        "y": [
+          0.0,
+          1.0
+        ],
+        "z": [
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "sinks": [],
+    "source_regions": [],
     "vertical_traction": -1.0
   },
   "material": {
@@ -26,10 +48,21 @@
   },
   "mesh": {
     "depth": 1.0,
+    "effective_subdivisions": [
+      16,
+      16,
+      32
+    ],
     "height": 1.0,
     "nx": 16,
     "ny": 16,
     "nz": 32,
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "refinement_level": 0,
     "type": "generated_box",
     "width": 2.0
   },
@@ -37,11 +70,31 @@
   "operator": "symmetric",
   "operator_representation": "matrix_free",
   "optimization": {
+    "beso_candidate_reanalysis_cg_iterations": 40,
+    "beso_candidate_reanalysis_count": 0,
+    "beso_candidate_reanalysis_state_count": 1,
+    "beso_candidate_reanalysis_state_interval": 10,
+    "beso_final_evolutionary_rate": 0.005,
+    "beso_local_volume_dual_step": 1.0,
+    "beso_local_volume_ks_tolerance": 0.02,
+    "beso_local_volume_max_fraction": 0.5,
+    "beso_local_volume_multiplier_cap": 100.0,
+    "beso_local_volume_radius_cells": 0,
+    "beso_maximum_addition_ratio": 0.02,
+    "beso_maximum_member_width_cells": 0,
+    "beso_maximum_member_width_penalty": 0.0,
+    "beso_rate_decay_iterations": 0,
+    "beso_stability_window": 0,
+    "beso_swap_budget_ratio": 0.0,
+    "beso_swap_tabu_updates": 0,
+    "beso_volume_evolution_rate": 0.0,
     "change_tolerance": 0.0,
     "design_filter": "two_field_density",
     "filter_radius": 0.15,
+    "filter_storage": "csr",
     "iterations": 15,
     "material_interpolation": "SIMP",
+    "minimum_conductivity_ratio": 0.001,
     "minimum_density": 0.001,
     "minimum_stiffness_ratio": 0.001,
     "move_limit": 0.1,
@@ -65,7 +118,7 @@
   "optimizer": "OC",
   "outputs": {
     "density_field": "final",
-    "directory": "build/case-runs/elasticity-cantilever-16x16x32-realization"
+    "directory": "build/case-runs/elasticity-cantilever-16x16x32-clipped-final"
   },
   "physics": "elasticity",
   "realization": {
@@ -103,7 +156,9 @@
     ],
     "enabled": true,
     "extrusion_thickness": 0.05,
-    "threshold": 0.5,
+    "solid_polynomial_degree": 1,
+    "solid_refinement_level": 0,
+    "threshold": 0.48,
     "units": "m"
   },
   "response": {
@@ -118,6 +173,7 @@
     },
     "type": "compliance"
   },
+  "run_mode": "optimization",
   "schema_version": 1,
   "solver_options": {
     "maximum_iterations": 1500,

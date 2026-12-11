@@ -3,12 +3,12 @@
   "analysis": "solid_only_elasticity_3d",
   "material_model": "three_dimensional_linear_elasticity",
   "dimensions": [16, 16, 32],
-  "dofs": 15168,
-  "retained_voxels": 3560,
-  "compliance": 0.1521408869678417,
-  "maximum_displacement": 3.2861564406412715,
-  "applied_vertical_force": -0.046875,
-  "vertical_support_reaction": 0.046875000015190953,
-  "relative_free_residual": 7.6838171600482628e-11,
-  "relative_vertical_force_imbalance": 1.5190952662447188e-11
+  "dofs": 15498,
+  "retained_voxels": 3668,
+  "compliance": 0.10796691703339287,
+  "maximum_displacement": 2.7348500880973705,
+  "applied_vertical_force": -0.039999999999999994,
+  "vertical_support_reaction": 0.039999999915906005,
+  "relative_free_residual": 7.7339061279279525e-11,
+  "relative_vertical_force_imbalance": 8.4093988717004464e-11
 }

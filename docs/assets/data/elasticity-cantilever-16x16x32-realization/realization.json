@@ -2574,6 +2574,11 @@
         [
           15,
           6,
+          12
+        ],
+        [
+          15,
+          6,
           13
         ],
         [
@@ -2603,6 +2608,16 @@
         ],
         [
           15,
+          6,
+          19
+        ],
+        [
+          15,
+          7,
+          12
+        ],
+        [
+          15,
           7,
           13
         ],
@@ -2633,6 +2648,16 @@
         ],
         [
           15,
+          7,
+          19
+        ],
+        [
+          15,
+          8,
+          12
+        ],
+        [
+          15,
           8,
           13
         ],
@@ -2663,6 +2688,16 @@
         ],
         [
           15,
+          8,
+          19
+        ],
+        [
+          15,
+          9,
+          12
+        ],
+        [
+          15,
           9,
           13
         ],
@@ -2690,6 +2725,11 @@
           15,
           9,
           18
+        ],
+        [
+          15,
+          9,
+          19
         ]
       ],
       "face": "x_max",
@@ -2700,18 +2740,18 @@
   "format": "TO_D2_VOXEL_REALIZATION",
   "geometry": {
     "attachment_added_voxel_count": 320,
-    "boundary_triangle_count": 5744,
-    "enclosed_volume": 0.869140625,
-    "retained_voxel_count": 3560,
-    "surface_area": 10.4375,
-    "threshold_retained_voxel_count": 3240
+    "boundary_triangle_count": 5760,
+    "enclosed_volume": 0.8955078125,
+    "retained_voxel_count": 3668,
+    "surface_area": 10.46875,
+    "threshold_retained_voxel_count": 3348
   },
   "mask_artifact": {
     "array_order": "mask[z][y][x]",
     "byte_count": 8192,
-    "file": "solid.mask.bin",
+    "file": "elasticity-cantilever-16x16x32-realization.mask.bin",
     "format": "uint8_binary",
-    "sha256": "2cc74f73424f5bf541e52fd7653506684cb2b3ea736697d1531a940a3de6d9d9"
+    "sha256": "70b27ad89121788195294de937d89a88f4e495c0d1ac6e444372111721ccfc32"
   },
   "mesh": {
     "array_order": "density[z][y][x]",
@@ -2740,7 +2780,7 @@
   "schema_version": 1,
   "source_field": "density",
   "source_run_id": "elasticity-cantilever-16x16x32-realization",
-  "threshold": 0.5,
+  "threshold": 0.48,
   "threshold_operator": "greater_than_or_equal_to",
   "units": "m",
   "validation": {

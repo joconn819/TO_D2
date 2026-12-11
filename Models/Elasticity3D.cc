@@ -54,6 +54,94 @@ namespace topd2
       LinearSolveDiagnostics state_solve;
     };
 
+    struct ClippedFacePatch3D
+    {
+      double y_min = 0.0;
+      double y_max = 0.0;
+      double z_min = 0.0;
+      double z_max = 0.0;
+
+      double area() const
+      {
+        return std::max(0.0, y_max - y_min) *
+          std::max(0.0, z_max - z_min);
+      }
+    };
+
+    template <typename CellIterator>
+    ClippedFacePatch3D clipped_face_patch_3d(
+      const CellIterator &cell,
+      const double patch_y_min,
+      const double patch_y_max,
+      const double patch_z_min,
+      const double patch_z_max)
+    {
+      double cell_y_min = std::numeric_limits<double>::max();
+      double cell_y_max = std::numeric_limits<double>::lowest();
+      double cell_z_min = std::numeric_limits<double>::max();
+      double cell_z_max = std::numeric_limits<double>::lowest();
+      for (unsigned int vertex = 0; vertex < GeometryInfo<3>::vertices_per_cell;
+           ++vertex)
+        {
+          cell_y_min = std::min(cell_y_min, cell->vertex(vertex)[1]);
+          cell_y_max = std::max(cell_y_max, cell->vertex(vertex)[1]);
+          cell_z_min = std::min(cell_z_min, cell->vertex(vertex)[2]);
+          cell_z_max = std::max(cell_z_max, cell->vertex(vertex)[2]);
+        }
+      return {std::max(cell_y_min, patch_y_min),
+              std::min(cell_y_max, patch_y_max),
+              std::max(cell_z_min, patch_z_min),
+              std::min(cell_z_max, patch_z_max)};
+    }
+
+    template <typename CellIterator>
+    double add_clipped_vertical_traction_3d(
+      const FiniteElement<3> &finite_element,
+      const CellIterator &cell,
+      const ClippedFacePatch3D &intersection,
+      const QGauss<2> &quadrature,
+      const double vertical_traction,
+      Vector<double> &cell_rhs)
+    {
+      const double area = intersection.area();
+      if (!(area > 0.0))
+        return 0.0;
+
+      double cell_y_min = std::numeric_limits<double>::max();
+      double cell_y_max = std::numeric_limits<double>::lowest();
+      double cell_z_min = std::numeric_limits<double>::max();
+      double cell_z_max = std::numeric_limits<double>::lowest();
+      for (unsigned int vertex = 0; vertex < GeometryInfo<3>::vertices_per_cell;
+           ++vertex)
+        {
+          cell_y_min = std::min(cell_y_min, cell->vertex(vertex)[1]);
+          cell_y_max = std::max(cell_y_max, cell->vertex(vertex)[1]);
+          cell_z_min = std::min(cell_z_min, cell->vertex(vertex)[2]);
+          cell_z_max = std::max(cell_z_max, cell->vertex(vertex)[2]);
+        }
+      const double cell_y_extent = cell_y_max - cell_y_min;
+      const double cell_z_extent = cell_z_max - cell_z_min;
+      if (!(cell_y_extent > 0.0 && cell_z_extent > 0.0))
+        throw std::logic_error("3D load face has degenerate transverse extent");
+
+      for (unsigned int q = 0; q < quadrature.size(); ++q)
+        {
+          const Point<2> &quadrature_point = quadrature.point(q);
+          const double y = intersection.y_min +
+            (intersection.y_max - intersection.y_min) * quadrature_point[0];
+          const double z = intersection.z_min +
+            (intersection.z_max - intersection.z_min) * quadrature_point[1];
+          const Point<3> unit_point(
+            1.0, (y - cell_y_min) / cell_y_extent,
+            (z - cell_z_min) / cell_z_extent);
+          const double weight = area * quadrature.weight(q);
+          for (unsigned int i = 0; i < cell_rhs.size(); ++i)
+            cell_rhs(i) += vertical_traction *
+              finite_element.shape_value_component(i, unit_point, 1) * weight;
+        }
+      return area;
+    }
+
     class ElasticityMatrixFreeOperator3D
     {
     public:
@@ -285,9 +373,6 @@ namespace topd2
       FEValues<3> fe_values(finite_element,
                             volume_quadrature,
                             update_gradients | update_JxW_values);
-      FEFaceValues<3> face_values(finite_element,
-                                  face_quadrature,
-                                  update_values | update_JxW_values);
       const FEValuesExtractors::Vector displacement(0);
       const double lambda_unit = poisson_ratio /
         ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
@@ -297,37 +382,11 @@ namespace topd2
       FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
       Vector<double> cell_rhs(dofs_per_cell);
       std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
-      Tensor<1, 3> traction;
-      traction[1] = vertical_traction;
       const double patch_y_min = load_patch.center_y - 0.5 * load_patch.width_y;
       const double patch_y_max = load_patch.center_y + 0.5 * load_patch.width_y;
       const double patch_z_min = load_patch.center_z - 0.5 * load_patch.width_z;
       const double patch_z_max = load_patch.center_z + 0.5 * load_patch.width_z;
-      std::vector<unsigned char> loaded_y_rows(ny, 0);
-      std::vector<unsigned char> loaded_z_layers(nz, 0);
-      for (unsigned int y = 0; y < ny; ++y)
-        {
-          const double center = (y + 0.5) / ny;
-          if (center >= patch_y_min && center <= patch_y_max)
-            loaded_y_rows[y] = 1;
-        }
-      for (unsigned int z = 0; z < nz; ++z)
-        {
-          const double center = (z + 0.5) / nz;
-          if (center >= patch_z_min && center <= patch_z_max)
-            loaded_z_layers[z] = 1;
-        }
-      // A patch narrower than the mesh still selects the nearest face cell,
-      // so coarse reference grids retain a nonzero, centered load.
-      if (std::none_of(loaded_y_rows.begin(), loaded_y_rows.end(),
-                       [](const unsigned char selected) { return selected != 0; }))
-        loaded_y_rows[std::min(ny - 1,
-                               static_cast<unsigned int>(load_patch.center_y * ny))] = 1;
-      if (std::none_of(loaded_z_layers.begin(), loaded_z_layers.end(),
-                       [](const unsigned char selected) { return selected != 0; }))
-        loaded_z_layers[std::min(nz - 1,
-                                 static_cast<unsigned int>(load_patch.center_z * nz))] = 1;
-      unsigned int loaded_face_cells = 0;
+      double integrated_patch_area = 0.0;
 
       for (const auto &cell : dof_handler.active_cell_iterators())
         {
@@ -357,22 +416,14 @@ namespace topd2
               cell_matrix.equ(material / young_modulus, unit_cell_matrix);
             }
           for (const auto &face : cell->face_iterators())
-            if (face->at_boundary() && face->boundary_id() == 2 &&
-                loaded_y_rows[std::min(
-                  ny - 1,
-                  static_cast<unsigned int>(face->center()[1] * ny))] &&
-                loaded_z_layers[std::min(
-                  nz - 1,
-                  static_cast<unsigned int>(face->center()[2] * nz))])
-              {
-                ++loaded_face_cells;
-                face_values.reinit(cell, face);
-                for (const unsigned int i : face_values.dof_indices())
-                  for (const unsigned int q : face_values.quadrature_point_indices())
-                    cell_rhs(i) +=
-                      scalar_product(face_values[displacement].value(i, q), traction) *
-                      face_values.JxW(q);
-              }
+            if (face->at_boundary() && face->boundary_id() == 2)
+              integrated_patch_area += add_clipped_vertical_traction_3d(
+                finite_element, cell,
+                clipped_face_patch_3d(cell, patch_y_min * height,
+                                      patch_y_max * height,
+                                      patch_z_min * depth,
+                                      patch_z_max * depth),
+                face_quadrature, vertical_traction, cell_rhs);
           cell->get_dof_indices(dof_indices);
           if (system_matrix)
             constraints.distribute_local_to_global(cell_matrix,
@@ -385,9 +436,12 @@ namespace topd2
                                                    dof_indices,
                                                    system_rhs);
         }
-      if (loaded_face_cells == 0)
-        throw std::invalid_argument(
-          "3D cantilever load patch contains no face cells at this mesh resolution");
+      const double expected_patch_area = load_patch.width_y * height *
+        load_patch.width_z * depth;
+      if (std::abs(integrated_patch_area - expected_patch_area) >
+          1e-12 * std::max(1.0, expected_patch_area))
+        throw std::logic_error(
+          "3D cantilever clipped load integration did not cover the requested patch");
 
       if (system_matrix)
         {
@@ -1179,30 +1233,10 @@ namespace topd2
       throw std::invalid_argument(
         "3D solid reanalysis mask must be face-connected");
 
-    std::vector<unsigned char> loaded_y(subdivisions_y, 0);
-    std::vector<unsigned char> loaded_z(subdivisions_z, 0);
     const double y_min = load_patch.center_y - 0.5 * load_patch.width_y;
     const double y_max = load_patch.center_y + 0.5 * load_patch.width_y;
     const double z_min = load_patch.center_z - 0.5 * load_patch.width_z;
     const double z_max = load_patch.center_z + 0.5 * load_patch.width_z;
-    for (unsigned int y = 0; y < subdivisions_y; ++y)
-      {
-        const double center = (y + 0.5) / subdivisions_y;
-        loaded_y[y] = center >= y_min && center <= y_max;
-      }
-    for (unsigned int z = 0; z < subdivisions_z; ++z)
-      {
-        const double center = (z + 0.5) / subdivisions_z;
-        loaded_z[z] = center >= z_min && center <= z_max;
-      }
-    if (std::none_of(loaded_y.begin(), loaded_y.end(),
-                     [](const unsigned char selected) { return selected != 0; }))
-      loaded_y[std::min(subdivisions_y - 1,
-                        static_cast<unsigned int>(load_patch.center_y * subdivisions_y))] = 1;
-    if (std::none_of(loaded_z.begin(), loaded_z.end(),
-                     [](const unsigned char selected) { return selected != 0; }))
-      loaded_z[std::min(subdivisions_z - 1,
-                        static_cast<unsigned int>(load_patch.center_z * subdivisions_z))] = 1;
     bool has_support = false;
     bool has_load = false;
     constexpr double width = 2.0;
@@ -1243,13 +1277,10 @@ namespace topd2
               }
             else if (std::abs(x - width) <= coordinate_tolerance)
               {
-                const unsigned int y = std::min(
-                  subdivisions_y - 1,
-                  static_cast<unsigned int>(face->center()[1] * subdivisions_y));
-                const unsigned int z = std::min(
-                  subdivisions_z - 1,
-                  static_cast<unsigned int>(face->center()[2] * subdivisions_z));
-                if (loaded_y[y] && loaded_z[z])
+                const auto intersection = clipped_face_patch_3d(
+                  cell, y_min * height, y_max * height,
+                  z_min * depth, z_max * depth);
+                if (intersection.area() > 0.0)
                   {
                     face->set_boundary_id(2);
                     has_load = true;
@@ -1274,8 +1305,6 @@ namespace topd2
     const QGauss<2> face_quadrature(2);
     FEValues<3> fe_values(finite_element, volume_quadrature,
                           update_gradients | update_JxW_values);
-    FEFaceValues<3> face_values(finite_element, face_quadrature,
-                                update_values | update_JxW_values);
     const FEValuesExtractors::Vector displacement(0);
     const double lambda = young_modulus * poisson_ratio /
       ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
@@ -1284,9 +1313,8 @@ namespace topd2
     FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
     Vector<double> cell_rhs(dofs_per_cell);
     std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
-    Tensor<1, 3> traction;
-    traction[1] = vertical_traction;
     double applied_vertical_force = 0.0;
+    double integrated_patch_area = 0.0;
     for (const auto &cell : dof_handler.active_cell_iterators())
       {
         fe_values.reinit(cell);
@@ -1308,19 +1336,25 @@ namespace topd2
         for (const auto &face : cell->face_iterators())
           if (face->at_boundary() && face->boundary_id() == 2)
             {
-              face_values.reinit(cell, face);
-              for (const unsigned int q : face_values.quadrature_point_indices())
-                applied_vertical_force += vertical_traction * face_values.JxW(q);
-              for (const unsigned int i : face_values.dof_indices())
-                for (const unsigned int q : face_values.quadrature_point_indices())
-                  cell_rhs(i) +=
-                    scalar_product(face_values[displacement].value(i, q), traction) *
-                    face_values.JxW(q);
+              const auto intersection = clipped_face_patch_3d(
+                cell, y_min * height, y_max * height,
+                z_min * depth, z_max * depth);
+              const double area = add_clipped_vertical_traction_3d(
+                finite_element, cell, intersection, face_quadrature,
+                vertical_traction, cell_rhs);
+              integrated_patch_area += area;
+              applied_vertical_force += vertical_traction * area;
             }
         cell->get_dof_indices(dof_indices);
         system_matrix.add(dof_indices, cell_matrix);
         system_rhs.add(dof_indices, cell_rhs);
       }
+    const double expected_patch_area = load_patch.width_y * height *
+      load_patch.width_z * depth;
+    if (std::abs(integrated_patch_area - expected_patch_area) >
+        1e-12 * std::max(1.0, expected_patch_area))
+      throw std::invalid_argument(
+        "3D solid reanalysis did not retain the complete clipped load patch");
     std::map<types::global_dof_index, double> boundary_values;
     const Functions::ZeroFunction<3> zero_displacement(3);
     VectorTools::interpolate_boundary_values(

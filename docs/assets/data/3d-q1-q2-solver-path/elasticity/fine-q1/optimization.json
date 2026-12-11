@@ -2,8 +2,8 @@
   "schema_version": 1,
   "physics": "elasticity",
   "formulation": "NAND",
-  "initial_objective": 2.3419555738174074,
-  "final_objective": 2.3419555738174074,
+  "initial_objective": 2.3419555738174083,
+  "final_objective": 2.3419555738174083,
   "volume_fraction": 0.40000000000002406,
   "optimization_dofs": 14739,
   "filter_neighbor_count": 0,
@@ -11,6 +11,6 @@
   "iterations": 0,
   "stop_reason": "fixed_density_reference",
   "load_case_responses": [
-    {"name": "default", "weight": 1, "initial_compliance": 2.3419555738174074, "final_compliance": 2.3419555738174074}
+    {"name": "default", "weight": 1, "initial_compliance": 2.3419555738174083, "final_compliance": 2.3419555738174083}
   ]
 }

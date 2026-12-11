@@ -1326,13 +1326,13 @@ namespace
       const double high = center + 0.5 * width;
       for (unsigned int i = 0; i < count; ++i)
         {
-          const double cell_center = (i + 0.5) / count;
-          if (cell_center >= low && cell_center <= high)
+          const double cell_low = static_cast<double>(i) / count;
+          const double cell_high = static_cast<double>(i + 1) / count;
+          if (std::min(cell_high, high) > std::max(cell_low, low))
             selected.push_back(i);
         }
       if (selected.empty())
-        selected.push_back(std::min(
-          count - 1, static_cast<unsigned int>(center * count)));
+        throw std::invalid_argument("3D load patch overlaps no boundary cells");
       return selected;
     };
     const auto selected_y = selected_axis_cells(dimensions[1], patch.center_y,

@@ -45,7 +45,7 @@
   "operator_representation": "matrix_free",
   "realization": {
     "enabled": true,
-    "threshold": 0.5,
+    "threshold": 0.48,
     "units": "m",
     "attachments": [
       {

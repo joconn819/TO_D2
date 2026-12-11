@@ -134,21 +134,22 @@ def _validate_attachment(attachment, dimensions):
             )
 
 
-def _axis_centers(count: int) -> tuple[float, ...]:
-    return tuple((index + 0.5) / count for index in range(count))
-
-
-def _selected_indices(count: int, interval) -> tuple[int, ...]:
+def _selected_indices(count: int, interval, *, positive_area: bool) -> tuple[int, ...]:
     low, high = interval
-    centers = _axis_centers(count)
+    if positive_area:
+        return tuple(
+            index for index in range(count)
+            if min(high, (index + 1) / count) > max(low, index / count)
+        )
+
+    centers = tuple((index + 0.5) / count for index in range(count))
     selected = tuple(index for index, center in enumerate(centers)
                      if low <= center <= high)
     if selected:
         return selected
     target = 0.5 * (low + high)
-    # Match the 3D cantilever state solver's fallback: choose the containing
-    # cell, which selects the upper-index cell when the center is exactly on a
-    # cell boundary.
+    # Preserve the existing sink behavior: select the containing cell, with
+    # an exact center-on-boundary tie going to the upper-index cell.
     return (min(count - 1, int(target * count)),)
 
 
@@ -159,11 +160,12 @@ def add_voxel_boundary_attachments(
 ) -> BoundaryAttachmentResult3D:
     """Union named boundary patches into a copy of a thresholded voxel mask.
 
-    The input mask must be binary and ordered ``[z][y][x]``. Every requested
-    patch is expanded by cell centers on the two in-face axes. If a valid narrow
-    patch contains no cell center, the nearest cell center to the patch center
-    is retained. Overlap is rejected because it would make cell-to-tag
-    provenance ambiguous.
+    The input mask must be binary and ordered ``[z][y][x]``. Load and support
+    patches retain every whole boundary voxel with
+    positive-area intersection on both in-face axes; edge-only contact is
+    excluded. Sink patches retain the previous cell-center selection and
+    nearest-cell fallback. Overlap is rejected because it would make
+    cell-to-tag provenance ambiguous.
     """
     dimensions = _dimensions(grid)
     normalized_mask = _validate_mask(mask, dimensions)
@@ -188,10 +190,12 @@ def add_voxel_boundary_attachments(
         in_face_axes = tuple(axis for axis in axes if axis != fixed_axis)
         first_axis, second_axis = in_face_axes
         first_indices = _selected_indices(
-            dimensions[first_axis], attachment.ranges[first_axis]
+            dimensions[first_axis], attachment.ranges[first_axis],
+            positive_area=attachment.kind != "sink"
         )
         second_indices = _selected_indices(
-            dimensions[second_axis], attachment.ranges[second_axis]
+            dimensions[second_axis], attachment.ranges[second_axis],
+            positive_area=attachment.kind != "sink"
         )
         cells = []
         added = 0

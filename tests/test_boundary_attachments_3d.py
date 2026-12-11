@@ -32,7 +32,7 @@ class BoundaryAttachments3DTests(unittest.TestCase):
             {first_axis: first_range, second_axis: second_range},
         )
 
-    def test_centered_x_max_patch_selects_cell_centers_and_unions_mask(self):
+    def test_centered_x_max_patch_uses_positive_area_intersections(self):
         grid = self.grid(nx=3, ny=5, nz=4)
         original = [[[0] * grid.nx for _ in range(grid.ny)]
                     for _ in range(grid.nz)]
@@ -104,7 +104,7 @@ class BoundaryAttachments3DTests(unittest.TestCase):
                 )
                 self.assertEqual(result.attachments[0].cells, (expected_cell,))
 
-    def test_narrow_valid_range_uses_deterministic_nearest_cell_fallback(self):
+    def test_narrow_in_cell_patch_retains_intersected_voxel_without_fallback(self):
         grid = self.grid(nx=1, ny=1, nz=1)
         result = add_voxel_boundary_attachments(
             grid, [[[0]]],
@@ -114,7 +114,7 @@ class BoundaryAttachments3DTests(unittest.TestCase):
         self.assertEqual(result.attachments[0].cells, ((0, 0, 0),))
         self.assertEqual(result.added_cells, 1)
 
-    def test_fallback_tie_matches_three_dimensional_state_solver(self):
+    def test_patch_crossing_cell_boundaries_retains_each_intersected_voxel(self):
         grid = self.grid(nx=2, ny=4, nz=4)
         result = add_voxel_boundary_attachments(
             grid,
@@ -122,7 +122,60 @@ class BoundaryAttachments3DTests(unittest.TestCase):
             (self.patch("narrow-patch", "load", "x_max", "y", (0.49, 0.51),
                         "z", (0.49, 0.51)),),
         )
-        self.assertEqual(result.attachments[0].cells, ((1, 2, 2),))
+        self.assertEqual(
+            result.attachments[0].cells,
+            ((1, 1, 1), (1, 1, 2), (1, 2, 1), (1, 2, 2)),
+        )
+
+    def test_non_cell_aligned_patch_scales_with_positive_area_overlap(self):
+        patch = self.patch("load", "load", "x_max", "y", (0.3, 0.55),
+                           "z", (0.1, 0.3))
+        coarse = add_voxel_boundary_attachments(
+            self.grid(nx=1, ny=4, nz=4),
+            [[[0] for _ in range(4)] for _ in range(4)], (patch,),
+        )
+        fine = add_voxel_boundary_attachments(
+            self.grid(nx=1, ny=8, nz=8),
+            [[[0] for _ in range(8)] for _ in range(8)], (patch,),
+        )
+        self.assertEqual(len(coarse.attachments[0].cells), 4)
+        self.assertEqual(len(fine.attachments[0].cells), 9)
+        self.assertEqual(
+            coarse.attachments[0].cells,
+            ((0, 1, 0), (0, 1, 1), (0, 2, 0), (0, 2, 1)),
+        )
+        self.assertEqual(
+            fine.attachments[0].cells,
+            tuple((0, y, z) for y in (2, 3, 4) for z in (0, 1, 2)),
+        )
+
+    def test_zero_area_edge_contacts_are_excluded(self):
+        grid = self.grid(nx=1, ny=4, nz=4)
+        result = add_voxel_boundary_attachments(
+            grid, [[[0] for _ in range(4)] for _ in range(4)],
+            (self.patch("edge-load", "load", "x_max", "y", (0.5, 0.75),
+                        "z", (0.25, 0.5)),),
+        )
+        self.assertEqual(result.attachments[0].cells, ((0, 2, 1),))
+
+
+    def test_sink_patch_preserves_cell_center_selection(self):
+        grid = self.grid(nx=1, ny=4, nz=4)
+        result = add_voxel_boundary_attachments(
+            grid, [[[0] for _ in range(4)] for _ in range(4)],
+            (self.patch("sink", "sink", "x_max", "y", (0.3, 0.55),
+                        "z", (0.1, 0.3)),),
+        )
+        self.assertEqual(result.attachments[0].cells, ((0, 1, 0),))
+
+    def test_sink_patch_preserves_nearest_cell_fallback_and_tie(self):
+        grid = self.grid(nx=1, ny=4, nz=4)
+        result = add_voxel_boundary_attachments(
+            grid, [[[0] for _ in range(4)] for _ in range(4)],
+            (self.patch("narrow-sink", "sink", "x_max", "y", (0.49, 0.51),
+                        "z", (0.49, 0.51)),),
+        )
+        self.assertEqual(result.attachments[0].cells, ((0, 2, 2),))
 
     def test_retained_cells_are_counted_per_attachment_without_double_counting(self):
         grid = self.grid(nx=2, ny=2, nz=2)

@@ -57,6 +57,8 @@ int run_case(const std::string &backend)
         1e-10 * std::max(1.0, direct.compliance) ||
       std::abs(solid_direct.compliance - solid_iterative.compliance) >
         1e-8 * std::max(1.0, solid_direct.compliance) ||
+      std::abs(solid_direct.applied_vertical_force + 0.04) > 1e-14 ||
+      std::abs(solid_iterative.applied_vertical_force + 0.04) > 1e-14 ||
       solid_direct.maximum_displacement <= 0.0 ||
       solid_direct.relative_free_residual > 1e-8 ||
       solid_direct.relative_vertical_force_imbalance > 1e-6 ||

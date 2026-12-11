@@ -1,21 +1,21 @@
-	Command being timed: "build/repo-cuda/topd2 --physics elasticity --benchmark cantilever --dimension 3 --nx 16 --ny 16 --width 2.0 --height 1.0 --volume-fraction 0.4 --iterations 15 --filter-radius 0.15 --design-filter two_field_density --projection-threshold 0.5 --projection-mode single --projection-threshold-offset 0.05 --projection-beta 1.0 --projection-beta-final 1.0 --projection-beta-continuation-iterations 0 --regularization-type none --regularization-weight 0.0 --regularization-length-scale 1.0 --move-limit 0.1 --penalty 3.0 --penalty-final 3.0 --penalty-continuation-iterations 0 --material-interpolation SIMP --ramp-parameter 3.0 --ramp-parameter-final 3.0 --ramp-parameter-continuation-iterations 0 --minimum-density 0.001 --minimum-stiffness-ratio 0.001 --change-tolerance 0.0 --linear-solver CGJacobi --optimizer OC --operator-representation matrix_free --solver-tolerance 1e-08 --solver-max-iterations 1500 --backend serial --density-output final --output-prefix build/case-runs/elasticity-cantilever-16x16x32-realization/elasticity-cantilever-16x16x32-realization --nz 32 --depth 1.0 --young-modulus 1.0 --poisson-ratio 0.3 --load-patch-y-center 0.5 --load-patch-y-width 0.2 --load-patch-z-center 0.5 --load-patch-z-width 0.2 --vertical-traction -1.0"
-	User time (seconds): 231.99
-	System time (seconds): 45.33
-	Percent of CPU this job got: 133%
-	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:27.39
+	Command being timed: "python3 tools/topd2.py run cases/elasticity-cantilever-16x16x32-realization.json --executable build/repo-serial/topd2 --backend serial --output-dir build/case-runs/elasticity-cantilever-16x16x32-clipped-final"
+	User time (seconds): 165.16
+	System time (seconds): 0.14
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:45.52
 	Average shared text size (kbytes): 0
 	Average unshared data size (kbytes): 0
 	Average stack size (kbytes): 0
 	Average total size (kbytes): 0
-	Maximum resident set size (kbytes): 301608
+	Maximum resident set size (kbytes): 95528
 	Average resident set size (kbytes): 0
 	Major (requiring I/O) page faults: 0
-	Minor (reclaiming a frame) page faults: 17643
-	Voluntary context switches: 190963
-	Involuntary context switches: 11939262
+	Minor (reclaiming a frame) page faults: 30013
+	Voluntary context switches: 1140
+	Involuntary context switches: 1369
 	Swaps: 0
 	File system inputs: 0
-	File system outputs: 720
+	File system outputs: 2512
 	Socket messages sent: 0
 	Socket messages received: 0
 	Signals delivered: 0

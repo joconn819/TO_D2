@@ -1,13 +1,13 @@
 {
   "schema_version": 2,
   "seconds": {
-    "application_initialization": 0.00010794300000000001,
-    "optimization_call": 2.6976637860000001,
+    "application_initialization": 0.00010931599999999999,
+    "optimization_call": 2.7282016709999999,
     "optimization_loop": 2.1e-07,
-    "output_files": 0.020218063000000001,
-    "model_setup": 0.00013322200000000001,
+    "output_files": 0.020667710999999998,
+    "model_setup": 0.00013499399999999999,
     "projection_volume_correction": 0,
-    "gradient_evaluation": 2.6975094949999998,
+    "gradient_evaluation": 2.72804191,
     "optimizer_update": 0
   },
   "scope": {

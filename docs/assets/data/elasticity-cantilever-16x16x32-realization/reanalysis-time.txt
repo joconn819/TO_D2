@@ -1,18 +1,18 @@
-	Command being timed: "build/repo-cuda/topd2 --solid-voxel-record build/case-runs/elasticity-cantilever-16x16x32-realization/elasticity-cantilever-16x16x32-realization.realization.json --solid-output build/case-runs/elasticity-cantilever-16x16x32-realization/elasticity-cantilever-16x16x32-realization.reanalysis.json --young-modulus 1.0 --poisson-ratio 0.3 --vertical-traction -1.0 --load-patch-y-center 0.5 --load-patch-y-width 0.2 --load-patch-z-center 0.5 --load-patch-z-width 0.2 --linear-solver CGJacobi --solver-tolerance 1e-8 --solver-max-iterations 1500"
-	User time (seconds): 0.89
-	System time (seconds): 0.64
-	Percent of CPU this job got: 142%
-	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:01.07
+	Command being timed: "build/repo-serial/topd2 --solid-output build/realization-threshold-probes/threshold48-final/elasticity-cantilever-16x16x32-realization.reanalysis.json --linear-solver CGJacobi --solver-tolerance 1e-8 --solver-max-iterations 1500 --solid-voxel-record build/realization-threshold-probes/threshold48-final/elasticity-cantilever-16x16x32-realization.realization.json --young-modulus 1.0 --poisson-ratio 0.3 --vertical-traction -1.0 --load-patch-y-center 0.5 --load-patch-y-width 0.2 --load-patch-z-center 0.5 --load-patch-z-width 0.2"
+	User time (seconds): 0.49
+	System time (seconds): 0.05
+	Percent of CPU this job got: 84%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.64
 	Average shared text size (kbytes): 0
 	Average unshared data size (kbytes): 0
 	Average stack size (kbytes): 0
 	Average total size (kbytes): 0
-	Maximum resident set size (kbytes): 304288
+	Maximum resident set size (kbytes): 95140
 	Average resident set size (kbytes): 0
 	Major (requiring I/O) page faults: 0
-	Minor (reclaiming a frame) page faults: 20626
-	Voluntary context switches: 1424
-	Involuntary context switches: 19883
+	Minor (reclaiming a frame) page faults: 11870
+	Voluntary context switches: 558
+	Involuntary context switches: 11
 	Swaps: 0
 	File system inputs: 0
 	File system outputs: 8

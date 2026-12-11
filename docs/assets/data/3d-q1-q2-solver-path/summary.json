@@ -1,62 +1,62 @@
 {
   "schema_version": 1,
-  "description": "Sequential CPU Serial comparison of assembled SparseDirectUMFPACK and generic deal.II matrix_free CGJacobi on identical uniform-density 0.4 cases.",
+  "description": "Sequential CPU Serial comparison of assembled SparseDirectUMFPACK and generic deal.II matrix_free CGJacobi on identical uniform-density 0.4 cases with exact clipped rectangular traction integration.",
   "runs": [
     {
       "physics": "elasticity",
       "rung": "coarse",
       "degree": 1,
       "analysis_dofs": 3993,
-      "direct_response": 0.9486347918679576,
-      "matrix_free_cg_jacobi_response": 0.9486347918677048,
-      "relative_response_difference": 2.6648588568985943e-13,
-      "iterations": 136,
-      "max_true_residual": 9.88785348295015e-11,
-      "wall_time": "0:00.95",
-      "peak_rss_kib": 65020,
-      "direct_peak_rss_kib": 112148
+      "direct_response": 2.2880850995569713,
+      "matrix_free_cg_jacobi_response": 2.288085099556316,
+      "relative_response_difference": 2.864734680828123e-13,
+      "iterations": 137,
+      "max_true_residual": 8.191388490577785e-11,
+      "wall_time": "0:00.93",
+      "peak_rss_kib": 65032,
+      "direct_peak_rss_kib": 111624
     },
     {
       "physics": "elasticity",
       "rung": "fine",
       "degree": 1,
       "analysis_dofs": 14739,
-      "direct_response": 2.3419555738152256,
-      "matrix_free_cg_jacobi_response": 2.3419555738174074,
-      "relative_response_difference": 9.31618990721938e-13,
+      "direct_response": 2.3419555738152305,
+      "matrix_free_cg_jacobi_response": 2.3419555738174083,
+      "relative_response_difference": 9.299123815388508e-13,
       "iterations": 221,
-      "max_true_residual": 8.346326278178804e-11,
-      "wall_time": "0:04.65",
-      "peak_rss_kib": 70380,
-      "direct_peak_rss_kib": 379532
+      "max_true_residual": 8.183525418285085e-11,
+      "wall_time": "0:04.54",
+      "peak_rss_kib": 70444,
+      "direct_peak_rss_kib": 380312
     },
     {
       "physics": "elasticity",
       "rung": "coarse",
       "degree": 2,
       "analysis_dofs": 3993,
-      "direct_response": 0.9814363772050293,
-      "matrix_free_cg_jacobi_response": 0.981436377205908,
-      "relative_response_difference": 8.953626994072952e-13,
+      "direct_response": 2.354098810591953,
+      "matrix_free_cg_jacobi_response": 2.3540988105942944,
+      "relative_response_difference": 9.945369768658143e-13,
       "iterations": 172,
-      "max_true_residual": 8.279261097026896e-11,
-      "wall_time": "0:01.57",
-      "peak_rss_kib": 64848,
-      "direct_peak_rss_kib": 122288
+      "max_true_residual": 9.318067023440417e-11,
+      "wall_time": "0:01.55",
+      "peak_rss_kib": 64732,
+      "direct_peak_rss_kib": 121964
     },
     {
       "physics": "elasticity",
       "rung": "fine",
       "degree": 2,
       "analysis_dofs": 14739,
-      "direct_response": 2.3770057217982457,
-      "matrix_free_cg_jacobi_response": 2.377005721794472,
-      "relative_response_difference": 1.5876571396937297e-12,
+      "direct_response": 2.3770057217980978,
+      "matrix_free_cg_jacobi_response": 2.377005721794474,
+      "relative_response_difference": 1.5245095622383667e-12,
       "iterations": 276,
-      "max_true_residual": 9.427848669480774e-11,
-      "wall_time": "0:08.03",
-      "peak_rss_kib": 65284,
-      "direct_peak_rss_kib": 403952
+      "max_true_residual": 9.712976328464438e-11,
+      "wall_time": "0:08.04",
+      "peak_rss_kib": 65212,
+      "direct_peak_rss_kib": 403524
     },
     {
       "physics": "heat",
@@ -69,8 +69,8 @@
       "iterations": 10,
       "max_true_residual": 1.1185330722361645e-14,
       "wall_time": "0:00.26",
-      "peak_rss_kib": 64472,
-      "direct_peak_rss_kib": 67120
+      "peak_rss_kib": 64452,
+      "direct_peak_rss_kib": 66784
     },
     {
       "physics": "heat",
@@ -83,8 +83,8 @@
       "iterations": 16,
       "max_true_residual": 3.297195349135773e-14,
       "wall_time": "0:00.36",
-      "peak_rss_kib": 69540,
-      "direct_peak_rss_kib": 100980
+      "peak_rss_kib": 69840,
+      "direct_peak_rss_kib": 100832
     },
     {
       "physics": "heat",
@@ -97,8 +97,8 @@
       "iterations": 24,
       "max_true_residual": 4.040122582031285e-11,
       "wall_time": "0:00.27",
-      "peak_rss_kib": 63660,
-      "direct_peak_rss_kib": 67676
+      "peak_rss_kib": 63764,
+      "direct_peak_rss_kib": 67848
     },
     {
       "physics": "heat",
@@ -110,9 +110,9 @@
       "relative_response_difference": 5.900127320046172e-14,
       "iterations": 32,
       "max_true_residual": 8.847612763271425e-11,
-      "wall_time": "0:00.41",
-      "peak_rss_kib": 65008,
-      "direct_peak_rss_kib": 101332
+      "wall_time": "0:00.42",
+      "peak_rss_kib": 65288,
+      "direct_peak_rss_kib": 101620
     }
   ]
 }

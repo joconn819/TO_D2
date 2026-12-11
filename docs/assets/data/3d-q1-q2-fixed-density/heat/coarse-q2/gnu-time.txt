@@ -1,5 +1,5 @@
 	Command being timed: "python3 tools/topd2.py run cases/heat-3d-q2-coarse-fixed-reference.json --executable build/repo-serial/topd2 --output-dir build/case-runs/heat-3d-q2-coarse-fixed-reference"
-	User time (seconds): 0.11
+	User time (seconds): 0.12
 	System time (seconds): 0.07
 	Percent of CPU this job got: 74%
 	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.26
@@ -7,12 +7,12 @@
 	Average unshared data size (kbytes): 0
 	Average stack size (kbytes): 0
 	Average total size (kbytes): 0
-	Maximum resident set size (kbytes): 67676
+	Maximum resident set size (kbytes): 67848
 	Average resident set size (kbytes): 0
 	Major (requiring I/O) page faults: 0
-	Minor (reclaiming a frame) page faults: 8524
-	Voluntary context switches: 755
-	Involuntary context switches: 218
+	Minor (reclaiming a frame) page faults: 8512
+	Voluntary context switches: 762
+	Involuntary context switches: 20
 	Swaps: 0
 	File system inputs: 0
 	File system outputs: 56
