@@ -1,0 +1,48 @@
+{
+  "grid": [
+    128,
+    64
+  ],
+  "methods": [
+    {
+      "attachment_added_cells": 0,
+      "boundary_loop_count": 4,
+      "maximum_displacement": 17.9281456173119,
+      "member_width_proxy": {
+        "discretization_uncertainty_cells": 1.0,
+        "median_cell_units": 6.211102550927978,
+        "median_physical": 0.09704847735824966,
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "p10_cell_units": 1.0,
+        "p10_physical": 0.015625,
+        "p90_cell_units": 21.0,
+        "p90_physical": 0.328125,
+        "physical_units": "m",
+        "sample_count": 206
+      },
+      "method": "Density-weighted connected BESO \u00b7 128\u00d764 \u00b7 55 updates",
+      "name": "filtered",
+      "relative_free_residual": 2.9397359552888363e-10,
+      "relative_vertical_force_imbalance": 2.153247025127314e-11,
+      "retained_cells": 3276,
+      "solid_compliance": 3.0944286881227083,
+      "solid_volume_fraction": 0.39990234375,
+      "source_run_id": "beso-woodbury-128x64-55",
+      "threshold": 0.5,
+      "threshold_retained_density_cells": 3276,
+      "topology": {
+        "cells_in_components_10_or_smaller": 0,
+        "four_neighbor_components": 1,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "largest_component_share": 1.0,
+        "mean_density": 0.39990234375,
+        "perimeter_edges_per_solid_cell": 0.2979242979242979,
+        "threshold": 0.5,
+        "threshold_volume_fraction": 0.39990234375
+      },
+      "watertight": true
+    }
+  ],
+  "schema_version": 1,
+  "target_volume_fraction": 0.4
+}

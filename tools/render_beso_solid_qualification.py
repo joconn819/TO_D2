@@ -138,8 +138,10 @@ def load_item(artifact_root, name):
 
 
 def render(items, output):
-    panel_w, panel_h, scale = 520, 400, 4
-    width, height = 3 * panel_w + 64, panel_h + 48
+    scale = 4
+    panel_w = max(520, max(len(item["mask"][0]) for item in items) * scale + 48)
+    panel_h = max(400, max(len(item["mask"]) for item in items) * scale + 160)
+    width, height = len(items) * panel_w + (len(items) + 1) * 16, panel_h + 48
     image = Image.new("RGB", (width, height), (244, 247, 250))
     draw = ImageDraw.Draw(image)
     font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 19)

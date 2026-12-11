@@ -17,7 +17,7 @@ Across 16 held-out swaps, CPU and CUDA-selected runs both have 100% sign accurac
 
 For the 16 held-out candidates, including one factorization at each of two sampled states, Woodbury takes 2.476 s on CPU versus 4.095 s for direct candidate reanalysis. This timing is specific to the frozen candidate shortlist and system. Both runs used one thread and an 8 GiB virtual-memory cap. The FE assembly and PDE solves remain host-side; the CUDA selection covers Kokkos design operations. RSS excludes GPU device allocations.
 
-The full 55-update trajectory is a fixed-budget diagnostic, not a converged design or a BESO topology-quality pass. The estimator is checked only on the legal swaps proposed by the existing density-weighted heuristic. It has not been shown to rank arbitrary swaps or improve the realized topology.
+The thresholded 55-update solid retains exactly 3,276 cells (0.399902 volume fraction), forms one four-neighbor component, and exports a watertight STL. Independent solid-only reanalysis returns compliance 3.09443, relative free residual 2.94e−10, and vertical force imbalance 2.15e−11. Its perimeter per solid cell is 0.298 and the p90 member-width proxy is 21 cells (about one cell of raster uncertainty). This is a coherent filtered realization, but the wide upper-tail members and fixed-budget stopping mean it does not pass the topology-quality gate. The <a href="../docs/assets/data/beso-woodbury-128x64/filtered-topology.png">thresholded topology image</a> and <a href="../docs/assets/data/beso-woodbury-128x64/topology-metrics.json">metrics</a> are archived. The Woodbury estimator remains diagnostic-only and has not been shown to improve the realized topology.
 
 ## Reproduction
 
