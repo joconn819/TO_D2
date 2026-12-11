@@ -59,6 +59,7 @@ def load_run(prefix):
     responses = summary.get("load_case_responses", [])
     if [item["name"] for item in responses] != [item["name"] for item in expected_cases]:
         raise SystemExit(f"{prefix}: reported load-case names/order differ from input")
+    source_payloads = []
     for original, saved in zip(expected_cases, resolved_cases):
         if saved["name"] != original["name"] or saved.get("sampled_source") != (
                 prefix.parent / f"{case['name']}.{original['name']}.sampled-source.csv").name:
@@ -67,6 +68,9 @@ def load_run(prefix):
         archived = (prefix.parent / saved["sampled_source"]).read_bytes()
         if archived != source:
             raise SystemExit(f"{prefix}: archived CSV differs for {original['name']}")
+        source_payloads.append(source)
+    if len(set(source_payloads)) != len(source_payloads):
+        raise SystemExit(f"{prefix}: load cases do not have distinct sampled grids")
 
     weights = [item["weight"] for item in responses]
     if not math.isclose(sum(weights), 1.0, rel_tol=0.0, abs_tol=1e-12):
@@ -76,6 +80,8 @@ def load_run(prefix):
         aggregate = sum(item["weight"] * item[response_key] for item in responses)
         if not math.isclose(aggregate, summary[key], rel_tol=1e-9, abs_tol=1e-10):
             raise SystemExit(f"{prefix}: weighted responses do not match {key}")
+    if len(responses) > 1 and len({item["final_response"] for item in responses}) == 1:
+        raise SystemExit(f"{prefix}: sampled load grids produced identical load responses")
     if len(history) < 2:
         raise SystemExit(f"{prefix}: expected initial and updated objective history")
     for history_row, key in ((history[0], "initial_objective"),

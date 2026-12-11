@@ -1376,6 +1376,29 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["load"]["cases"][0]["sampled_source"], "left.csv")
         self.assertEqual(case["load"]["cases"][1]["sampled_source"], "right.csv")
 
+    def test_accepts_3d_sampled_sources_on_individual_heat_load_cases(self):
+        case_path = self.write_case({
+            "name": "sampled-load-cases-3d", "physics": "heat",
+            "benchmark": "volume_to_sink", "dimension": 3,
+            "mesh": {"type": "generated_box", "nx": 2, "ny": 2, "nz": 2,
+                     "width": 1.0, "height": 1.0, "depth": 1.0},
+            "load": {"cases": [
+                {"name": "left", "weight": 0.5, "heat_source": 1.0,
+                 "source_regions": [], "sampled_source": "left.csv"},
+                {"name": "right", "weight": 0.5, "heat_source": 1.0,
+                 "source_regions": [], "sampled_source": "right.csv"},
+            ]},
+        })
+        case_path.with_name("left.csv").write_text(
+            "0,1\n2,3\n\n4,5\n6,7\n", encoding="utf-8")
+        case_path.with_name("right.csv").write_text(
+            "3,2\n1,0\n\n7,6\n5,4\n", encoding="utf-8")
+        self.addCleanup(case_path.with_name("left.csv").unlink, missing_ok=True)
+        self.addCleanup(case_path.with_name("right.csv").unlink, missing_ok=True)
+        case = load_case(case_path)
+        self.assertEqual(case["load"]["cases"][0]["sampled_source"], "left.csv")
+        self.assertEqual(case["load"]["cases"][1]["sampled_source"], "right.csv")
+
     def test_rejects_invalid_per_case_sampled_heat_source(self):
         case_path = self.write_case({
             "name": "bad-sampled-load-case", "physics": "heat",
