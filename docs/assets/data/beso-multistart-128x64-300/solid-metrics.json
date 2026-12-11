@@ -1,0 +1,124 @@
+{
+  "grid": [
+    128,
+    64
+  ],
+  "methods": [
+    {
+      "attachment_added_cells": 0,
+      "boundary_loop_count": 3,
+      "maximum_displacement": 15.818004614467945,
+      "member_width_proxy": {
+        "discretization_uncertainty_cells": 1.0,
+        "median_cell_units": 12.416407864998739,
+        "median_physical": 0.1940063728906053,
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "p10_cell_units": 1.0,
+        "p10_physical": 0.015625,
+        "p90_cell_units": 21.0,
+        "p90_physical": 0.328125,
+        "physical_units": "m",
+        "sample_count": 132
+      },
+      "method": "Density-weighted \u00b7 seed 17 \u00b7 best visited \u2264300",
+      "name": "seed17",
+      "relative_free_residual": 4.013500834575448e-10,
+      "relative_vertical_force_imbalance": 1.0606215905539784e-10,
+      "retained_cells": 3276,
+      "solid_compliance": 2.9623253828534915,
+      "solid_volume_fraction": 0.39990234375,
+      "source_run_id": "beso-connected-random-128x64-seed17-300",
+      "threshold": 0.5,
+      "threshold_retained_density_cells": 3276,
+      "topology": {
+        "cells_in_components_10_or_smaller": 0,
+        "four_neighbor_components": 1,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "largest_component_share": 1.0,
+        "mean_density": 0.39990234375,
+        "perimeter_edges_per_solid_cell": 0.21245421245421245,
+        "threshold": 0.5,
+        "threshold_volume_fraction": 0.39990234375
+      },
+      "watertight": true
+    },
+    {
+      "attachment_added_cells": 0,
+      "boundary_loop_count": 5,
+      "maximum_displacement": 15.85368928694316,
+      "member_width_proxy": {
+        "discretization_uncertainty_cells": 1.0,
+        "median_cell_units": 9.0,
+        "median_physical": 0.140625,
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "p10_cell_units": 1.0,
+        "p10_physical": 0.015625,
+        "p90_cell_units": 21.0,
+        "p90_physical": 0.328125,
+        "physical_units": "m",
+        "sample_count": 130
+      },
+      "method": "Density-weighted \u00b7 seed 29 \u00b7 best visited \u2264300",
+      "name": "seed29",
+      "relative_free_residual": 3.755459200883172e-10,
+      "relative_vertical_force_imbalance": 3.3840208413238315e-11,
+      "retained_cells": 3276,
+      "solid_compliance": 2.9705790496241953,
+      "solid_volume_fraction": 0.39990234375,
+      "source_run_id": "beso-connected-random-128x64-seed29-300",
+      "threshold": 0.5,
+      "threshold_retained_density_cells": 3276,
+      "topology": {
+        "cells_in_components_10_or_smaller": 0,
+        "four_neighbor_components": 1,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "largest_component_share": 1.0,
+        "mean_density": 0.39990234375,
+        "perimeter_edges_per_solid_cell": 0.2148962148962149,
+        "threshold": 0.5,
+        "threshold_volume_fraction": 0.39990234375
+      },
+      "watertight": true
+    },
+    {
+      "attachment_added_cells": 0,
+      "boundary_loop_count": 3,
+      "maximum_displacement": 15.86535308192574,
+      "member_width_proxy": {
+        "discretization_uncertainty_cells": 1.0,
+        "median_cell_units": 12.416407864998739,
+        "median_physical": 0.1940063728906053,
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "p10_cell_units": 1.0,
+        "p10_physical": 0.015625,
+        "p90_cell_units": 21.0,
+        "p90_physical": 0.328125,
+        "physical_units": "m",
+        "sample_count": 132
+      },
+      "method": "Density-weighted \u00b7 seed 41 \u00b7 best visited \u2264300",
+      "name": "seed41",
+      "relative_free_residual": 4.2220278876105174e-10,
+      "relative_vertical_force_imbalance": 5.8039351102934233e-11,
+      "retained_cells": 3276,
+      "solid_compliance": 2.964086795700786,
+      "solid_volume_fraction": 0.39990234375,
+      "source_run_id": "beso-connected-random-128x64-seed41-300",
+      "threshold": 0.5,
+      "threshold_retained_density_cells": 3276,
+      "topology": {
+        "cells_in_components_10_or_smaller": 0,
+        "four_neighbor_components": 1,
+        "gray_fraction_0.05_to_0.95": 0.0,
+        "largest_component_share": 1.0,
+        "mean_density": 0.39990234375,
+        "perimeter_edges_per_solid_cell": 0.21062271062271062,
+        "threshold": 0.5,
+        "threshold_volume_fraction": 0.39990234375
+      },
+      "watertight": true
+    }
+  ],
+  "schema_version": 1,
+  "target_volume_fraction": 0.4
+}

@@ -1,0 +1,3 @@
+# Density-weighted BESO 300-update follow-up
+
+Three 128×64 `BESO_CONNECTED` cases use connected random seeds 17, 29, and 41 with the selected density-weighted one-field sensitivity filter, a 40% target, and a five-update stability window. All reached the 300-update cap; none met the stability window. Each seed folder has the case, history, profile, realization record, watertight STL, independent solid reanalysis, timing, resolved settings, and GNU time resource record. `solid-metrics.json` and the PNG summarize equal-volume realization metrics. See [`benchmarks/beso-connected-random-multistart-128x64-300.md`](../../../../benchmarks/beso-connected-random-multistart-128x64-300.md).
