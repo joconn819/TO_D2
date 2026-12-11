@@ -1318,6 +1318,24 @@ class CaseConfigTests(unittest.TestCase):
         case = load_case(case_path)
         self.assertEqual(case["load"]["sampled_source"], csv_path.name)
 
+    def test_accepts_layered_sampled_heat_source_on_3d_box(self):
+        case_path = self.write_case({
+            "name": "sampled-heat-source-3d", "physics": "heat",
+            "benchmark": "volume_to_sink", "dimension": 3,
+            "mesh": {"type": "generated_box", "nx": 2, "ny": 2, "nz": 2,
+                     "width": 1.0, "height": 1.0, "depth": 1.0},
+            "load": {"sampled_source": "placeholder.csv"},
+        })
+        csv_path = case_path.with_name(case_path.stem + "-samples.csv")
+        csv_path.write_text("0,1\n2,3\n\n4,5\n6,7\n", encoding="utf-8")
+        self.addCleanup(csv_path.unlink, missing_ok=True)
+        case_data = json.loads(case_path.read_text(encoding="utf-8"))
+        case_data["load"]["sampled_source"] = csv_path.name
+        case_path.write_text(json.dumps(case_data), encoding="utf-8")
+        case = load_case(case_path)
+        self.assertEqual(case["dimension"], 3)
+        self.assertEqual(case["load"]["sampled_source"], csv_path.name)
+
     def test_rejects_invalid_sampled_heat_sources(self):
         def write_samples(content):
             case_path = self.write_case({

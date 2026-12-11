@@ -624,10 +624,13 @@ def load_case(path):
         raise CaseConfigError("load.source_regions are supported for heat only")
     sampled_source = resolved["load"]["sampled_source"]
     if sampled_source is not None:
-        if (resolved["physics"] != "heat" or resolved["dimension"] != 2 or
-                resolved["mesh"]["type"] != "generated_rectangle"):
+        dimension = resolved["dimension"]
+        expected_mesh = "generated_rectangle" if dimension == 2 else "generated_box"
+        if (resolved["physics"] != "heat" or dimension not in (2, 3) or
+                resolved["mesh"]["type"] != expected_mesh):
             raise CaseConfigError(
-                "load.sampled_source currently requires 2D heat on a generated_rectangle"
+                "load.sampled_source currently requires 2D heat on a generated_rectangle "
+                "or 3D heat on a generated_box"
             )
         if resolved["load"]["cases"]:
             raise CaseConfigError(
@@ -655,18 +658,62 @@ def load_case(path):
             raise CaseConfigError(
                 f"cannot read load.sampled_source CSV: {error}"
             ) from error
-        if len(rows) < 2:
-            raise CaseConfigError("load.sampled_source must contain at least 2 rows and 2 columns")
-        if any(len(row) != len(rows[0]) for row in rows):
-            raise CaseConfigError("load.sampled_source CSV rows must have equal lengths")
-        if len(rows[0]) < 2:
-            raise CaseConfigError("load.sampled_source must contain at least 2 rows and 2 columns")
-        sample_count = len(rows) * len(rows[0])
+        layers = []
+        current_layer = []
+        separator_at_end = False
+        for row in rows:
+            if not row or all(not field.strip() for field in row):
+                if dimension != 3:
+                    raise CaseConfigError(
+                        "load.sampled_source 2D CSV must not contain blank rows"
+                    )
+                if not current_layer:
+                    raise CaseConfigError(
+                        "load.sampled_source CSV contains an empty z layer"
+                    )
+                layers.append(current_layer)
+                current_layer = []
+                separator_at_end = True
+            else:
+                current_layer.append(row)
+                separator_at_end = False
+        if separator_at_end:
+            raise CaseConfigError(
+                "load.sampled_source CSV must not end with a blank z separator"
+            )
+        if current_layer:
+            layers.append(current_layer)
+        if dimension == 2 and len(layers) != 1:
+            raise CaseConfigError("load.sampled_source 2D CSV must be one grid")
+        if dimension == 3 and len(layers) < 2:
+            raise CaseConfigError(
+                "load.sampled_source 3D CSV must contain at least two z layers"
+            )
+        if not layers or any(len(layer) < 2 for layer in layers):
+            raise CaseConfigError(
+                "load.sampled_source must contain at least two rows per layer"
+            )
+        row_lengths = {len(row) for layer in layers for row in layer}
+        if len(row_lengths) != 1:
+            raise CaseConfigError(
+                "load.sampled_source CSV rows must have equal lengths"
+            )
+        columns = next(iter(row_lengths))
+        if columns < 2:
+            raise CaseConfigError(
+                "load.sampled_source must contain at least 2 rows and 2 columns"
+            )
+        layer_heights = {len(layer) for layer in layers}
+        if len(layer_heights) != 1:
+            raise CaseConfigError(
+                "load.sampled_source z layers must have equal row counts"
+            )
+        sample_count = sum(len(layer) * columns for layer in layers)
         if sample_count > 4096:
             raise CaseConfigError("load.sampled_source may contain at most 4096 samples")
         try:
             if any(not math.isfinite(float(value)) or float(value) < 0.0
-                   for row in rows for value in row):
+                   for layer in layers for row in layer for value in row):
                 raise ValueError
         except ValueError as error:
             raise CaseConfigError(

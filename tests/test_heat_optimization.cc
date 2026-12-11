@@ -72,6 +72,39 @@ namespace
         return EXIT_FAILURE;
       }
 
+    topd2::HeatSourceRegion sampled_grid_3d;
+    sampled_grid_3d.name = "__sampled_grid";
+    sampled_grid_3d.is_sampled_grid = true;
+    sampled_grid_3d.sampled_nx = 2;
+    sampled_grid_3d.sampled_ny = 2;
+    sampled_grid_3d.sampled_nz = 2;
+    sampled_grid_3d.sampled_values = {0.0, 1.0, 2.0, 3.0,
+                                      4.0, 5.0, 6.0, 7.0};
+    const auto sampled_source_3d =
+      topd2::make_heat_source_field_3d(0.0, {sampled_grid_3d});
+    if (std::abs(sampled_source_3d(dealii::Point<3>(0.25, 0.5, 0.75)) -
+                 4.25) > 1e-14)
+      {
+        std::cerr << "sampled heat source trilinear interpolation failed on "
+                  << backend << '\n';
+        return EXIT_FAILURE;
+      }
+    bool rejected_outside_unit_cube = false;
+    try
+      {
+        (void)sampled_source_3d(dealii::Point<3>(0.5, 0.5, 1.01));
+      }
+    catch (const std::out_of_range &)
+      {
+        rejected_outside_unit_cube = true;
+      }
+    if (!rejected_outside_unit_cube)
+      {
+        std::cerr << "sampled 3D heat source accepted an out-of-domain query on "
+                  << backend << '\n';
+        return EXIT_FAILURE;
+      }
+
     for (const double density : {0.1, 0.4, 0.9})
       {
         const double void_value = 0.025;

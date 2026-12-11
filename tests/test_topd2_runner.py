@@ -490,7 +490,9 @@ class CaseRunnerTests(unittest.TestCase):
             self.assertTrue(Path(str(prefix) + ".mask.bin").is_file())
             record = json.loads(record_path.read_text())
             self.assertEqual(record["geometry"]["threshold_retained_voxel_count"], 0)
-            self.assertEqual(record["geometry"]["attachment_added_voxel_count"], 5)
+            # The centered 0.2-by-0.2 patch intersects all four whole voxels
+            # on this coarse 2-by-2 face; the full clamp adds the other four.
+            self.assertEqual(record["geometry"]["attachment_added_voxel_count"], 8)
             self.assertEqual([item["name"] for item in record["attachments"]],
                              ["clamp-left", "centered-load"])
             reanalysis = json.loads(

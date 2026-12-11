@@ -35,6 +35,7 @@ namespace topd2
     bool is_sampled_grid = false;
     unsigned int sampled_nx = 0;
     unsigned int sampled_ny = 0;
+    unsigned int sampled_nz = 1;
     std::vector<double> sampled_values;
   };
 
@@ -87,11 +88,13 @@ namespace topd2
         if (region.is_sampled_grid)
           {
             ++sampled_grids;
-            const std::size_t count =
-              static_cast<std::size_t>(region.sampled_nx) * region.sampled_ny;
-            if (dimension != 2 || region.name != "__sampled_grid" ||
+            const std::size_t count = static_cast<std::size_t>(
+              region.sampled_nx) * region.sampled_ny * region.sampled_nz;
+            if (region.name != "__sampled_grid" ||
                 region.sampled_nx < 2 ||
                 region.sampled_ny < 2 || count > 4096 ||
+                (dimension == 2 && region.sampled_nz != 1) ||
+                (dimension == 3 && region.sampled_nz < 2) ||
                 count != region.sampled_values.size() ||
                 std::any_of(region.sampled_values.begin(),
                             region.sampled_values.end(),
@@ -173,7 +176,41 @@ namespace topd2
     return [background, regions](const dealii::Point<3> &point) {
       double value = background;
       for (const auto &region : regions)
-        if (point[0] >= region.lower[0] && point[0] <= region.upper[0] &&
+        if (region.is_sampled_grid)
+          {
+            std::array<double, 3> coordinate{{point[0], point[1], point[2]}};
+            std::array<unsigned int, 3> lower{};
+            std::array<double, 3> fraction{};
+            const std::array<unsigned int, 3> samples{{
+              region.sampled_nx, region.sampled_ny, region.sampled_nz}};
+            for (unsigned int axis = 0; axis < 3; ++axis)
+              {
+                if (coordinate[axis] < -1e-12 || coordinate[axis] > 1.0 + 1e-12)
+                  throw std::out_of_range(
+                    "sampled heat source queried outside its unit-cube domain");
+                const double grid_coordinate =
+                  std::max(0.0, std::min(1.0, coordinate[axis])) *
+                  (samples[axis] - 1);
+                lower[axis] = std::min(
+                  static_cast<unsigned int>(grid_coordinate), samples[axis] - 2);
+                fraction[axis] = grid_coordinate - lower[axis];
+              }
+            const auto at = [&region](const unsigned int i,
+                                      const unsigned int j,
+                                      const unsigned int k) {
+              return region.sampled_values[
+                (static_cast<std::size_t>(k) * region.sampled_ny + j) *
+                  region.sampled_nx + i];
+            };
+            for (unsigned int dk = 0; dk < 2; ++dk)
+              for (unsigned int dj = 0; dj < 2; ++dj)
+                for (unsigned int di = 0; di < 2; ++di)
+                  value += (di ? fraction[0] : 1.0 - fraction[0]) *
+                    (dj ? fraction[1] : 1.0 - fraction[1]) *
+                    (dk ? fraction[2] : 1.0 - fraction[2]) *
+                    at(lower[0] + di, lower[1] + dj, lower[2] + dk);
+          }
+        else if (point[0] >= region.lower[0] && point[0] <= region.upper[0] &&
             point[1] >= region.lower[1] && point[1] <= region.upper[1] &&
             point[2] >= region.lower[2] && point[2] <= region.upper[2])
           value += region.additional_intensity;

@@ -160,9 +160,9 @@ namespace
     if (const auto sampled = options.find("--heat-source-samples-csv");
         sampled != options.end())
       {
-        if (dimension != 2)
+        if (dimension != 2 && dimension != 3)
           throw std::invalid_argument(
-            "sampled heat sources are supported in 2D only");
+            "sampled heat sources require a 2D or 3D problem");
         std::ifstream file(sampled->second);
         if (!file)
           throw std::invalid_argument("cannot open sampled heat source CSV: " +
@@ -173,12 +173,42 @@ namespace
         topd2::HeatSourceRegion grid;
         grid.name = "__sampled_grid";
         grid.is_sampled_grid = true;
+        grid.sampled_nz = 0;
         std::string line;
+        unsigned int rows_in_layer = 0;
+        unsigned int expected_rows_in_layer = 0;
+        bool separator_at_end = false;
+        const auto finish_layer = [&]() {
+          if (rows_in_layer == 0)
+            throw std::invalid_argument(
+              "sampled heat source CSV contains an empty z layer");
+          if (expected_rows_in_layer == 0)
+            expected_rows_in_layer = rows_in_layer;
+          else if (rows_in_layer != expected_rows_in_layer)
+            throw std::invalid_argument(
+              "sampled heat source CSV z layers must have equal row counts");
+          if (grid.sampled_nz == 0)
+            grid.sampled_ny = rows_in_layer;
+          ++grid.sampled_nz;
+          rows_in_layer = 0;
+        };
         while (std::getline(file, line))
           {
-            if (line.empty() || line.back() == ',')
+            const auto first_nonspace = line.find_first_not_of(" \t\r");
+            if (first_nonspace == std::string::npos)
+              {
+                if (dimension != 3 || separator_at_end)
+                  throw std::invalid_argument(
+                    "blank sampled heat source rows separate 3D z layers only");
+                finish_layer();
+                separator_at_end = true;
+                continue;
+              }
+            separator_at_end = false;
+            line = line.substr(first_nonspace);
+            if (line.back() == ',')
               throw std::invalid_argument(
-                "sampled heat source CSV must not contain blank rows or trailing commas");
+                "sampled heat source CSV rows must not end with a comma");
             std::istringstream row(line);
             std::string field;
             unsigned int columns = 0;
@@ -206,13 +236,21 @@ namespace
             else if (columns != grid.sampled_nx)
               throw std::invalid_argument(
                 "sampled heat source CSV rows must have equal lengths");
-            ++grid.sampled_ny;
+            ++rows_in_layer;
           }
-        if (grid.sampled_nx < 2 || grid.sampled_ny < 2 ||
-            grid.sampled_values.size() !=
-              static_cast<std::size_t>(grid.sampled_nx) * grid.sampled_ny)
+        if (separator_at_end)
           throw std::invalid_argument(
-            "sampled heat source CSV must be a rectangular grid of at least 2 by 2");
+            "sampled heat source CSV must not end with a blank z separator");
+        if (rows_in_layer != 0)
+          finish_layer();
+        if (grid.sampled_nx < 2 || grid.sampled_ny < 2 ||
+            (dimension == 3 && grid.sampled_nz < 2) ||
+            (dimension == 2 && grid.sampled_nz != 1) ||
+            grid.sampled_values.size() !=
+              static_cast<std::size_t>(grid.sampled_nx) * grid.sampled_ny *
+                grid.sampled_nz)
+          throw std::invalid_argument(
+            "sampled heat source CSV must be a rectangular 2D grid or 3D z stack with at least two samples per axis");
         regions.push_back(std::move(grid));
       }
     topd2::validate_heat_source_regions(regions, dimension);
