@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "classification": "literature-inspired adaptation; optimized-field independent numerical cross-check, not convergence or reproduction evidence",
+  "optimizer": "OC",
+  "updates": 20,
+  "stop_reason": "iteration_limit",
+  "target_volume_fraction": 0.4,
+  "decoded_float32_volume_fraction": 0.4000000017961914,
+  "to_d2_weighted_compliance": 4.2121938464393827,
+  "independent_weighted_compliance": 4.212193790059354,
+  "maximum_relative_response_difference": 1.3385043140699549e-08,
+  "maximum_relative_free_residual": 1.8808298353079627e-13,
+  "maximum_relative_force_imbalance": 2.933764342571976e-14
+}
