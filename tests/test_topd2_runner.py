@@ -96,6 +96,56 @@ class CaseRunnerTests(unittest.TestCase):
                 samples.read_text(),
             )
 
+    def test_sampled_sources_on_heat_load_cases_are_archived_and_forwarded(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case_path = temporary / "sampled-heat-cases.json"
+            samples = {
+                "left": "0,1\n2,3\n",
+                "right": "3,2\n1,0\n",
+            }
+            for name, content in samples.items():
+                (temporary / f"{name}.csv").write_text(content, encoding="utf-8")
+            case_path.write_text(json.dumps({
+                "name": "sampled-heat-cases",
+                "physics": "heat",
+                "benchmark": "volume_to_sink",
+                "load": {"cases": [
+                    {"name": name, "weight": 0.5, "heat_source": 1.0,
+                     "source_regions": [], "sampled_source": f"{name}.csv"}
+                    for name in samples
+                ]},
+            }))
+            recorded_arguments = temporary / "arguments.json"
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                f"pathlib.Path({str(recorded_arguments)!r}).write_text(json.dumps(sys.argv[1:]))\n"
+            )
+            executable.chmod(0o755)
+            output_directory = temporary / "outputs"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(output_directory)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            forwarded = json.loads(recorded_arguments.read_text())
+            arguments = dict(zip(forwarded[::2], forwarded[1::2]))
+            cli_cases = json.loads(arguments["--heat-load-cases-json"])
+            saved = json.loads(
+                (output_directory / "sampled-heat-cases.resolved.json").read_text()
+            )
+            for cli_case, saved_case in zip(cli_cases, saved["load"]["cases"]):
+                copy_name = f"sampled-heat-cases.{cli_case['name']}.sampled-source.csv"
+                self.assertEqual(cli_case["sampled_source"],
+                                 str((output_directory / copy_name).resolve()))
+                self.assertEqual(saved_case["sampled_source"], copy_name)
+                self.assertEqual((output_directory / copy_name).read_text(),
+                                 samples[cli_case["name"]])
+
     def test_q2_heat_degree_is_forwarded_to_application(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)

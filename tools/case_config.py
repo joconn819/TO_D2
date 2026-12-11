@@ -186,6 +186,84 @@ def optimizer_capabilities(name):
             + ", ".join(sorted(OPTIMIZER_CAPABILITIES))
         ) from error
 
+def _validate_sampled_source(sampled_source, case_path, label, dimension,
+                             physics, mesh_type, source_regions):
+    if sampled_source is None:
+        return
+    expected_mesh = "generated_rectangle" if dimension == 2 else "generated_box"
+    if (physics != "heat" or dimension not in (2, 3) or
+            mesh_type != expected_mesh):
+        raise CaseConfigError(
+            f"{label} currently requires 2D heat on a generated_rectangle "
+            "or 3D heat on a generated_box"
+        )
+    if not isinstance(sampled_source, str) or not sampled_source.strip():
+        raise CaseConfigError(f"{label} must be a non-empty CSV path")
+    if Path(sampled_source).is_absolute():
+        raise CaseConfigError(f"{label} must be relative to the case file")
+    sampled_path = (case_path.parent / sampled_source).resolve()
+    try:
+        if sampled_path.stat().st_size > 256 * 1024:
+            raise CaseConfigError(f"{label} CSV must be at most 256 KiB")
+        source_text = sampled_path.read_text(encoding="utf-8")
+        if '"' in source_text:
+            raise CaseConfigError(f"{label} CSV must not use quoted fields")
+        rows = list(csv.reader(source_text.splitlines()))
+    except CaseConfigError:
+        raise
+    except (OSError, csv.Error, UnicodeError) as error:
+        raise CaseConfigError(f"cannot read {label} CSV: {error}") from error
+    layers = []
+    current_layer = []
+    separator_at_end = False
+    for row in rows:
+        if not row or all(not field.strip() for field in row):
+            if dimension != 3:
+                raise CaseConfigError(f"{label} 2D CSV must not contain blank rows")
+            if not current_layer:
+                raise CaseConfigError(f"{label} CSV contains an empty z layer")
+            layers.append(current_layer)
+            current_layer = []
+            separator_at_end = True
+        else:
+            current_layer.append(row)
+            separator_at_end = False
+    if separator_at_end:
+        raise CaseConfigError(f"{label} CSV must not end with a blank z separator")
+    if current_layer:
+        layers.append(current_layer)
+    if dimension == 2 and len(layers) != 1:
+        raise CaseConfigError(f"{label} 2D CSV must be one grid")
+    if dimension == 3 and len(layers) < 2:
+        raise CaseConfigError(f"{label} 3D CSV must contain at least two z layers")
+    if not layers or any(len(layer) < 2 for layer in layers):
+        raise CaseConfigError(f"{label} must contain at least two rows per layer")
+    row_lengths = {len(row) for layer in layers for row in layer}
+    if len(row_lengths) != 1:
+        raise CaseConfigError(f"{label} CSV rows must have equal lengths")
+    columns = next(iter(row_lengths))
+    if columns < 2:
+        raise CaseConfigError(f"{label} must contain at least 2 rows and 2 columns")
+    if len({len(layer) for layer in layers}) != 1:
+        raise CaseConfigError(f"{label} z layers must have equal row counts")
+    if sum(len(layer) * columns for layer in layers) > 4096:
+        raise CaseConfigError(f"{label} may contain at most 4096 samples")
+    try:
+        if any(not math.isfinite(float(value)) or float(value) < 0.0
+               for layer in layers for row in layer for value in row):
+            raise ValueError
+    except ValueError as error:
+        raise CaseConfigError(
+            f"{label} values must be finite and nonnegative"
+        ) from error
+    if any(region.get("name") == "__sampled_grid"
+           for region in source_regions if isinstance(region, dict)):
+        region_label = label.rsplit(".", 1)[0] + ".source_regions"
+        raise CaseConfigError(
+            f"{region_label} may not use the reserved name __sampled_grid"
+        )
+
+
 ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
 NESTED_FIELDS = {
     "mesh", "material", "load", "optimization", "response", "outputs",
@@ -623,102 +701,10 @@ def load_case(path):
     if source_regions and resolved["physics"] != "heat":
         raise CaseConfigError("load.source_regions are supported for heat only")
     sampled_source = resolved["load"]["sampled_source"]
-    if sampled_source is not None:
-        dimension = resolved["dimension"]
-        expected_mesh = "generated_rectangle" if dimension == 2 else "generated_box"
-        if (resolved["physics"] != "heat" or dimension not in (2, 3) or
-                resolved["mesh"]["type"] != expected_mesh):
-            raise CaseConfigError(
-                "load.sampled_source currently requires 2D heat on a generated_rectangle "
-                "or 3D heat on a generated_box"
-            )
-        if resolved["load"]["cases"]:
-            raise CaseConfigError(
-                "load.sampled_source is supported only for a single heat load"
-            )
-        if not isinstance(sampled_source, str) or not sampled_source.strip():
-            raise CaseConfigError("load.sampled_source must be a non-empty CSV path")
-        if Path(sampled_source).is_absolute():
-            raise CaseConfigError("load.sampled_source must be relative to the case file")
-        sampled_path = (case_path.parent / sampled_source).resolve()
-        try:
-            if sampled_path.stat().st_size > 256 * 1024:
-                raise CaseConfigError(
-                    "load.sampled_source CSV must be at most 256 KiB"
-                )
-            source_text = sampled_path.read_text(encoding="utf-8")
-            if '"' in source_text:
-                raise CaseConfigError(
-                    "load.sampled_source CSV must not use quoted fields"
-                )
-            rows = list(csv.reader(source_text.splitlines()))
-        except CaseConfigError:
-            raise
-        except (OSError, csv.Error, UnicodeError) as error:
-            raise CaseConfigError(
-                f"cannot read load.sampled_source CSV: {error}"
-            ) from error
-        layers = []
-        current_layer = []
-        separator_at_end = False
-        for row in rows:
-            if not row or all(not field.strip() for field in row):
-                if dimension != 3:
-                    raise CaseConfigError(
-                        "load.sampled_source 2D CSV must not contain blank rows"
-                    )
-                if not current_layer:
-                    raise CaseConfigError(
-                        "load.sampled_source CSV contains an empty z layer"
-                    )
-                layers.append(current_layer)
-                current_layer = []
-                separator_at_end = True
-            else:
-                current_layer.append(row)
-                separator_at_end = False
-        if separator_at_end:
-            raise CaseConfigError(
-                "load.sampled_source CSV must not end with a blank z separator"
-            )
-        if current_layer:
-            layers.append(current_layer)
-        if dimension == 2 and len(layers) != 1:
-            raise CaseConfigError("load.sampled_source 2D CSV must be one grid")
-        if dimension == 3 and len(layers) < 2:
-            raise CaseConfigError(
-                "load.sampled_source 3D CSV must contain at least two z layers"
-            )
-        if not layers or any(len(layer) < 2 for layer in layers):
-            raise CaseConfigError(
-                "load.sampled_source must contain at least two rows per layer"
-            )
-        row_lengths = {len(row) for layer in layers for row in layer}
-        if len(row_lengths) != 1:
-            raise CaseConfigError(
-                "load.sampled_source CSV rows must have equal lengths"
-            )
-        columns = next(iter(row_lengths))
-        if columns < 2:
-            raise CaseConfigError(
-                "load.sampled_source must contain at least 2 rows and 2 columns"
-            )
-        layer_heights = {len(layer) for layer in layers}
-        if len(layer_heights) != 1:
-            raise CaseConfigError(
-                "load.sampled_source z layers must have equal row counts"
-            )
-        sample_count = sum(len(layer) * columns for layer in layers)
-        if sample_count > 4096:
-            raise CaseConfigError("load.sampled_source may contain at most 4096 samples")
-        try:
-            if any(not math.isfinite(float(value)) or float(value) < 0.0
-                   for layer in layers for row in layer for value in row):
-                raise ValueError
-        except ValueError as error:
-            raise CaseConfigError(
-                "load.sampled_source values must be finite and nonnegative"
-            ) from error
+    _validate_sampled_source(
+        sampled_source, case_path, "load.sampled_source", resolved["dimension"],
+        resolved["physics"], resolved["mesh"]["type"], source_regions,
+    )
     axes = ("x", "y", "z")[:resolved["dimension"]]
     region_names = set()
     for index, source_region in enumerate(source_regions):
@@ -1655,10 +1641,11 @@ def load_case(path):
                 raise CaseConfigError(
                     "heat load.cases currently requires a thermal_compliance volume_to_sink response"
                 )
-            if "heat_source" in case.get("load", {}) or \
-                    "source_regions" in case.get("load", {}):
+            if ("heat_source" in case.get("load", {}) or
+                    "source_regions" in case.get("load", {}) or
+                    "sampled_source" in case.get("load", {})):
                 raise CaseConfigError(
-                    "use either heat load.cases or top-level heat_source/source_regions"
+                    "use either heat load.cases or top-level heat_source/source_regions/sampled_source"
                 )
             if len(load_cases) < 2:
                 raise CaseConfigError(
@@ -1674,10 +1661,11 @@ def load_case(path):
                 }
                 if (not isinstance(load_case, dict) or
                         not required_case_fields.issubset(load_case) or
-                        set(load_case) - required_case_fields - {"sink_patch"}):
+                        set(load_case) - required_case_fields -
+                        {"sink_patch", "sampled_source"}):
                     raise CaseConfigError(
                         f"{label} must contain name, weight, heat_source, source_regions, "
-                        "and optional sink_patch"
+                        "and optional sink_patch or sampled_source"
                     )
                 name = load_case["name"]
                 if (not isinstance(name, str) or
@@ -1692,6 +1680,11 @@ def load_case(path):
                 regions = load_case["source_regions"]
                 if not isinstance(regions, list):
                     raise CaseConfigError(f"{label}.source_regions must be a list")
+                _validate_sampled_source(
+                    load_case.get("sampled_source"), case_path,
+                    f"{label}.sampled_source", dimension, resolved["physics"],
+                    resolved["mesh"]["type"], regions,
+                )
                 if "sink_patch" in load_case:
                     sink_patch = load_case["sink_patch"]
                     if (not isinstance(sink_patch, dict) or

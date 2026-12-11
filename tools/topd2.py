@@ -384,6 +384,7 @@ def main():
     output_prefix = output_directory / case["name"]
     sampled_source_path = None
     sampled_source_copy_path = None
+    sampled_load_case_paths = {}
     if case["load"]["sampled_source"] is not None:
         sampled_source_path = (
             Path(args.case).resolve().parent / case["load"]["sampled_source"]
@@ -394,6 +395,18 @@ def main():
         if sampled_source_path != sampled_source_copy_path.resolve():
             shutil.copyfile(sampled_source_path, sampled_source_copy_path)
         resolved_case["load"]["sampled_source"] = sampled_source_copy_path.name
+    for load_case_item in resolved_case["load"]["cases"]:
+        sampled_source = load_case_item.get("sampled_source")
+        if sampled_source is None:
+            continue
+        source_path = (Path(args.case).resolve().parent / sampled_source).resolve()
+        copy_path = output_directory / (
+            case["name"] + "." + load_case_item["name"] + ".sampled-source.csv"
+        )
+        if source_path != copy_path.resolve():
+            shutil.copyfile(source_path, copy_path)
+        load_case_item["sampled_source"] = copy_path.name
+        sampled_load_case_paths[load_case_item["name"]] = str(copy_path.resolve())
 
     checkpoint_requested = bool(args.checkpoint_file or args.resume_from)
     checkpoint_identity = None
@@ -605,9 +618,15 @@ def main():
                 json.dumps(case["constraints"], separators=(",", ":")),
             ])
         if case["load"]["cases"]:
+            cli_load_cases = deepcopy(case["load"]["cases"])
+            for load_case_item in cli_load_cases:
+                if load_case_item["name"] in sampled_load_case_paths:
+                    load_case_item["sampled_source"] = sampled_load_case_paths[
+                        load_case_item["name"]
+                    ]
             command.extend([
                 "--heat-load-cases-json",
-                json.dumps(case["load"]["cases"], separators=(",", ":")),
+                json.dumps(cli_load_cases, separators=(",", ":")),
                 "--heat-case-aggregation",
                 case["load"]["aggregation"],
             ])

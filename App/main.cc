@@ -301,6 +301,18 @@ namespace
               }
             load_case.source_regions.push_back(std::move(value));
           }
+        if (const auto sampled_path = item.get_optional<std::string>(
+              "sampled_source"))
+          {
+            const std::unordered_map<std::string, std::string> sampled_options{
+              {"--heat-source-samples-csv", *sampled_path}};
+            auto sampled_regions = heat_source_regions(sampled_options,
+                                                       dimension);
+            load_case.source_regions.insert(
+              load_case.source_regions.end(),
+              std::make_move_iterator(sampled_regions.begin()),
+              std::make_move_iterator(sampled_regions.end()));
+          }
         if (const auto sink = item.get_child_optional("sink_patch"))
           {
             if (sink->size() != 2 || sink->get<std::string>("face") != "x_min")

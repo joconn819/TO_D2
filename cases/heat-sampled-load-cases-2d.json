@@ -1,0 +1,64 @@
+{
+  "name": "heat-sampled-load-cases-2d",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 4,
+    "ny": 4,
+    "width": 1.0,
+    "height": 1.0
+  },
+  "material": {
+    "thermal_conductivity": 1.0
+  },
+  "load": {
+    "sink": {
+      "center_y": 0.5,
+      "width_y": 0.25
+    },
+    "cases": [
+      {
+        "name": "left-hot",
+        "weight": 0.5,
+        "heat_source": 0.1,
+        "source_regions": [],
+        "sampled_source": "data/heat-sampled-left.csv"
+      },
+      {
+        "name": "right-hot",
+        "weight": 0.5,
+        "heat_source": 0.1,
+        "source_regions": [],
+        "sampled_source": "data/heat-sampled-right.csv"
+      }
+    ]
+  },
+  "response": {
+    "type": "thermal_compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.5,
+    "iterations": 1,
+    "filter_radius": 0.4,
+    "move_limit": 0.1,
+    "change_tolerance": 0.0
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-10,
+    "maximum_iterations": 100
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  }
+}
