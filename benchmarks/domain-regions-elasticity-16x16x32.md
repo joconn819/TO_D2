@@ -25,10 +25,10 @@ The CPU/CUDA history check passes using the existing `1e-9` relative and `1e-11`
 
 ## Whole-voxel realization
 
-The CPU density field was realized at threshold 0.48. The threshold retained 3,595 voxels; preserving the full-face clamp added 320 voxels, for 3,915 total. The exported STL has 6,376 boundary triangles, enclosed volume 0.955810546875 m³, and surface area 10.9375 m². Validation reports a watertight, consistently oriented, positive-volume, vertex-manifold surface, with zero relative volume error against the voxel mask. This section verifies whole-voxel geometry output and attachment retention; it does not include independent solid-only reanalysis.
+The CPU density field was realized at threshold 0.48. The threshold retained 3,595 voxels; preserving the full-face clamp added 320 voxels, for 3,915 total. The exported STL has 6,376 boundary triangles, enclosed volume 0.955810546875 m³, and surface area 10.9375 m². Validation reports a watertight, consistently oriented, positive-volume, vertex-manifold surface, with zero relative volume error against the voxel mask. An independent full-material 3D CG-Jacobi solve of the realized voxel mask uses 16,644 DoFs and returns compliance 0.105877528, maximum displacement 2.682667, free residual 7.12e-11, and vertical force imbalance 2.70e-11. Its applied load is −0.04 and its support reaction is +0.039999999973. The solid solve completed in 0.65 s at 97,552 KiB peak RSS under the same 4 GiB process cap. This closes the geometry, attachment, and equilibrium check for this fixed-budget case; it does not establish optimization convergence or mesh-independent topology quality.
 
 ![Isometric preview rendered from the realized 16×16×32 STL](../docs/assets/data/elasticity-domain-regions-16x16x32/solid-preview.png)
 
 ## Archived files
 
-The case, CPU/CUDA histories and summaries, role map, density field, linear solve traces, realization record, mask, preview, and STL are archived in [`docs/assets/data/elasticity-domain-regions-16x16x32/`](../docs/assets/data/elasticity-domain-regions-16x16x32/).
+The case, CPU/CUDA histories and summaries, role map, density field, linear solve traces, realization record, mask, preview, STL, and independent solid-only response are archived in [`docs/assets/data/elasticity-domain-regions-16x16x32/`](../docs/assets/data/elasticity-domain-regions-16x16x32/).

@@ -1,0 +1,23 @@
+	Command being timed: "build/repo-serial/topd2 --solid-voxel-record build/role-refined-16x16x32-serial/realization/elasticity-domain-regions-16x16x32.realization.json --solid-output build/role-refined-16x16x32-serial/realization/elasticity-domain-regions-16x16x32.reanalysis.json --linear-solver CGJacobi --solver-tolerance 1e-8 --solver-max-iterations 1500 --young-modulus 1.0 --poisson-ratio 0.3 --vertical-traction -1.0 --load-patch-y-center 0.5 --load-patch-y-width 0.2 --load-patch-z-center 0.5 --load-patch-z-width 0.2"
+	User time (seconds): 1.50
+	System time (seconds): 1.06
+	Percent of CPU this job got: 391%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.65
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 97552
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 12704
+	Voluntary context switches: 1853
+	Involuntary context switches: 503596
+	Swaps: 0
+	File system inputs: 160
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
