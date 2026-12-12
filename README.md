@@ -172,8 +172,12 @@ through `CUDAToolkit_ROOT` and carries that path into Kokkos's compile and link
 launchers. Kokkos's own `nvcc_wrapper` still needs `CUDA_ROOT` at build time,
 even when CMake already found the compiler. Use `tools/cmake_build.py` for
 CUDA-enabled CMake build trees; it reads the configured toolkit path from
-`CMakeCache.txt` and sets `CUDA_ROOT` for the build, so it works when `nvcc` is
-not on `PATH`.
+`CMakeCache.txt` and sets `CUDA_ROOT` for the build. It also checks the
+user-local CUDA install and the repository's legacy toolkit location when the
+cache is incomplete. On this workstation, CUDA 13.3 is installed at
+`~/.local/cuda-13.3`; interactive shells add its `bin` directory to `PATH`.
+Use the helper for CUDA-enabled Kokkos, deal.II, application, and test builds
+so clean shells do not depend on `nvcc` being on `PATH`.
 
 The `tests` CMake project builds tests against the selected deal.II and Kokkos
 installations. Configure and run both backends with:
@@ -312,7 +316,7 @@ deal.II and Kokkos installations. Configure and run them with:
 cmake -S tests -B build/backend-smoke \
   -Ddeal.II_DIR=/path/to/dealii/lib/cmake/deal.II \
   -DKokkos_DIR=/path/to/kokkos/lib/cmake/Kokkos
-cmake --build build/backend-smoke --parallel 1
+python3 tools/cmake_build.py build/backend-smoke --parallel 1
 ctest --test-dir build/backend-smoke --output-on-failure
 ```
 

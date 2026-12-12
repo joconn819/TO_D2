@@ -4,6 +4,7 @@
 import argparse
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -17,12 +18,23 @@ def cuda_root_from_cache(cache_path):
         if separator:
             cache[key.split(":", 1)[0]] = value
 
-    root = cache.get("CUDAToolkit_ROOT", "")
+    candidates = [
+        cache.get("CUDAToolkit_ROOT", ""),
+        os.environ.get("CUDA_ROOT", ""),
+        str(Path.home() / ".local" / "cuda-13.3"),
+        str(Path(__file__).resolve().parents[1] / "build" / "cuda13-local"
+            / "usr" / "local" / "cuda-13.3"),
+    ]
     nvcc = cache.get("CUDAToolkit_NVCC_EXECUTABLE", "")
-    if root and Path(root, "bin", "nvcc").is_file():
-        return Path(root)
-    if nvcc and Path(nvcc).is_file():
-        return Path(nvcc).resolve().parent.parent
+    if nvcc:
+        candidates.insert(0, str(Path(nvcc).parent.parent))
+    path_nvcc = shutil.which("nvcc")
+    if path_nvcc:
+        candidates.insert(0, str(Path(path_nvcc).resolve().parent.parent))
+
+    for candidate in candidates:
+        if candidate and (Path(candidate) / "bin" / "nvcc").is_file():
+            return Path(candidate).resolve()
     return None
 
 
@@ -44,9 +56,13 @@ def main(argv=None):
     cuda_root = cuda_root_from_cache(cache_path)
     if cuda_root:
         env["CUDA_ROOT"] = str(cuda_root)
-        nvcc = cuda_root / "bin" / "nvcc"
-        if not nvcc.is_file():
-            parser.error(f"configured CUDA toolkit has no nvcc at {nvcc}")
+    else:
+        cache = cache_path.read_text(encoding="utf-8")
+        if "Kokkos_ENABLE_CUDA:BOOL=ON" in cache:
+            parser.error(
+                "this build uses CUDA, but nvcc was not found; install the toolkit "
+                "or set CUDA_ROOT to its root directory"
+            )
 
     command = ["cmake", "--build", str(build_dir), *args.cmake_args]
     return subprocess.run(command, env=env, check=False).returncode
