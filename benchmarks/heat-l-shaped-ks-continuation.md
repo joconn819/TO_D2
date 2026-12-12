@@ -1,6 +1,6 @@
 # L-shaped heat KS cap continuation
 
-**Status:** feasibility and backend-parity evidence for an internal adaptation; convergence, KKT, refined-reference, and literature-reproduction gates remain open.
+**Status:** feasibility, backend parity, and independent frozen-design response/gradient evidence for an internal adaptation; optimizer convergence, KKT, refined reoptimization, and literature-reproduction gates remain open. See the [independent reference report](heat-l-shaped-ks-reference.md).
 
 ## Problem and settings
 
@@ -55,5 +55,5 @@ Run prior stages in order first because each stage references the preceding arch
 
 1. Justify the region and cap from a fully specified source problem, or keep this case clearly labeled as an internal adaptation.
 2. Expose or compute the optimizer KKT diagnostics needed to distinguish a feasible iterate from a converged constrained optimum.
-3. Compare the KS result and derivative against independent refined quadrature, including a refined mesh and consistent physical design transfer.
+3. Reoptimize after refinement and establish mesh-independent design quality. A frozen physical-density transfer has now been independently solved on 32², 64², and 128² meshes; sampled maximum changes shrink to 0.137% on the last rung. The coarse Q1 response and all 768 conductivity sensitivities match the independent reference. The transferred-field study does not establish optimizer stationarity or a mesh-converged topology.
 4. Continue to stricter caps only after resolving the move-bound and dual-feasibility failures. Do not describe the 0.91R₀ result as converged or as a reproduction.

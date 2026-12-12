@@ -25,6 +25,13 @@ deal_ii_setup_target(topd2)
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  if(Kokkos_ENABLE_CUDA AND CMAKE_GENERATOR MATCHES "Makefiles")
+    add_test(NAME cuda_build_environment_rules
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_cuda_build_environment.py"
+        "${CMAKE_BINARY_DIR}" topd2)
+    set_tests_properties(cuda_build_environment_rules PROPERTIES RUN_SERIAL TRUE)
+  endif()
   add_executable(test_elasticity_gmsh_solid_reanalysis
     tests/test_elasticity_gmsh_solid_reanalysis.cc
     Models/Elasticity.cc
@@ -48,7 +55,8 @@ if(BUILD_TESTING)
     tests/test_heat_optimization.cc Models/Heat.cc)
   deal_ii_setup_target(test_heat_optimization)
   target_compile_definitions(test_heat_optimization PRIVATE
-    TO_D2_CASES_DIR="${CMAKE_SOURCE_DIR}/cases")
+    TO_D2_CASES_DIR="${CMAKE_SOURCE_DIR}/cases"
+    TO_D2_TEST_SOURCE_DIR="${CMAKE_SOURCE_DIR}/tests")
   add_test(NAME heat_optimization_serial
     COMMAND test_heat_optimization serial)
   set_tests_properties(heat_optimization_serial PROPERTIES RUN_SERIAL TRUE

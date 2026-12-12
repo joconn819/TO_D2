@@ -220,6 +220,12 @@ deal.II MatrixFree cases are CPU-only. These are integration smokes, not
 academic reference benchmarks. Keep build parallelism at one job
 on memory-constrained machines. Run a case manually with:
 
+CUDA builds using Makefiles register `cuda_build_environment_rules`, which
+checks that generated compile commands restore the cached toolkit path in
+clean shells and that `nvcc_wrapper` receives only one optimization level.
+This is a small configuration regression check; CUDA app compilation should
+still use one build job to stay within the machine's memory limit.
+
 ```sh
 python3 tools/topd2.py run cases/minimal.json \
   --executable build/app/topd2 --backend serial --output-dir build/results

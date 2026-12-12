@@ -6,11 +6,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <string>
+#include <sstream>
 #include <utility>
 #include <vector>
 
@@ -77,6 +79,83 @@ namespace
                   << gmsh_flux_coarse.heat_balance_error << '/'
                   << gmsh_flux_fine.heat_balance_error
                   << ", compliance=" << gmsh_flux_fine.compliance << '\n';
+        return EXIT_FAILURE;
+      }
+
+    std::vector<double> independent_conductivity;
+    std::vector<double> independent_ks_sensitivity;
+    {
+      std::ifstream reference_file(
+        std::string(TO_D2_TEST_SOURCE_DIR) +
+        "/fixtures/heat-l-shaped-ks-reference.csv");
+      std::string line;
+      if (!reference_file || !std::getline(reference_file, line))
+        throw std::runtime_error(
+          "cannot read independent L-shaped KS reference fixture");
+      std::size_t expected_index = 0;
+      while (std::getline(reference_file, line))
+        {
+          std::istringstream row(line);
+          std::string index_text, conductivity_text, sensitivity_text;
+          if (!std::getline(row, index_text, ',') ||
+              !std::getline(row, conductivity_text, ',') ||
+              !std::getline(row, sensitivity_text, ','))
+            throw std::runtime_error(
+              "malformed independent L-shaped KS reference row");
+          if (std::stoul(index_text) != expected_index)
+            throw std::runtime_error(
+              "independent L-shaped KS cells are not in contiguous order");
+          independent_conductivity.push_back(std::stod(conductivity_text));
+          independent_ks_sensitivity.push_back(std::stod(sensitivity_text));
+          ++expected_index;
+        }
+    }
+    auto gmsh_ks_reference = gmsh_flux_reference;
+    gmsh_ks_reference.cell_conductivity = independent_conductivity;
+    gmsh_ks_reference.mean_temperature_region = {
+      "central-half-internal-adaptation", 0.25, 0.75, 0.25, 0.75,
+      "ks_maximum_temperature", 2.0};
+    const auto gmsh_ks_result = topd2::solve_heat(gmsh_ks_reference);
+    double maximum_sensitivity_error = 0.0;
+    double sensitivity_error_squared = 0.0;
+    double reference_sensitivity_squared = 0.0;
+    if (gmsh_ks_result.cell_conductivity_sensitivities.size() !=
+          independent_ks_sensitivity.size())
+      throw std::runtime_error(
+        "imported L-shaped KS sensitivity count differs from its reference");
+    for (std::size_t cell = 0;
+         cell < independent_ks_sensitivity.size(); ++cell)
+      {
+        const double error =
+          gmsh_ks_result.cell_conductivity_sensitivities[cell] -
+          independent_ks_sensitivity[cell];
+        maximum_sensitivity_error =
+          std::max(maximum_sensitivity_error, std::abs(error));
+        sensitivity_error_squared += error * error;
+        reference_sensitivity_squared +=
+          independent_ks_sensitivity[cell] * independent_ks_sensitivity[cell];
+      }
+    const double relative_sensitivity_error = std::sqrt(
+      sensitivity_error_squared /
+      std::max(1e-30, reference_sensitivity_squared));
+    const double ks_reference_error = std::abs(
+      gmsh_ks_result.ks_maximum_temperature - 273.7588008931056);
+    std::cout << "Independent L-shaped KS reference on " << backend
+              << ": response absolute error=" << ks_reference_error
+              << ", maximum conductivity-gradient error="
+              << maximum_sensitivity_error
+              << ", relative gradient L2 error="
+              << relative_sensitivity_error << '\n';
+    if (ks_reference_error > 2e-6 ||
+        maximum_sensitivity_error > 2e-6 ||
+        relative_sensitivity_error > 2e-8)
+      {
+        std::cerr << "independent imported L-shaped KS value/sensitivity "
+                     "reference failed on " << backend
+                  << ": value=" << gmsh_ks_result.ks_maximum_temperature
+                  << ", max sensitivity error=" << maximum_sensitivity_error
+                  << ", relative sensitivity error="
+                  << relative_sensitivity_error << '\n';
         return EXIT_FAILURE;
       }
 
