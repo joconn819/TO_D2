@@ -16,7 +16,11 @@
     "origin": [0.0, 0.0],
     "physical_boundary_ids": {
       "TopLeftSink": 4,
+      "RightFlux": 2,
       "Insulated": 1
+    },
+    "physical_boundary_fluxes": {
+      "RightFlux": 100.0
     }
   },
   "domain_regions": [
@@ -29,6 +33,9 @@
     "move_limit": 0.2,
     "design_filter": "two_field_density",
     "regularization_type": "none"
+  },
+  "load": {
+    "heat_source": 0.0
   },
   "outputs": {
     "directory": "results/heat-l-shaped-32x32"

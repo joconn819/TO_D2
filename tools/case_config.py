@@ -43,6 +43,7 @@ DEFAULTS = {
         "clamp_group": "",
         "load_group": "",
         "physical_boundary_ids": {},
+        "physical_boundary_fluxes": {},
         "nx": 40,
         "ny": 20,
         "nz": 1,
@@ -1475,6 +1476,10 @@ def load_case(path):
 
     mesh = resolved["mesh"]
     dimension = resolved["dimension"]
+    if not isinstance(mesh["physical_boundary_fluxes"], dict):
+        raise CaseConfigError(
+            "mesh.physical_boundary_fluxes must be an object"
+        )
     gmsh_mesh_info = None
     gmsh_l_bracket = (
         resolved["physics"] == "elasticity" and
@@ -1488,6 +1493,11 @@ def load_case(path):
             (mesh["clamp_group"] or mesh["load_group"])):
         raise CaseConfigError(
             "mesh.clamp_group and mesh.load_group require mesh.type=gmsh"
+        )
+    if (mesh["type"] != "gmsh" and
+            mesh["physical_boundary_fluxes"]):
+        raise CaseConfigError(
+            "mesh.physical_boundary_fluxes require mesh.type=gmsh"
         )
     if mesh["type"] == "gmsh":
         if (type(mesh["refinement_level"]) is not int or
@@ -1672,6 +1682,10 @@ def load_case(path):
                 raise CaseConfigError(
                     "mesh.physical_boundary_ids is only used by Gmsh heat cases"
                 )
+            if mesh["physical_boundary_fluxes"]:
+                raise CaseConfigError(
+                    "mesh.physical_boundary_fluxes is only used by Gmsh heat cases"
+                )
             if resolved["load"]["source_regions"] or resolved["load"]["sampled_source"]:
                 raise CaseConfigError("Gmsh l_bracket does not support heat sources")
         else:
@@ -1699,6 +1713,43 @@ def load_case(path):
                 [known_boundary_groups[name], boundary_ids[name]]
                 for name in sorted(boundary_ids)
             ]
+            physical_fluxes = mesh["physical_boundary_fluxes"]
+            if set(physical_fluxes) - set(known_boundary_groups):
+                raise CaseConfigError(
+                    "mesh.physical_boundary_fluxes keys must name Gmsh boundary groups"
+                )
+            fluxes_by_solver_id = {}
+            for name, value in physical_fluxes.items():
+                if not _finite_number(value) or value == 0.0:
+                    raise CaseConfigError(
+                        "Gmsh boundary heat fluxes must be finite and nonzero"
+                    )
+                solver_id = boundary_ids[name]
+                if solver_id == 4:
+                    raise CaseConfigError(
+                        "the Gmsh sink group cannot also prescribe a heat flux"
+                    )
+                fluxes_by_solver_id.setdefault(solver_id, []).append((name, value))
+            for solver_id, selected in fluxes_by_solver_id.items():
+                mapped_groups = [name for name, value in boundary_ids.items()
+                                 if value == solver_id]
+                if (set(name for name, _ in selected) != set(mapped_groups) or
+                        len({value for _, value in selected}) != 1):
+                    raise CaseConfigError(
+                        "all Gmsh groups sharing a canonical boundary ID must prescribe the same heat-flux condition"
+                    )
+            mesh["gmsh_boundary_fluxes"] = [
+                [solver_id, selected[0][1]]
+                for solver_id, selected in sorted(fluxes_by_solver_id.items())
+            ]
+            boundary_measures = {
+                group["name"]: group["measure"]
+                for group in gmsh_mesh_info["boundary_groups"]
+            }
+            mesh["gmsh_boundary_flux_integral"] = sum(
+                flux * boundary_measures[name]
+                for name, flux in physical_fluxes.items()
+            )
             if resolved["load"]["source_regions"] or resolved["load"]["sampled_source"]:
                 raise CaseConfigError(
                     "Gmsh heat optimization currently requires a uniform heat source"
@@ -2319,10 +2370,22 @@ def load_case(path):
             raise CaseConfigError(
                 "material.thermal_conductivity must be positive and finite"
             )
-        if not _finite_number(resolved["load"]["heat_source"]) or resolved[
-            "load"
-        ]["heat_source"] <= 0:
-            raise CaseConfigError("load.heat_source must be positive and finite")
+        heat_source = resolved["load"]["heat_source"]
+        source_measure = mesh.get("active_domain_measure")
+        if source_measure is None:
+            source_measure = mesh["width"] * mesh["height"]
+            if dimension == 3:
+                source_measure *= mesh["depth"]
+        total_heat_input = (
+            heat_source * source_measure +
+            mesh.get("gmsh_boundary_flux_integral", 0.0)
+        )
+        if (not _finite_number(heat_source) or heat_source < 0.0 or
+                not _finite_number(total_heat_input) or
+                total_heat_input <= 0.0):
+            raise CaseConfigError(
+                "heat cases require positive net integrated heat input"
+            )
         load_cases = resolved["load"]["cases"]
         if load_cases:
             if (resolved["benchmark"] not in {

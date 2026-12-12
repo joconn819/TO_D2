@@ -47,6 +47,8 @@ if(BUILD_TESTING)
   add_executable(test_heat_optimization
     tests/test_heat_optimization.cc Models/Heat.cc)
   deal_ii_setup_target(test_heat_optimization)
+  target_compile_definitions(test_heat_optimization PRIVATE
+    TO_D2_CASES_DIR="${CMAKE_SOURCE_DIR}/cases")
   add_test(NAME heat_optimization_serial
     COMMAND test_heat_optimization serial)
   set_tests_properties(heat_optimization_serial PROPERTIES RUN_SERIAL TRUE

@@ -362,6 +362,36 @@ namespace
     return mapping;
   }
 
+  topd2::HeatBoundaryFluxes2D gmsh_heat_boundary_fluxes(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--gmsh-heat-boundary-fluxes");
+    if (found == options.end())
+      return {};
+    topd2::HeatBoundaryFluxes2D fluxes;
+    std::set<unsigned int> seen_ids;
+    std::istringstream input(found->second);
+    std::string item;
+    while (std::getline(input, item, ','))
+      {
+        const auto separator = item.find(':');
+        if (separator == std::string::npos)
+          throw std::invalid_argument(
+            "--gmsh-heat-boundary-fluxes items must be canonical-id:value");
+        std::size_t consumed_id = 0, consumed_flux = 0;
+        const auto id = std::stoul(item.substr(0, separator), &consumed_id);
+        const double flux = std::stod(item.substr(separator + 1), &consumed_flux);
+        if (consumed_id != separator ||
+            consumed_flux != item.size() - separator - 1 || id >= 4 ||
+            !std::isfinite(flux) || flux == 0.0 ||
+            !seen_ids.insert(static_cast<unsigned int>(id)).second)
+          throw std::invalid_argument(
+            "invalid Gmsh heat flux; use unique non-sink IDs 0..3 and finite nonzero values");
+        fluxes.emplace_back(static_cast<unsigned int>(id), flux);
+      }
+    return fluxes;
+  }
+
   topd2::DomainRegions3D domain_regions_3d(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -2903,12 +2933,15 @@ int main(int argc, char **argv)
           const auto imported_heat_roles = heat_cell_roles(options);
           const auto imported_heat_boundary_remapping =
             gmsh_boundary_remapping(options);
+          const auto imported_heat_boundary_fluxes =
+            gmsh_heat_boundary_fluxes(options);
           const std::string imported_heat_mesh = options.count(
             "--gmsh-heat-optimization") != 0 ?
             required(options, "--gmsh-heat-optimization") : std::string{};
           if ((!imported_heat_mesh.empty() && imported_heat_roles.empty()) ||
               (imported_heat_mesh.empty() &&
-               !imported_heat_boundary_remapping.empty()))
+               (!imported_heat_boundary_remapping.empty() ||
+                !imported_heat_boundary_fluxes.empty())))
             throw std::invalid_argument(
               "Gmsh heat optimization requires a mesh, cell roles, and boundary remapping");
           if ((!design_regions.empty() || !design_regions_3d.empty()) &&
@@ -3184,7 +3217,8 @@ int main(int argc, char **argv)
               polynomial_degree,
               geometry_2d, selected_on_the_fly_filter(options),
               design_regions, imported_heat_roles, imported_heat_mesh,
-              imported_heat_boundary_remapping);
+              imported_heat_boundary_remapping,
+              imported_heat_boundary_fluxes);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{

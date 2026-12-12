@@ -22,6 +22,12 @@ def read_run(prefix):
 
     assert resolved["name"] == "heat-l-shaped-32x32"
     assert resolved["mesh"]["effective_subdivisions"] == [32, 32]
+    assert resolved["mesh"]["gmsh_boundary_fluxes"] == [[2, 100.0]]
+    assert math.isclose(
+        resolved["mesh"]["gmsh_boundary_flux_integral"], 50.0,
+        rel_tol=0.0, abs_tol=1e-12,
+    )
+    assert resolved["load"]["heat_source"] == 0.0
     assert roles["dimensions_xy"] == [32, 32]
     assert roles["role_counts"] == {
         "design": 768, "nondesign_solid": 0, "nondesign_void": 256
@@ -59,9 +65,13 @@ def main(args):
         summary_b, history_b, grid_b = second
         assert len(history_a) == len(history_b)
         for column in ("objective", "volume_fraction", "max_design_change"):
-            delta = max(abs(float(a[column]) - float(b[column]))
-                        for a, b in zip(history_a, history_b))
-            assert delta <= 2e-9, (column, delta)
+            for row_a, row_b in zip(history_a, history_b):
+                value_a = float(row_a[column])
+                value_b = float(row_b[column])
+                tolerance = max(
+                    2e-9, 2e-12 * max(abs(value_a), abs(value_b)))
+                delta = abs(value_a - value_b)
+                assert delta <= tolerance, (column, delta, tolerance)
         values_a = [value for row in grid_a.density for value in row]
         values_b = [value for row in grid_b.density for value in row]
         assert max(abs(a - b) for a, b in zip(values_a, values_b)) <= 2e-7

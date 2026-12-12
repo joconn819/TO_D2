@@ -22,9 +22,9 @@ def generate(nx: int, ny: int, notch_fraction: float) -> str:
     node_id = {ij: i + 1 for i, ij in enumerate(used_nodes)}
     active = set(cells)
 
-    # Direction order is bottom, right, top, left. Only the outer top-left
-    # segment is a fixed-temperature sink; every remaining exposed edge is
-    # insulated in this literature-inspired adaptation.
+    # Direction order is bottom, right, top, left. The top-left edge is a
+    # fixed-temperature sink, and the lower half of the right edge carries the
+    # cited 100 W/m^2 heat flux; the remaining edges are insulated.
     directions = (
         ((0, -1), (0, 0), (1, 0), "bottom"),
         ((1, 0), (1, 0), (1, 1), "right"),
@@ -39,15 +39,19 @@ def generate(nx: int, ny: int, notch_fraction: float) -> str:
             group = 2
             if side == "top" and y == ny - 1 and x < notch_x:
                 group = 1
+            elif side == "right" and x == nx - 1 and y < ny - notch_y:
+                group = 2
+            else:
+                group = 3
             first = node_id[(x + first_offset[0], y + first_offset[1])]
             second = node_id[(x + second_offset[0], y + second_offset[1])]
             boundaries.append((group, first, second))
 
     lines = [
         "$MeshFormat", "2.2 0 8", "$EndMeshFormat",
-        "$PhysicalNames", "3",
-        '1 1 "TopLeftSink"', '1 2 "Insulated"',
-        '2 3 "LDomain"', "$EndPhysicalNames",
+        "$PhysicalNames", "4",
+        '1 1 "TopLeftSink"', '1 2 "RightFlux"',
+        '1 3 "Insulated"', '2 4 "LDomain"', "$EndPhysicalNames",
         "$Nodes", str(len(used_nodes)),
     ]
     for (x, y), identifier in node_id.items():
@@ -60,7 +64,7 @@ def generate(nx: int, ny: int, notch_fraction: float) -> str:
     for x, y in cells:
         corners = ((x, y), (x + 1, y), (x + 1, y + 1), (x, y + 1))
         nodes = " ".join(str(node_id[corner]) for corner in corners)
-        lines.append(f"{element_id} 3 2 3 1 {nodes}")
+        lines.append(f"{element_id} 3 2 4 1 {nodes}")
         element_id += 1
     lines.extend(("$EndElements", ""))
     return "\n".join(lines)

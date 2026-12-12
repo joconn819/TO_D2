@@ -1030,6 +1030,15 @@ def main():
             "--heat-cell-roles-json",
             json.dumps(case["mesh"]["domain_role_codes_yx"], separators=(",", ":")),
         ])
+        if case["mesh"].get("gmsh_boundary_fluxes"):
+            command.extend([
+                "--gmsh-heat-boundary-fluxes",
+                ",".join(
+                    f"{boundary_id}:{flux}"
+                    for boundary_id, flux in case["mesh"][
+                        "gmsh_boundary_fluxes"]
+                ),
+            ])
     elif case["domain_regions"]:
         command.extend([
             "--domain-regions-json",

@@ -217,7 +217,45 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(roles.count(0), 32 * 32 - 16 * 16)
         self.assertEqual(roles.count(2), 16 * 16)
         self.assertEqual(case["mesh"]["gmsh_boundary_remapping"],
-                         [[2, 1], [1, 4]])
+                         [[3, 1], [2, 2], [1, 4]])
+        self.assertEqual(case["mesh"]["gmsh_boundary_fluxes"], [[2, 100.0]])
+        self.assertEqual(case["load"]["heat_source"], 0.0)
+
+    def test_rejects_boundary_fluxes_on_generated_heat_meshes(self):
+        data = json.loads((ROOT / "cases" / "minimal-heat.json").read_text())
+        data["mesh"]["physical_boundary_fluxes"] = {"Right": 100.0}
+        with self.assertRaisesRegex(CaseConfigError,
+                                    "physical_boundary_fluxes require mesh.type=gmsh"):
+            load_case(self.write_case_in_cases_directory(data))
+
+    def test_gmsh_heat_flux_cannot_reuse_sink_or_insulated_boundary_id(self):
+        data = json.loads((ROOT / "cases" /
+                           "heat-l-shaped-32x32.json").read_text())
+        data["mesh"]["physical_boundary_fluxes"] = {"TopLeftSink": 100.0}
+        with self.assertRaisesRegex(CaseConfigError, "sink group"):
+            load_case(self.write_case_in_cases_directory(data))
+
+        data = json.loads((ROOT / "cases" /
+                           "heat-l-shaped-32x32.json").read_text())
+        data["mesh"]["physical_boundary_ids"]["Insulated"] = 2
+        with self.assertRaisesRegex(CaseConfigError, "sharing a canonical"):
+            load_case(self.write_case_in_cases_directory(data))
+
+    def test_zero_heat_source_requires_positive_gmsh_boundary_flux(self):
+        data = json.loads((ROOT / "cases" /
+                           "heat-l-shaped-32x32.json").read_text())
+        data["mesh"]["physical_boundary_fluxes"] = {}
+        with self.assertRaisesRegex(CaseConfigError, "positive net integrated"):
+            load_case(self.write_case_in_cases_directory(data))
+
+        data = json.loads((ROOT / "cases" /
+                           "heat-l-shaped-32x32.json").read_text())
+        data["mesh"]["physical_boundary_fluxes"] = {
+            "RightFlux": 100.0,
+            "Insulated": -200.0,
+        }
+        with self.assertRaisesRegex(CaseConfigError, "positive net integrated"):
+            load_case(self.write_case_in_cases_directory(data))
 
     def test_imported_gmsh_heat_uniformly_refines_cell_roles(self):
         case = load_case(

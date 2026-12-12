@@ -44,10 +44,10 @@ class GmshInspectorTests(unittest.TestCase):
             ["void", "design", "solid"],
         ]
         expected_boundaries = [
-            {"name": "sink", "tag": 1, "count": 2},
-            {"name": "right", "tag": 2, "count": 2},
-            {"name": "bottom", "tag": 3, "count": 3},
-            {"name": "top", "tag": 4, "count": 3},
+            {"name": "sink", "tag": 1, "count": 2, "measure": 2.0},
+            {"name": "right", "tag": 2, "count": 2, "measure": 2.0},
+            {"name": "bottom", "tag": 3, "count": 3, "measure": 3.0},
+            {"name": "top", "tag": 4, "count": 3, "measure": 3.0},
         ]
         for filename, version in (("structured-roles-3x2-v2.msh", "2.2"),
                                   ("structured-roles-3x2-v4.msh", "4.1")):

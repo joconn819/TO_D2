@@ -40,6 +40,46 @@ namespace
 
   int run_case(const std::string &backend)
   {
+    topd2::HeatProblem gmsh_flux_reference;
+    gmsh_flux_reference.subdivisions_x = 32;
+    gmsh_flux_reference.subdivisions_y = 32;
+    gmsh_flux_reference.source = [](const dealii::Point<2> &) { return 0.0; };
+    gmsh_flux_reference.gmsh_mesh_file =
+      std::string(TO_D2_CASES_DIR) + "/heat-l-shaped-32x32.msh";
+    gmsh_flux_reference.gmsh_boundary_id_remapping = {
+      {3, 1}, {2, 2}, {1, 4}};
+    gmsh_flux_reference.boundaries = {
+      {0, topd2::HeatBoundaryType::insulated, {}},
+      {1, topd2::HeatBoundaryType::insulated, {}},
+      {2, topd2::HeatBoundaryType::flux,
+       [](const dealii::Point<2> &) { return 100.0; }},
+      {3, topd2::HeatBoundaryType::insulated, {}},
+      {4, topd2::HeatBoundaryType::dirichlet,
+       [](const dealii::Point<2> &) { return 0.0; }}};
+    const auto gmsh_flux_coarse = topd2::solve_heat(gmsh_flux_reference);
+    auto gmsh_flux_fine_reference = gmsh_flux_reference;
+    gmsh_flux_fine_reference.subdivisions_x = 64;
+    gmsh_flux_fine_reference.subdivisions_y = 64;
+    const auto gmsh_flux_fine =
+      topd2::solve_heat(gmsh_flux_fine_reference);
+    if (gmsh_flux_coarse.dofs != 833 || gmsh_flux_fine.dofs != 3201 ||
+        std::abs(gmsh_flux_fine.source_integral) > 1e-12 ||
+        std::abs(gmsh_flux_fine.prescribed_boundary_flux - 50.0) > 1e-10 ||
+        gmsh_flux_fine.compliance <= 0.0 ||
+        std::abs(gmsh_flux_fine.heat_balance_error) >=
+          std::abs(gmsh_flux_coarse.heat_balance_error) ||
+        std::abs(gmsh_flux_fine.heat_balance_error) > 50.0 * 5e-5)
+      {
+        std::cerr << "Gmsh L-shaped boundary-flux reference failed on "
+                  << backend << ": flux="
+                  << gmsh_flux_fine.prescribed_boundary_flux
+                  << ", coarse/fine balance="
+                  << gmsh_flux_coarse.heat_balance_error << '/'
+                  << gmsh_flux_fine.heat_balance_error
+                  << ", compliance=" << gmsh_flux_fine.compliance << '\n';
+        return EXIT_FAILURE;
+      }
+
     topd2::HeatProblem unsupported_heat_solver;
     unsupported_heat_solver.subdivisions_x = 4;
     unsupported_heat_solver.subdivisions_y = 3;

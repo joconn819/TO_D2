@@ -279,6 +279,8 @@ namespace topd2
     HeatScalarField value;
   };
 
+  using HeatBoundaryFluxes2D = std::vector<std::pair<unsigned int, double>>;
+
   struct HeatBoundaryCondition3D
   {
     unsigned int boundary_id = 0;
@@ -629,7 +631,8 @@ namespace topd2
                                                        const HeatDomainRegions &domain_regions = {},
                                                        const std::vector<HeatDomainRegionRole> &explicit_cell_roles = {},
                                                        const std::string &gmsh_mesh_file = {},
-                                                       const std::vector<std::pair<unsigned int, unsigned int>> &gmsh_boundary_id_remapping = {});
+                                                       const std::vector<std::pair<unsigned int, unsigned int>> &gmsh_boundary_id_remapping = {},
+                                                       const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {});
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

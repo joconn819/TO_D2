@@ -643,6 +643,7 @@ def inspect_structured_quad_grid(
         }
         seen_boundary_edges: set[tuple[str, int, int]] = set()
         boundary_counts: Counter[int] = Counter()
+        boundary_measures: Counter[int] = Counter()
         boundary_cells_by_tag: dict[int, set[tuple[int, int]]] = {}
         for element in boundary_elements:
             if len(set(element.node_tags)) != 2:
@@ -690,6 +691,8 @@ def inspect_structured_quad_grid(
                     "exposed boundary edge must have exactly one active cell")
             for physical_tag in element.physical_tags:
                 boundary_counts[physical_tag] += 1
+                boundary_measures[physical_tag] += math.hypot(
+                    second[0] - first[0], second[1] - first[1])
                 boundary_cells_by_tag.setdefault(physical_tag, set()).update(
                     active_adjacent)
         if seen_boundary_edges != expected_boundary_edges:
@@ -702,6 +705,7 @@ def inspect_structured_quad_grid(
                 "name": physical_names[(1, tag)],
                 "tag": tag,
                 "count": count,
+                "measure": boundary_measures[tag],
             }
             if include_boundary_cells:
                 group["active_cells_xy"] = [

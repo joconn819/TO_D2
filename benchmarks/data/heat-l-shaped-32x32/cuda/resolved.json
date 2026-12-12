@@ -19,7 +19,7 @@
   "load": {
     "aggregation": "weighted_sum",
     "cases": [],
-    "heat_source": 1.0,
+    "heat_source": 0.0,
     "patch": {
       "center_y": 0.5,
       "center_z": 0.5,
@@ -1093,6 +1093,13 @@
       32
     ],
     "file": "heat-l-shaped-32x32.msh",
+    "gmsh_boundary_flux_integral": 50.0,
+    "gmsh_boundary_fluxes": [
+      [
+        2,
+        100.0
+      ]
+    ],
     "gmsh_boundary_groups": [
       {
         "active_cells_xy": [
@@ -1162,8 +1169,81 @@
           ]
         ],
         "count": 16,
+        "measure": 0.5,
         "name": "TopLeftSink",
         "tag": 1
+      },
+      {
+        "active_cells_xy": [
+          [
+            31,
+            0
+          ],
+          [
+            31,
+            1
+          ],
+          [
+            31,
+            2
+          ],
+          [
+            31,
+            3
+          ],
+          [
+            31,
+            4
+          ],
+          [
+            31,
+            5
+          ],
+          [
+            31,
+            6
+          ],
+          [
+            31,
+            7
+          ],
+          [
+            31,
+            8
+          ],
+          [
+            31,
+            9
+          ],
+          [
+            31,
+            10
+          ],
+          [
+            31,
+            11
+          ],
+          [
+            31,
+            12
+          ],
+          [
+            31,
+            13
+          ],
+          [
+            31,
+            14
+          ],
+          [
+            31,
+            15
+          ]
+        ],
+        "count": 16,
+        "measure": 0.5,
+        "name": "RightFlux",
+        "tag": 2
       },
       {
         "active_cells_xy": [
@@ -1300,15 +1380,7 @@
             1
           ],
           [
-            31,
-            1
-          ],
-          [
             0,
-            2
-          ],
-          [
-            31,
             2
           ],
           [
@@ -1316,15 +1388,7 @@
             3
           ],
           [
-            31,
-            3
-          ],
-          [
             0,
-            4
-          ],
-          [
-            31,
             4
           ],
           [
@@ -1332,15 +1396,7 @@
             5
           ],
           [
-            31,
-            5
-          ],
-          [
             0,
-            6
-          ],
-          [
-            31,
             6
           ],
           [
@@ -1348,15 +1404,7 @@
             7
           ],
           [
-            31,
-            7
-          ],
-          [
             0,
-            8
-          ],
-          [
-            31,
             8
           ],
           [
@@ -1364,15 +1412,7 @@
             9
           ],
           [
-            31,
-            9
-          ],
-          [
             0,
-            10
-          ],
-          [
-            31,
             10
           ],
           [
@@ -1380,15 +1420,7 @@
             11
           ],
           [
-            31,
-            11
-          ],
-          [
             0,
-            12
-          ],
-          [
-            31,
             12
           ],
           [
@@ -1396,15 +1428,7 @@
             13
           ],
           [
-            31,
-            13
-          ],
-          [
             0,
-            14
-          ],
-          [
-            31,
             14
           ],
           [
@@ -1604,15 +1628,20 @@
             31
           ]
         ],
-        "count": 112,
+        "count": 96,
+        "measure": 3.0,
         "name": "Insulated",
-        "tag": 2
+        "tag": 3
       }
     ],
     "gmsh_boundary_remapping": [
       [
-        2,
+        3,
         1
+      ],
+      [
+        2,
+        2
       ],
       [
         1,
@@ -1634,8 +1663,12 @@
       0.0,
       0.0
     ],
+    "physical_boundary_fluxes": {
+      "RightFlux": 100.0
+    },
     "physical_boundary_ids": {
       "Insulated": 1,
+      "RightFlux": 2,
       "TopLeftSink": 4
     },
     "refinement_level": 0,
@@ -1696,7 +1729,7 @@
   "optimizer": "OC",
   "outputs": {
     "density_field": "final",
-    "directory": "build/case-runs/heat-l-shaped-32x32-cuda"
+    "directory": "/home/justin/TO_D2/build/repo-cuda-nvcc-regression-final/case-runs/heat-l-shaped-32x32-cuda"
   },
   "physics": "heat",
   "preconditioner": "automatic",

@@ -162,7 +162,8 @@ namespace topd2
       const std::vector<double> &cell_conductivity,
       const HeatSinkPatch2D &sink_patch,
       const HeatSourceRegions &source_regions,
-      const DomainGeometry2D &domain)
+      const DomainGeometry2D &domain,
+      const HeatBoundaryFluxes2D &boundary_fluxes = {})
     {
       if (!domain.is_valid())
         throw std::invalid_argument("invalid 2D heat domain geometry");
@@ -180,6 +181,17 @@ namespace topd2
         {2, HeatBoundaryType::insulated, {}},
         {3, HeatBoundaryType::insulated, {}},
         {4, HeatBoundaryType::dirichlet, [](const Point<2> &) { return 0.0; }}};
+      std::set<unsigned int> configured_flux_ids;
+      for (const auto &[boundary_id, flux] : boundary_fluxes)
+        {
+          if (boundary_id >= 4 || !std::isfinite(flux) || flux == 0.0 ||
+              !configured_flux_ids.insert(boundary_id).second)
+            throw std::invalid_argument(
+              "heat boundary fluxes require unique non-sink IDs in [0, 3] and finite nonzero values");
+          problem.boundaries[boundary_id] = {
+            boundary_id, HeatBoundaryType::flux,
+            [flux](const Point<2> &) { return flux; }};
+        }
       std::vector<std::array<double, 2>> physical_intervals;
       std::vector<double> fallback_centers;
       for (const auto &interval : heat_sink_intervals_2d(sink_patch))
@@ -533,7 +545,8 @@ namespace topd2
       const std::vector<unsigned int> &structured_to_active_cell = {},
       const std::string &gmsh_mesh_file = {},
       const std::vector<std::pair<unsigned int, unsigned int>> &
-        gmsh_boundary_id_remapping = {})
+          gmsh_boundary_id_remapping = {},
+        const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!domain.is_valid())
@@ -671,7 +684,7 @@ namespace topd2
           auto problem = make_volume_to_sink_problem(
             subdivisions_x, subdivisions_y, load_case.heat_source,
             solver_cell_conductivity, case_sink_patch, load_case.source_regions,
-            domain);
+            domain, gmsh_boundary_fluxes);
           if (imported_mesh)
             {
               if (load_case.has_sink_patch)
@@ -701,6 +714,12 @@ namespace topd2
           problem.linear_solver_options = solver_options;
           problem.polynomial_degree = polynomial_degree;
           const auto state = solve_heat(problem);
+          const double integrated_heat_input =
+            state.source_integral + state.prescribed_boundary_flux;
+          if (!std::isfinite(integrated_heat_input) ||
+              integrated_heat_input <= 0.0)
+            throw std::invalid_argument(
+              "each heat optimization load case must inject positive net heat");
           evaluation.dofs = state.dofs;
           const double response = mean_temperature_region.name.empty() ?
             state.compliance : state.mean_temperature;
@@ -914,7 +933,8 @@ namespace topd2
       const std::vector<HeatDomainRegionRole> &explicit_cell_roles = {},
       const std::string &gmsh_mesh_file = {},
       const std::vector<std::pair<unsigned int, unsigned int>> &
-        gmsh_boundary_id_remapping = {})
+        gmsh_boundary_id_remapping = {},
+      const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {})
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -956,6 +976,24 @@ namespace topd2
       if (imported_mesh != !gmsh_boundary_id_remapping.empty())
         throw std::invalid_argument(
           "imported heat optimization requires both a Gmsh mesh file and boundary remapping");
+      if (!imported_mesh && !gmsh_boundary_fluxes.empty())
+        throw std::invalid_argument(
+          "Gmsh boundary heat fluxes require an imported heat mesh");
+      if (heat_source < 0.0 ||
+          (heat_source == 0.0 && gmsh_boundary_fluxes.empty()))
+        throw std::invalid_argument(
+          "heat optimization requires positive volumetric heating or a Gmsh boundary heat flux");
+      std::set<unsigned int> configured_flux_ids;
+      for (const auto &[boundary_id, flux] : gmsh_boundary_fluxes)
+        if (boundary_id >= 4 || !std::isfinite(flux) || flux == 0.0 ||
+            !configured_flux_ids.insert(boundary_id).second ||
+            std::none_of(gmsh_boundary_id_remapping.begin(),
+                         gmsh_boundary_id_remapping.end(),
+                         [boundary_id](const auto &remapping) {
+                           return remapping.second == boundary_id;
+                         }))
+          throw std::invalid_argument(
+            "Gmsh heat fluxes must target unique, remapped non-sink boundary IDs in [0, 3]");
       if (imported_mesh && !domain_regions.empty())
         throw std::invalid_argument(
           "imported heat optimization uses explicit cell roles, not generated geometric regions");
@@ -1204,7 +1242,8 @@ namespace topd2
                                                     role_mapping.roles,
                                                     structured_to_active_cell,
                                                     gmsh_mesh_file,
-                                                    gmsh_boundary_id_remapping);
+                                                    gmsh_boundary_id_remapping,
+                                                    gmsh_boundary_fluxes);
         record_solve_traces(evaluation);
         return evaluation;
       };
@@ -2800,11 +2839,14 @@ namespace topd2
     const std::vector<HeatDomainRegionRole> &explicit_cell_roles,
     const std::string &gmsh_mesh_file,
     const std::vector<std::pair<unsigned int, unsigned int>> &
-      gmsh_boundary_id_remapping)
+      gmsh_boundary_id_remapping,
+    const HeatBoundaryFluxes2D &gmsh_boundary_fluxes)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
-        !(std::isfinite(heat_source) && heat_source > 0.0) ||
+        !(std::isfinite(heat_source) && heat_source >= 0.0) ||
+        (heat_source == 0.0 &&
+         (gmsh_mesh_file.empty() || gmsh_boundary_fluxes.empty())) ||
         !(std::isfinite(volume_fraction) && volume_fraction > 1e-3 &&
           volume_fraction <= 1.0) ||
         !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
@@ -2867,7 +2909,8 @@ namespace topd2
                                                    domain_regions,
                                                    explicit_cell_roles,
                                                    gmsh_mesh_file,
-                                                   gmsh_boundary_id_remapping);
+                                                   gmsh_boundary_id_remapping,
+                                                   gmsh_boundary_fluxes);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -2908,7 +2951,8 @@ namespace topd2
                                                  domain_regions,
                                                  explicit_cell_roles,
                                                  gmsh_mesh_file,
-                                                 gmsh_boundary_id_remapping);
+                                                 gmsh_boundary_id_remapping,
+                                                 gmsh_boundary_fluxes);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(

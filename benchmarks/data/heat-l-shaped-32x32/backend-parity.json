@@ -1,6 +1,7 @@
 {
   "serial_history_rows": 41,
   "cuda_history_rows": 41,
-  "maximum_objective_difference": 3.8191672047105385e-14,
+  "maximum_objective_difference": 5.180481821298599e-09,
+  "maximum_relative_objective_difference": 4.1936099485237024e-14,
   "maximum_density_difference": 0.0
 }
