@@ -16,27 +16,38 @@ source](https://doi.org/10.5281/zenodo.11391501) includes `L_bracket.m`.
 | Outer geometry | 1.0 m × 1.0 m square |
 | Removed notch | Upper-right 0.6 m × 0.6 m square, leaving 0.4 m wide legs; active area 0.64 m² |
 | Support | Fixed top boundary of the vertical leg |
-| Applied load | Downward resultant 200 kN over a 0.05 m segment at the free end of the horizontal leg, as drawn in Figure 18 |
+| Applied load | Downward load on a 0.05 m segment near the right end of the horizontal leg's inner notch boundary; Figure 18 labels the load intensity as `P/d`, with `P=200 kN` |
 | Material | Plane stress, Young's modulus 70 GPa, Poisson ratio 0.25 |
 | Objective and constraint | Minimize compliance with 40% volume fraction over the L-shaped active domain |
 | SIMP filter reference | Density filter radius 0.036 m |
-| Mesh ladder | 40×40, 80×80, and 160×160 cells over the 1 m square background, with notch cells omitted |
+| Mesh ladder | 40×40, 80×80, and 160×160 grids over the 1 m square reference domain |
 
-The source reports filtered SIMP runs on these three grids. Its tabulated
-compliances and iteration counts are tied to its finite-volume discretization
-and implementation. Do not use those values as direct deal.II acceptance
-targets. Before freezing the force units and exact boundary segment in an
-executable case, cross-check `L_bracket.m` against the paper's figure and
-stated resultant.
+The companion [archived MATLAB source package](https://zenodo.org/records/11391501)
+is useful for resolving the support and load location, but it is not a faithful
+executable specification of the paper. `L_bracket.m` creates an inclusive
+point grid and marks upper-right design variables as zero; its core treats
+`nx,ny` as cell counts, leaving a point-to-cell indexing offset. The core
+assembles every cell with an `Emin=1e-9 E0` ersatz stiffness, so the notch is
+not actually removed. It assigns `P=-200` to every selected load degree of
+freedom instead of normalizing the group to the paper's stated total `P`, and
+the archived helper defaults to `nu=0.3` and RAMP. The paper reports
+`nu=0.25` and has a SIMP density-filter variant. Its source filter uses an
+integer neighbor count, which is close to a 0.036 m radius on the 40×40 grid
+but changes physical radius with resolution. These differences mean the
+archive's compliance, topology, and iteration tables are not direct deal.II
+acceptance targets.
 
 ## TO_D2 classification and acceptance sequence
 
 The planned implementation is a **literature-based finite-element
-adaptation**, not a reproduction: the source uses finite-volume theory, while
-TO_D2 uses deal.II finite elements. Preserve the geometry, boundary/load
-definition, plane-stress law, SIMP, physical filter radius, and volume fraction
-where their conventions can be mapped. Report the discretization difference
-and compare topology and responses without claiming numerical identity.
+adaptation**, not a reproduction: the paper uses finite-volume theory, while
+TO_D2 uses deal.II finite elements, and its archived helper differs from the
+paper in the ways listed above. Follow the paper's plane-stress law, SIMP
+density-filter variant, 0.036 m physical filter radius, active-domain volume
+fraction, and figure-defined support/load setup. Normalize the applied load to
+the stated total resultant and document the selected segment explicitly.
+Report the discretization and setup differences without claiming numerical
+identity.
 
 The notch must be absent from the analysis mesh. A minimum-density region is
 not equivalent to the removed domain: it leaves elements, stiffness, and
@@ -50,4 +61,6 @@ and topology sensitivity evidence, subject to measured memory and runtime.
 
 General imported unstructured elasticity optimization, stress-constrained
 formulations, and the later mesh ladder remain unsupported until their own
-gates pass.
+gates pass. TO_D2's existing fixed-density Gmsh elasticity reference currently
+uses a plane-strain constitutive matrix, so it cannot be reused unchanged for
+this plane-stress benchmark.
