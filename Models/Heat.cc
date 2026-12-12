@@ -65,6 +65,69 @@ namespace topd2
       const HeatScalarField &callback;
     };
 
+    unsigned int gmsh_refinement_level(
+      const Triangulation<2> &triangulation,
+      const unsigned int effective_subdivisions_x,
+      const unsigned int effective_subdivisions_y)
+    {
+      std::vector<double> x_coordinates;
+      std::vector<double> y_coordinates;
+      for (const auto &cell : triangulation.active_cell_iterators())
+        for (unsigned int vertex = 0;
+             vertex < GeometryInfo<2>::vertices_per_cell; ++vertex)
+          {
+            x_coordinates.push_back(cell->vertex(vertex)[0]);
+            y_coordinates.push_back(cell->vertex(vertex)[1]);
+          }
+      const auto unique_coordinates = [](std::vector<double> &coordinates) {
+        std::sort(coordinates.begin(), coordinates.end());
+        const double extent = coordinates.empty() ? 0.0 :
+          coordinates.back() - coordinates.front();
+        const double tolerance = 1e-10 * std::max(1.0, extent);
+        coordinates.erase(
+          std::unique(coordinates.begin(), coordinates.end(),
+                      [tolerance](const double a, const double b) {
+                        return std::abs(a - b) <= tolerance;
+                      }),
+          coordinates.end());
+      };
+      unique_coordinates(x_coordinates);
+      unique_coordinates(y_coordinates);
+      if (x_coordinates.size() < 2 || y_coordinates.size() < 2)
+        throw std::invalid_argument(
+          "Gmsh refinement requires a nonempty structured quadrilateral grid");
+      const unsigned int base_x = x_coordinates.size() - 1;
+      const unsigned int base_y = y_coordinates.size() - 1;
+      if (triangulation.n_active_cells() !=
+          static_cast<std::size_t>(base_x) * base_y ||
+          effective_subdivisions_x % base_x != 0 ||
+          effective_subdivisions_y % base_y != 0)
+        throw std::invalid_argument(
+          "Gmsh refinement subdivisions do not match the imported grid");
+      const unsigned int scale_x = effective_subdivisions_x / base_x;
+      const unsigned int scale_y = effective_subdivisions_y / base_y;
+      if (scale_x != scale_y || scale_x == 0 ||
+          (scale_x & (scale_x - 1)) != 0)
+        throw std::invalid_argument(
+          "Gmsh refinement requires the same power-of-two scale in x and y");
+      for (std::size_t i = 1; i < x_coordinates.size(); ++i)
+        if (std::abs((x_coordinates[i] - x_coordinates[i - 1]) -
+                     (x_coordinates[1] - x_coordinates[0])) >
+            1e-10 * std::max(1.0, x_coordinates.back() - x_coordinates.front()))
+          throw std::invalid_argument(
+            "Gmsh refinement currently requires uniform x spacing");
+      for (std::size_t i = 1; i < y_coordinates.size(); ++i)
+        if (std::abs((y_coordinates[i] - y_coordinates[i - 1]) -
+                     (y_coordinates[1] - y_coordinates[0])) >
+            1e-10 * std::max(1.0, y_coordinates.back() - y_coordinates.front()))
+          throw std::invalid_argument(
+            "Gmsh refinement currently requires uniform y spacing");
+      unsigned int level = 0;
+      for (unsigned int scale = scale_x; scale > 1; scale >>= 1)
+        ++level;
+      return level;
+    }
+
     unsigned int boundary_id(const Point<2> &point,
                              const DomainGeometry2D &domain)
     {
@@ -186,6 +249,10 @@ namespace topd2
       GridIn<2> grid_in;
       grid_in.attach_triangulation(triangulation);
       grid_in.read_msh(input);
+      const unsigned int refinement_level = gmsh_refinement_level(
+        triangulation, subdivisions_x, subdivisions_y);
+      if (refinement_level > 0)
+        triangulation.refine_global(refinement_level);
 
       const std::size_t n_cells =
         static_cast<std::size_t>(subdivisions_x) * subdivisions_y;
@@ -1791,6 +1858,10 @@ namespace topd2
                   face->set_boundary_id(found->second);
                 }
           }
+        const unsigned int refinement_level = gmsh_refinement_level(
+          triangulation, problem.subdivisions_x, problem.subdivisions_y);
+        if (refinement_level > 0)
+          triangulation.refine_global(refinement_level);
       }
     else
       {

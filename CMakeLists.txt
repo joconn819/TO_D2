@@ -1053,6 +1053,149 @@ if(BUILD_TESTING)
         RUN_SERIAL TRUE)
   endif()
 
+  set(_mbb_full_refined_case
+    "${CMAKE_SOURCE_DIR}/cases/mbb-full-center-load-refined-120x40.json")
+  set(_mbb_full_refined_backends serial)
+  if(Kokkos_ENABLE_CUDA)
+    list(APPEND _mbb_full_refined_backends cuda)
+  endif()
+  foreach(_mbb_full_refined_backend IN LISTS _mbb_full_refined_backends)
+    set(_mbb_full_refined_directory
+      "${CMAKE_BINARY_DIR}/case-runs/mbb-full-center-load-refined-120x40-${_mbb_full_refined_backend}")
+    set(_mbb_full_refined_prefix
+      "${_mbb_full_refined_directory}/mbb-full-center-load-refined-120x40")
+    add_test(NAME "mbb_full_refined_120x40_${_mbb_full_refined_backend}_run"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_mbb_full_refined_case}" --executable "$<TARGET_FILE:topd2>"
+        --backend "${_mbb_full_refined_backend}"
+        --output-dir "${_mbb_full_refined_directory}" --no-realization)
+    add_test(NAME "mbb_full_refined_120x40_${_mbb_full_refined_backend}_outputs"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_mbb_full_refined_run.py"
+        "${_mbb_full_refined_prefix}")
+    set_tests_properties(
+      "mbb_full_refined_120x40_${_mbb_full_refined_backend}_outputs"
+      PROPERTIES DEPENDS "mbb_full_refined_120x40_${_mbb_full_refined_backend}_run")
+    set_tests_properties(
+      "mbb_full_refined_120x40_${_mbb_full_refined_backend}_run"
+      "mbb_full_refined_120x40_${_mbb_full_refined_backend}_outputs"
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+        "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+  endforeach()
+  if(Kokkos_ENABLE_CUDA)
+    set(_mbb_full_refined_serial_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/mbb-full-center-load-refined-120x40-serial/mbb-full-center-load-refined-120x40")
+    set(_mbb_full_refined_cuda_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/mbb-full-center-load-refined-120x40-cuda/mbb-full-center-load-refined-120x40")
+    add_test(NAME mbb_full_refined_120x40_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_mbb_full_refined_run.py"
+        "${_mbb_full_refined_serial_prefix}"
+        "${_mbb_full_refined_cuda_prefix}")
+    set_tests_properties(mbb_full_refined_120x40_backend_parity PROPERTIES
+      DEPENDS
+        "mbb_full_refined_120x40_serial_run;mbb_full_refined_120x40_cuda_run"
+        RUN_SERIAL TRUE)
+  endif()
+
+  set(_mbb_full_refined_60x20_case
+    "${CMAKE_SOURCE_DIR}/cases/mbb-full-center-load-refined-60x20.json")
+  set(_mbb_full_refined_60x20_backends serial)
+  if(Kokkos_ENABLE_CUDA)
+    list(APPEND _mbb_full_refined_60x20_backends cuda)
+  endif()
+  foreach(_mbb_full_refined_60x20_backend IN LISTS
+      _mbb_full_refined_60x20_backends)
+    set(_mbb_full_refined_60x20_directory
+      "${CMAKE_BINARY_DIR}/case-runs/mbb-full-center-load-refined-60x20-${_mbb_full_refined_60x20_backend}")
+    set(_mbb_full_refined_60x20_prefix
+      "${_mbb_full_refined_60x20_directory}/mbb-full-center-load-refined-60x20")
+    add_test(NAME "mbb_full_refined_60x20_${_mbb_full_refined_60x20_backend}_run"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_mbb_full_refined_60x20_case}"
+        --executable "$<TARGET_FILE:topd2>"
+        --backend "${_mbb_full_refined_60x20_backend}"
+        --output-dir "${_mbb_full_refined_60x20_directory}" --no-realization)
+    add_test(NAME "mbb_full_refined_60x20_${_mbb_full_refined_60x20_backend}_outputs"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_mbb_full_refined_run.py"
+        "${_mbb_full_refined_60x20_prefix}")
+    set_tests_properties(
+      "mbb_full_refined_60x20_${_mbb_full_refined_60x20_backend}_outputs"
+      PROPERTIES DEPENDS
+        "mbb_full_refined_60x20_${_mbb_full_refined_60x20_backend}_run")
+    set_tests_properties(
+      "mbb_full_refined_60x20_${_mbb_full_refined_60x20_backend}_run"
+      "mbb_full_refined_60x20_${_mbb_full_refined_60x20_backend}_outputs"
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+        "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+  endforeach()
+  if(Kokkos_ENABLE_CUDA)
+    set(_mbb_full_refined_60x20_serial_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/mbb-full-center-load-refined-60x20-serial/mbb-full-center-load-refined-60x20")
+    set(_mbb_full_refined_60x20_cuda_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/mbb-full-center-load-refined-60x20-cuda/mbb-full-center-load-refined-60x20")
+    add_test(NAME mbb_full_refined_60x20_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_mbb_full_refined_run.py"
+        "${_mbb_full_refined_60x20_serial_prefix}"
+        "${_mbb_full_refined_60x20_cuda_prefix}")
+    set_tests_properties(mbb_full_refined_60x20_backend_parity PROPERTIES
+      DEPENDS
+        "mbb_full_refined_60x20_serial_run;mbb_full_refined_60x20_cuda_run"
+        RUN_SERIAL TRUE)
+  endif()
+
+  set(_heat_gmsh_refined_case
+    "${CMAKE_SOURCE_DIR}/cases/heat-gmsh-domain-regions-refined-2d.json")
+  set(_heat_gmsh_refined_backends serial)
+  if(Kokkos_ENABLE_CUDA)
+    list(APPEND _heat_gmsh_refined_backends cuda)
+  endif()
+  foreach(_heat_gmsh_refined_backend IN LISTS _heat_gmsh_refined_backends)
+    set(_heat_gmsh_refined_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-gmsh-domain-regions-refined-2d-${_heat_gmsh_refined_backend}")
+    set(_heat_gmsh_refined_prefix
+      "${_heat_gmsh_refined_directory}/heat-gmsh-domain-regions-refined-2d")
+    add_test(NAME "heat_gmsh_refined_${_heat_gmsh_refined_backend}_run"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_heat_gmsh_refined_case}" --executable "$<TARGET_FILE:topd2>"
+        --backend "${_heat_gmsh_refined_backend}"
+        --output-dir "${_heat_gmsh_refined_directory}")
+    add_test(NAME "heat_gmsh_refined_${_heat_gmsh_refined_backend}_outputs"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_gmsh_refined.py"
+        "${_heat_gmsh_refined_prefix}")
+    set_tests_properties(
+      "heat_gmsh_refined_${_heat_gmsh_refined_backend}_outputs"
+      PROPERTIES DEPENDS "heat_gmsh_refined_${_heat_gmsh_refined_backend}_run")
+    set_tests_properties(
+      "heat_gmsh_refined_${_heat_gmsh_refined_backend}_run"
+      "heat_gmsh_refined_${_heat_gmsh_refined_backend}_outputs"
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+        "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+  endforeach()
+  if(Kokkos_ENABLE_CUDA)
+    set(_heat_gmsh_refined_serial_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/heat-gmsh-domain-regions-refined-2d-serial/heat-gmsh-domain-regions-refined-2d")
+    set(_heat_gmsh_refined_cuda_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/heat-gmsh-domain-regions-refined-2d-cuda/heat-gmsh-domain-regions-refined-2d")
+    add_test(NAME heat_gmsh_refined_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_gmsh_refined.py"
+        "${_heat_gmsh_refined_serial_prefix}"
+        "${_heat_gmsh_refined_cuda_prefix}")
+    set_tests_properties(heat_gmsh_refined_backend_parity PROPERTIES
+      DEPENDS "heat_gmsh_refined_serial_run;heat_gmsh_refined_cuda_run"
+      RUN_SERIAL TRUE)
+  endif()
+
   set(_matrix_free_heat_3d_case_file
     "${CMAKE_SOURCE_DIR}/cases/minimal-heat-3d-matrix-free.json")
   set(_matrix_free_heat_3d_serial_directory

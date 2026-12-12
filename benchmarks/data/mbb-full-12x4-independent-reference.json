@@ -1,0 +1,85 @@
+{
+  "application_final_compliance": 67.74767744115846,
+  "application_initial_compliance": 86.84269558068526,
+  "application_iterations": 1,
+  "application_stop_reason": "iteration_limit",
+  "case": "cases/mbb-full-center-load-adaptation-smoke.json",
+  "classification": "internal adaptation; not a literature reproduction",
+  "density_order": "[y, x] physical cell density",
+  "density_sha256": "71cbe1628a1bc1cf8a1be8713c4c752a873a6711219a4ed4f83f458ace267d0a",
+  "density_source": "benchmarks/data/mbb-full-12x4-optimized-density.csv",
+  "finite_element": "Q1 plane stress, 2x2 Gauss integration",
+  "full_material_solid_reference": {
+    "applied_vertical_force": -1.0,
+    "compliance": 10.931324306218027,
+    "constrained_degrees_of_freedom": 3,
+    "degrees_of_freedom": 130,
+    "density_volume_fraction": 1.0,
+    "free_degrees_of_freedom": 127,
+    "horizontal_support_reaction": 1.9872992140790302e-14,
+    "load_point_x": 1.5,
+    "load_point_y": 1.0,
+    "nx": 12,
+    "ny": 4,
+    "relative_free_residual": 1.8219380732426435e-14,
+    "relative_vertical_force_imbalance": 5.084821452783217e-14,
+    "vertical_support_reaction": 0.9999999999999492
+  },
+  "initial_uniform_design_reference": {
+    "applied_vertical_force": -1.0,
+    "compliance": 86.84269558068186,
+    "constrained_degrees_of_freedom": 3,
+    "degrees_of_freedom": 130,
+    "density_volume_fraction": 0.5,
+    "free_degrees_of_freedom": 127,
+    "horizontal_support_reaction": -2.1316282072803006e-14,
+    "load_point_x": 1.5,
+    "load_point_y": 1.0,
+    "nx": 12,
+    "ny": 4,
+    "relative_free_residual": 1.7272629367680948e-14,
+    "relative_vertical_force_imbalance": 3.497202527569243e-14,
+    "vertical_support_reaction": 0.999999999999965
+  },
+  "load": {
+    "direction": "negative y",
+    "force": -1.0,
+    "point": [
+      1.5,
+      1.0
+    ]
+  },
+  "material_interpolation": {
+    "law": "SIMP",
+    "minimum_stiffness_ratio": 0.001,
+    "penalty": 3.0
+  },
+  "optimized_density_reference": {
+    "applied_vertical_force": -1.0,
+    "compliance": 67.74767651681678,
+    "constrained_degrees_of_freedom": 3,
+    "degrees_of_freedom": 130,
+    "density_volume_fraction": 0.5000000024835268,
+    "free_degrees_of_freedom": 127,
+    "horizontal_support_reaction": 2.0317081350640365e-14,
+    "load_point_x": 1.5,
+    "load_point_y": 1.0,
+    "nx": 12,
+    "ny": 4,
+    "relative_free_residual": 1.9420464262962746e-14,
+    "relative_vertical_force_imbalance": 1.1324274851176597e-14,
+    "vertical_support_reaction": 0.9999999999999887
+  },
+  "relative_compliance_difference_initial": 3.9109728851952784e-14,
+  "relative_compliance_difference_optimized": 1.364388731673605e-08,
+  "schema_version": 1,
+  "supports": {
+    "bottom_left": [
+      "ux=0",
+      "uy=0"
+    ],
+    "bottom_right": [
+      "uy=0"
+    ]
+  }
+}

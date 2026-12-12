@@ -1,0 +1,32 @@
+{
+  "name": "mbb-full-center-load-refined-120x40",
+  "physics": "elasticity",
+  "benchmark": "mbb_full",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "SparseDirectUMFPACK",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 120,
+    "ny": 40,
+    "width": 3.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {"point_force": -1.0},
+  "optimization": {
+    "volume_fraction": 0.5,
+    "iterations": 500,
+    "filter_radius": 0.075,
+    "move_limit": 0.2,
+    "change_tolerance": 0.01,
+    "design_filter": "two_field_density"
+  },
+  "realization": {"enabled": false},
+  "outputs": {"directory": "results"}
+}

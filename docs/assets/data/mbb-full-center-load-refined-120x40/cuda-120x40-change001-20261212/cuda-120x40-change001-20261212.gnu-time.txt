@@ -1,0 +1,23 @@
+	Command being timed: "/home/justin/TO_D2/build/repo-cuda-host/topd2 --physics elasticity --benchmark mbb_full --dimension 2 --fe-degree 1 --nx 120 --ny 40 --width 3.0 --height 1.0 --volume-fraction 0.5 --iterations 500 --filter-radius 0.075 --design-filter two_field_density --filter-storage csr --projection-threshold 0.5 --projection-mode single --projection-threshold-offset 0.05 --projection-beta 1.0 --projection-beta-final 1.0 --projection-beta-continuation-iterations 0 --regularization-type none --regularization-weight 0.0 --regularization-length-scale 1.0 --move-limit 0.2 --penalty 3.0 --penalty-final 3.0 --penalty-continuation-iterations 0 --material-interpolation SIMP --ramp-parameter 3.0 --ramp-parameter-final 3.0 --ramp-parameter-continuation-iterations 0 --minimum-density 0.001 --minimum-stiffness-ratio 0.001 --minimum-conductivity-ratio 0.001 --change-tolerance 0.01 --beso-rate-decay-iterations 0 --beso-final-evolutionary-rate 0.005 --beso-stability-window 0 --beso-volume-evolution-rate 0.0 --beso-maximum-addition-ratio 0.02 --beso-swap-budget-ratio 0.0 --beso-swap-tabu-updates 0 --beso-maximum-member-width-cells 0 --beso-maximum-member-width-penalty 0.0 --beso-local-volume-radius-cells 0 --beso-local-volume-max-fraction 0.5 --beso-local-volume-dual-step 1.0 --beso-local-volume-multiplier-cap 100.0 --beso-local-volume-ks-tolerance 0.02 --beso-candidate-reanalysis-count 0 --beso-candidate-reanalysis-state-count 1 --beso-candidate-reanalysis-state-interval 10 --beso-candidate-reanalysis-cg-iterations 40 --beso-initialization full --beso-initial-seed 0 --linear-solver SparseDirectUMFPACK --optimizer OC --formulation NAND --operator-representation assembled --solver-tolerance 1e-10 --solver-max-iterations 1000 --backend cuda --density-output final --output-prefix /home/justin/TO_D2/docs/assets/data/mbb-full-center-load-refined-120x40/cuda-120x40-change001-20261212/mbb-full-center-load-refined-120x40 --origin-x 0.0 --origin-y 0.0 --response-type compliance --young-modulus 1.0 --poisson-ratio 0.3 --point-force -1.0"
+	User time (seconds): 26.63
+	System time (seconds): 7.85
+	Percent of CPU this job got: 130%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:26.33
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 306476
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 1466149
+	Voluntary context switches: 52328
+	Involuntary context switches: 501787
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 360
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

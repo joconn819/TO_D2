@@ -137,6 +137,18 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["mesh"]["gmsh_boundary_remapping"],
                          [[3, 2], [2, 3], [1, 4], [4, 1]])
 
+    def test_imported_gmsh_heat_uniformly_refines_cell_roles(self):
+        case = load_case(
+            ROOT / "cases" / "heat-gmsh-domain-regions-refined-2d.json")
+        self.assertEqual(case["mesh"]["effective_subdivisions"], [6, 4])
+        self.assertEqual(case["mesh"]["domain_role_codes_yx"], [
+            0, 0, 1, 1, 2, 2,
+            0, 0, 1, 1, 2, 2,
+            2, 2, 0, 0, 1, 1,
+            2, 2, 0, 0, 1, 1,
+        ])
+        self.assertEqual(case["mesh"]["cell_spacing"], [0.5, 0.5])
+
     def test_imported_gmsh_heat_requires_mapping_every_physical_cell_group(self):
         data = json.loads((ROOT / "cases" /
                            "heat-gmsh-domain-regions-2d.json").read_text())
@@ -787,7 +799,7 @@ class CaseConfigTests(unittest.TestCase):
         }
         cases = [
             ({"name": "unsupported-optimizer", "physics": "heat", "optimizer": "OC", "mesh": {"width": 1.0, "height": 1.0}, "constraints": [constraint]},
-             "optimizer=MMA"),
+             "response constraints currently require"),
             ({"name": "unsupported-objective", "physics": "heat", "optimizer": "MMA", "mesh": {"width": 1.0, "height": 1.0},
               "response": {"type": "mean_temperature", "region": {
                   "name": "objective-region", "x_min": 0.0, "x_max": 1.0,

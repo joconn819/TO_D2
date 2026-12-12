@@ -470,7 +470,7 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
     return resolved
 
 
-def _resolve_gmsh_domain_regions(regions, mesh_info):
+def _resolve_gmsh_domain_regions(regions, mesh_info, refinement_level=0):
     """Map named Gmsh cell groups to a complete structured row-major role map."""
     if not isinstance(regions, list) or not regions:
         raise CaseConfigError(
@@ -517,11 +517,16 @@ def _resolve_gmsh_domain_regions(regions, mesh_info):
             "Gmsh domain groups must all map to exactly one design role; "
             f"unmapped={missing}, unknown={extra}"
         )
-    roles = [code_by_role[mapped[group]] for row in mesh_info["cells_yx"]
-             for group in row]
+    base_roles = [code_by_role[mapped[group]] for row in mesh_info["cells_yx"]
+                  for group in row]
+    scale = 1 << refinement_level
+    base_nx, base_ny = mesh_info["nx"], mesh_info["ny"]
+    nx, ny = base_nx * scale, base_ny * scale
+    roles = [base_roles[(y // scale) * base_nx + x // scale]
+             for y in range(ny) for x in range(nx)]
     if not roles or 0 not in roles:
         raise CaseConfigError("Gmsh domain roles must leave at least one design cell")
-    if len(roles) != mesh_info["nx"] * mesh_info["ny"]:
+    if len(roles) != len(base_roles) * scale * scale:
         raise CaseConfigError("Gmsh structured role map has an invalid cell count")
     return resolved, roles
 
@@ -1419,6 +1424,11 @@ def load_case(path):
     dimension = resolved["dimension"]
     gmsh_mesh_info = None
     if mesh["type"] == "gmsh":
+        if (type(mesh["refinement_level"]) is not int or
+                not 0 <= mesh["refinement_level"] <= 6):
+            raise CaseConfigError(
+                "mesh.refinement_level must be an integer from 0 to 6"
+            )
         if (dimension != 2 or resolved["physics"] != "heat" or
                 resolved["benchmark"] != "volume_to_sink" or
                 resolved["formulation"] != "NAND" or
@@ -1439,10 +1449,6 @@ def load_case(path):
                 (case_path.parent / mesh_file).resolve())
         except (GmshMeshError, OSError) as error:
             raise CaseConfigError(f"invalid structured Gmsh heat mesh: {error}") from error
-        if mesh["refinement_level"] != 0:
-            raise CaseConfigError(
-                "Gmsh structured heat meshes do not support mesh.refinement_level yet"
-            )
         for field, measured in (("nx", gmsh_mesh_info["nx"]),
                                 ("ny", gmsh_mesh_info["ny"])):
             if field in case.get("mesh", {}) and case["mesh"][field] != measured:
@@ -1482,7 +1488,10 @@ def load_case(path):
             {"name": name, "element_count": count}
             for name, count in sorted(cell_group_counts.items())
         ]
-        mesh["cell_spacing"] = list(gmsh_mesh_info["spacing_xy"])
+        mesh["cell_spacing"] = [
+            spacing / (1 << mesh["refinement_level"])
+            for spacing in gmsh_mesh_info["spacing_xy"]
+        ]
         boundary_ids = mesh["physical_boundary_ids"]
         if not isinstance(boundary_ids, dict):
             raise CaseConfigError("mesh.physical_boundary_ids must be an object")
@@ -1652,7 +1661,9 @@ def load_case(path):
 
     if mesh["type"] == "gmsh":
         resolved["domain_regions"], mesh["domain_role_codes_yx"] = (
-            _resolve_gmsh_domain_regions(resolved["domain_regions"], gmsh_mesh_info)
+            _resolve_gmsh_domain_regions(
+                resolved["domain_regions"], gmsh_mesh_info,
+                mesh["refinement_level"])
         )
     else:
         resolved["domain_regions"] = _resolve_domain_regions(
