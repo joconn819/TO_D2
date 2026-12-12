@@ -99,21 +99,30 @@ int main()
     topd2::solve_elasticity_gmsh_solid_mask(problem);
   problem.solver = topd2::LinearSolverType::cg_jacobi;
   problem.solver_options.relative_tolerance = 1e-11;
-  const auto reduced_iterative =
+  const auto reduced_cg_jacobi =
+    topd2::solve_elasticity_gmsh_solid_mask(problem);
+  problem.solver = topd2::LinearSolverType::cg_ssor;
+  const auto reduced_cg_ssor =
     topd2::solve_elasticity_gmsh_solid_mask(problem);
   if (reduced_direct.retained_cells + 1 != triangulation.n_active_cells() ||
       reduced_direct.dofs != reference.dofs ||
       !std::isfinite(reduced_direct.maximum_displacement) ||
       reduced_direct.maximum_displacement <= 0.0 ||
-      !close(reduced_iterative.compliance, reduced_direct.compliance, 1e-8) ||
-      reduced_iterative.relative_free_residual > 1e-8 ||
-      reduced_iterative.relative_vertical_force_imbalance > 1e-8)
+      !close(reduced_cg_jacobi.compliance, reduced_direct.compliance, 1e-8) ||
+      !close(reduced_cg_ssor.compliance, reduced_direct.compliance, 1e-8) ||
+      reduced_cg_jacobi.relative_free_residual > 1e-8 ||
+      reduced_cg_ssor.relative_free_residual > 1e-8 ||
+      reduced_cg_jacobi.relative_vertical_force_imbalance > 1e-8 ||
+      reduced_cg_ssor.relative_vertical_force_imbalance > 1e-8)
     {
-      std::cerr << "reduced solid direct/CG reanalysis failed: compliance "
+      std::cerr << "reduced solid direct/iterative reanalysis failed: compliance "
                 << reduced_direct.compliance << " vs "
-                << reduced_iterative.compliance << ", residual "
-                << reduced_iterative.relative_free_residual << ", imbalance "
-                << reduced_iterative.relative_vertical_force_imbalance
+                << reduced_cg_jacobi.compliance << " / "
+                << reduced_cg_ssor.compliance << ", residual "
+                << reduced_cg_jacobi.relative_free_residual << " / "
+                << reduced_cg_ssor.relative_free_residual << ", imbalance "
+                << reduced_cg_jacobi.relative_vertical_force_imbalance << " / "
+                << reduced_cg_ssor.relative_vertical_force_imbalance
                 << '\n';
       return 1;
     }
