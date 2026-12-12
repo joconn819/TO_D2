@@ -13,12 +13,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.render_beso_quality_screen import density_png, read_density
 
 
-def render(root, output):
+def render(root, output, gcmma_run, mma_run):
     root = Path(root)
     methods = [
-        ("GCMMA", "gcmma-heat-512x256-screen"),
-        ("MMA", "mma-heat-512x256-gcmma-match"),
+        ("GCMMA", gcmma_run),
+        ("MMA", mma_run),
     ]
+    gcmma_summary = json.loads(
+        (root / gcmma_run / gcmma_run / (gcmma_run + ".optimization.json"))
+        .read_text()
+    )
+    update_count = gcmma_summary["iterations"]
     width, height = 1120, 490
     panel_w, panel_h, margin, gap = 520, 410, 28, 24
     svg = [
@@ -27,10 +32,11 @@ def render(root, output):
         '<rect width="100%" height="100%" fill="#f2f5f9"/>',
         '<text x="28" y="28" font-family="Arial,sans-serif" '
         'font-size="20" font-weight="700" fill="#1d2b3a">',
-        '512×256 2D heat · matched filtered GCMMA and MMA screen</text>',
+        f'512×256 2D heat · matched filtered GCMMA and MMA · '
+        f'{update_count} updates</text>',
         '<text x="28" y="50" font-family="Arial,sans-serif" '
-        'font-size="12" fill="#526170">4 updates · Q1 · assembled CG-Jacobi · '
-        'two-field density filter · target volume 0.4</text>',
+        f'font-size="12" fill="#526170">{update_count} updates · Q1 · '
+        'assembled CG-Jacobi · two-field density filter · target volume 0.4</text>',
     ]
     for index, (label, run_id) in enumerate(methods):
         run = root / run_id / run_id
@@ -56,9 +62,13 @@ def render(root, output):
             f'height="{panel_h - 124}" fill="#f8fafc" stroke="#bac6d1"/>',
         ])
         image = base64.b64encode(density_png(field)).decode("ascii")
+        image_x = x + 18
+        image_width = panel_w - 36
+        image_height = image_width // 2
+        image_y = y + 64 + (panel_h - 124 - image_height) // 2
         svg.append(
-            f'<image x="{x + 18}" y="{y + 64}" width="{panel_w - 36}" '
-            f'height="{panel_h - 124}" href="data:image/png;base64,{image}" '
+            f'<image x="{image_x}" y="{image_y}" width="{image_width}" '
+            f'height="{image_height}" href="data:image/png;base64,{image}" '
             'preserveAspectRatio="none" style="image-rendering:pixelated"/>'
         )
         svg.append(
@@ -81,8 +91,10 @@ def main():
         "--output", type=Path,
         default=Path("docs/assets/data/gcmma-heat-512x256-screen/method-comparison.svg"),
     )
+    parser.add_argument("--gcmma-run", default="gcmma-heat-512x256-screen")
+    parser.add_argument("--mma-run", default="mma-heat-512x256-gcmma-match")
     args = parser.parse_args()
-    render(args.root, args.output)
+    render(args.root, args.output, args.gcmma_run, args.mma_run)
 
 
 if __name__ == "__main__":
