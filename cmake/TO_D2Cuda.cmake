@@ -75,6 +75,11 @@ function(to_d2_remove_duplicate_cuda_optimization_flags)
     return()
   endif()
 
+  # CUDA 13.3 emits this locationless host/device diagnostic while compiling
+  # deal.II/Kokkos template code. It is not actionable from project sources;
+  # keep the suppression limited to this single CUDA front-end diagnostic.
+  add_compile_options(-Xcudafe --diag_suppress=20014)
+
   foreach(_TO_D2_FLAG_VARIABLE IN ITEMS
       CMAKE_CXX_FLAGS
       CMAKE_CXX_FLAGS_DEBUG

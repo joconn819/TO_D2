@@ -181,7 +181,10 @@ For CUDA builds, the application and test projects also remove CMake's default
 optimization switches from the compiler flags. deal.II supplies the effective
 optimization level to `nvcc_wrapper`; omitting CMake's redundant `-O3` avoids
 the recurring warning about competing optimization levels without changing
-the resulting `-O2` build.
+the resulting `-O2` build. CUDA 13.3 also emits a locationless diagnostic
+`#20014-D` while compiling deal.II/Kokkos template code, so the shared CUDA
+configuration suppresses that one diagnostic only; other nvcc warnings remain
+visible.
 
 The `tests` CMake project builds tests against the selected deal.II and Kokkos
 installations. Configure and run both backends with:
