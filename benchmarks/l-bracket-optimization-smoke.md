@@ -106,9 +106,17 @@ compares direct and CG-Jacobi on a reduced mask. That check caught and fixed
 an order-dependent load normalization bug: the full load-boundary measure is
 now accumulated before the normalized traction is assembled.
 
-Archived `solid-mask.csv` and `solid-reanalysis.json` accompany the realized
-CPU case. This is a first verified sharp-solid response, not a topology
-quality or academic reproduction result. Next qualify iterative assembled
-and matrix-free reanalysis, then run a higher-budget convergence study and
-matched 40×40, 80×80, and 160×160 grids at the same 0.036 m physical filter
-radius.
+The same realized mask also passes assembled CG-Jacobi and CG-SSOR solves at
+a 1e−10 tolerance. Their compliances are 108.9831505315 and
+108.9831505316, respectively, within 5.1e−11 absolute of the direct result.
+Free residuals are 9.25e−11 and 5.55e−11; relative force imbalances are
+3.35e−11 and 4.37e−14. The complete response JSON for each solver is archived
+beside the direct result. This qualifies three assembled CPU solver choices on
+the current 2D realization; matrix-free sharp-solid reanalysis and larger
+resolution qualification remain open.
+
+Archived `solid-mask.csv` and the direct, CG-Jacobi, and CG-SSOR response JSONs
+accompany the realized CPU case. This is a verified sharp-solid response, not
+a topology quality or academic reproduction result. Next add matrix-free
+sharp-solid reanalysis, then run a higher-budget convergence study and matched
+40×40, 80×80, and 160×160 grids at the same 0.036 m physical filter radius.
