@@ -49,6 +49,24 @@ the stated total resultant and document the selected segment explicitly.
 Report the discretization and setup differences without claiming numerical
 identity.
 
+## Current mesh/import smoke
+
+`tools/generate_l_bracket_mesh.py` creates the grid-aligned 20×20 MSH 2.2
+fixture at `cases/meshes/l-bracket-20x20.msh`. It omits the upper-right cells
+from the element list, tags the top support and a single 0.05 m inner-edge load
+segment, and produces 256 quadrilaterals with area 0.64 m². The generic mesh
+inspector finds all named groups and reports that area. The existing fixed-
+density Gmsh elasticity path then imports the mesh and returns 594 Q1
+displacement DoFs, compliance 58.2396033651, an integrated vertical load of
+−200,000 in the 2D per-thickness convention, and relative solve residual
+3.77e−13. A focused CUDA-configured test target passes when rebuilt serially
+with `CUDA_ROOT` unset and NVCC absent from the incoming `PATH`.
+
+This is a geometry/import/resultant smoke, not the planned optimization case:
+the existing fixed-density reference uses plane strain, while the paper uses
+plane stress. It has no density variables, active-cell filter, or optimization
+volume constraint. Those gaps remain for the next implementation slice.
+
 The notch must be absent from the analysis mesh. A minimum-density region is
 not equivalent to the removed domain: it leaves elements, stiffness, and
 filter neighbors in the notch. The first implementation gate is a small

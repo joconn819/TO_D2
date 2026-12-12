@@ -43,5 +43,29 @@ int main()
           return 1;
         }
     }
+
+  topd2::ElasticityGmshReferenceProblem l_bracket;
+  l_bracket.mesh_file = std::string(TO_D2_TEST_SOURCE_DIR) +
+    "/../cases/meshes/l-bracket-20x20.msh";
+  l_bracket.clamp_boundary_physical_id = 1;
+  l_bracket.load_boundary_physical_id = 2;
+  l_bracket.young_modulus = 70e9;
+  l_bracket.poisson_ratio = 0.25;
+  l_bracket.vertical_traction = -4e6;
+  const auto l_bracket_result =
+    topd2::solve_elasticity_gmsh_reference(l_bracket);
+  if (l_bracket_result.dofs != 594 ||
+      !std::isfinite(l_bracket_result.compliance) ||
+      l_bracket_result.compliance <= 0.0 ||
+      std::abs(l_bracket_result.applied_vertical_force + 200000.0) > 1e-7 ||
+      l_bracket_result.relative_solve_residual > 1e-10)
+    {
+      std::cerr << "L-bracket Gmsh import failed its fixed-density smoke: dofs "
+                << l_bracket_result.dofs << ", compliance "
+                << l_bracket_result.compliance << ", load "
+                << l_bracket_result.applied_vertical_force << ", residual "
+                << l_bracket_result.relative_solve_residual << '\n';
+      return 1;
+    }
   return 0;
 }
