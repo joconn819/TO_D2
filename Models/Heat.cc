@@ -167,6 +167,95 @@ namespace topd2
       std::vector<std::vector<double>> response_constraint_sensitivities;
     };
 
+    struct HeatDomainRoleMapping
+    {
+      std::vector<HeatDomainRegionRole> roles;
+      std::vector<unsigned int> active_cells;
+    };
+
+    HeatDomainRoleMapping resolve_heat_domain_roles(
+      const unsigned int subdivisions_x,
+      const unsigned int subdivisions_y,
+      const DomainGeometry2D &domain,
+      const HeatDomainRegions &regions)
+    {
+      const unsigned int n_cells = subdivisions_x * subdivisions_y;
+      HeatDomainRoleMapping mapping;
+      if (regions.empty())
+        return mapping;
+
+      mapping.roles.assign(n_cells, HeatDomainRegionRole::design);
+      std::vector<unsigned char> assigned(n_cells, 0);
+      std::set<std::string> names;
+      const double dx = domain.width / subdivisions_x;
+      const double dy = domain.height / subdivisions_y;
+      const double tolerance = domain.coordinate_tolerance();
+      const auto aligned_index = [tolerance](const double coordinate,
+                                             const double origin,
+                                             const double spacing,
+                                             const unsigned int extent) {
+        const double position = (coordinate - origin) / spacing;
+        if (!std::isfinite(position) || position < -1e-10 ||
+            position > static_cast<double>(extent) + 1e-10)
+          throw std::invalid_argument(
+            "heat domain region bounds must lie inside the generated mesh");
+        const auto index = static_cast<long long>(std::llround(position));
+        if (index < 0 || index > static_cast<long long>(extent) ||
+            std::abs(coordinate -
+                     (origin + static_cast<double>(index) * spacing)) >
+              tolerance)
+          throw std::invalid_argument(
+            "heat domain region bounds must align with generated cell faces");
+        return static_cast<unsigned int>(index);
+      };
+
+      for (const auto &region : regions)
+        {
+          if (region.name.empty() || !names.insert(region.name).second)
+            throw std::invalid_argument(
+              "heat domain region names must be nonempty and unique");
+          if (region.role != HeatDomainRegionRole::design &&
+              region.role != HeatDomainRegionRole::nondesign_solid &&
+              region.role != HeatDomainRegionRole::nondesign_void)
+            throw std::invalid_argument("unsupported heat domain region role");
+          for (unsigned int axis = 0; axis < 2; ++axis)
+            if (!std::isfinite(region.lower[axis]) ||
+                !std::isfinite(region.upper[axis]) ||
+                !(region.lower[axis] < region.upper[axis]))
+              throw std::invalid_argument(
+                "heat domain region bounds must be finite increasing intervals");
+
+          const unsigned int x0 = aligned_index(
+            region.lower[0], domain.origin_x, dx, subdivisions_x);
+          const unsigned int x1 = aligned_index(
+            region.upper[0], domain.origin_x, dx, subdivisions_x);
+          const unsigned int y0 = aligned_index(
+            region.lower[1], domain.origin_y, dy, subdivisions_y);
+          const unsigned int y1 = aligned_index(
+            region.upper[1], domain.origin_y, dy, subdivisions_y);
+          if (x0 == x1 || y0 == y1)
+            throw std::invalid_argument(
+              "heat domain region must select at least one cell");
+          for (unsigned int y = y0; y < y1; ++y)
+            for (unsigned int x = x0; x < x1; ++x)
+              {
+                const unsigned int cell = y * subdivisions_x + x;
+                if (assigned[cell])
+                  throw std::invalid_argument(
+                    "heat domain regions may not overlap selected cells");
+                assigned[cell] = 1;
+                mapping.roles[cell] = region.role;
+              }
+        }
+      for (unsigned int cell = 0; cell < n_cells; ++cell)
+        if (mapping.roles[cell] == HeatDomainRegionRole::design)
+          mapping.active_cells.push_back(cell);
+      if (mapping.active_cells.empty())
+        throw std::invalid_argument(
+          "heat domain regions must leave at least one design cell");
+      return mapping;
+    }
+
     template <typename ExecutionSpace>
     HeatDesignEvaluation evaluate_heat_design(
       const unsigned int subdivisions_x,
@@ -198,12 +287,16 @@ namespace topd2
       const std::vector<HeatResponseConstraint> &constraints = {},
       const bool binary_evolution = false,
       const unsigned int polynomial_degree = 1,
-      const DomainGeometry2D &domain = {})
+      const DomainGeometry2D &domain = {},
+      const std::vector<HeatDomainRegionRole> &domain_roles = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!domain.is_valid())
         throw std::invalid_argument("invalid 2D heat domain geometry");
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
+      if (!domain_roles.empty() && domain_roles.size() != n_cells)
+        throw std::invalid_argument(
+          "heat domain role map does not match generated cell count");
       const double domain_area = domain.width * domain.height;
       const double cell_area = domain_area / n_cells;
       const double dx = domain.width / subdivisions_x;
@@ -243,6 +336,28 @@ namespace topd2
           Kokkos::deep_copy(physical, filtered);
           Kokkos::deep_copy(reported, filtered);
           Kokkos::deep_copy(volume_field, filtered);
+        }
+      if (!domain_roles.empty())
+        {
+          auto host_physical_values = Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), physical);
+          auto host_reported_values = Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), reported);
+          auto host_volume_values = Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), volume_field);
+          for (unsigned int i = 0; i < n_cells; ++i)
+            if (domain_roles[i] != HeatDomainRegionRole::design)
+              {
+                const double fixed_density =
+                  domain_roles[i] == HeatDomainRegionRole::nondesign_solid ?
+                    1.0 : minimum_density;
+                host_physical_values(i) = fixed_density;
+                host_reported_values(i) = fixed_density;
+                host_volume_values(i) = fixed_density;
+              }
+          Kokkos::deep_copy(physical, host_physical_values);
+          Kokkos::deep_copy(reported, host_reported_values);
+          Kokkos::deep_copy(volume_field, host_volume_values);
         }
       const auto host_physical = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), physical);
@@ -350,6 +465,10 @@ namespace topd2
                 aggregate_physical_sensitivity[i] = physical_sensitivity;
             }
         }
+      if (!domain_roles.empty())
+        for (unsigned int i = 0; i < n_cells; ++i)
+          if (domain_roles[i] != HeatDomainRegionRole::design)
+            aggregate_physical_sensitivity[i] = 0.0;
       auto host_physical_sensitivity =
         Kokkos::create_mirror_view(physical_sensitivity);
       for (unsigned int i = 0; i < n_cells; ++i)
@@ -412,6 +531,10 @@ namespace topd2
                 penalty, ramp_parameter, material_interpolation) *
               representative_mean_temperature_sensitivities[i] *
               inverse_scale;
+          if (!domain_roles.empty())
+            for (unsigned int i = 0; i < n_cells; ++i)
+              if (domain_roles[i] != HeatDomainRegionRole::design)
+                host_constraint_sensitivity(i) = 0.0;
           Kokkos::deep_copy(physical_constraint_sensitivity,
                             host_constraint_sensitivity);
           if (projection.enabled)
@@ -447,6 +570,9 @@ namespace topd2
         {
           evaluation.sensitivities[i] = host_design_sensitivity(i) +
             host_regularization_sensitivity(i);
+          if (!domain_roles.empty() &&
+              domain_roles[i] != HeatDomainRegionRole::design)
+            evaluation.sensitivities[i] = 0.0;
           evaluation.physical_density[i] = host_reported(i);
           evaluation.volume_density[i] = host_volume(i);
         }
@@ -487,7 +613,8 @@ namespace topd2
       const HeatLoadCaseAggregation aggregation,
       const std::vector<HeatResponseConstraint> &constraints = {},
       const unsigned int polynomial_degree = 1,
-      const DomainGeometry2D &domain = {}, const bool on_the_fly_filter = false)
+      const DomainGeometry2D &domain = {}, const bool on_the_fly_filter = false,
+      const HeatDomainRegions &domain_regions = {})
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -520,6 +647,11 @@ namespace topd2
       validate_heat_load_case_aggregation(aggregation, load_cases);
       if (!domain.is_valid())
         throw std::invalid_argument("invalid 2D heat domain geometry");
+      if (!domain_regions.empty() &&
+          (projection.enabled ||
+           regularization.type != DensityRegularizationType::none))
+        throw std::invalid_argument(
+          "generated heat domain regions currently require projection and regularization to be disabled");
       if (!constraints.empty())
         {
           if (constraints.size() != 1 || !load_cases.empty() ||
@@ -570,15 +702,24 @@ namespace topd2
       const double cell_area = domain_area / n_cells;
       const double dx = domain.width / subdivisions_x;
       const double dy = domain.height / subdivisions_y;
+      const auto role_mapping = resolve_heat_domain_roles(
+        subdivisions_x, subdivisions_y, domain, domain_regions);
+      const unsigned int n_design = role_mapping.roles.empty() ?
+        n_cells : role_mapping.active_cells.size();
+      const double design_area = n_design * cell_area;
+      const bool has_domain_regions = !domain_regions.empty();
+      const auto active_cell = [&role_mapping](const unsigned int i) {
+        return role_mapping.roles.empty() ? i : role_mapping.active_cells[i];
+      };
       DensityFilter<ExecutionSpace> filter(subdivisions_x,
                                           subdivisions_y,
                                           dx,
                                           dy,
                                           filter_radius, on_the_fly_filter);
 
-      Kokkos::View<double *, MemorySpace> design("heat_optimization_design", n_cells);
+      Kokkos::View<double *, MemorySpace> design("heat_optimization_design", n_design);
       Kokkos::View<double *, MemorySpace> updated_design(
-        "heat_optimization_updated_design", n_cells);
+        "heat_optimization_updated_design", n_design);
       Kokkos::View<double *, MemorySpace> cell_volume("heat_cell_volume", n_cells);
       Kokkos::View<double *, MemorySpace> unprojected("heat_filtered_density", n_cells);
       Kokkos::View<double *, MemorySpace> physical;
@@ -591,8 +732,12 @@ namespace topd2
             physical_volume_gradient = Kokkos::View<double *, MemorySpace>(
               "heat_physical_volume_gradient", n_cells);
         }
+      Kokkos::View<double *, MemorySpace> full_design_volume_gradient;
+      if (has_domain_regions)
+        full_design_volume_gradient = Kokkos::View<double *, MemorySpace>(
+          "heat_full_design_volume_gradient", n_cells);
       Kokkos::View<double *, MemorySpace> design_volume_gradient(
-        "heat_design_volume_gradient", n_cells);
+        "heat_design_volume_gradient", n_design);
       if (projection.enabled && sensitivity_filter)
         throw std::invalid_argument(
           "smooth projection requires density filtering, not sensitivity filtering");
@@ -600,28 +745,58 @@ namespace topd2
       const auto thresholds = projection_thresholds(projection);
       auto host_design = Kokkos::create_mirror_view(design);
       auto host_cell_volume = Kokkos::create_mirror_view(cell_volume);
+      for (unsigned int i = 0; i < n_design; ++i)
+        host_design(i) = optimizer_type == OptimizerType::bidirectional_evolution ?
+          1.0 : volume_fraction;
       for (unsigned int i = 0; i < n_cells; ++i)
         {
-          host_design(i) = optimizer_type == OptimizerType::bidirectional_evolution ?
-            1.0 : volume_fraction;
-          host_cell_volume(i) = cell_area;
+          host_cell_volume(i) =
+            role_mapping.roles.empty() ||
+                role_mapping.roles[i] == HeatDomainRegionRole::design ?
+              cell_area : 0.0;
         }
       Kokkos::deep_copy(design, host_design);
       Kokkos::deep_copy(cell_volume, host_cell_volume);
       auto update_volume_gradient = [&]() {
         if (sensitivity_filter)
-          Kokkos::deep_copy(design_volume_gradient, cell_volume);
+          {
+            if (has_domain_regions)
+              Kokkos::deep_copy(full_design_volume_gradient, cell_volume);
+            else
+              Kokkos::deep_copy(design_volume_gradient, cell_volume);
+          }
         else if (projection.enabled)
           {
             Kokkos::deep_copy(physical_volume_gradient, cell_volume);
             apply_smooth_heaviside_derivative<ExecutionSpace>(
               unprojected, physical_volume_gradient, current_projection_beta,
               thresholds.dilated);
-            filter.apply_transpose(physical_volume_gradient,
-                                   design_volume_gradient);
+            if (has_domain_regions)
+              filter.apply_transpose(physical_volume_gradient,
+                                     full_design_volume_gradient);
+            else
+              filter.apply_transpose(physical_volume_gradient,
+                                     design_volume_gradient);
           }
         else
-          filter.apply_transpose(cell_volume, design_volume_gradient);
+          {
+            if (has_domain_regions)
+              filter.apply_transpose(cell_volume,
+                                     full_design_volume_gradient);
+            else
+              filter.apply_transpose(cell_volume, design_volume_gradient);
+          }
+        if (!has_domain_regions)
+          return;
+        const auto host_full_gradient =
+          Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), full_design_volume_gradient);
+        auto host_active_gradient =
+          Kokkos::create_mirror_view(design_volume_gradient);
+        for (unsigned int i = 0; i < n_design; ++i)
+          host_active_gradient(i) =
+            host_full_gradient(active_cell(i));
+        Kokkos::deep_copy(design_volume_gradient, host_active_gradient);
       };
 
       std::vector<HeatLinearSolveRecord> linear_solve_history;
@@ -637,16 +812,32 @@ namespace topd2
                                           record.solve_role,
                                           record.diagnostics});
       };
+      auto expand_active_design = [&](const std::vector<double> &active) {
+        if (!has_domain_regions)
+          return active;
+        std::vector<double> full(n_cells, minimum_density);
+        for (unsigned int i = 0; i < n_cells; ++i)
+          if (role_mapping.roles[i] ==
+              HeatDomainRegionRole::nondesign_solid)
+            full[i] = 1.0;
+        for (unsigned int i = 0; i < n_design; ++i)
+          full[active_cell(i)] = active[i];
+        return full;
+      };
       auto evaluate_current_design = [&]() {
-        if (sensitivity_filter)
-          Kokkos::deep_copy(unprojected, design);
-        else
-          filter.apply_density(design, unprojected, minimum_density, 1.0);
         const auto host_current_design = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), design);
-        std::vector<double> current_design(n_cells);
-        for (unsigned int i = 0; i < n_cells; ++i)
-          current_design[i] = host_current_design(i);
+        std::vector<double> active_design(n_design);
+        for (unsigned int i = 0; i < n_design; ++i)
+          active_design[i] = host_current_design(i);
+        const auto current_design = expand_active_design(active_design);
+        if (!has_domain_regions)
+          {
+            if (sensitivity_filter)
+              Kokkos::deep_copy(unprojected, design);
+            else
+              filter.apply_density(design, unprojected, minimum_density, 1.0);
+          }
         auto evaluation = evaluate_heat_design<ExecutionSpace>(subdivisions_x,
                                                     subdivisions_y,
                                                     solid_conductivity,
@@ -674,7 +865,8 @@ namespace topd2
                                                     optimizer_type ==
                                                       OptimizerType::bidirectional_evolution,
                                                     polynomial_degree,
-                                                    domain);
+                                                    domain,
+                                                    role_mapping.roles);
         record_solve_traces(evaluation);
         return evaluation;
       };
@@ -720,9 +912,9 @@ namespace topd2
       result.history.reserve(iterations + 1);
       auto current_volume_fraction = [&]() {
         double volume = 0.0;
-        for (const double density : current.volume_density)
-          volume += density * cell_area;
-        return volume / domain_area;
+        for (unsigned int i = 0; i < n_design; ++i)
+          volume += current.volume_density[active_cell(i)] * cell_area;
+        return volume / design_area;
       };
       result.history.push_back({0,
                                 current.objective,
@@ -745,7 +937,7 @@ namespace topd2
         constrained_moving_asymptotes;
       GCMMA<ExecutionSpace> gcmma;
       Kokkos::View<double *, MemorySpace> design_sensitivity(
-        "heat_optimization_design_sensitivity", n_cells);
+        "heat_optimization_design_sensitivity", n_design);
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       unsigned int completed_iterations = 0;
       result.stop_reason = iterations == 0 ? "fixed_density_reference" :
@@ -762,15 +954,36 @@ namespace topd2
               current = evaluate_timed_design();
             }
           update_volume_gradient();
-          const double optimizer_target_volume = projection.enabled ?
+          double optimizer_target_volume = projection.enabled ?
             projection_linearized_volume_target<ExecutionSpace>(
               design, design_volume_gradient,
-              current_volume_fraction() * domain_area,
-              volume_fraction * domain_area) :
-            volume_fraction * domain_area;
+              current_volume_fraction() * design_area,
+              volume_fraction * design_area) :
+            volume_fraction * design_area;
+          if (has_domain_regions && !projection.enabled &&
+              (optimizer_type == OptimizerType::optimality_criteria ||
+               optimizer_type == OptimizerType::moving_asymptotes ||
+               optimizer_type == OptimizerType::gcmma))
+            {
+              const auto host_active_design =
+                Kokkos::create_mirror_view_and_copy(
+                  Kokkos::HostSpace(), design);
+              const auto host_active_volume_gradient =
+                Kokkos::create_mirror_view_and_copy(
+                  Kokkos::HostSpace(), design_volume_gradient);
+              double linearized_design_volume = 0.0;
+              for (unsigned int i = 0; i < n_design; ++i)
+                linearized_design_volume += host_active_design(i) *
+                  host_active_volume_gradient(i);
+              const double fixed_volume_offset =
+                current_volume_fraction() * design_area -
+                linearized_design_volume;
+              optimizer_target_volume -= fixed_volume_offset;
+            }
           auto host_sensitivity = Kokkos::create_mirror_view(design_sensitivity);
-          for (unsigned int i = 0; i < n_cells; ++i)
-            host_sensitivity(i) = current.sensitivities[i];
+          for (unsigned int i = 0; i < n_design; ++i)
+            host_sensitivity(i) = current.sensitivities[
+              active_cell(i)];
           Kokkos::deep_copy(design_sensitivity, host_sensitivity);
           const auto host_design_volume_gradient =
             Kokkos::create_mirror_view_and_copy(
@@ -781,14 +994,16 @@ namespace topd2
               linear_solve_phase = "gcmma_conservative_candidate";
               const typename GCMMA<ExecutionSpace>::ObjectiveEvaluator
                 evaluate_candidate = [&](const std::vector<double> &candidate) {
+                  const auto full_candidate = expand_active_design(candidate);
                   const auto evaluation = evaluate_heat_design<ExecutionSpace>(
                     subdivisions_x, subdivisions_y, solid_conductivity,
-                    minimum_conductivity_ratio, heat_source, candidate, filter,
+                    minimum_conductivity_ratio, heat_source, full_candidate, filter,
                     material_interpolation, current_penalty,
                     current_ramp_parameter, {}, solver_type, solver_options,
                     operator_representation, false, {}, current_projection_beta,
                     {}, sink_patch, minimum_density, source_regions, {},
-                    aggregation, {}, false, polynomial_degree, domain);
+                    aggregation, {}, false, polynomial_degree, domain,
+                    role_mapping.roles);
                   record_solve_traces(evaluation);
                   return evaluation.objective;
                 };
@@ -815,20 +1030,21 @@ namespace topd2
               using ConstraintGradientView =
                 typename ConstrainedMovingAsymptotes<ExecutionSpace>::ConstraintGradientView;
               ConstraintGradientView constraint_gradients(
-                "heat_constraint_gradients", 2, n_cells);
+                "heat_constraint_gradients", 2, n_design);
               auto host_constraint_gradients =
                 Kokkos::create_mirror_view(constraint_gradients);
-              for (unsigned int i = 0; i < n_cells; ++i)
+              for (unsigned int i = 0; i < n_design; ++i)
                 {
                   host_constraint_gradients(0, i) =
                     host_design_volume_gradient(i);
                   host_constraint_gradients(1, i) =
-                    current.response_constraint_sensitivities.front()[i];
+                    current.response_constraint_sensitivities.front()[
+                      active_cell(i)];
                 }
               Kokkos::deep_copy(constraint_gradients,
                                 host_constraint_gradients);
               std::vector<double> residuals{
-                current_volume_fraction() * domain_area -
+                current_volume_fraction() * design_area -
                   optimizer_target_volume,
                 current.response_constraint_residuals.front()};
               time_optimizer_update([&]() { update_design_with_constraints(
@@ -846,7 +1062,7 @@ namespace topd2
           double max_design_change = 0.0;
           Kokkos::parallel_reduce(
             "heat_oc_max_design_change",
-            Kokkos::RangePolicy<ExecutionSpace>(0, n_cells),
+            Kokkos::RangePolicy<ExecutionSpace>(0, n_design),
             KOKKOS_LAMBDA(const unsigned int i, double &maximum) {
               maximum = fmax(maximum, fabs(updated_design(i) - design(i)));
             },
@@ -1749,7 +1965,8 @@ namespace topd2
     const HeatLoadCaseAggregation aggregation,
     const std::vector<HeatResponseConstraint> &constraints,
     const unsigned int polynomial_degree,
-    const DomainGeometry2D &domain, const bool on_the_fly_filter)
+    const DomainGeometry2D &domain, const bool on_the_fly_filter,
+    const HeatDomainRegions &domain_regions)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1812,7 +2029,8 @@ namespace topd2
                                                    aggregation,
                                                    constraints,
                                                    polynomial_degree,
-                                                   domain, on_the_fly_filter);
+                                                   domain, on_the_fly_filter,
+                                                   domain_regions);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -1849,7 +2067,8 @@ namespace topd2
                                                  aggregation,
                                                  constraints,
                                                  polynomial_degree,
-                                                 domain, on_the_fly_filter);
+                                                 domain, on_the_fly_filter,
+                                                 domain_regions);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(
@@ -1996,7 +2215,9 @@ namespace topd2
     const HeatSinkPatch2D &sink_patch,
     const std::vector<HeatLoadCase> &load_cases,
     const HeatLoadCaseAggregation aggregation,
-    const DomainGeometry2D &domain)
+      const DomainGeometry2D &domain,
+    const HeatDomainRegions &domain_regions,
+    const double minimum_density)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -2009,6 +2230,8 @@ namespace topd2
           material_interpolation == MaterialInterpolation::ramp) ||
         !(std::isfinite(penalty) && penalty > 0.0) ||
         !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
+        !(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
+          minimum_density < 1.0) ||
         design_density.size() !=
           static_cast<std::size_t>(subdivisions_x) * subdivisions_y)
       throw std::invalid_argument("invalid heat compliance evaluation inputs");
@@ -2016,6 +2239,8 @@ namespace topd2
       throw std::logic_error("Kokkos must be initialized before heat evaluation");
     if (!domain.is_valid())
       throw std::invalid_argument("invalid 2D heat domain geometry");
+    const auto role_mapping = resolve_heat_domain_roles(
+      subdivisions_x, subdivisions_y, domain, domain_regions);
     if (!load_cases.empty())
       {
         validate_heat_load_cases(load_cases, 2);
@@ -2044,7 +2269,8 @@ namespace topd2
               load_case.heat_source, design_density, filter_radius, use_cuda,
               minimum_conductivity_ratio, material_interpolation, penalty,
               ramp_parameter, load_case.source_regions, case_sink_patch, {},
-              HeatLoadCaseAggregation::weighted_sum, domain);
+              HeatLoadCaseAggregation::weighted_sum, domain, domain_regions,
+              minimum_density);
             if (aggregation == HeatLoadCaseAggregation::weighted_sum)
               {
                 combined.compliance += load_case.weight * response.compliance;
@@ -2063,9 +2289,26 @@ namespace topd2
           }
         return combined;
       }
-    for (const double density : design_density)
-      if (!std::isfinite(density) || density < 1e-3 || density > 1.0)
-        throw std::invalid_argument("heat design densities must be in [1e-3, 1]");
+      std::vector<double> effective_density;
+      const std::vector<double> *evaluation_density = &design_density;
+      if (!domain_regions.empty())
+        {
+          effective_density = design_density;
+          evaluation_density = &effective_density;
+        }
+    for (unsigned int i = 0; i < design_density.size(); ++i)
+      if (role_mapping.roles.empty() ||
+          role_mapping.roles[i] == HeatDomainRegionRole::design)
+        {
+          if (!std::isfinite(design_density[i]) ||
+              design_density[i] < minimum_density || design_density[i] > 1.0)
+            throw std::invalid_argument(
+              "heat design densities must be within the configured density bounds");
+        }
+      else
+        effective_density[i] =
+          role_mapping.roles[i] == HeatDomainRegionRole::nondesign_solid ?
+            1.0 : minimum_density;
 
     const double dx = domain.width / subdivisions_x;
     const double dy = domain.height / subdivisions_y;
@@ -2079,12 +2322,13 @@ namespace topd2
                                            filter_radius);
         const auto evaluation = evaluate_heat_design<Kokkos::Cuda>(
           subdivisions_x, subdivisions_y, solid_conductivity,
-          minimum_conductivity_ratio, heat_source, design_density, filter,
+          minimum_conductivity_ratio, heat_source, *evaluation_density, filter,
           material_interpolation, penalty, ramp_parameter, {},
           LinearSolverType::sparse_direct, {},
           LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
           1e-3, source_regions, {},
-          HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain);
+          HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain,
+          role_mapping.roles);
         return {evaluation.objective, evaluation.sensitivities};
 #else
         throw std::invalid_argument("CUDA heat evaluation requested but unavailable");
@@ -2097,12 +2341,13 @@ namespace topd2
                                          filter_radius);
     const auto evaluation = evaluate_heat_design<Kokkos::Serial>(
       subdivisions_x, subdivisions_y, solid_conductivity,
-      minimum_conductivity_ratio, heat_source, design_density, filter,
+      minimum_conductivity_ratio, heat_source, *evaluation_density, filter,
       material_interpolation, penalty, ramp_parameter, {},
       LinearSolverType::sparse_direct, {},
       LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
       1e-3, source_regions, {},
-      HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain);
+      HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain,
+      role_mapping.roles);
     return {evaluation.objective, evaluation.sensitivities};
   }
 

@@ -96,6 +96,65 @@ class CaseRunnerTests(unittest.TestCase):
                 samples.read_text(),
             )
 
+    def test_domain_regions_are_canonicalized_archived_and_forwarded(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case_path = temporary / "domain-regions.json"
+            case_path.write_text(json.dumps({
+                "name": "domain-regions",
+                "physics": "heat",
+                "benchmark": "volume_to_sink",
+                "mesh": {"nx": 4, "ny": 4, "width": 1.0, "height": 1.0},
+                "domain_regions": [{
+                    "name": "right-rim",
+                    "role": "nondesign_solid",
+                    "bounds": {
+                        "x": [0.7500000000001, 1.0000000000001],
+                        "y": [0.0, 1.0],
+                    },
+                }],
+            }))
+            recorded_arguments = temporary / "arguments.json"
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                f"pathlib.Path({str(recorded_arguments)!r}).write_text(json.dumps(sys.argv[1:]))\n"
+            )
+            executable.chmod(0o755)
+            output_directory = temporary / "outputs"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(output_directory)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(recorded_arguments.read_text())
+            forwarded = dict(zip(arguments[::2], arguments[1::2]))
+            parsed_regions = json.loads(forwarded["--domain-regions-json"])
+            expected = [{
+                "name": "right-rim",
+                "role": "nondesign_solid",
+                "bounds": {"x": [0.75, 1.0], "y": [0.0, 1.0]},
+            }]
+            self.assertEqual(parsed_regions, expected)
+            resolved = json.loads(
+                (output_directory / "domain-regions.resolved.json").read_text()
+            )
+            self.assertEqual(resolved["domain_regions"], expected)
+            role_map = json.loads(
+                (output_directory / "domain-regions.domain-regions.json").read_text()
+            )
+            self.assertEqual(role_map["dimensions_xy"], [4, 4])
+            self.assertEqual(role_map["role_counts"], {
+                "design": 12, "nondesign_solid": 4, "nondesign_void": 0,
+            })
+            self.assertEqual(
+                role_map["rows_yx_run_length_encoded"],
+                [[[0, 3], [1, 1]]] * 4,
+            )
+
     def test_sampled_sources_on_heat_load_cases_are_archived_and_forwarded(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)

@@ -2697,5 +2697,157 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(resolved["--change-tolerance"], "0.01")
 
 
+    def test_domain_regions_default_to_all_design_and_snap_to_cell_faces(self):
+        default = load_case(self.write_case({
+            "name": "heat-no-domain-regions",
+            "physics": "heat",
+            "benchmark": "volume_to_sink",
+        }))
+        self.assertEqual(default["domain_regions"], [])
+
+        data = {
+            "name": "heat-domain-regions",
+            "physics": "heat",
+            "benchmark": "volume_to_sink",
+            "mesh": {
+                "nx": 4, "ny": 4, "origin": [2.0, -1.0],
+                "width": 2.0, "height": 1.0,
+            },
+            "domain_regions": [
+                {
+                    "name": "fixed-rim",
+                    "role": "nondesign_solid",
+                    "bounds": {
+                        "x": [3.0000000000001, 4.0000000000001],
+                        "y": [-1.0, 0.0],
+                    },
+                },
+                {
+                    "name": "void-keepout",
+                    "role": "nondesign_void",
+                    "bounds": {
+                        "x": [2.0, 2.5], "y": [-0.5, 0.0],
+                    },
+                },
+            ],
+        }
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(resolved["domain_regions"], [
+            {
+                "name": "fixed-rim", "role": "nondesign_solid",
+                "bounds": {"x": [3.0, 4.0], "y": [-1.0, 0.0]},
+            },
+            {
+                "name": "void-keepout", "role": "nondesign_void",
+                "bounds": {"x": [2.0, 2.5], "y": [-0.5, 0.0]},
+            },
+        ])
+
+        for optimizer in ("MMA", "GCMMA"):
+            with self.subTest(optimizer=optimizer):
+                optimizer_case = json.loads(json.dumps(data))
+                optimizer_case["optimizer"] = optimizer
+                optimizer_case["response"] = {"type": "thermal_compliance"}
+                selected = load_case(self.write_case(optimizer_case))
+                self.assertEqual(selected["optimizer"], optimizer)
+
+    def test_domain_regions_reject_misaligned_overlapping_and_empty_bounds(self):
+        base = {
+            "name": "heat-domain-region-invalid",
+            "physics": "heat",
+            "benchmark": "volume_to_sink",
+            "mesh": {"nx": 4, "ny": 4, "width": 1.0, "height": 1.0},
+            "domain_regions": [{
+                "name": "fixed-rim", "role": "nondesign_solid",
+                "bounds": {"x": [0.0, 0.5], "y": [0.0, 1.0]},
+            }],
+        }
+        data = json.loads(json.dumps(base))
+        data["domain_regions"][0]["bounds"]["x"][1] = 0.55
+        with self.assertRaisesRegex(CaseConfigError, "align with generated mesh"):
+            load_case(self.write_case(data))
+
+        data = json.loads(json.dumps(base))
+        data["domain_regions"].append({
+            "name": "overlap", "role": "nondesign_void",
+            "bounds": {"x": [0.25, 0.75], "y": [0.0, 0.5]},
+        })
+        with self.assertRaisesRegex(CaseConfigError, "overlaps another domain region"):
+            load_case(self.write_case(data))
+
+        data = json.loads(json.dumps(base))
+        data["domain_regions"][0]["bounds"]["x"] = [0.5, 0.5]
+        with self.assertRaisesRegex(CaseConfigError, "selects no mesh cells"):
+            load_case(self.write_case(data))
+
+    def test_domain_regions_reject_unsupported_contexts_and_model_features(self):
+        base = {
+            "name": "heat-domain-region-context",
+            "physics": "heat",
+            "benchmark": "volume_to_sink",
+            "mesh": {"nx": 4, "ny": 4, "width": 1.0, "height": 1.0},
+            "domain_regions": [{
+                "name": "fixed-rim", "role": "nondesign_solid",
+                "bounds": {"x": [0.75, 1.0], "y": [0.0, 1.0]},
+            }],
+        }
+        data = json.loads(json.dumps(base))
+        data["physics"] = "elasticity"
+        data["benchmark"] = "cantilever"
+        with self.assertRaisesRegex(CaseConfigError, "domain_regions currently require"):
+            load_case(self.write_case(data))
+
+        data = json.loads(json.dumps(base))
+        data["dimension"] = 3
+        data["mesh"].update({"type": "generated_box", "nz": 2, "depth": 1.0})
+        with self.assertRaisesRegex(CaseConfigError, "domain_regions currently require"):
+            load_case(self.write_case(data))
+
+        data = json.loads(json.dumps(base))
+        data["optimization"] = {"design_filter": "three_field_projected"}
+        with self.assertRaisesRegex(CaseConfigError, "do not support smooth projection"):
+            load_case(self.write_case(data))
+
+        data = json.loads(json.dumps(base))
+        data["optimization"] = {
+            "regularization_type": "gradient",
+            "regularization_weight": 0.1,
+            "regularization_length_scale": 0.1,
+        }
+        with self.assertRaisesRegex(CaseConfigError, "require regularization_type=none"):
+            load_case(self.write_case(data))
+
+    def test_domain_regions_reject_malformed_names_roles_and_bounds(self):
+        base = {
+            "name": "heat-domain-region-malformed",
+            "physics": "heat",
+            "benchmark": "volume_to_sink",
+            "mesh": {"nx": 4, "ny": 4, "width": 1.0, "height": 1.0},
+            "domain_regions": [{
+                "name": "fixed-rim", "role": "nondesign_solid",
+                "bounds": {"x": [0.75, 1.0], "y": [0.0, 1.0]},
+            }],
+        }
+        data = json.loads(json.dumps(base))
+        data["domain_regions"][0]["name"] = "bad name"
+        with self.assertRaisesRegex(CaseConfigError, "domain_regions\\[0\\].name"):
+            load_case(self.write_case(data))
+
+        data = json.loads(json.dumps(base))
+        data["domain_regions"][0]["role"] = "fixed"
+        with self.assertRaisesRegex(CaseConfigError, "domain_regions\\[0\\].role"):
+            load_case(self.write_case(data))
+
+        data = json.loads(json.dumps(base))
+        data["domain_regions"][0]["bounds"] = {"x": [0.0, 0.5]}
+        with self.assertRaisesRegex(CaseConfigError, "bounds must contain exactly"):
+            load_case(self.write_case(data))
+
+        data = json.loads(json.dumps(base))
+        data["domain_regions"][0]["bounds"]["x"] = [-0.25, 0.25]
+        with self.assertRaisesRegex(CaseConfigError, "must lie inside the physical mesh"):
+            load_case(self.write_case(data))
+
+
 if __name__ == "__main__":
     unittest.main()

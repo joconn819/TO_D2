@@ -338,6 +338,127 @@ namespace
         return EXIT_FAILURE;
       }
 
+    const topd2::HeatDomainRegions heat_domain_regions{
+      {"right_attachment", topd2::HeatDomainRegionRole::nondesign_solid,
+       {0.75, 0.0}, {1.0, 1.0}},
+      {"lower_keepout", topd2::HeatDomainRegionRole::nondesign_void,
+       {0.25, 0.0}, {0.5, 0.25}}};
+    const auto evaluate_regional_heat = [&](const std::vector<double> &field) {
+      return topd2::evaluate_heat_volume_to_sink(
+        8, 4, 1.0, 1.0, field, 0.35, use_cuda, 1e-3,
+        topd2::MaterialInterpolation::simp, 3.0, 3.0, {}, {}, {},
+        topd2::HeatLoadCaseAggregation::weighted_sum, {}, heat_domain_regions);
+    };
+    const auto regional_evaluation = evaluate_regional_heat(density);
+    std::vector<double> regional_direction(density.size(), 0.0);
+    std::vector<double> changed_passive_density = density;
+    double regional_gradient_dot_direction = 0.0;
+    for (unsigned int y = 0; y < 4; ++y)
+      for (unsigned int x = 0; x < 8; ++x)
+        {
+          const unsigned int cell = y * 8 + x;
+          const bool fixed_solid = x >= 6;
+          const bool fixed_void = x >= 2 && x < 4 && y == 0;
+          if (fixed_solid || fixed_void)
+            {
+              if (regional_evaluation.design_sensitivities[cell] != 0.0)
+                {
+                  std::cerr << "passive heat cell has nonzero sensitivity on "
+                            << backend << '\n';
+                  return EXIT_FAILURE;
+                }
+              changed_passive_density[cell] = fixed_solid ? 0.27 : 0.93;
+            }
+          else
+            {
+              regional_direction[cell] =
+                std::sin(0.71 * static_cast<double>(cell + 1));
+              regional_gradient_dot_direction +=
+                regional_evaluation.design_sensitivities[cell] *
+                regional_direction[cell];
+            }
+        }
+    std::vector<double> regional_plus = density;
+    std::vector<double> regional_minus = density;
+    for (std::size_t i = 0; i < density.size(); ++i)
+      {
+        regional_plus[i] += epsilon * regional_direction[i];
+        regional_minus[i] -= epsilon * regional_direction[i];
+      }
+    const double regional_finite_difference =
+      (evaluate_regional_heat(regional_plus).compliance -
+       evaluate_regional_heat(regional_minus).compliance) /
+      (2.0 * epsilon);
+    const double regional_relative_error =
+      std::abs(regional_finite_difference - regional_gradient_dot_direction) /
+      std::max({1e-12, std::abs(regional_finite_difference),
+                std::abs(regional_gradient_dot_direction)});
+    if (regional_relative_error > 3e-5 ||
+        std::abs(evaluate_regional_heat(changed_passive_density).compliance -
+                 regional_evaluation.compliance) > 1e-12)
+      {
+        std::cerr << "heat regional filter-interface gradient failed on "
+                  << backend << ": relative error=" << regional_relative_error
+                  << '\n';
+        return EXIT_FAILURE;
+      }
+
+    const auto regional_optimization = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 20, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+      topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {}, 0.0,
+      1e-3, 1e-3, {}, {}, topd2::HeatLoadCaseAggregation::weighted_sum, {},
+      1, {}, false, heat_domain_regions);
+    double design_volume = 0.0;
+    unsigned int design_cells = 0;
+    bool regional_density_failure = false;
+    for (unsigned int y = 0; y < 4; ++y)
+      for (unsigned int x = 0; x < 8; ++x)
+        {
+          const unsigned int cell = y * 8 + x;
+          if (x >= 6)
+            regional_density_failure = regional_density_failure ||
+              std::abs(regional_optimization.final_density[cell] - 1.0) > 1e-12;
+          else if (x >= 2 && x < 4 && y == 0)
+            regional_density_failure = regional_density_failure ||
+              std::abs(regional_optimization.final_density[cell] - 1e-3) >
+                1e-12;
+          else
+            {
+              ++design_cells;
+              design_volume += regional_optimization.final_density[cell];
+            }
+        }
+    if (regional_density_failure || design_cells != 22 ||
+        std::abs(regional_optimization.final_volume_fraction - 0.4) > 1e-6 ||
+        std::abs(design_volume / design_cells - 0.4) > 1e-6)
+      {
+        std::cerr << "heat passive-region volume or density failed on "
+                  << backend << ": volume="
+                  << regional_optimization.final_volume_fraction
+                  << " design_average=" << design_volume / design_cells
+                  << " passive_density_failure=" << regional_density_failure
+                  << " design_cells=" << design_cells << '\n';
+        return EXIT_FAILURE;
+      }
+    const auto regional_mma_optimization = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::moving_asymptotes, false, 3.0, 3.0, 0,
+      topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {}, 0.0,
+      1e-3, 1e-3, {}, {}, topd2::HeatLoadCaseAggregation::weighted_sum, {},
+      1, {}, false, heat_domain_regions);
+    if (std::abs(regional_mma_optimization.final_volume_fraction - 0.4) > 1e-6)
+      {
+        std::cerr << "heat regional MMA volume correction failed on "
+                  << backend << ": volume="
+                  << regional_mma_optimization.final_volume_fraction << '\n';
+        return EXIT_FAILURE;
+      }
+
     const std::vector<topd2::HeatLoadCase> weighted_heat_cases{
       {"upper-source", 0.4, 1.0,
        {{"upper", {{0.55, 0.5, 0.0}}, {{1.0, 1.0, 1.0}}, 2.0}}},

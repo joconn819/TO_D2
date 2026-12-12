@@ -26,6 +26,80 @@ if(BUILD_TESTING)
     COMMAND test_linear_solver_warm_start)
   set_tests_properties(linear_solver_warm_start PROPERTIES RUN_SERIAL TRUE)
 
+  add_executable(test_heat_optimization
+    tests/test_heat_optimization.cc Models/Heat.cc)
+  deal_ii_setup_target(test_heat_optimization)
+  add_test(NAME heat_optimization_serial
+    COMMAND test_heat_optimization serial)
+  set_tests_properties(heat_optimization_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  if(Kokkos_ENABLE_CUDA)
+    add_test(NAME heat_optimization_cuda
+      COMMAND test_heat_optimization cuda)
+    set_tests_properties(heat_optimization_cuda PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "CUDA_VISIBLE_DEVICES=0;OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1"
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
+
+  set(_heat_domain_regions_case
+    "${CMAKE_SOURCE_DIR}/cases/heat-domain-regions-2d.json")
+  set(_heat_domain_regions_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/heat-domain-regions-2d-serial")
+  set(_heat_domain_regions_serial_prefix
+    "${_heat_domain_regions_serial_directory}/heat-domain-regions-2d")
+  add_test(NAME heat_domain_regions_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+      "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+      "${_heat_domain_regions_case}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_heat_domain_regions_serial_directory}")
+  add_test(NAME heat_domain_regions_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_heat_domain_regions.py"
+      "${_heat_domain_regions_serial_prefix}")
+  set_tests_properties(heat_domain_regions_case_outputs_serial PROPERTIES
+    DEPENDS heat_domain_regions_case_run_serial)
+  set_tests_properties(heat_domain_regions_case_run_serial
+    heat_domain_regions_case_outputs_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
+  if(Kokkos_ENABLE_CUDA)
+    set(_heat_domain_regions_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-domain-regions-2d-cuda")
+    set(_heat_domain_regions_cuda_prefix
+      "${_heat_domain_regions_cuda_directory}/heat-domain-regions-2d")
+    add_test(NAME heat_domain_regions_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+        "${_heat_domain_regions_case}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_heat_domain_regions_cuda_directory}")
+    add_test(NAME heat_domain_regions_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_domain_regions.py"
+        "${_heat_domain_regions_cuda_prefix}")
+    add_test(NAME heat_domain_regions_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_heat_domain_regions_serial_prefix}.csv"
+        "${_heat_domain_regions_cuda_prefix}.csv")
+    set_tests_properties(heat_domain_regions_case_outputs_cuda PROPERTIES
+      DEPENDS heat_domain_regions_case_run_cuda)
+    set_tests_properties(heat_domain_regions_backend_parity PROPERTIES
+      DEPENDS "heat_domain_regions_case_run_serial;heat_domain_regions_case_run_cuda")
+    set_tests_properties(heat_domain_regions_case_run_cuda
+      heat_domain_regions_case_outputs_cuda heat_domain_regions_backend_parity
+      PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "CUDA_VISIBLE_DEVICES=0;DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1"
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set_tests_properties(heat_domain_regions_case_run_serial
+      heat_domain_regions_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
+
   set(_beso_cgm_case_file
     "${CMAKE_SOURCE_DIR}/cases/beso-swap-reanalysis-64x32-80.json")
   set(_beso_cgm_serial_directory

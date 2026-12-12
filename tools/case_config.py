@@ -19,6 +19,7 @@ DEFAULTS = {
     "benchmark": "cantilever",
     "formulation": "NAND",
     "dimension": 2,
+    "domain_regions": [],
     "optimizer": "OC",
     "linear_solver": "SparseDirectUMFPACK",
     "operator_representation": "assembled",
@@ -262,6 +263,121 @@ def _validate_sampled_source(sampled_source, case_path, label, dimension,
         raise CaseConfigError(
             f"{region_label} may not use the reserved name __sampled_grid"
         )
+
+
+def _resolve_domain_regions(regions, physics, benchmark, formulation,
+                            run_mode, dimension, mesh):
+    """Validate and snap generated 2D heat rectangle roles to mesh cells."""
+    if not isinstance(regions, list):
+        raise CaseConfigError("domain_regions must be an array")
+    if not regions:
+        return []
+    if (physics != "heat" or benchmark != "volume_to_sink" or
+            formulation != "NAND" or dimension != 2 or
+            mesh["type"] != "generated_rectangle" or
+            run_mode != "optimization"):
+        raise CaseConfigError(
+            "domain_regions currently require 2D NAND heat volume_to_sink "
+            "optimization on a generated_rectangle"
+        )
+
+    nx, ny = mesh["effective_subdivisions"][:2]
+    origin_x, origin_y = mesh["origin"]
+    width, height = mesh["width"], mesh["height"]
+    dx, dy = width / nx, height / ny
+    extent_scale = max(width, height)
+    coordinate_scale = max(
+        abs(origin_x), abs(origin_y), abs(origin_x + width),
+        abs(origin_y + height), extent_scale,
+    )
+    coordinate_tolerance = max(
+        1e-12 * extent_scale,
+        32.0 * 2.220446049250313e-16 * coordinate_scale,
+    )
+
+    names = set()
+    selected_rectangles = []
+    resolved = []
+    roles = {"design", "nondesign_solid", "nondesign_void"}
+    for index, region in enumerate(regions):
+        label = f"domain_regions[{index}]"
+        if (not isinstance(region, dict) or set(region) !=
+                {"name", "role", "bounds"}):
+            raise CaseConfigError(
+                f"{label} must contain exactly name, role, and bounds"
+            )
+        name = region["name"]
+        if (not isinstance(name, str) or
+                re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) is None or
+                name in names):
+            raise CaseConfigError(
+                f"{label}.name must be unique and contain only letters, "
+                "numbers, dot, underscore, and dash"
+            )
+        names.add(name)
+        role = region["role"]
+        if not isinstance(role, str) or role not in roles:
+            raise CaseConfigError(
+                f"{label}.role must be design, nondesign_solid, or "
+                "nondesign_void"
+            )
+        bounds = region["bounds"]
+        if not isinstance(bounds, dict) or set(bounds) != {"x", "y"}:
+            raise CaseConfigError(
+                f"{label}.bounds must contain exactly x and y intervals"
+            )
+        index_bounds = {}
+        physical_bounds = {}
+        for axis, origin, spacing, count, domain_extent in (
+                ("x", origin_x, dx, nx, width),
+                ("y", origin_y, dy, ny, height)):
+            interval = bounds[axis]
+            if (not isinstance(interval, list) or len(interval) != 2 or
+                    not all(_finite_number(value) for value in interval) or
+                    interval[0] > interval[1]):
+                raise CaseConfigError(
+                    f"{label}.bounds.{axis} must be an ordered pair of "
+                    "finite coordinates"
+                )
+            lower, upper = interval
+            if lower == upper:
+                raise CaseConfigError(f"{label} selects no mesh cells")
+            if (lower < origin - coordinate_tolerance or
+                    upper > origin + domain_extent + coordinate_tolerance):
+                raise CaseConfigError(
+                    f"{label}.bounds.{axis} must lie inside the physical mesh"
+                )
+            first = round((lower - origin) / spacing)
+            last = round((upper - origin) / spacing)
+            snapped_lower = origin + first * spacing
+            snapped_upper = origin + last * spacing
+            if (first < 0 or last > count or first >= last or
+                    abs(lower - snapped_lower) > coordinate_tolerance or
+                    abs(upper - snapped_upper) > coordinate_tolerance):
+                raise CaseConfigError(
+                    f"{label}.bounds.{axis} must align with generated mesh "
+                    "cell faces"
+                )
+            index_bounds[axis] = (first, last)
+            physical_bounds[axis] = [snapped_lower, snapped_upper]
+
+        x0, x1 = index_bounds["x"]
+        y0, y1 = index_bounds["y"]
+        if any(x0 < old_x1 and old_x0 < x1 and
+               y0 < old_y1 and old_y0 < y1
+               for old_x0, old_x1, old_y0, old_y1 in selected_rectangles):
+            raise CaseConfigError(
+                f"{label} overlaps another domain region on selected cells"
+            )
+        if x0 >= x1 or y0 >= y1:
+            raise CaseConfigError(f"{label} selects no mesh cells")
+        selected_rectangles.append((x0, x1, y0, y1))
+        resolved.append({
+            "name": name,
+            "role": role,
+            "bounds": physical_bounds,
+        })
+    return resolved
 
 
 ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
@@ -1197,6 +1313,21 @@ def load_case(path):
                 f"{resolved['physics']} {resolved['benchmark']} in "
                 f"{dimension}D; use zero origin and the canonical "
                 f"{domain} domain"
+            )
+
+    resolved["domain_regions"] = _resolve_domain_regions(
+        resolved["domain_regions"], resolved["physics"],
+        resolved["benchmark"], resolved["formulation"],
+        resolved["run_mode"], dimension, mesh,
+    )
+    if resolved["domain_regions"]:
+        if resolved["optimization"]["design_filter"] == "three_field_projected":
+            raise CaseConfigError(
+                "domain_regions currently do not support smooth projection"
+            )
+        if resolved["optimization"]["regularization_type"] != "none":
+            raise CaseConfigError(
+                "domain_regions currently require regularization_type=none"
             )
 
     realization = resolved["realization"]

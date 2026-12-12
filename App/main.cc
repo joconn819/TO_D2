@@ -257,6 +257,56 @@ namespace
     return regions;
   }
 
+  topd2::HeatDomainRegions heat_domain_regions(
+    const std::unordered_map<std::string, std::string> &options,
+    const unsigned int dimension)
+  {
+    const auto found = options.find("--domain-regions-json");
+    if (found == options.end())
+      return {};
+    if (dimension != 2)
+      throw std::invalid_argument(
+        "domain regions currently require generated 2D heat");
+    namespace pt = boost::property_tree;
+    pt::ptree root;
+    std::istringstream input(found->second);
+    pt::read_json(input, root);
+    topd2::HeatDomainRegions regions;
+    for (const auto &entry : root)
+      {
+        const auto &item = entry.second;
+        topd2::HeatDomainRegion region;
+        region.name = item.get<std::string>("name");
+        const auto role = item.get<std::string>("role");
+        if (role == "design")
+          region.role = topd2::HeatDomainRegionRole::design;
+        else if (role == "nondesign_solid")
+          region.role = topd2::HeatDomainRegionRole::nondesign_solid;
+        else if (role == "nondesign_void")
+          region.role = topd2::HeatDomainRegionRole::nondesign_void;
+        else
+          throw std::invalid_argument(
+            "domain region role must be design, nondesign_solid, or nondesign_void");
+        const auto &bounds = item.get_child("bounds");
+        const std::array<std::string, 2> axes{{"x", "y"}};
+        if (bounds.size() != axes.size())
+          throw std::invalid_argument(
+            "2D domain region bounds must define x and y intervals");
+        for (unsigned int axis = 0; axis < axes.size(); ++axis)
+          {
+            const auto &interval = bounds.get_child(axes[axis]);
+            if (interval.size() != 2)
+              throw std::invalid_argument(
+                "domain region bounds must be two-value intervals");
+            auto value = interval.begin();
+            region.lower[axis] = value++->second.get_value<double>();
+            region.upper[axis] = value->second.get_value<double>();
+          }
+        regions.push_back(std::move(region));
+      }
+    return regions;
+  }
+
   std::vector<topd2::HeatLoadCase> heat_load_cases(
     const std::unordered_map<std::string, std::string> &options,
     const unsigned int dimension)
@@ -2450,6 +2500,14 @@ int main(int argc, char **argv)
             }
           topd2::HeatOptimizationResult result;
           const auto source_regions = heat_source_regions(options, dimension);
+          const auto design_regions = heat_domain_regions(options, dimension);
+          if (!design_regions.empty() &&
+              (physics != "heat" || dimension != 2 ||
+               benchmark != "volume_to_sink" ||
+               formulation != topd2::OptimizationFormulation::nand ||
+               response_type != "thermal_compliance"))
+            throw std::invalid_argument(
+              "domain regions currently require NAND 2D volume_to_sink heat with thermal_compliance response");
           const auto heat_cases = heat_load_cases(options, dimension);
           const auto response_constraints =
             heat_response_constraints(options, dimension);
@@ -2714,7 +2772,8 @@ int main(int argc, char **argv)
               aggregation,
               response_constraints,
               polynomial_degree,
-              geometry_2d, selected_on_the_fly_filter(options));
+              geometry_2d, selected_on_the_fly_filter(options),
+              design_regions);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{

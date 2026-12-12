@@ -41,6 +41,24 @@ namespace topd2
 
   using HeatSourceRegions = std::vector<HeatSourceRegion>;
 
+  enum class HeatDomainRegionRole
+  {
+    design,
+    nondesign_solid,
+    nondesign_void
+  };
+
+  struct HeatDomainRegion
+  {
+    std::string name;
+    HeatDomainRegionRole role = HeatDomainRegionRole::design;
+    // Physical axis-aligned bounds. Cell-face alignment is required.
+    std::array<double, 2> lower{{0.0, 0.0}};
+    std::array<double, 2> upper{{1.0, 1.0}};
+  };
+
+  using HeatDomainRegions = std::vector<HeatDomainRegion>;
+
   struct HeatLoadCase
   {
     std::string name;
@@ -618,7 +636,8 @@ namespace topd2
                                                        HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
                                                        const std::vector<HeatResponseConstraint> &constraints = {},
                                                        unsigned int polynomial_degree = 1,
-                                                       const DomainGeometry2D &domain = {}, bool on_the_fly_filter = false);
+                                                       const DomainGeometry2D &domain = {}, bool on_the_fly_filter = false,
+                                                       const HeatDomainRegions &domain_regions = {});
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -733,7 +752,9 @@ namespace topd2
     const HeatSinkPatch2D &sink_patch = {},
     const std::vector<HeatLoadCase> &load_cases = {},
     HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
-    const DomainGeometry2D &domain = {});
+    const DomainGeometry2D &domain = {},
+    const HeatDomainRegions &domain_regions = {},
+    double minimum_density = 1e-3);
   HeatResponseResult evaluate_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

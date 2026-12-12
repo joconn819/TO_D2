@@ -81,6 +81,7 @@ def _realize_density_field(case, density_field, output_prefix, source_run_id=Non
         read_voxel_realization_record(record_path)
         return result
 
+
     if case["physics"] == "elasticity" and case["benchmark"] == "mbb_half":
         return realize_vtu_to_mbb_solid(
             density_field,
@@ -107,6 +108,51 @@ def _realize_density_field(case, density_field, output_prefix, source_run_id=Non
         physics=case["physics"],
     )
 
+
+def _domain_role_map(case):
+    """Build a compact y-major cell-role map from resolved rectangles."""
+    if not case["domain_regions"]:
+        return None
+    nx, ny = case["mesh"]["effective_subdivisions"][:2]
+    origin_x, origin_y = case["mesh"]["origin"]
+    dx = case["mesh"]["width"] / nx
+    dy = case["mesh"]["height"] / ny
+    codes = {"design": 0, "nondesign_solid": 1, "nondesign_void": 2}
+    roles = [0] * (nx * ny)
+    for region in case["domain_regions"]:
+        bounds = region["bounds"]
+        x0 = round((bounds["x"][0] - origin_x) / dx)
+        x1 = round((bounds["x"][1] - origin_x) / dx)
+        y0 = round((bounds["y"][0] - origin_y) / dy)
+        y1 = round((bounds["y"][1] - origin_y) / dy)
+        role = codes[region["role"]]
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                roles[y * nx + x] = role
+    rows_rle = []
+    for y in range(ny):
+        row = roles[y * nx:(y + 1) * nx]
+        runs = []
+        for role in row:
+            if runs and runs[-1][0] == role:
+                runs[-1][1] += 1
+            else:
+                runs.append([role, 1])
+        rows_rle.append(runs)
+    return {
+        "schema_version": 1,
+        "coordinate_units": "case-defined mesh physical units",
+        "dimensions_xy": [nx, ny],
+        "origin_xy": [origin_x, origin_y],
+        "cell_spacing_xy": [dx, dy],
+        "cell_order": "rows increase from mesh-origin y; columns increase from mesh-origin x",
+        "role_codes": {str(code): role for role, code in codes.items()},
+        "role_counts": {
+            role: roles.count(code) for role, code in codes.items()
+        },
+        "rows_yx_run_length_encoded": rows_rle,
+        "regions": case["domain_regions"],
+    }
 
 def main():
     parser = argparse.ArgumentParser(prog="topd2")
@@ -455,6 +501,12 @@ def main():
         json.dumps(resolved_case, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
+    role_map = _domain_role_map(resolved_case)
+    if role_map is not None:
+        Path(str(output_prefix) + ".domain-regions.json").write_text(
+            json.dumps(role_map, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
     command = [
         str(executable),
         "--physics", case["physics"],
@@ -565,6 +617,11 @@ def main():
             command.extend(["--resume-from", str(args.resume_from)])
     if case["run_mode"] == "fixed_density_reference":
         command.extend(["--fixed-density-reference", "true"])
+    if case["domain_regions"]:
+        command.extend([
+            "--domain-regions-json",
+            json.dumps(case["domain_regions"], separators=(",", ":")),
+        ])
     if case["dimension"] == 2:
         origin_x, origin_y = case["mesh"]["origin"]
         command.extend(["--origin-x", str(origin_x),
