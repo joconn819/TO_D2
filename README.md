@@ -180,8 +180,13 @@ files were not loaded. This also avoids the app and test build configurations
 drifting apart. Use `tools/cmake_build.py` for standalone
 CUDA-enabled Kokkos and deal.II build trees; it recovers `CUDA_ROOT` from the
 configured toolkit path, resolves `nvcc` symlinks to the real toolkit root,
-and supplies both it and the toolkit `bin` directory during the build. On this workstation,
-CUDA 13.3 is installed at `~/.local/cuda-13.3`.
+and supplies both it and the toolkit `bin` directory during the build. For a
+standalone Kokkos build, it also saves that environment in the compile and
+link launchers and regenerates the rules. After the first helper build, plain
+`cmake --build` commands on that tree keep working from clean shells. Use the
+helper for the initial Kokkos build and whenever the tree is reconfigured. On
+this workstation, CUDA 13.3 is installed at
+`~/.local/cuda-13.3`.
 The helper also recognizes CMake's untyped `-DKokkos_ENABLE_CUDA=ON` cache
 entry; if that CUDA build has lost its toolkit path, it stops before building
 with an install-or-set-`CUDA_ROOT` message instead of failing later inside

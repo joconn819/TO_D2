@@ -491,6 +491,9 @@ namespace topd2
     std::string  stop_reason = "iteration_limit";
     std::vector<HeatOptimizationRecord> history;
     std::vector<double> final_density;
+    // Raw optimizer variables before filtering/projection; suitable for a
+    // density warm start when the mesh and active-cell ordering match.
+    std::vector<double> final_design;
     double optimization_loop_seconds = 0.0;
     // Inclusive model/evaluation phases: setup is pre-first-evaluation;
     // gradient evaluation includes the required state/adjoint evaluation.
@@ -639,7 +642,8 @@ namespace topd2
                                                        const std::vector<HeatDomainRegionRole> &explicit_cell_roles = {},
                                                        const std::string &gmsh_mesh_file = {},
                                                        const std::vector<std::pair<unsigned int, unsigned int>> &gmsh_boundary_id_remapping = {},
-                                                       const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {});
+                                                       const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {},
+                                                       const std::vector<double> &initial_design = {});
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -675,7 +679,8 @@ namespace topd2
     HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
     const std::vector<HeatResponseConstraint> &constraints = {},
     unsigned int polynomial_degree = 1, bool on_the_fly_filter = false,
-    const DomainRegions3D &domain_regions = {});
+    const DomainRegions3D &domain_regions = {},
+    const std::vector<double> &initial_design = {});
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

@@ -952,7 +952,8 @@ namespace topd2
       const std::string &gmsh_mesh_file = {},
       const std::vector<std::pair<unsigned int, unsigned int>> &
         gmsh_boundary_id_remapping = {},
-      const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {})
+      const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {},
+      const std::vector<double> &initial_design = {})
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -1140,9 +1141,19 @@ namespace topd2
       const auto thresholds = projection_thresholds(projection);
       auto host_design = Kokkos::create_mirror_view(design);
       auto host_cell_volume = Kokkos::create_mirror_view(cell_volume);
+      if (!initial_design.empty() && initial_design.size() != n_design)
+        throw std::invalid_argument(
+          "initial heat design count does not match active design cells");
       for (unsigned int i = 0; i < n_design; ++i)
-        host_design(i) = optimizer_type == OptimizerType::bidirectional_evolution ?
-          1.0 : volume_fraction;
+        {
+          const double value = initial_design.empty() ?
+            (optimizer_type == OptimizerType::bidirectional_evolution ?
+               1.0 : volume_fraction) : initial_design[i];
+          if (!std::isfinite(value) || value < minimum_density || value > 1.0)
+            throw std::invalid_argument(
+              "initial heat design values must be finite and within [minimum_density, 1]");
+          host_design(i) = value;
+        }
       for (unsigned int i = 0; i < n_cells; ++i)
         {
           host_cell_volume(i) =
@@ -1508,6 +1519,13 @@ namespace topd2
       result.final_volume_fraction = current_volume_fraction();
       result.iterations = completed_iterations;
       result.final_density = std::move(current.physical_density);
+      {
+        const auto final_design = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), design);
+        result.final_design.resize(n_design);
+        for (unsigned int i = 0; i < n_design; ++i)
+          result.final_design[i] = final_design(i);
+      }
       result.final_load_case_responses = current.load_case_responses;
       result.final_response_constraint_residuals =
         current.response_constraint_residuals;
@@ -2937,7 +2955,8 @@ namespace topd2
     const std::string &gmsh_mesh_file,
     const std::vector<std::pair<unsigned int, unsigned int>> &
       gmsh_boundary_id_remapping,
-    const HeatBoundaryFluxes2D &gmsh_boundary_fluxes)
+    const HeatBoundaryFluxes2D &gmsh_boundary_fluxes,
+    const std::vector<double> &initial_design)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -3007,7 +3026,8 @@ namespace topd2
                                                    explicit_cell_roles,
                                                    gmsh_mesh_file,
                                                    gmsh_boundary_id_remapping,
-                                                   gmsh_boundary_fluxes);
+                                                   gmsh_boundary_fluxes,
+                                                   initial_design);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -3049,7 +3069,8 @@ namespace topd2
                                                  explicit_cell_roles,
                                                  gmsh_mesh_file,
                                                  gmsh_boundary_id_remapping,
-                                                 gmsh_boundary_fluxes);
+                                                 gmsh_boundary_fluxes,
+                                                 initial_design);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(

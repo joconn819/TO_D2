@@ -62,6 +62,29 @@ def cuda_enabled_in_cache(cache_path):
     return False
 
 
+def cache_values(cache_path):
+    """Read CMake cache values without their type annotations."""
+    values = {}
+    for line in cache_path.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith(("//", "#")):
+            continue
+        key, separator, value = line.partition("=")
+        if separator:
+            values[key.split(":", 1)[0]] = value
+    return values
+
+
+def strip_cuda_env_prefix(value, cmake):
+    """Remove prefixes installed by this helper while retaining other launchers."""
+    parts = value.split(";") if value else []
+    while (len(parts) >= 5 and parts[0] == cmake
+           and parts[1:3] == ["-E", "env"]
+           and parts[3].startswith("CUDA_ROOT=")
+           and parts[4].startswith("PATH=")):
+        parts = parts[5:]
+    return parts
+
+
 def prepend_path_once(path, directory):
     """Put a directory first in PATH without growing duplicate entries."""
     directory = str(directory)
@@ -98,6 +121,56 @@ def main(argv=None):
                 "this build uses CUDA, but nvcc was not found; install the toolkit "
                 "or set CUDA_ROOT to its root directory"
             )
+
+    # The standalone Kokkos build uses nvcc_wrapper as CMAKE_CXX_COMPILER.
+    # Supplying CUDA_ROOT only to this helper invocation fixes just one build;
+    # the next plain `cmake --build` loses that environment again. Install a
+    # compiler launcher in the CMake cache so every generated compile rule
+    # carries the toolkit root and PATH with it.
+    cache = cache_values(cache_path)
+    compiler = Path(cache.get("CMAKE_CXX_COMPILER", ""))
+    is_standalone_kokkos = cache.get("CMAKE_PROJECT_NAME") == "Kokkos"
+    is_nvcc_wrapper = "nvcc_wrapper" in compiler.name
+    launcher = cache.get("CMAKE_CXX_COMPILER_LAUNCHER", "")
+    link_launcher = cache.get("CMAKE_CXX_LINKER_LAUNCHER", "")
+    cmake = shutil.which("cmake")
+    if is_standalone_kokkos and is_nvcc_wrapper and cuda_root:
+        if not cmake:
+            parser.error("cmake was not found on PATH")
+        source_dir = cache.get("CMAKE_HOME_DIRECTORY")
+        if not source_dir:
+            parser.error(f"{cache_path} has no CMAKE_HOME_DIRECTORY")
+        cuda_env_prefix = [
+            cmake,
+            "-E",
+            "env",
+            f"CUDA_ROOT={cuda_root}",
+            f"PATH={env['PATH']}",
+        ]
+        launcher_parts = cuda_env_prefix + strip_cuda_env_prefix(launcher, cmake)
+        configure_command = [
+            cmake,
+            "-S",
+            source_dir,
+            "-B",
+            str(build_dir),
+        ]
+        if ";".join(launcher_parts) != launcher:
+            configure_command.append(
+                "-DCMAKE_CXX_COMPILER_LAUNCHER:STRING=" + ";".join(launcher_parts)
+            )
+        link_launcher_parts = cuda_env_prefix + strip_cuda_env_prefix(
+            link_launcher, cmake)
+        if ";".join(link_launcher_parts) != link_launcher:
+            configure_command.append(
+                "-DCMAKE_CXX_LINKER_LAUNCHER:STRING="
+                + ";".join(link_launcher_parts)
+            )
+        if len(configure_command) > 5:
+            configure_result = subprocess.run(
+                configure_command, env=env, check=False)
+            if configure_result.returncode:
+                return configure_result.returncode
 
     command = ["cmake", "--build", str(build_dir), *args.cmake_args]
     return subprocess.run(command, env=env, check=False).returncode

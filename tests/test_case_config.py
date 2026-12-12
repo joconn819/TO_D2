@@ -9,7 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from case_config import load_case, CaseConfigError
+from case_config import (CaseConfigError, heat_design_domain_identity,
+                         load_case)
 
 
 class CaseConfigTests(unittest.TestCase):
@@ -3623,6 +3624,70 @@ class CaseConfigTests(unittest.TestCase):
         data["domain_regions"][0]["bounds"]["x"] = [-0.25, 0.25]
         with self.assertRaisesRegex(CaseConfigError, "must lie inside the physical mesh"):
             load_case(self.write_case(data))
+
+    def test_heat_initial_design_is_bound_to_mesh_roles_and_order(self):
+        case_data = {
+            "name": "heat-initial-design",
+            "physics": "heat",
+            "benchmark": "volume_to_sink",
+            "dimension": 2,
+            "mesh": {"nx": 4, "ny": 3},
+        }
+        case_path = self.write_case_in_cases_directory(case_data)
+        resolved = load_case(case_path)
+        identity, count, order = heat_design_domain_identity(resolved, case_path)
+        design_path = case_path.with_name("initial-design-test.json")
+        self.addCleanup(design_path.unlink, missing_ok=True)
+        document = {
+            "schema_version": 1,
+            "dimension": 2,
+            "effective_subdivisions": [4, 3],
+            "design_order": order,
+            "design_domain_identity": identity,
+            "values": [0.4] * count,
+        }
+        design_path.write_text(json.dumps(document), encoding="utf-8")
+        case_data["optimization"] = {
+            "initial_design_file": design_path.name,
+        }
+        case_path.write_text(json.dumps(case_data), encoding="utf-8")
+        self.assertEqual(load_case(case_path)["optimization"]["initial_design_file"],
+                         design_path.name)
+
+        document["effective_subdivisions"] = [3, 4]
+        design_path.write_text(json.dumps(document), encoding="utf-8")
+        with self.assertRaisesRegex(CaseConfigError, "does not match this case"):
+            load_case(case_path)
+
+        document["effective_subdivisions"] = [4, 3]
+        document["values"] = [0.4] * (count - 1)
+        design_path.write_text(json.dumps(document), encoding="utf-8")
+        with self.assertRaisesRegex(CaseConfigError, "exactly 12 active design values"):
+            load_case(case_path)
+
+    def test_heat_initial_design_maps_imported_gmsh_active_cells(self):
+        case_path = ROOT / "cases" / "heat-l-shaped-32x32.json"
+        case_data = json.loads(case_path.read_text(encoding="utf-8"))
+        resolved = load_case(case_path)
+        identity, count, order = heat_design_domain_identity(resolved, case_path)
+        self.assertEqual(count, 768)
+        design_path = ROOT / "cases" / "heat-l-shaped-initial-design-test.json"
+        self.addCleanup(design_path.unlink, missing_ok=True)
+        design_path.write_text(json.dumps({
+            "schema_version": 1,
+            "dimension": 2,
+            "effective_subdivisions": [32, 32],
+            "design_order": order,
+            "design_domain_identity": identity,
+            "values": [0.3] * count,
+        }), encoding="utf-8")
+        case_data["optimization"]["initial_design_file"] = design_path.name
+        temporary_case = ROOT / "cases" / "heat-l-shaped-initial-design-case-test.json"
+        self.addCleanup(temporary_case.unlink, missing_ok=True)
+        temporary_case.write_text(json.dumps(case_data), encoding="utf-8")
+        loaded = load_case(temporary_case)
+        self.assertEqual(loaded["optimization"]["initial_design_file"],
+                         design_path.name)
 
 
 if __name__ == "__main__":

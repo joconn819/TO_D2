@@ -231,6 +231,29 @@ int main(int argc, char **argv)
     }
   const auto optimized = topd2::optimize_heat_volume_to_sink_3d(
     4, 3, 2, 1.0, 1.0, 0.4, 3, 1.1, 0.15, use_cuda);
+  std::vector<double> initial_heat_design_3d(4 * 3 * 2);
+  for (std::size_t i = 0; i < initial_heat_design_3d.size(); ++i)
+    initial_heat_design_3d[i] = 0.3 + 0.003 * static_cast<double>(i);
+  const auto warm_started_3d = topd2::optimize_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, 0.4, 0, 1.1, 0.15, use_cuda,
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, 0.0,
+    1e-3, 1e-3, {}, {}, {}, topd2::HeatLoadCaseAggregation::weighted_sum,
+    {}, 1, false, {}, initial_heat_design_3d);
+  if (warm_started_3d.final_design.size() != initial_heat_design_3d.size() ||
+      !std::equal(warm_started_3d.final_design.begin(),
+                  warm_started_3d.final_design.end(),
+                  initial_heat_design_3d.begin(),
+                  [](double actual, double expected) {
+                    return std::abs(actual - expected) < 1e-14;
+                  }))
+    {
+      std::cerr << "3D heat design warm-start round trip failed on "
+                << (use_cuda ? "CUDA" : "Serial") << '\n';
+      exit_code = EXIT_FAILURE;
+    }
   const auto early_stopped = topd2::optimize_heat_volume_to_sink_3d(
     4, 3, 2, 1.0, 1.0, 0.4, 3, 1.1, 0.15, use_cuda,
     topd2::LinearSolverType::sparse_direct, {},

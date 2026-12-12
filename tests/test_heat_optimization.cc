@@ -988,6 +988,42 @@ namespace
         return EXIT_FAILURE;
       }
 
+    std::vector<double> warm_start_design(8 * 4);
+    for (std::size_t i = 0; i < warm_start_design.size(); ++i)
+      warm_start_design[i] = 0.3 + 0.005 * static_cast<double>(i);
+    const auto optimize_from_design = [&](const std::vector<double> &initial) {
+      return topd2::optimize_heat_volume_to_sink(
+        8, 4, 1.0, 1.0, 0.4, 0, 0.35, 0.2, use_cuda,
+        topd2::LinearSolverType::sparse_direct, {},
+        topd2::LinearOperatorRepresentation::assembled,
+        topd2::OptimizerType::moving_asymptotes, false, 3.0, 3.0, 0,
+        topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {}, 0.0,
+        1e-3, 1e-3, {}, {}, topd2::HeatLoadCaseAggregation::weighted_sum,
+        {}, 1, {}, false, {}, {}, "", {}, {}, initial);
+    };
+    const auto warm_started = optimize_from_design(warm_start_design);
+    bool rejected_wrong_warm_start_size = false;
+    try
+      {
+        (void)optimize_from_design({0.4});
+      }
+    catch (const std::invalid_argument &)
+      {
+        rejected_wrong_warm_start_size = true;
+      }
+    if (warm_started.final_design.size() != warm_start_design.size() ||
+        !std::equal(warm_started.final_design.begin(),
+                    warm_started.final_design.end(),
+                    warm_start_design.begin(),
+                    [](double actual, double expected) {
+                      return std::abs(actual - expected) < 1e-14;
+                    }) || !rejected_wrong_warm_start_size)
+      {
+        std::cerr << "heat design warm-start round trip failed on " << backend
+                  << '\n';
+        return EXIT_FAILURE;
+      }
+
     std::cout << "heat NAND optimization and response gradients passed on "
               << backend << '\n';
     return EXIT_SUCCESS;

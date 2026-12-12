@@ -1,6 +1,7 @@
 """Load and validate a small, versioned TO_D2 run configuration."""
 
 import csv
+import hashlib
 import json
 import math
 import re
@@ -110,6 +111,7 @@ DEFAULTS = {
         "minimum_density": 1e-3,
         "minimum_stiffness_ratio": 1e-3,
         "minimum_conductivity_ratio": 1e-3,
+        "initial_design_file": None,
         "change_tolerance": 0.0,
         "beso_rate_decay_iterations": 0,
         "beso_final_evolutionary_rate": 0.005,
@@ -197,6 +199,65 @@ def optimizer_capabilities(name):
             f"optimizer {name!r} is not implemented; available methods: "
             + ", ".join(sorted(OPTIMIZER_CAPABILITIES))
         ) from error
+
+
+def heat_design_domain_identity(case, case_path=None):
+    """Return the fingerprint, design-cell count, and ordering for a heat field."""
+    dimension = case["dimension"]
+    mesh = case["mesh"]
+    subdivisions = mesh["effective_subdivisions"][:dimension]
+    cell_count = math.prod(subdivisions)
+    roles = [0] * cell_count
+    if mesh["type"] == "gmsh":
+        roles = list(mesh["domain_role_codes_yx"])
+    elif case["domain_regions"]:
+        axes = ("x", "y", "z")[:dimension]
+        origins = mesh["origin"]
+        extents = [mesh[key] for key in ("width", "height", "depth")[:dimension]]
+        spacings = [extent / count for extent, count in zip(extents, subdivisions)]
+        for region in case["domain_regions"]:
+            indices = []
+            for axis, origin, spacing in zip(axes, origins, spacings):
+                interval = region["bounds"][axis]
+                indices.append((round((interval[0] - origin) / spacing),
+                                round((interval[1] - origin) / spacing)))
+            code = {"design": 0, "nondesign_solid": 1,
+                    "nondesign_void": 2}[region["role"]]
+            nx = subdivisions[0]
+            ny = subdivisions[1]
+            if dimension == 2:
+                for y in range(*indices[1]):
+                    for x in range(*indices[0]):
+                        roles[y * nx + x] = code
+            else:
+                nz = subdivisions[2]
+                for z in range(*indices[2]):
+                    for y in range(*indices[1]):
+                        for x in range(*indices[0]):
+                            roles[(z * ny + y) * nx + x] = code
+    if len(roles) != cell_count or any(code not in (0, 1, 2) for code in roles):
+        raise CaseConfigError("cannot derive the heat design-cell ordering")
+    identity = {
+        "dimension": dimension,
+        "mesh_type": mesh["type"],
+        "effective_subdivisions": subdivisions,
+        "origin": mesh["origin"],
+        "extents": [mesh[key] for key in ("width", "height", "depth")[:dimension]],
+        "role_codes_structured_order": roles,
+    }
+    if mesh["type"] == "gmsh":
+        if case_path is None:
+            raise CaseConfigError("Gmsh heat restart identity needs the case path")
+        mesh_path = (Path(case_path).resolve().parent / mesh["file"]).resolve()
+        try:
+            identity["mesh_sha256"] = hashlib.sha256(mesh_path.read_bytes()).hexdigest()
+        except OSError as error:
+            raise CaseConfigError(f"cannot fingerprint Gmsh restart mesh: {error}") from error
+        identity["boundary_remapping"] = mesh["gmsh_boundary_remapping"]
+    canonical = json.dumps(identity, sort_keys=True, separators=(",", ":"))
+    order = ("active_design_cells_ascending_structured_index_yx" if dimension == 2
+             else "active_design_cells_ascending_structured_index_zyx")
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest(), roles.count(0), order
 
 def _validate_sampled_source(sampled_source, case_path, label, dimension,
                              physics, mesh_type, source_regions):
@@ -2741,6 +2802,64 @@ def load_case(path):
         "outputs"
     ]["density_field"] not in {"final", "none"}:
         raise CaseConfigError("outputs.density_field must be final or none")
+    initial_design_file = optimization["initial_design_file"]
+    if initial_design_file is not None:
+        if (resolved["physics"] != "heat" or
+                resolved["formulation"] != "NAND" or
+                resolved["benchmark"] != "volume_to_sink" or
+                resolved["response"]["type"] != "thermal_compliance" or
+                resolved["run_mode"] != "optimization"):
+            raise CaseConfigError(
+                "optimization.initial_design_file currently requires NAND heat volume_to_sink thermal_compliance optimization"
+            )
+        if (not isinstance(initial_design_file, str) or
+                not initial_design_file.strip() or
+                Path(initial_design_file).is_absolute()):
+            raise CaseConfigError(
+                "optimization.initial_design_file must be a case-relative JSON path"
+            )
+        initial_path = (case_path.parent / initial_design_file).resolve()
+        try:
+            if initial_path.stat().st_size > 64 * 1024 * 1024:
+                raise CaseConfigError(
+                    "initial design JSON must be at most 64 MiB"
+                )
+            initial_data = json.loads(initial_path.read_text(encoding="utf-8"))
+        except CaseConfigError:
+            raise
+        except (OSError, json.JSONDecodeError, UnicodeError) as error:
+            raise CaseConfigError(f"cannot read initial design JSON: {error}") from error
+        identity, design_count, order = heat_design_domain_identity(
+            resolved, case_path)
+        required_fields = {
+            "schema_version", "dimension", "effective_subdivisions",
+            "design_order", "design_domain_identity", "values",
+        }
+        if not isinstance(initial_data, dict) or set(initial_data) != required_fields:
+            raise CaseConfigError(
+                "initial design JSON must contain the version, mesh identity, order, and values fields"
+            )
+        if initial_data["schema_version"] != 1:
+            raise CaseConfigError("unsupported initial design schema version")
+        if (initial_data["dimension"] != resolved["dimension"] or
+                initial_data["effective_subdivisions"] !=
+                resolved["mesh"]["effective_subdivisions"][:resolved["dimension"]] or
+                initial_data["design_order"] != order or
+                initial_data["design_domain_identity"] != identity):
+            raise CaseConfigError(
+                "initial design mesh, role map, or structured cell ordering does not match this case"
+            )
+        values = initial_data["values"]
+        if not isinstance(values, list) or len(values) != design_count:
+            raise CaseConfigError(
+                f"initial design must contain exactly {design_count} active design values"
+            )
+        minimum_density = optimization["minimum_density"]
+        if any(not _finite_number(value) or
+               not minimum_density <= value <= 1.0 for value in values):
+            raise CaseConfigError(
+                "initial design values must be finite and within [minimum_density, 1]"
+            )
     return resolved
 
 

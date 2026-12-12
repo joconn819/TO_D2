@@ -1,0 +1,71 @@
+{
+  "name": "heat-l-shaped-ks-stage-20",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "MMA",
+  "backend": "serial",
+  "mesh": {
+    "type": "gmsh",
+    "file": "heat-l-shaped-32x32.msh",
+    "nx": 32,
+    "ny": 32,
+    "width": 1.0,
+    "height": 1.0,
+    "origin": [
+      0.0,
+      0.0
+    ],
+    "physical_boundary_ids": {
+      "TopLeftSink": 4,
+      "RightFlux": 2,
+      "Insulated": 1
+    },
+    "physical_boundary_fluxes": {
+      "RightFlux": 100.0
+    }
+  },
+  "domain_regions": [
+    {
+      "name": "design-domain",
+      "role": "design",
+      "physical_group": "LDomain"
+    }
+  ],
+  "optimization": {
+    "iterations": 40,
+    "volume_fraction": 0.3,
+    "filter_radius": 0.05,
+    "move_limit": 0.05,
+    "design_filter": "two_field_density",
+    "regularization_type": "none",
+    "change_tolerance": 0.0,
+    "initial_design_file": "../stage-19/heat-l-shaped-ks-stage-19.design.json"
+  },
+  "load": {
+    "heat_source": 0.0
+  },
+  "outputs": {
+    "directory": "build/case-runs/heat-l-shaped-ks-continuation/replay/stage-20"
+  },
+  "realization": {
+    "enabled": false
+  },
+  "linear_solver": "SparseDirectUMFPACK",
+  "constraints": [
+    {
+      "type": "ks_maximum_temperature",
+      "upper_bound": 273.75880091219676,
+      "scale": 300.83384715626016,
+      "ks_parameter": 2.0,
+      "region": {
+        "name": "central-half-internal-adaptation",
+        "x_min": 0.25,
+        "x_max": 0.75,
+        "y_min": 0.25,
+        "y_max": 0.75
+      }
+    }
+  ]
+}

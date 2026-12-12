@@ -11,7 +11,8 @@ import sys
 from copy import deepcopy
 from pathlib import Path
 
-from case_config import CaseConfigError, load_case, optimizer_capabilities
+from case_config import (CaseConfigError, heat_design_domain_identity,
+                         load_case, optimizer_capabilities)
 from gmsh_mesh import GmshMeshError, inspect_gmsh
 
 REALIZATION_PATH = Path(__file__).resolve().parents[1] / "realization"
@@ -830,6 +831,30 @@ def main():
         )
     resolved_case["outputs"]["directory"] = str(output_directory)
     output_prefix = output_directory / case["name"]
+    initial_design_values_path = None
+    if case["optimization"]["initial_design_file"] is not None:
+        source_initial_design = (
+            Path(args.case).resolve().parent /
+            case["optimization"]["initial_design_file"]
+        ).resolve()
+        initial_document = json.loads(
+            source_initial_design.read_text(encoding="utf-8")
+        )
+        staged_initial_design_path = output_directory / (
+            case["name"] + ".initial-design.json"
+        )
+        initial_design_values_path = output_directory / (
+            case["name"] + ".initial-design.csv"
+        )
+        shutil.copyfile(source_initial_design, staged_initial_design_path)
+        with initial_design_values_path.open(
+                "w", newline="", encoding="utf-8") as stream:
+            writer = csv.writer(stream, lineterminator="\n")
+            writer.writerow(("active_design_index", "design_value"))
+            writer.writerows(enumerate(initial_document["values"]))
+        resolved_case["optimization"]["initial_design_file"] = (
+            staged_initial_design_path.name
+        )
     sampled_source_path = None
     sampled_source_copy_path = None
     sampled_load_case_paths = {}
@@ -1018,6 +1043,8 @@ def main():
         ])
         if args.resume_from:
             command.extend(["--resume-from", str(args.resume_from)])
+    if initial_design_values_path is not None:
+        command.extend(["--initial-design-csv", str(initial_design_values_path)])
     if case["run_mode"] == "fixed_density_reference":
         command.extend(["--fixed-density-reference", "true"])
     if case["mesh"]["type"] == "gmsh":
@@ -1159,6 +1186,32 @@ def main():
         application_result = subprocess.run(timed_command, check=False)
     else:
         application_result = subprocess.run(command, check=False)
+    design_csv_path = Path(str(output_prefix) + ".design.csv")
+    if application_result.returncode == 0 and design_csv_path.is_file():
+        with design_csv_path.open(newline="", encoding="utf-8") as stream:
+            rows = list(csv.DictReader(stream))
+        design_values = []
+        for index, row in enumerate(rows):
+            if int(row["active_design_index"]) != index:
+                parser.error("compiled optimizer returned a noncontiguous design order")
+            design_values.append(float(row["design_value"]))
+        identity, design_count, design_order = heat_design_domain_identity(
+            case, Path(args.case).resolve())
+        if len(design_values) != design_count:
+            parser.error("compiled optimizer returned an invalid heat design count")
+        design_document = {
+            "schema_version": 1,
+            "dimension": case["dimension"],
+            "effective_subdivisions": case["mesh"][
+                "effective_subdivisions"][:case["dimension"]],
+            "design_order": design_order,
+            "design_domain_identity": identity,
+            "values": design_values,
+        }
+        Path(str(output_prefix) + ".design.json").write_text(
+            json.dumps(design_document, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
     if (application_result.returncode != 0 or args.no_realization or
             not case["realization"]["enabled"]):
         return application_result.returncode

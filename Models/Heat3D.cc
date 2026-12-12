@@ -1314,7 +1314,8 @@ namespace topd2
       const HeatLoadCaseAggregation aggregation,
       const std::vector<HeatResponseConstraint> &response_constraints,
       const unsigned int polynomial_degree, const bool on_the_fly_filter,
-      const DomainRegions3D &domain_regions = {})
+      const DomainRegions3D &domain_regions = {},
+      const std::vector<double> &initial_design = {})
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -1479,9 +1480,19 @@ namespace topd2
         }
       auto host_design = Kokkos::create_mirror_view(design);
       auto host_volumes = Kokkos::create_mirror_view(volumes);
+      if (!initial_design.empty() && initial_design.size() != n_design)
+        throw std::invalid_argument(
+          "initial heat design count does not match active design cells");
       for (std::size_t i = 0; i < n_design; ++i)
-        host_design(i) = optimizer_type == OptimizerType::bidirectional_evolution ?
-          1.0 : volume_fraction;
+        {
+          const double value = initial_design.empty() ?
+            (optimizer_type == OptimizerType::bidirectional_evolution ?
+               1.0 : volume_fraction) : initial_design[i];
+          if (!std::isfinite(value) || value < minimum_density || value > 1.0)
+            throw std::invalid_argument(
+              "initial heat design values must be finite and within [minimum_density, 1]");
+          host_design(i) = value;
+        }
       for (std::size_t i = 0; i < n_cells; ++i)
         {
           host_volumes(i) = !has_domain_regions ||
@@ -2020,6 +2031,13 @@ namespace topd2
       result.final_volume_fraction = volume_fraction_of(current_volume_density);
       result.iterations = completed_iterations;
       result.final_density = std::move(current.first);
+      {
+        const auto final_design = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), design);
+        result.final_design.resize(n_design);
+        for (std::size_t i = 0; i < n_design; ++i)
+          result.final_design[i] = final_design(i);
+      }
       result.final_load_case_responses = current_load_case_responses;
       result.final_response_constraint_residuals =
         current_response_constraint_residuals;
@@ -2065,7 +2083,8 @@ namespace topd2
     const HeatLoadCaseAggregation aggregation,
     const std::vector<HeatResponseConstraint> &constraints,
     const unsigned int polynomial_degree, const bool on_the_fly_filter,
-    const DomainRegions3D &domain_regions)
+    const DomainRegions3D &domain_regions,
+    const std::vector<double> &initial_design)
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
@@ -2110,7 +2129,8 @@ namespace topd2
                                                        aggregation,
                                                        constraints,
                                                        polynomial_degree, on_the_fly_filter,
-                                                       domain_regions);
+                                                       domain_regions,
+                                                       initial_design);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -2148,7 +2168,8 @@ namespace topd2
                                                      aggregation,
                                                      constraints,
                                                      polynomial_degree, on_the_fly_filter,
-                                                     domain_regions);
+                                                     domain_regions,
+                                                     initial_design);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(

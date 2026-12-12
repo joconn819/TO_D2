@@ -258,6 +258,62 @@ namespace
     return regions;
   }
 
+  std::vector<double> read_initial_heat_design(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--initial-design-csv");
+    if (found == options.end())
+      return {};
+    if (std::filesystem::file_size(found->second) > 64ULL * 1024 * 1024)
+      throw std::invalid_argument("initial heat design CSV must be at most 64 MiB");
+    std::ifstream input(found->second);
+    if (!input)
+      throw std::invalid_argument("cannot open initial heat design CSV: " +
+                                  found->second);
+    std::string line;
+    if (!std::getline(input, line) || line != "active_design_index,design_value")
+      throw std::invalid_argument(
+        "initial heat design CSV must start with active_design_index,design_value");
+    std::vector<double> values;
+    while (std::getline(input, line))
+      {
+        if (line.empty())
+          throw std::invalid_argument("initial heat design CSV has an empty row");
+        std::istringstream row(line);
+        std::string index_field, value_field, extra;
+        if (!std::getline(row, index_field, ',') ||
+            !std::getline(row, value_field, ',') ||
+            std::getline(row, extra, ','))
+          throw std::invalid_argument(
+            "initial heat design CSV rows must have exactly two columns");
+        std::size_t index_consumed = 0;
+        const auto index = std::stoull(index_field, &index_consumed);
+        if (index_consumed != index_field.size() || index != values.size())
+          throw std::invalid_argument(
+            "initial heat design CSV indices must be contiguous from zero");
+        std::size_t value_consumed = 0;
+        const double value = std::stod(value_field, &value_consumed);
+        if (value_consumed != value_field.size() || !std::isfinite(value))
+          throw std::invalid_argument(
+            "initial heat design CSV values must be finite numbers");
+        values.push_back(value);
+      }
+    return values;
+  }
+
+  void write_heat_design_csv(const std::vector<double> &design,
+                             const std::string &path)
+  {
+    std::ofstream output(path);
+    if (!output)
+      throw std::runtime_error("cannot open heat design CSV: " + path);
+    output << "active_design_index,design_value\n" << std::setprecision(17);
+    for (std::size_t i = 0; i < design.size(); ++i)
+      output << i << ',' << design[i] << '\n';
+    if (!output)
+      throw std::runtime_error("failed writing heat design CSV: " + path);
+  }
+
   topd2::DomainRegions2D domain_regions(
     const std::unordered_map<std::string, std::string> &options,
     const unsigned int dimension)
@@ -2911,6 +2967,13 @@ int main(int argc, char **argv)
             parse_heat_sink_patch_2d(options);
           const topd2::HeatSinkPatch3D heat_sink_patch_3d =
             parse_heat_sink_patch_3d(options);
+          const auto initial_design = read_initial_heat_design(options);
+          if (!initial_design.empty() &&
+              (formulation != topd2::OptimizationFormulation::nand ||
+               benchmark != "volume_to_sink" ||
+               response_type != "thermal_compliance"))
+            throw std::invalid_argument(
+              "initial heat design warm starts currently require NAND volume_to_sink thermal_compliance optimization");
           if (benchmark == "uniform_square_center_sink")
             {
               if (heat_sink_patch.intervals.empty() &&
@@ -3136,7 +3199,7 @@ int main(int argc, char **argv)
                   aggregation,
                   response_constraints,
                   polynomial_degree, selected_on_the_fly_filter(options),
-                  design_regions_3d);
+                  design_regions_3d, initial_design);
               else if (response_type == "mean_temperature")
                 {
                   const topd2::HeatRegion3D region{
@@ -3220,7 +3283,7 @@ int main(int argc, char **argv)
               geometry_2d, selected_on_the_fly_filter(options),
               design_regions, imported_heat_roles, imported_heat_mesh,
               imported_heat_boundary_remapping,
-              imported_heat_boundary_fluxes);
+              imported_heat_boundary_fluxes, initial_design);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{
@@ -3270,6 +3333,9 @@ int main(int argc, char **argv)
           const auto output_start = Clock::now();
           topd2::write_heat_optimization_history_csv(
             result, output_prefix.string() + ".csv");
+          if (!result.final_design.empty())
+            write_heat_design_csv(
+              result.final_design, output_prefix.string() + ".design.csv");
           if (!result.linear_solve_history.empty())
             topd2::write_heat_linear_solve_history_csv(
               result, output_prefix.string() + ".linear-solves.csv");

@@ -1,7 +1,9 @@
 import importlib.util
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,6 +81,67 @@ class CMakeBuildTests(unittest.TestCase):
                              encoding="utf-8")
 
             self.assertFalse(cmake_build.cuda_enabled_in_cache(cache))
+
+    def test_cuda_launcher_prefix_is_removed_without_dropping_other_launchers(self):
+        cmake = "/usr/bin/cmake"
+        cached = ";".join([
+            cmake, "-E", "env", "CUDA_ROOT=/opt/cuda",
+            "PATH=/opt/cuda/bin:/usr/bin", cmake, "-E", "env",
+            "CUDA_ROOT=/old-cuda", "PATH=/old-cuda/bin:/usr/bin",
+            "/usr/bin/sccache",
+        ])
+
+        self.assertEqual(
+            cmake_build.strip_cuda_env_prefix(cached, cmake),
+            ["/usr/bin/sccache"],
+        )
+
+    def test_cuda_launcher_prefix_preserves_unwrapped_launcher(self):
+        self.assertEqual(
+            cmake_build.strip_cuda_env_prefix("/usr/bin/sccache", "/usr/bin/cmake"),
+            ["/usr/bin/sccache"],
+        )
+
+    def test_standalone_kokkos_helper_persists_compile_and_link_environment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            build = Path(directory) / "build"
+            build.mkdir()
+            toolkit = Path(directory) / "cuda"
+            (toolkit / "bin").mkdir(parents=True)
+            (toolkit / "bin" / "nvcc").touch()
+            cache = build / "CMakeCache.txt"
+            cache.write_text("\n".join([
+                f"CUDAToolkit_ROOT:PATH={toolkit}",
+                "CMAKE_PROJECT_NAME:STATIC=Kokkos",
+                "CMAKE_CXX_COMPILER:FILEPATH=/opt/kokkos/bin/nvcc_wrapper",
+                "CMAKE_HOME_DIRECTORY:INTERNAL=/src/kokkos",
+            ]) + "\n", encoding="utf-8")
+
+            calls = []
+
+            def record_call(command, **kwargs):
+                calls.append(command)
+                return mock.Mock(returncode=0)
+
+            with mock.patch.object(cmake_build.shutil, "which", return_value="/usr/bin/cmake"), \
+                    mock.patch.object(cmake_build.subprocess, "run", side_effect=record_call):
+                self.assertEqual(cmake_build.main([str(build), "--parallel", "1"]), 0)
+
+            self.assertEqual(len(calls), 2)
+            configure = calls[0]
+            launcher_args = [arg for arg in configure
+                             if arg.startswith("-DCMAKE_CXX_COMPILER_LAUNCHER:STRING=")]
+            link_args = [arg for arg in configure
+                         if arg.startswith("-DCMAKE_CXX_LINKER_LAUNCHER:STRING=")]
+            self.assertEqual(len(launcher_args), 1)
+            self.assertEqual(len(link_args), 1)
+            self.assertIn("CUDA_ROOT=" + str(toolkit), launcher_args[0])
+            self.assertIn("CUDA_ROOT=" + str(toolkit), link_args[0])
+            self.assertIn("PATH=" + str(toolkit / "bin") + os.pathsep,
+                          launcher_args[0])
+            self.assertIn("PATH=" + str(toolkit / "bin") + os.pathsep,
+                          link_args[0])
+            self.assertEqual(calls[1][-2:], ["--parallel", "1"])
 
 
 if __name__ == "__main__":
