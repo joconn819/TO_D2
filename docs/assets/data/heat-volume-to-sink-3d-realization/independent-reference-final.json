@@ -1,0 +1,28 @@
+{
+  "case": "heat-volume-to-sink-3d-realization",
+  "comparison": {
+    "phase": "final",
+    "relative_error": 6.23396311867756e-09,
+    "status": "pass",
+    "to_d2_thermal_compliance": 3.03538152702674,
+    "tolerance": 2e-06
+  },
+  "density_field_sha256": "9df3b7fd262631d7b6198eb41347a33de02bff4aa369c447408ead1b2635f730",
+  "density_mean": 0.4000000008899305,
+  "free_dofs": 2028,
+  "global_dofs": 2197,
+  "integrated_generated_heat": 1.0,
+  "maximum_temperature": 8.25844115451067,
+  "mesh": [
+    12,
+    12,
+    12
+  ],
+  "reference": "independent_numpy_scipy_q1_3d_heat",
+  "relative_free_residual": 2.504732871799538e-14,
+  "relative_heat_imbalance": 4.218847493575595e-15,
+  "schema_version": 1,
+  "sink_dofs": 169,
+  "sink_heat_rate": 0.9999999999999958,
+  "thermal_compliance": 3.0353815081042836
+}
