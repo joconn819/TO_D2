@@ -8,12 +8,36 @@ import unittest
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
 from gmsh_mesh import (GmshMeshError, inspect_gmsh,
+                       inspect_structured_active_quad_grid,
                        inspect_structured_quad_grid)  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "gmsh"
 
 
 class GmshInspectorTests(unittest.TestCase):
+    def test_active_quad_grid_accepts_l_bracket_notch_and_checks_exposed_edges(self):
+        path = Path(__file__).resolve().parents[1] / "cases" / "meshes" / "l-bracket-20x20.msh"
+        with self.assertRaisesRegex(GmshMeshError, "missing cells"):
+            inspect_structured_quad_grid(path)
+        mesh = inspect_structured_active_quad_grid(path)
+        self.assertEqual(mesh["bounding_grid_subdivisions"], [20, 20])
+        self.assertEqual(mesh["active_cell_count"], 256)
+        self.assertAlmostEqual(mesh["active_domain_measure"], 0.64)
+        self.assertIsNone(mesh["cells_yx"][16][16])
+        self.assertEqual({group["name"] for group in mesh["boundary_groups"]},
+                         {"TopSupport", "InnerLoad", "OtherBoundary"})
+
+        lines = path.read_text(encoding="ascii").splitlines()
+        elements_at = lines.index("$Elements")
+        element_count = int(lines[elements_at + 1])
+        del lines[elements_at + 2]
+        lines[elements_at + 1] = str(element_count - 1)
+        with tempfile.TemporaryDirectory() as directory:
+            missing_boundary = Path(directory) / "missing-boundary.msh"
+            missing_boundary.write_text("\n".join(lines) + "\n", encoding="ascii")
+            with self.assertRaisesRegex(GmshMeshError, "cover every exposed"):
+                inspect_structured_active_quad_grid(missing_boundary)
+
     def test_structured_quad_grid_maps_v2_and_v4_roles_in_row_major_order(self):
         expected_cells = [
             ["design", "solid", "void"],

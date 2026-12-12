@@ -245,6 +245,101 @@ def _domain_role_map(case):
         "regions": case["domain_regions"],
     }
 
+
+def _run_gmsh_l_bracket_case(case, args, parser):
+    """Run the imported L-bracket API through the normal case-file interface."""
+    if args.checkpoint_file or args.resume_from:
+        parser.error("Gmsh L-bracket optimization does not yet support checkpoints")
+    resolved_case = deepcopy(case)
+    resolved_case["backend"] = args.backend or case["backend"]
+    if args.no_realization:
+        resolved_case["realization"]["enabled"] = False
+    if resolved_case["realization"]["enabled"]:
+        parser.error("Gmsh L-bracket realization is not implemented yet")
+    executable = Path(args.executable)
+    if not executable.is_file():
+        parser.error(f"application executable not found: {executable}")
+    output_directory = Path(args.output_dir or case["outputs"]["directory"])
+    output_directory.mkdir(parents=True, exist_ok=True)
+    resolved_case["outputs"]["directory"] = str(output_directory)
+    write_density = (args.density_output or
+                     case["outputs"]["density_field"]) != "none"
+    output_prefix = output_directory / case["name"]
+    density_path = Path(str(output_prefix) + ".density.csv")
+    history_path = Path(str(output_prefix) + ".history.csv")
+    result_path = Path(str(output_prefix) + ".optimization.json")
+    resolved_case["outputs"]["density_field"] = (
+        density_path.name if write_density else "none"
+    )
+    resolved_path = Path(str(output_prefix) + ".resolved.json")
+    resolved_path.write_text(
+        json.dumps(resolved_case, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+
+    mesh = case["mesh"]
+    optimization = case["optimization"]
+    material = case["material"]
+    command = [
+        str(executable), "--gmsh-elasticity-optimize",
+        str((Path(args.case).resolve().parent / mesh["file"]).resolve()),
+        "--clamp-boundary-physical-id", str(mesh["gmsh_clamp_boundary_id"]),
+        "--load-boundary-physical-id", str(mesh["gmsh_load_boundary_id"]),
+        "--vertical-resultant", str(case["load"]["vertical_resultant"]),
+        "--young-modulus", str(material["young_modulus"]),
+        "--poisson-ratio", str(material["poisson_ratio"]),
+        "--kinematics", case["discretization"]["kinematics"],
+        "--volume-fraction", str(optimization["volume_fraction"]),
+        "--filter-radius", str(optimization["filter_radius"]),
+        "--simp-penalty", str(optimization["penalty"]),
+        "--minimum-density", str(optimization["minimum_density"]),
+        "--minimum-stiffness-ratio",
+        str(optimization["minimum_stiffness_ratio"]),
+        "--move-limit", str(optimization["move_limit"]),
+        "--iterations", str(optimization["iterations"]),
+        "--backend", resolved_case["backend"],
+        "--linear-solver", case["linear_solver"],
+        "--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
+        "--solver-max-iterations",
+        str(case["solver_options"]["maximum_iterations"]),
+    ]
+    if bool(args.gnu_time) != bool(args.gnu_time_log):
+        parser.error("--gnu-time and --gnu-time-log must be provided together")
+    timed = ([args.gnu_time, "-v", "-o", args.gnu_time_log, *command]
+             if args.gnu_time else command)
+    completed = subprocess.run(timed, check=False, text=True,
+                               capture_output=True)
+    if completed.returncode != 0:
+        sys.stderr.write(completed.stderr)
+        return completed.returncode
+    try:
+        payload = json.loads(completed.stdout)
+    except json.JSONDecodeError as error:
+        parser.error(f"compiled optimizer returned invalid JSON: {error}")
+    density = payload.pop("final_density_active_cell_order", [])
+    history = payload.pop("history", [])
+    if write_density:
+        with density_path.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(("active_cell_index", "density"))
+            writer.writerows(enumerate(density))
+    with history_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=(
+            "iteration", "compliance", "volume_fraction",
+            "max_design_change", "relative_solve_residual"))
+        writer.writeheader()
+        writer.writerows(history)
+    payload["density_order"] = "deal.II active_cell_index" if write_density else None
+    payload["history_csv"] = str(history_path)
+    if write_density:
+        payload["density_csv"] = str(density_path)
+    result_path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    print(json.dumps(payload, indent=2, sort_keys=True))
+    return 0
+
 def main():
     parser = argparse.ArgumentParser(prog="topd2")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -607,6 +702,11 @@ def main():
             parser.error(f"realization failed: {error}")
         print(f"Realization exported from {density_field} to {output_prefix}")
         return 0
+
+    if (args.command == "run" and case["mesh"]["type"] == "gmsh" and
+            case["physics"] == "elasticity" and
+            case["benchmark"] == "l_bracket"):
+        return _run_gmsh_l_bracket_case(case, args, parser)
 
     resolved_case = deepcopy(case)
     resolved_case["backend"] = args.backend or case["backend"]

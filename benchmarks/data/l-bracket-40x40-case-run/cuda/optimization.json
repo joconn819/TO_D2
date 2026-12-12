@@ -1,0 +1,17 @@
+{
+  "active_cells": 1024,
+  "active_domain_measure": 0.6399999999999954,
+  "applied_vertical_resultant": -200000,
+  "density_csv": "build/l-bracket-case-cuda/l-bracket-40x40-mma-simp.density.csv",
+  "density_order": "deal.II active_cell_index",
+  "dofs": 2210,
+  "filter_neighbor_count": 8742,
+  "final_active_volume_fraction": 0.4000797816285448,
+  "final_compliance": 131.61714424054594,
+  "history_csv": "build/l-bracket-case-cuda/l-bracket-40x40-mma-simp.history.csv",
+  "initial_compliance": 988.490218947416,
+  "iterations": 100,
+  "relative_solve_residual": 7.961896436496186e-13,
+  "requested_vertical_resultant": -200000,
+  "stop_reason": "iteration_limit"
+}

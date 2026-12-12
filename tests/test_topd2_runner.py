@@ -18,6 +18,65 @@ from test_voxel_surface import write_ascii_hex_vtu
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_l_bracket_case_run_archives_active_cell_outputs(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            recorded = temporary / "arguments.json"
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                f"pathlib.Path({str(recorded)!r}).write_text(json.dumps(sys.argv[1:]))\n"
+                "print(json.dumps({"
+                "'active_cells': 1024, 'active_domain_measure': 0.64,"
+                "'applied_vertical_resultant': -200000.0, 'dofs': 2210,"
+                "'final_active_volume_fraction': 0.4, 'final_compliance': 100.0,"
+                "'history': [{'iteration': 0, 'compliance': 100.0,"
+                "'volume_fraction': 0.4, 'max_design_change': 0.0,"
+                "'relative_solve_residual': 1e-12}],"
+                "'final_density_active_cell_order': [0.4] * 1024}))\n"
+            )
+            executable.chmod(0o755)
+            output_directory = temporary / "outputs"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(ROOT / "cases/l-bracket-40x40.json"),
+                 "--executable", str(executable), "--backend", "cuda",
+                 "--output-dir", str(output_directory)],
+                capture_output=True, text=True, check=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            args = json.loads(recorded.read_text())
+            forwarded = dict(zip(args[::2], args[1::2]))
+            self.assertEqual(forwarded["--clamp-boundary-physical-id"], "1")
+            self.assertEqual(forwarded["--load-boundary-physical-id"], "2")
+            self.assertEqual(forwarded["--vertical-resultant"], "-200000.0")
+            self.assertEqual(forwarded["--backend"], "cuda")
+
+            stem = "l-bracket-40x40-mma-simp"
+            resolved = json.loads(
+                (output_directory / f"{stem}.resolved.json").read_text()
+            )
+            self.assertEqual(
+                resolved["mesh"]["active_cell_order"],
+                "deal.II active_cell_index",
+            )
+            self.assertEqual(resolved["mesh"]["active_cell_count"], 1024)
+            self.assertEqual(
+                (output_directory / f"{stem}.density.csv").read_text().splitlines()[:3],
+                ["active_cell_index,density", "0,0.4", "1,0.4"],
+            )
+            self.assertEqual(
+                len((output_directory / f"{stem}.history.csv").read_text().splitlines()),
+                2,
+            )
+            metrics = json.loads(
+                (output_directory / f"{stem}.optimization.json").read_text()
+            )
+            self.assertEqual(metrics["density_order"],
+                             "deal.II active_cell_index")
+
     def test_fixed_density_reference_forwards_zero_update_mode(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)
@@ -159,6 +218,7 @@ class CaseRunnerTests(unittest.TestCase):
         case = {
             "dimension": 3,
             "mesh": {
+                "type": "generated_box",
                 "effective_subdivisions": [2, 2, 2],
                 "origin": [0.0, 0.0, 0.0],
                 "width": 1.0, "height": 1.0, "depth": 1.0,

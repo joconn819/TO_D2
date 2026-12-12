@@ -38,6 +38,58 @@ class CaseConfigTests(unittest.TestCase):
         self.addCleanup(Path(handle.name).unlink, missing_ok=True)
         return Path(handle.name)
 
+    def write_case_in_cases_directory(self, data):
+        handle = tempfile.NamedTemporaryFile(
+            mode="w", suffix=".json", dir=ROOT / "cases", delete=False
+        )
+        json.dump(data, handle)
+        handle.close()
+        path = Path(handle.name)
+        self.addCleanup(path.unlink, missing_ok=True)
+        return path
+
+    def test_accepts_true_notch_gmsh_l_bracket_case(self):
+        case_path = ROOT / "cases" / "l-bracket-40x40.json"
+        resolved = load_case(case_path)
+        mesh = resolved["mesh"]
+        self.assertEqual(resolved["benchmark"], "l_bracket")
+        self.assertEqual(resolved["discretization"]["kinematics"], "plane_stress")
+        self.assertEqual(mesh["gmsh_clamp_boundary_id"], 1)
+        self.assertEqual(mesh["gmsh_load_boundary_id"], 2)
+        self.assertEqual(mesh["clamp_group"], "TopSupport")
+        self.assertEqual(mesh["load_group"], "InnerLoad")
+        self.assertEqual(mesh["active_cell_count"], 1024)
+        self.assertEqual(mesh["active_cell_order"], "deal.II active_cell_index")
+        self.assertAlmostEqual(mesh["active_domain_measure"], 0.64)
+        self.assertEqual(mesh["bounding_grid_subdivisions"], [40, 40])
+        self.assertEqual(mesh["effective_subdivisions"], [40, 40])
+
+    def test_l_bracket_rejects_unsupported_input_combinations(self):
+        base = json.loads((ROOT / "cases" / "l-bracket-40x40.json").read_text())
+        cases = []
+        case = json.loads(json.dumps(base))
+        case["mesh"]["load_group"] = "MissingLoad"
+        cases.append((case, "boundary group\\(s\\) not found"))
+        case = json.loads(json.dumps(base))
+        case["optimizer"] = "OC"
+        cases.append((case, "currently requires 2D Q1 plane elasticity"))
+        case = json.loads(json.dumps(base))
+        case["optimization"]["design_filter"] = "one_field_sensitivity"
+        cases.append((case, "currently requires 2D Q1 plane elasticity"))
+        case = json.loads(json.dumps(base))
+        case["realization"]["enabled"] = True
+        cases.append((case, "currently requires 2D Q1 plane elasticity"))
+        case = json.loads(json.dumps(base))
+        case["discretization"]["kinematics"] = "plane"
+        cases.append((case, "kinematics for 2D elasticity"))
+        case = json.loads(json.dumps(base))
+        case["load"]["vertical_resultant"] = 0.0
+        cases.append((case, "vertical_resultant must be finite and negative"))
+        for data, message in cases:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(self.write_case_in_cases_directory(data))
+
     def test_accepts_and_normalizes_2d_elasticity_displacement_projection(self):
         data = self.displacement_constraint_case()
         data["constraints"][0]["direction"] = [3.0, 4.0]

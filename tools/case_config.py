@@ -7,7 +7,8 @@ import re
 from copy import deepcopy
 from pathlib import Path
 
-from gmsh_mesh import GmshMeshError, inspect_structured_quad_grid
+from gmsh_mesh import (GmshMeshError, inspect_structured_active_quad_grid,
+                       inspect_structured_quad_grid)
 
 
 class CaseConfigError(ValueError):
@@ -28,6 +29,7 @@ DEFAULTS = {
     "preconditioner": "automatic",
     "discretization": {
         "polynomial_degree": 1,
+        "kinematics": "plane_strain",
     },
     "solver_options": {
         "relative_tolerance": 1e-10,
@@ -38,6 +40,8 @@ DEFAULTS = {
     "mesh": {
         "type": "generated_rectangle",
         "file": "",
+        "clamp_group": "",
+        "load_group": "",
         "physical_boundary_ids": {},
         "nx": 40,
         "ny": 20,
@@ -57,6 +61,7 @@ DEFAULTS = {
     "load": {
         "aggregation": "weighted_sum",
         "vertical_traction": -1.0,
+        "vertical_resultant": None,
         "point_force": -1.0,
         "cases": [],
         "heat_source": 1.0,
@@ -535,6 +540,7 @@ def _resolve_gmsh_domain_regions(regions, mesh_info, refinement_level=0):
 ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
 NESTED_FIELDS = {
     "mesh", "material", "load", "optimization", "response", "outputs",
+    "discretization",
     "solver_options", "realization",
 }
 
@@ -650,7 +656,7 @@ def load_case(path):
     if resolved["optimization"]["projection_beta_final"] is None:
         resolved["optimization"]["projection_beta_final"] = resolved["optimization"]["projection_beta"]
     supported_benchmarks = (
-        {"cantilever", "mbb_half", "mbb_full"} if resolved["physics"] == "elasticity"
+        {"cantilever", "mbb_half", "mbb_full", "l_bracket"} if resolved["physics"] == "elasticity"
         else {"volume_to_sink", "uniform_square_center_sink"}
     )
     if resolved["benchmark"] not in supported_benchmarks:
@@ -1190,6 +1196,24 @@ def load_case(path):
         raise CaseConfigError(
             "discretization.polynomial_degree must be 1 or 2"
         )
+    kinematics = resolved["discretization"]["kinematics"]
+    if (resolved["physics"] == "elasticity" and
+            resolved["dimension"] == 2 and
+            kinematics not in {"plane_strain", "plane_stress"}):
+        raise CaseConfigError(
+            "discretization.kinematics for 2D elasticity must be plane_strain or plane_stress"
+        )
+    if (resolved["physics"] == "elasticity" and
+            resolved["dimension"] == 3 and
+            kinematics != DEFAULTS["discretization"]["kinematics"]):
+        raise CaseConfigError(
+            "discretization.kinematics is only applicable to 2D elasticity"
+        )
+    if (resolved["physics"] != "elasticity" and
+            kinematics != DEFAULTS["discretization"]["kinematics"]):
+        raise CaseConfigError(
+            "discretization.kinematics is supported only for elasticity"
+        )
     q2_case_supported = (
         (resolved["physics"] == "heat" and
          resolved["dimension"] in {2, 3} and
@@ -1448,19 +1472,62 @@ def load_case(path):
     mesh = resolved["mesh"]
     dimension = resolved["dimension"]
     gmsh_mesh_info = None
+    gmsh_l_bracket = (
+        resolved["physics"] == "elasticity" and
+        resolved["benchmark"] == "l_bracket"
+    )
+    if gmsh_l_bracket and mesh["type"] != "gmsh":
+        raise CaseConfigError(
+            "l_bracket currently requires mesh.type=gmsh"
+        )
+    if (mesh["type"] != "gmsh" and
+            (mesh["clamp_group"] or mesh["load_group"])):
+        raise CaseConfigError(
+            "mesh.clamp_group and mesh.load_group require mesh.type=gmsh"
+        )
     if mesh["type"] == "gmsh":
         if (type(mesh["refinement_level"]) is not int or
                 not 0 <= mesh["refinement_level"] <= 6):
             raise CaseConfigError(
                 "mesh.refinement_level must be an integer from 0 to 6"
             )
-        if (dimension != 2 or resolved["physics"] != "heat" or
-                resolved["benchmark"] != "volume_to_sink" or
-                resolved["formulation"] != "NAND" or
-                resolved["run_mode"] != "optimization" or
-                resolved["optimizer"] not in {"OC", "MMA"} or
-                resolved["discretization"]["polynomial_degree"] != 1 or
-                resolved["operator_representation"] != "assembled"):
+        if gmsh_l_bracket:
+            if (dimension != 2 or resolved["formulation"] != "NAND" or
+                    resolved["run_mode"] != "optimization" or
+                    resolved["optimizer"] != "MMA" or
+                    resolved["discretization"]["polynomial_degree"] != 1 or
+                    resolved["discretization"]["kinematics"] not in
+                      {"plane_stress", "plane_strain"} or
+                    resolved["operator_representation"] != "assembled" or
+                    resolved["optimization"]["design_filter"] !=
+                      "two_field_density" or
+                    resolved["optimization"]["filter_storage"] != "csr" or
+                    resolved["optimization"]["material_interpolation"] !=
+                      "SIMP" or
+                    resolved["optimization"]["penalty_final"] !=
+                      resolved["optimization"]["penalty"] or
+                    resolved["optimization"]["penalty_continuation_iterations"] != 0 or
+                    resolved["optimization"]["regularization_type"] != "none" or
+                    resolved["response"]["type"] != "compliance" or
+                    resolved["constraints"] or resolved["load"]["cases"] or
+                    resolved["domain_regions"] or
+                    resolved["realization"]["enabled"]):
+                raise CaseConfigError(
+                    "Gmsh l_bracket currently requires 2D Q1 plane elasticity, "
+                    "NAND, MMA, SIMP, assembled operators, two_field_density, "
+                    "no response constraints/load cases/regions, and no realization"
+                )
+            if mesh["refinement_level"] != 0:
+                raise CaseConfigError(
+                    "Gmsh l_bracket currently does not support mesh refinement"
+                )
+        elif (dimension != 2 or resolved["physics"] != "heat" or
+              resolved["benchmark"] != "volume_to_sink" or
+              resolved["formulation"] != "NAND" or
+              resolved["run_mode"] != "optimization" or
+              resolved["optimizer"] not in {"OC", "MMA"} or
+              resolved["discretization"]["polynomial_degree"] != 1 or
+              resolved["operator_representation"] != "assembled"):
             raise CaseConfigError(
                 "Gmsh optimization currently supports 2D Q1 NAND heat "
                 "volume_to_sink cases with OC or MMA and assembled operators"
@@ -1470,10 +1537,13 @@ def load_case(path):
                 Path(mesh_file).is_absolute()):
             raise CaseConfigError("mesh.file must be a case-relative Gmsh path")
         try:
-            gmsh_mesh_info = inspect_structured_quad_grid(
-                (case_path.parent / mesh_file).resolve())
+            inspector = (inspect_structured_active_quad_grid if gmsh_l_bracket
+                         else inspect_structured_quad_grid)
+            gmsh_mesh_info = inspector((case_path.parent / mesh_file).resolve())
         except (GmshMeshError, OSError) as error:
-            raise CaseConfigError(f"invalid structured Gmsh heat mesh: {error}") from error
+            label = ("active structured Gmsh L-bracket" if gmsh_l_bracket
+                     else "structured Gmsh heat")
+            raise CaseConfigError(f"invalid {label} mesh: {error}") from error
         for field, measured in (("nx", gmsh_mesh_info["nx"]),
                                 ("ny", gmsh_mesh_info["ny"])):
             if field in case.get("mesh", {}) and case["mesh"][field] != measured:
@@ -1506,6 +1576,8 @@ def load_case(path):
         cell_group_counts = {}
         for row in gmsh_mesh_info["cells_yx"]:
             for group_name in row:
+                if group_name is None:
+                    continue
                 cell_group_counts[group_name] = (
                     cell_group_counts.get(group_name, 0) + 1
                 )
@@ -1517,38 +1589,108 @@ def load_case(path):
             spacing / (1 << mesh["refinement_level"])
             for spacing in gmsh_mesh_info["spacing_xy"]
         ]
-        boundary_ids = mesh["physical_boundary_ids"]
-        if not isinstance(boundary_ids, dict):
-            raise CaseConfigError("mesh.physical_boundary_ids must be an object")
         known_boundary_groups = {
             group["name"]: group["tag"]
             for group in gmsh_mesh_info["boundary_groups"]
         }
-        if set(boundary_ids) != set(known_boundary_groups):
-            raise CaseConfigError(
-                "mesh.physical_boundary_ids must map every Gmsh boundary group exactly once"
-            )
-        if any(type(value) is not int or value < 0 or value > 4
-               for value in boundary_ids.values()):
-            raise CaseConfigError(
-                "Gmsh heat boundary IDs must be canonical side IDs 0..3 or sink ID 4"
-            )
-        if 4 not in boundary_ids.values():
-            raise CaseConfigError(
-                "mesh.physical_boundary_ids must map a named sink group to solver ID 4"
-            )
-        mesh["gmsh_boundary_remapping"] = [
-            [known_boundary_groups[name], boundary_ids[name]]
-            for name in sorted(boundary_ids)
-        ]
-        if resolved["load"]["source_regions"] or resolved["load"]["sampled_source"]:
-            raise CaseConfigError(
-                "Gmsh heat optimization currently requires a uniform heat source"
-            )
-        if resolved["load"]["cases"] or resolved["constraints"]:
-            raise CaseConfigError(
-                "Gmsh heat optimization currently supports one source and no response constraints"
-            )
+        if gmsh_l_bracket:
+            clamp_group = mesh["clamp_group"]
+            load_group = mesh["load_group"]
+            if (not isinstance(clamp_group, str) or not clamp_group.strip() or
+                    not isinstance(load_group, str) or not load_group.strip()):
+                raise CaseConfigError(
+                    "Gmsh l_bracket requires mesh.clamp_group and mesh.load_group names"
+                )
+            if clamp_group == load_group:
+                raise CaseConfigError(
+                    "mesh.clamp_group and mesh.load_group must name distinct groups"
+                )
+            missing_groups = {clamp_group, load_group} - set(known_boundary_groups)
+            if missing_groups:
+                raise CaseConfigError(
+                    "Gmsh l_bracket boundary group(s) not found: " +
+                    ", ".join(sorted(missing_groups))
+                )
+            # Fix the benchmark geometry: a removed upper-right 60% square
+            # leaves 40% width arms on a unit square outer envelope.
+            nx, ny = gmsh_mesh_info["nx"], gmsh_mesh_info["ny"]
+            notch_x, notch_y = round(0.4 * nx), round(0.4 * ny)
+            if (notch_x <= 0 or notch_y <= 0 or
+                    abs(notch_x / nx - 0.4) > 1e-12 or
+                    abs(notch_y / ny - 0.4) > 1e-12):
+                raise CaseConfigError(
+                    "Gmsh l_bracket requires grid-aligned 40% leg widths"
+                )
+            cells = gmsh_mesh_info["cells_yx"]
+            for y, row in enumerate(cells):
+                for x, group_name in enumerate(row):
+                    should_be_active = not (x >= notch_x and y >= notch_y)
+                    if (group_name is not None) != should_be_active:
+                        raise CaseConfigError(
+                            "Gmsh l_bracket cells must omit exactly the upper-right 60% by 60% notch"
+                        )
+            if not math.isclose(gmsh_mesh_info["extent_xy"][0], 1.0,
+                                rel_tol=1e-12, abs_tol=1e-12) or not math.isclose(
+                    gmsh_mesh_info["extent_xy"][1], 1.0,
+                    rel_tol=1e-12, abs_tol=1e-12):
+                raise CaseConfigError(
+                    "Gmsh l_bracket requires a 1 by 1 unit-square outer envelope"
+                )
+            if (not math.isclose(gmsh_mesh_info["origin_xy"][0], 0.0,
+                                 abs_tol=1e-12) or not math.isclose(
+                    gmsh_mesh_info["origin_xy"][1], 0.0, abs_tol=1e-12)):
+                raise CaseConfigError("Gmsh l_bracket origin must be [0, 0]")
+            mesh["gmsh_clamp_boundary_id"] = known_boundary_groups[clamp_group]
+            mesh["gmsh_load_boundary_id"] = known_boundary_groups[load_group]
+            mesh["active_cell_count"] = gmsh_mesh_info["active_cell_count"]
+            mesh["active_domain_measure"] = gmsh_mesh_info["active_domain_measure"]
+            mesh["bounding_grid_subdivisions"] = [nx, ny]
+            # Imported optimization fields are indexed by deal.II's active
+            # cell index, which is also the order written by the optimizer.
+            mesh["active_cell_order"] = "deal.II active_cell_index"
+            if not isinstance(mesh["physical_boundary_ids"], dict):
+                raise CaseConfigError(
+                    "mesh.physical_boundary_ids must be an object"
+                )
+            if mesh["physical_boundary_ids"]:
+                raise CaseConfigError(
+                    "mesh.physical_boundary_ids is only used by Gmsh heat cases"
+                )
+            if resolved["load"]["source_regions"] or resolved["load"]["sampled_source"]:
+                raise CaseConfigError("Gmsh l_bracket does not support heat sources")
+        else:
+            if mesh["clamp_group"] or mesh["load_group"]:
+                raise CaseConfigError(
+                    "mesh.clamp_group and mesh.load_group are supported only for Gmsh l_bracket"
+                )
+            boundary_ids = mesh["physical_boundary_ids"]
+            if not isinstance(boundary_ids, dict):
+                raise CaseConfigError("mesh.physical_boundary_ids must be an object")
+            if set(boundary_ids) != set(known_boundary_groups):
+                raise CaseConfigError(
+                    "mesh.physical_boundary_ids must map every Gmsh boundary group exactly once"
+                )
+            if any(type(value) is not int or value < 0 or value > 4
+                   for value in boundary_ids.values()):
+                raise CaseConfigError(
+                    "Gmsh heat boundary IDs must be canonical side IDs 0..3 or sink ID 4"
+                )
+            if 4 not in boundary_ids.values():
+                raise CaseConfigError(
+                    "mesh.physical_boundary_ids must map a named sink group to solver ID 4"
+                )
+            mesh["gmsh_boundary_remapping"] = [
+                [known_boundary_groups[name], boundary_ids[name]]
+                for name in sorted(boundary_ids)
+            ]
+            if resolved["load"]["source_regions"] or resolved["load"]["sampled_source"]:
+                raise CaseConfigError(
+                    "Gmsh heat optimization currently requires a uniform heat source"
+                )
+            if resolved["load"]["cases"] or resolved["constraints"]:
+                raise CaseConfigError(
+                    "Gmsh heat optimization currently supports one source and no response constraints"
+                )
     if dimension == 3:
         if "nz" not in case.get("mesh", {}):
             raise CaseConfigError("mesh.nz is required for a 3D generated_box")
@@ -1571,6 +1713,8 @@ def load_case(path):
     effective_subdivisions = [value * refinement_factor
                               for value in base_subdivisions]
     effective_cell_count = math.prod(effective_subdivisions)
+    if gmsh_l_bracket:
+        effective_cell_count = mesh["active_cell_count"]
     if (resolved["optimizer"] == "SAND_SQP" and
             effective_cell_count > capabilities["maximum_design_cells"]):
         raise CaseConfigError(
@@ -1671,6 +1815,8 @@ def load_case(path):
             required_extent = (1.0, 1.0) if dimension == 2 else (1.0, 1.0, 1.0)
         elif resolved["benchmark"] in {"mbb_half", "mbb_full"}:
             required_extent = (3.0, 1.0)
+        elif resolved["benchmark"] == "l_bracket":
+            required_extent = (1.0, 1.0)
         else:
             required_extent = (2.0, 1.0) if dimension == 2 else (2.0, 1.0, 1.0)
         extent = tuple(mesh[key] for key in extent_keys)
@@ -1685,13 +1831,13 @@ def load_case(path):
                 f"{domain} domain"
             )
 
-    if mesh["type"] == "gmsh":
+    if mesh["type"] == "gmsh" and not gmsh_l_bracket:
         resolved["domain_regions"], mesh["domain_role_codes_yx"] = (
             _resolve_gmsh_domain_regions(
                 resolved["domain_regions"], gmsh_mesh_info,
                 mesh["refinement_level"])
         )
-    else:
+    elif mesh["type"] != "gmsh":
         resolved["domain_regions"] = _resolve_domain_regions(
             resolved["domain_regions"], resolved["physics"],
             resolved["benchmark"], resolved["formulation"],
@@ -2025,6 +2171,12 @@ def load_case(path):
         )
 
     material = resolved["material"]
+    if (resolved["load"]["vertical_resultant"] is not None and
+            not (resolved["physics"] == "elasticity" and
+                 resolved["benchmark"] == "l_bracket")):
+        raise CaseConfigError(
+            "load.vertical_resultant is currently supported only for elasticity l_bracket"
+        )
     if resolved["load"]["aggregation"] not in {"weighted_sum", "worst_case"}:
         raise CaseConfigError(
             "load.aggregation must be weighted_sum or worst_case"
@@ -2045,6 +2197,12 @@ def load_case(path):
                 resolved["load"]["point_force"] < 0
             ):
                 raise CaseConfigError("load.point_force must be finite and negative")
+        elif resolved["benchmark"] == "l_bracket":
+            if (not _finite_number(resolved["load"]["vertical_resultant"]) or
+                    resolved["load"]["vertical_resultant"] >= 0.0):
+                raise CaseConfigError(
+                    "load.vertical_resultant must be finite and negative for l_bracket"
+                )
         elif not _finite_number(resolved["load"]["vertical_traction"]):
             raise CaseConfigError("load.vertical_traction must be finite")
         patch = resolved["load"]["patch"]

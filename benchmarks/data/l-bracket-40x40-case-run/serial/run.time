@@ -1,0 +1,23 @@
+	Command being timed: "build/repo-cuda-nvcc-regression-final/topd2 --gmsh-elasticity-optimize /home/justin/TO_D2/cases/meshes/l-bracket-40x40.msh --clamp-boundary-physical-id 1 --load-boundary-physical-id 2 --vertical-resultant -200000.0 --young-modulus 70000000000.0 --poisson-ratio 0.25 --kinematics plane_stress --volume-fraction 0.4 --filter-radius 0.036 --simp-penalty 3.0 --minimum-density 0.001 --minimum-stiffness-ratio 1e-09 --move-limit 0.2 --iterations 100 --backend serial --linear-solver SparseDirectUMFPACK --solver-tolerance 1e-10 --solver-max-iterations 4000"
+	User time (seconds): 0.65
+	System time (seconds): 0.56
+	Percent of CPU this job got: 88%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:01.37
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 284620
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 89089
+	Voluntary context switches: 942
+	Involuntary context switches: 36
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

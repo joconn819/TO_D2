@@ -511,14 +511,17 @@ def _coordinate_index(value: float, levels: list[float], tolerance: float,
 
 def inspect_structured_quad_grid(
         path: str | Path,
-        max_file_bytes: int = DEFAULT_MAX_FILE_BYTES) -> dict:
+        max_file_bytes: int = DEFAULT_MAX_FILE_BYTES,
+        *, allow_missing_cells: bool = False) -> dict:
     """Inspect an ASCII Gmsh structured 2D linear-quad grid and its groups.
 
-    Domain cells must form a complete, non-overlapping, axis-aligned uniform
-    Cartesian grid. Each quad needs exactly one named 2D physical group. The
-    returned ``cells_yx`` rows start at the minimum y coordinate and contain
-    physical group names from left to right. Boundary lines must be linear,
-    named, and cover each exterior grid edge exactly once.
+    Domain cells must form a non-overlapping, axis-aligned uniform Cartesian
+    grid. By default the grid must be complete. If ``allow_missing_cells`` is
+    true, missing grid locations represent removed cells; line elements must
+    then cover every exposed active-cell edge exactly once. Each quad needs
+    exactly one named 2D physical group. The returned ``cells_yx`` rows start
+    at minimum y and contain physical group names or ``None`` for missing
+    cells.
     """
     try:
         version_text, version, physical_names, nodes, elements = _read_gmsh_mesh(
@@ -617,13 +620,26 @@ def inspect_structured_quad_grid(
             physical_name = physical_names[(2, element.physical_tags[0])]
             cells_yx[y0][x0] = physical_name
 
-        if any(cell is None for row in cells_yx for cell in row):
+        if any(cell is None for row in cells_yx for cell in row) and not allow_missing_cells:
             raise GmshMeshError("structured quadrilateral grid contains missing cells")
 
-        expected_boundary_edges = (
-            {("vertical", x, y) for x in (0, nx) for y in range(ny)} |
-            {("horizontal", x, y) for y in (0, ny) for x in range(nx)}
-        )
+        edge_incidence: Counter[tuple[str, int, int]] = Counter()
+        active_cell_count = 0
+        for y, row in enumerate(cells_yx):
+            for x, group in enumerate(row):
+                if group is None:
+                    continue
+                active_cell_count += 1
+                edge_incidence.update((
+                    ("vertical", x, y), ("vertical", x + 1, y),
+                    ("horizontal", x, y), ("horizontal", x, y + 1),
+                ))
+        if any(count not in (1, 2) for count in edge_incidence.values()):
+            raise GmshMeshError(
+                "active quadrilateral cells contain a non-manifold grid edge")
+        expected_boundary_edges = {
+            edge for edge, count in edge_incidence.items() if count == 1
+        }
         seen_boundary_edges: set[tuple[str, int, int]] = set()
         boundary_counts: Counter[int] = Counter()
         for element in boundary_elements:
@@ -638,26 +654,29 @@ def inspect_structured_quad_grid(
             y0 = _coordinate_index(first[1], y_levels, tolerance, "boundary y")
             y1 = _coordinate_index(second[1], y_levels, tolerance, "boundary y")
             if x0 == x1 and abs(first[0] - second[0]) <= tolerance:
-                if abs(y0 - y1) != 1 or x0 not in (0, nx):
+                if abs(y0 - y1) != 1:
                     raise GmshMeshError(
-                        "boundary lines must be single grid edges on the exterior boundary")
+                        "boundary lines must be single structured-grid edges")
                 edge = ("vertical", x0, min(y0, y1))
             elif y0 == y1 and abs(first[1] - second[1]) <= tolerance:
-                if abs(x0 - x1) != 1 or y0 not in (0, ny):
+                if abs(x0 - x1) != 1:
                     raise GmshMeshError(
-                        "boundary lines must be single grid edges on the exterior boundary")
+                        "boundary lines must be single structured-grid edges")
                 edge = ("horizontal", min(x0, x1), y0)
             else:
                 raise GmshMeshError(
                     "boundary lines must be axis-aligned single grid edges")
             if edge in seen_boundary_edges:
                 raise GmshMeshError("structured quadrilateral grid has duplicate boundary lines")
+            if edge not in expected_boundary_edges:
+                raise GmshMeshError(
+                    "boundary lines must match exposed active-cell edges")
             seen_boundary_edges.add(edge)
             for physical_tag in element.physical_tags:
                 boundary_counts[physical_tag] += 1
         if seen_boundary_edges != expected_boundary_edges:
             raise GmshMeshError(
-                "boundary lines must cover every exterior structured-grid edge exactly once")
+                "boundary lines must cover every exposed active-cell edge exactly once")
 
         boundary_groups = [
             {"name": physical_names[(1, tag)], "tag": tag, "count": count}
@@ -667,6 +686,10 @@ def inspect_structured_quad_grid(
             "gmsh_version": version_text,
             "nx": nx,
             "ny": ny,
+            "bounding_grid_subdivisions": [nx, ny],
+            "active_cell_count": active_cell_count,
+            "active_domain_measure": active_cell_count *
+                sum(x_spacing) / nx * sum(y_spacing) / ny,
             "origin_xy": [x_levels[0], y_levels[0]],
             "spacing_xy": [sum(x_spacing) / nx, sum(y_spacing) / ny],
             "extent_xy": [x_levels[-1] - x_levels[0],
@@ -678,3 +701,16 @@ def inspect_structured_quad_grid(
         raise
     except (ValueError, IndexError, OverflowError, KeyError) as exc:
         raise GmshMeshError(f"malformed structured quadrilateral mesh: {exc}") from exc
+
+
+def inspect_structured_active_quad_grid(
+        path: str | Path,
+        max_file_bytes: int = DEFAULT_MAX_FILE_BYTES) -> dict:
+    """Inspect a structured active-cell Q1 quad mesh with removed cells.
+
+    Missing Cartesian grid locations are permitted. Every exposed edge of the
+    remaining active cells must be represented by exactly one named linear
+    boundary line; this includes reentrant boundaries around a removed notch.
+    """
+    return inspect_structured_quad_grid(
+        path, max_file_bytes, allow_missing_cells=True)

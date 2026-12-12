@@ -2134,6 +2134,13 @@ int main(int argc, char **argv)
           problem.maximum_iterations = nonnegative_integer(
             options, "--iterations", problem.maximum_iterations);
           problem.solver = selected_solver(options);
+          problem.solver_options.relative_tolerance = optional_finite_number(
+            options, "--solver-tolerance",
+            problem.solver_options.relative_tolerance);
+          problem.solver_options.maximum_iterations =
+            options.count("--solver-max-iterations") ?
+              positive_integer(options, "--solver-max-iterations") :
+              problem.solver_options.maximum_iterations;
           const std::string kinematics = options.count("--kinematics") ?
             required(options, "--kinematics") : "plane_stress";
           if (kinematics != "plane_strain" && kinematics != "plane_stress")

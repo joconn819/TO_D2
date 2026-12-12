@@ -10,11 +10,12 @@ compliance with MMA, a physical-radius point filter, and a volume constraint
 over the notched active domain. Traction is scaled by the selected boundary
 measure so the total vertical resultant is exactly −200,000.
 
-The model is callable through `tools/topd2.py gmsh-elasticity-optimize`; the
-command accepts named clamp/load groups and can export the active-cell density
-vector as CSV in deal.II `active_cell_index` order. General case-file schema
-integration and VTU/STL realization are not yet implemented, so this is not
-yet a normal end-to-end case-runner workflow or a qualified topology result.
+The model is callable through both `tools/topd2.py gmsh-elasticity-optimize`
+and the normal `tools/topd2.py run cases/l-bracket-40x40.json` case workflow.
+The runner accepts the named clamp/load groups and archives the resolved case,
+JSON metrics, iteration history, and active-cell density CSV in deal.II
+`active_cell_index` order. The imported case still has no VTU/STL realization
+handoff, and the results below are not a qualified topology result.
 
 ## 40×40 two-update check
 
@@ -40,10 +41,40 @@ The public Python command was also run with both `--backend serial` and
 tree. The compiled app and both tests build serially from a shell with
 `CUDA_ROOT` unset and no `nvcc` on `PATH`, under the 4 GiB process cap.
 
-These checks validate assembly, load normalization, filter/transpose
-derivatives, active-domain volume accounting, and design-backend parity for a
-short run. Two updates do not establish convergence, mesh independence,
+The two-update API checks validate assembly, load normalization,
+filter/transpose derivatives, active-domain volume accounting, and
+design-backend parity. They do not establish convergence, mesh independence,
 literature reproduction, or topology quality. This small case has no realized
-solid output. Next, expose the model through the case schema and runner, then
-add higher iteration budgets and fixed-physical-filter 80×80/160×160
-comparison runs. Keep them sequential and memory-capped.
+solid output.
+
+## Normal case-runner integration
+
+The checked-in `cases/l-bracket-40x40.json` now runs through the standard case
+interface on both Serial and the CUDA design backend. Each run completes the
+configured 100 MMA updates, writes 101 history rows (including iteration 0),
+and exports all 1,024 active-cell densities with explicit
+`deal.II active_cell_index` ordering. The resolved mesh has 1,024 active Q1
+quadrilaterals, 0.64 m² active area, 2,210 displacement DoFs, 8,742 filter
+neighbors, and a normalized −200,000 resultant. Both runs end at active-domain
+volume 0.40008 and compliance about 131.6171, down from 988.4902; relative
+linear-solve residuals are below 9.0e−13. The maximum absolute Serial/CUDA
+history differences are 1.27e−5 in compliance and 1.06e−8 in volume, and the
+maximum density difference is 1.57e−5.
+
+The stop reason is `iteration_limit`, not the configured design-change
+convergence stop. These runs only qualify the case schema, runner, output
+archive, and backend parity. They do not establish a converged or mesh-stable
+design, a realized solid, or a literature reproduction. GNU time reports
+1.37 s/284,620 KiB peak RSS for Serial and 1.27 s/289,076 KiB for CUDA on this
+machine; the CUDA backend accelerates design kernels, while the assembled
+direct solve remains on the host. Archived resolved inputs, metrics, histories,
+density fields, and resource logs are under
+[`benchmarks/data/l-bracket-40x40-case-run`](data/l-bracket-40x40-case-run/).
+
+Next, add an order-preserving mesh-compatible density handoff and true-notch
+solid realization with attachment and independent-reanalysis checks. Then
+run a higher-budget convergence study followed by matched 40×40, 80×80, and
+160×160 grids at the same 0.036 m physical filter radius, with sequential
+resource-capped experiments. Direct solve is the only solver qualified on
+this imported path; iterative assembled and matrix-free options still need
+implementation or qualification before the larger ladder.
