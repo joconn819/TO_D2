@@ -1529,6 +1529,41 @@ namespace topd2
       result.final_load_case_responses = current.load_case_responses;
       result.final_response_constraint_residuals =
         current.response_constraint_residuals;
+      if (optimizer_type == OptimizerType::moving_asymptotes &&
+          constraints.size() == 1)
+        {
+          // Evaluate stationarity from the final true PDE/adjoint gradients.
+          // The reciprocal MMA subproblem multipliers are intentionally not
+          // reused as original-problem multipliers.
+          update_volume_gradient();
+          const auto host_design = Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), design);
+          const auto host_volume_gradient =
+            Kokkos::create_mirror_view_and_copy(
+              Kokkos::HostSpace(), design_volume_gradient);
+          std::vector<double> objective_gradient(n_design);
+          std::vector<double> final_design(n_design);
+          std::vector<double> volume_gradient(n_design);
+          std::vector<double> response_gradient(n_design);
+          for (unsigned int i = 0; i < n_design; ++i)
+            {
+              const unsigned int cell = active_cell(i);
+              objective_gradient[i] = current.sensitivities[cell];
+              final_design[i] = host_design(i);
+              volume_gradient[i] = host_volume_gradient(i) / design_area;
+              response_gradient[i] =
+                current.response_constraint_sensitivities.front()[cell];
+            }
+          result.original_inequality_kkt =
+            estimate_original_inequality_kkt(
+              objective_gradient,
+              {{current_volume_fraction() - volume_fraction,
+                std::move(volume_gradient)},
+               {current.response_constraint_residuals.front(),
+                std::move(response_gradient)}},
+              final_design, minimum_density, 1.0);
+          result.has_original_inequality_kkt = true;
+        }
       result.model_setup_seconds = model_setup_seconds;
       result.projection_volume_correction_seconds = projection_volume_correction_seconds;
       result.gradient_evaluation_seconds = gradient_evaluation_seconds;

@@ -2041,6 +2041,37 @@ namespace topd2
       result.final_load_case_responses = current_load_case_responses;
       result.final_response_constraint_residuals =
         current_response_constraint_residuals;
+      if (optimizer_type == OptimizerType::moving_asymptotes &&
+          response_constraints.size() == 1)
+        {
+          // Use the final true PDE/adjoint gradients. Constrained MMA's
+          // reciprocal subproblem multipliers are not NLP multipliers.
+          update_volume_gradient();
+          const auto host_design = Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), design);
+          const auto host_volume_gradient =
+            Kokkos::create_mirror_view_and_copy(
+              Kokkos::HostSpace(), design_volume_gradient);
+          std::vector<double> volume_gradient(n_design);
+          std::vector<double> response_gradient(n_design);
+          for (std::size_t i = 0; i < n_design; ++i)
+            {
+              const std::size_t cell = active_cell(i);
+              volume_gradient[i] =
+                host_volume_gradient(i) / volume_fraction;
+              response_gradient[i] = current_response_constraint_gradient[cell];
+            }
+          result.original_inequality_kkt =
+            estimate_original_inequality_kkt(
+              current.second.second,
+              {{volume_fraction_of(current_volume_density) /
+                  volume_fraction - 1.0,
+                std::move(volume_gradient)},
+               {current_response_constraint_residuals.front(),
+                std::move(response_gradient)}},
+              result.final_design, minimum_density, 1.0);
+          result.has_original_inequality_kkt = true;
+        }
       result.model_setup_seconds = model_setup_seconds;
       result.projection_volume_correction_seconds = projection_volume_correction_seconds;
       result.gradient_evaluation_seconds = gradient_evaluation_seconds;

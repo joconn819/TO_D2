@@ -900,7 +900,9 @@ namespace
     const double sand_equality_jacobian_seconds = 0.0,
     const double sand_qp_solve_seconds = 0.0,
     const double sand_feasibility_restoration_seconds = 0.0,
-    const std::uint64_t sand_estimated_dense_numeric_bytes = 0)
+    const std::uint64_t sand_estimated_dense_numeric_bytes = 0,
+    const topd2::OriginalInequalityKKTDiagnostics *original_kkt_estimate =
+      nullptr)
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -1088,6 +1090,47 @@ namespace
                    << candidate.direct_compliance_change << '}';
           }
         output << "\n  ]";
+      }
+    if (original_kkt_estimate != nullptr)
+      {
+        output << ",\n  \"original_problem_kkt_estimate\": {\n"
+               << "    \"method\": \""
+               << original_kkt_estimate->method << "\",\n"
+               << "    \"estimated\": "
+               << (original_kkt_estimate->estimated ? "true" : "false")
+               << ",\n    \"converged\": "
+               << (original_kkt_estimate->converged ? "true" : "false")
+               << ",\n    \"constraint_order\": [\"volume_fraction\", "
+                  "\"response_constraint\"],\n"
+               << "    \"inequality_multipliers\": [";
+        for (std::size_t i = 0;
+             i < original_kkt_estimate->inequality_multipliers.size(); ++i)
+          {
+            if (i != 0) output << ", ";
+            output << original_kkt_estimate->inequality_multipliers[i];
+          }
+        output << "],\n"
+               << "    \"primal_infeasibility\": "
+               << original_kkt_estimate->primal_infeasibility << ",\n"
+               << "    \"dual_infeasibility\": "
+               << original_kkt_estimate->dual_infeasibility << ",\n"
+               << "    \"complementarity\": "
+               << original_kkt_estimate->complementarity << ",\n"
+               << "    \"projected_stationarity\": "
+               << original_kkt_estimate->projected_stationarity << ",\n"
+               << "    \"normalized_projected_stationarity\": "
+               << original_kkt_estimate->normalized_projected_stationarity
+               << ",\n"
+               << "    \"bound_infeasibility\": "
+               << original_kkt_estimate->bound_infeasibility << ",\n"
+               << "    \"multiplier_fit_residual\": "
+               << original_kkt_estimate->multiplier_fit_residual << ",\n"
+               << "    \"free_variables\": "
+               << original_kkt_estimate->free_variables << ",\n"
+               << "    \"active_lower_bounds\": "
+               << original_kkt_estimate->active_lower_bounds << ",\n"
+               << "    \"active_upper_bounds\": "
+               << original_kkt_estimate->active_upper_bounds << "\n  }";
       }
     output << "\n}\n";
     if (!output)
@@ -3400,7 +3443,9 @@ int main(int argc, char **argv)
             result.sand_equality_jacobian_seconds,
             result.sand_qp_solve_seconds,
             result.sand_feasibility_restoration_seconds,
-            result.sand_estimated_dense_numeric_bytes);
+            result.sand_estimated_dense_numeric_bytes,
+            result.has_original_inequality_kkt ?
+              &result.original_inequality_kkt : nullptr);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,

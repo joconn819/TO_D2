@@ -4,6 +4,7 @@
 
 #include "../Solvers/LinearSolver.hpp"
 #include "../Optimizers/OptimizerType.hpp"
+#include "../Optimizers/OriginalInequalityKKT.hpp"
 #include "../Design/DensityProjection.hpp"
 #include "../Design/DensityRegularization.hpp"
 #include "Material.hpp"
@@ -506,6 +507,8 @@ namespace topd2
     std::vector<HeatLoadCaseResponse> final_load_case_responses;
     std::vector<double> initial_response_constraint_residuals;
     std::vector<double> final_response_constraint_residuals;
+    bool has_original_inequality_kkt = false;
+    OriginalInequalityKKTDiagnostics original_inequality_kkt;
     std::string optimization_formulation = "NAND";
     double sand_pde_residual_inf = 0.0;
     double sand_state_reanalysis_gap_inf = 0.0;

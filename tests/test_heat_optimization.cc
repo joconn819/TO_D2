@@ -1024,14 +1024,22 @@ namespace
         constrained.final_response_constraint_residuals.size() != 1 ||
         constrained.initial_response_constraint_residuals.front() <= 0.0 ||
         constrained.final_response_constraint_residuals.front() > 2e-3 ||
-        std::abs(constrained.final_volume_fraction - 0.4) > 2e-3)
+        std::abs(constrained.final_volume_fraction - 0.4) > 2e-3 ||
+        !constrained.has_original_inequality_kkt ||
+        !constrained.original_inequality_kkt.estimated ||
+        constrained.original_inequality_kkt.inequality_multipliers.size() != 2 ||
+        !std::isfinite(constrained.original_inequality_kkt
+                         .normalized_projected_stationarity) ||
+        !std::isfinite(constrained.original_inequality_kkt.complementarity))
       {
         std::cerr << "MMA response constraint failed on " << backend
                   << ": residual "
                   << (constrained.final_response_constraint_residuals.empty() ?
                         std::numeric_limits<double>::infinity() :
                         constrained.final_response_constraint_residuals.front())
-                  << ", volume " << constrained.final_volume_fraction << '\n';
+                  << ", volume " << constrained.final_volume_fraction
+                  << ", KKT diagnostic present="
+                  << constrained.has_original_inequality_kkt << '\n';
         return EXIT_FAILURE;
       }
 
@@ -1055,7 +1063,13 @@ namespace
         ks_constrained.final_response_constraint_residuals.size() != 1 ||
         ks_constrained.initial_response_constraint_residuals.front() <= 0.0 ||
         ks_constrained.final_response_constraint_residuals.front() > 2e-3 ||
-        std::abs(ks_constrained.final_volume_fraction - 0.4) > 2e-3)
+        std::abs(ks_constrained.final_volume_fraction - 0.4) > 2e-3 ||
+        !ks_constrained.has_original_inequality_kkt ||
+        !ks_constrained.original_inequality_kkt.estimated ||
+        ks_constrained.original_inequality_kkt.inequality_multipliers.size() != 2 ||
+        !std::isfinite(ks_constrained.original_inequality_kkt
+                         .normalized_projected_stationarity) ||
+        !std::isfinite(ks_constrained.original_inequality_kkt.complementarity))
       {
         std::cerr << "MMA KS temperature constraint failed on " << backend
                   << ": residual "
@@ -1063,6 +1077,8 @@ namespace
                         std::numeric_limits<double>::infinity() :
                         ks_constrained.final_response_constraint_residuals.front())
                   << ", volume " << ks_constrained.final_volume_fraction
+                  << ", KKT diagnostic present="
+                  << ks_constrained.has_original_inequality_kkt
                   << '\n';
         return EXIT_FAILURE;
       }
