@@ -18,6 +18,7 @@ namespace topd2
   // Row-normalized radial density filter for active cells on irregular domains.
   // Coordinates are physical cell centers; cell measures supply quadrature
   // weights so nonuniform meshes retain a volume-weighted local average.
+  // Source and destination views must use disjoint storage.
   template <typename ExecutionSpace, std::size_t Dimension>
   class DensityFilterFromPoints
   {
@@ -162,6 +163,7 @@ namespace topd2
                const Kokkos::View<double *, MemorySpace> &output) const
     {
       check_sizes(input.extent(0), output.extent(0));
+      check_no_overlap(input, output);
       if (identity_)
         {
           Kokkos::deep_copy(output, input);
@@ -192,6 +194,7 @@ namespace topd2
         throw std::invalid_argument("invalid point-filter density bounds");
       int invalid = 0;
       check_sizes(input.extent(0), output.extent(0));
+      check_no_overlap(input, output);
       Kokkos::parallel_reduce("point_density_filter_validate",
         Kokkos::RangePolicy<ExecutionSpace>(0, cell_count_),
         KOKKOS_LAMBDA(const int i, int &count) {
@@ -215,6 +218,7 @@ namespace topd2
                          const Kokkos::View<double *, MemorySpace> &output) const
     {
       check_sizes(gradient.extent(0), output.extent(0));
+      check_no_overlap(gradient, output);
       if (identity_)
         {
           Kokkos::deep_copy(output, gradient);
@@ -242,6 +246,8 @@ namespace topd2
     {
       check_sizes(design.extent(0), gradient.extent(0));
       check_sizes(design.extent(0), output.extent(0));
+      check_no_overlap(design, output);
+      check_no_overlap(gradient, output);
       if (!std::isfinite(minimum_density) || minimum_density <= 0.0)
         throw std::invalid_argument("point-filter sensitivity minimum must be positive");
       int invalid = 0;
@@ -326,6 +332,25 @@ namespace topd2
     {
       if (input != cell_count_ || output != cell_count_)
         throw std::invalid_argument("point-filter vector size mismatch");
+    }
+
+    template <typename FirstMemorySpace, typename SecondMemorySpace>
+    static void check_no_overlap(
+      const Kokkos::View<double *, FirstMemorySpace> &input,
+      const Kokkos::View<double *, SecondMemorySpace> &output)
+    {
+      const auto input_begin = reinterpret_cast<std::uintptr_t>(input.data());
+      const auto output_begin = reinterpret_cast<std::uintptr_t>(output.data());
+      const std::size_t input_bytes = input.extent(0) * sizeof(double);
+      const std::size_t output_bytes = output.extent(0) * sizeof(double);
+      const auto address_max = std::numeric_limits<std::uintptr_t>::max();
+      if (input_begin > address_max - input_bytes ||
+          output_begin > address_max - output_bytes)
+        throw std::invalid_argument("point-filter view address range overflows");
+      const auto input_end = input_begin + input_bytes;
+      const auto output_end = output_begin + output_bytes;
+      if (input_begin < output_end && output_begin < input_end)
+        throw std::invalid_argument("point-filter input and output views overlap");
     }
 
     std::size_t cell_count_ = 0;

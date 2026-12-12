@@ -265,6 +265,15 @@ bool check_point_filter()
     Kokkos::HostSpace(), transposed);
   const auto host_sensitivity = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), sensitivity);
+  bool aliased_views_rejected = false;
+  try
+    {
+      filter.apply(input, input);
+    }
+  catch (const std::invalid_argument &)
+    {
+      aliased_views_rejected = true;
+    }
   double left = 0.0, right = 0.0;
   bool sensitivity_finite = true;
   for (int i = 0; i < count; ++i)
@@ -337,6 +346,7 @@ bool check_point_filter()
 
   const bool passed = filter.neighbor_count() < centers.size() * centers.size() &&
     constant_preserved && identity_preserved && sensitivity_finite &&
+    aliased_views_rejected &&
     std::abs(left - right) < 1e-12 &&
     std::abs(host_weighted_output(0) - 0.6) < 1e-14 &&
     volume_constant_preserved && oversized_coordinate_ratio_rejected;
@@ -345,6 +355,7 @@ bool check_point_filter()
               << " constant=" << constant_preserved
               << " identity=" << identity_preserved
               << " sensitivity=" << sensitivity_finite
+              << " alias-rejected=" << aliased_views_rejected
               << " transpose=" << std::abs(left - right)
               << " weighted=" << host_weighted_output(0)
               << " volume-neighbors=" << volume_filter.neighbor_count()

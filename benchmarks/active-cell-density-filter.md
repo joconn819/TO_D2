@@ -9,7 +9,8 @@ builds a compact CSR neighborhood graph on the host; Kokkos kernels apply the
 filter, its exact transpose, and the existing one-field sensitivity-filter
 rule on the selected execution space. A zero radius selects the identity map.
 The density path validates values and can clamp the filtered result to a
-configured interval.
+configured interval. Source and destination views must use disjoint storage;
+overlapping views are rejected.
 
 The weights use
 
@@ -27,8 +28,9 @@ bin coordinates are rejected.
 The focused `density_filter_serial` and `density_filter_cuda` tests exercise a
 2D L-shaped active-cell fixture, constant preservation, the transpose dot
 product, finite sensitivity outputs, radius-zero identity, nonuniform 1D
-volume weighting, a 3D point neighborhood, and rejection of an extreme
-coordinate-to-radius ratio. Both tests pass with Kokkos Serial and CUDA. The
+volume weighting, a 3D point neighborhood, rejection of aliased views, and
+rejection of an extreme coordinate-to-radius ratio. Both tests pass with
+Kokkos Serial and CUDA. The
 CUDA target was rebuilt serially under a 4 GiB process cap with
 `CUDA_ROOT` unset and NVCC absent from the invoking shell's `PATH`; the
 generated CMake build rule supplied the configured toolkit path and compiled
