@@ -51,6 +51,6 @@
   },
   "outputs": {
     "directory": "results",
-    "density_field": "none"
+    "density_field": "final"
   }
 }
