@@ -102,27 +102,66 @@ namespace topd2
       const ElasticityLoadPatch2D &load_patch)
     {
       std::vector<unsigned char> rows(subdivisions_y, 0);
-      double nearest_distance = std::numeric_limits<double>::infinity();
       for (unsigned int y = 0; y < subdivisions_y; ++y)
         {
-          const double center = (static_cast<double>(y) + 0.5) /
-            subdivisions_y;
-          const double distance = std::abs(center - load_patch.center_y);
-          nearest_distance = std::min(nearest_distance, distance);
-          if (distance <= 0.5 * load_patch.width_y + 1e-12)
-            rows[y] = 1;
+          const double lower = static_cast<double>(y) / subdivisions_y;
+          const double upper = static_cast<double>(y + 1) / subdivisions_y;
+          const double patch_lower = load_patch.center_y -
+            0.5 * load_patch.width_y;
+          const double patch_upper = load_patch.center_y +
+            0.5 * load_patch.width_y;
+          rows[y] = std::min(upper, patch_upper) -
+            std::max(lower, patch_lower) > 1e-14;
         }
-      if (std::none_of(rows.begin(), rows.end(),
-                       [](const unsigned char selected) { return selected != 0; }))
-        for (unsigned int y = 0; y < subdivisions_y; ++y)
-          {
-            const double center = (static_cast<double>(y) + 0.5) /
-              subdivisions_y;
-            if (std::abs(std::abs(center - load_patch.center_y) -
-                         nearest_distance) <= 1e-12)
-              rows[y] = 1;
-          }
       return rows;
+    }
+
+    template <typename CellIterator>
+    double add_clipped_right_face_traction(
+      const CellIterator &cell,
+      const FiniteElement<2> &finite_element,
+      const double physical_lower,
+      const double physical_upper,
+      const double vertical_traction,
+      Vector<double> &cell_rhs)
+    {
+      const MappingQ1<2> mapping;
+      // The supported 2D elasticity elements are Q1 and Q2. Three Gauss
+      // points integrate either element's face shape functions exactly.
+      const QGauss<1> quadrature(3);
+      const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
+      double applied_force = 0.0;
+      for (const auto &face : cell->face_iterators())
+        if (face->at_boundary() && face->boundary_id() == 2)
+          {
+            double face_lower = std::numeric_limits<double>::infinity();
+            double face_upper = -std::numeric_limits<double>::infinity();
+            for (unsigned int vertex = 0; vertex < GeometryInfo<2>::vertices_per_face;
+                 ++vertex)
+              {
+                face_lower = std::min(face_lower, face->vertex(vertex)[1]);
+                face_upper = std::max(face_upper, face->vertex(vertex)[1]);
+              }
+            const double lower = std::max(face_lower, physical_lower);
+            const double upper = std::min(face_upper, physical_upper);
+            if (upper <= lower)
+              continue;
+            const double length = upper - lower;
+            applied_force += vertical_traction * length;
+            for (unsigned int q = 0; q < quadrature.size(); ++q)
+              {
+                Point<2> point(face->center()[0],
+                               lower + quadrature.point(q)[0] * length);
+                const auto unit_point = mapping.transform_real_to_unit_cell(
+                  cell, point);
+                const double weight = quadrature.weight(q) * length;
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  cell_rhs(i) += vertical_traction *
+                    finite_element.shape_value_component(i, unit_point, 1) *
+                    weight;
+              }
+          }
+      return applied_force;
     }
 
     void validate_elasticity_load_cases(
@@ -856,8 +895,6 @@ namespace topd2
           load_patch.center_y + 0.5 * load_patch.width_y > 1.0)
         throw std::invalid_argument("invalid 2D cantilever load patch");
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
-      const auto selected_load_rows = centered_load_rows(subdivisions_y,
-                                                         load_patch);
       if (density.size() != n_cells)
         throw std::invalid_argument("density field does not match cantilever mesh");
 
@@ -994,14 +1031,9 @@ namespace topd2
       evaluation.dofs = dof_handler.n_dofs();
 
       const QGauss<2> quadrature(polynomial_degree + 1);
-      const QGauss<1> face_quadrature(polynomial_degree + 1);
       FEValues<2> fe_values(finite_element,
                             quadrature,
                             update_gradients | update_JxW_values);
-      FEFaceValues<2> face_values(finite_element,
-                                  face_quadrature,
-                                  update_values | update_JxW_values |
-                                    update_quadrature_points);
       const FEValuesExtractors::Vector displacement(0);
       const double lambda_unit = poisson_ratio /
         ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
@@ -1011,9 +1043,6 @@ namespace topd2
       FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
       Vector<double> cell_rhs(dofs_per_cell);
       std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
-      Tensor<1, 2> traction;
-      traction[1] = vertical_traction;
-
       for (const auto &cell : dof_handler.active_cell_iterators())
         {
           fe_values.reinit(cell);
@@ -1042,22 +1071,13 @@ namespace topd2
           if (system_matrix)
             cell_matrix.equ(material / young_modulus, unit_cell_matrix);
 
-          for (const auto &face : cell->face_iterators())
-            if (face->at_boundary() && face->boundary_id() == 2)
-              {
-                face_values.reinit(cell, face);
-                const double normalized_y = std::clamp(
-                  (face->center()[1] - domain.origin_y) / domain.height,
-                  0.0, 1.0);
-                const unsigned int row = static_cast<unsigned int>(std::llround(
-                  normalized_y * subdivisions_y - 0.5));
-                if (row < subdivisions_y && selected_load_rows[row])
-                  for (unsigned int i = 0; i < dofs_per_cell; ++i)
-                    for (unsigned int q = 0; q < face_quadrature.size(); ++q)
-                      cell_rhs(i) +=
-                        scalar_product(face_values[displacement].value(i, q), traction) *
-                        face_values.JxW(q);
-              }
+          add_clipped_right_face_traction(
+            cell, finite_element,
+            domain.origin_y + (load_patch.center_y - 0.5 * load_patch.width_y) *
+              domain.height,
+            domain.origin_y + (load_patch.center_y + 0.5 * load_patch.width_y) *
+              domain.height,
+            vertical_traction, cell_rhs);
 
           cell->get_dof_indices(local_dof_indices);
           if (capture_state_solution && system_matrix)
@@ -3629,7 +3649,6 @@ namespace topd2
     std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
     Tensor<1, 2> traction;
     traction[1] = vertical_traction;
-
     for (const auto &cell : dof_handler.active_cell_iterators())
       {
         fe_values.reinit(cell);
@@ -4037,9 +4056,6 @@ namespace topd2
     FEValues<2> fe_values(finite_element,
                           quadrature,
                           update_gradients | update_JxW_values);
-    FEFaceValues<2> face_values(finite_element,
-                                face_quadrature,
-                                update_values | update_JxW_values);
     const FEValuesExtractors::Vector displacement(0);
     const double lambda = young_modulus * poisson_ratio /
       ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
@@ -4048,8 +4064,6 @@ namespace topd2
     FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
     Vector<double> cell_rhs(dofs_per_cell);
     std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
-    Tensor<1, 2> traction;
-    traction[1] = vertical_traction;
     double applied_vertical_force = 0.0;
 
     for (const auto &cell : dof_handler.active_cell_iterators())
@@ -4073,16 +4087,13 @@ namespace topd2
         for (const auto &face : cell->face_iterators())
           if (face->at_boundary() && face->boundary_id() == 2)
             {
-              face_values.reinit(cell, face);
-              for (unsigned int q = 0; q < face_quadrature.size(); ++q)
-                applied_vertical_force +=
-                  vertical_traction * face_values.JxW(q);
-              for (unsigned int i = 0; i < dofs_per_cell; ++i)
-                for (unsigned int q = 0; q < face_quadrature.size(); ++q)
-                  cell_rhs(i) +=
-                    scalar_product(face_values[displacement].value(i, q),
-                                   traction) *
-                    face_values.JxW(q);
+              applied_vertical_force += add_clipped_right_face_traction(
+                cell, finite_element,
+                domain.origin_y + (load_patch.center_y -
+                  0.5 * load_patch.width_y) * domain.height,
+                domain.origin_y + (load_patch.center_y +
+                  0.5 * load_patch.width_y) * domain.height,
+                vertical_traction, cell_rhs);
             }
         cell->get_dof_indices(local_dof_indices);
         system_matrix.add(local_dof_indices, cell_matrix);
@@ -4131,7 +4142,8 @@ namespace topd2
             std::sqrt(free_residual_squared) /
               std::max(1.0, std::sqrt(load_norm_squared)),
             std::abs(vertical_support_reaction + applied_vertical_force) /
-              force_scale};
+              force_scale,
+            applied_vertical_force};
   }
 
   ElasticitySolidReanalysisResult solve_elasticity_mbb_solid_mask(
@@ -4873,15 +4885,11 @@ namespace topd2
         if (active_load_cases.size() != 1)
           throw std::invalid_argument("BESO currently requires one cantilever load case");
         const auto &patch = active_load_cases.front().patch;
+        const auto load_rows = centered_load_rows(subdivisions_y, patch);
         std::size_t passive_cells = subdivisions_y;
         for (unsigned int y = 0; y < subdivisions_y; ++y)
-          {
-            const double center_y =
-              (static_cast<double>(y) + 0.5) / subdivisions_y;
-            if (std::abs(center_y - patch.center_y) <=
-                0.5 * patch.width_y + 1e-12)
-              ++passive_cells;
-          }
+          if (load_rows[y])
+            ++passive_cells;
         const auto target_cells = static_cast<std::size_t>(std::floor(
           volume_fraction * subdivisions_x * subdivisions_y + 1e-12));
         if (target_cells < passive_cells)

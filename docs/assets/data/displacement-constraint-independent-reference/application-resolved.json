@@ -1,0 +1,168 @@
+{
+  "backend": "serial",
+  "benchmark": "cantilever",
+  "constraints": [
+    {
+      "direction": [
+        0.0,
+        -1.0
+      ],
+      "point": {
+        "x": 0.8,
+        "y": 0.5
+      },
+      "scale": 60.0,
+      "type": "displacement_projection",
+      "upper_bound": 60.0
+    }
+  ],
+  "dimension": 2,
+  "discretization": {
+    "polynomial_degree": 1
+  },
+  "domain_regions": [],
+  "formulation": "NAND",
+  "linear_solver": "SparseDirectUMFPACK",
+  "load": {
+    "aggregation": "weighted_sum",
+    "cases": [],
+    "heat_source": 1.0,
+    "patch": {
+      "center_y": 0.5,
+      "center_z": 0.5,
+      "width_y": 0.2,
+      "width_z": 0.2
+    },
+    "point_force": -1.0,
+    "sampled_source": null,
+    "sink": {
+      "center_y": 0.5,
+      "width_y": 1.0
+    },
+    "sink_patch_3d": {
+      "face": "x_min",
+      "ranges": {
+        "y": [
+          0.0,
+          1.0
+        ],
+        "z": [
+          0.0,
+          1.0
+        ]
+      }
+    },
+    "sinks": [],
+    "source_regions": [],
+    "vertical_traction": -1.0
+  },
+  "material": {
+    "poisson_ratio": 0.3,
+    "thermal_conductivity": 1.0,
+    "young_modulus": 1.0
+  },
+  "mesh": {
+    "depth": 1.0,
+    "effective_subdivisions": [
+      16,
+      8
+    ],
+    "file": "",
+    "height": 1.0,
+    "nx": 16,
+    "ny": 8,
+    "nz": 1,
+    "origin": [
+      0.0,
+      0.0
+    ],
+    "physical_boundary_ids": {},
+    "refinement_level": 0,
+    "type": "generated_rectangle",
+    "width": 2.0
+  },
+  "name": "elasticity-displacement-constraint-2d",
+  "operator": "symmetric",
+  "operator_representation": "assembled",
+  "optimization": {
+    "beso_candidate_reanalysis_cg_iterations": 40,
+    "beso_candidate_reanalysis_count": 0,
+    "beso_candidate_reanalysis_state_count": 1,
+    "beso_candidate_reanalysis_state_interval": 10,
+    "beso_final_evolutionary_rate": 0.005,
+    "beso_initial_seed": 0,
+    "beso_initialization": "full",
+    "beso_local_volume_dual_step": 1.0,
+    "beso_local_volume_ks_tolerance": 0.02,
+    "beso_local_volume_max_fraction": 0.5,
+    "beso_local_volume_multiplier_cap": 100.0,
+    "beso_local_volume_radius_cells": 0,
+    "beso_maximum_addition_ratio": 0.02,
+    "beso_maximum_member_width_cells": 0,
+    "beso_maximum_member_width_penalty": 0.0,
+    "beso_rate_decay_iterations": 0,
+    "beso_stability_window": 0,
+    "beso_swap_budget_ratio": 0.0,
+    "beso_swap_tabu_updates": 0,
+    "beso_volume_evolution_rate": 0.0,
+    "change_tolerance": 0.0,
+    "design_filter": "two_field_density",
+    "filter_radius": 0.25,
+    "filter_storage": "csr",
+    "iterations": 12,
+    "material_interpolation": "SIMP",
+    "minimum_conductivity_ratio": 0.001,
+    "minimum_density": 0.001,
+    "minimum_stiffness_ratio": 0.001,
+    "move_limit": 0.15,
+    "penalty": 3.0,
+    "penalty_continuation_iterations": 0,
+    "penalty_final": 3.0,
+    "projection_beta": 1.0,
+    "projection_beta_continuation_iterations": 0,
+    "projection_beta_final": 1.0,
+    "projection_mode": "single",
+    "projection_threshold": 0.5,
+    "projection_threshold_offset": 0.05,
+    "ramp_parameter": 3.0,
+    "ramp_parameter_continuation_iterations": 0,
+    "ramp_parameter_final": 3.0,
+    "regularization_length_scale": 1.0,
+    "regularization_type": "none",
+    "regularization_weight": 0.0,
+    "volume_fraction": 0.4
+  },
+  "optimizer": "MMA",
+  "outputs": {
+    "density_field": "final",
+    "directory": "build/case-runs/elasticity-displacement-constraint-2d-serial-exactpatch"
+  },
+  "physics": "elasticity",
+  "realization": {
+    "attachments": [],
+    "enabled": false,
+    "extrusion_thickness": 0.05,
+    "solid_polynomial_degree": 1,
+    "solid_refinement_level": 0,
+    "threshold": 0.5,
+    "units": "m"
+  },
+  "response": {
+    "region": {
+      "name": "",
+      "x_max": 1.0,
+      "x_min": 0.0,
+      "y_max": 1.0,
+      "y_min": 0.0,
+      "z_max": 1.0,
+      "z_min": 0.0
+    },
+    "type": "compliance"
+  },
+  "run_mode": "optimization",
+  "schema_version": 1,
+  "solver_options": {
+    "maximum_iterations": 1000,
+    "relative_tolerance": 1e-10
+  }
+}

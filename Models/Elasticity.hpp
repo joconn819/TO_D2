@@ -110,6 +110,7 @@ namespace topd2
     double       maximum_displacement = 0.0;
     double       relative_free_residual = 0.0;
     double       relative_vertical_force_imbalance = 0.0;
+    double       applied_vertical_force = 0.0;
   };
 
   struct ElasticitySolidReanalysis3DResult

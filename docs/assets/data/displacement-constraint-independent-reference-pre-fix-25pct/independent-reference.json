@@ -1,0 +1,254 @@
+{
+  "application_summary": {
+    "filter_neighbor_count": 1012,
+    "filter_storage": "csr",
+    "final_objective": 13.050370281488718,
+    "formulation": "NAND",
+    "initial_objective": 33.17450260012025,
+    "iterations": 12,
+    "load_case_responses": [
+      {
+        "final_compliance": 13.050370281488718,
+        "initial_compliance": 33.17450260012025,
+        "name": "default",
+        "weight": 1
+      }
+    ],
+    "optimization_dofs": 306,
+    "physics": "elasticity",
+    "response_constraints": [
+      {
+        "final": 37.42611253579735,
+        "initial": 94.28904832915424,
+        "normalized_final_residual": -0.3762314577367108,
+        "scale": 60,
+        "type": "displacement_projection",
+        "upper_bound": 60
+      }
+    ],
+    "schema_version": 1,
+    "stop_reason": "iteration_limit",
+    "volume_fraction": 0.3993420117570234
+  },
+  "case": "elasticity-displacement-constraint-2d",
+  "classification": "internal adaptation; not a literature reproduction",
+  "comparison": {
+    "exact_patch": {
+      "application_comparison": {
+        "final_compliance": {
+          "absolute_difference": 4.692331575431897,
+          "application": 13.050370281488718,
+          "independent": 8.35803870605682,
+          "relative_difference": 0.3595554359164605
+        },
+        "final_displacement_projection": {
+          "absolute_difference": 7.487882171180452,
+          "application": 37.42611253579735,
+          "independent": 29.9382303646169,
+          "relative_difference": 0.20007106439437006
+        },
+        "initial_compliance": {
+          "absolute_difference": 11.902907776507412,
+          "application": 33.17450260012025,
+          "independent": 21.271594823612837,
+          "relative_difference": 0.35879687240478075
+        },
+        "initial_displacement_projection": {
+          "absolute_difference": 18.863703345107695,
+          "application": 94.28904832915424,
+          "independent": 75.42534498404655,
+          "relative_difference": 0.20006250650930607
+        }
+      },
+      "final": {
+        "analysis_degrees_of_freedom": 306,
+        "applied_vertical_force": -0.19999999999999996,
+        "compliance": 8.35803870605682,
+        "density_volume_fraction": 0.39934201345931797,
+        "displacement_projection": 29.9382303646169,
+        "free_degrees_of_freedom": 288,
+        "horizontal_support_reaction": -6.827871601444713e-15,
+        "load": {
+          "integrated_traction_length": 0.19999999999999996,
+          "load_mode": "exact_patch",
+          "selected_row_indices_zero_based": [
+            3,
+            4
+          ],
+          "total_applied_vertical_force": -0.19999999999999996
+        },
+        "nx": 16,
+        "ny": 8,
+        "point_displacement": [
+          8.236189508181725e-14,
+          -29.9382303646169
+        ],
+        "point_normalized": {
+          "x": 0.8,
+          "y": 0.5
+        },
+        "point_physical": {
+          "x": 1.6,
+          "y": 0.5
+        },
+        "projection_direction_unit": [
+          0.0,
+          -1.0
+        ],
+        "relative_free_residual": 1.0471213018569657e-14,
+        "relative_vertical_force_imbalance": 4.088396288182139e-14,
+        "vertical_support_reaction": 0.19999999999995907
+      },
+      "initial": {
+        "analysis_degrees_of_freedom": 306,
+        "applied_vertical_force": -0.19999999999999996,
+        "compliance": 21.271594823612837,
+        "density_volume_fraction": 0.4000000000000001,
+        "displacement_projection": 75.42534498404655,
+        "free_degrees_of_freedom": 288,
+        "horizontal_support_reaction": -8.243405957841787e-15,
+        "load": {
+          "integrated_traction_length": 0.19999999999999996,
+          "load_mode": "exact_patch",
+          "selected_row_indices_zero_based": [
+            3,
+            4
+          ],
+          "total_applied_vertical_force": -0.19999999999999996
+        },
+        "nx": 16,
+        "ny": 8,
+        "point_displacement": [
+          1.6204815267428784e-13,
+          -75.42534498404655
+        ],
+        "point_normalized": {
+          "x": 0.8,
+          "y": 0.5
+        },
+        "point_physical": {
+          "x": 1.6,
+          "y": 0.5
+        },
+        "projection_direction_unit": [
+          0.0,
+          -1.0
+        ],
+        "relative_free_residual": 1.8504686183890036e-14,
+        "relative_vertical_force_imbalance": 7.061018436615996e-14,
+        "vertical_support_reaction": 0.19999999999992935
+      },
+      "same_load_as_application": false
+    },
+    "row_selected": {
+      "application_comparison": {
+        "final_compliance": {
+          "absolute_difference": 1.7024332166215572e-07,
+          "application": 13.050370281488718,
+          "independent": 13.050370111245396,
+          "relative_difference": 1.3045095119150539e-08
+        },
+        "final_displacement_projection": {
+          "absolute_difference": 4.4982169100649116e-07,
+          "application": 37.42611253579735,
+          "independent": 37.42611208597566,
+          "relative_difference": 1.2018926373297398e-08
+        },
+        "initial_compliance": {
+          "absolute_difference": 6.579625733138528e-12,
+          "application": 33.17450260012025,
+          "independent": 33.17450260011367,
+          "relative_difference": 1.983338171621804e-13
+        },
+        "initial_displacement_projection": {
+          "absolute_difference": 2.0108359422010835e-11,
+          "application": 94.28904832915424,
+          "independent": 94.28904832913413,
+          "relative_difference": 2.1326293751332006e-13
+        }
+      },
+      "final": {
+        "analysis_degrees_of_freedom": 306,
+        "applied_vertical_force": -0.25,
+        "compliance": 13.050370111245396,
+        "density_volume_fraction": 0.39934201345931797,
+        "displacement_projection": 37.42611208597566,
+        "free_degrees_of_freedom": 288,
+        "horizontal_support_reaction": -8.826273045769994e-15,
+        "load": {
+          "integrated_traction_length": 0.25,
+          "load_mode": "row_selected",
+          "selected_row_indices_zero_based": [
+            3,
+            4
+          ],
+          "total_applied_vertical_force": -0.25
+        },
+        "nx": 16,
+        "ny": 8,
+        "point_displacement": [
+          1.0255685189974884e-13,
+          -37.42611208597566
+        ],
+        "point_normalized": {
+          "x": 0.8,
+          "y": 0.5
+        },
+        "point_physical": {
+          "x": 1.6,
+          "y": 0.5
+        },
+        "projection_direction_unit": [
+          0.0,
+          -1.0
+        ],
+        "relative_free_residual": 1.3791721232784355e-14,
+        "relative_vertical_force_imbalance": 5.112577028398846e-14,
+        "vertical_support_reaction": 0.24999999999994887
+      },
+      "initial": {
+        "analysis_degrees_of_freedom": 306,
+        "applied_vertical_force": -0.25,
+        "compliance": 33.17450260011367,
+        "density_volume_fraction": 0.4000000000000001,
+        "displacement_projection": 94.28904832913413,
+        "free_degrees_of_freedom": 288,
+        "horizontal_support_reaction": -1.1102230246251565e-14,
+        "load": {
+          "integrated_traction_length": 0.25,
+          "load_mode": "row_selected",
+          "selected_row_indices_zero_based": [
+            3,
+            4
+          ],
+          "total_applied_vertical_force": -0.25
+        },
+        "nx": 16,
+        "ny": 8,
+        "point_displacement": [
+          2.147615418834903e-13,
+          -94.28904832913413
+        ],
+        "point_normalized": {
+          "x": 0.8,
+          "y": 0.5
+        },
+        "point_physical": {
+          "x": 1.6,
+          "y": 0.5
+        },
+        "projection_direction_unit": [
+          0.0,
+          -1.0
+        ],
+        "relative_free_residual": 2.0290996653101782e-14,
+        "relative_vertical_force_imbalance": 8.834599718454683e-14,
+        "vertical_support_reaction": 0.24999999999991165
+      },
+      "same_load_as_application": true
+    }
+  },
+  "density_source": "docs/assets/data/displacement-constraint-independent-reference/final-density.vtu",
+  "reference": "independent_numpy_scipy_q1_plane_strain",
+  "schema_version": 1
+}
