@@ -1,0 +1,48 @@
+{
+  "applied_force_xyz": [
+    0.0,
+    -0.039999999999999966,
+    0.0
+  ],
+  "applied_moment_xyz": [
+    0.01999999999999999,
+    0.0,
+    -0.07999999999999993
+  ],
+  "applied_vertical_force": -0.039999999999999966,
+  "case": "elasticity-cantilever-16x16x32-realization",
+  "cg_iterations": 330,
+  "comparison": {
+    "phase": "final",
+    "relative_error": 8.435596074102215e-10,
+    "status": "pass",
+    "to_d2_compliance": 0.14577912502870502,
+    "tolerance": 2e-06
+  },
+  "compliance": 0.14577912490573164,
+  "density_field_sha256": "7c231b622ecb0142985017243ed2c5f39fa44656a7eee27c43eae5298e1e7712",
+  "density_mean": 0.40000000004863523,
+  "expected_vertical_force": -0.03999999999999998,
+  "free_dofs": 26928,
+  "global_dofs": 28611,
+  "mesh": [
+    16,
+    16,
+    32
+  ],
+  "patch_area": 0.039999999999999994,
+  "reference": "independent_numpy_scipy_q1_3d_elasticity",
+  "relative_force_imbalance": 1.2249252132276802e-13,
+  "relative_free_residual": 8.974438104239372e-11,
+  "relative_moment_imbalance": 7.689685727587628e-14,
+  "support_reaction_moment_xyz": [
+    -0.019999999999938508,
+    4.369334755116583e-17,
+    0.07999999999995375
+  ],
+  "support_reaction_xyz": [
+    1.4170522394385543e-16,
+    0.039999999999877474,
+    1.8865117801247777e-16
+  ]
+}
