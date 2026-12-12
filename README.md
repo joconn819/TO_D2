@@ -155,7 +155,7 @@ CUDA_ROOT=/path/to/cuda cmake -S /path/to/kokkos -B build/kokkos \
   -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_SHARED_LIBS=ON \
   -DKokkos_ENABLE_SERIAL=ON -DKokkos_ENABLE_CUDA=ON \
   -DKokkos_ARCH_ADA89=ON -DCUDAToolkit_ROOT=/path/to/cuda
-CUDA_ROOT=/path/to/cuda cmake --build build/kokkos --parallel 1
+python3 tools/cmake_build.py build/kokkos --parallel 1
 cmake --install build/kokkos
 
 cmake -S deal.ii -B build/dealii \
@@ -163,14 +163,17 @@ cmake -S deal.ii -B build/dealii \
   -DCMAKE_INSTALL_PREFIX="$PWD/build/dealii-install" \
   -DKokkos_DIR="$PWD/build/kokkos-install/lib/cmake/Kokkos" \
   -DDEAL_II_WITH_KOKKOS=ON -DCUDAToolkit_ROOT=/path/to/cuda
-cmake --build build/dealii --parallel 1
+python3 tools/cmake_build.py build/dealii --parallel 1
 cmake --install build/dealii
 ```
 
 The root project's CUDA-enabled CMake configuration discovers the toolkit
 through `CUDAToolkit_ROOT` and carries that path into Kokkos's compile and link
-launchers. This sets `CUDA_ROOT` for build commands, so subsequent
-`cmake --build` calls do not require a CUDA-specific shell environment.
+launchers. Kokkos's own `nvcc_wrapper` still needs `CUDA_ROOT` at build time,
+even when CMake already found the compiler. Use `tools/cmake_build.py` for
+CUDA-enabled CMake build trees; it reads the configured toolkit path from
+`CMakeCache.txt` and sets `CUDA_ROOT` for the build, so it works when `nvcc` is
+not on `PATH`.
 
 The `tests` CMake project builds tests against the selected deal.II and Kokkos
 installations. Configure and run both backends with:
@@ -179,7 +182,7 @@ installations. Configure and run both backends with:
 cmake -S . -B build/app \
   -Ddeal.II_DIR=/path/to/dealii/lib/cmake/deal.II \
   -DKokkos_DIR=/path/to/kokkos/lib/cmake/Kokkos
-cmake --build build/app --parallel 1
+python3 tools/cmake_build.py build/app --parallel 1
 ctest --test-dir build/app --output-on-failure
 ```
 
