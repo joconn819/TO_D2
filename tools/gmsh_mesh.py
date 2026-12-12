@@ -262,17 +262,10 @@ def _parse_v4(sections: dict[str, list[str]], physical_names: dict[tuple[int, in
     return nodes, elements
 
 
-def _inspect_gmsh(path: str | Path,
-                   expected_dimension: int | None = None,
-                   required_groups: tuple[tuple[int, str], ...] = (),
-                   max_file_bytes: int = DEFAULT_MAX_FILE_BYTES) -> dict:
-    """Parse and summarize a Gmsh 2.x/4.x ASCII mesh with named physical groups."""
+def _read_gmsh_mesh(path: str | Path,
+                    max_file_bytes: int = DEFAULT_MAX_FILE_BYTES):
+    """Read supported ASCII Gmsh metadata and parsed nodes/elements."""
     path = Path(path)
-    if expected_dimension is not None and expected_dimension not in (2, 3):
-        raise GmshMeshError("expected_dimension must be 2 or 3")
-    if any(dim not in (0, 1, 2, 3) or not name
-           for dim, name in required_groups):
-        raise GmshMeshError("required physical groups need a dimension in 0..3 and a name")
     if type(max_file_bytes) is not int or max_file_bytes <= 0:
         raise GmshMeshError("max_file_bytes must be a positive integer")
     try:
@@ -308,6 +301,21 @@ def _inspect_gmsh(path: str | Path,
     physical_names = _physical_names(names_section)
     nodes, elements = (_parse_v2(sections, physical_names) if version < 3.0
                        else _parse_v4(sections, physical_names))
+    return fields[0], version, physical_names, nodes, elements
+
+
+def _inspect_gmsh(path: str | Path,
+                   expected_dimension: int | None = None,
+                   required_groups: tuple[tuple[int, str], ...] = (),
+                   max_file_bytes: int = DEFAULT_MAX_FILE_BYTES) -> dict:
+    """Parse and summarize a Gmsh 2.x/4.x ASCII mesh with named physical groups."""
+    if expected_dimension is not None and expected_dimension not in (2, 3):
+        raise GmshMeshError("expected_dimension must be 2 or 3")
+    if any(dim not in (0, 1, 2, 3) or not name
+           for dim, name in required_groups):
+        raise GmshMeshError("required physical groups need a dimension in 0..3 and a name")
+    version_text, version, physical_names, nodes, elements = _read_gmsh_mesh(
+        path, max_file_bytes)
 
     counts: Counter[tuple[int, int]] = Counter()
     type_counts: Counter[tuple[int, int]] = Counter()
@@ -443,7 +451,7 @@ def _inspect_gmsh(path: str | Path,
     return {
         "schema_version": 1,
         "format": "gmsh-ascii",
-        "gmsh_version": fields[0],
+        "gmsh_version": version_text,
         "dimension": domain_dimension,
         "node_count": len(nodes),
         "element_count": len(elements),
@@ -472,3 +480,201 @@ def inspect_gmsh(path: str | Path,
         raise
     except (ValueError, IndexError, OverflowError) as exc:
         raise GmshMeshError(f"malformed Gmsh mesh: {exc}") from exc
+
+
+def _cluster_coordinates(values: list[float], tolerance: float) -> list[float]:
+    """Sort coordinates and merge roundoff-level duplicates."""
+    groups: list[list[float]] = []
+    for value in sorted(values):
+        if groups and value - groups[-1][-1] <= tolerance:
+            groups[-1].append(value)
+        else:
+            groups.append([value])
+    return [sum(group) / len(group) for group in groups]
+
+
+def _coordinate_index(value: float, levels: list[float], tolerance: float,
+                      axis: str) -> int:
+    """Find a coordinate's unique structured-grid level."""
+    import bisect
+
+    insertion = bisect.bisect_left(levels, value)
+    candidates = [index for index in (insertion - 1, insertion)
+                  if 0 <= index < len(levels)]
+    if not candidates:
+        raise GmshMeshError(f"{axis} coordinate is outside the structured grid")
+    closest = min(candidates, key=lambda index: abs(levels[index] - value))
+    if abs(levels[closest] - value) > tolerance:
+        raise GmshMeshError(f"{axis} coordinate does not lie on a grid line")
+    return closest
+
+
+def inspect_structured_quad_grid(
+        path: str | Path,
+        max_file_bytes: int = DEFAULT_MAX_FILE_BYTES) -> dict:
+    """Inspect an ASCII Gmsh structured 2D linear-quad grid and its groups.
+
+    Domain cells must form a complete, non-overlapping, axis-aligned uniform
+    Cartesian grid. Each quad needs exactly one named 2D physical group. The
+    returned ``cells_yx`` rows start at the minimum y coordinate and contain
+    physical group names from left to right. Boundary lines must be linear,
+    named, and cover each exterior grid edge exactly once.
+    """
+    try:
+        version_text, version, physical_names, nodes, elements = _read_gmsh_mesh(
+            path, max_file_bytes)
+        if version not in (2.2, 4.0, 4.1):
+            raise GmshMeshError(
+                "structured quadrilateral grids require ASCII MSH 2.2, 4.0, or 4.1")
+
+        domain_elements = [
+            element for element in elements
+            if ELEMENTS[element.element_type][0] == 2
+        ]
+        if not domain_elements:
+            raise GmshMeshError("structured quadrilateral grid has no 2D domain cells")
+        for element in domain_elements:
+            if element.element_type != 3:
+                raise GmshMeshError(
+                    "structured quadrilateral grid requires linear quadrilateral4 cells")
+            if len(element.physical_tags) != 1:
+                raise GmshMeshError(
+                    "each domain cell must have exactly one named physical group")
+
+        boundary_elements = [
+            element for element in elements
+            if ELEMENTS[element.element_type][0] == 1
+        ]
+        if not boundary_elements:
+            raise GmshMeshError("structured quadrilateral grid has no boundary line elements")
+        for element in boundary_elements:
+            if element.element_type != 1:
+                raise GmshMeshError(
+                    "structured quadrilateral grid requires linear line2 boundary elements")
+            if not element.physical_tags:
+                raise GmshMeshError(
+                    "each boundary line must belong to a named physical group")
+
+        used_node_tags = {
+            tag for element in domain_elements for tag in element.node_tags
+        }
+        domain_nodes = {tag: nodes[tag] for tag in used_node_tags}
+        coordinate_scale = max(
+            1.0,
+            *(abs(value) for point in domain_nodes.values() for value in point),
+        )
+        raw_x = [point[0] for point in domain_nodes.values()]
+        raw_y = [point[1] for point in domain_nodes.values()]
+        extent_scale = max(max(raw_x) - min(raw_x), max(raw_y) - min(raw_y))
+        tolerance = max(1e-10 * extent_scale,
+                        32.0 * 2.220446049250313e-16 * coordinate_scale)
+        z_levels = _cluster_coordinates(
+            [point[2] for point in domain_nodes.values()], tolerance)
+        if len(z_levels) != 1:
+            raise GmshMeshError(
+                "structured quadrilateral grid must lie in an axis-aligned XY plane")
+
+        x_levels = _cluster_coordinates(raw_x, tolerance)
+        y_levels = _cluster_coordinates(raw_y, tolerance)
+        if len(x_levels) < 2 or len(y_levels) < 2:
+            raise GmshMeshError("structured quadrilateral grid needs positive x and y extents")
+        x_spacing = [b - a for a, b in zip(x_levels, x_levels[1:])]
+        y_spacing = [b - a for a, b in zip(y_levels, y_levels[1:])]
+        if (min(x_spacing) <= tolerance or
+                max(x_spacing) - min(x_spacing) > tolerance):
+            raise GmshMeshError("structured quadrilateral grid requires uniform x spacing")
+        if (min(y_spacing) <= tolerance or
+                max(y_spacing) - min(y_spacing) > tolerance):
+            raise GmshMeshError("structured quadrilateral grid requires uniform y spacing")
+        nx, ny = len(x_levels) - 1, len(y_levels) - 1
+        cells_yx: list[list[str | None]] = [[None] * nx for _ in range(ny)]
+
+        for element in domain_elements:
+            if len(set(element.node_tags)) != 4:
+                raise GmshMeshError("quadrilateral cell must reference four unique nodes")
+            indexed = []
+            for tag in element.node_tags:
+                x, y, z = nodes[tag]
+                if abs(z - z_levels[0]) > tolerance:
+                    raise GmshMeshError(
+                        "structured quadrilateral grid must lie in an axis-aligned XY plane")
+                indexed.append((
+                    _coordinate_index(x, x_levels, tolerance, "x"),
+                    _coordinate_index(y, y_levels, tolerance, "y"),
+                ))
+            x_indices = sorted({item[0] for item in indexed})
+            y_indices = sorted({item[1] for item in indexed})
+            if len(x_indices) != 2 or len(y_indices) != 2:
+                raise GmshMeshError("quadrilateral cell is not an axis-aligned rectangle")
+            x0, x1 = x_indices
+            y0, y1 = y_indices
+            expected_corners = {(x0, y0), (x1, y0), (x1, y1), (x0, y1)}
+            if (set(indexed) != expected_corners or x1 != x0 + 1 or y1 != y0 + 1):
+                raise GmshMeshError(
+                    "quadrilateral cell is not an axis-aligned structured-grid cell")
+            if cells_yx[y0][x0] is not None:
+                raise GmshMeshError("structured quadrilateral grid contains duplicate cells")
+            physical_name = physical_names[(2, element.physical_tags[0])]
+            cells_yx[y0][x0] = physical_name
+
+        if any(cell is None for row in cells_yx for cell in row):
+            raise GmshMeshError("structured quadrilateral grid contains missing cells")
+
+        expected_boundary_edges = (
+            {("vertical", x, y) for x in (0, nx) for y in range(ny)} |
+            {("horizontal", x, y) for y in (0, ny) for x in range(nx)}
+        )
+        seen_boundary_edges: set[tuple[str, int, int]] = set()
+        boundary_counts: Counter[int] = Counter()
+        for element in boundary_elements:
+            if len(set(element.node_tags)) != 2:
+                raise GmshMeshError("boundary line must reference two unique nodes")
+            first, second = (nodes[tag] for tag in element.node_tags)
+            if (abs(first[2] - z_levels[0]) > tolerance or
+                    abs(second[2] - z_levels[0]) > tolerance):
+                raise GmshMeshError("boundary line is outside the domain XY plane")
+            x0 = _coordinate_index(first[0], x_levels, tolerance, "boundary x")
+            x1 = _coordinate_index(second[0], x_levels, tolerance, "boundary x")
+            y0 = _coordinate_index(first[1], y_levels, tolerance, "boundary y")
+            y1 = _coordinate_index(second[1], y_levels, tolerance, "boundary y")
+            if x0 == x1 and abs(first[0] - second[0]) <= tolerance:
+                if abs(y0 - y1) != 1 or x0 not in (0, nx):
+                    raise GmshMeshError(
+                        "boundary lines must be single grid edges on the exterior boundary")
+                edge = ("vertical", x0, min(y0, y1))
+            elif y0 == y1 and abs(first[1] - second[1]) <= tolerance:
+                if abs(x0 - x1) != 1 or y0 not in (0, ny):
+                    raise GmshMeshError(
+                        "boundary lines must be single grid edges on the exterior boundary")
+                edge = ("horizontal", min(x0, x1), y0)
+            else:
+                raise GmshMeshError(
+                    "boundary lines must be axis-aligned single grid edges")
+            if edge in seen_boundary_edges:
+                raise GmshMeshError("structured quadrilateral grid has duplicate boundary lines")
+            seen_boundary_edges.add(edge)
+            for physical_tag in element.physical_tags:
+                boundary_counts[physical_tag] += 1
+        if seen_boundary_edges != expected_boundary_edges:
+            raise GmshMeshError(
+                "boundary lines must cover every exterior structured-grid edge exactly once")
+
+        boundary_groups = [
+            {"name": physical_names[(1, tag)], "tag": tag, "count": count}
+            for tag, count in sorted(boundary_counts.items())
+        ]
+        return {
+            "gmsh_version": version_text,
+            "nx": nx,
+            "ny": ny,
+            "origin_xy": [x_levels[0], y_levels[0]],
+            "spacing_xy": [sum(x_spacing) / nx, sum(y_spacing) / ny],
+            "extent_xy": [x_levels[-1] - x_levels[0],
+                          y_levels[-1] - y_levels[0]],
+            "cells_yx": cells_yx,
+            "boundary_groups": boundary_groups,
+        }
+    except GmshMeshError:
+        raise
+    except (ValueError, IndexError, OverflowError, KeyError) as exc:
+        raise GmshMeshError(f"malformed structured quadrilateral mesh: {exc}") from exc

@@ -1,0 +1,41 @@
+{
+  "name": "heat-gmsh-domain-regions-2d",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "backend": "serial",
+  "mesh": {
+    "type": "gmsh",
+    "file": "../tests/fixtures/gmsh/structured-roles-3x2-v2.msh",
+    "physical_boundary_ids": {
+      "sink": 4,
+      "right": 3,
+      "bottom": 2,
+      "top": 1
+    },
+    "nx": 3,
+    "ny": 2,
+    "width": 3.0,
+    "height": 2.0,
+    "origin": [0.0, 0.0]
+  },
+  "domain_regions": [
+    {"name": "active", "role": "design", "physical_group": "design"},
+    {"name": "permanent-support", "role": "nondesign_solid", "physical_group": "solid"},
+    {"name": "keep-out", "role": "nondesign_void", "physical_group": "void"}
+  ],
+  "optimization": {
+    "iterations": 4,
+    "volume_fraction": 0.5,
+    "filter_radius": 1.0,
+    "move_limit": 0.2,
+    "design_filter": "two_field_density",
+    "regularization_type": "none"
+  },
+  "outputs": {
+    "directory": "results/heat-gmsh-domain-regions-2d"
+  },
+  "realization": {"enabled": false}
+}

@@ -115,6 +115,36 @@ def _domain_role_map(case):
         return None
     codes = {"design": 0, "nondesign_solid": 1, "nondesign_void": 2}
 
+    if case["mesh"]["type"] == "gmsh":
+        nx, ny = case["mesh"]["effective_subdivisions"][:2]
+        roles = case["mesh"]["domain_role_codes_yx"]
+        if len(roles) != nx * ny:
+            raise ValueError("resolved Gmsh role map has an invalid cell count")
+        rows_rle = []
+        for y in range(ny):
+            row = []
+            for code in roles[y * nx:(y + 1) * nx]:
+                if row and row[-1][0] == code:
+                    row[-1][1] += 1
+                else:
+                    row.append([code, 1])
+            rows_rle.append(row)
+        return {
+            "schema_version": 1,
+            "coordinate_units": "case-defined mesh physical units",
+            "dimensions_xy": [nx, ny],
+            "origin_xy": case["mesh"]["origin"],
+            "cell_spacing_xy": case["mesh"]["cell_spacing"],
+            "cell_order": "rows increase from mesh-origin y; columns increase from mesh-origin x",
+            "role_codes": {str(code): role for role, code in codes.items()},
+            "role_counts": {
+                role: roles.count(code) for role, code in codes.items()
+            },
+            "rows_yx_run_length_encoded": rows_rle,
+            "regions": case["domain_regions"],
+            "physical_groups": case["mesh"]["gmsh_domain_groups"],
+        }
+
     def encode_row(row):
         runs = []
         for role in row:
@@ -663,7 +693,17 @@ def main():
             command.extend(["--resume-from", str(args.resume_from)])
     if case["run_mode"] == "fixed_density_reference":
         command.extend(["--fixed-density-reference", "true"])
-    if case["domain_regions"]:
+    if case["mesh"]["type"] == "gmsh":
+        command.extend([
+            "--gmsh-heat-optimization",
+            str((Path(args.case).resolve().parent / case["mesh"]["file"]).resolve()),
+            "--gmsh-boundary-remapping",
+            ",".join(f"{physical}:{canonical}"
+                     for physical, canonical in case["mesh"]["gmsh_boundary_remapping"]),
+            "--heat-cell-roles-json",
+            json.dumps(case["mesh"]["domain_role_codes_yx"], separators=(",", ":")),
+        ])
+    elif case["domain_regions"]:
         command.extend([
             "--domain-regions-json",
             json.dumps(case["domain_regions"], separators=(",", ":")),

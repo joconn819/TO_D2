@@ -626,7 +626,10 @@ namespace topd2
                                                        const std::vector<HeatResponseConstraint> &constraints = {},
                                                        unsigned int polynomial_degree = 1,
                                                        const DomainGeometry2D &domain = {}, bool on_the_fly_filter = false,
-                                                       const HeatDomainRegions &domain_regions = {});
+                                                       const HeatDomainRegions &domain_regions = {},
+                                                       const std::vector<HeatDomainRegionRole> &explicit_cell_roles = {},
+                                                       const std::string &gmsh_mesh_file = {},
+                                                       const std::vector<std::pair<unsigned int, unsigned int>> &gmsh_boundary_id_remapping = {});
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

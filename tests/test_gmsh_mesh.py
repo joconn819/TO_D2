@@ -7,12 +7,94 @@ import unittest
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
 sys.path.insert(0, str(TOOLS))
-from gmsh_mesh import GmshMeshError, inspect_gmsh  # noqa: E402
+from gmsh_mesh import (GmshMeshError, inspect_gmsh,
+                       inspect_structured_quad_grid)  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "gmsh"
 
 
 class GmshInspectorTests(unittest.TestCase):
+    def test_structured_quad_grid_maps_v2_and_v4_roles_in_row_major_order(self):
+        expected_cells = [
+            ["design", "solid", "void"],
+            ["void", "design", "solid"],
+        ]
+        expected_boundaries = [
+            {"name": "sink", "tag": 1, "count": 2},
+            {"name": "right", "tag": 2, "count": 2},
+            {"name": "bottom", "tag": 3, "count": 3},
+            {"name": "top", "tag": 4, "count": 3},
+        ]
+        for filename, version in (("structured-roles-3x2-v2.msh", "2.2"),
+                                  ("structured-roles-3x2-v4.msh", "4.1")):
+            with self.subTest(version=version):
+                grid = inspect_structured_quad_grid(FIXTURES / filename)
+                self.assertEqual(grid["gmsh_version"], version)
+                self.assertEqual((grid["nx"], grid["ny"]), (3, 2))
+                self.assertEqual(grid["origin_xy"], [0.0, 0.0])
+                self.assertEqual(grid["spacing_xy"], [1.0, 1.0])
+                self.assertEqual(grid["extent_xy"], [3.0, 2.0])
+                self.assertEqual(grid["cells_yx"], expected_cells)
+                self.assertEqual(grid["boundary_groups"], expected_boundaries)
+
+    def test_structured_quad_grid_accepts_msh_4_0(self):
+        text = (FIXTURES / "structured-roles-3x2-v4.msh").read_text()
+        text = text.replace("4.1 0 8", "4.0 0 8", 1)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "structured-roles-3x2-v4.0.msh"
+            path.write_text(text)
+            self.assertEqual(inspect_structured_quad_grid(path)["gmsh_version"],
+                             "4.0")
+
+    def test_structured_quad_grid_rejects_nonuniform_spacing(self):
+        text = (FIXTURES / "structured-roles-3x2-v2.msh").read_text()
+        text = text.replace("3 2 0 0", "3 2.1 0 0", 1)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "nonuniform.msh"
+            path.write_text(text)
+            with self.assertRaisesRegex(GmshMeshError, "uniform x spacing"):
+                inspect_structured_quad_grid(path)
+
+    def test_structured_quad_grid_rejects_missing_duplicate_and_ambiguous_cells(self):
+        v2 = (FIXTURES / "structured-roles-3x2-v2.msh").read_text()
+        duplicate = v2.replace("$Elements\n16\n", "$Elements\n17\n", 1)
+        duplicate = duplicate.replace(
+            "$EndElements",
+            "17 3 2 5 1 1 2 6 5\n$EndElements", 1)
+        no_physical = v2.replace(
+            "11 3 2 5 1 1 2 6 5", "11 3 0 1 2 6 5", 1)
+        missing = v2.replace("$Elements\n16\n", "$Elements\n15\n", 1)
+        missing = missing.replace(
+            "16 3 2 6 6 7 8 12 11\n", "", 1)
+
+        cases = (
+            (duplicate, "duplicate cells"),
+            (no_physical, "exactly one named physical group"),
+            (missing, "missing cells"),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            for index, (text, message) in enumerate(cases):
+                with self.subTest(case=message):
+                    path = Path(directory) / f"bad-{index}.msh"
+                    path.write_text(text)
+                    with self.assertRaisesRegex(GmshMeshError, message):
+                        inspect_structured_quad_grid(path)
+
+    def test_structured_quad_grid_rejects_multiple_domain_physical_tags(self):
+        text = (FIXTURES / "structured-roles-3x2-v4.msh").read_text()
+        text = text.replace("$PhysicalNames\n7\n", "$PhysicalNames\n8\n", 1)
+        text = text.replace(
+            '2 7 "void"\n$EndPhysicalNames',
+            '2 7 "void"\n2 8 "extra"\n$EndPhysicalNames', 1)
+        text = text.replace(
+            "1 0 0 0 1 1 0 1 5 4 1 12 4 10",
+            "1 0 0 0 1 1 0 2 5 8 4 1 12 4 10", 1)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "multiple-domain-tags.msh"
+            path.write_text(text)
+            with self.assertRaisesRegex(GmshMeshError, "exactly one named physical group"):
+                inspect_structured_quad_grid(path)
+
     def test_ascii_v2_square_preserves_named_boundary_and_domain_groups(self):
         mesh = inspect_gmsh(FIXTURES / "square-v2.msh")
         self.assertEqual(mesh["dimension"], 2)

@@ -307,6 +307,60 @@ namespace
     return regions;
   }
 
+  std::vector<topd2::HeatDomainRegionRole> heat_cell_roles(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--heat-cell-roles-json");
+    if (found == options.end())
+      return {};
+    namespace pt = boost::property_tree;
+    pt::ptree root;
+    std::istringstream input(found->second);
+    pt::read_json(input, root);
+    std::vector<topd2::HeatDomainRegionRole> roles;
+    for (const auto &entry : root)
+      {
+        const auto code = entry.second.get_value<unsigned int>();
+        if (code == 0)
+          roles.push_back(topd2::HeatDomainRegionRole::design);
+        else if (code == 1)
+          roles.push_back(topd2::HeatDomainRegionRole::nondesign_solid);
+        else if (code == 2)
+          roles.push_back(topd2::HeatDomainRegionRole::nondesign_void);
+        else
+          throw std::invalid_argument(
+            "heat cell role codes must be 0 (design), 1 (solid), or 2 (void)");
+      }
+    return roles;
+  }
+
+  std::vector<std::pair<unsigned int, unsigned int>> gmsh_boundary_remapping(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--gmsh-boundary-remapping");
+    if (found == options.end())
+      return {};
+    std::vector<std::pair<unsigned int, unsigned int>> mapping;
+    std::istringstream input(found->second);
+    std::string item;
+    while (std::getline(input, item, ','))
+      {
+        const auto separator = item.find(':');
+        if (separator == std::string::npos)
+          throw std::invalid_argument(
+            "--gmsh-boundary-remapping items must be physical:solver IDs");
+        std::size_t consumed_physical = 0, consumed_solver = 0;
+        const auto physical = std::stoul(item.substr(0, separator), &consumed_physical);
+        const auto solver = std::stoul(item.substr(separator + 1), &consumed_solver);
+        if (consumed_physical != separator ||
+            consumed_solver != item.size() - separator - 1 || solver > 4)
+          throw std::invalid_argument("invalid Gmsh heat boundary remapping");
+        mapping.emplace_back(static_cast<unsigned int>(physical),
+                             static_cast<unsigned int>(solver));
+      }
+    return mapping;
+  }
+
   topd2::DomainRegions3D domain_regions_3d(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -2561,6 +2615,17 @@ int main(int argc, char **argv)
             domain_regions(options, dimension) : topd2::DomainRegions2D{};
           const auto design_regions_3d = dimension == 3 ?
             domain_regions_3d(options) : topd2::DomainRegions3D{};
+          const auto imported_heat_roles = heat_cell_roles(options);
+          const auto imported_heat_boundary_remapping =
+            gmsh_boundary_remapping(options);
+          const std::string imported_heat_mesh = options.count(
+            "--gmsh-heat-optimization") != 0 ?
+            required(options, "--gmsh-heat-optimization") : std::string{};
+          if ((!imported_heat_mesh.empty() && imported_heat_roles.empty()) ||
+              (imported_heat_mesh.empty() &&
+               !imported_heat_boundary_remapping.empty()))
+            throw std::invalid_argument(
+              "Gmsh heat optimization requires a mesh, cell roles, and boundary remapping");
           if ((!design_regions.empty() || !design_regions_3d.empty()) &&
               (physics != "heat" || benchmark != "volume_to_sink" ||
                formulation != topd2::OptimizationFormulation::nand ||
@@ -2833,7 +2898,8 @@ int main(int argc, char **argv)
               response_constraints,
               polynomial_degree,
               geometry_2d, selected_on_the_fly_filter(options),
-              design_regions);
+              design_regions, imported_heat_roles, imported_heat_mesh,
+              imported_heat_boundary_remapping);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{

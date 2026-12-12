@@ -151,6 +151,142 @@ namespace topd2
       return problem;
     }
 
+    std::vector<unsigned int> resolve_gmsh_structured_cell_order(
+      const std::string &mesh_file,
+      const std::vector<std::pair<unsigned int, unsigned int>> &boundary_remapping,
+      const unsigned int subdivisions_x,
+      const unsigned int subdivisions_y,
+      const DomainGeometry2D &domain)
+    {
+      if (mesh_file.empty() || subdivisions_x == 0 || subdivisions_y == 0 ||
+          !domain.is_valid())
+        throw std::invalid_argument("invalid imported heat mesh mapping inputs");
+      if (boundary_remapping.empty())
+        throw std::invalid_argument(
+          "imported heat optimization requires Gmsh boundary remapping");
+
+      std::map<unsigned int, unsigned int> solver_boundary_ids;
+      bool has_sink_group = false;
+      for (const auto &[physical_id, solver_id] : boundary_remapping)
+        {
+          if (solver_id > 4 ||
+              !solver_boundary_ids.emplace(physical_id, solver_id).second)
+            throw std::invalid_argument(
+              "Gmsh heat boundary remapping requires unique physical IDs and canonical IDs in [0, 4]");
+          has_sink_group = has_sink_group || solver_id == 4;
+        }
+      if (!has_sink_group)
+        throw std::invalid_argument(
+          "imported heat optimization requires a physical sink group mapped to canonical boundary ID 4");
+
+      Triangulation<2> triangulation;
+      std::ifstream input(mesh_file);
+      if (!input)
+        throw std::invalid_argument("could not open Gmsh mesh file: " + mesh_file);
+      GridIn<2> grid_in;
+      grid_in.attach_triangulation(triangulation);
+      grid_in.read_msh(input);
+
+      const std::size_t n_cells =
+        static_cast<std::size_t>(subdivisions_x) * subdivisions_y;
+      if (triangulation.n_active_cells() != n_cells)
+        throw std::invalid_argument(
+          "imported heat optimization requires one Gmsh quadrilateral per structured grid cell");
+
+      const double dx = domain.width / subdivisions_x;
+      const double dy = domain.height / subdivisions_y;
+      const double tolerance = std::max(
+        domain.coordinate_tolerance(), 1e-10 * std::max(dx, dy));
+      const auto near = [tolerance](const double a, const double b) {
+        return std::abs(a - b) <= tolerance;
+      };
+      const unsigned int invalid_cell =
+        std::numeric_limits<unsigned int>::max();
+      std::vector<unsigned int> structured_to_active(n_cells, invalid_cell);
+      std::vector<unsigned char> active_indices_seen(n_cells, 0);
+      bool saw_sink_face = false;
+
+      for (const auto &cell : triangulation.active_cell_iterators())
+        {
+          if (!cell->reference_cell().is_hyper_cube())
+            throw std::invalid_argument(
+              "imported heat optimization currently requires quadrilateral Gmsh cells");
+          const auto center = cell->center();
+          const double x_position =
+            (center[0] - domain.origin_x) / dx - 0.5;
+          const double y_position =
+            (center[1] - domain.origin_y) / dy - 0.5;
+          const auto x_index = static_cast<long long>(std::llround(x_position));
+          const auto y_index = static_cast<long long>(std::llround(y_position));
+          if (x_index < 0 || x_index >= subdivisions_x ||
+              y_index < 0 || y_index >= subdivisions_y ||
+              !near(center[0], domain.origin_x + (x_index + 0.5) * dx) ||
+              !near(center[1], domain.origin_y + (y_index + 0.5) * dy))
+            throw std::invalid_argument(
+              "imported heat mesh cell centers do not match the configured uniform grid");
+
+          const unsigned int structured_index =
+            static_cast<unsigned int>(y_index) * subdivisions_x +
+            static_cast<unsigned int>(x_index);
+          const auto active_index = cell->active_cell_index();
+          if (structured_to_active[structured_index] != invalid_cell ||
+              active_index >= n_cells || active_indices_seen[active_index])
+            throw std::invalid_argument(
+              "imported heat mesh does not provide unique structured cell coverage");
+          structured_to_active[structured_index] = active_index;
+          active_indices_seen[active_index] = 1;
+
+          const double x0 = domain.origin_x + x_index * dx;
+          const double x1 = x0 + dx;
+          const double y0 = domain.origin_y + y_index * dy;
+          const double y1 = y0 + dy;
+          std::array<unsigned char, 4> corners{};
+          for (unsigned int vertex = 0; vertex < GeometryInfo<2>::vertices_per_cell;
+               ++vertex)
+            {
+              const auto &point = cell->vertex(vertex);
+              const bool left = near(point[0], x0);
+              const bool right = near(point[0], x1);
+              const bool bottom = near(point[1], y0);
+              const bool top = near(point[1], y1);
+              unsigned int corner = 4;
+              if (left && bottom)
+                corner = 0;
+              else if (right && bottom)
+                corner = 1;
+              else if (right && top)
+                corner = 2;
+              else if (left && top)
+                corner = 3;
+              if (corner == 4 || corners[corner])
+                throw std::invalid_argument(
+                  "imported heat optimization requires axis-aligned uniform quadrilaterals");
+              corners[corner] = 1;
+            }
+
+          for (const auto &face : cell->face_iterators())
+            if (face->at_boundary())
+              {
+                const auto found = solver_boundary_ids.find(face->boundary_id());
+                if (found == solver_boundary_ids.end())
+                  throw std::invalid_argument(
+                    "Gmsh boundary face has no physical-tag remapping");
+                saw_sink_face = saw_sink_face || found->second == 4;
+              }
+        }
+
+      if (std::find(structured_to_active.begin(), structured_to_active.end(),
+                    invalid_cell) != structured_to_active.end() ||
+          std::find(active_indices_seen.begin(), active_indices_seen.end(), 0) !=
+            active_indices_seen.end())
+        throw std::invalid_argument(
+          "imported heat mesh does not cover every structured cell exactly once");
+      if (!saw_sink_face)
+        throw std::invalid_argument(
+          "Gmsh sink boundary mapping selects no boundary faces");
+      return structured_to_active;
+    }
+
     struct HeatDesignEvaluation
     {
       unsigned int dofs = 0;
@@ -177,10 +313,36 @@ namespace topd2
       const unsigned int subdivisions_x,
       const unsigned int subdivisions_y,
       const DomainGeometry2D &domain,
-      const HeatDomainRegions &regions)
+      const HeatDomainRegions &regions,
+      const std::vector<HeatDomainRegionRole> &explicit_cell_roles = {})
     {
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
       HeatDomainRoleMapping mapping;
+      if (!regions.empty() && !explicit_cell_roles.empty())
+        throw std::invalid_argument(
+          "generated heat regions and an explicit cell role map cannot be combined");
+      if (!explicit_cell_roles.empty())
+        {
+          if (explicit_cell_roles.size() != n_cells)
+            throw std::invalid_argument(
+              "explicit heat cell role map does not match the structured mesh cell count");
+          mapping.roles = explicit_cell_roles;
+          for (unsigned int cell = 0; cell < n_cells; ++cell)
+            {
+              const auto role = mapping.roles[cell];
+              if (role != HeatDomainRegionRole::design &&
+                  role != HeatDomainRegionRole::nondesign_solid &&
+                  role != HeatDomainRegionRole::nondesign_void)
+                throw std::invalid_argument(
+                  "explicit heat cell role map contains an unsupported role");
+              if (role == HeatDomainRegionRole::design)
+                mapping.active_cells.push_back(cell);
+            }
+          if (mapping.active_cells.empty())
+            throw std::invalid_argument(
+              "explicit heat cell role map must leave at least one design cell");
+          return mapping;
+        }
       if (regions.empty())
         return mapping;
 
@@ -288,7 +450,11 @@ namespace topd2
       const bool binary_evolution = false,
       const unsigned int polynomial_degree = 1,
       const DomainGeometry2D &domain = {},
-      const std::vector<HeatDomainRegionRole> &domain_roles = {})
+      const std::vector<HeatDomainRegionRole> &domain_roles = {},
+      const std::vector<unsigned int> &structured_to_active_cell = {},
+      const std::string &gmsh_mesh_file = {},
+      const std::vector<std::pair<unsigned int, unsigned int>> &
+        gmsh_boundary_id_remapping = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!domain.is_valid())
@@ -297,6 +463,12 @@ namespace topd2
       if (!domain_roles.empty() && domain_roles.size() != n_cells)
         throw std::invalid_argument(
           "heat domain role map does not match generated cell count");
+      const bool imported_mesh = !gmsh_mesh_file.empty();
+      if (imported_mesh != !gmsh_boundary_id_remapping.empty() ||
+          (imported_mesh && structured_to_active_cell.size() != n_cells) ||
+          (!imported_mesh && !structured_to_active_cell.empty()))
+        throw std::invalid_argument(
+          "incomplete imported heat mesh mapping for design evaluation");
       const double domain_area = domain.width * domain.height;
       const double cell_area = domain_area / n_cells;
       const double dx = domain.width / subdivisions_x;
@@ -371,6 +543,15 @@ namespace topd2
             physical_density[i], solid_conductivity, void_conductivity,
             penalty, ramp_parameter, material_interpolation);
         }
+      std::vector<double> solver_cell_conductivity = cell_conductivity;
+      if (imported_mesh)
+        {
+          solver_cell_conductivity.assign(n_cells, 0.0);
+          for (unsigned int structured_cell = 0;
+               structured_cell < n_cells; ++structured_cell)
+            solver_cell_conductivity[structured_to_active_cell[structured_cell]] =
+              cell_conductivity[structured_cell];
+        }
 
       validate_heat_load_cases(load_cases, 2);
       validate_heat_load_case_aggregation(aggregation, load_cases);
@@ -402,8 +583,18 @@ namespace topd2
             }
           auto problem = make_volume_to_sink_problem(
             subdivisions_x, subdivisions_y, load_case.heat_source,
-            cell_conductivity, case_sink_patch, load_case.source_regions,
+            solver_cell_conductivity, case_sink_patch, load_case.source_regions,
             domain);
+          if (imported_mesh)
+            {
+              if (load_case.has_sink_patch)
+                throw std::invalid_argument(
+                  "imported heat optimization uses its Gmsh sink group; per-load-case sink patches are unsupported");
+              problem.gmsh_mesh_file = gmsh_mesh_file;
+              problem.gmsh_boundary_id_remapping =
+                gmsh_boundary_id_remapping;
+              problem.boundary_id_selector = {};
+            }
           if (!constraints.empty())
             problem.mean_temperature_region = {
               constraints.front().name,
@@ -437,8 +628,16 @@ namespace topd2
           representative_adjoint_solve = state.adjoint_solve_diagnostics;
           representative_has_adjoint = state.has_adjoint_solve;
           representative_mean_temperature = state.mean_temperature;
-          representative_mean_temperature_sensitivities =
-            state.cell_conductivity_sensitivities;
+          representative_mean_temperature_sensitivities.assign(n_cells, 0.0);
+          for (unsigned int structured_cell = 0;
+               structured_cell < n_cells; ++structured_cell)
+            {
+              const unsigned int solver_cell = imported_mesh ?
+                structured_to_active_cell[structured_cell] : structured_cell;
+              if (state.cell_conductivity_sensitivities.size() == n_cells)
+                representative_mean_temperature_sensitivities[structured_cell] =
+                  state.cell_conductivity_sensitivities[solver_cell];
+            }
           case_responses.push_back(
             {load_case.name, load_case.weight, response});
           case_solve_records.push_back(
@@ -449,15 +648,18 @@ namespace topd2
                state.adjoint_solve_diagnostics});
           for (unsigned int i = 0; i < n_cells; ++i)
             {
+              const unsigned int solver_cell = imported_mesh ?
+                structured_to_active_cell[i] : i;
               const double conductivity_derivative =
                 material_stiffness_derivative(
                   physical_density[i], solid_conductivity, void_conductivity,
                   penalty, ramp_parameter, material_interpolation);
               const double physical_sensitivity =
                 mean_temperature_region.name.empty() ?
-                  -conductivity_derivative * state.cell_gradient_energy[i] :
+                  -conductivity_derivative *
+                    state.cell_gradient_energy[solver_cell] :
                   conductivity_derivative *
-                    state.cell_conductivity_sensitivities[i];
+                    representative_mean_temperature_sensitivities[i];
               if (aggregation == HeatLoadCaseAggregation::weighted_sum)
                 aggregate_physical_sensitivity[i] +=
                   load_case.weight * physical_sensitivity;
@@ -614,7 +816,11 @@ namespace topd2
       const std::vector<HeatResponseConstraint> &constraints = {},
       const unsigned int polynomial_degree = 1,
       const DomainGeometry2D &domain = {}, const bool on_the_fly_filter = false,
-      const HeatDomainRegions &domain_regions = {})
+      const HeatDomainRegions &domain_regions = {},
+      const std::vector<HeatDomainRegionRole> &explicit_cell_roles = {},
+      const std::string &gmsh_mesh_file = {},
+      const std::vector<std::pair<unsigned int, unsigned int>> &
+        gmsh_boundary_id_remapping = {})
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -647,11 +853,28 @@ namespace topd2
       validate_heat_load_case_aggregation(aggregation, load_cases);
       if (!domain.is_valid())
         throw std::invalid_argument("invalid 2D heat domain geometry");
-      if (!domain_regions.empty() &&
+      if ((!domain_regions.empty() || !explicit_cell_roles.empty()) &&
           (projection.enabled ||
            regularization.type != DensityRegularizationType::none))
         throw std::invalid_argument(
-          "generated heat domain regions currently require projection and regularization to be disabled");
+          "heat domain roles currently require projection and regularization to be disabled");
+      const bool imported_mesh = !gmsh_mesh_file.empty();
+      if (imported_mesh != !gmsh_boundary_id_remapping.empty())
+        throw std::invalid_argument(
+          "imported heat optimization requires both a Gmsh mesh file and boundary remapping");
+      if (imported_mesh && !domain_regions.empty())
+        throw std::invalid_argument(
+          "imported heat optimization uses explicit cell roles, not generated geometric regions");
+      if (imported_mesh &&
+          (sink_patch.center_y != 0.5 || sink_patch.width_y != 1.0 ||
+           !sink_patch.intervals.empty()))
+        throw std::invalid_argument(
+          "imported heat optimization selects its sink with Gmsh boundary ID 4, not sink_patch");
+      if (imported_mesh)
+        for (const auto &load_case : load_cases)
+          if (load_case.has_sink_patch)
+            throw std::invalid_argument(
+              "imported heat optimization uses its Gmsh sink group; per-load-case sink patches are unsupported");
       if (!constraints.empty())
         {
           if (constraints.size() != 1 || !load_cases.empty() ||
@@ -703,11 +926,16 @@ namespace topd2
       const double dx = domain.width / subdivisions_x;
       const double dy = domain.height / subdivisions_y;
       const auto role_mapping = resolve_heat_domain_roles(
-        subdivisions_x, subdivisions_y, domain, domain_regions);
+        subdivisions_x, subdivisions_y, domain, domain_regions,
+        explicit_cell_roles);
+      const auto structured_to_active_cell = imported_mesh ?
+        resolve_gmsh_structured_cell_order(
+          gmsh_mesh_file, gmsh_boundary_id_remapping, subdivisions_x,
+          subdivisions_y, domain) : std::vector<unsigned int>{};
       const unsigned int n_design = role_mapping.roles.empty() ?
         n_cells : role_mapping.active_cells.size();
       const double design_area = n_design * cell_area;
-      const bool has_domain_regions = !domain_regions.empty();
+      const bool has_domain_regions = !role_mapping.roles.empty();
       const auto active_cell = [&role_mapping](const unsigned int i) {
         return role_mapping.roles.empty() ? i : role_mapping.active_cells[i];
       };
@@ -866,7 +1094,10 @@ namespace topd2
                                                       OptimizerType::bidirectional_evolution,
                                                     polynomial_degree,
                                                     domain,
-                                                    role_mapping.roles);
+                                                    role_mapping.roles,
+                                                    structured_to_active_cell,
+                                                    gmsh_mesh_file,
+                                                    gmsh_boundary_id_remapping);
         record_solve_traces(evaluation);
         return evaluation;
       };
@@ -1003,7 +1234,8 @@ namespace topd2
                     operator_representation, false, {}, current_projection_beta,
                     {}, sink_patch, minimum_density, source_regions, {},
                     aggregation, {}, false, polynomial_degree, domain,
-                    role_mapping.roles);
+                    role_mapping.roles, structured_to_active_cell,
+                    gmsh_mesh_file, gmsh_boundary_id_remapping);
                   record_solve_traces(evaluation);
                   return evaluation.objective;
                 };
@@ -1528,9 +1760,10 @@ namespace topd2
         std::map<unsigned int, unsigned int> remapping;
         for (const auto &[physical_id, solver_id] :
              problem.gmsh_boundary_id_remapping)
-          if (solver_id >= 4 || !remapping.emplace(physical_id, solver_id).second)
+          if (solver_id >= boundary_conditions.size() ||
+              !remapping.emplace(physical_id, solver_id).second)
             throw std::invalid_argument(
-              "Gmsh boundary remapping requires unique physical IDs and solver IDs in [0, 3]");
+              "Gmsh boundary remapping requires unique physical IDs and solver IDs in [0, 4]");
         std::ifstream input(problem.gmsh_mesh_file);
         if (!input)
           throw std::invalid_argument("could not open Gmsh mesh file: " +
@@ -1966,7 +2199,11 @@ namespace topd2
     const std::vector<HeatResponseConstraint> &constraints,
     const unsigned int polynomial_degree,
     const DomainGeometry2D &domain, const bool on_the_fly_filter,
-    const HeatDomainRegions &domain_regions)
+    const HeatDomainRegions &domain_regions,
+    const std::vector<HeatDomainRegionRole> &explicit_cell_roles,
+    const std::string &gmsh_mesh_file,
+    const std::vector<std::pair<unsigned int, unsigned int>> &
+      gmsh_boundary_id_remapping)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -2030,7 +2267,10 @@ namespace topd2
                                                    constraints,
                                                    polynomial_degree,
                                                    domain, on_the_fly_filter,
-                                                   domain_regions);
+                                                   domain_regions,
+                                                   explicit_cell_roles,
+                                                   gmsh_mesh_file,
+                                                   gmsh_boundary_id_remapping);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -2068,7 +2308,10 @@ namespace topd2
                                                  constraints,
                                                  polynomial_degree,
                                                  domain, on_the_fly_filter,
-                                                 domain_regions);
+                                                 domain_regions,
+                                                 explicit_cell_roles,
+                                                 gmsh_mesh_file,
+                                                 gmsh_boundary_id_remapping);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(

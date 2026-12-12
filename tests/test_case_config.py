@@ -20,6 +20,25 @@ class CaseConfigTests(unittest.TestCase):
         self.addCleanup(Path(handle.name).unlink, missing_ok=True)
         return Path(handle.name)
 
+    def test_imported_gmsh_heat_resolves_physical_cell_roles(self):
+        case = load_case(ROOT / "cases" / "heat-gmsh-domain-regions-2d.json")
+        self.assertEqual(case["mesh"]["type"], "gmsh")
+        self.assertEqual(case["mesh"]["effective_subdivisions"], [3, 2])
+        self.assertEqual(case["mesh"]["domain_role_codes_yx"],
+                         [0, 1, 2, 2, 0, 1])
+        self.assertEqual(case["mesh"]["gmsh_boundary_remapping"],
+                         [[3, 2], [2, 3], [1, 4], [4, 1]])
+
+    def test_imported_gmsh_heat_requires_mapping_every_physical_cell_group(self):
+        data = json.loads((ROOT / "cases" /
+                           "heat-gmsh-domain-regions-2d.json").read_text())
+        data["domain_regions"] = data["domain_regions"][:-1]
+        path = ROOT / "cases" / ".tmp-gmsh-missing-role.json"
+        path.write_text(json.dumps(data))
+        self.addCleanup(path.unlink, missing_ok=True)
+        with self.assertRaisesRegex(CaseConfigError, "must all map"):
+            load_case(path)
+
     def test_accepts_connected_beso_only_on_supported_case(self):
         data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
         data["optimizer"] = "BESO_CONNECTED"

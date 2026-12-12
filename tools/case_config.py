@@ -7,6 +7,8 @@ import re
 from copy import deepcopy
 from pathlib import Path
 
+from gmsh_mesh import GmshMeshError, inspect_structured_quad_grid
+
 
 class CaseConfigError(ValueError):
     """Raised when a case file cannot be used by the application."""
@@ -34,6 +36,8 @@ DEFAULTS = {
     "backend": "serial",
     "mesh": {
         "type": "generated_rectangle",
+        "file": "",
+        "physical_boundary_ids": {},
         "nx": 40,
         "ny": 20,
         "nz": 1,
@@ -464,6 +468,62 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
             "bounds": physical_bounds,
         })
     return resolved
+
+
+def _resolve_gmsh_domain_regions(regions, mesh_info):
+    """Map named Gmsh cell groups to a complete structured row-major role map."""
+    if not isinstance(regions, list) or not regions:
+        raise CaseConfigError(
+            "Gmsh heat optimization requires domain_regions mapping every cell group"
+        )
+    code_by_role = {"design": 0, "nondesign_solid": 1, "nondesign_void": 2}
+    groups = {group for row in mesh_info["cells_yx"] for group in row}
+    mapped = {}
+    names = set()
+    resolved = []
+    for index, region in enumerate(regions):
+        label = f"domain_regions[{index}]"
+        if (not isinstance(region, dict) or set(region) !=
+                {"name", "role", "physical_group"}):
+            raise CaseConfigError(
+                f"{label} must contain exactly name, role, and physical_group"
+            )
+        name = region["name"]
+        if (not isinstance(name, str) or
+                re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) is None or
+                name in names):
+            raise CaseConfigError(f"{label}.name must be unique and valid")
+        names.add(name)
+        role = region["role"]
+        if not isinstance(role, str) or role not in code_by_role:
+            raise CaseConfigError(
+                f"{label}.role must be design, nondesign_solid, or nondesign_void"
+            )
+        group = region["physical_group"]
+        if not isinstance(group, str) or group not in groups:
+            raise CaseConfigError(
+                f"{label}.physical_group must name a 2D domain group in the Gmsh mesh"
+            )
+        if group in mapped:
+            raise CaseConfigError(
+                f"Gmsh physical domain group {group!r} is assigned more than once"
+            )
+        mapped[group] = role
+        resolved.append({"name": name, "role": role, "physical_group": group})
+    if set(mapped) != groups:
+        missing = sorted(groups - set(mapped))
+        extra = sorted(set(mapped) - groups)
+        raise CaseConfigError(
+            "Gmsh domain groups must all map to exactly one design role; "
+            f"unmapped={missing}, unknown={extra}"
+        )
+    roles = [code_by_role[mapped[group]] for row in mesh_info["cells_yx"]
+             for group in row]
+    if not roles or 0 not in roles:
+        raise CaseConfigError("Gmsh domain roles must leave at least one design cell")
+    if len(roles) != mesh_info["nx"] * mesh_info["ny"]:
+        raise CaseConfigError("Gmsh structured role map has an invalid cell count")
+    return resolved, roles
 
 
 ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
@@ -1266,6 +1326,104 @@ def load_case(path):
 
     mesh = resolved["mesh"]
     dimension = resolved["dimension"]
+    gmsh_mesh_info = None
+    if mesh["type"] == "gmsh":
+        if (dimension != 2 or resolved["physics"] != "heat" or
+                resolved["benchmark"] != "volume_to_sink" or
+                resolved["formulation"] != "NAND" or
+                resolved["run_mode"] != "optimization" or
+                resolved["optimizer"] not in {"OC", "MMA"} or
+                resolved["discretization"]["polynomial_degree"] != 1 or
+                resolved["operator_representation"] != "assembled"):
+            raise CaseConfigError(
+                "Gmsh optimization currently supports 2D Q1 NAND heat "
+                "volume_to_sink cases with OC or MMA and assembled operators"
+            )
+        mesh_file = mesh["file"]
+        if (not isinstance(mesh_file, str) or not mesh_file.strip() or
+                Path(mesh_file).is_absolute()):
+            raise CaseConfigError("mesh.file must be a case-relative Gmsh path")
+        try:
+            gmsh_mesh_info = inspect_structured_quad_grid(
+                (case_path.parent / mesh_file).resolve())
+        except (GmshMeshError, OSError) as error:
+            raise CaseConfigError(f"invalid structured Gmsh heat mesh: {error}") from error
+        if mesh["refinement_level"] != 0:
+            raise CaseConfigError(
+                "Gmsh structured heat meshes do not support mesh.refinement_level yet"
+            )
+        for field, measured in (("nx", gmsh_mesh_info["nx"]),
+                                ("ny", gmsh_mesh_info["ny"])):
+            if field in case.get("mesh", {}) and case["mesh"][field] != measured:
+                raise CaseConfigError(
+                    f"mesh.{field} must match the Gmsh file ({measured})"
+                )
+        for field, measured in (("width", gmsh_mesh_info["extent_xy"][0]),
+                                ("height", gmsh_mesh_info["extent_xy"][1])):
+            if (field in case.get("mesh", {}) and
+                    (not _finite_number(mesh[field]) or
+                     not math.isclose(mesh[field], measured,
+                                      rel_tol=1e-12, abs_tol=1e-12))):
+                raise CaseConfigError(
+                    f"mesh.{field} must match the Gmsh file ({measured:g})"
+                )
+        if "origin" in case.get("mesh", {}):
+            supplied_origin = mesh["origin"]
+            if (not isinstance(supplied_origin, list) or
+                    len(supplied_origin) != 2 or
+                    not all(_finite_number(value) for value in supplied_origin) or
+                    any(not math.isclose(actual, expected, rel_tol=1e-12,
+                                         abs_tol=1e-12)
+                        for actual, expected in zip(
+                            supplied_origin, gmsh_mesh_info["origin_xy"]))):
+                raise CaseConfigError("mesh.origin must match the Gmsh file")
+        mesh["nx"], mesh["ny"] = gmsh_mesh_info["nx"], gmsh_mesh_info["ny"]
+        mesh["origin"] = list(gmsh_mesh_info["origin_xy"])
+        mesh["width"], mesh["height"] = gmsh_mesh_info["extent_xy"]
+        mesh["gmsh_boundary_groups"] = gmsh_mesh_info["boundary_groups"]
+        cell_group_counts = {}
+        for row in gmsh_mesh_info["cells_yx"]:
+            for group_name in row:
+                cell_group_counts[group_name] = (
+                    cell_group_counts.get(group_name, 0) + 1
+                )
+        mesh["gmsh_domain_groups"] = [
+            {"name": name, "element_count": count}
+            for name, count in sorted(cell_group_counts.items())
+        ]
+        mesh["cell_spacing"] = list(gmsh_mesh_info["spacing_xy"])
+        boundary_ids = mesh["physical_boundary_ids"]
+        if not isinstance(boundary_ids, dict):
+            raise CaseConfigError("mesh.physical_boundary_ids must be an object")
+        known_boundary_groups = {
+            group["name"]: group["tag"]
+            for group in gmsh_mesh_info["boundary_groups"]
+        }
+        if set(boundary_ids) != set(known_boundary_groups):
+            raise CaseConfigError(
+                "mesh.physical_boundary_ids must map every Gmsh boundary group exactly once"
+            )
+        if any(type(value) is not int or value < 0 or value > 4
+               for value in boundary_ids.values()):
+            raise CaseConfigError(
+                "Gmsh heat boundary IDs must be canonical side IDs 0..3 or sink ID 4"
+            )
+        if 4 not in boundary_ids.values():
+            raise CaseConfigError(
+                "mesh.physical_boundary_ids must map a named sink group to solver ID 4"
+            )
+        mesh["gmsh_boundary_remapping"] = [
+            [known_boundary_groups[name], boundary_ids[name]]
+            for name in sorted(boundary_ids)
+        ]
+        if resolved["load"]["source_regions"] or resolved["load"]["sampled_source"]:
+            raise CaseConfigError(
+                "Gmsh heat optimization currently requires a uniform heat source"
+            )
+        if resolved["load"]["cases"] or resolved["constraints"]:
+            raise CaseConfigError(
+                "Gmsh heat optimization currently supports one source and no response constraints"
+            )
     if dimension == 3:
         if "nz" not in case.get("mesh", {}):
             raise CaseConfigError("mesh.nz is required for a 3D generated_box")
@@ -1273,7 +1431,7 @@ def load_case(path):
             raise CaseConfigError("mesh.depth is required for a 3D generated_box")
         if mesh["type"] != "generated_box":
             raise CaseConfigError("mesh.type must be generated_box for dimension 3")
-    elif mesh["type"] != "generated_rectangle":
+    elif mesh["type"] not in {"generated_rectangle", "gmsh"}:
         raise CaseConfigError("mesh.type must be generated_rectangle for dimension 2")
     for key in (("nx", "ny", "nz") if dimension == 3 else ("nx", "ny")):
         if type(mesh[key]) is not int or mesh[key] <= 0:
@@ -1401,16 +1559,21 @@ def load_case(path):
                 f"{domain} domain"
             )
 
-    resolved["domain_regions"] = _resolve_domain_regions(
-        resolved["domain_regions"], resolved["physics"],
-        resolved["benchmark"], resolved["formulation"],
-        resolved["run_mode"], dimension, mesh, resolved["optimizer"],
-        resolved["optimization"]["design_filter"],
-        resolved["optimization"]["regularization_type"],
-        resolved["load"]["cases"],
-        resolved["response"]["type"],
-        resolved["constraints"],
-    )
+    if mesh["type"] == "gmsh":
+        resolved["domain_regions"], mesh["domain_role_codes_yx"] = (
+            _resolve_gmsh_domain_regions(resolved["domain_regions"], gmsh_mesh_info)
+        )
+    else:
+        resolved["domain_regions"] = _resolve_domain_regions(
+            resolved["domain_regions"], resolved["physics"],
+            resolved["benchmark"], resolved["formulation"],
+            resolved["run_mode"], dimension, mesh, resolved["optimizer"],
+            resolved["optimization"]["design_filter"],
+            resolved["optimization"]["regularization_type"],
+            resolved["load"]["cases"],
+            resolved["response"]["type"],
+            resolved["constraints"],
+        )
     if resolved["domain_regions"]:
         if resolved["optimization"]["design_filter"] == "three_field_projected":
             raise CaseConfigError(
