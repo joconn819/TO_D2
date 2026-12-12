@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "classification": "internal fixed-density equal-DoF discretization comparison; not a literature reproduction or convergence certificate",
+  "density": 0.4,
+  "memory_cap_kib": 4194304,
+  "threads": 1,
+  "physics": {
+    "heat": {
+      "comparison": "Q1 32x32x32 vs Q2 16x16x16",
+      "global_dofs_each": 35937,
+      "q1": {
+        "polynomial_degree": 1,
+        "cells": [
+          32,
+          32,
+          32
+        ],
+        "global_dofs": 35937,
+        "response": 5.132006177236042,
+        "cg_iterations": 32,
+        "relative_true_residual": 1.6055208354282288e-13,
+        "wall_time_seconds": 1.8,
+        "wall_time_display": "0:01.80",
+        "peak_rss_kib": 126448,
+        "solver": "CGJacobi",
+        "operator": "matrix_free",
+        "relative_tolerance": 1e-10,
+        "application_call_seconds": 1.407236019
+      },
+      "q2": {
+        "polynomial_degree": 2,
+        "cells": [
+          16,
+          16,
+          16
+        ],
+        "global_dofs": 35937,
+        "response": 5.133259414397765,
+        "cg_iterations": 52,
+        "relative_true_residual": 7.996861237522296e-11,
+        "wall_time_seconds": 2.38,
+        "wall_time_display": "0:02.38",
+        "peak_rss_kib": 73784,
+        "solver": "CGJacobi",
+        "operator": "matrix_free",
+        "relative_tolerance": 1e-10,
+        "application_call_seconds": 2.182052618
+      },
+      "relative_response_difference_q2_vs_q1": 0.0002442002442010681,
+      "signed_response_difference_percent_q2_vs_q1": 0.02442002442011315
+    },
+    "elasticity": {
+      "comparison": "Q1 32x32x32 vs Q2 16x16x16",
+      "global_dofs_each": 107811,
+      "q1": {
+        "polynomial_degree": 1,
+        "cells": [
+          32,
+          32,
+          32
+        ],
+        "global_dofs": 107811,
+        "response": 2.3791457743586255,
+        "cg_iterations": 443,
+        "relative_true_residual": 9.482763835180068e-11,
+        "wall_time_seconds": 65.89,
+        "wall_time_display": "1:05.89",
+        "peak_rss_kib": 128712,
+        "solver": "CGJacobi",
+        "operator": "matrix_free",
+        "relative_tolerance": 1e-10,
+        "application_call_seconds": 65.488078821
+      },
+      "q2": {
+        "polynomial_degree": 2,
+        "cells": [
+          16,
+          16,
+          16
+        ],
+        "global_dofs": 107811,
+        "response": 2.392177143970452,
+        "cg_iterations": 557,
+        "relative_true_residual": 9.437751220128502e-11,
+        "wall_time_seconds": 115.6,
+        "wall_time_display": "1:55.60",
+        "peak_rss_kib": 74816,
+        "solver": "CGJacobi",
+        "operator": "matrix_free",
+        "relative_tolerance": 1e-10,
+        "application_call_seconds": 115.39853702
+      },
+      "relative_response_difference_q2_vs_q1": 0.005477331297759294,
+      "signed_response_difference_percent_q2_vs_q1": 0.5477331297759402
+    }
+  }
+}

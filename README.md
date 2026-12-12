@@ -140,24 +140,26 @@ Build Kokkos as a shared library with both Serial and CUDA enabled, then build
 deal.II against that Kokkos installation with `DEAL_II_WITH_KOKKOS=ON`. Shared
 linkage ensures deal.II and the application use one Kokkos runtime. This single
 deal.II build supports CPU Serial and NVIDIA CUDA execution. For CUDA, set
-Kokkos's GPU architecture to match the target device and use the CUDA compiler
-wrapper as the deal.II C++ compiler. The checked configuration for this
-repository uses Kokkos 5.3.1, CUDA 13.3, and Ada (`ADA89`).
+Kokkos's GPU architecture to match the target device. Use the normal host C++
+compiler for deal.II and the application; their CMake build rules invoke
+Kokkos's CUDA launcher with the discovered toolkit path. The checked
+configuration for this repository uses Kokkos 5.3.1, CUDA 13.3, and Ada
+(`ADA89`).
 
 For example, with an installed CUDA toolkit and a compatible Kokkos checkout:
 
 ```sh
-cmake -S /path/to/kokkos -B build/kokkos \
+CUDA_ROOT=/path/to/cuda cmake -S /path/to/kokkos -B build/kokkos \
   -DCMAKE_CXX_COMPILER=/path/to/kokkos/bin/nvcc_wrapper \
   -DCMAKE_INSTALL_PREFIX="$PWD/build/kokkos-install" \
   -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_SHARED_LIBS=ON \
   -DKokkos_ENABLE_SERIAL=ON -DKokkos_ENABLE_CUDA=ON \
   -DKokkos_ARCH_ADA89=ON -DCUDAToolkit_ROOT=/path/to/cuda
-cmake --build build/kokkos --parallel 1
+CUDA_ROOT=/path/to/cuda cmake --build build/kokkos --parallel 1
 cmake --install build/kokkos
 
 cmake -S deal.ii -B build/dealii \
-  -DCMAKE_CXX_COMPILER="$PWD/build/kokkos-install/bin/nvcc_wrapper" \
+  -DCMAKE_CXX_COMPILER=/usr/bin/g++ \
   -DCMAKE_INSTALL_PREFIX="$PWD/build/dealii-install" \
   -DKokkos_DIR="$PWD/build/kokkos-install/lib/cmake/Kokkos" \
   -DDEAL_II_WITH_KOKKOS=ON -DCUDAToolkit_ROOT=/path/to/cuda
@@ -176,8 +178,7 @@ installations. Configure and run both backends with:
 ```sh
 cmake -S . -B build/app \
   -Ddeal.II_DIR=/path/to/dealii/lib/cmake/deal.II \
-  -DKokkos_DIR=/path/to/kokkos/lib/cmake/Kokkos \
-  -DCMAKE_CXX_COMPILER=/path/to/kokkos/bin/nvcc_wrapper
+  -DKokkos_DIR=/path/to/kokkos/lib/cmake/Kokkos
 cmake --build build/app --parallel 1
 ctest --test-dir build/app --output-on-failure
 ```
@@ -307,8 +308,7 @@ deal.II and Kokkos installations. Configure and run them with:
 ```sh
 cmake -S tests -B build/backend-smoke \
   -Ddeal.II_DIR=/path/to/dealii/lib/cmake/deal.II \
-  -DKokkos_DIR=/path/to/kokkos/lib/cmake/Kokkos \
-  -DCMAKE_CXX_COMPILER=/path/to/kokkos/bin/nvcc_wrapper
+  -DKokkos_DIR=/path/to/kokkos/lib/cmake/Kokkos
 cmake --build build/backend-smoke --parallel 1
 ctest --test-dir build/backend-smoke --output-on-failure
 ```

@@ -6,6 +6,33 @@ find_package(deal.II 9.9.0 REQUIRED
 find_package(Kokkos CONFIG REQUIRED)
 deal_ii_initialize_cached_variables()
 
+# CUDA-enabled Kokkos installs compile through kokkos_launch_compiler, which
+# eventually calls nvcc_wrapper. Keep that wrapper independent of the caller's
+# shell PATH by passing CMake's discovered toolkit root to every build rule.
+if(Kokkos_ENABLE_CUDA)
+  find_package(CUDAToolkit REQUIRED)
+  get_filename_component(_TO_D2_TEST_CUDA_BIN
+    "${CUDAToolkit_NVCC_EXECUTABLE}" DIRECTORY)
+  get_filename_component(_TO_D2_TEST_CUDA_ROOT
+    "${_TO_D2_TEST_CUDA_BIN}" DIRECTORY)
+  if(NOT EXISTS "${_TO_D2_TEST_CUDA_ROOT}/bin/nvcc")
+    message(FATAL_ERROR
+      "CMake found the CUDA toolkit but nvcc is missing under "
+      "${_TO_D2_TEST_CUDA_ROOT}/bin. Set CUDAToolkit_ROOT to the toolkit root.")
+  endif()
+  set(ENV{CUDA_ROOT} "${_TO_D2_TEST_CUDA_ROOT}")
+
+  foreach(_TO_D2_TEST_LAUNCH_PROPERTY RULE_LAUNCH_COMPILE RULE_LAUNCH_LINK)
+    get_property(_TO_D2_TEST_LAUNCHER GLOBAL PROPERTY
+      ${_TO_D2_TEST_LAUNCH_PROPERTY})
+    if(_TO_D2_TEST_LAUNCHER MATCHES "kokkos_launch_compiler")
+      set_property(GLOBAL PROPERTY ${_TO_D2_TEST_LAUNCH_PROPERTY}
+        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_TEST_CUDA_ROOT} ${_TO_D2_TEST_LAUNCHER}")
+    endif()
+  endforeach()
+  message(STATUS "CUDA_ROOT for Kokkos test builds: ${_TO_D2_TEST_CUDA_ROOT}")
+endif()
+
 add_executable(backend_smoke backend_smoke.cc)
 deal_ii_setup_target(backend_smoke)
 add_executable(elasticity_patch
