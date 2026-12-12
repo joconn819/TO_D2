@@ -1,6 +1,7 @@
 """TO_D2 command-line utilities."""
 
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -327,6 +328,40 @@ def main():
                                  choices=("plane_strain", "plane_stress"),
                                  default="plane_strain",
                                  help="2D constitutive assumption (default: plane_strain)")
+    gmsh_elasticity_opt = commands.add_parser(
+        "gmsh-elasticity-optimize",
+        help="optimize density on a true-notch imported Q1 quadrilateral mesh",
+    )
+    gmsh_elasticity_opt.add_argument("mesh", help="ASCII Gmsh 2D mesh file")
+    gmsh_elasticity_opt.add_argument("--executable", required=True,
+                                     help="path to the compiled TO_D2 executable")
+    gmsh_elasticity_opt.add_argument("--clamp-group", required=True,
+                                     help="named 1D physical group fixed at zero displacement")
+    gmsh_elasticity_opt.add_argument("--load-group", required=True,
+                                     help="named 1D physical group receiving vertical load")
+    gmsh_elasticity_opt.add_argument("--vertical-resultant", type=float,
+                                     default=-200e3)
+    gmsh_elasticity_opt.add_argument("--young-modulus", type=float, default=70e9)
+    gmsh_elasticity_opt.add_argument("--poisson-ratio", type=float, default=0.25)
+    gmsh_elasticity_opt.add_argument("--kinematics",
+                                     choices=("plane_strain", "plane_stress"),
+                                     default="plane_stress")
+    gmsh_elasticity_opt.add_argument("--volume-fraction", type=float, default=0.4)
+    gmsh_elasticity_opt.add_argument("--filter-radius", type=float, default=0.036)
+    gmsh_elasticity_opt.add_argument("--simp-penalty", type=float, default=3.0)
+    gmsh_elasticity_opt.add_argument("--minimum-density", type=float, default=1e-3)
+    gmsh_elasticity_opt.add_argument("--minimum-stiffness-ratio", type=float,
+                                     default=1e-9)
+    gmsh_elasticity_opt.add_argument("--move-limit", type=float, default=0.2)
+    gmsh_elasticity_opt.add_argument("--iterations", type=int, default=20)
+    gmsh_elasticity_opt.add_argument("--backend", choices=("serial", "cuda"),
+                                     default="serial")
+    gmsh_elasticity_opt.add_argument("--linear-solver",
+                                     choices=("SparseDirectUMFPACK", "CG",
+                                              "CGJacobi", "CGSSOR", "CGMG"),
+                                     default="SparseDirectUMFPACK")
+    gmsh_elasticity_opt.add_argument("--output-density", type=Path,
+                                     help="write active_cell_index,density CSV")
     args = parser.parse_args()
     if args.command == "inspect-mesh":
         try:
@@ -431,6 +466,80 @@ def main():
              "--kinematics", args.kinematics],
             check=False, text=True)
         return completed.returncode
+    if args.command == "gmsh-elasticity-optimize":
+        if args.clamp_group == args.load_group:
+            parser.error("clamp and load groups must be different")
+        numeric = (args.vertical_resultant, args.young_modulus,
+                   args.poisson_ratio, args.volume_fraction,
+                   args.filter_radius, args.simp_penalty,
+                   args.minimum_density, args.minimum_stiffness_ratio,
+                   args.move_limit)
+        if not all(math.isfinite(value) for value in numeric):
+            parser.error("all optimization parameters must be finite")
+        if args.vertical_resultant == 0 or args.young_modulus <= 0 or not -1 < args.poisson_ratio < 0.5:
+            parser.error("resultant must be nonzero; material parameters are invalid")
+        if not 0 < args.volume_fraction <= 1 or args.filter_radius < 0 or args.simp_penalty < 1:
+            parser.error("volume fraction, filter radius, or SIMP penalty is invalid")
+        if args.minimum_stiffness_ratio <= 0 or args.minimum_stiffness_ratio >= 1:
+            parser.error("minimum stiffness ratio must be in (0, 1)")
+        if not 0 <= args.minimum_density < args.volume_fraction:
+            parser.error("minimum density must be in [0, volume fraction)")
+        if not 0 < args.move_limit <= 1 or args.iterations < 0:
+            parser.error("move limit or iteration count is invalid")
+        try:
+            mesh = inspect_gmsh(
+                args.mesh, expected_dimension=2,
+                required_groups=((1, args.clamp_group), (1, args.load_group)))
+        except GmshMeshError as error:
+            parser.error(str(error))
+        if not (mesh["gmsh_version"].startswith("2.") or
+                mesh["gmsh_version"] in {"4.0", "4.1"}):
+            parser.error("deal.II Gmsh stream import requires MSH 2.x, 4.0, or 4.1")
+        if mesh["elements_with_multiple_physical_tags"] or len(mesh["domain_groups"]) != 1:
+            parser.error("optimization requires one domain group and one physical tag per element")
+        if any(item["type"] not in {"line2", "quadrilateral4"}
+               for item in mesh["element_types"]):
+            parser.error("optimization requires linear quadrilaterals and boundary lines")
+        groups = {group["name"]: group["tag"]
+                  for group in mesh["physical_groups"]
+                  if group["dimension"] == 1}
+        command = [
+            args.executable, "--gmsh-elasticity-optimize", args.mesh,
+            "--clamp-boundary-physical-id", str(groups[args.clamp_group]),
+            "--load-boundary-physical-id", str(groups[args.load_group]),
+            "--vertical-resultant", str(args.vertical_resultant),
+            "--young-modulus", str(args.young_modulus),
+            "--poisson-ratio", str(args.poisson_ratio),
+            "--kinematics", args.kinematics,
+            "--volume-fraction", str(args.volume_fraction),
+            "--filter-radius", str(args.filter_radius),
+            "--simp-penalty", str(args.simp_penalty),
+            "--minimum-density", str(args.minimum_density),
+            "--minimum-stiffness-ratio", str(args.minimum_stiffness_ratio),
+            "--move-limit", str(args.move_limit),
+            "--iterations", str(args.iterations),
+            "--backend", args.backend,
+            "--linear-solver", args.linear_solver,
+        ]
+        completed = subprocess.run(command, check=False, text=True,
+                                   capture_output=True)
+        if completed.returncode != 0:
+            sys.stderr.write(completed.stderr)
+            return completed.returncode
+        try:
+            payload = json.loads(completed.stdout)
+        except json.JSONDecodeError as error:
+            parser.error(f"compiled optimizer returned invalid JSON: {error}")
+        density = payload.pop("final_density_active_cell_order", [])
+        if args.output_density:
+            args.output_density.parent.mkdir(parents=True, exist_ok=True)
+            with args.output_density.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(("active_cell_index", "density"))
+                writer.writerows(enumerate(density))
+            payload["density_csv"] = str(args.output_density)
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return 0
     try:
         case = load_case(args.case)
     except CaseConfigError as error:

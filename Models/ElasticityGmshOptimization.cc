@@ -1,0 +1,438 @@
+#include "Elasticity.hpp"
+
+#include "Material.hpp"
+#include "../Design/DensityFilterFromPoints.hpp"
+#include "../Optimizers/MovingAsymptotes.hpp"
+#include "../Solvers/LinearSolver.hpp"
+
+#include <Kokkos_Core.hpp>
+
+#include <deal.II/base/quadrature_lib.h>
+#include <deal.II/base/function_lib.h>
+#include <deal.II/dofs/dof_tools.h>
+#include <deal.II/fe/fe_values.h>
+#include <deal.II/grid/grid_in.h>
+#include <deal.II/lac/affine_constraints.h>
+#include <deal.II/lac/dynamic_sparsity_pattern.h>
+#include <deal.II/lac/full_matrix.h>
+#include <deal.II/lac/sparse_matrix.h>
+#include <deal.II/lac/sparsity_pattern.h>
+#include <deal.II/lac/vector.h>
+#include <deal.II/numerics/vector_tools.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <fstream>
+#include <limits>
+#include <numeric>
+#include <stdexcept>
+#include <vector>
+
+namespace topd2
+{
+  namespace
+  {
+    using namespace dealii;
+
+    struct GmshCellData
+    {
+      std::vector<types::global_dof_index> dofs;
+      std::vector<double> unit_stiffness;
+      std::vector<double> load;
+      double measure = 0.0;
+    };
+
+    template <typename ExecutionSpace>
+    ElasticityGmshOptimizationResult
+    optimize_gmsh_l_bracket(const ElasticityGmshOptimizationProblem &problem)
+    {
+      using MemorySpace = typename ExecutionSpace::memory_space;
+      if (problem.mesh_file.empty() ||
+          problem.clamp_boundary_physical_id == 0 ||
+          problem.load_boundary_physical_id == 0 ||
+          problem.clamp_boundary_physical_id ==
+            problem.load_boundary_physical_id ||
+          !(std::isfinite(problem.young_modulus) &&
+            problem.young_modulus > 0.0) ||
+          !(std::isfinite(problem.poisson_ratio) &&
+            problem.poisson_ratio > -1.0 && problem.poisson_ratio < 0.5) ||
+          !(std::isfinite(problem.vertical_resultant) &&
+            problem.vertical_resultant != 0.0) ||
+          !(std::isfinite(problem.volume_fraction) &&
+            problem.volume_fraction > 0.0 &&
+            problem.volume_fraction <= 1.0) ||
+          !(std::isfinite(problem.filter_radius) &&
+            problem.filter_radius >= 0.0) ||
+          !(std::isfinite(problem.simp_penalty) &&
+            problem.simp_penalty >= 1.0) ||
+          !(std::isfinite(problem.minimum_stiffness_ratio) &&
+            problem.minimum_stiffness_ratio > 0.0 &&
+            problem.minimum_stiffness_ratio < 1.0) ||
+          !(std::isfinite(problem.minimum_density) &&
+            problem.minimum_density >= 0.0 &&
+            problem.minimum_density < problem.volume_fraction) ||
+          !(std::isfinite(problem.move_limit) &&
+            problem.move_limit > 0.0 && problem.move_limit <= 1.0) ||
+          !(std::isfinite(problem.change_tolerance) &&
+            problem.change_tolerance >= 0.0 &&
+            problem.change_tolerance < 1.0))
+        throw std::invalid_argument(
+          "invalid L-bracket optimization settings");
+      if (!Kokkos::is_initialized())
+        throw std::logic_error("Kokkos must be initialized before optimization");
+
+      Triangulation<2> triangulation;
+      std::ifstream input(problem.mesh_file);
+      if (!input)
+        throw std::invalid_argument("could not open Gmsh mesh file: " +
+                                    problem.mesh_file);
+      GridIn<2> grid_in;
+      grid_in.attach_triangulation(triangulation);
+      grid_in.read_msh(input);
+      const unsigned int n_cells = triangulation.n_active_cells();
+      if (n_cells == 0)
+        throw std::invalid_argument("Gmsh mesh contains no active cells");
+      if (!problem.initial_design_active_cell_order.empty() &&
+          problem.initial_design_active_cell_order.size() != n_cells)
+        throw std::invalid_argument(
+          "initial L-bracket design must match active-cell order");
+      for (const double value : problem.initial_design_active_cell_order)
+        if (!std::isfinite(value) || value < problem.minimum_density ||
+            value > 1.0)
+          throw std::invalid_argument(
+            "initial L-bracket design density is outside its bounds");
+
+      FE_Q<2> scalar_element(1);
+      FESystem<2> finite_element(scalar_element, 2);
+      DoFHandler<2> dof_handler(triangulation);
+      dof_handler.distribute_dofs(finite_element);
+      AffineConstraints<double> constraints;
+      DoFTools::make_hanging_node_constraints(dof_handler, constraints);
+      Functions::ZeroFunction<2> zero_displacement(2);
+      VectorTools::interpolate_boundary_values(
+        dof_handler, problem.clamp_boundary_physical_id,
+        zero_displacement, constraints);
+      constraints.close();
+
+      const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
+      const QGauss<2> quadrature(2);
+      const QGauss<1> face_quadrature(2);
+      FEValues<2> fe_values(finite_element, quadrature,
+                            update_gradients | update_JxW_values);
+      FEFaceValues<2> face_values(finite_element, face_quadrature,
+                                  update_values | update_JxW_values);
+      const FEValuesExtractors::Vector displacement(0);
+      const double mu = problem.young_modulus /
+        (2.0 * (1.0 + problem.poisson_ratio));
+      const double lambda = problem.plane_stress ?
+        problem.young_modulus * problem.poisson_ratio /
+          (1.0 - problem.poisson_ratio * problem.poisson_ratio) :
+        problem.young_modulus * problem.poisson_ratio /
+          ((1.0 + problem.poisson_ratio) *
+           (1.0 - 2.0 * problem.poisson_ratio));
+
+      std::vector<GmshCellData> cells(n_cells);
+      using Filter = DensityFilterFromPoints<ExecutionSpace, 2>;
+      std::vector<typename Filter::Point> centers(n_cells);
+      std::vector<double> measures(n_cells, 0.0);
+      std::vector<unsigned char> seen(n_cells, 0);
+      double load_boundary_measure = 0.0;
+      bool has_clamp = false;
+      bool has_load = false;
+      std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
+      FullMatrix<double> unit_matrix(dofs_per_cell, dofs_per_cell);
+      for (const auto &cell : dof_handler.active_cell_iterators())
+        {
+          if (!cell->reference_cell().is_hyper_cube())
+            throw std::invalid_argument(
+              "L-bracket optimization currently requires quadrilateral cells");
+          const unsigned int cell_index = cell->active_cell_index();
+          if (cell_index >= n_cells || seen[cell_index])
+            throw std::logic_error("Gmsh active-cell order is not unique/contiguous");
+          seen[cell_index] = 1;
+          cells[cell_index].measure = cell->measure();
+          if (!(std::isfinite(cells[cell_index].measure) &&
+                cells[cell_index].measure > 0.0))
+            throw std::invalid_argument("Gmsh cells must have positive measure");
+          measures[cell_index] = cells[cell_index].measure;
+          centers[cell_index] = {{cell->center()[0], cell->center()[1]}};
+          cells[cell_index].dofs.resize(dofs_per_cell);
+          cell->get_dof_indices(cells[cell_index].dofs);
+          unit_matrix = 0.0;
+          fe_values.reinit(cell);
+          for (unsigned int i = 0; i < dofs_per_cell; ++i)
+            for (unsigned int j = 0; j < dofs_per_cell; ++j)
+              for (unsigned int q = 0; q < quadrature.size(); ++q)
+                {
+                  const auto strain_i =
+                    fe_values[displacement].symmetric_gradient(i, q);
+                  const auto strain_j =
+                    fe_values[displacement].symmetric_gradient(j, q);
+                  unit_matrix(i, j) +=
+                    (2.0 * mu * scalar_product(strain_i, strain_j) +
+                     lambda * trace(strain_i) * trace(strain_j)) *
+                    fe_values.JxW(q);
+                }
+          cells[cell_index].unit_stiffness.resize(
+            static_cast<std::size_t>(dofs_per_cell) * dofs_per_cell);
+          for (unsigned int i = 0; i < dofs_per_cell; ++i)
+            for (unsigned int j = 0; j < dofs_per_cell; ++j)
+              cells[cell_index].unit_stiffness[
+                static_cast<std::size_t>(i) * dofs_per_cell + j] =
+                unit_matrix(i, j);
+          cells[cell_index].load.assign(dofs_per_cell, 0.0);
+          for (const auto &face : cell->face_iterators())
+            if (face->at_boundary())
+              {
+                if (face->boundary_id() ==
+                    problem.clamp_boundary_physical_id)
+                  has_clamp = true;
+                if (face->boundary_id() == problem.load_boundary_physical_id)
+                  {
+                    has_load = true;
+                    face_values.reinit(cell, face);
+                    for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                      load_boundary_measure += face_values.JxW(q);
+                  }
+              }
+        }
+      if (std::find(seen.begin(), seen.end(), 0) != seen.end())
+        throw std::logic_error("Gmsh active-cell order has an index gap");
+      if (!has_clamp || !has_load || !(load_boundary_measure > 0.0))
+        throw std::invalid_argument(
+          "Gmsh mesh must contain nonempty selected clamp and load boundaries");
+      const double traction =
+        problem.vertical_resultant / load_boundary_measure;
+      double applied_vertical_resultant = 0.0;
+      for (const auto &cell : dof_handler.active_cell_iterators())
+        for (const auto &face : cell->face_iterators())
+          if (face->at_boundary() && face->boundary_id() ==
+              problem.load_boundary_physical_id)
+            {
+              face_values.reinit(cell, face);
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                  cells[cell->active_cell_index()].load[i] +=
+                    traction *
+                    face_values[displacement].value(i, q)[1] *
+                    face_values.JxW(q);
+              for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                applied_vertical_resultant += traction * face_values.JxW(q);
+            }
+      if (std::abs(applied_vertical_resultant - problem.vertical_resultant) >
+          1e-12 * std::max(1.0, std::abs(problem.vertical_resultant)))
+        throw std::runtime_error("integrated Gmsh load does not match resultant");
+
+      DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
+      DoFTools::make_sparsity_pattern(dof_handler, dynamic_sparsity,
+                                      constraints, false);
+      SparsityPattern sparsity;
+      sparsity.copy_from(dynamic_sparsity);
+      SparseMatrix<double> system_matrix(sparsity);
+      Vector<double> system_rhs(dof_handler.n_dofs());
+      Vector<double> solution(dof_handler.n_dofs());
+      Vector<double> local_rhs(dofs_per_cell);
+      FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
+      Vector<double> local_solution(dofs_per_cell);
+      Vector<double> local_product(dofs_per_cell);
+
+      Filter filter(centers, measures, problem.filter_radius);
+      const double active_domain_measure =
+        std::accumulate(measures.begin(), measures.end(), 0.0);
+      if (!(std::isfinite(active_domain_measure) &&
+            active_domain_measure > 0.0))
+        throw std::invalid_argument("Gmsh active domain has invalid measure");
+      using View = Kokkos::View<double *, MemorySpace>;
+      View design("gmsh_l_design", n_cells);
+      View density("gmsh_l_density", n_cells);
+      View physical_gradient("gmsh_l_physical_gradient", n_cells);
+      View design_gradient("gmsh_l_design_gradient", n_cells);
+      View volume_gradient("gmsh_l_volume_gradient", n_cells);
+      View cell_measure("gmsh_l_cell_measure", n_cells);
+      View updated("gmsh_l_updated", n_cells);
+      auto host_design = Kokkos::create_mirror_view(design);
+      auto host_measure = Kokkos::create_mirror_view(cell_measure);
+      for (unsigned int i = 0; i < n_cells; ++i)
+        {
+          host_design(i) = problem.initial_design_active_cell_order.empty() ?
+            problem.volume_fraction : problem.initial_design_active_cell_order[i];
+          host_measure(i) = measures[i];
+        }
+      Kokkos::deep_copy(design, host_design);
+      Kokkos::deep_copy(cell_measure, host_measure);
+      Kokkos::deep_copy(volume_gradient, cell_measure);
+      filter.apply_transpose(volume_gradient, design_gradient);
+      // create_mirror_view aliases storage for Kokkos Serial/HostSpace. Keep
+      // this derivative snapshot independent because design_gradient is
+      // reused for the objective derivative after the first state solve.
+      Kokkos::View<double *, Kokkos::HostSpace>
+        host_initial_volume_gradient("gmsh_l_initial_volume_gradient",
+                                     n_cells);
+      Kokkos::deep_copy(host_initial_volume_gradient, design_gradient);
+      MovingAsymptotes<ExecutionSpace> mma;
+
+      struct Evaluation
+      {
+        double compliance = 0.0;
+        double volume = 0.0;
+        double residual = 0.0;
+        std::vector<double> physical_gradient;
+      };
+      const double maximum_volume =
+        problem.volume_fraction * active_domain_measure;
+      const double stiffness_floor = problem.minimum_stiffness_ratio;
+      const auto evaluate = [&]() {
+        Evaluation evaluation;
+        filter.apply_density(design, density, problem.minimum_density, 1.0);
+        const auto host_density = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), density);
+        for (unsigned int i = 0; i < n_cells; ++i)
+          evaluation.volume += host_density(i) * measures[i];
+
+        system_matrix = 0.0;
+        system_rhs = 0.0;
+        for (unsigned int cell_index = 0; cell_index < n_cells; ++cell_index)
+          {
+            const double rho = host_density(cell_index);
+            const double stiffness_factor = material_stiffness(
+              rho, 1.0, stiffness_floor, problem.simp_penalty, 0.0,
+              MaterialInterpolation::simp);
+            for (unsigned int i = 0; i < dofs_per_cell; ++i)
+              for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                cell_matrix(i, j) = stiffness_factor *
+                  cells[cell_index].unit_stiffness[
+                    static_cast<std::size_t>(i) * dofs_per_cell + j];
+            for (unsigned int i = 0; i < dofs_per_cell; ++i)
+              local_rhs(i) = cells[cell_index].load[i];
+            constraints.distribute_local_to_global(
+              cell_matrix, local_rhs, cells[cell_index].dofs,
+              system_matrix, system_rhs);
+          }
+        solution = 0.0;
+        const LinearSolveDiagnostics solve = solve_linear_system(
+          system_matrix, system_rhs, solution, problem.solver,
+          problem.solver_options);
+        constraints.distribute(solution);
+        evaluation.compliance = system_rhs * solution;
+        evaluation.residual = solve.relative_residual;
+        evaluation.physical_gradient.assign(n_cells, 0.0);
+        for (unsigned int cell_index = 0; cell_index < n_cells; ++cell_index)
+          {
+            for (unsigned int i = 0; i < dofs_per_cell; ++i)
+              local_solution(i) =
+                solution(cells[cell_index].dofs[i]);
+            for (unsigned int i = 0; i < dofs_per_cell; ++i)
+              {
+                double value = 0.0;
+                for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                  value += cells[cell_index].unit_stiffness[
+                    static_cast<std::size_t>(i) * dofs_per_cell + j] *
+                    local_solution(j);
+                local_product(i) = value;
+              }
+            const double unit_energy = local_solution * local_product;
+            const double derivative = material_stiffness_derivative(
+              host_density(cell_index), 1.0, stiffness_floor,
+              problem.simp_penalty, 0.0, MaterialInterpolation::simp);
+            evaluation.physical_gradient[cell_index] =
+              -derivative * unit_energy;
+          }
+        return evaluation;
+      };
+
+      ElasticityGmshOptimizationResult result;
+      result.dofs = dof_handler.n_dofs();
+      result.active_cells = n_cells;
+      result.active_domain_measure = active_domain_measure;
+      result.requested_vertical_resultant = problem.vertical_resultant;
+      result.applied_vertical_resultant = applied_vertical_resultant;
+      result.filter_neighbor_count = filter.neighbor_count();
+      auto current = evaluate();
+      result.initial_compliance = current.compliance;
+      auto host_physical_gradient = Kokkos::create_mirror_view(
+        physical_gradient);
+      for (unsigned int i = 0; i < n_cells; ++i)
+        host_physical_gradient(i) = current.physical_gradient[i];
+      Kokkos::deep_copy(physical_gradient, host_physical_gradient);
+      filter.apply_transpose(physical_gradient, design_gradient);
+      const auto host_initial_objective_gradient =
+        Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),
+                                             design_gradient);
+      result.initial_design_objective_gradient.resize(n_cells);
+      result.initial_design_volume_gradient.resize(n_cells);
+      for (unsigned int i = 0; i < n_cells; ++i)
+        {
+          result.initial_design_objective_gradient[i] =
+            host_initial_objective_gradient(i);
+          result.initial_design_volume_gradient[i] =
+            host_initial_volume_gradient(i);
+        }
+      auto record = [&](const unsigned int iteration,
+                        const double change,
+                        const Evaluation &evaluation) {
+        result.history.push_back({iteration, evaluation.compliance,
+          evaluation.volume / active_domain_measure, change,
+          evaluation.residual});
+      };
+      record(0, 0.0, current);
+      for (unsigned int iteration = 0;
+           iteration < problem.maximum_iterations; ++iteration)
+        {
+          host_physical_gradient = Kokkos::create_mirror_view(
+            physical_gradient);
+          for (unsigned int i = 0; i < n_cells; ++i)
+            host_physical_gradient(i) = current.physical_gradient[i];
+          Kokkos::deep_copy(physical_gradient, host_physical_gradient);
+          filter.apply_transpose(physical_gradient, design_gradient);
+          mma.update(design, design_gradient, volume_gradient, updated,
+                     maximum_volume, problem.move_limit,
+                     problem.minimum_density, 1.0);
+          const auto host_old = Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), design);
+          const auto host_updated = Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), updated);
+          double maximum_change = 0.0;
+          for (unsigned int i = 0; i < n_cells; ++i)
+            maximum_change = std::max(maximum_change,
+              std::abs(host_updated(i) - host_old(i)));
+          Kokkos::deep_copy(design, updated);
+          current = evaluate();
+          record(iteration + 1, maximum_change, current);
+          result.iterations = iteration + 1;
+          if (problem.change_tolerance > 0.0 &&
+              maximum_change <= problem.change_tolerance)
+            {
+              result.stop_reason = "change_tolerance";
+              break;
+            }
+        }
+      result.final_compliance = current.compliance;
+      result.final_active_volume_fraction =
+        current.volume / active_domain_measure;
+      result.relative_solve_residual = current.residual;
+      const auto host_final_density = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), density);
+      result.final_density_active_cell_order.resize(n_cells);
+      for (unsigned int i = 0; i < n_cells; ++i)
+        result.final_density_active_cell_order[i] = host_final_density(i);
+      return result;
+    }
+  }
+
+  ElasticityGmshOptimizationResult optimize_elasticity_gmsh_l_bracket(
+    const ElasticityGmshOptimizationProblem &problem,
+    const bool use_cuda)
+  {
+    if (use_cuda)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        return optimize_gmsh_l_bracket<Kokkos::Cuda>(problem);
+#else
+        throw std::invalid_argument(
+          "CUDA Gmsh elasticity optimization requested but unavailable");
+#endif
+      }
+    return optimize_gmsh_l_bracket<Kokkos::Serial>(problem);
+  }
+}

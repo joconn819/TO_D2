@@ -21,6 +21,12 @@ add_executable(elasticity_cantilever
 deal_ii_setup_target(elasticity_cantilever)
 target_compile_definitions(elasticity_cantilever PRIVATE
   TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_executable(elasticity_gmsh_optimization
+  test_elasticity_gmsh_optimization.cc
+  ../Models/ElasticityGmshOptimization.cc)
+deal_ii_setup_target(elasticity_gmsh_optimization)
+target_compile_definitions(elasticity_gmsh_optimization PRIVATE
+  TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_executable(elasticity_solid_reanalysis
   test_elasticity_solid_reanalysis.cc
   ../Models/Elasticity.cc)
@@ -77,6 +83,29 @@ enable_testing()
 add_test(NAME backend_serial COMMAND backend_smoke serial)
 add_test(NAME elasticity_affine_patch COMMAND elasticity_patch)
 add_test(NAME elasticity_cantilever COMMAND elasticity_cantilever)
+add_test(NAME elasticity_gmsh_optimization_serial
+  COMMAND elasticity_gmsh_optimization serial)
+set_tests_properties(elasticity_gmsh_optimization_serial PROPERTIES
+  RUN_SERIAL TRUE
+  ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
+if(Kokkos_ENABLE_CUDA)
+  set_tests_properties(elasticity_gmsh_optimization_serial PROPERTIES
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+else()
+  set_tests_properties(elasticity_gmsh_optimization_serial PROPERTIES
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+endif()
+if(Kokkos_ENABLE_CUDA)
+  add_test(NAME elasticity_gmsh_optimization_cuda
+    COMMAND elasticity_gmsh_optimization cuda)
+  set_tests_properties(elasticity_gmsh_optimization_cuda PROPERTIES
+    RUN_SERIAL TRUE
+    ENVIRONMENT "CUDA_VISIBLE_DEVICES=0;OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+endif()
 add_test(NAME elasticity_solid_reanalysis COMMAND elasticity_solid_reanalysis)
 add_test(NAME elasticity_mbb_serial COMMAND elasticity_mbb serial)
 add_test(NAME elasticity_3d_serial COMMAND elasticity_3d serial)

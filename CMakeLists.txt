@@ -13,6 +13,7 @@ to_d2_remove_duplicate_cuda_optimization_flags()
 add_executable(topd2
   App/main.cc
   Models/Elasticity.cc
+  Models/ElasticityGmshOptimization.cc
   Models/Elasticity3D.cc
   Models/Heat.cc
   Models/HeatSAND.cc

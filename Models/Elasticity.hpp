@@ -103,6 +103,61 @@ namespace topd2
     double applied_vertical_force = 0.0;
   };
 
+  struct ElasticityGmshOptimizationProblem
+  {
+    std::string mesh_file;
+    unsigned int clamp_boundary_physical_id = 0;
+    unsigned int load_boundary_physical_id = 0;
+    double young_modulus = 70e9;
+    double poisson_ratio = 0.25;
+    double vertical_resultant = -200e3;
+    bool plane_stress = true;
+    double volume_fraction = 0.4;
+    double filter_radius = 0.036;
+    double simp_penalty = 3.0;
+    double minimum_stiffness_ratio = 1e-9;
+    double minimum_density = 1e-3;
+    double move_limit = 0.2;
+    double change_tolerance = 0.0;
+    unsigned int maximum_iterations = 20;
+    // Optional initial design in active_cell_index order; empty selects a
+    // uniform field at volume_fraction. A zero update count is an analysis
+    // and sensitivity evaluation only.
+    std::vector<double> initial_design_active_cell_order;
+    LinearSolverType solver = LinearSolverType::sparse_direct;
+    LinearSolverOptions solver_options;
+  };
+
+  struct ElasticityGmshOptimizationIteration
+  {
+    unsigned int iteration = 0;
+    double compliance = 0.0;
+    double active_volume_fraction = 0.0;
+    double maximum_design_change = 0.0;
+    double relative_solve_residual = 0.0;
+  };
+
+  struct ElasticityGmshOptimizationResult
+  {
+    unsigned int dofs = 0;
+    unsigned int active_cells = 0;
+    double active_domain_measure = 0.0;
+    double requested_vertical_resultant = 0.0;
+    double applied_vertical_resultant = 0.0;
+    double initial_compliance = 0.0;
+    double final_compliance = 0.0;
+    double final_active_volume_fraction = 0.0;
+    double relative_solve_residual = 0.0;
+    std::vector<double> initial_design_objective_gradient;
+    std::vector<double> initial_design_volume_gradient;
+    std::size_t filter_neighbor_count = 0;
+    unsigned int iterations = 0;
+    std::string stop_reason = "iteration_limit";
+    // The vector index is deal.II active_cell_index for the imported mesh.
+    std::vector<double> final_density_active_cell_order;
+    std::vector<ElasticityGmshOptimizationIteration> history;
+  };
+
   struct ElasticitySolidReanalysisResult
   {
     unsigned int dofs = 0;
@@ -272,6 +327,9 @@ namespace topd2
                                                         LinearOperatorRepresentation operator_representation = LinearOperatorRepresentation::assembled);
   ElasticityGmshReferenceResult solve_elasticity_gmsh_reference(
     const ElasticityGmshReferenceProblem &problem);
+  ElasticityGmshOptimizationResult optimize_elasticity_gmsh_l_bracket(
+    const ElasticityGmshOptimizationProblem &problem,
+    bool use_cuda = false);
   ElasticitySolidReanalysisResult solve_elasticity_solid_mask(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

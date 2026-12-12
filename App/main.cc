@@ -2104,6 +2104,99 @@ int main(int argc, char **argv)
                     << result.relative_solve_residual << "}\n";
           return EXIT_SUCCESS;
         }
+      if (options.count("--gmsh-elasticity-optimize") != 0)
+        {
+          topd2::ElasticityGmshOptimizationProblem problem;
+          problem.mesh_file = required(options, "--gmsh-elasticity-optimize");
+          problem.clamp_boundary_physical_id = positive_integer(
+            options, "--clamp-boundary-physical-id");
+          problem.load_boundary_physical_id = positive_integer(
+            options, "--load-boundary-physical-id");
+          problem.young_modulus = optional_finite_number(
+            options, "--young-modulus", problem.young_modulus);
+          problem.poisson_ratio = optional_finite_number(
+            options, "--poisson-ratio", problem.poisson_ratio);
+          problem.vertical_resultant = optional_finite_number(
+            options, "--vertical-resultant", problem.vertical_resultant);
+          problem.volume_fraction = optional_finite_number(
+            options, "--volume-fraction", problem.volume_fraction);
+          problem.filter_radius = optional_finite_number(
+            options, "--filter-radius", problem.filter_radius);
+          problem.simp_penalty = optional_finite_number(
+            options, "--simp-penalty", problem.simp_penalty);
+          problem.minimum_stiffness_ratio = optional_finite_number(
+            options, "--minimum-stiffness-ratio",
+            problem.minimum_stiffness_ratio);
+          problem.minimum_density = optional_finite_number(
+            options, "--minimum-density", problem.minimum_density);
+          problem.move_limit = optional_finite_number(
+            options, "--move-limit", problem.move_limit);
+          problem.maximum_iterations = nonnegative_integer(
+            options, "--iterations", problem.maximum_iterations);
+          problem.solver = selected_solver(options);
+          const std::string kinematics = options.count("--kinematics") ?
+            required(options, "--kinematics") : "plane_stress";
+          if (kinematics != "plane_strain" && kinematics != "plane_stress")
+            throw std::invalid_argument(
+              "--kinematics must be plane_strain or plane_stress");
+          problem.plane_stress = kinematics == "plane_stress";
+          const std::string backend = options.count("--backend") ?
+            required(options, "--backend") : "serial";
+          if (backend != "serial" && backend != "cuda")
+            throw std::invalid_argument("--backend must be serial or cuda");
+          Kokkos::initialize();
+          kokkos_initialized = true;
+          const auto result = topd2::optimize_elasticity_gmsh_l_bracket(
+            problem, backend == "cuda");
+          std::cout << std::setprecision(17)
+                    << "{\"dofs\":" << result.dofs
+                    << ",\"active_cells\":" << result.active_cells
+                    << ",\"active_domain_measure\":"
+                    << result.active_domain_measure
+                    << ",\"requested_vertical_resultant\":"
+                    << result.requested_vertical_resultant
+                    << ",\"applied_vertical_resultant\":"
+                    << result.applied_vertical_resultant
+                    << ",\"filter_neighbor_count\":"
+                    << result.filter_neighbor_count
+                    << ",\"initial_compliance\":"
+                    << result.initial_compliance
+                    << ",\"final_compliance\":"
+                    << result.final_compliance
+                    << ",\"final_active_volume_fraction\":"
+                    << result.final_active_volume_fraction
+                    << ",\"relative_solve_residual\":"
+                    << result.relative_solve_residual
+                    << ",\"iterations\":" << result.iterations
+                    << ",\"stop_reason\":\"" << result.stop_reason
+                    << "\",\"history\":[";
+          for (std::size_t i = 0; i < result.history.size(); ++i)
+            {
+              if (i != 0)
+                std::cout << ',';
+              const auto &record = result.history[i];
+              std::cout << "{\"iteration\":" << record.iteration
+                        << ",\"compliance\":" << record.compliance
+                        << ",\"volume_fraction\":"
+                        << record.active_volume_fraction
+                        << ",\"max_design_change\":"
+                        << record.maximum_design_change
+                        << ",\"relative_solve_residual\":"
+                        << record.relative_solve_residual << '}';
+            }
+          std::cout << "],\"final_density_active_cell_order\":[";
+          for (std::size_t i = 0;
+               i < result.final_density_active_cell_order.size(); ++i)
+            {
+              if (i != 0)
+                std::cout << ',';
+              std::cout << result.final_density_active_cell_order[i];
+            }
+          std::cout << "]}\n";
+          Kokkos::finalize();
+          kokkos_initialized = false;
+          return EXIT_SUCCESS;
+        }
       if (options.count("--gmsh-heat-reference") != 0)
         {
           topd2::HeatProblem problem;
