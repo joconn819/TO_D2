@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
+include("${CMAKE_CURRENT_LIST_DIR}/../cmake/TO_D2Cuda.cmake")
 project(TO_D2BackendSmoke LANGUAGES CXX)
 
 find_package(deal.II 9.9.0 REQUIRED
@@ -25,9 +26,12 @@ if(Kokkos_ENABLE_CUDA)
   foreach(_TO_D2_TEST_LAUNCH_PROPERTY RULE_LAUNCH_COMPILE RULE_LAUNCH_LINK)
     get_property(_TO_D2_TEST_LAUNCHER GLOBAL PROPERTY
       ${_TO_D2_TEST_LAUNCH_PROPERTY})
-    if(_TO_D2_TEST_LAUNCHER MATCHES "kokkos_launch_compiler")
+    if(_TO_D2_TEST_LAUNCHER)
       set_property(GLOBAL PROPERTY ${_TO_D2_TEST_LAUNCH_PROPERTY}
         "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_TEST_CUDA_ROOT} ${_TO_D2_TEST_LAUNCHER}")
+    else()
+      set_property(GLOBAL PROPERTY ${_TO_D2_TEST_LAUNCH_PROPERTY}
+        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_TEST_CUDA_ROOT}")
     endif()
   endforeach()
   message(STATUS "CUDA_ROOT for Kokkos test builds: ${_TO_D2_TEST_CUDA_ROOT}")

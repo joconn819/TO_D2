@@ -167,8 +167,8 @@ python3 tools/cmake_build.py build/dealii --parallel 1
 cmake --install build/dealii
 ```
 
-The root project's CUDA-enabled CMake configuration discovers the toolkit
-before deal.II probes the Kokkos compiler, using `CUDAToolkit_ROOT`,
+The application and test CMake projects share a CUDA discovery module that
+finds the toolkit before deal.II probes the Kokkos compiler, using `CUDAToolkit_ROOT`,
 `CUDA_ROOT`, `nvcc` on `PATH`, and common local toolkit locations. It stores
 the resolved path in the build cache and embeds it in generated compile and
 link commands, so ordinary `cmake --build` invocations work from clean shells
