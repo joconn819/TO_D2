@@ -307,8 +307,9 @@ namespace topd2
     const ElasticityLoadPatch2D &load_patch,
     const DomainGeometry2D &domain);
   // Full-material, plane-stress reanalysis of a thresholded half-MBB cell mask.
-  // The lower-left point load, left-edge horizontal support, and upper-right
-  // vertical roller match the half-MBB optimization model.
+  // MBB solid-only reanalysis can use either the half-domain corner load with
+  // left-edge horizontal support, or the full-domain center load and corner
+  // supports used by the internal full-MBB adaptation.
   ElasticitySolidReanalysisResult solve_elasticity_mbb_solid_mask(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -319,7 +320,8 @@ namespace topd2
     LinearSolverType solver = LinearSolverType::sparse_direct,
     const LinearSolverOptions &solver_options = {},
     unsigned int polynomial_degree = 1,
-    unsigned int refinement_level = 0);
+    unsigned int refinement_level = 0,
+    bool full_domain = false);
   ElasticityAnalysisResult solve_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

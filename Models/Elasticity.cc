@@ -4144,7 +4144,8 @@ namespace topd2
     const LinearSolverType solver_type,
     const LinearSolverOptions &solver_options,
     const unsigned int polynomial_degree,
-    const unsigned int refinement_level)
+    const unsigned int refinement_level,
+    const bool full_domain)
   {
     using namespace dealii;
     constexpr double width = 3.0;
@@ -4160,15 +4161,16 @@ namespace topd2
         !(std::isfinite(point_force) && point_force < 0.0) ||
         polynomial_degree < 1 || polynomial_degree > 2 ||
         refinement_level > 4 ||
+      (full_domain && subdivisions_x % 2 != 0) ||
         (polynomial_degree > 1 && refinement_level > 2))
-      throw std::invalid_argument("invalid half-MBB solid reanalysis inputs");
+      throw std::invalid_argument("invalid MBB solid reanalysis inputs");
 
     const unsigned int refinement_factor = 1u << refinement_level;
     if (subdivisions_x > std::numeric_limits<unsigned int>::max() /
                            refinement_factor ||
         subdivisions_y > std::numeric_limits<unsigned int>::max() /
                            refinement_factor)
-      throw std::invalid_argument("half-MBB solid refinement overflows the mesh size");
+      throw std::invalid_argument("MBB solid refinement overflows the mesh size");
     const unsigned int nx = subdivisions_x * refinement_factor;
     const unsigned int ny = subdivisions_y * refinement_factor;
     const std::size_t cell_count = static_cast<std::size_t>(nx) * ny;
@@ -4179,8 +4181,7 @@ namespace topd2
           const unsigned char value =
             cell_mask[coarse_y * subdivisions_x + coarse_x];
           if (value > 1)
-            throw std::invalid_argument(
-              "half-MBB solid mask must contain only 0 or 1");
+            throw std::invalid_argument("MBB solid mask must contain only 0 or 1");
           if (!value)
             continue;
           for (unsigned int local_y = 0; local_y < refinement_factor; ++local_y)
@@ -4193,7 +4194,7 @@ namespace topd2
     for (const unsigned char value : refined_mask)
       retained_cells += value;
     if (retained_cells == 0)
-      throw std::invalid_argument("half-MBB solid mask is empty");
+      throw std::invalid_argument("MBB solid mask is empty");
 
     std::vector<unsigned char> visited(cell_count, 0);
     std::queue<unsigned int> pending;
@@ -4231,8 +4232,7 @@ namespace topd2
           }
       }
     if (connected_cells != retained_cells)
-      throw std::invalid_argument(
-        "half-MBB solid mask must be edge-connected");
+      throw std::invalid_argument("MBB solid mask must be edge-connected");
 
     Triangulation<2> full_grid;
     GridGenerator::subdivided_hyper_rectangle(
@@ -4248,7 +4248,7 @@ namespace topd2
         const unsigned int y = static_cast<unsigned int>(std::llround(
           cell->center()[1] / height * ny - 0.5));
         if (x >= nx || y >= ny)
-          throw std::runtime_error("could not map half-MBB solid cell");
+          throw std::runtime_error("could not map MBB solid cell");
         if (!refined_mask[y * nx + x])
           cells_to_remove.insert(cell);
       }
@@ -4256,10 +4256,11 @@ namespace topd2
     GridGenerator::create_triangulation_with_removed_cells(
       full_grid, cells_to_remove, triangulation);
 
-    for (const auto &cell : triangulation.active_cell_iterators())
-      for (const auto &face : cell->face_iterators())
-        if (face->at_boundary() && std::abs(face->center()[0]) < tolerance)
-          face->set_boundary_id(1);
+    if (!full_domain)
+      for (const auto &cell : triangulation.active_cell_iterators())
+        for (const auto &face : cell->face_iterators())
+          if (face->at_boundary() && std::abs(face->center()[0]) < tolerance)
+            face->set_boundary_id(1);
 
     FESystem<2> finite_element(FE_Q<2>(polynomial_degree), 2);
     DoFHandler<2> dof_handler(triangulation);
@@ -4268,13 +4269,16 @@ namespace topd2
     const FEValuesExtractors::Scalar y_displacement(1);
     std::map<types::global_dof_index, double> boundary_values;
     const Functions::ZeroFunction<2> zero_displacement(2);
-    VectorTools::interpolate_boundary_values(
-      dof_handler,
-      1,
-      zero_displacement,
-      boundary_values,
-      finite_element.component_mask(x_displacement));
+    if (!full_domain)
+      VectorTools::interpolate_boundary_values(
+        dof_handler,
+        1,
+        zero_displacement,
+        boundary_values,
+        finite_element.component_mask(x_displacement));
 
+    const IndexSet x_dofs = DoFTools::extract_dofs(
+      dof_handler, finite_element.component_mask(x_displacement));
     const IndexSet y_dofs = DoFTools::extract_dofs(
       dof_handler, finite_element.component_mask(y_displacement));
     std::vector<Point<2>> support_points;
@@ -4282,21 +4286,42 @@ namespace topd2
     DoFTools::map_dofs_to_support_points(mapping, dof_handler, support_points);
     types::global_dof_index load_dof = numbers::invalid_dof_index;
     types::global_dof_index roller_dof = numbers::invalid_dof_index;
+    types::global_dof_index pin_x_dof = numbers::invalid_dof_index;
+    types::global_dof_index pin_y_dof = numbers::invalid_dof_index;
+    const double load_x = full_domain ? 0.5 * width : 0.0;
+    const double load_y = full_domain ? height : 0.0;
+    const double roller_y = full_domain ? 0.0 : height;
     for (types::global_dof_index dof = 0; dof < support_points.size(); ++dof)
-      if (y_dofs.is_element(dof))
+      {
+        if (full_domain && x_dofs.is_element(dof) &&
+            std::abs(support_points[dof][0]) < tolerance &&
+            std::abs(support_points[dof][1]) < tolerance)
+          pin_x_dof = dof;
+        if (y_dofs.is_element(dof))
         {
           const auto &point = support_points[dof];
-          if (std::abs(point[0]) < tolerance &&
-              std::abs(point[1]) < tolerance)
+          if (std::abs(point[0] - load_x) < tolerance &&
+              std::abs(point[1] - load_y) < tolerance)
             load_dof = dof;
           if (std::abs(point[0] - width) < tolerance &&
-              std::abs(point[1] - height) < tolerance)
+              std::abs(point[1] - roller_y) < tolerance)
             roller_dof = dof;
+          if (full_domain && std::abs(point[0]) < tolerance &&
+              std::abs(point[1]) < tolerance)
+            pin_y_dof = dof;
         }
+      }
     if (load_dof == numbers::invalid_dof_index ||
-        roller_dof == numbers::invalid_dof_index)
+        roller_dof == numbers::invalid_dof_index ||
+        (full_domain && (pin_x_dof == numbers::invalid_dof_index ||
+                         pin_y_dof == numbers::invalid_dof_index)))
       throw std::invalid_argument(
-        "half-MBB solid mask must retain the loaded and roller corners");
+        "MBB solid mask must retain all loaded and supported nodes");
+    if (full_domain)
+      {
+        boundary_values[pin_x_dof] = 0.0;
+        boundary_values[pin_y_dof] = 0.0;
+      }
     boundary_values[roller_dof] = 0.0;
 
     DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());

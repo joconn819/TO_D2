@@ -1,0 +1,68 @@
+{
+  "boundary_conditions": {
+    "lower_left_pin": {
+      "components": [
+        "x",
+        "y"
+      ],
+      "value": 0.0
+    },
+    "lower_right_vertical_roller": {
+      "component": "y",
+      "value": 0.0
+    },
+    "upper_center_downward_point_load": {
+      "component": "y",
+      "value": -1.0
+    }
+  },
+  "boundary_tags": {
+    "loads": [
+      "upper_center_downward_point_load"
+    ],
+    "supports": [
+      "lower_left_pin",
+      "lower_right_vertical_roller"
+    ]
+  },
+  "format": "TO_D2_MBB_FULL_ADAPTATION_REALIZATION_2D",
+  "geometry": {
+    "area": 1.5050000000000001,
+    "enclosed_volume": 0.0752499999999996,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      60,
+      20
+    ],
+    "spacing": [
+      0.05,
+      0.05
+    ]
+  },
+  "schema_version": 1,
+  "source_field": "density",
+  "source_run_id": "full-mbb-60x20-filtered",
+  "threshold": 0.5,
+  "threshold_operator": "greater_than_or_equal_to",
+  "units": "m",
+  "validation": {
+    "attachment_cells_added": 0,
+    "boundary_loop_count": 6,
+    "consistently_oriented": true,
+    "disconnected_island_cells_removed": 0,
+    "lower_left_pin_retained": true,
+    "lower_right_roller_retained": true,
+    "point_contact_repair_cells_added": 0,
+    "positive_volume": true,
+    "realized_volume_fraction": 0.5016666666666667,
+    "retained_cells": 602,
+    "single_edge_connected_component": true,
+    "threshold_cells": 602,
+    "triangle_count": 3156,
+    "upper_center_load_patch_retained": true,
+    "volume_relative_error": 5.5326728801918095e-15,
+    "watertight": true
+  }
+}

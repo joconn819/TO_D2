@@ -1888,6 +1888,22 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["benchmark"], "mbb_full")
         self.assertEqual(case["load"]["point_force"], -1.0)
 
+    def test_accepts_full_domain_mbb_realization(self):
+        case = load_case(
+            self.write_case({
+                "name": "full-mbb-adaptation-realization",
+                "physics": "elasticity",
+                "benchmark": "mbb_full",
+                "dimension": 2,
+                "mesh": {"type": "generated_rectangle", "nx": 12, "ny": 4,
+                         "width": 3.0, "height": 1.0},
+                "load": {"point_force": -1.0},
+                "realization": {"enabled": True},
+            })
+        )
+        self.assertTrue(case["realization"]["enabled"])
+        self.assertEqual(case["realization"]["attachments"], [])
+
     def test_full_domain_mbb_center_load_requires_even_nx(self):
         with self.assertRaisesRegex(CaseConfigError, "even mesh.nx"):
             load_case(

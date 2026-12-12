@@ -18,6 +18,7 @@ sys.path.insert(0, str(REALIZATION_PATH))
 from boundary_attachments import BoundaryAttachment  # noqa: E402
 from boundary_attachments_3d import BoundaryAttachment3D  # noqa: E402
 from realization_pipeline import (  # noqa: E402
+    realize_vtu_to_mbb_full_solid,
     realize_vtu_to_mbb_solid,
     realize_vtu_to_solid,
 )
@@ -84,6 +85,19 @@ def _realize_density_field(case, density_field, output_prefix, source_run_id=Non
 
     if case["physics"] == "elasticity" and case["benchmark"] == "mbb_half":
         return realize_vtu_to_mbb_solid(
+            density_field,
+            profile_path=Path(str(output_prefix) + ".profile.json"),
+            stl_path=Path(str(output_prefix) + ".stl"),
+            record_path=Path(str(output_prefix) + ".realization.json"),
+            source_run_id=source_run_id,
+            units=case["realization"]["units"],
+            threshold=case["realization"]["threshold"],
+            thickness=case["realization"]["extrusion_thickness"],
+            point_force=case["load"]["point_force"],
+        )
+
+    if case["physics"] == "elasticity" and case["benchmark"] == "mbb_full":
+        return realize_vtu_to_mbb_full_solid(
             density_field,
             profile_path=Path(str(output_prefix) + ".profile.json"),
             stl_path=Path(str(output_prefix) + ".stl"),
@@ -919,10 +933,12 @@ def main():
             reanalysis_command.extend([
                 "--heat-source-samples-csv", str(sampled_source_copy_path)
             ])
-    elif case["benchmark"] == "mbb_half":
+    elif case["benchmark"] in {"mbb_half", "mbb_full"}:
         reanalysis_command = [
             str(executable),
-            "--solid-mbb-profile", str(Path(str(output_prefix) + ".profile.json")),
+            ("--solid-mbb-full-profile" if case["benchmark"] == "mbb_full"
+             else "--solid-mbb-profile"),
+            str(Path(str(output_prefix) + ".profile.json")),
             "--solid-output", str(Path(str(output_prefix) + ".reanalysis.json")),
             "--young-modulus", str(case["material"]["young_modulus"]),
             "--poisson-ratio", str(case["material"]["poisson_ratio"]),

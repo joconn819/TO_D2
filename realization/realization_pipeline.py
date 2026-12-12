@@ -397,3 +397,191 @@ def realize_vtu_to_mbb_solid(
         stl_path=stl_destination,
         record_path=record_destination,
     )
+
+
+def _mbb_full_connected_mask(grid: DensityGrid2D, threshold: float):
+    """Threshold a full-domain MBB adaptation and preserve its three anchors."""
+    nx, ny = grid.nx, grid.ny
+    if (nx < 2 or nx % 2 or ny < 2 or
+            not math.isclose(grid.origin[0], 0.0, abs_tol=1e-12) or
+            not math.isclose(grid.origin[1], 0.0, abs_tol=1e-12) or
+            not math.isclose(grid.dimensions[0], 3.0, rel_tol=1e-12) or
+            not math.isclose(grid.dimensions[1], 1.0, rel_tol=1e-12)):
+        raise ValueError(
+            "full-domain MBB realization requires an even-x canonical 3 by 1 domain"
+        )
+    mask = [[int(value >= threshold) for value in row] for row in grid.density]
+    threshold_cells = sum(sum(row) for row in mask)
+    load_cells = ((nx // 2 - 1, ny - 1), (nx // 2, ny - 1))
+    anchors = ((0, 0), (nx - 1, 0), *load_cells)
+    added_attachment_cells = 0
+    for x, y in anchors:
+        if not mask[y][x]:
+            mask[y][x] = 1
+            added_attachment_cells += 1
+
+    pending = [(0, 0)]
+    connected = {(0, 0)}
+    while pending:
+        x, y = pending.pop()
+        for next_x, next_y in (
+            (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)
+        ):
+            if (0 <= next_x < nx and 0 <= next_y < ny and
+                    mask[next_y][next_x] and (next_x, next_y) not in connected):
+                connected.add((next_x, next_y))
+                pending.append((next_x, next_y))
+    if any(anchor not in connected for anchor in anchors):
+        raise ValueError(
+            "thresholded full-domain MBB topology does not connect all load and support anchors"
+        )
+
+    removed_island_cells = 0
+    for y, row in enumerate(mask):
+        for x, value in enumerate(row):
+            if value and (x, y) not in connected:
+                mask[y][x] = 0
+                removed_island_cells += 1
+
+    added_manifold_cells = 0
+    while True:
+        repaired = False
+        for y in range(ny - 1):
+            for x in range(nx - 1):
+                lower_left, lower_right = mask[y][x], mask[y][x + 1]
+                upper_left, upper_right = mask[y + 1][x], mask[y + 1][x + 1]
+                if (lower_left == upper_right and lower_right == upper_left and
+                        lower_left != lower_right):
+                    if lower_left:
+                        void_cells = ((x + 1, y), (x, y + 1))
+                    else:
+                        void_cells = ((x, y), (x + 1, y + 1))
+                    repair_x, repair_y = max(
+                        void_cells,
+                        key=lambda cell: (grid.density[cell[1]][cell[0]],
+                                          -cell[1], -cell[0]),
+                    )
+                    mask[repair_y][repair_x] = 1
+                    added_manifold_cells += 1
+                    repaired = True
+                    break
+            if repaired:
+                break
+        if not repaired:
+            break
+    return (mask, threshold_cells, added_attachment_cells,
+            removed_island_cells, added_manifold_cells)
+
+
+def realize_vtu_to_mbb_full_solid(
+    density_vtu: str | Path,
+    *,
+    profile_path: str | Path,
+    stl_path: str | Path,
+    record_path: str | Path,
+    source_run_id: str,
+    units: str,
+    threshold: float,
+    thickness: float,
+    point_force: float = -1.0,
+) -> MBBRealizationResult:
+    """Create a whole-cell STL for the full-domain MBB-style adaptation."""
+    input_path = Path(density_vtu).resolve()
+    output_paths = [Path(profile_path).resolve(), Path(stl_path).resolve(),
+                    Path(record_path).resolve()]
+    if len(set(output_paths)) != len(output_paths) or input_path in output_paths:
+        raise ValueError("density input and realization output paths must be distinct")
+    if (not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0 or
+            not math.isfinite(thickness) or thickness <= 0.0 or
+            not math.isfinite(point_force) or point_force >= 0.0):
+        raise ValueError("invalid full-domain MBB threshold, thickness, or point force")
+
+    grid = read_vtu_density(input_path)
+    (mask, threshold_cells, added_attachment_cells, removed_island_cells,
+     added_manifold_cells) = _mbb_full_connected_mask(grid, threshold)
+    binary_grid = DensityGrid2D(
+        nx=grid.nx,
+        ny=grid.ny,
+        origin=grid.origin,
+        spacing=grid.spacing,
+        dimensions=grid.dimensions,
+        density=tuple(tuple(float(value) for value in row) for row in mask),
+    )
+    profile = extract_profile(binary_grid, 0.5)
+    surface = extrude_planar_profile(profile, thickness)
+    enclosed_volume = validate_closed_surface(surface)
+    expected_volume = profile.area * thickness
+    relative_volume_error = abs(enclosed_volume - expected_volume) / expected_volume
+    if relative_volume_error > 0.001:
+        raise ValueError(
+            "full-domain MBB STL volume differs from profile volume by more than 0.1%"
+        )
+
+    nx, ny = profile.nx, profile.ny
+    center_load_retained = bool(profile.mask[-1][nx // 2 - 1] and
+                                profile.mask[-1][nx // 2])
+    validation = {
+        "watertight": True,
+        "consistently_oriented": True,
+        "positive_volume": True,
+        "volume_relative_error": relative_volume_error,
+        "threshold_cells": threshold_cells,
+        "attachment_cells_added": added_attachment_cells,
+        "disconnected_island_cells_removed": removed_island_cells,
+        "point_contact_repair_cells_added": added_manifold_cells,
+        "retained_cells": profile.retained_cells,
+        "realized_volume_fraction": profile.retained_cells / (nx * ny),
+        "single_edge_connected_component": True,
+        "lower_left_pin_retained": bool(profile.mask[0][0]),
+        "lower_right_roller_retained": bool(profile.mask[0][-1]),
+        "upper_center_load_patch_retained": center_load_retained,
+        "triangle_count": len(surface.triangles),
+        "boundary_loop_count": len(profile.loops),
+    }
+    record = build_realization_record(
+        source_run_id=source_run_id,
+        units=units,
+        threshold=threshold,
+        mesh_dimensions=(nx, ny),
+        mesh_spacing=profile.spacing,
+        support_tags=("lower_left_pin", "lower_right_vertical_roller"),
+        load_tags=("upper_center_downward_point_load",),
+        extrusion_thickness=thickness,
+        realized_area=profile.area,
+        enclosed_volume=enclosed_volume,
+        validation_metrics=validation,
+    )
+    boundary_conditions = {
+        "lower_left_pin": {"components": ["x", "y"], "value": 0.0},
+        "lower_right_vertical_roller": {"component": "y", "value": 0.0},
+        "upper_center_downward_point_load": {
+            "component": "y", "value": point_force,
+        },
+    }
+    record.update({
+        "format": "TO_D2_MBB_FULL_ADAPTATION_REALIZATION_2D",
+        "source_field": "density",
+        "threshold_operator": "greater_than_or_equal_to",
+        "boundary_conditions": boundary_conditions,
+    })
+    profile_document = _profile_document(profile, source_run_id, units, ())
+    profile_document["format"] = "TO_D2_MBB_FULL_ADAPTATION_PLANAR_PROFILE"
+    profile_document["boundary_conditions"] = boundary_conditions
+
+    for destination in output_paths:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+    profile_destination, stl_destination, record_destination = output_paths
+    profile_destination.write_text(
+        json.dumps(profile_document, indent=2, sort_keys=True, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    write_ascii_stl(surface, stl_destination)
+    write_realization_record(record_destination, record)
+    return MBBRealizationResult(
+        profile=profile,
+        surface=surface,
+        record=record,
+        profile_path=profile_destination,
+        stl_path=stl_destination,
+        record_path=record_destination,
+    )

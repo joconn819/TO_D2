@@ -52,6 +52,22 @@ namespace
     const std::vector<unsigned char> full_mask(12 * 4, 1);
     const auto full_solid = topd2::solve_elasticity_mbb_solid_mask(
       12, 4, full_mask, 1.0, 0.3, -1.0);
+    const auto full_domain_solid = topd2::solve_elasticity_mbb_solid_mask(
+      12, 4, full_mask, 1.0, 0.3, -1.0,
+      topd2::LinearSolverType::sparse_direct, {}, 1, 0, true);
+    if (full_domain_solid.dofs != 2 * 13 * 5 ||
+        full_domain_solid.retained_cells != 48 ||
+        !std::isfinite(full_domain_solid.compliance) ||
+        !(full_domain_solid.compliance > 0.0) ||
+        full_domain_solid.relative_free_residual > 1e-9 ||
+        full_domain_solid.relative_vertical_force_imbalance > 1e-9)
+      {
+        std::cerr << "full-domain MBB solid reanalysis check failed: dofs="
+                  << full_domain_solid.dofs << ", compliance="
+                  << full_domain_solid.compliance << ", free residual="
+                  << full_domain_solid.relative_free_residual << '\n';
+        return EXIT_FAILURE;
+      }
     const auto full_solid_q2 = topd2::solve_elasticity_mbb_solid_mask(
       12, 4, full_mask, 1.0, 0.3, -1.0,
       topd2::LinearSolverType::sparse_direct, {}, 2);

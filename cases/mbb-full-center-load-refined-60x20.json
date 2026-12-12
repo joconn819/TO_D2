@@ -24,6 +24,6 @@
     "change_tolerance": 0.01,
     "design_filter": "two_field_density"
   },
-  "realization": {"enabled": false},
+  "realization": {"enabled": true, "threshold": 0.5, "extrusion_thickness": 0.05},
   "outputs": {"directory": "results"}
 }

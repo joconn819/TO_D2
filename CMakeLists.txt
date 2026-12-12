@@ -1119,7 +1119,7 @@ if(BUILD_TESTING)
         run "${_mbb_full_refined_60x20_case}"
         --executable "$<TARGET_FILE:topd2>"
         --backend "${_mbb_full_refined_60x20_backend}"
-        --output-dir "${_mbb_full_refined_60x20_directory}" --no-realization)
+        --output-dir "${_mbb_full_refined_60x20_directory}")
     add_test(NAME "mbb_full_refined_60x20_${_mbb_full_refined_60x20_backend}_outputs"
       COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_SOURCE_DIR}/tests/check_mbb_full_refined_run.py"

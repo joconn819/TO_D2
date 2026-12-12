@@ -1710,7 +1710,7 @@ def load_case(path):
     if (realization["solid_refinement_level"] > 2 and
             realization["solid_polynomial_degree"] > 1):
         raise CaseConfigError(
-            "Q2 half-MBB solid analysis is capped at refinement level 2 "
+            "Q2 MBB solid analysis is capped at refinement level 2 "
             "by the assembled-matrix memory limit"
         )
     if not isinstance(realization["units"], str) or not realization["units"].strip():
@@ -1730,17 +1730,13 @@ def load_case(path):
     )
     mbb_2d_realization = (
         realization["enabled"] and resolved["physics"] == "elasticity" and
-        dimension == 2 and resolved["benchmark"] == "mbb_half" and
+        dimension == 2 and
+        resolved["benchmark"] in {"mbb_half", "mbb_full"} and
         mesh["type"] == "generated_rectangle"
     )
-    if realization["enabled"] and resolved["benchmark"] == "mbb_full":
-        raise CaseConfigError(
-            "full-domain MBB-style adaptation realization is not implemented; "
-            "use realization.enabled=false"
-        )
     if mbb_2d_realization and realization["attachments"]:
         raise CaseConfigError(
-            "half-MBB realization uses its point-load and roller corners; "
+            "MBB realization uses its built-in point load and support corners; "
             "realization.attachments must be empty"
         )
     if ((realization["solid_polynomial_degree"] != 1 or

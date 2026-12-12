@@ -19,6 +19,8 @@ def read_run(prefix):
     with Path(str(prefix) + ".csv").open(newline="") as stream:
         history = list(csv.DictReader(stream))
     grid = read_vtu_density(Path(str(prefix) + ".vtu"))
+    realization = json.loads(Path(str(prefix) + ".realization.json").read_text())
+    solid = json.loads(Path(str(prefix) + ".reanalysis.json").read_text())
     assert case["benchmark"] == "mbb_full"
     assert (case["mesh"]["nx"], case["mesh"]["ny"]) in {
         (60, 20), (120, 40)
@@ -29,6 +31,16 @@ def read_run(prefix):
     assert summary["stop_reason"] == "change_tolerance"
     assert float(history[-1]["max_design_change"]) <= 0.010000001
     assert (grid.nx, grid.ny) == (case["mesh"]["nx"], case["mesh"]["ny"])
+    assert realization["format"] == "TO_D2_MBB_FULL_ADAPTATION_REALIZATION_2D"
+    assert realization["validation"]["watertight"]
+    assert realization["validation"]["single_edge_connected_component"]
+    assert realization["validation"]["lower_left_pin_retained"]
+    assert realization["validation"]["lower_right_roller_retained"]
+    assert realization["validation"]["upper_center_load_patch_retained"]
+    assert Path(str(prefix) + ".stl").stat().st_size > 0
+    assert solid["benchmark"] == "mbb_full_adaptation"
+    assert solid["relative_free_residual"] < 1e-9
+    assert solid["relative_vertical_force_imbalance"] < 1e-9
     return summary, history, grid
 
 

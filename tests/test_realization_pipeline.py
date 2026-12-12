@@ -12,14 +12,58 @@ sys.path.insert(0, str(ROOT / "tests"))
 from boundary_attachments import BoundaryAttachment
 from extrude import validate_closed_surface
 from realization_pipeline import (
+    realize_vtu_to_mbb_full_solid,
     realize_vtu_to_mbb_solid,
     realize_vtu_to_solid,
 )
 from record import read_realization_record
-from test_density_input import write_fixture
+from test_density_input import write_fixture, write_float32_regular_grid_fixture
 
 
 class RealizationPipelineTests(unittest.TestCase):
+    def test_full_mbb_realization_preserves_three_anchor_zones(self):
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            density_path = write_float32_regular_grid_fixture(
+                temporary / "full-mbb.vtu", nx=12, ny=4,
+                width=3.0, height=1.0,
+                cell_densities=[[1.0] * 12 for _ in range(4)],
+            )
+            result = realize_vtu_to_mbb_full_solid(
+                density_path,
+                profile_path=temporary / "full-mbb.profile.json",
+                stl_path=temporary / "full-mbb.stl",
+                record_path=temporary / "full-mbb.realization.json",
+                source_run_id="mbb-full-smoke",
+                units="m",
+                threshold=0.5,
+                thickness=0.05,
+                point_force=-1.0,
+            )
+            profile = json.loads(result.profile_path.read_text())
+            record = read_realization_record(result.record_path)
+            stl_exists = result.stl_path.is_file()
+
+        self.assertEqual(result.profile.retained_cells, 48)
+        self.assertAlmostEqual(
+            validate_closed_surface(result.surface), 3.0 * 1.0 * 0.05
+        )
+        self.assertEqual(
+            profile["format"], "TO_D2_MBB_FULL_ADAPTATION_PLANAR_PROFILE"
+        )
+        self.assertEqual(
+            record["boundary_tags"]["supports"],
+            ["lower_left_pin", "lower_right_vertical_roller"],
+        )
+        self.assertEqual(
+            record["boundary_tags"]["loads"],
+            ["upper_center_downward_point_load"],
+        )
+        self.assertTrue(record["validation"]["lower_left_pin_retained"])
+        self.assertTrue(record["validation"]["lower_right_roller_retained"])
+        self.assertTrue(record["validation"]["upper_center_load_patch_retained"])
+        self.assertTrue(stl_exists)
+
     def test_half_mbb_realization_preserves_corner_conditions_and_removes_islands(self):
         density_path = (
             ROOT / "docs/assets/data/mbb-optimized-q1-q2-60x20/q1/density.vtu"

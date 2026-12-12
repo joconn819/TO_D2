@@ -71,7 +71,8 @@ def write_fixture(path, *, points=None, densities=(0.25, 0.75), include_density=
 
 
 def write_float32_regular_grid_fixture(path, nx=80, ny=40,
-                                       width=2.0, height=1.0):
+                                       width=2.0, height=1.0,
+                                       cell_densities=None):
     """Write deal.II-like duplicated-cell points with Float32 coordinates."""
     points = []
     connectivity_values = []
@@ -87,7 +88,8 @@ def write_float32_regular_grid_fixture(path, nx=80, ny=40,
                            (x1, y1, 0.0), (x0, y1, 0.0)))
             connectivity_values.extend((start, start + 1, start + 2,
                                         start + 3))
-            value = (ix + iy) % 2
+            value = ((ix + iy) % 2 if cell_densities is None
+                     else cell_densities[iy][ix])
             density_values.extend((value,) * 4)
 
     point_data = vtk_array(

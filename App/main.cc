@@ -1362,10 +1362,14 @@ namespace
     const std::unordered_map<std::string, std::string> &options)
   {
     namespace pt = boost::property_tree;
+    const bool full_domain = options.count("--solid-mbb-full-profile") != 0;
     pt::ptree profile;
-    pt::read_json(required(options, "--solid-mbb-profile"), profile);
-    if (profile.get<std::string>("format", "") !=
-          "TO_D2_MBB_PLANAR_PROFILE" ||
+    pt::read_json(required(options, full_domain ? "--solid-mbb-full-profile" :
+                                                "--solid-mbb-profile"), profile);
+    const std::string expected_profile_format = full_domain ?
+      "TO_D2_MBB_FULL_ADAPTATION_PLANAR_PROFILE" :
+      "TO_D2_MBB_PLANAR_PROFILE";
+    if (profile.get<std::string>("format", "") != expected_profile_format ||
         profile.get<std::string>("coordinate_frame", "") != "local_cartesian")
       throw std::invalid_argument("solid MBB reanalysis requires a TO_D2 MBB profile");
 
@@ -1423,10 +1427,10 @@ namespace
       1 : positive_integer(options, "--solid-fe-degree");
     if (solid_refinement_level > 4)
       throw std::invalid_argument(
-        "--solid-refinement-level must be from 0 through 4 for half-MBB reanalysis");
+        "--solid-refinement-level must be from 0 through 4 for MBB reanalysis");
     if (solid_refinement_level > 2 && solid_fe_degree > 1)
       throw std::invalid_argument(
-        "Q2 half-MBB solid analysis is capped at refinement level 2 "
+        "Q2 MBB solid analysis is capped at refinement level 2 "
         "by the assembled-matrix memory limit");
     const unsigned int solid_refinement_factor =
       1u << solid_refinement_level;
@@ -1435,7 +1439,7 @@ namespace
         ny > std::numeric_limits<unsigned int>::max() /
                solid_refinement_factor)
       throw std::invalid_argument(
-        "half-MBB solid refinement overflows the effective mesh subdivisions");
+        "MBB solid refinement overflows the effective mesh subdivisions");
     const auto result = topd2::solve_elasticity_mbb_solid_mask(
       nx,
       ny,
@@ -1446,7 +1450,8 @@ namespace
       selected_solver(options),
       solver_options,
       solid_fe_degree,
-      solid_refinement_level);
+      solid_refinement_level,
+      full_domain);
 
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
@@ -1458,7 +1463,8 @@ namespace
     output << std::setprecision(17)
            << "{\n  \"schema_version\": 1,\n"
            << "  \"analysis\": \"solid_only_elasticity\",\n"
-           << "  \"benchmark\": \"mbb_half\",\n"
+           << "  \"benchmark\": \""
+           << (full_domain ? "mbb_full_adaptation" : "mbb_half") << "\",\n"
            << "  \"material_model\": \"plane_stress\",\n"
            << "  \"polynomial_degree\": "
            << (options.count("--solid-fe-degree") == 0 ? 1 :
@@ -2123,6 +2129,7 @@ int main(int argc, char **argv)
       const unsigned int solid_modes =
         (options.count("--solid-profile") != 0) +
         (options.count("--solid-mbb-profile") != 0) +
+        (options.count("--solid-mbb-full-profile") != 0) +
         (options.count("--solid-heat-profile") != 0) +
         (options.count("--solid-voxel-record") != 0) +
         (options.count("--solid-heat-voxel-record") != 0);
@@ -2134,7 +2141,8 @@ int main(int argc, char **argv)
           run_solid_reanalysis(options);
           return EXIT_SUCCESS;
         }
-      if (options.count("--solid-mbb-profile") != 0)
+      if (options.count("--solid-mbb-profile") != 0 ||
+          options.count("--solid-mbb-full-profile") != 0)
         {
           run_solid_mbb_reanalysis(options);
           return EXIT_SUCCESS;
