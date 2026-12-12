@@ -60,9 +60,20 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(mesh["load_group"], "InnerLoad")
         self.assertEqual(mesh["active_cell_count"], 1024)
         self.assertEqual(mesh["active_cell_order"], "deal.II active_cell_index")
+        self.assertEqual(len(mesh["active_cells_xy"]), 1024)
         self.assertAlmostEqual(mesh["active_domain_measure"], 0.64)
         self.assertEqual(mesh["bounding_grid_subdivisions"], [40, 40])
         self.assertEqual(mesh["effective_subdivisions"], [40, 40])
+
+    def test_accepts_gmsh_l_bracket_realization_from_named_boundary_groups(self):
+        data = json.loads((ROOT / "cases" / "l-bracket-40x40.json").read_text())
+        data["realization"]["enabled"] = True
+        resolved = load_case(self.write_case_in_cases_directory(data))
+        mesh = resolved["mesh"]
+        groups = {group["name"]: group for group in mesh["gmsh_boundary_groups"]}
+        self.assertEqual(len(groups["TopSupport"]["active_cells_xy"]), 16)
+        self.assertEqual(len(groups["InnerLoad"]["active_cells_xy"]), 2)
+        self.assertEqual(resolved["realization"]["attachments"], [])
 
     def test_l_bracket_rejects_unsupported_input_combinations(self):
         base = json.loads((ROOT / "cases" / "l-bracket-40x40.json").read_text())
@@ -77,9 +88,6 @@ class CaseConfigTests(unittest.TestCase):
         case["optimization"]["design_filter"] = "one_field_sensitivity"
         cases.append((case, "currently requires 2D Q1 plane elasticity"))
         case = json.loads(json.dumps(base))
-        case["realization"]["enabled"] = True
-        cases.append((case, "currently requires 2D Q1 plane elasticity"))
-        case = json.loads(json.dumps(base))
         case["discretization"]["kinematics"] = "plane"
         cases.append((case, "kinematics for 2D elasticity"))
         case = json.loads(json.dumps(base))
@@ -89,6 +97,19 @@ class CaseConfigTests(unittest.TestCase):
             with self.subTest(message=message):
                 with self.assertRaisesRegex(CaseConfigError, message):
                     load_case(self.write_case_in_cases_directory(data))
+
+    def test_gmsh_l_bracket_realization_rejects_custom_boundary_attachments(self):
+        data = json.loads((ROOT / "cases" / "l-bracket-40x40.json").read_text())
+        data["realization"]["enabled"] = True
+        data["realization"]["attachments"] = [{
+            "name": "load",
+            "kind": "load",
+            "side": "right",
+            "start": 0,
+            "end": 0,
+        }]
+        with self.assertRaisesRegex(CaseConfigError, "derives support and load"):
+            load_case(self.write_case_in_cases_directory(data))
 
     def test_accepts_and_normalizes_2d_elasticity_displacement_projection(self):
         data = self.displacement_constraint_case()

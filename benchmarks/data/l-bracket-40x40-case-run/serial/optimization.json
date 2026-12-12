@@ -1,4 +1,5 @@
 {
+  "active_cell_centers_csv": "build/l-bracket-case-serial/l-bracket-40x40-mma-simp.cell-centers.csv",
   "active_cells": 1024,
   "active_domain_measure": 0.6399999999999954,
   "applied_vertical_resultant": -200000,

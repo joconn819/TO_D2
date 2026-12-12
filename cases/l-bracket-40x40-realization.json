@@ -1,0 +1,64 @@
+{
+  "name": "l-bracket-40x40-mma-simp-realization",
+  "physics": "elasticity",
+  "benchmark": "l_bracket",
+  "formulation": "NAND",
+  "run_mode": "optimization",
+  "dimension": 2,
+  "optimizer": "MMA",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "discretization": {
+    "polynomial_degree": 1,
+    "kinematics": "plane_stress"
+  },
+  "mesh": {
+    "type": "gmsh",
+    "file": "meshes/l-bracket-40x40.msh",
+    "clamp_group": "TopSupport",
+    "load_group": "InnerLoad",
+    "nx": 40,
+    "ny": 40,
+    "origin": [
+      0.0,
+      0.0
+    ],
+    "width": 1.0,
+    "height": 1.0,
+    "refinement_level": 0
+  },
+  "material": {
+    "young_modulus": 70000000000.0,
+    "poisson_ratio": 0.25
+  },
+  "load": {
+    "vertical_resultant": -200000.0
+  },
+  "response": {
+    "type": "compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 100,
+    "filter_radius": 0.036,
+    "filter_storage": "csr",
+    "design_filter": "two_field_density",
+    "move_limit": 0.2,
+    "penalty": 3.0,
+    "material_interpolation": "SIMP",
+    "minimum_density": 0.001,
+    "minimum_stiffness_ratio": 1e-09,
+    "change_tolerance": 0.01
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-10,
+    "maximum_iterations": 4000
+  },
+  "realization": {
+    "enabled": true
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  }
+}

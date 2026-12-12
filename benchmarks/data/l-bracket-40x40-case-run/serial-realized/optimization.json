@@ -1,0 +1,26 @@
+{
+  "active_cell_centers_csv": "build/l-bracket-case-realization-archived/l-bracket-40x40-mma-simp-realization.cell-centers.csv",
+  "active_cells": 1024,
+  "active_domain_measure": 0.6399999999999954,
+  "applied_vertical_resultant": -200000,
+  "density_csv": "build/l-bracket-case-realization-archived/l-bracket-40x40-mma-simp-realization.density.csv",
+  "density_order": "deal.II active_cell_index",
+  "dofs": 2210,
+  "filter_neighbor_count": 8742,
+  "final_active_volume_fraction": 0.40007978321620363,
+  "final_compliance": 131.61714123419722,
+  "history_csv": "build/l-bracket-case-realization-archived/l-bracket-40x40-mma-simp-realization.history.csv",
+  "initial_compliance": 988.4902189467139,
+  "iterations": 100,
+  "realization": {
+    "area": 0.26812500000000006,
+    "enclosed_volume": 0.01340624999999992,
+    "profile": "/home/justin/TO_D2/build/l-bracket-case-realization-archived/l-bracket-40x40-mma-simp-realization.profile.json",
+    "record": "/home/justin/TO_D2/build/l-bracket-case-realization-archived/l-bracket-40x40-mma-simp-realization.realization.json",
+    "retained_cells": 429,
+    "stl": "/home/justin/TO_D2/build/l-bracket-case-realization-archived/l-bracket-40x40-mma-simp-realization.stl"
+  },
+  "relative_solve_residual": 8.955690288943456e-13,
+  "requested_vertical_resultant": -200000,
+  "stop_reason": "iteration_limit"
+}

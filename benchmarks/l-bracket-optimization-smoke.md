@@ -13,9 +13,11 @@ measure so the total vertical resultant is exactly −200,000.
 The model is callable through both `tools/topd2.py gmsh-elasticity-optimize`
 and the normal `tools/topd2.py run cases/l-bracket-40x40.json` case workflow.
 The runner accepts the named clamp/load groups and archives the resolved case,
-JSON metrics, iteration history, and active-cell density CSV in deal.II
-`active_cell_index` order. The imported case still has no VTU/STL realization
-handoff, and the results below are not a qualified topology result.
+JSON metrics, iteration history, active-cell density CSV, and cell-center CSV
+in deal.II `active_cell_index` order. The explicit centers map the field to
+the physical sparse grid without assuming Gmsh input order. A true-notch
+threshold-to-STL path is now available; independent sharp-solid reanalysis
+and topology qualification remain open.
 
 ## 40×40 two-update check
 
@@ -58,23 +60,41 @@ quadrilaterals, 0.64 m² active area, 2,210 displacement DoFs, 8,742 filter
 neighbors, and a normalized −200,000 resultant. Both runs end at active-domain
 volume 0.40008 and compliance about 131.6171, down from 988.4902; relative
 linear-solve residuals are below 9.0e−13. The maximum absolute Serial/CUDA
-history differences are 1.27e−5 in compliance and 1.06e−8 in volume, and the
-maximum density difference is 1.57e−5.
+history differences are 1.21e−6 in compliance and 9.95e−10 in volume, and the
+maximum density difference is 1.48e−6.
 
 The stop reason is `iteration_limit`, not the configured design-change
 convergence stop. These runs only qualify the case schema, runner, output
 archive, and backend parity. They do not establish a converged or mesh-stable
-design, a realized solid, or a literature reproduction. GNU time reports
-1.37 s/284,620 KiB peak RSS for Serial and 1.27 s/289,076 KiB for CUDA on this
+design or a literature reproduction. GNU time reports
+1.21 s/285,004 KiB peak RSS for Serial and 1.24 s/289,556 KiB for CUDA on this
 machine; the CUDA backend accelerates design kernels, while the assembled
 direct solve remains on the host. Archived resolved inputs, metrics, histories,
 density fields, and resource logs are under
 [`benchmarks/data/l-bracket-40x40-case-run`](data/l-bracket-40x40-case-run/).
 
 Next, add an order-preserving mesh-compatible density handoff and true-notch
-solid realization with attachment and independent-reanalysis checks. Then
-run a higher-budget convergence study followed by matched 40×40, 80×80, and
-160×160 grids at the same 0.036 m physical filter radius, with sequential
-resource-capped experiments. Direct solve is the only solver qualified on
-this imported path; iterative assembled and matrix-free options still need
-implementation or qualification before the larger ladder.
+## True-notch threshold realization
+
+`cases/l-bracket-40x40-realization.json` runs the same 100-update optimization
+and exports a whole-cell STL at threshold 0.5. The center-coordinate map is
+checked against the resolved active-cell mask, then the thresholded field is
+placed on a sparse 40×40 grid; the absent upper-right notch remains void.
+`TopSupport` and the reentrant `InnerLoad` group each contribute their
+adjacent cells so both named attachments survive thresholding. The record
+contains 418 density-selected cells plus 11 attachment cells, for 429 retained
+cells and 0.268125 m² area. Extruding by 0.05 m gives 0.01340625 m³ enclosed
+volume, with 2,436 STL triangles, five planar boundary loops, and relative
+volume error 6.22e−15. The STL is watertight, consistently oriented, and
+positive-volume. The machine-capped runner used 284,476 KiB peak RSS and
+1.30 s wall time.
+
+This validates mesh-order mapping, attachment preservation, and geometry
+export for a true notch. The 100-update optimizer still stops at its iteration
+limit; no independent sharp-solid FE response or force/reaction balance is
+available for this imported case. It is not a convergence result or a
+literature reproduction. Next implement that reanalysis, then run a
+higher-budget convergence study and matched 40×40, 80×80, and 160×160 grids at
+the same 0.036 m physical filter radius. Direct solve is the only solver
+qualified on this imported path; iterative assembled and matrix-free options
+still need implementation or qualification before the larger ladder.

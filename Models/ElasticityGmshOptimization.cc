@@ -414,8 +414,13 @@ namespace topd2
       const auto host_final_density = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), density);
       result.final_density_active_cell_order.resize(n_cells);
+      result.final_cell_centers_active_cell_order.resize(n_cells);
       for (unsigned int i = 0; i < n_cells; ++i)
-        result.final_density_active_cell_order[i] = host_final_density(i);
+        {
+          result.final_density_active_cell_order[i] = host_final_density(i);
+          result.final_cell_centers_active_cell_order[i] =
+            {{centers[i][0], centers[i][1]}};
+        }
       return result;
     }
   }

@@ -18,6 +18,75 @@ from test_voxel_surface import write_ascii_hex_vtu
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_l_bracket_case_run_realizes_stl_with_named_groups(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case = json.loads(
+                (ROOT / "cases/l-bracket-40x40.json").read_text()
+            )
+            case["realization"]["enabled"] = True
+            handle = tempfile.NamedTemporaryFile(
+                mode="w", suffix=".json", dir=ROOT / "cases", delete=False
+            )
+            json.dump(case, handle)
+            handle.close()
+            case_path = Path(handle.name)
+            self.addCleanup(case_path.unlink, missing_ok=True)
+            resolved_case = load_case(case_path)
+            mesh = resolved_case["mesh"]
+            nx, ny = mesh["effective_subdivisions"]
+            origin_x, origin_y = mesh["origin"][:2]
+            spacing_x, spacing_y = mesh["cell_spacing"][:2]
+            coordinates = list(reversed(mesh["active_cells_xy"]))
+            centers = [
+                [origin_x + (x + 0.5) * spacing_x,
+                 origin_y + (y + 0.5) * spacing_y]
+                for x, y in coordinates
+            ]
+            payload_path = temporary / "payload.json"
+            payload_path.write_text(json.dumps({
+                "active_cells": len(coordinates),
+                "active_domain_measure": mesh["active_domain_measure"],
+                "applied_vertical_resultant": -200000.0,
+                "dofs": 2210,
+                "final_active_volume_fraction": 1.0,
+                "final_compliance": 100.0,
+                "history": [{
+                    "iteration": 0, "compliance": 100.0,
+                    "volume_fraction": 1.0, "max_design_change": 0.0,
+                    "relative_solve_residual": 1e-12,
+                }],
+                "final_density_active_cell_order": [0.9] * len(coordinates),
+                "final_cell_centers_active_cell_order": centers,
+            }), encoding="utf-8")
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib\n"
+                f"print(pathlib.Path({str(payload_path)!r}).read_text())\n"
+            )
+            executable.chmod(0o755)
+            output_directory = temporary / "outputs"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(output_directory)],
+                capture_output=True, text=True, check=False,
+            )
+
+            self.assertEqual(result.returncode, 0, result.stderr)
+            stem = resolved_case["name"]
+            realization = json.loads(
+                (output_directory / f"{stem}.realization.json").read_text()
+            )
+            self.assertTrue(realization["validation"]["watertight"])
+            self.assertTrue(
+                realization["validation"]["notch_cells_preserved_as_void"]
+            )
+            self.assertEqual(
+                (output_directory / f"{stem}.stl").stat().st_size > 0, True
+            )
+
     def test_l_bracket_case_run_archives_active_cell_outputs(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)
@@ -34,7 +103,9 @@ class CaseRunnerTests(unittest.TestCase):
                 "'history': [{'iteration': 0, 'compliance': 100.0,"
                 "'volume_fraction': 0.4, 'max_design_change': 0.0,"
                 "'relative_solve_residual': 1e-12}],"
-                "'final_density_active_cell_order': [0.4] * 1024}))\n"
+                "'final_density_active_cell_order': [0.4] * 1024,"
+                "'final_cell_centers_active_cell_order': [[(i % 40 + 0.5) / 40,"
+                "(i // 40 + 0.5) / 40] for i in range(1024)]}))\n"
             )
             executable.chmod(0o755)
             output_directory = temporary / "outputs"
@@ -71,11 +142,19 @@ class CaseRunnerTests(unittest.TestCase):
                 len((output_directory / f"{stem}.history.csv").read_text().splitlines()),
                 2,
             )
+            centers = (output_directory / f"{stem}.cell-centers.csv").read_text()
+            self.assertEqual(centers.splitlines()[:3], [
+                "active_cell_index,x_center,y_center",
+                "0,0.0125,0.0125",
+                "1,0.0375,0.0125",
+            ])
             metrics = json.loads(
                 (output_directory / f"{stem}.optimization.json").read_text()
             )
             self.assertEqual(metrics["density_order"],
                              "deal.II active_cell_index")
+            self.assertEqual(metrics["active_cell_centers_csv"],
+                             str(output_directory / f"{stem}.cell-centers.csv"))
 
     def test_fixed_density_reference_forwards_zero_update_mode(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

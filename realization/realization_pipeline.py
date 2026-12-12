@@ -7,6 +7,10 @@ from pathlib import Path
 
 from boundary_attachments import BoundaryAttachmentResult, add_boundary_attachments
 from density_input import DensityGrid2D, read_vtu_density
+from gmsh_density_grid import (
+    add_gmsh_boundary_attachments,
+    gmsh_density_grid,
+)
 from extrude import (
     TriangulatedSurface,
     extrude_planar_profile,
@@ -72,7 +76,9 @@ def _profile_document(
             {
                 "name": item.name,
                 "kind": item.kind,
-                "side": item.side,
+                **({"physical_group": item.physical_group}
+                   if hasattr(item, "physical_group")
+                   else {"side": item.side}),
                 "cells": [list(cell) for cell in item.cells],
             }
             for item in attachments
@@ -201,6 +207,104 @@ def realize_vtu_to_solid(
         )
     else:
         write_realization_record(record_destination, record)
+    return RealizationResult(
+        profile=attached.profile,
+        attachments=attached,
+        surface=surface,
+        record=record,
+        profile_path=profile_destination,
+        stl_path=stl_destination,
+        record_path=record_destination,
+    )
+
+
+def realize_gmsh_active_density_to_solid(
+    mesh: dict,
+    active_cell_centers,
+    active_cell_densities,
+    *,
+    clamp_group: str,
+    load_group: str,
+    profile_path: str | Path,
+    stl_path: str | Path,
+    record_path: str | Path,
+    source_run_id: str,
+    units: str,
+    threshold: float,
+    thickness: float,
+) -> RealizationResult:
+    """Realize imported active-cell densities on their true sparse mesh domain."""
+    output_paths = [Path(profile_path).resolve(), Path(stl_path).resolve(),
+                    Path(record_path).resolve()]
+    if len(set(output_paths)) != len(output_paths):
+        raise ValueError("realization output paths must be distinct")
+    if (not math.isfinite(thickness) or thickness <= 0.0 or
+            not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0):
+        raise ValueError("realization thickness and threshold are invalid")
+
+    active_field = gmsh_density_grid(
+        mesh, active_cell_centers, active_cell_densities,
+        clamp_group=clamp_group, load_group=load_group,
+    )
+    density_profile = extract_profile(
+        active_field.grid, threshold, require_single_component=False
+    )
+    attached = add_gmsh_boundary_attachments(active_field, threshold)
+    if not attached.support_tags or not attached.load_tags or attached.sink_tags:
+        raise ValueError(
+            "Gmsh elasticity realization requires named support and load groups"
+        )
+    surface = extrude_planar_profile(attached.profile, thickness)
+    enclosed_volume = validate_closed_surface(surface)
+    expected_volume = attached.profile.area * thickness
+    relative_volume_error = abs(enclosed_volume - expected_volume) / expected_volume
+    if relative_volume_error > 0.001:
+        raise ValueError(
+            "STL enclosed volume differs from planar area times thickness by more than 0.1%"
+        )
+
+    domain_area = (attached.profile.dimensions[0] *
+                   attached.profile.dimensions[1])
+    validation_metrics = {
+        "watertight": True,
+        "consistently_oriented": True,
+        "positive_volume": True,
+        "volume_relative_error": relative_volume_error,
+        "active_mesh_cell_count": mesh["active_cell_count"],
+        "active_domain_area": mesh["active_domain_measure"],
+        "threshold_retained_cell_count": density_profile.retained_cells,
+        "attachment_added_cells": attached.added_cells,
+        "attachment_added_area": attached.added_area,
+        "realized_area_fraction": attached.profile.area / domain_area,
+        "triangle_count": len(surface.triangles),
+        "boundary_loop_count": len(attached.profile.loops),
+        "notch_cells_preserved_as_void": True,
+    }
+    record = build_realization_record(
+        source_run_id=source_run_id,
+        units=units,
+        threshold=threshold,
+        mesh_dimensions=(attached.profile.nx, attached.profile.ny),
+        mesh_spacing=attached.profile.spacing,
+        support_tags=attached.support_tags,
+        load_tags=attached.load_tags,
+        extrusion_thickness=thickness,
+        realized_area=attached.profile.area,
+        enclosed_volume=enclosed_volume,
+        validation_metrics=validation_metrics,
+    )
+    profile_document = _profile_document(
+        attached.profile, source_run_id, units, attached.attachments
+    )
+    profile_destination, stl_destination, record_destination = output_paths
+    for destination in output_paths:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+    profile_destination.write_text(
+        json.dumps(profile_document, indent=2, sort_keys=True, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    write_ascii_stl(surface, stl_destination)
+    write_realization_record(record_destination, record)
     return RealizationResult(
         profile=attached.profile,
         attachments=attached,

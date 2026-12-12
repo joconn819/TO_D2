@@ -6,12 +6,15 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "realization"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from boundary_attachments import BoundaryAttachment
 from extrude import validate_closed_surface
+from gmsh_mesh import inspect_structured_active_quad_grid
 from realization_pipeline import (
+    realize_gmsh_active_density_to_solid,
     realize_vtu_to_mbb_full_solid,
     realize_vtu_to_mbb_solid,
     realize_vtu_to_solid,
@@ -21,6 +24,66 @@ from test_density_input import write_fixture, write_float32_regular_grid_fixture
 
 
 class RealizationPipelineTests(unittest.TestCase):
+    def test_gmsh_l_bracket_realization_preserves_notch_and_named_attachments(self):
+        mesh_info = inspect_structured_active_quad_grid(
+            ROOT / "cases/meshes/l-bracket-20x20.msh"
+        )
+        nx, ny = mesh_info["bounding_grid_subdivisions"]
+        dx, dy = mesh_info["spacing_xy"]
+        origin_x, origin_y = mesh_info["origin_xy"]
+        active_cells = [
+            (x, y)
+            for y, row in enumerate(mesh_info["cells_yx"])
+            for x, group in enumerate(row) if group is not None
+        ]
+        active_cells.reverse()
+        centers = [
+            (origin_x + (x + 0.5) * dx, origin_y + (y + 0.5) * dy)
+            for x, y in active_cells
+        ]
+        densities = [1.0] * len(active_cells)
+        resolved_mesh = {
+            "effective_subdivisions": [nx, ny],
+            "origin": [origin_x, origin_y],
+            "cell_spacing": [dx, dy],
+            "active_cell_count": mesh_info["active_cell_count"],
+            "active_cells_xy": [
+                [x, y] for y, row in enumerate(mesh_info["cells_yx"])
+                for x, group in enumerate(row) if group is not None
+            ],
+            "active_domain_measure": mesh_info["active_domain_measure"],
+            "gmsh_boundary_groups": mesh_info["boundary_groups"],
+        }
+
+        with tempfile.TemporaryDirectory() as directory:
+            temporary = Path(directory)
+            result = realize_gmsh_active_density_to_solid(
+                resolved_mesh, centers, densities,
+                clamp_group="TopSupport", load_group="InnerLoad",
+                profile_path=temporary / "l-bracket.profile.json",
+                stl_path=temporary / "l-bracket.stl",
+                record_path=temporary / "l-bracket.realization.json",
+                source_run_id="l-bracket-topology-test",
+                units="m", threshold=0.5, thickness=0.05,
+            )
+            self.assertEqual(result.profile.retained_cells, 256)
+            self.assertAlmostEqual(result.profile.area, 0.64)
+            self.assertEqual(result.profile.mask[19][19], 0)
+            self.assertEqual(result.attachments.support_tags, ("TopSupport",))
+            self.assertEqual(result.attachments.load_tags, ("InnerLoad",))
+            self.assertAlmostEqual(
+                validate_closed_surface(result.surface), 0.64 * 0.05
+            )
+            record = read_realization_record(result.record_path)
+            self.assertTrue(record["validation"]["notch_cells_preserved_as_void"])
+            self.assertEqual(record["boundary_tags"]["supports"], ["TopSupport"])
+            self.assertEqual(record["boundary_tags"]["loads"], ["InnerLoad"])
+            profile = json.loads(result.profile_path.read_text())
+            self.assertEqual(
+                {item["physical_group"] for item in profile["attachments"]},
+                {"TopSupport", "InnerLoad"},
+            )
+
     def test_full_mbb_realization_preserves_three_anchor_zones(self):
         with tempfile.TemporaryDirectory() as directory:
             temporary = Path(directory)

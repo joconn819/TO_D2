@@ -512,7 +512,8 @@ def _coordinate_index(value: float, levels: list[float], tolerance: float,
 def inspect_structured_quad_grid(
         path: str | Path,
         max_file_bytes: int = DEFAULT_MAX_FILE_BYTES,
-        *, allow_missing_cells: bool = False) -> dict:
+        *, allow_missing_cells: bool = False,
+        include_boundary_cells: bool = False) -> dict:
     """Inspect an ASCII Gmsh structured 2D linear-quad grid and its groups.
 
     Domain cells must form a non-overlapping, axis-aligned uniform Cartesian
@@ -642,6 +643,7 @@ def inspect_structured_quad_grid(
         }
         seen_boundary_edges: set[tuple[str, int, int]] = set()
         boundary_counts: Counter[int] = Counter()
+        boundary_cells_by_tag: dict[int, set[tuple[int, int]]] = {}
         for element in boundary_elements:
             if len(set(element.node_tags)) != 2:
                 raise GmshMeshError("boundary line must reference two unique nodes")
@@ -672,16 +674,42 @@ def inspect_structured_quad_grid(
                 raise GmshMeshError(
                     "boundary lines must match exposed active-cell edges")
             seen_boundary_edges.add(edge)
+            if edge[0] == "vertical":
+                _, x, y = edge
+                adjacent = ((x - 1, y), (x, y))
+            else:
+                _, x, y = edge
+                adjacent = ((x, y - 1), (x, y))
+            active_adjacent = [
+                (cell_x, cell_y) for cell_x, cell_y in adjacent
+                if (0 <= cell_x < nx and 0 <= cell_y < ny and
+                    cells_yx[cell_y][cell_x] is not None)
+            ]
+            if len(active_adjacent) != 1:
+                raise GmshMeshError(
+                    "exposed boundary edge must have exactly one active cell")
             for physical_tag in element.physical_tags:
                 boundary_counts[physical_tag] += 1
+                boundary_cells_by_tag.setdefault(physical_tag, set()).update(
+                    active_adjacent)
         if seen_boundary_edges != expected_boundary_edges:
             raise GmshMeshError(
                 "boundary lines must cover every exposed active-cell edge exactly once")
 
-        boundary_groups = [
-            {"name": physical_names[(1, tag)], "tag": tag, "count": count}
-            for tag, count in sorted(boundary_counts.items())
-        ]
+        boundary_groups = []
+        for tag, count in sorted(boundary_counts.items()):
+            group = {
+                "name": physical_names[(1, tag)],
+                "tag": tag,
+                "count": count,
+            }
+            if include_boundary_cells:
+                group["active_cells_xy"] = [
+                    list(cell) for cell in sorted(
+                        boundary_cells_by_tag.get(tag, set()),
+                        key=lambda item: (item[1], item[0]))
+                ]
+            boundary_groups.append(group)
         return {
             "gmsh_version": version_text,
             "nx": nx,
@@ -713,4 +741,5 @@ def inspect_structured_active_quad_grid(
     boundary line; this includes reentrant boundaries around a removed notch.
     """
     return inspect_structured_quad_grid(
-        path, max_file_bytes, allow_missing_cells=True)
+        path, max_file_bytes, allow_missing_cells=True,
+        include_boundary_cells=True)

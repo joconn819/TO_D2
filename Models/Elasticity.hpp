@@ -155,6 +155,7 @@ namespace topd2
     std::string stop_reason = "iteration_limit";
     // The vector index is deal.II active_cell_index for the imported mesh.
     std::vector<double> final_density_active_cell_order;
+    std::vector<std::array<double, 2>> final_cell_centers_active_cell_order;
     std::vector<ElasticityGmshOptimizationIteration> history;
   };
 

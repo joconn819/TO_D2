@@ -1510,12 +1510,11 @@ def load_case(path):
                     resolved["optimization"]["regularization_type"] != "none" or
                     resolved["response"]["type"] != "compliance" or
                     resolved["constraints"] or resolved["load"]["cases"] or
-                    resolved["domain_regions"] or
-                    resolved["realization"]["enabled"]):
+                    resolved["domain_regions"]):
                 raise CaseConfigError(
                     "Gmsh l_bracket currently requires 2D Q1 plane elasticity, "
                     "NAND, MMA, SIMP, assembled operators, two_field_density, "
-                    "no response constraints/load cases/regions, and no realization"
+                    "and no response constraints, load cases, or domain regions"
                 )
             if mesh["refinement_level"] != 0:
                 raise CaseConfigError(
@@ -1644,6 +1643,11 @@ def load_case(path):
             mesh["gmsh_load_boundary_id"] = known_boundary_groups[load_group]
             mesh["active_cell_count"] = gmsh_mesh_info["active_cell_count"]
             mesh["active_domain_measure"] = gmsh_mesh_info["active_domain_measure"]
+            mesh["active_cells_xy"] = [
+                [x, y]
+                for y, row in enumerate(gmsh_mesh_info["cells_yx"])
+                for x, group_name in enumerate(row) if group_name is not None
+            ]
             mesh["bounding_grid_subdivisions"] = [nx, ny]
             # Imported optimization fields are indexed by deal.II's active
             # cell index, which is also the order written by the optimizer.
@@ -1906,6 +1910,12 @@ def load_case(path):
         resolved["benchmark"] in {"mbb_half", "mbb_full"} and
         mesh["type"] == "generated_rectangle"
     )
+    gmsh_l_bracket_realization = realization["enabled"] and gmsh_l_bracket
+    if gmsh_l_bracket_realization and realization["attachments"]:
+        raise CaseConfigError(
+            "Gmsh L-bracket realization derives support and load attachments "
+            "from mesh.clamp_group and mesh.load_group; realization.attachments must be empty"
+        )
     if mbb_2d_realization and realization["attachments"]:
         raise CaseConfigError(
             "MBB realization uses its built-in point load and support corners; "
@@ -1989,7 +1999,8 @@ def load_case(path):
                 "2D heat realization requires positive source and conductivity"
             )
     if (realization["enabled"] and not heat_3d_realization and
-            not heat_2d_realization and not mbb_2d_realization):
+            not heat_2d_realization and not mbb_2d_realization and
+            not gmsh_l_bracket_realization):
         supported_mesh = (
             (dimension == 2 and mesh["type"] == "generated_rectangle") or
             (dimension == 3 and mesh["type"] == "generated_box")

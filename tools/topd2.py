@@ -19,6 +19,7 @@ sys.path.insert(0, str(REALIZATION_PATH))
 from boundary_attachments import BoundaryAttachment  # noqa: E402
 from boundary_attachments_3d import BoundaryAttachment3D  # noqa: E402
 from realization_pipeline import (  # noqa: E402
+    realize_gmsh_active_density_to_solid,
     realize_vtu_to_mbb_full_solid,
     realize_vtu_to_mbb_solid,
     realize_vtu_to_solid,
@@ -254,8 +255,6 @@ def _run_gmsh_l_bracket_case(case, args, parser):
     resolved_case["backend"] = args.backend or case["backend"]
     if args.no_realization:
         resolved_case["realization"]["enabled"] = False
-    if resolved_case["realization"]["enabled"]:
-        parser.error("Gmsh L-bracket realization is not implemented yet")
     executable = Path(args.executable)
     if not executable.is_file():
         parser.error(f"application executable not found: {executable}")
@@ -317,22 +316,69 @@ def _run_gmsh_l_bracket_case(case, args, parser):
     except json.JSONDecodeError as error:
         parser.error(f"compiled optimizer returned invalid JSON: {error}")
     density = payload.pop("final_density_active_cell_order", [])
+    centers = payload.pop("final_cell_centers_active_cell_order", [])
     history = payload.pop("history", [])
     if write_density:
+        if len(density) != case["mesh"]["active_cell_count"]:
+            parser.error(
+                "compiled optimizer returned an invalid active-cell density count"
+            )
+        if len(centers) != len(density):
+            parser.error(
+                "compiled optimizer did not return a center for each active cell"
+            )
         with density_path.open("w", newline="", encoding="utf-8") as stream:
-            writer = csv.writer(stream)
+            writer = csv.writer(stream, lineterminator="\n")
             writer.writerow(("active_cell_index", "density"))
             writer.writerows(enumerate(density))
+        centers_path = Path(str(output_prefix) + ".cell-centers.csv")
+        with centers_path.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.writer(stream, lineterminator="\n")
+            writer.writerow(("active_cell_index", "x_center", "y_center"))
+            writer.writerows(
+                (index, center[0], center[1])
+                for index, center in enumerate(centers)
+            )
     with history_path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=(
             "iteration", "compliance", "volume_fraction",
-            "max_design_change", "relative_solve_residual"))
+            "max_design_change", "relative_solve_residual"),
+            lineterminator="\n")
         writer.writeheader()
         writer.writerows(history)
     payload["density_order"] = "deal.II active_cell_index" if write_density else None
     payload["history_csv"] = str(history_path)
     if write_density:
         payload["density_csv"] = str(density_path)
+        payload["active_cell_centers_csv"] = str(centers_path)
+    if resolved_case["realization"]["enabled"]:
+        if (len(density) != case["mesh"]["active_cell_count"] or
+                len(centers) != len(density)):
+            parser.error(
+                "Gmsh L-bracket realization requires active-cell densities "
+                "and centers from the compiled optimizer"
+            )
+        realization_prefix = output_directory / case["name"]
+        realized = realize_gmsh_active_density_to_solid(
+            case["mesh"], centers, density,
+            clamp_group=case["mesh"]["clamp_group"],
+            load_group=case["mesh"]["load_group"],
+            profile_path=Path(str(realization_prefix) + ".profile.json"),
+            stl_path=Path(str(realization_prefix) + ".stl"),
+            record_path=Path(str(realization_prefix) + ".realization.json"),
+            source_run_id=case["name"],
+            units=resolved_case["realization"]["units"],
+            threshold=resolved_case["realization"]["threshold"],
+            thickness=resolved_case["realization"]["extrusion_thickness"],
+        )
+        payload["realization"] = {
+            "profile": str(realized.profile_path),
+            "stl": str(realized.stl_path),
+            "record": str(realized.record_path),
+            "retained_cells": realized.profile.retained_cells,
+            "area": realized.profile.area,
+            "enclosed_volume": realized.record["geometry"]["enclosed_volume"],
+        }
     result_path.write_text(
         json.dumps(payload, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",

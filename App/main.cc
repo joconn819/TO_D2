@@ -2199,6 +2199,16 @@ int main(int argc, char **argv)
                 std::cout << ',';
               std::cout << result.final_density_active_cell_order[i];
             }
+          std::cout << "],\"final_cell_centers_active_cell_order\":[";
+          for (std::size_t i = 0;
+               i < result.final_cell_centers_active_cell_order.size(); ++i)
+            {
+              if (i != 0)
+                std::cout << ',';
+              const auto &center =
+                result.final_cell_centers_active_cell_order[i];
+              std::cout << '[' << center[0] << ',' << center[1] << ']';
+            }
           std::cout << "]}\n";
           Kokkos::finalize();
           kokkos_initialized = false;
