@@ -29,10 +29,10 @@ if(Kokkos_ENABLE_CUDA)
       ${_TO_D2_TEST_LAUNCH_PROPERTY})
     if(_TO_D2_TEST_LAUNCHER)
       set_property(GLOBAL PROPERTY ${_TO_D2_TEST_LAUNCH_PROPERTY}
-        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_TEST_CUDA_ROOT} ${_TO_D2_TEST_LAUNCHER}")
+        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_TEST_CUDA_ROOT} PATH=${_TO_D2_TEST_CUDA_ROOT}/bin:$ENV{PATH} ${_TO_D2_TEST_LAUNCHER}")
     else()
       set_property(GLOBAL PROPERTY ${_TO_D2_TEST_LAUNCH_PROPERTY}
-        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_TEST_CUDA_ROOT}")
+        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_TEST_CUDA_ROOT} PATH=${_TO_D2_TEST_CUDA_ROOT}/bin:$ENV{PATH}")
     endif()
   endforeach()
   message(STATUS "CUDA_ROOT for Kokkos test builds: ${_TO_D2_TEST_CUDA_ROOT}")

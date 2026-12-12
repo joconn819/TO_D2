@@ -56,6 +56,12 @@ def main(argv=None):
     cuda_root = cuda_root_from_cache(cache_path)
     if cuda_root:
         env["CUDA_ROOT"] = str(cuda_root)
+        # Build environments (including CI and managed shells) often do not
+        # source the user's profile. nvcc_wrapper may look up nvcc by name even
+        # when CUDA_ROOT is set, so make both discovery mechanisms explicit.
+        env["PATH"] = os.pathsep.join(
+            [str(cuda_root / "bin"), env.get("PATH", "")]
+        )
     else:
         cache = cache_path.read_text(encoding="utf-8")
         if "Kokkos_ENABLE_CUDA:BOOL=ON" in cache:

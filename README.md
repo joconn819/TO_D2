@@ -171,10 +171,12 @@ The application and test CMake projects share a CUDA discovery module that
 finds the toolkit before deal.II probes the Kokkos compiler, using `CUDAToolkit_ROOT`,
 `CUDA_ROOT`, `nvcc` on `PATH`, and common local toolkit locations. It stores
 the resolved path in the build cache and embeds it in generated compile and
-link commands, so ordinary `cmake --build` invocations work from clean shells
-even when `nvcc` is not on `PATH`. Use `tools/cmake_build.py` for standalone
+link commands, including both `CUDA_ROOT` and the toolkit's `bin` directory on
+`PATH`, so ordinary `cmake --build` invocations work from clean shells even
+when shell startup files were not loaded. Use `tools/cmake_build.py` for standalone
 CUDA-enabled Kokkos and deal.II build trees; it recovers `CUDA_ROOT` from the
-configured toolkit path and supplies it during the build. On this workstation,
+configured toolkit path and supplies both it and the toolkit `bin` directory
+during the build. On this workstation,
 CUDA 13.3 is installed at `~/.local/cuda-13.3`.
 
 For CUDA builds, the application and test projects also remove CMake's default

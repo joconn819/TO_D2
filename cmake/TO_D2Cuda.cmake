@@ -59,6 +59,9 @@ endif()
 
 if(_TO_D2_CUDA_ROOT)
   set(ENV{CUDA_ROOT} "${_TO_D2_CUDA_ROOT}")
+  # CMake and Kokkos can be invoked from non-login shells that do not inherit
+  # the user's CUDA PATH setup. Keep nvcc discoverable during configure too.
+  set(ENV{PATH} "${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH}")
   set(CUDAToolkit_ROOT "${_TO_D2_CUDA_ROOT}" CACHE PATH
     "CUDA toolkit root used by Kokkos and deal.II" FORCE)
   set(CUDAToolkit_ROOT "${_TO_D2_CUDA_ROOT}")

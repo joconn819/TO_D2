@@ -28,13 +28,13 @@ if(Kokkos_ENABLE_CUDA)
     get_property(_TO_D2_LAUNCHER GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY})
     if(_TO_D2_LAUNCHER)
       set_property(GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY}
-        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} ${_TO_D2_LAUNCHER}")
+        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH} ${_TO_D2_LAUNCHER}")
     else()
       # Some configurations use nvcc_wrapper directly as CMAKE_CXX_COMPILER,
       # so there is no kokkos_launch_compiler prefix to wrap. Preserve
       # CUDA_ROOT in generated make/ninja compile and link commands either way.
       set_property(GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY}
-        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT}")
+        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH}")
     endif()
   endforeach()
   message(STATUS "CUDA_ROOT for Kokkos builds: ${_TO_D2_CUDA_ROOT}")
