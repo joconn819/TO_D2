@@ -2918,7 +2918,18 @@ class CaseConfigTests(unittest.TestCase):
             }],
         }
         resolved = load_case(self.write_case(base))
-        self.assertEqual(resolved["domain_regions"], base["domain_regions"])
+        self.assertEqual(
+            [(region["name"], region["role"])
+             for region in resolved["domain_regions"]],
+            [(region["name"], region["role"])
+             for region in base["domain_regions"]],
+        )
+        for actual, expected in zip(
+                resolved["domain_regions"], base["domain_regions"]):
+            for axis in ("x", "y", "z"):
+                for actual_bound, expected_bound in zip(
+                        actual["bounds"][axis], expected["bounds"][axis]):
+                    self.assertAlmostEqual(actual_bound, expected_bound)
         self.assertEqual(resolved["mesh"]["effective_subdivisions"], [4, 3, 2])
 
         unsupported = json.loads(json.dumps(base))
@@ -2960,6 +2971,126 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(
                 CaseConfigError,
                 "3D heat domain_regions currently do not support response constraints"):
+            load_case(self.write_case(unsupported))
+
+    def test_3d_elasticity_box_domain_regions_require_supported_setup(self):
+        base = {
+            "name": "elasticity-3d-domain-region",
+            "physics": "elasticity",
+            "benchmark": "cantilever",
+            "formulation": "NAND",
+            "dimension": 3,
+            "optimizer": "OC",
+            "linear_solver": "CGJacobi",
+            "mesh": {
+                "type": "generated_box",
+                "nx": 6, "ny": 4, "nz": 3,
+                "width": 2.0, "height": 1.0, "depth": 1.0,
+            },
+            "load": {
+                "vertical_traction": -1.0,
+                "patch": {
+                    "center_y": 0.5, "center_z": 0.5,
+                    "width_y": 0.2, "width_z": 0.2,
+                },
+            },
+            "domain_regions": [
+                {
+                    "name": "solid-web",
+                    "role": "nondesign_solid",
+                    "bounds": {
+                        "x": [2.0 / 3.0, 1.0],
+                        "y": [0.0, 1.0],
+                        "z": [0.0, 1.0],
+                    },
+                },
+                {
+                    "name": "load-face-corner-keepout",
+                    "role": "nondesign_void",
+                    "bounds": {
+                        "x": [5.0 / 3.0, 2.0],
+                        "y": [0.0, 0.25],
+                        "z": [0.0, 1.0 / 3.0],
+                    },
+                },
+            ],
+        }
+        resolved = load_case(self.write_case(base))
+        self.assertEqual(
+            [(region["name"], region["role"])
+             for region in resolved["domain_regions"]],
+            [(region["name"], region["role"])
+             for region in base["domain_regions"]],
+        )
+        for actual, expected in zip(
+                resolved["domain_regions"], base["domain_regions"]):
+            for axis in ("x", "y", "z"):
+                for actual_bound, expected_bound in zip(
+                        actual["bounds"][axis], expected["bounds"][axis]):
+                    self.assertAlmostEqual(actual_bound, expected_bound)
+        self.assertEqual(resolved["mesh"]["effective_subdivisions"], [6, 4, 3])
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimizer"] = "GCMMA"
+        with self.assertRaisesRegex(CaseConfigError, "GCMMA currently supports 2D"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimizer"] = "BESO"
+        with self.assertRaisesRegex(CaseConfigError, "2D elasticity cantilevers"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimization"] = {"design_filter": "one_field_sensitivity"}
+        with self.assertRaisesRegex(
+                CaseConfigError,
+                "3D elasticity domain_regions currently require "
+                "design_filter=two_field_density"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimization"] = {"design_filter": "three_field_projected"}
+        with self.assertRaisesRegex(
+                CaseConfigError,
+                "3D elasticity domain_regions currently require "
+                "design_filter=two_field_density"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimization"] = {
+            "regularization_type": "gradient",
+            "regularization_weight": 0.1,
+            "regularization_length_scale": 0.1,
+        }
+        with self.assertRaisesRegex(
+                CaseConfigError,
+                "3D elasticity domain_regions currently require "
+                "regularization_type=none"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["load"]["cases"] = [
+            {
+                "name": "upper-edge", "weight": 0.5,
+                "vertical_traction": -1.0,
+                "patch": {
+                    "center_y": 0.75, "center_z": 0.75,
+                    "width_y": 0.2, "width_z": 0.2,
+                },
+            },
+            {
+                "name": "lower-edge", "weight": 0.5,
+                "vertical_traction": -1.0,
+                "patch": {
+                    "center_y": 0.25, "center_z": 0.25,
+                    "width_y": 0.2, "width_z": 0.2,
+                },
+            },
+        ]
+        with self.assertRaisesRegex(
+                CaseConfigError,
+                "3D elasticity domain_regions currently support one "
+                "cantilever load case"):
             load_case(self.write_case(unsupported))
 
     def test_domain_regions_reject_malformed_names_roles_and_bounds(self):

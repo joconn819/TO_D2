@@ -531,6 +531,108 @@ namespace topd2
       std::vector<ElasticityLoadCaseResponse> load_case_responses;
     };
 
+    struct ElasticityDomainRoleMapping3D
+    {
+      std::vector<DomainRegionRole> roles;
+      std::vector<std::size_t> active_cells;
+    };
+
+    ElasticityDomainRoleMapping3D resolve_elasticity_domain_roles_3d(
+      const unsigned int nx, const unsigned int ny, const unsigned int nz,
+      const DomainRegions3D &regions,
+      const ElasticityLoadPatch3D &load_patch)
+    {
+      ElasticityDomainRoleMapping3D mapping;
+      if (regions.empty())
+        return mapping;
+      const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
+      mapping.roles.assign(n_cells, DomainRegionRole::design);
+      std::vector<unsigned char> assigned(n_cells, 0);
+      std::set<std::string> names;
+      const std::array<unsigned int, 3> extent{{nx, ny, nz}};
+      const std::array<double, 3> physical_extent{{2.0, 1.0, 1.0}};
+      const std::array<double, 3> spacing{{2.0 / nx, 1.0 / ny, 1.0 / nz}};
+      const auto aligned_index = [&extent, &spacing, &physical_extent](
+        const double coordinate, const unsigned int axis) {
+        if (!std::isfinite(coordinate) || coordinate < 0.0 ||
+            coordinate > physical_extent[axis])
+          throw std::invalid_argument(
+            "3D elasticity domain region bounds must lie inside the generated cantilever");
+        const double position = coordinate / spacing[axis];
+        const auto index = static_cast<long long>(std::llround(position));
+        if (index < 0 || index > extent[axis] ||
+            std::abs(position - static_cast<double>(index)) > 1e-9)
+          throw std::invalid_argument(
+            "3D elasticity domain region bounds must align with generated cell faces");
+        return static_cast<unsigned int>(index);
+      };
+      for (const auto &region : regions)
+        {
+          if (region.name.empty() || !names.insert(region.name).second)
+            throw std::invalid_argument(
+              "3D elasticity domain region names must be nonempty and unique");
+          if (region.role != DomainRegionRole::design &&
+              region.role != DomainRegionRole::nondesign_solid &&
+              region.role != DomainRegionRole::nondesign_void)
+            throw std::invalid_argument(
+              "unsupported 3D elasticity domain region role");
+          std::array<unsigned int, 3> lower{}, upper{};
+          for (unsigned int axis = 0; axis < 3; ++axis)
+            {
+              if (!std::isfinite(region.lower[axis]) ||
+                  !std::isfinite(region.upper[axis]) ||
+                  !(region.lower[axis] < region.upper[axis]))
+                throw std::invalid_argument(
+                  "3D elasticity domain region bounds must be finite increasing intervals");
+              lower[axis] = aligned_index(region.lower[axis], axis);
+              upper[axis] = aligned_index(region.upper[axis], axis);
+              if (lower[axis] == upper[axis])
+                throw std::invalid_argument(
+                  "3D elasticity domain region must select at least one cell");
+            }
+          for (unsigned int k = lower[2]; k < upper[2]; ++k)
+            for (unsigned int j = lower[1]; j < upper[1]; ++j)
+              for (unsigned int i = lower[0]; i < upper[0]; ++i)
+                {
+                  const std::size_t cell =
+                    (static_cast<std::size_t>(k) * ny + j) * nx + i;
+                  if (assigned[cell])
+                    throw std::invalid_argument(
+                      "3D elasticity domain regions may not overlap selected cells");
+                  assigned[cell] = 1;
+                  mapping.roles[cell] = region.role;
+                }
+        }
+      for (std::size_t cell = 0; cell < n_cells; ++cell)
+        if (mapping.roles[cell] == DomainRegionRole::design)
+          mapping.active_cells.push_back(cell);
+      if (mapping.active_cells.empty())
+        throw std::invalid_argument(
+          "3D elasticity domain regions must leave at least one design cell");
+
+      const double load_y_min = load_patch.center_y - 0.5 * load_patch.width_y;
+      const double load_y_max = load_patch.center_y + 0.5 * load_patch.width_y;
+      const double load_z_min = load_patch.center_z - 0.5 * load_patch.width_z;
+      const double load_z_max = load_patch.center_z + 0.5 * load_patch.width_z;
+      for (unsigned int k = 0; k < nz; ++k)
+        for (unsigned int j = 0; j < ny; ++j)
+          {
+            const bool loaded =
+              std::min(static_cast<double>(j + 1) / ny, load_y_max) >
+                std::max(static_cast<double>(j) / ny, load_y_min) + 1e-12 &&
+              std::min(static_cast<double>(k + 1) / nz, load_z_max) >
+                std::max(static_cast<double>(k) / nz, load_z_min) + 1e-12;
+            const std::size_t clamp_cell =
+              (static_cast<std::size_t>(k) * ny + j) * nx;
+            const std::size_t load_cell = clamp_cell + nx - 1;
+            if (mapping.roles[clamp_cell] != DomainRegionRole::design ||
+                (loaded && mapping.roles[load_cell] != DomainRegionRole::design))
+              throw std::invalid_argument(
+                "3D elasticity domain regions may not make clamp or loaded-face cells passive");
+          }
+      return mapping;
+    }
+
     template <typename ExecutionSpace>
     ElasticityOptimizationResult run_optimization_3d(
       const unsigned int nx,
@@ -562,7 +664,8 @@ namespace topd2
       const double change_tolerance,
       const double minimum_stiffness_ratio,
       const double minimum_density,
-      const unsigned int polynomial_degree, const bool on_the_fly_filter)
+      const unsigned int polynomial_degree, const bool on_the_fly_filter,
+      const DomainRegions3D &domain_regions)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -637,12 +740,31 @@ namespace topd2
       if (active_load_cases.empty())
         active_load_cases.push_back(
           {"default", 1.0, vertical_traction, load_patch});
+      if (!domain_regions.empty() &&
+          (active_load_cases.size() != 1 || sensitivity_filter ||
+           projection.enabled ||
+           regularization.type != DensityRegularizationType::none ||
+           (optimizer_type != OptimizerType::optimality_criteria &&
+            optimizer_type != OptimizerType::moving_asymptotes)))
+        throw std::invalid_argument(
+          "3D elasticity domain roles currently require single-load OC/MMA with two-field density filtering and no projection or regularization");
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
       if (n_cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw std::invalid_argument("3D elasticity grid is too large");
       constexpr double width = 2.0;
       constexpr double total_volume = 2.0;
       const double void_fraction = minimum_stiffness_ratio;
+      const auto role_mapping = resolve_elasticity_domain_roles_3d(
+        nx, ny, nz, domain_regions, active_load_cases.front().patch);
+      const bool has_domain_regions = !domain_regions.empty();
+      const std::size_t n_design = has_domain_regions ?
+        role_mapping.active_cells.size() : n_cells;
+      const auto active_cell = [&role_mapping, has_domain_regions](
+        const std::size_t i) {
+        return has_domain_regions ? role_mapping.active_cells[i] : i;
+      };
+      const double design_domain_volume =
+        static_cast<double>(n_design) * total_volume / n_cells;
       double current_penalty = penalty;
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
@@ -652,12 +774,21 @@ namespace topd2
       DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
                                              width / nx, 1.0 / ny,
                                              1.0 / nz, filter_radius, on_the_fly_filter);
-      Kokkos::View<double *, MemorySpace> design("elasticity_3d_design", n_cells);
-      Kokkos::View<double *, MemorySpace> updated("elasticity_3d_updated", n_cells);
+      Kokkos::View<double *, MemorySpace> design("elasticity_3d_design", n_design);
+      Kokkos::View<double *, MemorySpace> updated("elasticity_3d_updated", n_design);
       Kokkos::View<double *, MemorySpace> cell_volumes(
         "elasticity_3d_cell_volumes", n_cells);
       Kokkos::View<double *, MemorySpace> design_volume_gradient(
-        "elasticity_3d_design_volume_gradient", n_cells);
+        "elasticity_3d_design_volume_gradient", n_design);
+      Kokkos::View<double *, MemorySpace> full_design_volume_gradient;
+      Kokkos::View<double *, MemorySpace> filter_input;
+      if (has_domain_regions)
+        {
+          full_design_volume_gradient = Kokkos::View<double *, MemorySpace>(
+            "elasticity_3d_full_design_volume_gradient", n_cells);
+          filter_input = Kokkos::View<double *, MemorySpace>(
+            "elasticity_3d_role_filter_input", n_cells);
+        }
       Kokkos::View<double *, MemorySpace> unprojected(
         "elasticity_3d_filtered_density", n_cells);
       Kokkos::View<double *, MemorySpace> physical;
@@ -685,14 +816,20 @@ namespace topd2
       Kokkos::View<double *, MemorySpace> physical_sensitivity(
         "elasticity_3d_physical_sensitivity", n_cells);
       Kokkos::View<double *, MemorySpace> design_sensitivity(
-        "elasticity_3d_design_sensitivity", n_cells);
+        "elasticity_3d_design_sensitivity", n_design);
+      Kokkos::View<double *, MemorySpace> full_design_sensitivity;
+      if (has_domain_regions)
+        full_design_sensitivity = Kokkos::View<double *, MemorySpace>(
+          "elasticity_3d_full_design_sensitivity", n_cells);
       auto host_design = Kokkos::create_mirror_view(design);
       auto host_volumes = Kokkos::create_mirror_view(cell_volumes);
+      for (std::size_t i = 0; i < n_design; ++i)
+        host_design(i) = optimizer_type == OptimizerType::bidirectional_evolution ?
+          1.0 : volume_fraction;
       for (std::size_t i = 0; i < n_cells; ++i)
         {
-          host_design(i) = optimizer_type == OptimizerType::bidirectional_evolution ?
-            1.0 : volume_fraction;
-          host_volumes(i) = cell_volume;
+          host_volumes(i) = !has_domain_regions || role_mapping.roles[i] ==
+              DomainRegionRole::design ? cell_volume : 0.0;
         }
       Kokkos::deep_copy(design, host_design);
       Kokkos::deep_copy(cell_volumes, host_volumes);
@@ -704,6 +841,14 @@ namespace topd2
       unsigned int linear_solve_evaluation = 0;
       unsigned int linear_solve_optimization_iteration = 0;
       std::string linear_solve_phase = "initial_design";
+      auto gather_active = [&](const auto &full_view, auto &active_view) {
+        const auto host_full = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), full_view);
+        auto host_active = Kokkos::create_mirror_view(active_view);
+        for (std::size_t i = 0; i < n_design; ++i)
+          host_active(i) = host_full(active_cell(i));
+        Kokkos::deep_copy(active_view, host_active);
+      };
       auto update_volume_gradient = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(design_volume_gradient, cell_volumes);
@@ -716,15 +861,38 @@ namespace topd2
             filter.apply_transpose(physical_volume_gradient,
                                    design_volume_gradient);
           }
+        else if (has_domain_regions)
+          {
+            filter.apply_transpose(cell_volumes,
+                                   full_design_volume_gradient);
+            gather_active(full_design_volume_gradient,
+                          design_volume_gradient);
+          }
         else
           filter.apply_transpose(cell_volumes, design_volume_gradient);
       };
 
       auto evaluate = [&]() {
+        if (has_domain_regions)
+          {
+            const auto host_active_design = Kokkos::create_mirror_view_and_copy(
+              Kokkos::HostSpace(), design);
+            auto host_full_design = Kokkos::create_mirror_view(filter_input);
+            for (std::size_t i = 0; i < n_cells; ++i)
+              host_full_design(i) = role_mapping.roles[i] ==
+                  DomainRegionRole::nondesign_solid ? 1.0 :
+                (role_mapping.roles[i] == DomainRegionRole::nondesign_void ?
+                   minimum_density : 0.0);
+            for (std::size_t i = 0; i < n_design; ++i)
+              host_full_design(active_cell(i)) = host_active_design(i);
+            Kokkos::deep_copy(filter_input, host_full_design);
+          }
+        const auto &filter_design = has_domain_regions ? filter_input : design;
         if (sensitivity_filter)
-          Kokkos::deep_copy(unprojected, design);
+          Kokkos::deep_copy(unprojected, filter_design);
         else
-          filter.apply_density(design, unprojected, minimum_density, 1.0);
+          filter.apply_density(filter_design, unprojected,
+                               minimum_density, 1.0);
         if (projection.enabled)
           {
             apply_smooth_heaviside_projection<ExecutionSpace>(
@@ -757,6 +925,15 @@ namespace topd2
             physical_density[i] = host_physical(i);
             reported_density[i] = host_reported(i);
             volume_density[i] = host_volume(i);
+            if (has_domain_regions && role_mapping.roles[i] !=
+                DomainRegionRole::design)
+              {
+                const double fixed_density = role_mapping.roles[i] ==
+                    DomainRegionRole::nondesign_solid ? 1.0 : minimum_density;
+                physical_density[i] = fixed_density;
+                reported_density[i] = fixed_density;
+                volume_density[i] = fixed_density;
+              }
           }
         std::vector<double> aggregate_sensitivities(n_cells, 0.0);
         std::vector<ElasticityLoadCaseResponse> case_responses;
@@ -788,20 +965,26 @@ namespace topd2
         auto host_physical_sensitivity =
           Kokkos::create_mirror_view(physical_sensitivity);
         for (std::size_t i = 0; i < n_cells; ++i)
-          host_physical_sensitivity(i) = aggregate_sensitivities[i];
+          host_physical_sensitivity(i) = has_domain_regions &&
+              role_mapping.roles[i] != DomainRegionRole::design ?
+            0.0 : aggregate_sensitivities[i];
         Kokkos::deep_copy(physical_sensitivity, host_physical_sensitivity);
         if (projection.enabled)
           apply_smooth_heaviside_derivative_with_floor<ExecutionSpace>(
             unprojected, physical, physical_sensitivity,
             current_projection_beta, thresholds.eroded, minimum_density);
+        auto &full_sensitivity = has_domain_regions ?
+          full_design_sensitivity : design_sensitivity;
         if (sensitivity_filter &&
             optimizer_type == OptimizerType::bidirectional_evolution)
-          filter.apply_transpose(physical_sensitivity, design_sensitivity);
+          filter.apply_transpose(physical_sensitivity, full_sensitivity);
         else if (sensitivity_filter)
           filter.apply_sensitivity(design, physical_sensitivity,
-                                   design_sensitivity, minimum_density);
+                                   full_sensitivity, minimum_density);
         else
-          filter.apply_transpose(physical_sensitivity, design_sensitivity);
+          filter.apply_transpose(physical_sensitivity, full_sensitivity);
+        if (has_domain_regions)
+          gather_active(full_design_sensitivity, design_sensitivity);
         const auto host_design_sensitivity = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), design_sensitivity);
         double regularization_value = 0.0;
@@ -825,10 +1008,10 @@ namespace topd2
         result.load_case_responses = std::move(case_responses);
         result.physical_density = std::move(reported_density);
         result.volume_density = std::move(volume_density);
-        result.design_sensitivities.resize(n_cells);
-        for (std::size_t i = 0; i < n_cells; ++i)
+        result.design_sensitivities.resize(n_design);
+        for (std::size_t i = 0; i < n_design; ++i)
           result.design_sensitivities[i] = host_design_sensitivity(i) +
-            host_regularization_sensitivity(i);
+            host_regularization_sensitivity(active_cell(i));
         return result;
       };
 
@@ -869,9 +1052,9 @@ namespace topd2
       result.history.reserve(iterations + 1);
       auto physical_volume_fraction = [&](const std::vector<double> &densities) {
         double volume = 0.0;
-        for (const double density : densities)
-          volume += density * cell_volume;
-        return volume / total_volume;
+        for (std::size_t i = 0; i < n_design; ++i)
+          volume += densities[active_cell(i)] * cell_volume;
+        return volume / design_domain_volume;
       };
       result.history.push_back({0,
                                 current.compliance,
@@ -902,14 +1085,33 @@ namespace topd2
               current = evaluate_timed_design();
             }
           update_volume_gradient();
-          const double optimizer_target_volume = projection.enabled ?
+          double optimizer_target_volume = projection.enabled ?
             projection_linearized_volume_target<ExecutionSpace>(
               design, design_volume_gradient,
               physical_volume_fraction(current.volume_density) * total_volume,
               volume_fraction * total_volume) :
             volume_fraction * total_volume;
+          if (has_domain_regions)
+            {
+              const auto host_active_design =
+                Kokkos::create_mirror_view_and_copy(
+                  Kokkos::HostSpace(), design);
+              const auto host_active_volume_gradient =
+                Kokkos::create_mirror_view_and_copy(
+                  Kokkos::HostSpace(), design_volume_gradient);
+              double linearized_design_volume = 0.0;
+              for (std::size_t i = 0; i < n_design; ++i)
+                linearized_design_volume += host_active_design(i) *
+                  host_active_volume_gradient(i);
+              const double fixed_volume_offset =
+                physical_volume_fraction(current.volume_density) *
+                  design_domain_volume - linearized_design_volume;
+              optimizer_target_volume =
+                volume_fraction * design_domain_volume -
+                fixed_volume_offset;
+            }
           auto host_sensitivity = Kokkos::create_mirror_view(design_sensitivity);
-          for (std::size_t i = 0; i < n_cells; ++i)
+          for (std::size_t i = 0; i < n_design; ++i)
             host_sensitivity(i) = current.design_sensitivities[i];
           Kokkos::deep_copy(design_sensitivity, host_sensitivity);
           time_optimizer_update([&]() { update_design(optimizer_type,
@@ -932,7 +1134,7 @@ namespace topd2
           double maximum_change = 0.0;
           Kokkos::parallel_reduce(
             "elasticity_3d_max_design_change",
-            Kokkos::RangePolicy<ExecutionSpace>(0, n_cells),
+            Kokkos::RangePolicy<ExecutionSpace>(0, n_design),
             KOKKOS_LAMBDA(const std::size_t i, double &maximum) {
               maximum = fmax(maximum, fabs(updated(i) - design(i)));
             },
@@ -1429,7 +1631,8 @@ namespace topd2
     const double minimum_stiffness_ratio,
     const double minimum_density,
     const std::vector<ElasticityLoadCase3D> &load_cases,
-    const unsigned int polynomial_degree, const bool on_the_fly_filter)
+    const unsigned int polynomial_degree, const bool on_the_fly_filter,
+    const DomainRegions3D &domain_regions)
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
@@ -1468,7 +1671,9 @@ namespace topd2
                                                   change_tolerance,
                                                   minimum_stiffness_ratio,
                                                   minimum_density,
-                                                  polynomial_degree, on_the_fly_filter);
+                                                  polynomial_degree,
+                                                  on_the_fly_filter,
+                                                  domain_regions);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -1502,7 +1707,9 @@ namespace topd2
                                                 change_tolerance,
                                                 minimum_stiffness_ratio,
                                                 minimum_density,
-                                                polynomial_degree, on_the_fly_filter);
+                                                polynomial_degree,
+                                                on_the_fly_filter,
+                                                domain_regions);
   }
 
   ElasticityComplianceResult

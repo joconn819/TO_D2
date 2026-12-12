@@ -158,6 +158,64 @@ if(BUILD_TESTING)
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   endif()
 
+  set(_elasticity_domain_regions_3d_case
+    "${CMAKE_SOURCE_DIR}/cases/elasticity-domain-regions-3d.json")
+  set(_elasticity_domain_regions_3d_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/elasticity-domain-regions-3d-serial")
+  set(_elasticity_domain_regions_3d_serial_prefix
+    "${_elasticity_domain_regions_3d_serial_directory}/elasticity-domain-regions-3d")
+  add_test(NAME elasticity_domain_regions_3d_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+      "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+      "${_elasticity_domain_regions_3d_case}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_elasticity_domain_regions_3d_serial_directory}"
+      --no-realization)
+  add_test(NAME elasticity_domain_regions_3d_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_elasticity_domain_regions_3d.py"
+      "${_elasticity_domain_regions_3d_serial_prefix}")
+  set_tests_properties(elasticity_domain_regions_3d_case_outputs_serial PROPERTIES
+    DEPENDS elasticity_domain_regions_3d_case_run_serial)
+  set_tests_properties(elasticity_domain_regions_3d_case_run_serial
+    elasticity_domain_regions_3d_case_outputs_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
+  if(Kokkos_ENABLE_CUDA)
+    set(_elasticity_domain_regions_3d_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/elasticity-domain-regions-3d-cuda")
+    set(_elasticity_domain_regions_3d_cuda_prefix
+      "${_elasticity_domain_regions_3d_cuda_directory}/elasticity-domain-regions-3d")
+    add_test(NAME elasticity_domain_regions_3d_case_run_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+        "${_elasticity_domain_regions_3d_case}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_elasticity_domain_regions_3d_cuda_directory}"
+        --no-realization)
+    add_test(NAME elasticity_domain_regions_3d_case_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_elasticity_domain_regions_3d.py"
+        "${_elasticity_domain_regions_3d_cuda_prefix}")
+    add_test(NAME elasticity_domain_regions_3d_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_elasticity_domain_regions_3d_serial_prefix}.csv"
+        "${_elasticity_domain_regions_3d_cuda_prefix}.csv")
+    set_tests_properties(elasticity_domain_regions_3d_case_outputs_cuda PROPERTIES
+      DEPENDS elasticity_domain_regions_3d_case_run_cuda)
+    set_tests_properties(elasticity_domain_regions_3d_backend_parity PROPERTIES
+      DEPENDS "elasticity_domain_regions_3d_case_run_serial;elasticity_domain_regions_3d_case_run_cuda")
+    set_tests_properties(elasticity_domain_regions_3d_case_run_cuda
+      elasticity_domain_regions_3d_case_outputs_cuda elasticity_domain_regions_3d_backend_parity
+      PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "CUDA_VISIBLE_DEVICES=0;DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1"
+      ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    set_tests_properties(elasticity_domain_regions_3d_case_run_serial
+      elasticity_domain_regions_3d_case_outputs_serial PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
+
   set(_elasticity_domain_regions_case
     "${CMAKE_SOURCE_DIR}/cases/elasticity-domain-regions-2d.json")
   set(_elasticity_domain_regions_serial_directory

@@ -2324,13 +2324,16 @@ int main(int argc, char **argv)
       if (physics == "elasticity")
         {
           topd2::ElasticityOptimizationResult result;
-          const auto design_regions = domain_regions(options, dimension);
-          if (!design_regions.empty() &&
-              (dimension != 2 || benchmark != "cantilever" ||
+          const auto design_regions = dimension == 2 ?
+            domain_regions(options, dimension) : topd2::DomainRegions2D{};
+          const auto design_regions_3d = dimension == 3 ?
+            domain_regions_3d(options) : topd2::DomainRegions3D{};
+          if ((!design_regions.empty() || !design_regions_3d.empty()) &&
+              (benchmark != "cantilever" ||
                formulation != topd2::OptimizationFormulation::nand ||
                required(options, "--response-type") != "compliance"))
             throw std::invalid_argument(
-              "elasticity domain regions currently require NAND 2D cantilever compliance optimization");
+              "elasticity domain regions require NAND cantilever compliance optimization");
           const auto optimization_call_start = Clock::now();
           if (dimension == 3)
             {
@@ -2368,7 +2371,8 @@ int main(int argc, char **argv)
                 minimum_stiffness_ratio,
                 minimum_density,
                 elasticity_load_cases_3d,
-                polynomial_degree, selected_on_the_fly_filter(options));
+                polynomial_degree, selected_on_the_fly_filter(options),
+                design_regions_3d);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(

@@ -466,7 +466,8 @@ namespace topd2
     double minimum_stiffness_ratio = 1e-3,
     double minimum_density = 1e-3,
     const std::vector<ElasticityLoadCase3D> &load_cases = {},
-    unsigned int polynomial_degree = 1, bool on_the_fly_filter = false);
+    unsigned int polynomial_degree = 1, bool on_the_fly_filter = false,
+    const DomainRegions3D &domain_regions = {});
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

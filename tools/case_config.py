@@ -282,12 +282,15 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
                mesh["type"] == "generated_box")
     elasticity_2d = (elasticity_case and dimension == 2 and
                      mesh["type"] == "generated_rectangle")
-    if (not (heat_2d or heat_3d or elasticity_2d) or
+    elasticity_3d = (elasticity_case and dimension == 3 and
+                     mesh["type"] == "generated_box")
+    if (not (heat_2d or heat_3d or elasticity_2d or elasticity_3d) or
             formulation != "NAND" or run_mode != "optimization"):
         raise CaseConfigError(
             "domain_regions currently require generated 2D NAND heat "
             "volume_to_sink or elasticity cantilever optimization, or "
-            "generated 3D NAND heat volume_to_sink optimization"
+            "generated 3D NAND heat volume_to_sink or elasticity cantilever "
+            "optimization"
         )
     if elasticity_2d:
         if response_type != "compliance":
@@ -314,6 +317,32 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
             raise CaseConfigError(
                 "elasticity domain_regions currently support one cantilever "
                 "load case"
+            )
+    if elasticity_3d:
+        if response_type != "compliance":
+            raise CaseConfigError(
+                "3D elasticity domain_regions currently require the "
+                "compliance objective"
+            )
+        if optimizer not in {"OC", "MMA"}:
+            raise CaseConfigError(
+                "3D elasticity domain_regions currently support OC or MMA "
+                "optimization"
+            )
+        if design_filter != "two_field_density":
+            raise CaseConfigError(
+                "3D elasticity domain_regions currently require "
+                "design_filter=two_field_density"
+            )
+        if regularization_type != "none":
+            raise CaseConfigError(
+                "3D elasticity domain_regions currently require "
+                "regularization_type=none"
+            )
+        if len(load_cases) > 1:
+            raise CaseConfigError(
+                "3D elasticity domain_regions currently support one "
+                "cantilever load case"
             )
     if heat_3d:
         if optimizer not in {"OC", "MMA"}:

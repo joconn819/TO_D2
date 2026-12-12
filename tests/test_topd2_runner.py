@@ -185,6 +185,105 @@ class CaseRunnerTests(unittest.TestCase):
             [[[1, 1], [0, 1]], [[1, 1], [0, 1]]],
         ])
 
+    def test_3d_elasticity_domain_regions_are_archived_and_forwarded(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case_path = temporary / "elasticity-3d-domain-regions.json"
+            case = {
+                "name": "elasticity-3d-domain-regions",
+                "physics": "elasticity",
+                "benchmark": "cantilever",
+                "formulation": "NAND",
+                "dimension": 3,
+                "optimizer": "MMA",
+                "linear_solver": "CGJacobi",
+                "mesh": {
+                    "type": "generated_box",
+                    "nx": 6, "ny": 4, "nz": 3,
+                    "width": 2.0, "height": 1.0, "depth": 1.0,
+                },
+                "load": {
+                    "vertical_traction": -1.0,
+                    "patch": {
+                        "center_y": 0.5, "center_z": 0.5,
+                        "width_y": 0.2, "width_z": 0.2,
+                    },
+                },
+                "domain_regions": [
+                    {
+                        "name": "solid-web",
+                        "role": "nondesign_solid",
+                        "bounds": {
+                            "x": [2.0 / 3.0, 1.0],
+                            "y": [0.0, 1.0],
+                            "z": [0.0, 1.0],
+                        },
+                    },
+                    {
+                        "name": "load-face-corner-keepout",
+                        "role": "nondesign_void",
+                        "bounds": {
+                            "x": [5.0 / 3.0, 2.0],
+                            "y": [0.0, 0.25],
+                            "z": [0.0, 1.0 / 3.0],
+                        },
+                    },
+                ],
+            }
+            case_path.write_text(json.dumps(case))
+            recorded_arguments = temporary / "arguments.json"
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                f"pathlib.Path({str(recorded_arguments)!r}).write_text(json.dumps(sys.argv[1:]))\n"
+            )
+            executable.chmod(0o755)
+            output_directory = temporary / "outputs"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(output_directory)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(recorded_arguments.read_text())
+            forwarded = dict(zip(arguments[::2], arguments[1::2]))
+            parsed_regions = json.loads(forwarded["--domain-regions-json"])
+            resolved = json.loads(
+                (output_directory /
+                 "elasticity-3d-domain-regions.resolved.json").read_text()
+            )
+            self.assertEqual(parsed_regions, resolved["domain_regions"])
+            role_map = json.loads(
+                (output_directory /
+                 "elasticity-3d-domain-regions.domain-regions.json").read_text()
+            )
+            self.assertEqual(role_map["dimensions_xyz"], [6, 4, 3])
+            self.assertEqual(role_map["role_counts"], {
+                "design": 59, "nondesign_solid": 12, "nondesign_void": 1,
+            })
+            self.assertEqual(role_map["layers_zyx_run_length_encoded"], [
+                [
+                    [[0, 2], [1, 1], [0, 2], [2, 1]],
+                    [[0, 2], [1, 1], [0, 3]],
+                    [[0, 2], [1, 1], [0, 3]],
+                    [[0, 2], [1, 1], [0, 3]],
+                ],
+                [
+                    [[0, 2], [1, 1], [0, 3]],
+                    [[0, 2], [1, 1], [0, 3]],
+                    [[0, 2], [1, 1], [0, 3]],
+                    [[0, 2], [1, 1], [0, 3]],
+                ],
+                [
+                    [[0, 2], [1, 1], [0, 3]],
+                    [[0, 2], [1, 1], [0, 3]],
+                    [[0, 2], [1, 1], [0, 3]],
+                    [[0, 2], [1, 1], [0, 3]],
+                ],
+            ])
+
     def test_sampled_sources_on_heat_load_cases_are_archived_and_forwarded(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)
