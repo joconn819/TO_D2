@@ -1,0 +1,41 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "centered-load"
+    ],
+    "supports": [
+      "clamp-left"
+    ]
+  },
+  "geometry": {
+    "area": 0.79998779296875,
+    "enclosed_volume": 0.0399993896484358,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      256,
+      128
+    ],
+    "spacing": [
+      0.0078125,
+      0.0078125
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "beso-width-control-256x128-width-penalty-0004",
+  "threshold": 0.5,
+  "units": "m",
+  "validation": {
+    "attachment_added_area": 0.0,
+    "attachment_added_cells": 0,
+    "boundary_loop_count": 11,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.399993896484375,
+    "retained_density_cells": 13107,
+    "triangle_count": 57632,
+    "volume_relative_error": 4.250137368092764e-14,
+    "watertight": true
+  }
+}

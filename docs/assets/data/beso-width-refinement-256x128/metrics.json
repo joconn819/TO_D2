@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "units": "m",
+  "runs": {
+    "baseline": {
+      "case": "beso-width-control-256x128-baseline.json",
+      "grid": [
+        256,
+        128
+      ],
+      "design_cells": 32768,
+      "optimizer": "BESO_CONNECTED",
+      "filter": "density-weighted sensitivity (one_field_sensitivity)",
+      "filter_radius_m": 0.075,
+      "width_window_cells": 0,
+      "width_penalty": 0.0,
+      "iterations": 120,
+      "stop_reason": "iteration_limit",
+      "best_design_restored": true,
+      "best_design_iteration": 108,
+      "design_objective": 2.784558090947878,
+      "volume_fraction": 0.399993896484375,
+      "solid_compliance": 2.7911842562981324,
+      "solid_dofs": 28254,
+      "maximum_displacement": 13.817164422891206,
+      "relative_free_residual": 2.788138481067373e-10,
+      "relative_vertical_force_imbalance": 2.9243829580138936e-12,
+      "retained_cells": 13107,
+      "four_neighbor_components": 1,
+      "perimeter_edges_per_solid_cell": 0.1560997940032044,
+      "boundary_loop_count": 5,
+      "watertight": true,
+      "volume_relative_error": 4.579739857863223e-14,
+      "member_width_proxy": {
+        "sample_count": 495,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 15.124515496597098,
+        "p90_cell_units": 31.0,
+        "p10_physical": 0.0078125,
+        "median_physical": 0.11816027731716483,
+        "p90_physical": 0.2421875,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "optimization_loop_seconds": 253.195077544,
+      "maximum_rss_kib": 116924
+    },
+    "width_penalty_0004": {
+      "case": "beso-width-control-256x128-width-penalty-0004.json",
+      "grid": [
+        256,
+        128
+      ],
+      "design_cells": 32768,
+      "optimizer": "BESO_CONNECTED",
+      "filter": "density-weighted sensitivity (one_field_sensitivity)",
+      "filter_radius_m": 0.075,
+      "width_window_cells": 24,
+      "width_penalty": 0.0004,
+      "iterations": 120,
+      "stop_reason": "iteration_limit",
+      "best_design_restored": true,
+      "best_design_iteration": 53,
+      "design_objective": 2.841276340784203,
+      "volume_fraction": 0.399993896484375,
+      "solid_compliance": 2.849303624983386,
+      "solid_dofs": 28798,
+      "maximum_displacement": 14.085384243663755,
+      "relative_free_residual": 2.849580722478898e-10,
+      "relative_vertical_force_imbalance": 3.707090190374629e-12,
+      "retained_cells": 13107,
+      "four_neighbor_components": 1,
+      "perimeter_edges_per_solid_cell": 0.19851987487602044,
+      "boundary_loop_count": 11,
+      "watertight": true,
+      "volume_relative_error": 4.250137368092764e-14,
+      "member_width_proxy": {
+        "sample_count": 533,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 9.770329614269007,
+        "p90_cell_units": 23.0,
+        "p10_physical": 0.0078125,
+        "median_physical": 0.07633070011147662,
+        "p90_physical": 0.1796875,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "optimization_loop_seconds": 287.606327066,
+      "maximum_rss_kib": 117140
+    }
+  },
+  "interpretation": {
+    "p90_width_change_fraction": -0.25806451612903225,
+    "solid_compliance_change_fraction": 0.02082247653629854,
+    "perimeter_change_fraction": 0.27174975562072334
+  },
+  "cuda_candidate_check": {
+    "history_checker": "tests/check_backend_parity.py passed",
+    "final_binary_mask_identical": true,
+    "initial_objective_abs_delta": 2.149391775674303e-13,
+    "final_objective_abs_delta": 1.2967404927621828e-13,
+    "solid_compliance_abs_delta": 3.8680170177940454e-13,
+    "solid_free_residual_cuda": 2.8496296197530236e-10,
+    "solid_force_imbalance_cuda": 3.668843007176292e-12,
+    "maximum_rss_kib": 337760
+  }
+}
