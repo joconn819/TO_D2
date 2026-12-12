@@ -54,40 +54,48 @@ def validate(prefix):
     )
     if len(resolved["domain_regions"]) != 2:
         raise AssertionError("resolved 3D case lost its named regions")
-    if role_map["dimensions_xyz"] != [6, 4, 3]:
+    nx, ny, nz = role_map["dimensions_xyz"]
+    if role_map["dimensions_xyz"] != resolved["mesh"]["effective_subdivisions"]:
         raise AssertionError("archived 3D region map has incorrect dimensions")
-    if role_map["role_counts"] != {
-        "design": 59, "nondesign_solid": 12, "nondesign_void": 1,
-    }:
-        raise AssertionError("archived 3D role map has incorrect cell counts")
-    if summary["iterations"] != 3:
+    expected_iterations = resolved["optimization"]["iterations"]
+    if summary["iterations"] != expected_iterations:
         raise AssertionError("3D regional elasticity case missed updates")
     if not math.isfinite(summary["initial_objective"]) or not math.isfinite(
             summary["final_objective"]):
         raise AssertionError("3D regional elasticity objective is not finite")
-    if not math.isclose(summary["volume_fraction"], 0.4,
+    target_volume = resolved["optimization"]["volume_fraction"]
+    if not math.isclose(summary["volume_fraction"], target_volume,
                         rel_tol=0.0, abs_tol=1e-8):
         raise AssertionError("3D design-domain volume fraction is incorrect")
     density = read_hex_cell_density(Path(str(prefix) + ".vtu"))
-    if len(density) != 72:
+    if len(density) != nx * ny * nz:
         raise AssertionError("3D density grid changed size")
+    code_to_role = {int(code): role for code, role in role_map["role_codes"].items()}
+    cell_roles = []
+    for layer in role_map["layers_zyx_run_length_encoded"]:
+        for row in layer:
+            for code, count in row:
+                cell_roles.extend([code_to_role[code]] * count)
+    if len(cell_roles) != len(density):
+        raise AssertionError("archived 3D run-length map has incorrect size")
+    counts = {role: cell_roles.count(role)
+              for role in ("design", "nondesign_solid", "nondesign_void")}
+    if counts != role_map["role_counts"]:
+        raise AssertionError("archived 3D role-map counts are inconsistent")
     active = []
-    for k in range(3):
-        for j in range(4):
-            for i in range(6):
-                index = (k * 4 + j) * 6 + i
-                value = density[index]
-                if i == 2:
-                    if abs(value - 1.0) > 2e-6:
-                        raise AssertionError("nondesign-solid 3D role changed density")
-                elif i == 4 and j == 0 and k == 0:
-                    if abs(value - 0.001) > 2e-6:
-                        raise AssertionError("nondesign-void 3D role changed density")
-                else:
-                    active.append(value)
-    if len(active) != 59:
-        raise AssertionError("3D active design-cell count is incorrect")
-    if not math.isclose(sum(active) / len(active), 0.4,
+    minimum_density = resolved["optimization"]["minimum_density"]
+    for role, value in zip(cell_roles, density):
+        if role == "nondesign_solid":
+            if abs(value - 1.0) > 2e-6:
+                raise AssertionError("nondesign-solid 3D role changed density")
+        elif role == "nondesign_void":
+            if abs(value - minimum_density) > 2e-6:
+                raise AssertionError("nondesign-void 3D role changed density")
+        else:
+            active.append(value)
+    if not active:
+        raise AssertionError("3D case has no active design cells")
+    if not math.isclose(sum(active) / len(active), target_volume,
                         rel_tol=0.0, abs_tol=2e-6):
         raise AssertionError("3D active density does not meet target volume")
     print(f"validated 3D passive elasticity roles for {prefix.name}")
