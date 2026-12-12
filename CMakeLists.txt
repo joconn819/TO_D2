@@ -6,6 +6,32 @@ find_package(deal.II 9.9.0 REQUIRED
 find_package(Kokkos CONFIG REQUIRED)
 deal_ii_initialize_cached_variables()
 
+# Kokkos's nvcc_wrapper looks for CUDA_ROOT at compile time. CMake can find
+# the toolkit without exporting that variable, so carry the discovered root
+# into every compile/link launcher invocation for CUDA-enabled builds.
+if(Kokkos_ENABLE_CUDA)
+  find_package(CUDAToolkit REQUIRED)
+  get_filename_component(_TO_D2_CUDA_BIN
+    "${CUDAToolkit_NVCC_EXECUTABLE}" DIRECTORY)
+  get_filename_component(_TO_D2_CUDA_ROOT "${_TO_D2_CUDA_BIN}" DIRECTORY)
+  if(NOT EXISTS "${_TO_D2_CUDA_ROOT}/bin/nvcc")
+    message(FATAL_ERROR
+      "CMake found the CUDA toolkit but nvcc is missing under "
+      "${_TO_D2_CUDA_ROOT}/bin. Set CUDAToolkit_ROOT to the toolkit root.")
+  endif()
+  set(ENV{CUDA_ROOT} "${_TO_D2_CUDA_ROOT}")
+
+  foreach(_TO_D2_LAUNCH_PROPERTY RULE_LAUNCH_COMPILE RULE_LAUNCH_LINK)
+    get_property(_TO_D2_LAUNCHER GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY})
+    if(_TO_D2_LAUNCHER AND
+       _TO_D2_LAUNCHER MATCHES "kokkos_launch_compiler")
+      set_property(GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY}
+        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} ${_TO_D2_LAUNCHER}")
+    endif()
+  endforeach()
+  message(STATUS "CUDA_ROOT for Kokkos builds: ${_TO_D2_CUDA_ROOT}")
+endif()
+
 add_executable(topd2
   App/main.cc
   Models/Elasticity.cc

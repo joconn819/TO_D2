@@ -165,6 +165,11 @@ cmake --build build/dealii --parallel 1
 cmake --install build/dealii
 ```
 
+The root project's CUDA-enabled CMake configuration discovers the toolkit
+through `CUDAToolkit_ROOT` and carries that path into Kokkos's compile and link
+launchers. This sets `CUDA_ROOT` for build commands, so subsequent
+`cmake --build` calls do not require a CUDA-specific shell environment.
+
 The `tests` CMake project builds tests against the selected deal.II and Kokkos
 installations. Configure and run both backends with:
 
