@@ -1,0 +1,55 @@
+{
+  "name": "mma-heat-512x256-20-update-on-the-fly",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 512,
+    "ny": 256,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "thermal_conductivity": 1.0
+  },
+  "load": {
+    "heat_source": 1.0,
+    "sink": {
+      "center_y": 0.5,
+      "width_y": 0.2
+    }
+  },
+  "response": {
+    "type": "thermal_compliance"
+  },
+  "optimization": {
+    "design_filter": "two_field_density",
+    "volume_fraction": 0.4,
+    "iterations": 20,
+    "filter_radius": 0.015625,
+    "move_limit": 0.1,
+    "material_interpolation": "SIMP",
+    "penalty": 3.0,
+    "penalty_final": 3.0,
+    "minimum_density": 0.001,
+    "change_tolerance": 0.01,
+    "filter_storage": "on_the_fly"
+  },
+  "solver_options": {
+    "relative_tolerance": 5e-09,
+    "maximum_iterations": 3000
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  }
+}
