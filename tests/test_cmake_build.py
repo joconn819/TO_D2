@@ -47,6 +47,30 @@ class CMakeBuildTests(unittest.TestCase):
 
             self.assertEqual(cmake_build.cuda_root_from_cache(cache), toolkit)
 
+    def test_detects_cuda_enabled_without_cmake_cache_type(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory) / "CMakeCache.txt"
+            cache.write_text("Kokkos_ENABLE_CUDA:UNINITIALIZED=ON\n",
+                             encoding="utf-8")
+
+            self.assertTrue(cmake_build.cuda_enabled_in_cache(cache))
+
+    def test_detects_cuda_enabled_with_boolean_cache_type(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory) / "CMakeCache.txt"
+            cache.write_text("Kokkos_ENABLE_CUDA:BOOL=ON\n",
+                             encoding="utf-8")
+
+            self.assertTrue(cmake_build.cuda_enabled_in_cache(cache))
+
+    def test_does_not_treat_disabled_cache_as_cuda_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cache = Path(directory) / "CMakeCache.txt"
+            cache.write_text("Kokkos_ENABLE_CUDA:BOOL=OFF\n",
+                             encoding="utf-8")
+
+            self.assertFalse(cmake_build.cuda_enabled_in_cache(cache))
+
 
 if __name__ == "__main__":
     unittest.main()

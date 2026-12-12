@@ -47,6 +47,21 @@ def cuda_root_from_cache(cache_path):
     return None
 
 
+def cuda_enabled_in_cache(cache_path):
+    """Return whether the cache explicitly enables the Kokkos CUDA backend.
+
+    CMake writes command-line ``-D`` options without a type as UNINITIALIZED,
+    so checking only ``:BOOL=ON`` silently misses those builds.
+    """
+    for line in cache_path.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith(("//", "#")):
+            continue
+        key, separator, value = line.partition("=")
+        if separator and key.split(":", 1)[0] == "Kokkos_ENABLE_CUDA":
+            return value.strip().upper() in {"ON", "TRUE", "YES", "1"}
+    return False
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=("Run cmake --build and preserve the configured CUDA toolkit "
@@ -72,8 +87,7 @@ def main(argv=None):
             [str(cuda_root / "bin"), env.get("PATH", "")]
         )
     else:
-        cache = cache_path.read_text(encoding="utf-8")
-        if "Kokkos_ENABLE_CUDA:BOOL=ON" in cache:
+        if cuda_enabled_in_cache(cache_path):
             parser.error(
                 "this build uses CUDA, but nvcc was not found; install the toolkit "
                 "or set CUDA_ROOT to its root directory"

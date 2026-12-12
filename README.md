@@ -180,6 +180,10 @@ CUDA-enabled Kokkos and deal.II build trees; it recovers `CUDA_ROOT` from the
 configured toolkit path, resolves `nvcc` symlinks to the real toolkit root,
 and supplies both it and the toolkit `bin` directory during the build. On this workstation,
 CUDA 13.3 is installed at `~/.local/cuda-13.3`.
+The helper also recognizes CMake's untyped `-DKokkos_ENABLE_CUDA=ON` cache
+entry; if that CUDA build has lost its toolkit path, it stops before building
+with an install-or-set-`CUDA_ROOT` message instead of failing later inside
+`nvcc_wrapper` with `nvcc: command not found`.
 
 For CUDA builds, the application and test projects also remove CMake's default
 optimization switches from the compiler flags. deal.II supplies the effective
