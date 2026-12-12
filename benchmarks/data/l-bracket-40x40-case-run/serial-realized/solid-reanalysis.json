@@ -1,0 +1,10 @@
+{
+  "applied_vertical_force": -200000,
+  "compliance": 108.98315053150714,
+  "dofs": 2210,
+  "maximum_displacement": 0.0005805027752518546,
+  "relative_free_residual": 8.026056616586552e-13,
+  "relative_vertical_force_imbalance": 2.0902371034026144e-12,
+  "retained_cells": 429,
+  "vertical_support_reaction": 199999.99999958195
+}

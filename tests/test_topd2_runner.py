@@ -62,8 +62,16 @@ class CaseRunnerTests(unittest.TestCase):
             executable = temporary / "fake-topd2"
             executable.write_text(
                 "#!/usr/bin/env python3\n"
-                "import json, pathlib\n"
-                f"print(pathlib.Path({str(payload_path)!r}).read_text())\n"
+                "import json, pathlib, sys\n"
+                "if '--gmsh-elasticity-solid-reanalysis' in sys.argv:\n"
+                "  print(json.dumps({'dofs': 2210, 'retained_cells': 429,"
+                "   'compliance': 108.98, 'maximum_displacement': 0.00058,"
+                "   'applied_vertical_force': -200000.0,"
+                "   'vertical_support_reaction': 200000.0,"
+                "   'relative_free_residual': 1e-12,"
+                "   'relative_vertical_force_imbalance': 1e-12}))\n"
+                "else:\n"
+                f"  print(pathlib.Path({str(payload_path)!r}).read_text())\n"
             )
             executable.chmod(0o755)
             output_directory = temporary / "outputs"
@@ -86,6 +94,14 @@ class CaseRunnerTests(unittest.TestCase):
             self.assertEqual(
                 (output_directory / f"{stem}.stl").stat().st_size > 0, True
             )
+            solid = json.loads(
+                (output_directory / f"{stem}.solid-reanalysis.json").read_text()
+            )
+            self.assertEqual(solid["retained_cells"], 429)
+            self.assertEqual(solid["applied_vertical_force"], -200000.0)
+            self.assertEqual(solid["vertical_support_reaction"], 200000.0)
+            mask_rows = (output_directory / f"{stem}.solid-mask.csv").read_text()
+            self.assertEqual(len(mask_rows.splitlines()), 1025)
 
     def test_l_bracket_case_run_archives_active_cell_outputs(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

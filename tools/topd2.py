@@ -28,6 +28,7 @@ from voxel_realization import (  # noqa: E402
     read_voxel_realization_record,
     realize_vtu_to_voxel_solid,
 )
+from gmsh_density_grid import gmsh_density_grid  # noqa: E402
 
 
 def _case_realization_attachments(case):
@@ -371,6 +372,55 @@ def _run_gmsh_l_bracket_case(case, args, parser):
             threshold=resolved_case["realization"]["threshold"],
             thickness=resolved_case["realization"]["extrusion_thickness"],
         )
+        active_field = gmsh_density_grid(
+            case["mesh"], centers, density,
+            clamp_group=case["mesh"]["clamp_group"],
+            load_group=case["mesh"]["load_group"],
+        )
+        retained_mask_path = Path(
+            str(realization_prefix) + ".solid-mask.csv")
+        with retained_mask_path.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.writer(stream, lineterminator="\n")
+            writer.writerow(("active_cell_index", "retained"))
+            writer.writerows(
+                (index, realized.profile.mask[y][x])
+                for index, (x, y) in enumerate(
+                    active_field.active_cell_coordinates)
+            )
+        solid_command = [
+            str(executable), "--gmsh-elasticity-solid-reanalysis",
+            str((Path(args.case).resolve().parent / mesh["file"]).resolve()),
+            "--retained-cell-mask-csv", str(retained_mask_path),
+            "--clamp-boundary-physical-id",
+            str(mesh["gmsh_clamp_boundary_id"]),
+            "--load-boundary-physical-id",
+            str(mesh["gmsh_load_boundary_id"]),
+            "--vertical-resultant", str(case["load"]["vertical_resultant"]),
+            "--young-modulus", str(material["young_modulus"]),
+            "--poisson-ratio", str(material["poisson_ratio"]),
+            "--kinematics", case["discretization"]["kinematics"],
+            "--linear-solver", case["linear_solver"],
+            "--solver-tolerance",
+            str(case["solver_options"]["relative_tolerance"]),
+            "--solver-max-iterations",
+            str(case["solver_options"]["maximum_iterations"]),
+        ]
+        solid_run = subprocess.run(
+            solid_command, check=False, text=True, capture_output=True
+        )
+        if solid_run.returncode != 0:
+            sys.stderr.write(solid_run.stderr)
+            return solid_run.returncode
+        try:
+            solid_result = json.loads(solid_run.stdout)
+        except json.JSONDecodeError as error:
+            parser.error(f"compiled solid reanalysis returned invalid JSON: {error}")
+        solid_result_path = Path(
+            str(realization_prefix) + ".solid-reanalysis.json")
+        solid_result_path.write_text(
+            json.dumps(solid_result, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
         payload["realization"] = {
             "profile": str(realized.profile_path),
             "stl": str(realized.stl_path),
@@ -378,7 +428,9 @@ def _run_gmsh_l_bracket_case(case, args, parser):
             "retained_cells": realized.profile.retained_cells,
             "area": realized.profile.area,
             "enclosed_volume": realized.record["geometry"]["enclosed_volume"],
+            "solid_reanalysis": str(solid_result_path),
         }
+        payload["solid_reanalysis"] = solid_result
     result_path.write_text(
         json.dumps(payload, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",

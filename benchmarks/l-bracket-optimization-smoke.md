@@ -91,10 +91,24 @@ positive-volume. The machine-capped runner used 284,476 KiB peak RSS and
 
 This validates mesh-order mapping, attachment preservation, and geometry
 export for a true notch. The 100-update optimizer still stops at its iteration
-limit; no independent sharp-solid FE response or force/reaction balance is
-available for this imported case. It is not a convergence result or a
-literature reproduction. Next implement that reanalysis, then run a
-higher-budget convergence study and matched 40×40, 80×80, and 160×160 grids at
-the same 0.036 m physical filter radius. Direct solve is the only solver
-qualified on this imported path; iterative assembled and matrix-free options
-still need implementation or qualification before the larger ladder.
+limit; it is not a convergence result or a literature reproduction.
+
+## Sharp-solid reanalysis
+
+The realized 429-cell mask now receives an independent Q1 plane-stress solve
+on the full 40×40 conformal mesh, with void-only degrees of freedom fixed to
+zero. The direct UMFPACK solve reports compliance 108.98315053, maximum
+displacement 5.80503e−4 m, applied vertical force −200,000 N, and vertical
+support reaction +200,000 N. The relative free residual is 8.03e−13 and the
+relative force imbalance is 2.09e−12. The all-solid 40×40 mask agrees with the
+existing Gmsh reference solve to numerical precision; the regression also
+compares direct and CG-Jacobi on a reduced mask. That check caught and fixed
+an order-dependent load normalization bug: the full load-boundary measure is
+now accumulated before the normalized traction is assembled.
+
+Archived `solid-mask.csv` and `solid-reanalysis.json` accompany the realized
+CPU case. This is a first verified sharp-solid response, not a topology
+quality or academic reproduction result. Next qualify iterative assembled
+and matrix-free reanalysis, then run a higher-budget convergence study and
+matched 40×40, 80×80, and 160×160 grids at the same 0.036 m physical filter
+radius.

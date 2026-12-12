@@ -1,4 +1,5 @@
 #include "../Models/Elasticity.hpp"
+#include "../Models/ElasticityGmshSolidReanalysis.hpp"
 #include "../Models/DesignMetrics.hpp"
 #include "../Models/Heat.hpp"
 #include "../Models/HeatSANDOptimization.hpp"
@@ -2102,6 +2103,81 @@ int main(int argc, char **argv)
                     << result.applied_vertical_force
                     << ",\"relative_solve_residual\":"
                     << result.relative_solve_residual << "}\n";
+          return EXIT_SUCCESS;
+        }
+      if (options.count("--gmsh-elasticity-solid-reanalysis") != 0)
+        {
+          topd2::ElasticityGmshSolidReanalysisProblem problem;
+          problem.mesh_file = required(
+            options, "--gmsh-elasticity-solid-reanalysis");
+          problem.clamp_boundary_physical_id = positive_integer(
+            options, "--clamp-boundary-physical-id");
+          problem.load_boundary_physical_id = positive_integer(
+            options, "--load-boundary-physical-id");
+          problem.young_modulus = optional_finite_number(
+            options, "--young-modulus", problem.young_modulus);
+          problem.poisson_ratio = optional_finite_number(
+            options, "--poisson-ratio", problem.poisson_ratio);
+          problem.vertical_resultant = optional_finite_number(
+            options, "--vertical-resultant", problem.vertical_resultant);
+          const std::string kinematics = options.count("--kinematics") ?
+            required(options, "--kinematics") : "plane_stress";
+          if (kinematics != "plane_strain" && kinematics != "plane_stress")
+            throw std::invalid_argument(
+              "--kinematics must be plane_strain or plane_stress");
+          problem.plane_stress = kinematics == "plane_stress";
+          problem.solver = selected_solver(options);
+          problem.solver_options.relative_tolerance = optional_finite_number(
+            options, "--solver-tolerance",
+            problem.solver_options.relative_tolerance);
+          problem.solver_options.maximum_iterations =
+            options.count("--solver-max-iterations") ?
+              positive_integer(options, "--solver-max-iterations") :
+              problem.solver_options.maximum_iterations;
+
+          std::ifstream mask_stream(
+            required(options, "--retained-cell-mask-csv"));
+          if (!mask_stream)
+            throw std::runtime_error("cannot open retained-cell mask CSV");
+          std::string line;
+          if (!std::getline(mask_stream, line) ||
+              line != "active_cell_index,retained")
+            throw std::invalid_argument(
+              "retained-cell mask CSV has an invalid header");
+          while (std::getline(mask_stream, line))
+            {
+              if (line.empty())
+                continue;
+              std::istringstream row(line);
+              unsigned int active_index = 0;
+              int retained = -1;
+              char separator = '\0';
+              std::string trailing;
+              if (!(row >> active_index >> separator >> retained) ||
+                  separator != ',' || (row >> trailing) ||
+                  active_index != problem.retained_active_cells.size() ||
+                  (retained != 0 && retained != 1))
+                throw std::invalid_argument(
+                  "retained-cell mask CSV rows must be ordered binary active indices");
+              problem.retained_active_cells.push_back(
+                static_cast<unsigned char>(retained));
+            }
+          const auto result =
+            topd2::solve_elasticity_gmsh_solid_mask(problem);
+          std::cout << std::setprecision(17)
+                    << "{\"dofs\":" << result.dofs
+                    << ",\"retained_cells\":" << result.retained_cells
+                    << ",\"compliance\":" << result.compliance
+                    << ",\"maximum_displacement\":"
+                    << result.maximum_displacement
+                    << ",\"applied_vertical_force\":"
+                    << result.applied_vertical_force
+                    << ",\"vertical_support_reaction\":"
+                    << result.vertical_support_reaction
+                    << ",\"relative_free_residual\":"
+                    << result.relative_free_residual
+                    << ",\"relative_vertical_force_imbalance\":"
+                    << result.relative_vertical_force_imbalance << "}\n";
           return EXIT_SUCCESS;
         }
       if (options.count("--gmsh-elasticity-optimize") != 0)

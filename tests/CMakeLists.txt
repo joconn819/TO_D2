@@ -27,6 +27,14 @@ add_executable(elasticity_gmsh_optimization
 deal_ii_setup_target(elasticity_gmsh_optimization)
 target_compile_definitions(elasticity_gmsh_optimization PRIVATE
   TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_executable(elasticity_gmsh_solid_reanalysis
+  test_elasticity_gmsh_solid_reanalysis.cc
+  ../Models/Elasticity.cc
+  ../Models/ElasticityGmshSolidReanalysis.cc
+  ../Models/ElasticityGmshOptimization.cc)
+deal_ii_setup_target(elasticity_gmsh_solid_reanalysis)
+target_compile_definitions(elasticity_gmsh_solid_reanalysis PRIVATE
+  TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_executable(elasticity_solid_reanalysis
   test_elasticity_solid_reanalysis.cc
   ../Models/Elasticity.cc)
@@ -85,6 +93,10 @@ add_test(NAME elasticity_affine_patch COMMAND elasticity_patch)
 add_test(NAME elasticity_cantilever COMMAND elasticity_cantilever)
 add_test(NAME elasticity_gmsh_optimization_serial
   COMMAND elasticity_gmsh_optimization serial)
+add_test(NAME elasticity_gmsh_solid_reanalysis
+  COMMAND elasticity_gmsh_solid_reanalysis)
+set_tests_properties(elasticity_gmsh_solid_reanalysis PROPERTIES RUN_SERIAL TRUE
+  ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
 set_tests_properties(elasticity_gmsh_optimization_serial PROPERTIES
   RUN_SERIAL TRUE
   ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")

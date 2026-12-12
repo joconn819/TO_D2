@@ -1,0 +1,121 @@
+#include "../Models/Elasticity.hpp"
+#include "../Models/ElasticityGmshSolidReanalysis.hpp"
+
+#include <deal.II/grid/grid_in.h>
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+
+namespace
+{
+  bool close(const double a, const double b, const double tolerance)
+  {
+    return std::abs(a - b) <= tolerance * std::max(1.0, std::abs(b));
+  }
+}
+
+int main()
+{
+  using namespace dealii;
+  const std::string mesh = std::string(TO_D2_TEST_SOURCE_DIR) +
+    "/../cases/meshes/l-bracket-40x40.msh";
+
+  Triangulation<2> triangulation;
+  std::ifstream input(mesh);
+  if (!input)
+    {
+      std::cerr << "could not open L-bracket mesh\n";
+      return 1;
+    }
+  GridIn<2> grid_in;
+  grid_in.attach_triangulation(triangulation);
+  grid_in.read_msh(input);
+
+  topd2::ElasticityGmshSolidReanalysisProblem problem;
+  problem.mesh_file = mesh;
+  problem.retained_active_cells.assign(triangulation.n_active_cells(), 1);
+  problem.clamp_boundary_physical_id = 1;
+  problem.load_boundary_physical_id = 2;
+  problem.young_modulus = 70e9;
+  problem.poisson_ratio = 0.25;
+  problem.vertical_resultant = -200e3;
+  problem.plane_stress = true;
+
+  topd2::ElasticityGmshReferenceProblem reference_problem;
+  reference_problem.mesh_file = mesh;
+  reference_problem.clamp_boundary_physical_id = 1;
+  reference_problem.load_boundary_physical_id = 2;
+  reference_problem.young_modulus = problem.young_modulus;
+  reference_problem.poisson_ratio = problem.poisson_ratio;
+  reference_problem.vertical_traction = -4e6;
+  reference_problem.plane_stress = problem.plane_stress;
+  const auto reference =
+    topd2::solve_elasticity_gmsh_reference(reference_problem);
+  const auto full_solid = topd2::solve_elasticity_gmsh_solid_mask(problem);
+  if (full_solid.dofs != reference.dofs ||
+      full_solid.retained_cells != triangulation.n_active_cells() ||
+      !close(full_solid.compliance, reference.compliance, 1e-9) ||
+      !close(full_solid.applied_vertical_force,
+             reference.applied_vertical_force, 1e-12) ||
+      full_solid.relative_free_residual > 1e-10 ||
+      full_solid.relative_vertical_force_imbalance > 1e-9)
+    {
+      std::cerr << "all-solid reanalysis differs from Gmsh reference: "
+                << "compliance " << full_solid.compliance << " vs "
+                << reference.compliance << ", force "
+                << full_solid.applied_vertical_force << ", residual "
+                << full_solid.relative_free_residual << ", imbalance "
+                << full_solid.relative_vertical_force_imbalance << '\n';
+      return 1;
+    }
+
+  unsigned int removed_cell = triangulation.n_active_cells();
+  for (const auto &cell : triangulation.active_cell_iterators())
+    {
+      bool touches_named_boundary = false;
+      for (const auto &face : cell->face_iterators())
+        if (face->at_boundary() &&
+            (face->boundary_id() == problem.clamp_boundary_physical_id ||
+             face->boundary_id() == problem.load_boundary_physical_id))
+          touches_named_boundary = true;
+      if (!touches_named_boundary)
+        {
+          removed_cell = cell->active_cell_index();
+          break;
+        }
+    }
+  if (removed_cell == triangulation.n_active_cells())
+    {
+      std::cerr << "fixture has no cell away from named boundaries\n";
+      return 1;
+    }
+
+  problem.retained_active_cells[removed_cell] = 0;
+  const auto reduced_direct =
+    topd2::solve_elasticity_gmsh_solid_mask(problem);
+  problem.solver = topd2::LinearSolverType::cg_jacobi;
+  problem.solver_options.relative_tolerance = 1e-11;
+  const auto reduced_iterative =
+    topd2::solve_elasticity_gmsh_solid_mask(problem);
+  if (reduced_direct.retained_cells + 1 != triangulation.n_active_cells() ||
+      reduced_direct.dofs != reference.dofs ||
+      !std::isfinite(reduced_direct.maximum_displacement) ||
+      reduced_direct.maximum_displacement <= 0.0 ||
+      !close(reduced_iterative.compliance, reduced_direct.compliance, 1e-8) ||
+      reduced_iterative.relative_free_residual > 1e-8 ||
+      reduced_iterative.relative_vertical_force_imbalance > 1e-8)
+    {
+      std::cerr << "reduced solid direct/CG reanalysis failed: compliance "
+                << reduced_direct.compliance << " vs "
+                << reduced_iterative.compliance << ", residual "
+                << reduced_iterative.relative_free_residual << ", imbalance "
+                << reduced_iterative.relative_vertical_force_imbalance
+                << '\n';
+      return 1;
+    }
+  return 0;
+}

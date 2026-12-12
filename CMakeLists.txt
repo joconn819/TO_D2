@@ -14,6 +14,7 @@ add_executable(topd2
   App/main.cc
   Models/Elasticity.cc
   Models/ElasticityGmshOptimization.cc
+  Models/ElasticityGmshSolidReanalysis.cc
   Models/Elasticity3D.cc
   Models/Heat.cc
   Models/HeatSAND.cc
@@ -24,6 +25,18 @@ deal_ii_setup_target(topd2)
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_executable(test_elasticity_gmsh_solid_reanalysis
+    tests/test_elasticity_gmsh_solid_reanalysis.cc
+    Models/Elasticity.cc
+    Models/ElasticityGmshSolidReanalysis.cc
+    Models/ElasticityGmshOptimization.cc)
+  deal_ii_setup_target(test_elasticity_gmsh_solid_reanalysis)
+  target_compile_definitions(test_elasticity_gmsh_solid_reanalysis PRIVATE
+    TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
+  add_test(NAME elasticity_gmsh_solid_reanalysis
+    COMMAND test_elasticity_gmsh_solid_reanalysis)
+  set_tests_properties(elasticity_gmsh_solid_reanalysis PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
   add_executable(test_linear_solver_warm_start
     tests/test_linear_solver_warm_start.cc)
   deal_ii_setup_target(test_linear_solver_warm_start)
