@@ -68,6 +68,40 @@ if(_TO_D2_CUDA_ROOT)
   message(STATUS "CUDA_ROOT available for CMake compiler probes: ${_TO_D2_CUDA_ROOT}")
 endif()
 
+# Install the CUDA environment in generated build rules, not just in the
+# configuring shell. nvcc_wrapper invokes `nvcc` by name when CUDA_ROOT is not
+# present, and make/ninja may run later from a clean or non-login shell.
+function(to_d2_configure_cuda_build_environment)
+  if(NOT Kokkos_ENABLE_CUDA)
+    return()
+  endif()
+
+  find_package(CUDAToolkit REQUIRED)
+  get_filename_component(_TO_D2_CUDA_BIN
+    "${CUDAToolkit_NVCC_EXECUTABLE}" DIRECTORY)
+  get_filename_component(_TO_D2_CUDA_ROOT "${_TO_D2_CUDA_BIN}" DIRECTORY)
+  if(NOT EXISTS "${_TO_D2_CUDA_ROOT}/bin/nvcc")
+    message(FATAL_ERROR
+      "CMake found the CUDA toolkit but nvcc is missing under "
+      "${_TO_D2_CUDA_ROOT}/bin. Set CUDAToolkit_ROOT to the toolkit root.")
+  endif()
+
+  set(ENV{CUDA_ROOT} "${_TO_D2_CUDA_ROOT}")
+  set(ENV{PATH} "${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH}")
+  foreach(_TO_D2_LAUNCH_PROPERTY RULE_LAUNCH_COMPILE RULE_LAUNCH_LINK)
+    get_property(_TO_D2_LAUNCHER GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY})
+    if(_TO_D2_LAUNCHER)
+      set_property(GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY}
+        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH} ${_TO_D2_LAUNCHER}")
+    else()
+      set_property(GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY}
+        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH}")
+    endif()
+  endforeach()
+  message(STATUS
+    "CUDA_ROOT and nvcc PATH embedded in build rules: ${_TO_D2_CUDA_ROOT}")
+endfunction()
+
 # deal.II supplies the optimization level used by nvcc_wrapper for its CUDA
 # builds. CMake's default Release flags add a second (usually -O3) level, while
 # deal.II/Kokkos adds -O2 later. nvcc_wrapper warns whenever both are present

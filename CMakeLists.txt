@@ -7,38 +7,8 @@ find_package(deal.II 9.9.0 REQUIRED
   HINTS "${DEAL_II_DIR}" "$ENV{DEAL_II_DIR}")
 find_package(Kokkos CONFIG REQUIRED)
 deal_ii_initialize_cached_variables()
+to_d2_configure_cuda_build_environment()
 to_d2_remove_duplicate_cuda_optimization_flags()
-
-# Kokkos's nvcc_wrapper looks for CUDA_ROOT at compile time. CMake can find
-# the toolkit without exporting that variable, so carry the discovered root
-# into every compile/link launcher invocation for CUDA-enabled builds.
-if(Kokkos_ENABLE_CUDA)
-  find_package(CUDAToolkit REQUIRED)
-  get_filename_component(_TO_D2_CUDA_BIN
-    "${CUDAToolkit_NVCC_EXECUTABLE}" DIRECTORY)
-  get_filename_component(_TO_D2_CUDA_ROOT "${_TO_D2_CUDA_BIN}" DIRECTORY)
-  if(NOT EXISTS "${_TO_D2_CUDA_ROOT}/bin/nvcc")
-    message(FATAL_ERROR
-      "CMake found the CUDA toolkit but nvcc is missing under "
-      "${_TO_D2_CUDA_ROOT}/bin. Set CUDAToolkit_ROOT to the toolkit root.")
-  endif()
-  set(ENV{CUDA_ROOT} "${_TO_D2_CUDA_ROOT}")
-
-  foreach(_TO_D2_LAUNCH_PROPERTY RULE_LAUNCH_COMPILE RULE_LAUNCH_LINK)
-    get_property(_TO_D2_LAUNCHER GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY})
-    if(_TO_D2_LAUNCHER)
-      set_property(GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY}
-        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH} ${_TO_D2_LAUNCHER}")
-    else()
-      # Some configurations use nvcc_wrapper directly as CMAKE_CXX_COMPILER,
-      # so there is no kokkos_launch_compiler prefix to wrap. Preserve
-      # CUDA_ROOT in generated make/ninja compile and link commands either way.
-      set_property(GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY}
-        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH}")
-    endif()
-  endforeach()
-  message(STATUS "CUDA_ROOT for Kokkos builds: ${_TO_D2_CUDA_ROOT}")
-endif()
 
 add_executable(topd2
   App/main.cc
