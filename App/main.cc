@@ -257,7 +257,7 @@ namespace
     return regions;
   }
 
-  topd2::HeatDomainRegions heat_domain_regions(
+  topd2::DomainRegions2D domain_regions(
     const std::unordered_map<std::string, std::string> &options,
     const unsigned int dimension)
   {
@@ -266,24 +266,24 @@ namespace
       return {};
     if (dimension != 2)
       throw std::invalid_argument(
-        "domain regions currently require generated 2D heat");
+        "domain regions currently require generated 2D meshes");
     namespace pt = boost::property_tree;
     pt::ptree root;
     std::istringstream input(found->second);
     pt::read_json(input, root);
-    topd2::HeatDomainRegions regions;
+    topd2::DomainRegions2D regions;
     for (const auto &entry : root)
       {
         const auto &item = entry.second;
-        topd2::HeatDomainRegion region;
+        topd2::DomainRegion2D region;
         region.name = item.get<std::string>("name");
         const auto role = item.get<std::string>("role");
         if (role == "design")
-          region.role = topd2::HeatDomainRegionRole::design;
+          region.role = topd2::DomainRegionRole::design;
         else if (role == "nondesign_solid")
-          region.role = topd2::HeatDomainRegionRole::nondesign_solid;
+          region.role = topd2::DomainRegionRole::nondesign_solid;
         else if (role == "nondesign_void")
-          region.role = topd2::HeatDomainRegionRole::nondesign_void;
+          region.role = topd2::DomainRegionRole::nondesign_void;
         else
           throw std::invalid_argument(
             "domain region role must be design, nondesign_solid, or nondesign_void");
@@ -2278,6 +2278,13 @@ int main(int argc, char **argv)
       if (physics == "elasticity")
         {
           topd2::ElasticityOptimizationResult result;
+          const auto design_regions = domain_regions(options, dimension);
+          if (!design_regions.empty() &&
+              (dimension != 2 || benchmark != "cantilever" ||
+               formulation != topd2::OptimizationFormulation::nand ||
+               required(options, "--response-type") != "compliance"))
+            throw std::invalid_argument(
+              "elasticity domain regions currently require NAND 2D cantilever compliance optimization");
           const auto optimization_call_start = Clock::now();
           if (dimension == 3)
             {
@@ -2392,7 +2399,7 @@ int main(int argc, char **argv)
               elasticity_load_cases,
               polynomial_degree,
               geometry_2d, selected_on_the_fly_filter(options), checkpoint,
-              beso_options);
+              beso_options, design_regions);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =
@@ -2500,7 +2507,7 @@ int main(int argc, char **argv)
             }
           topd2::HeatOptimizationResult result;
           const auto source_regions = heat_source_regions(options, dimension);
-          const auto design_regions = heat_domain_regions(options, dimension);
+          const auto design_regions = domain_regions(options, dimension);
           if (!design_regions.empty() &&
               (physics != "heat" || dimension != 2 ||
                benchmark != "volume_to_sink" ||

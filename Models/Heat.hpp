@@ -8,6 +8,7 @@
 #include "../Design/DensityRegularization.hpp"
 #include "Material.hpp"
 #include "DomainGeometry.hpp"
+#include "../Design/DomainRegions.hpp"
 
 #include <array>
 #include <algorithm>
@@ -41,23 +42,9 @@ namespace topd2
 
   using HeatSourceRegions = std::vector<HeatSourceRegion>;
 
-  enum class HeatDomainRegionRole
-  {
-    design,
-    nondesign_solid,
-    nondesign_void
-  };
-
-  struct HeatDomainRegion
-  {
-    std::string name;
-    HeatDomainRegionRole role = HeatDomainRegionRole::design;
-    // Physical axis-aligned bounds. Cell-face alignment is required.
-    std::array<double, 2> lower{{0.0, 0.0}};
-    std::array<double, 2> upper{{1.0, 1.0}};
-  };
-
-  using HeatDomainRegions = std::vector<HeatDomainRegion>;
+  using HeatDomainRegionRole = DomainRegionRole;
+  using HeatDomainRegion = DomainRegion2D;
+  using HeatDomainRegions = DomainRegions2D;
 
   struct HeatLoadCase
   {

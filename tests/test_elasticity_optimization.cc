@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -30,6 +31,72 @@ int run_case(const std::string &backend)
 
   const auto result = topd2::optimize_elasticity_cantilever(
     8, 4, 1.0, 0.3, -1.0, 0.4, 8, 0.35, 0.2, backend == "cuda");
+  const topd2::DomainRegions2D domain_regions{
+    {"fixed_core", topd2::DomainRegionRole::nondesign_solid,
+     {{0.5, 0.25}}, {{1.0, 0.75}}},
+    {"keepout", topd2::DomainRegionRole::nondesign_void,
+     {{1.0, 0.25}}, {{1.5, 0.5}}}};
+  const auto run_regional_optimizer = [&](const topd2::OptimizerType optimizer) {
+    return topd2::optimize_elasticity_cantilever(
+      8, 4, 1.0, 0.3, -1.0, 0.4, 2, 0.35, 0.2, backend == "cuda",
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      optimizer, false, 3.0, 3.0, 0,
+      topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, 0.0, {},
+      1e-3, 1e-3, {}, 1, {0.0, 0.0, 2.0, 1.0}, false, {}, {},
+      domain_regions);
+  };
+  const auto regional_result =
+    run_regional_optimizer(topd2::OptimizerType::optimality_criteria);
+  const auto regional_mma_result =
+    run_regional_optimizer(topd2::OptimizerType::moving_asymptotes);
+  const auto regional_gcmma_result =
+    run_regional_optimizer(topd2::OptimizerType::gcmma);
+  bool rejects_passive_load_attachment = false;
+  try
+    {
+      const topd2::DomainRegions2D invalid_regions{
+        {"load_keepout", topd2::DomainRegionRole::nondesign_void,
+         {{1.75, 0.25}}, {{2.0, 0.5}}}};
+      (void)topd2::optimize_elasticity_cantilever(
+        8, 4, 1.0, 0.3, -1.0, 0.4, 1, 0.35, 0.2, backend == "cuda",
+        topd2::LinearSolverType::sparse_direct, {},
+        topd2::LinearOperatorRepresentation::assembled,
+        topd2::OptimizerType::optimality_criteria, false, 3.0, 3.0, 0,
+        topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, 0.0, {},
+        1e-3, 1e-3, {}, 1, {0.0, 0.0, 2.0, 1.0}, false, {}, {},
+        invalid_regions);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejects_passive_load_attachment = true;
+    }
+  const auto regional_densities_are_valid = [](const auto &regional) {
+    if (regional.final_density.size() != 32)
+      return false;
+    for (unsigned int y = 0; y < 4; ++y)
+      for (unsigned int x = 0; x < 8; ++x)
+        {
+          const double density = regional.final_density[y * 8 + x];
+          if (x >= 2 && x < 4 && y >= 1 && y < 3)
+            {
+              if (std::abs(density - 1.0) >= 1e-12)
+                return false;
+            }
+          else if (x >= 4 && x < 6 && y == 1)
+            {
+              if (std::abs(density - 1e-3) >= 1e-12)
+                return false;
+            }
+          else if (!(density >= 1e-3 && density <= 1.0))
+            return false;
+        }
+    return true;
+  };
+  const bool regional_densities_valid =
+    regional_densities_are_valid(regional_result) &&
+    regional_densities_are_valid(regional_mma_result) &&
+    regional_densities_are_valid(regional_gcmma_result);
   const std::vector<topd2::ElasticityLoadCase2D> two_load_cases{
     {"upper", 0.5, -1.0, {0.75, 0.2}},
     {"lower", 0.5, -1.0, {0.25, 0.2}}};
@@ -170,7 +237,7 @@ int run_case(const std::string &backend)
     {
       if (lines == 0)
         csv_header_valid =
-          line == "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction";
+          line == "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,beso_local_volume_max_local_fraction";
       ++lines;
     }
   csv.close();
@@ -212,6 +279,11 @@ int run_case(const std::string &backend)
                projected_result.final_compliance) < 1e-8 ||
       std::abs(regularized_result.final_volume_fraction - 0.4) > 1e-6 ||
       !density_floor_respected ||
+      !regional_densities_valid ||
+      !rejects_passive_load_attachment ||
+      std::abs(regional_result.final_volume_fraction - 0.4) > 1e-6 ||
+      std::abs(regional_mma_result.final_volume_fraction - 0.4) > 1e-6 ||
+      std::abs(regional_gcmma_result.final_volume_fraction - 0.4) > 1e-6 ||
       std::abs(default_stiffness_floor.initial_compliance -
                elevated_stiffness_floor.initial_compliance) < 1e-8 ||
   robust_reported_volume >= 0.4 - 1e-5 ||
@@ -236,7 +308,24 @@ int run_case(const std::string &backend)
       std::cerr << "elasticity optimization check failed on " << backend
                 << ": compliance " << result.initial_compliance << " -> "
                 << result.final_compliance << ", volume fraction "
-                << result.final_volume_fraction << '\n';
+                << result.final_volume_fraction << "; regional volume "
+                << regional_result.final_volume_fraction << ", regional densities valid "
+                << regional_densities_valid << ", regional iterations "
+                << regional_result.iterations << ", history " << history_valid
+                << ", csv " << csv_header_valid << ", matrix-free delta "
+                << std::abs(matrix_free_result.final_compliance - result.final_compliance)
+                << ", sensitivity decrease "
+                << (sensitivity_result.final_compliance < sensitivity_result.initial_compliance)
+                << ", projected/reg delta "
+                << std::abs(regularized_result.final_compliance - projected_result.final_compliance)
+                << ", robust volume " << robust_reported_volume
+                << ", floors " << density_floor_respected
+                << ", two-load counts "
+                << two_load_result.initial_load_case_responses.size() << "/"
+                << two_load_result.final_load_case_responses.size()
+                << ", stop/cap iterations " << tolerance_stopped_result.iterations
+                << "/" << iteration_capped_result.iterations
+                << ", first tolerance " << first_tolerance_iteration << '\n';
       return EXIT_FAILURE;
     }
   return EXIT_SUCCESS;

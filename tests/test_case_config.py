@@ -2793,7 +2793,8 @@ class CaseConfigTests(unittest.TestCase):
         }
         data = json.loads(json.dumps(base))
         data["physics"] = "elasticity"
-        data["benchmark"] = "cantilever"
+        data["benchmark"] = "mbb_half"
+        data["mesh"]["width"] = 3.0
         with self.assertRaisesRegex(CaseConfigError, "domain_regions currently require"):
             load_case(self.write_case(data))
 
@@ -2816,6 +2817,80 @@ class CaseConfigTests(unittest.TestCase):
         }
         with self.assertRaisesRegex(CaseConfigError, "require regularization_type=none"):
             load_case(self.write_case(data))
+
+    def test_elasticity_cantilever_domain_regions_require_supported_setup(self):
+        base = {
+            "name": "elasticity-cantilever-domain-region",
+            "physics": "elasticity",
+            "benchmark": "cantilever",
+            "formulation": "NAND",
+            "dimension": 2,
+            "mesh": {
+                "type": "generated_rectangle",
+                "nx": 8, "ny": 4, "width": 2.0, "height": 1.0,
+            },
+            "response": {"type": "compliance"},
+            "domain_regions": [{
+                "name": "fixed-rim", "role": "nondesign_solid",
+                "bounds": {"x": [0.0, 0.5], "y": [0.0, 1.0]},
+            }],
+        }
+        resolved = load_case(self.write_case(base))
+        self.assertEqual(resolved["domain_regions"], base["domain_regions"])
+        self.assertEqual(resolved["response"]["type"], "compliance")
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimizer"] = "BESO"
+        unsupported["optimization"] = {
+            "design_filter": "one_field_sensitivity",
+            "minimum_density": 0.0,
+            "penalty": 1.0,
+            "penalty_final": 1.0,
+        }
+        unsupported["mesh"]["nx"] = 20
+        unsupported["mesh"]["ny"] = 10
+        with self.assertRaisesRegex(
+                CaseConfigError, "elasticity domain_regions currently support"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimization"] = {"design_filter": "one_field_sensitivity"}
+        with self.assertRaisesRegex(
+                CaseConfigError, "require design_filter=two_field_density"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimization"] = {
+            "regularization_type": "gradient",
+            "regularization_weight": 0.1,
+            "regularization_length_scale": 0.1,
+        }
+        with self.assertRaisesRegex(
+                CaseConfigError, "require regularization_type=none"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["response"] = {"type": "thermal_compliance"}
+        with self.assertRaisesRegex(
+                CaseConfigError, "response.type for elasticity must be one of compliance"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["load"] = {"cases": [
+            {
+                "name": "upper-edge", "weight": 0.5,
+                "vertical_traction": -1.0,
+                "patch": {"center_y": 0.75, "width_y": 0.2},
+            },
+            {
+                "name": "lower-edge", "weight": 0.5,
+                "vertical_traction": -1.0,
+                "patch": {"center_y": 0.25, "width_y": 0.2},
+            },
+        ]}
+        with self.assertRaisesRegex(
+                CaseConfigError, "currently support one cantilever load case"):
+            load_case(self.write_case(unsupported))
 
     def test_domain_regions_reject_malformed_names_roles_and_bounds(self):
         base = {

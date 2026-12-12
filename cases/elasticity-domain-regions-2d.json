@@ -1,0 +1,47 @@
+{
+  "name": "elasticity-domain-regions-2d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 8,
+    "ny": 4,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {"young_modulus": 1.0, "poisson_ratio": 0.3},
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {"center_y": 0.5, "width_y": 0.2}
+  },
+  "response": {"type": "compliance"},
+  "domain_regions": [
+    {
+      "name": "fixed_core",
+      "role": "nondesign_solid",
+      "bounds": {"x": [0.5, 1.0], "y": [0.25, 0.75]}
+    },
+    {
+      "name": "keepout",
+      "role": "nondesign_void",
+      "bounds": {"x": [1.0, 1.5], "y": [0.25, 0.5]}
+    }
+  ],
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 2,
+    "filter_radius": 0.35,
+    "move_limit": 0.2,
+    "design_filter": "two_field_density",
+    "minimum_density": 0.001,
+    "regularization_type": "none",
+    "change_tolerance": 0.0
+  },
+  "outputs": {"directory": "results", "density_field": "final"}
+}

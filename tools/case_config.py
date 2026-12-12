@@ -266,20 +266,49 @@ def _validate_sampled_source(sampled_source, case_path, label, dimension,
 
 
 def _resolve_domain_regions(regions, physics, benchmark, formulation,
-                            run_mode, dimension, mesh):
-    """Validate and snap generated 2D heat rectangle roles to mesh cells."""
+                            run_mode, dimension, mesh, optimizer,
+                            design_filter, regularization_type, load_cases,
+                            response_type):
+    """Validate and snap supported generated 2D rectangle roles to cells."""
     if not isinstance(regions, list):
         raise CaseConfigError("domain_regions must be an array")
     if not regions:
         return []
-    if (physics != "heat" or benchmark != "volume_to_sink" or
-            formulation != "NAND" or dimension != 2 or
-            mesh["type"] != "generated_rectangle" or
+    heat_case = physics == "heat" and benchmark == "volume_to_sink"
+    elasticity_case = physics == "elasticity" and benchmark == "cantilever"
+    if (not (heat_case or elasticity_case) or formulation != "NAND" or
+            dimension != 2 or mesh["type"] != "generated_rectangle" or
             run_mode != "optimization"):
         raise CaseConfigError(
             "domain_regions currently require 2D NAND heat volume_to_sink "
-            "optimization on a generated_rectangle"
+            "or elasticity cantilever optimization on a generated_rectangle"
         )
+    if elasticity_case:
+        if response_type != "compliance":
+            raise CaseConfigError(
+                "elasticity domain_regions currently require the compliance "
+                "objective"
+            )
+        if optimizer not in {"OC", "MMA", "GCMMA"}:
+            raise CaseConfigError(
+                "elasticity domain_regions currently support OC, MMA, or "
+                "GCMMA optimization"
+            )
+        if design_filter != "two_field_density":
+            raise CaseConfigError(
+                "elasticity domain_regions currently require "
+                "design_filter=two_field_density"
+            )
+        if regularization_type != "none":
+            raise CaseConfigError(
+                "elasticity domain_regions currently require "
+                "regularization_type=none"
+            )
+        if len(load_cases) > 1:
+            raise CaseConfigError(
+                "elasticity domain_regions currently support one cantilever "
+                "load case"
+            )
 
     nx, ny = mesh["effective_subdivisions"][:2]
     origin_x, origin_y = mesh["origin"]
@@ -1318,7 +1347,11 @@ def load_case(path):
     resolved["domain_regions"] = _resolve_domain_regions(
         resolved["domain_regions"], resolved["physics"],
         resolved["benchmark"], resolved["formulation"],
-        resolved["run_mode"], dimension, mesh,
+        resolved["run_mode"], dimension, mesh, resolved["optimizer"],
+        resolved["optimization"]["design_filter"],
+        resolved["optimization"]["regularization_type"],
+        resolved["load"]["cases"],
+        resolved["response"]["type"],
     )
     if resolved["domain_regions"]:
         if resolved["optimization"]["design_filter"] == "three_field_projected":

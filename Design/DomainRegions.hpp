@@ -1,0 +1,26 @@
+#pragma once
+
+#include <array>
+#include <string>
+#include <vector>
+
+namespace topd2
+{
+  enum class DomainRegionRole
+  {
+    design,
+    nondesign_solid,
+    nondesign_void
+  };
+
+  struct DomainRegion2D
+  {
+    std::string name;
+    DomainRegionRole role = DomainRegionRole::design;
+    // Physical axis-aligned bounds. Cell-face alignment is required.
+    std::array<double, 2> lower{{0.0, 0.0}};
+    std::array<double, 2> upper{{1.0, 1.0}};
+  };
+
+  using DomainRegions2D = std::vector<DomainRegion2D>;
+}

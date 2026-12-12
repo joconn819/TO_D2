@@ -14,6 +14,7 @@
 #include "../Design/DensityRegularization.hpp"
 #include "Material.hpp"
 #include "DomainGeometry.hpp"
+#include "../Design/DomainRegions.hpp"
 
 #include <string>
 #include <cstddef>
@@ -431,7 +432,8 @@ namespace topd2
                                  unsigned int polynomial_degree = 1,
                                  DomainGeometry2D domain = {0.0, 0.0, 2.0, 1.0}, bool on_the_fly_filter = false,
                                  const OptimizationCheckpointOptions &checkpoint = {},
-                                 const BesoEvolutionOptions &beso_options = {});
+                                 const BesoEvolutionOptions &beso_options = {},
+                                 const DomainRegions2D &domain_regions = {});
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

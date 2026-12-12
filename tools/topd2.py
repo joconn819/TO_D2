@@ -630,7 +630,8 @@ def main():
         command.extend(["--nz", str(case["mesh"]["effective_subdivisions"][2]),
                         "--depth", str(case["mesh"]["depth"])])
     if case["physics"] == "elasticity":
-        command.extend(["--young-modulus", str(case["material"]["young_modulus"]),
+        command.extend(["--response-type", case["response"]["type"],
+                        "--young-modulus", str(case["material"]["young_modulus"]),
                         "--poisson-ratio", str(case["material"]["poisson_ratio"])])
         if case["benchmark"] == "cantilever":
             patch = case["load"]["patch"]
