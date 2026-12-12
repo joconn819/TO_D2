@@ -468,7 +468,8 @@ def parse_linear_solve_history(path, physics="elasticity", require_adjoint=False
                 "linear solve evaluation indices and outer iterations must be non-negative"
             )
         if row["phase"] not in {
-            "initial_design", "pre_update_projected_design", "updated_design"
+            "initial_design", "pre_update_projected_design", "updated_design",
+            "gcmma_conservative_candidate",
         }:
             raise ScaleManifestError("linear solve history contains an unknown phase")
         if row["solve_role"] not in allowed_roles:
