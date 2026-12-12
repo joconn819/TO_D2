@@ -55,17 +55,20 @@ identity.
 fixture at `cases/meshes/l-bracket-20x20.msh`. It omits the upper-right cells
 from the element list, tags the top support and a single 0.05 m inner-edge load
 segment, and produces 256 quadrilaterals with area 0.64 m². The generic mesh
-inspector finds all named groups and reports that area. The existing fixed-
-density Gmsh elasticity path then imports the mesh and returns 594 Q1
-displacement DoFs, compliance 58.2396033651, an integrated vertical load of
-−200,000 in the 2D per-thickness convention, and relative solve residual
-3.77e−13. A focused CUDA-configured test target passes when rebuilt serially
-with `CUDA_ROOT` unset and NVCC absent from the incoming `PATH`.
+inspector finds all named groups and reports that area. The fixed-density Gmsh
+elasticity path now selects `plane_strain` (the default) or `plane_stress`. On
+this mesh the plane-strain control returns 594 Q1 displacement DoFs, compliance
+58.2396033651, integrated vertical load −200,000 in the 2D per-thickness
+convention, and relative solve residual 3.77e−13. The plane-stress path returns
+the same DoFs and load, compliance 62.2654672176, and residual 3.74e−13. The
+focused CUDA-configured C++ target and the compiled application's Python-runner
+CLI both pass for plane stress after serial builds with `CUDA_ROOT` unset and
+NVCC absent from the incoming `PATH`; the model target is under a 4 GiB cap and
+the end-to-end solve under 1 GiB.
 
-This is a geometry/import/resultant smoke, not the planned optimization case:
-the existing fixed-density reference uses plane strain, while the paper uses
-plane stress. It has no density variables, active-cell filter, or optimization
-volume constraint. Those gaps remain for the next implementation slice.
+This is a geometry/import/resultant smoke, not the planned optimization case.
+It has no density variables, active-cell filter, or optimization volume
+constraint. Those gaps remain for the next implementation slice.
 
 The notch must be absent from the analysis mesh. A minimum-density region is
 not equivalent to the removed domain: it leaves elements, stiffness, and
@@ -79,6 +82,6 @@ and topology sensitivity evidence, subject to measured memory and runtime.
 
 General imported unstructured elasticity optimization, stress-constrained
 formulations, and the later mesh ladder remain unsupported until their own
-gates pass. TO_D2's existing fixed-density Gmsh elasticity reference currently
-uses a plane-strain constitutive matrix, so it cannot be reused unchanged for
-this plane-stress benchmark.
+gates pass. The fixed-density Gmsh reference now supports plane stress while
+retaining plane strain as the default; active-cell filtering, optimization,
+and active-domain volume accounting are still unimplemented for L-brackets.

@@ -323,6 +323,10 @@ def main():
                                  help="Young's modulus (default: 1)")
     gmsh_elasticity.add_argument("--poisson-ratio", type=float, default=0.3,
                                  help="Poisson ratio (default: 0.3)")
+    gmsh_elasticity.add_argument("--kinematics",
+                                 choices=("plane_strain", "plane_stress"),
+                                 default="plane_strain",
+                                 help="2D constitutive assumption (default: plane_strain)")
     args = parser.parse_args()
     if args.command == "inspect-mesh":
         try:
@@ -423,7 +427,8 @@ def main():
              "--load-boundary-physical-id", str(groups[args.load_group]),
              "--young-modulus", str(args.young_modulus),
              "--poisson-ratio", str(args.poisson_ratio),
-             "--vertical-traction", str(args.traction)],
+             "--vertical-traction", str(args.traction),
+             "--kinematics", args.kinematics],
             check=False, text=True)
         return completed.returncode
     try:

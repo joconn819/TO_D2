@@ -52,6 +52,7 @@ int main()
   l_bracket.young_modulus = 70e9;
   l_bracket.poisson_ratio = 0.25;
   l_bracket.vertical_traction = -4e6;
+  l_bracket.plane_stress = true;
   const auto l_bracket_result =
     topd2::solve_elasticity_gmsh_reference(l_bracket);
   if (l_bracket_result.dofs != 594 ||

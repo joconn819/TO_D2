@@ -2088,6 +2088,12 @@ int main(int argc, char **argv)
             finite_number(options, "--poisson-ratio") : 0.3;
           problem.vertical_traction = options.count("--vertical-traction") ?
             finite_number(options, "--vertical-traction") : -1.0;
+          const std::string kinematics = options.count("--kinematics") ?
+            required(options, "--kinematics") : "plane_strain";
+          if (kinematics != "plane_strain" && kinematics != "plane_stress")
+            throw std::invalid_argument(
+              "--kinematics must be plane_strain or plane_stress");
+          problem.plane_stress = kinematics == "plane_stress";
           const auto result = topd2::solve_elasticity_gmsh_reference(problem);
           std::cout << std::setprecision(17)
                     << "{\"dofs\":" << result.dofs

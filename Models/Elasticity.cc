@@ -3810,8 +3810,11 @@ namespace topd2
     FEFaceValues<2> face_values(finite_element, face_quadrature,
                                 update_values | update_JxW_values);
     const FEValuesExtractors::Vector displacement(0);
-    const double lambda = problem.young_modulus * problem.poisson_ratio /
-      ((1.0 + problem.poisson_ratio) * (1.0 - 2.0 * problem.poisson_ratio));
+    const double lambda = problem.plane_stress ?
+      problem.young_modulus * problem.poisson_ratio /
+        (1.0 - problem.poisson_ratio * problem.poisson_ratio) :
+      problem.young_modulus * problem.poisson_ratio /
+        ((1.0 + problem.poisson_ratio) * (1.0 - 2.0 * problem.poisson_ratio));
     const double mu = problem.young_modulus / (2.0 * (1.0 + problem.poisson_ratio));
     const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
     FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);

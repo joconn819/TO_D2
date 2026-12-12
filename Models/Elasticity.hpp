@@ -92,6 +92,7 @@ namespace topd2
     double young_modulus = 1.0;
     double poisson_ratio = 0.3;
     double vertical_traction = -1.0;
+    bool plane_stress = false;
   };
 
   struct ElasticityGmshReferenceResult
