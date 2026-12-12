@@ -27,7 +27,10 @@ def cuda_root_from_cache(cache_path):
     ]
     nvcc = cache.get("CUDAToolkit_NVCC_EXECUTABLE", "")
     if nvcc:
-        candidates.insert(0, str(Path(nvcc).parent.parent))
+        # Resolve symlinks before deriving the toolkit root. System packages
+        # commonly expose nvcc through /usr/bin, while nvcc_wrapper needs the
+        # real toolkit prefix for its headers and runtime libraries.
+        candidates.insert(0, str(Path(nvcc).resolve().parent.parent))
     path_nvcc = shutil.which("nvcc")
     if path_nvcc:
         candidates.insert(0, str(Path(path_nvcc).resolve().parent.parent))

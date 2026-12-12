@@ -77,8 +77,13 @@ function(to_d2_configure_cuda_build_environment)
   endif()
 
   find_package(CUDAToolkit REQUIRED)
+  # CUDAToolkit_NVCC_EXECUTABLE can be a symlink (for example, /usr/bin/nvcc).
+  # nvcc_wrapper expects CUDA_ROOT to name the actual toolkit, not the symlink's
+  # parent prefix, or it may look for headers/runtime libraries in the wrong
+  # place and report that nvcc is missing on a later build.
+  file(REAL_PATH "${CUDAToolkit_NVCC_EXECUTABLE}" _TO_D2_NVCC_REALPATH)
   get_filename_component(_TO_D2_CUDA_BIN
-    "${CUDAToolkit_NVCC_EXECUTABLE}" DIRECTORY)
+    "${_TO_D2_NVCC_REALPATH}" DIRECTORY)
   get_filename_component(_TO_D2_CUDA_ROOT "${_TO_D2_CUDA_BIN}" DIRECTORY)
   if(NOT EXISTS "${_TO_D2_CUDA_ROOT}/bin/nvcc")
     message(FATAL_ERROR

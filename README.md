@@ -177,8 +177,8 @@ link commands, including both `CUDA_ROOT` and the toolkit's `bin` directory on
 files were not loaded. This also avoids the app and test build configurations
 drifting apart. Use `tools/cmake_build.py` for standalone
 CUDA-enabled Kokkos and deal.II build trees; it recovers `CUDA_ROOT` from the
-configured toolkit path and supplies both it and the toolkit `bin` directory
-during the build. On this workstation,
+configured toolkit path, resolves `nvcc` symlinks to the real toolkit root,
+and supplies both it and the toolkit `bin` directory during the build. On this workstation,
 CUDA 13.3 is installed at `~/.local/cuda-13.3`.
 
 For CUDA builds, the application and test projects also remove CMake's default
