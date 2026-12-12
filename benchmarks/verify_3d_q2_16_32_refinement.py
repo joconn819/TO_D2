@@ -112,6 +112,51 @@ def main() -> None:
                 100.0 * (q2_32["response"] / q2_16["response"] - 1.0),
         }
 
+    # This heat fixture has a closed-form solution: a unit uniform source on
+    # [0,Lx], T=0 on the full x_min face, and insulation elsewhere gives
+    # T(x)=q(2 Lx x-x^2)/(2 k_eff). Integrating q*T over the cube gives the
+    # thermal compliance q^2*Ly*Lz*Lx^3/(3*k_eff). Q2 represents this quadratic
+    # field exactly, so both mesh rungs should reproduce the same response.
+    heat_case = json.loads((args.data_root / "heat" / "case.json").read_text(
+        encoding="utf-8"))
+    heat_resolved = json.loads((args.data_root / "heat" /
+        "heat-3d-q2-32cube-matrix-free-fixed-reference.resolved.json"
+    ).read_text(encoding="utf-8"))
+    heat_mesh = heat_resolved["mesh"]
+    heat_load = heat_resolved["load"]
+    if (heat_load["sink_patch_3d"]["face"] != "x_min" or
+            heat_load["sink_patch_3d"]["ranges"] !=
+            {"y": [0.0, 1.0], "z": [0.0, 1.0]} or
+            heat_load["source_regions"] or heat_load["cases"] or
+            heat_resolved["optimization"]["material_interpolation"] != "SIMP" or
+            heat_resolved["mesh"]["width"] != 1.0 or
+            heat_mesh["height"] != 1.0 or heat_mesh["depth"] != 1.0):
+        raise ValueError("the analytic heat reference assumptions do not match the case")
+    density = heat_case["optimization"]["volume_fraction"]
+    source = heat_load["heat_source"]
+    conductivity = heat_resolved["material"]["thermal_conductivity"]
+    penalty = heat_resolved["optimization"]["penalty"]
+    conductivity_floor = heat_resolved["optimization"]["minimum_conductivity_ratio"]
+    effective_conductivity = conductivity_floor + density ** penalty * (
+        conductivity - conductivity_floor)
+    analytic_response = (source ** 2 * heat_mesh["height"] *
+                         heat_mesh["depth"] * heat_mesh["width"] ** 3 /
+                         (3.0 * effective_conductivity))
+    for rung in ("coarse", "fine"):
+        measured = summary["physics"]["heat"][rung]["response"]
+        relerr = abs(measured - analytic_response) / abs(analytic_response)
+        if relerr > 1e-12:
+            raise ValueError(f"heat {rung} rung misses its analytic response: {relerr:.3e}")
+        summary["physics"]["heat"][rung]["relative_error_vs_analytic"] = relerr
+    summary["heat_analytic_reference"] = {
+        "classification": "closed-form full-cube uniform-source / full-x_min-sink solution",
+        "effective_conductivity": effective_conductivity,
+        "temperature_field": "q*(2*Lx*x-x^2)/(2*k_eff)",
+        "thermal_compliance": analytic_response,
+        "relative_tolerance": 1e-12,
+        "notes": "Q2 exactly represents the quadratic temperature field; validates this heat state only, not optimized designs or other sink/source conventions.",
+    }
+
     cuda_heat_dir = args.data_root / "cuda-heat"
     if cuda_heat_dir.exists():
         cuda_heat = read_run(cuda_heat_dir, "heat", 32)

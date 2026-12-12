@@ -24,6 +24,16 @@ fields or other heat problems. The 4 GiB process cap was applied to each run
 sequentially. Measured peak resident memory remained below 150 MiB, although
 the elasticity solve is expensive with this Jacobi-preconditioned operator.
 
+The heat state also has an independent closed-form reference. With unit
+volumetric source, effective conductivity 0.064936, a zero-temperature full
+x_min face, and insulation elsewhere, the exact field is
+`T(x)=q(2 Lx x−x²)/(2 k_eff)`. Integrating `q*T` over the unit cube gives
+thermal compliance 5.133259414397764. Q2 represents this quadratic field
+exactly: the Q2 16³ and 32³ responses differ from the closed form by
+1.73e−16 and 8.65e−16 relative, respectively. This independently validates
+only this homogeneous heat fixture; it does not extend to localized sinks or
+optimized density fields.
+
 The first elasticity attempt used the nominal 1e−10 tolerance and returned a
 recomputed residual of 1.0168e−10 after 1,118 iterations. It is retained in
 the archive as a near-miss, not accepted as the reference result. The checked
@@ -64,7 +74,9 @@ python3 tests/run_with_memory_limit.py --memory-mib 4096 \
 ```
 
 The summary is regenerated and checked with
-`python3 benchmarks/verify_3d_q2_16_32_refinement.py`. The SVG is rendered by
+`python3 benchmarks/verify_3d_q2_16_32_refinement.py`; the verifier checks the
+closed-form heat response as well as the run settings, residuals, and resources.
+The SVG is rendered by
 `python3 benchmarks/plot_3d_q2_16_32_refinement.py`. Cases, solver traces,
 application timings, GNU time output, and the failed initial-tolerance attempt
 are under [`docs/assets/data/3d-q2-32cube-refinement/`](../docs/assets/data/3d-q2-32cube-refinement/).
