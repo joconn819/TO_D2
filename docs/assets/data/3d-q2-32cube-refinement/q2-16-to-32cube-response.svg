@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" role="img" aria-labelledby="title desc">
+<title id="title">3D fixed-density Q2 h-refinement response comparison</title>
+<desc id="desc">Heat and elasticity responses at Q2 16-cube and 32-cube resolution. Both solves use matrix-free CG-Jacobi on CPU Serial.</desc>
+<rect width="1000" height="440" rx="20" fill="#f8fafc"/>
+<text x="44" y="48" fill="#172b4d" font-family="system-ui,sans-serif" font-size="23" font-weight="700">3D fixed-density Q2 h-refinement</text>
+<text x="44" y="77" fill="#64748b" font-family="system-ui,sans-serif" font-size="14">Uniform density 0.4 · matrix-free CG-Jacobi · CPU Serial · sequential 4 GiB cap</text>
+<text x="44" y="105" fill="#172b4d" font-family="system-ui,sans-serif" font-size="17" font-weight="700">Heat · thermal compliance</text>
+<text x="956" y="105" text-anchor="end" fill="#d97706" font-family="system-ui,sans-serif" font-size="14" font-weight="700">change -0.0000%</text>
+<line x1="250" y1="145" x2="750" y2="220" stroke="#d97706" stroke-width="4"/>
+<circle cx="250" cy="145" r="9" fill="#d97706" stroke="#fff" stroke-width="3"/>
+<circle cx="750" cy="220" r="9" fill="#d97706" stroke="#fff" stroke-width="3"/>
+<text x="250" y="126" text-anchor="middle" fill="#334155" font-family="ui-monospace,monospace" font-size="13">5.133259414</text>
+<text x="750" y="201" text-anchor="middle" fill="#334155" font-family="ui-monospace,monospace" font-size="13">5.133259414</text>
+<text x="250" y="173" text-anchor="middle" fill="#475569" font-family="system-ui,sans-serif" font-size="13">Q2 · 16³ · 35,937 DoFs</text>
+<text x="750" y="248" text-anchor="middle" fill="#475569" font-family="system-ui,sans-serif" font-size="13">Q2 · 32³ · 274,625 DoFs</text>
+<text x="44" y="270" fill="#172b4d" font-family="system-ui,sans-serif" font-size="17" font-weight="700">Elasticity · compliance</text>
+<text x="956" y="270" text-anchor="end" fill="#147d92" font-family="system-ui,sans-serif" font-size="14" font-weight="700">change +0.1933%</text>
+<line x1="250" y1="310" x2="750" y2="385" stroke="#147d92" stroke-width="4"/>
+<circle cx="250" cy="310" r="9" fill="#147d92" stroke="#fff" stroke-width="3"/>
+<circle cx="750" cy="385" r="9" fill="#147d92" stroke="#fff" stroke-width="3"/>
+<text x="250" y="291" text-anchor="middle" fill="#334155" font-family="ui-monospace,monospace" font-size="13">2.392177144</text>
+<text x="750" y="366" text-anchor="middle" fill="#334155" font-family="ui-monospace,monospace" font-size="13">2.396801200</text>
+<text x="250" y="338" text-anchor="middle" fill="#475569" font-family="system-ui,sans-serif" font-size="13">Q2 · 16³ · 107,811 DoFs</text>
+<text x="750" y="413" text-anchor="middle" fill="#475569" font-family="system-ui,sans-serif" font-size="13">Q2 · 32³ · 823,875 DoFs</text>
+</svg>

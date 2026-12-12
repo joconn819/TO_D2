@@ -766,6 +766,56 @@ class CaseConfigTests(unittest.TestCase):
                          "depth": 1.0},
             }))
 
+    def test_3d_iterative_q2_budget_accepts_32_cube_reference_rung(self):
+        case = load_case(self.write_case({
+            "name": "q2-matrix-free-3d-reference-rung",
+            "physics": "heat",
+            "benchmark": "volume_to_sink",
+            "dimension": 3,
+            "run_mode": "fixed_density_reference",
+            "linear_solver": "CGJacobi",
+            "operator_representation": "matrix_free",
+            "optimization": {"iterations": 0},
+            "discretization": {"polynomial_degree": 2},
+            "mesh": {"type": "generated_box", "nx": 32, "ny": 32,
+                     "nz": 32, "width": 1.0, "height": 1.0,
+                     "depth": 1.0},
+        }))
+        self.assertEqual(case["mesh"]["effective_subdivisions"],
+                         [32, 32, 32])
+
+        with self.assertRaisesRegex(CaseConfigError, "preflight limit"):
+            load_case(self.write_case({
+                "name": "q2-matrix-free-3d-over-reference-rung",
+                "physics": "heat",
+                "benchmark": "volume_to_sink",
+                "dimension": 3,
+                "run_mode": "fixed_density_reference",
+                "linear_solver": "CGJacobi",
+                "operator_representation": "matrix_free",
+                "optimization": {"iterations": 0},
+                "discretization": {"polynomial_degree": 2},
+                "mesh": {"type": "generated_box", "nx": 33, "ny": 32,
+                         "nz": 32, "width": 1.0, "height": 1.0,
+                         "depth": 1.0},
+            }))
+
+        with self.assertRaisesRegex(CaseConfigError, "preflight limit"):
+            load_case(self.write_case({
+                "name": "q2-assembled-3d-keeps-conservative-budget",
+                "physics": "heat",
+                "benchmark": "volume_to_sink",
+                "dimension": 3,
+                "run_mode": "fixed_density_reference",
+                "linear_solver": "CGJacobi",
+                "operator_representation": "assembled",
+                "optimization": {"iterations": 0},
+                "discretization": {"polynomial_degree": 2},
+                "mesh": {"type": "generated_box", "nx": 21, "ny": 20,
+                         "nz": 20, "width": 1.0, "height": 1.0,
+                         "depth": 1.0},
+            }))
+
     def test_accepts_heat_mean_temperature_inequality_constraint(self):
         case = load_case(self.write_case({
             "name": "heat-temperature-cap",

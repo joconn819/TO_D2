@@ -1,0 +1,26 @@
+{
+  "result": {
+    "schema_version": 1,
+    "physics": "heat",
+    "formulation": "NAND",
+    "initial_objective": 5.13325941439776,
+    "final_objective": 5.13325941439776,
+    "volume_fraction": 0.39999999999976993,
+    "optimization_dofs": 274625,
+    "filter_neighbor_count": 0,
+    "filter_storage": "csr",
+    "iterations": 0,
+    "stop_reason": "fixed_density_reference"
+  },
+  "linear_solve": {
+    "evaluation": "0",
+    "optimization_iteration": "0",
+    "phase": "initial_design",
+    "solve_role": "state_for_response",
+    "iterations": "91",
+    "relative_true_residual": "5.4162122948310965e-11",
+    "preconditioner_setup_seconds": "0.001000267",
+    "preconditioner_apply_seconds": "0.036092019999999995"
+  },
+  "note": "CUDA Kokkos design backend selected; deal.II finite-element state solve remains on CPU."
+}

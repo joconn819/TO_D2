@@ -1,0 +1,2 @@
+evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual,preconditioner_setup_seconds,preconditioner_apply_seconds
+0,0,initial_design,state_for_compliance,1136,5.2296943713570776e-11,0.0015514159999999999,1.399441597

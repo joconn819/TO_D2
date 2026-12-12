@@ -2317,14 +2317,18 @@ int main(int argc, char **argv)
           required(options, "--beso-initialization"),
         nonnegative_integer(options, "--beso-initial-seed", 0)};
       const topd2::LinearSolverType linear_solver = selected_solver(options);
+      const auto operator_representation =
+        selected_operator_representation(options);
       const std::uint64_t base_maximum_cells = dimension == 2 ?
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 8192 : 65536);
       // The 1024-cell direct-Q2 ceiling has a measured 16x16x32-equivalent
-      // cantilever point; larger direct Q2 meshes remain unqualified.
-      const std::uint64_t q2_cell_budget_divisor = dimension == 3 &&
-          linear_solver == topd2::LinearSolverType::sparse_direct ? 8 :
-        dimension == 3 ? 8 : 4;
+      // cantilever point. Only matrix-free CG gets the 32768-cell 3D reference
+      // rung; assembled iterative Q2 stays at its conservative 8192-cell cap.
+      const std::uint64_t q2_cell_budget_divisor = dimension == 3 ?
+        (linear_solver == topd2::LinearSolverType::sparse_direct ||
+         operator_representation !=
+           topd2::LinearOperatorRepresentation::matrix_free ? 8 : 2) : 4;
       const std::uint64_t maximum_cells = polynomial_degree == 2 ?
         std::max<std::uint64_t>(1, base_maximum_cells / q2_cell_budget_divisor) :
         base_maximum_cells;
@@ -2343,8 +2347,6 @@ int main(int argc, char **argv)
       if (cell_count > maximum_cells)
         throw std::invalid_argument(
           "mesh exceeds the memory-aware cell-count preflight limit");
-      const auto operator_representation =
-        selected_operator_representation(options);
       const bool q2_heat_case = physics == "heat" &&
         (dimension == 2 || dimension == 3) &&
         (benchmark == "volume_to_sink" ||

@@ -1562,12 +1562,13 @@ def load_case(path):
     )
     if degree == 2:
         # Q2 has 9 versus 4 local scalar basis functions in 2D and 27 versus
-        # 8 in 3D. The 1024-cell 3D direct-Q2 cap is measured on the
-        # 16x16x32-equivalent cantilever rung; larger direct Q2 meshes remain
-        # outside the measured memory envelope.
-        divisor = 8 if dimension == 3 and direct_solver else (
-            8 if dimension == 3 else 4
-        )
+        # 8 in 3D. Keep the direct 3D cap at its measured 1024-cell rung.
+        # Only 3D Q2 matrix-free CG gets the measured 32768-cell reference
+        # rung. Keep assembled iterative and direct Q2 at the conservative
+        # 8192-cell and measured 1024-cell ceilings, respectively.
+        divisor = (2 if (not direct_solver and
+                         resolved["operator_representation"] == "matrix_free")
+                   else 8) if dimension == 3 else 4
         maximum_cells = max(1, maximum_cells // divisor)
     if effective_cell_count > maximum_cells:
         raise CaseConfigError(

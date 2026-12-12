@@ -1,0 +1,33 @@
+{
+  "result": {
+    "schema_version": 1,
+    "physics": "elasticity",
+    "formulation": "NAND",
+    "initial_objective": 2.396801199801728,
+    "final_objective": 2.396801199801728,
+    "volume_fraction": 0.39999999999976993,
+    "optimization_dofs": 823875,
+    "filter_neighbor_count": 0,
+    "filter_storage": "csr",
+    "iterations": 0,
+    "stop_reason": "fixed_density_reference",
+    "load_case_responses": [
+      {
+        "name": "default",
+        "weight": 1,
+        "initial_compliance": 2.396801199801728,
+        "final_compliance": 2.396801199801728
+      }
+    ]
+  },
+  "linear_solve": {
+    "evaluation": "0",
+    "optimization_iteration": "0",
+    "phase": "initial_design",
+    "solve_role": "state_for_compliance",
+    "iterations": "1136",
+    "relative_true_residual": "5.2296943713570776e-11",
+    "preconditioner_setup_seconds": "0.0015514159999999999",
+    "preconditioner_apply_seconds": "1.399441597"
+  }
+}

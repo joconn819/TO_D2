@@ -1,0 +1,25 @@
+{
+  "result": {
+    "schema_version": 1,
+    "physics": "heat",
+    "formulation": "NAND",
+    "initial_objective": 5.1332594143977595,
+    "final_objective": 5.1332594143977595,
+    "volume_fraction": 0.39999999999976993,
+    "optimization_dofs": 274625,
+    "filter_neighbor_count": 0,
+    "filter_storage": "csr",
+    "iterations": 0,
+    "stop_reason": "fixed_density_reference"
+  },
+  "linear_solve": {
+    "evaluation": "0",
+    "optimization_iteration": "0",
+    "phase": "initial_design",
+    "solve_role": "state_for_response",
+    "iterations": "91",
+    "relative_true_residual": "5.4170297943190712e-11",
+    "preconditioner_setup_seconds": "0.00090982599999999997",
+    "preconditioner_apply_seconds": "0.036050806000000005"
+  }
+}

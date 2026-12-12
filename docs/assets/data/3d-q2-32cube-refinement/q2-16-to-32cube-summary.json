@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "classification": "internal fixed-density Q2 h-refinement; not a literature reproduction or convergence certificate",
+  "density": 0.4,
+  "memory_cap_kib": 4194304,
+  "threads": 1,
+  "physics": {
+    "heat": {
+      "coarse": {
+        "polynomial_degree": 2,
+        "cells": [
+          16,
+          16,
+          16
+        ],
+        "global_dofs": 35937,
+        "response": 5.133259414397765,
+        "cg_iterations": 52,
+        "relative_true_residual": 7.996861237522296e-11,
+        "wall_time_seconds": 2.38,
+        "wall_time_display": "0:02.38",
+        "peak_rss_kib": 73784,
+        "solver": "CGJacobi",
+        "operator": "matrix_free",
+        "backend": "serial",
+        "relative_tolerance": 1e-10,
+        "application_call_seconds": 2.182052618,
+        "case": "heat-3d-q2-16cube-matrix-free-fixed-reference"
+      },
+      "fine": {
+        "polynomial_degree": 2,
+        "cells": [
+          32,
+          32,
+          32
+        ],
+        "global_dofs": 274625,
+        "response": 5.1332594143977595,
+        "cg_iterations": 91,
+        "relative_true_residual": 5.417029794319071e-11,
+        "wall_time_seconds": 29.81,
+        "wall_time_display": "0:29.81",
+        "peak_rss_kib": 138940,
+        "solver": "CGJacobi",
+        "operator": "matrix_free",
+        "backend": "serial",
+        "relative_tolerance": 1e-10,
+        "application_call_seconds": 29.376541468,
+        "case": "heat-3d-q2-32cube-matrix-free-fixed-reference"
+      },
+      "relative_response_change_fine_vs_coarse": -9.992007221626409e-16,
+      "response_change_percent_fine_vs_coarse": -9.992007221626409e-14
+    },
+    "elasticity": {
+      "coarse": {
+        "polynomial_degree": 2,
+        "cells": [
+          16,
+          16,
+          16
+        ],
+        "global_dofs": 107811,
+        "response": 2.392177143970452,
+        "cg_iterations": 557,
+        "relative_true_residual": 9.437751220128502e-11,
+        "wall_time_seconds": 115.6,
+        "wall_time_display": "1:55.60",
+        "peak_rss_kib": 74816,
+        "solver": "CGJacobi",
+        "operator": "matrix_free",
+        "backend": "serial",
+        "relative_tolerance": 1e-10,
+        "application_call_seconds": 115.39853702,
+        "case": "elasticity-3d-q2-16cube-matrix-free-fixed-reference"
+      },
+      "fine": {
+        "polynomial_degree": 2,
+        "cells": [
+          32,
+          32,
+          32
+        ],
+        "global_dofs": 823875,
+        "response": 2.396801199801728,
+        "cg_iterations": 1136,
+        "relative_true_residual": 5.2296943713570776e-11,
+        "wall_time_seconds": 1786.74,
+        "wall_time_display": "29:46.74",
+        "peak_rss_kib": 146028,
+        "solver": "CGJacobi",
+        "operator": "matrix_free",
+        "backend": "serial",
+        "relative_tolerance": 5e-11,
+        "application_call_seconds": 1786.30901963,
+        "case": "elasticity-3d-q2-32cube-matrix-free-fixed-reference"
+      },
+      "relative_response_change_fine_vs_coarse": 0.001932990557547587,
+      "response_change_percent_fine_vs_coarse": 0.1932990557547587
+    }
+  },
+  "heat_cuda_design_backend": {
+    "polynomial_degree": 2,
+    "cells": [
+      32,
+      32,
+      32
+    ],
+    "global_dofs": 274625,
+    "response": 5.13325941439776,
+    "cg_iterations": 91,
+    "relative_true_residual": 5.4162122948310965e-11,
+    "wall_time_seconds": 33.76,
+    "wall_time_display": "0:33.76",
+    "peak_rss_kib": 354448,
+    "solver": "CGJacobi",
+    "operator": "matrix_free",
+    "backend": "cuda",
+    "relative_tolerance": 1e-10,
+    "application_call_seconds": 32.92214538,
+    "case": "heat-3d-q2-32cube-matrix-free-fixed-reference",
+    "relative_response_difference_vs_cpu": 1.7302426158494223e-16,
+    "note": "Kokkos design backend is CUDA; deal.II finite-element solve remains CPU-side."
+  },
+  "elasticity_first_attempt": {
+    "polynomial_degree": 2,
+    "cells": [
+      32,
+      32,
+      32
+    ],
+    "global_dofs": 823875,
+    "response": 2.396801199801728,
+    "cg_iterations": 1118,
+    "relative_true_residual": 1.0168180597036825e-10,
+    "wall_time_seconds": 1809.18,
+    "wall_time_display": "30:09.18",
+    "peak_rss_kib": 146144,
+    "solver": "CGJacobi",
+    "operator": "matrix_free",
+    "backend": "serial",
+    "relative_tolerance": 1e-10,
+    "application_call_seconds": 1808.722558904,
+    "case": "elasticity-3d-q2-32cube-matrix-free-fixed-reference",
+    "accepted": false,
+    "note": "Recomputed residual narrowly exceeded the requested 1e-10 gate; strict-tolerance repeat is the accepted reference."
+  }
+}
