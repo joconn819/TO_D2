@@ -19,6 +19,8 @@
 #include <string>
 #include <cstddef>
 #include <vector>
+#include <array>
+#include <optional>
 
 namespace topd2
 {
@@ -42,6 +44,14 @@ namespace topd2
     std::string name;
     double weight = 1.0;
     double compliance = 0.0;
+  };
+
+  struct ElasticityDisplacementProjectionConstraint2D
+  {
+    std::array<double, 2> point{{1.0, 0.5}};
+    std::array<double, 2> direction{{0.0, -1.0}};
+    double upper_bound = 0.0;
+    double scale = 1.0;
   };
 
   // Center and width are fractions of the 3D cantilever's end-face height and
@@ -137,6 +147,8 @@ namespace topd2
     double       material_parameter = 3.0;
     double       projection_beta = 0.0;
     double       gray_fraction = 0.0;
+    double       displacement_projection = 0.0;
+    double       displacement_constraint_residual = 0.0;
     double       beso_local_volume_multiplier_before_update = 0.0;
     double       beso_local_volume_ks_violation = 0.0;
     double       beso_local_volume_max_local_fraction = 0.0;
@@ -148,6 +160,7 @@ namespace topd2
     unsigned int optimization_iteration = 0;
     std::string  phase;
     LinearSolveDiagnostics state_solve;
+    std::string solve_role = "state_for_compliance";
   };
 
   struct BesoCandidateReanalysisRecord
@@ -174,6 +187,12 @@ namespace topd2
     double       initial_compliance = 0.0;
     double       final_compliance = 0.0;
     double       final_volume_fraction = 0.0;
+    bool has_displacement_constraint = false;
+    double initial_displacement_projection = 0.0;
+    double final_displacement_projection = 0.0;
+    double displacement_constraint_upper_bound = 0.0;
+    double displacement_constraint_scale = 1.0;
+    double final_displacement_constraint_residual = 0.0;
     unsigned int iterations = 0;
     std::string  stop_reason = "iteration_limit";
     std::vector<ElasticityIterationRecord> history;
@@ -236,6 +255,8 @@ namespace topd2
   {
     double compliance = 0.0;
     std::vector<double> design_sensitivities;
+    double displacement_projection = 0.0;
+    std::vector<double> displacement_projection_sensitivities;
   };
 
   ElasticityPatchResult solve_elasticity_affine_patch(unsigned int subdivisions);
@@ -433,7 +454,8 @@ namespace topd2
                                  DomainGeometry2D domain = {0.0, 0.0, 2.0, 1.0}, bool on_the_fly_filter = false,
                                  const OptimizationCheckpointOptions &checkpoint = {},
                                  const BesoEvolutionOptions &beso_options = {},
-                                 const DomainRegions2D &domain_regions = {});
+                                 const DomainRegions2D &domain_regions = {},
+                                 const std::optional<ElasticityDisplacementProjectionConstraint2D> &displacement_constraint = {});
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -501,7 +523,9 @@ namespace topd2
                                              bool use_cuda = false,
                                              const ElasticityLoadPatch2D &load_patch = {},
                                              const DomainGeometry2D &domain =
-                                               DomainGeometry2D{0.0, 0.0, 2.0, 1.0});
+                                               DomainGeometry2D{0.0, 0.0, 2.0, 1.0},
+                                             const std::optional<ElasticityDisplacementProjectionConstraint2D> &
+                                               displacement_constraint = {});
   ElasticityComplianceResult evaluate_elasticity_cantilever_compliance_multi(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

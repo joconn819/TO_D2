@@ -1251,6 +1251,22 @@ def load_case(path):
             raise CaseConfigError(
                 "GCMMA currently supports only the volume inequality; response constraints are unsupported"
             )
+        displacement_requested = any(
+            isinstance(item, dict) and
+            item.get("type") == "displacement_projection"
+            for item in constraints
+        )
+        if displacement_requested and not (
+                resolved["physics"] == "elasticity" and
+                resolved["dimension"] == 2 and
+                resolved["benchmark"] == "cantilever" and
+                resolved["formulation"] == "NAND" and
+                resolved["optimizer"] == "MMA" and
+                resolved["run_mode"] == "optimization"):
+            raise CaseConfigError(
+                "displacement_projection requires a 2D NAND elasticity "
+                "cantilever optimization with optimizer=MMA"
+            )
         sand_constraint_case = (
             resolved["physics"] == "heat" and
             resolved["formulation"] == "SAND" and
@@ -1261,12 +1277,39 @@ def load_case(path):
             resolved["formulation"] == "NAND" and
             resolved["optimizer"] == "MMA"
         )
-        if not (sand_constraint_case or mma_constraint_case):
+        elasticity_displacement_case = (
+            resolved["physics"] == "elasticity" and
+            resolved["dimension"] == 2 and
+            resolved["benchmark"] == "cantilever" and
+            resolved["formulation"] == "NAND" and
+            resolved["optimizer"] == "MMA" and
+            resolved["run_mode"] == "optimization"
+        )
+        if not (sand_constraint_case or mma_constraint_case or
+                elasticity_displacement_case):
             raise CaseConfigError(
-                "response constraints currently require heat, optimizer=MMA "
-                "with NAND or the bounded SAND/SAND_SQP case"
+                "response constraints currently require heat MMA/NAND, the "
+                "bounded heat SAND/SAND_SQP case, or 2D elasticity cantilever "
+                "MMA/NAND with displacement_projection"
             )
-        if response["type"] != "thermal_compliance":
+        if elasticity_displacement_case:
+            if len(constraints) != 1:
+                raise CaseConfigError(
+                    "2D elasticity displacement constraints support exactly one inequality"
+                )
+            if resolved["optimization"]["design_filter"] != "two_field_density":
+                raise CaseConfigError(
+                    "displacement_projection currently requires the density-weighted two_field_density filter"
+                )
+            if resolved["domain_regions"]:
+                raise CaseConfigError(
+                    "2D elasticity displacement constraints do not support domain_regions"
+                )
+            if response["type"] != "compliance":
+                raise CaseConfigError(
+                    "displacement_projection constraints require a compliance objective"
+                )
+        elif response["type"] != "thermal_compliance":
             raise CaseConfigError(
                 "mean_temperature constraints currently require a thermal_compliance objective"
             )
@@ -1276,14 +1319,25 @@ def load_case(path):
             )
     for index, constraint in enumerate(constraints):
         label = f"constraints[{index}]"
-        if (not isinstance(constraint, dict) or
-                set(constraint) != {"type", "upper_bound", "scale", "region"}):
+        if not isinstance(constraint, dict):
+            raise CaseConfigError(f"{label} must be an object")
+        constraint_type = constraint.get("type")
+        if not isinstance(constraint_type, str):
+            raise CaseConfigError(f"{label}.type must be a string")
+        if (elasticity_displacement_case and
+                constraint_type != "displacement_projection"):
             raise CaseConfigError(
-                f"{label} must contain exactly type, upper_bound, scale, and region"
+                "2D elasticity constraints currently support only displacement_projection"
             )
-        if constraint["type"] != "mean_temperature":
+        if constraint_type == "displacement_projection":
+            expected_fields = {
+                "type", "upper_bound", "scale", "point", "direction"
+            }
+        else:
+            expected_fields = {"type", "upper_bound", "scale", "region"}
+        if set(constraint) != expected_fields:
             raise CaseConfigError(
-                f"{label}.type must be mean_temperature"
+                f"{label} must contain exactly " + ", ".join(sorted(expected_fields))
             )
         if constraint["type"] not in capabilities["constraint_kinds"]:
             raise CaseConfigError(
@@ -1294,6 +1348,43 @@ def load_case(path):
             raise CaseConfigError(f"{label}.upper_bound must be finite")
         if not _finite_number(constraint["scale"]) or constraint["scale"] <= 0:
             raise CaseConfigError(f"{label}.scale must be positive and finite")
+        if constraint["type"] == "displacement_projection":
+            if not elasticity_displacement_case:
+                raise CaseConfigError(
+                    "displacement_projection requires a 2D NAND elasticity "
+                    "cantilever with optimizer=MMA"
+                )
+            point = constraint["point"]
+            if not isinstance(point, dict) or set(point) != {"x", "y"}:
+                raise CaseConfigError(
+                    f"{label}.point must contain exactly normalized x and y coordinates"
+                )
+            for axis in ("x", "y"):
+                if (not _finite_number(point[axis]) or
+                        not 0.0 <= point[axis] <= 1.0):
+                    raise CaseConfigError(
+                        f"{label}.point.{axis} must be finite and in [0, 1]"
+                    )
+            direction = constraint["direction"]
+            if (not isinstance(direction, list) or len(direction) != 2 or
+                    not all(_finite_number(value) for value in direction)):
+                raise CaseConfigError(
+                    f"{label}.direction must contain two finite components"
+                )
+            direction_norm = math.hypot(direction[0], direction[1])
+            if not math.isfinite(direction_norm) or direction_norm == 0.0:
+                raise CaseConfigError(
+                    f"{label}.direction must be nonzero and have a finite norm"
+                )
+            constraint["direction"] = [
+                direction[0] / direction_norm,
+                direction[1] / direction_norm,
+            ]
+            continue
+        if constraint["type"] != "mean_temperature":
+            raise CaseConfigError(
+                f"{label}.type must be mean_temperature or displacement_projection"
+            )
         region = constraint["region"]
         expected_region_keys = {"name", "x_min", "x_max", "y_min", "y_max"}
         if resolved["dimension"] == 3:

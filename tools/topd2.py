@@ -719,6 +719,11 @@ def main():
         command.extend(["--response-type", case["response"]["type"],
                         "--young-modulus", str(case["material"]["young_modulus"]),
                         "--poisson-ratio", str(case["material"]["poisson_ratio"])])
+        if case["constraints"]:
+            command.extend([
+                "--elasticity-constraints-json",
+                json.dumps(case["constraints"], separators=(",", ":")),
+            ])
         if case["benchmark"] == "cantilever":
             patch = case["load"]["patch"]
             command.extend([

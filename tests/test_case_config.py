@@ -13,12 +13,120 @@ from case_config import load_case, CaseConfigError
 
 
 class CaseConfigTests(unittest.TestCase):
+    @staticmethod
+    def displacement_constraint_case():
+        return {
+            "name": "cantilever-displacement-projection",
+            "physics": "elasticity",
+            "benchmark": "cantilever",
+            "formulation": "NAND",
+            "dimension": 2,
+            "optimizer": "MMA",
+            "constraints": [{
+                "type": "displacement_projection",
+                "upper_bound": 0.05,
+                "scale": 0.05,
+                "point": {"x": 1.0, "y": 0.5},
+                "direction": [0.0, -1.0],
+            }],
+        }
+
     def write_case(self, data):
         handle = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False)
         json.dump(data, handle)
         handle.close()
         self.addCleanup(Path(handle.name).unlink, missing_ok=True)
         return Path(handle.name)
+
+    def test_accepts_and_normalizes_2d_elasticity_displacement_projection(self):
+        data = self.displacement_constraint_case()
+        data["constraints"][0]["direction"] = [3.0, 4.0]
+        resolved = load_case(self.write_case(data))
+        constraint = resolved["constraints"][0]
+        self.assertEqual(constraint["type"], "displacement_projection")
+        self.assertEqual(constraint["point"], {"x": 1.0, "y": 0.5})
+        self.assertEqual(constraint["direction"], [0.6, 0.8])
+        from case_config import optimizer_capabilities
+        self.assertIn("displacement_projection",
+                      optimizer_capabilities("MMA")["constraint_kinds"])
+
+    def test_rejects_invalid_displacement_projection_inputs(self):
+        cases = []
+        case = self.displacement_constraint_case()
+        case["constraints"][0]["point"]["x"] = 1.01
+        cases.append((case, "point.x"))
+        case = self.displacement_constraint_case()
+        case["constraints"][0]["direction"] = [0.0, 0.0]
+        cases.append((case, "direction must be nonzero"))
+        case = self.displacement_constraint_case()
+        case["constraints"][0]["direction"] = [float("nan"), 1.0]
+        cases.append((case, "direction must contain two finite components"))
+        case = self.displacement_constraint_case()
+        case["constraints"][0]["scale"] = 0.0
+        cases.append((case, "scale must be positive"))
+        case = self.displacement_constraint_case()
+        case["constraints"].append(dict(case["constraints"][0]))
+        cases.append((case, "exactly one inequality"))
+        case = self.displacement_constraint_case()
+        case["optimizer"] = "GCMMA"
+        cases.append((case, "GCMMA currently supports only the volume inequality"))
+        case = self.displacement_constraint_case()
+        case["optimizer"] = "BESO"
+        cases.append((case, "BESO variants currently require"))
+        case = self.displacement_constraint_case()
+        case["formulation"] = "SAND"
+        cases.append((case, "does not support formulation=SAND"))
+        case = self.displacement_constraint_case()
+        case["physics"] = "heat"
+        case["benchmark"] = "volume_to_sink"
+        case["response"] = {"type": "thermal_compliance"}
+        cases.append((case, "displacement_projection requires a 2D NAND elasticity"))
+        case = self.displacement_constraint_case()
+        case["dimension"] = 3
+        case["mesh"] = {"type": "generated_box", "nx": 4, "ny": 3,
+                        "nz": 2, "width": 2.0, "height": 1.0,
+                        "depth": 1.0}
+        cases.append((case, "displacement_projection requires a 2D NAND"))
+        case = self.displacement_constraint_case()
+        case["optimization"] = {"design_filter": "identity"}
+        cases.append((case, "requires the density-weighted two_field_density filter"))
+        for data, message in cases:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(CaseConfigError, message):
+                    load_case(self.write_case(data))
+
+    def test_rejects_displacement_projection_with_load_cases(self):
+        data = self.displacement_constraint_case()
+        data["load"] = {"cases": [
+            {"name": "first", "weight": 0.5, "vertical_traction": -1.0},
+            {"name": "second", "weight": 0.5, "vertical_traction": -2.0},
+        ]}
+        with self.assertRaisesRegex(CaseConfigError,
+                                    "response constraints currently do not support load.cases"):
+            load_case(self.write_case(data))
+
+    def test_rejects_mean_temperature_as_an_elasticity_constraint(self):
+        data = self.displacement_constraint_case()
+        data["constraints"] = [{
+            "type": "mean_temperature",
+            "upper_bound": 1.0,
+            "scale": 1.0,
+            "region": {"name": "probe", "x_min": 0.0, "x_max": 1.0,
+                       "y_min": 0.0, "y_max": 1.0},
+        }]
+        with self.assertRaisesRegex(
+                CaseConfigError,
+                "elasticity constraints currently support only displacement_projection"):
+            load_case(self.write_case(data))
+
+    def test_rejects_displacement_constraint_with_domain_regions(self):
+        data = self.displacement_constraint_case()
+        data["domain_regions"] = [{"name": "passive", "role": "nondesign_solid",
+                                   "bounds": {"x": [0.0, 0.1],
+                                              "y": [0.0, 1.0]}}]
+        with self.assertRaisesRegex(CaseConfigError,
+                                    "displacement constraints do not support domain_regions"):
+            load_case(self.write_case(data))
 
     def test_imported_gmsh_heat_resolves_physical_cell_roles(self):
         case = load_case(ROOT / "cases" / "heat-gmsh-domain-regions-2d.json")

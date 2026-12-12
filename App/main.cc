@@ -531,6 +531,39 @@ namespace
     return constraints;
   }
 
+  std::optional<topd2::ElasticityDisplacementProjectionConstraint2D>
+  elasticity_displacement_constraint(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--elasticity-constraints-json");
+    if (found == options.end())
+      return {};
+    namespace pt = boost::property_tree;
+    std::istringstream input(found->second);
+    pt::ptree root;
+    pt::read_json(input, root);
+    if (root.size() != 1 || !root.begin()->first.empty())
+      throw std::invalid_argument(
+        "elasticity displacement constraints require a one-item JSON array");
+    const auto &item = root.begin()->second;
+    if (item.get<std::string>("type") != "displacement_projection")
+      throw std::invalid_argument(
+        "elasticity constraint type must be displacement_projection");
+    topd2::ElasticityDisplacementProjectionConstraint2D constraint;
+    const auto &point = item.get_child("point");
+    constraint.point = {{point.get<double>("x"), point.get<double>("y")}};
+    const auto &direction = item.get_child("direction");
+    if (direction.size() != 2)
+      throw std::invalid_argument(
+        "elasticity displacement direction must have two components");
+    auto component = direction.begin();
+    constraint.direction[0] = component++->second.get_value<double>();
+    constraint.direction[1] = component->second.get_value<double>();
+    constraint.upper_bound = item.get<double>("upper_bound");
+    constraint.scale = item.get<double>("scale");
+    return constraint;
+  }
+
   topd2::HeatLoadCaseAggregation heat_load_case_aggregation(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -730,6 +763,12 @@ namespace
     const std::string &heat_case_aggregation = {},
     const std::vector<double> &initial_heat_constraints = {},
     const std::vector<double> &final_heat_constraints = {},
+    const bool has_displacement_constraint = false,
+    const double initial_displacement_projection = 0.0,
+    const double final_displacement_projection = 0.0,
+    const double displacement_constraint_upper_bound = 0.0,
+    const double displacement_constraint_scale = 1.0,
+    const double final_displacement_constraint_residual = 0.0,
     const std::string &filter_storage = "csr",
     const unsigned int best_beso_design_iteration = 0,
     const bool best_beso_design_restored = false,
@@ -918,6 +957,15 @@ namespace
           }
         output << "\n  ]";
       }
+    if (has_displacement_constraint)
+      output << ",\n  \"response_constraints\": [{\"type\": "
+             << "\"displacement_projection\", \"initial\": "
+             << initial_displacement_projection << ", \"final\": "
+             << final_displacement_projection << ", \"normalized_final_residual\": "
+             << final_displacement_constraint_residual
+             << ", \"upper_bound\": "
+             << displacement_constraint_upper_bound
+             << ", \"scale\": " << displacement_constraint_scale << "}]";
     if (!beso_candidate_reanalysis.empty())
       {
         output << ",\n  \"beso_candidate_reanalysis\": [";
@@ -2380,6 +2428,17 @@ int main(int argc, char **argv)
           topd2::ElasticityOptimizationResult result;
           const auto design_regions = dimension == 2 ?
             domain_regions(options, dimension) : topd2::DomainRegions2D{};
+          const auto displacement_constraint =
+            elasticity_displacement_constraint(options);
+          const auto selected_design_filter = options.find("--design-filter");
+          if (displacement_constraint &&
+              (dimension != 2 || benchmark != "cantilever" ||
+               formulation != topd2::OptimizationFormulation::nand ||
+               required(options, "--response-type") != "compliance" ||
+               (selected_design_filter != options.end() &&
+                selected_design_filter->second != "two_field_density")))
+            throw std::invalid_argument(
+              "displacement projection requires 2D NAND cantilever compliance and the density-weighted two_field_density filter");
           const auto design_regions_3d = dimension == 3 ?
             domain_regions_3d(options) : topd2::DomainRegions3D{};
           if ((!design_regions.empty() || !design_regions_3d.empty()) &&
@@ -2503,7 +2562,7 @@ int main(int argc, char **argv)
               elasticity_load_cases,
               polynomial_degree,
               geometry_2d, selected_on_the_fly_filter(options), checkpoint,
-              beso_options, design_regions);
+              beso_options, design_regions, displacement_constraint);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =
@@ -2538,6 +2597,12 @@ int main(int argc, char **argv)
             result.initial_load_case_responses,
             result.final_load_case_responses,
             {}, {}, {}, {}, {},
+            result.has_displacement_constraint,
+            result.initial_displacement_projection,
+            result.final_displacement_projection,
+            result.displacement_constraint_upper_bound,
+            result.displacement_constraint_scale,
+            result.final_displacement_constraint_residual,
             selected_on_the_fly_filter(options) ? "on_the_fly" : "csr",
             result.best_beso_design_iteration,
             result.best_beso_design_restored,
@@ -2980,6 +3045,7 @@ int main(int argc, char **argv)
                  "weighted_sum" : "worst_case"),
             result.initial_response_constraint_residuals,
             result.final_response_constraint_residuals,
+            false, 0.0, 0.0, 0.0, 1.0, 0.0,
             selected_on_the_fly_filter(options) ? "on_the_fly" : "csr",
             0, false, 0, 0, 0, 0.5, 0.0, 0.0, 0.0, {},
             result.optimization_formulation,

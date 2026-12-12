@@ -4,6 +4,7 @@
 #include "DesignMetrics.hpp"
 #include "../Models/Material.hpp"
 #include "../Optimizers/BesoInitialDesign.hpp"
+#include "../Optimizers/ConstrainedMovingAsymptotes.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
 #include "../Optimizers/RestartCheckpoint.hpp"
 #include "../Solvers/LinearSolver.hpp"
@@ -82,6 +83,9 @@ namespace topd2
       double vertical_support_reaction = 0.0;
       double horizontal_support_reaction = 0.0;
       double relative_free_residual = 0.0;
+      double displacement_projection = 0.0;
+      std::vector<double> displacement_projection_sensitivities;
+      LinearSolveDiagnostics displacement_adjoint_solve;
       unsigned int constrained_dofs = 0;
       std::vector<double> sensitivities;
       std::vector<double> state_solution;
@@ -832,7 +836,9 @@ namespace topd2
                              const DomainGeometry2D &domain =
                                DomainGeometry2D{0.0, 0.0, 2.0, 1.0},
                              const std::vector<double> &initial_solution = {},
-                             const bool capture_state_solution = false)
+                             const bool capture_state_solution = false,
+                             const std::optional<ElasticityDisplacementProjectionConstraint2D> &
+                               displacement_constraint = {})
     {
       using namespace dealii;
       if (polynomial_degree < 1 || polynomial_degree > 2)
@@ -947,8 +953,33 @@ namespace topd2
           operator_representation != LinearOperatorRepresentation::matrix_free_cpu)
         throw std::invalid_argument(
           "CGMG is supported only with the 2D CPU MatrixFree elasticity path");
+      if (displacement_constraint)
+        {
+          const auto &constraint = *displacement_constraint;
+          const double direction_norm = std::hypot(
+            constraint.direction[0], constraint.direction[1]);
+          if (!system_matrix)
+            throw std::invalid_argument(
+              "displacement response constraints currently require an assembled operator");
+          if (!(std::isfinite(constraint.point[0]) &&
+                std::isfinite(constraint.point[1]) &&
+                constraint.point[0] >= 0.0 && constraint.point[0] <= 1.0 &&
+                constraint.point[1] >= 0.0 && constraint.point[1] <= 1.0 &&
+                std::isfinite(direction_norm) && direction_norm > 0.0 &&
+                std::isfinite(constraint.upper_bound) &&
+                std::isfinite(constraint.scale) && constraint.scale > 0.0))
+            throw std::invalid_argument(
+              "invalid displacement projection constraint in elasticity analysis");
+        }
       Vector<double> system_rhs(dof_handler.n_dofs());
       Vector<double> solution(dof_handler.n_dofs());
+      Vector<double> displacement_projection_load;
+      Vector<double> displacement_adjoint;
+      if (displacement_constraint)
+        {
+          displacement_projection_load.reinit(dof_handler.n_dofs());
+          displacement_adjoint.reinit(dof_handler.n_dofs());
+        }
       if (!initial_solution.empty())
         {
           if (initial_solution.size() != solution.size())
@@ -1177,6 +1208,60 @@ namespace topd2
           evaluation.state_solve = linear_solver.solve(system_rhs, solution);
         }
       constraints.distribute(solution);
+      std::vector<types::global_dof_index> response_local_dofs(dofs_per_cell);
+      std::vector<double> response_local_adjoint(dofs_per_cell);
+      if (displacement_constraint)
+        {
+          const auto &constraint = *displacement_constraint;
+          const double direction_norm = std::hypot(
+            constraint.direction[0], constraint.direction[1]);
+          const double dx_fraction = constraint.point[0] * subdivisions_x;
+          const double dy_fraction = constraint.point[1] * subdivisions_y;
+          const unsigned int target_x = std::min(
+            subdivisions_x - 1,
+            static_cast<unsigned int>(std::floor(dx_fraction)));
+          const unsigned int target_y = std::min(
+            subdivisions_y - 1,
+            static_cast<unsigned int>(std::floor(dy_fraction)));
+          const Point<2> reference_point(
+            std::clamp(dx_fraction - target_x, 0.0, 1.0),
+            std::clamp(dy_fraction - target_y, 0.0, 1.0));
+          const unsigned int target_structured_cell =
+            target_y * subdivisions_x + target_x;
+          bool located_response_cell = false;
+          for (const auto &cell : dof_handler.active_cell_iterators())
+            if (structured_index_by_active_cell[cell->active_cell_index()] ==
+                target_structured_cell)
+              {
+                cell->get_dof_indices(response_local_dofs);
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  {
+                    const double coefficient =
+                      (constraint.direction[0] *
+                         finite_element.shape_value_component(
+                           i, reference_point, 0) +
+                       constraint.direction[1] *
+                         finite_element.shape_value_component(
+                           i, reference_point, 1)) / direction_norm;
+                    const auto dof = response_local_dofs[i];
+                    if (!constraints.is_constrained(dof))
+                      displacement_projection_load[dof] += coefficient;
+                  }
+                located_response_cell = true;
+                break;
+              }
+          if (!located_response_cell)
+            throw std::runtime_error(
+              "could not locate displacement projection point in cantilever mesh");
+          evaluation.displacement_projection =
+            displacement_projection_load * solution;
+          LinearSolverOptions adjoint_options = solver_options;
+          adjoint_options.use_initial_guess = false;
+          evaluation.displacement_adjoint_solve = solve_linear_system(
+            *system_matrix, displacement_projection_load,
+            displacement_adjoint, solver_type, adjoint_options);
+          constraints.distribute(displacement_adjoint);
+        }
       if (capture_state_solution)
         {
           evaluation.state_solution.resize(solution.size());
@@ -1195,13 +1280,21 @@ namespace topd2
 
       evaluation.compliance = system_rhs * solution;
       evaluation.sensitivities.resize(density.size());
+      if (displacement_constraint)
+        evaluation.displacement_projection_sensitivities.resize(density.size());
       Vector<double> local_solution(dofs_per_cell);
       Vector<double> local_product(dofs_per_cell);
+      Vector<double> local_adjoint_product(dofs_per_cell);
       for (const auto &cell : dof_handler.active_cell_iterators())
         {
           cell->get_dof_indices(local_dof_indices);
           for (unsigned int i = 0; i < dofs_per_cell; ++i)
-            local_solution(i) = solution(local_dof_indices[i]);
+            {
+              local_solution(i) = solution(local_dof_indices[i]);
+              if (displacement_constraint)
+                response_local_adjoint[i] =
+                  displacement_adjoint(local_dof_indices[i]);
+            }
           fe_values.reinit(cell);
           unit_cell_matrix = 0.0;
           for (unsigned int i = 0; i < dofs_per_cell; ++i)
@@ -1226,6 +1319,24 @@ namespace topd2
               rho, young_modulus, young_modulus * void_fraction, penalty,
               ramp_parameter, material_interpolation) /
               young_modulus * unit_energy;
+          if (displacement_constraint)
+            {
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                local_adjoint_product(i) = 0.0;
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                  local_adjoint_product(i) +=
+                    unit_cell_matrix(i, j) * local_solution(j);
+              double response_energy = 0.0;
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                response_energy += response_local_adjoint[i] *
+                                   local_adjoint_product(i);
+              evaluation.displacement_projection_sensitivities[design_index] =
+                -material_stiffness_derivative(
+                  rho, young_modulus, young_modulus * void_fraction, penalty,
+                  ramp_parameter, material_interpolation) /
+                young_modulus * response_energy;
+            }
         }
       return evaluation;
     }
@@ -1466,7 +1577,9 @@ namespace topd2
                                 const DomainGeometry2D &domain, const bool on_the_fly_filter,
                                 const OptimizationCheckpointOptions &checkpoint,
                                 const BesoEvolutionOptions &beso_options,
-                                const DomainRegions2D &domain_regions)
+                                const DomainRegions2D &domain_regions,
+                                const std::optional<ElasticityDisplacementProjectionConstraint2D> &
+                                  displacement_constraint)
     {
       const bool checkpoint_enabled = !checkpoint.checkpoint_file.empty() ||
                                       !checkpoint.resume_file.empty();
@@ -1489,6 +1602,15 @@ namespace topd2
             (penalty < 1.0 || penalty_final < 1.0))))
         throw std::invalid_argument(
           "GCMMA currently requires a single-load 2D cantilever with identity or two-field density mapping, differentiable SIMP/RAMP, no projection, and no regularization");
+      if (displacement_constraint &&
+          (optimizer_type != OptimizerType::moving_asymptotes ||
+           load_cases.size() != 1 ||
+           operator_representation != LinearOperatorRepresentation::assembled ||
+           sensitivity_filter || projection.enabled ||
+           regularization.type != DensityRegularizationType::none ||
+           checkpoint_enabled || is_beso_optimizer(optimizer_type)))
+        throw std::invalid_argument(
+          "displacement projection currently requires one-load NAND MMA with assembled operators, two-field density filtering, no projection, regularization, or checkpoint");
       std::optional<RestartCheckpointData> restart_state;
       if (!checkpoint.resume_file.empty())
         restart_state = read_restart_checkpoint(
@@ -1833,6 +1955,8 @@ namespace topd2
           density[i] = host_filtered(i);
         DensityElasticityEvaluation evaluation;
         evaluation.sensitivities.assign(n_cells, 0.0);
+        if (displacement_constraint)
+          evaluation.displacement_projection_sensitivities.assign(n_cells, 0.0);
         current_load_case_responses.clear();
         for (const auto &load_case : load_cases)
           {
@@ -1842,7 +1966,8 @@ namespace topd2
               density, solver_type, solver_options, operator_representation,
               material_interpolation, current_ramp_parameter, load_case.patch,
               polynomial_degree, domain, {},
-              beso_options.candidate_reanalysis_count > 0);
+              beso_options.candidate_reanalysis_count > 0,
+              displacement_constraint);
             evaluation.compliance += load_case.weight *
               load_evaluation.compliance;
           for (unsigned int i = 0; i < n_cells; ++i)
@@ -1850,6 +1975,13 @@ namespace topd2
               load_evaluation.sensitivities[i];
             evaluation.state_solve = load_evaluation.state_solve;
             evaluation.dofs = load_evaluation.dofs;
+          if (displacement_constraint)
+            {
+              evaluation.displacement_projection =
+                load_evaluation.displacement_projection;
+              evaluation.displacement_projection_sensitivities =
+                load_evaluation.displacement_projection_sensitivities;
+            }
             if (beso_options.candidate_reanalysis_count > 0)
               {
                 evaluation.state_solution =
@@ -1871,6 +2003,12 @@ namespace topd2
                                             linear_solve_optimization_iteration,
                                             linear_solve_phase,
                                             load_evaluation.state_solve});
+          if (displacement_constraint)
+            linear_solve_history.push_back({linear_solve_evaluation++,
+                                            linear_solve_optimization_iteration,
+                                            linear_solve_phase,
+                                            load_evaluation.displacement_adjoint_solve,
+                                            "adjoint_for_displacement_projection"});
           }
         if (regularization.type != DensityRegularizationType::none)
           {
@@ -1960,6 +2098,15 @@ namespace topd2
                                                   current_ramp_parameter),
                          projection.enabled ? current_projection_beta : 0.0,
                          current_gray_fraction()});
+      if (displacement_constraint)
+        {
+          history.back().displacement_projection =
+            current_evaluation.displacement_projection;
+          history.back().displacement_constraint_residual =
+            (current_evaluation.displacement_projection -
+             displacement_constraint->upper_bound) /
+            displacement_constraint->scale;
+        }
       std::vector<double> best_beso_design;
       std::vector<BesoCandidateReanalysisRecord> beso_candidate_reanalysis;
       unsigned int beso_candidate_reanalysis_states = 0;
@@ -2020,6 +2167,8 @@ namespace topd2
       record_beso_cycle_state(0, 0.0);
       topd2::OptimalityCriteria<ExecutionSpace> optimality_criteria;
       topd2::MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      topd2::ConstrainedMovingAsymptotes<ExecutionSpace>
+        constrained_moving_asymptotes;
       topd2::GCMMA<ExecutionSpace> globally_convergent_moving_asymptotes;
       topd2::BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       topd2::ConnectedBidirectionalEvolution<ExecutionSpace>
@@ -2183,7 +2332,68 @@ namespace topd2
                     beso_options.volume_evolution_rate);
                 }
             }
-          if (optimizer_type ==
+          if (displacement_constraint)
+            {
+              Kokkos::View<double *, MemorySpace> response_physical(
+                "elasticity_displacement_physical_sensitivity", n_cells);
+              Kokkos::View<double *, MemorySpace> response_full(
+                "elasticity_displacement_full_sensitivity", n_cells);
+              Kokkos::View<double *, MemorySpace> response_design(
+                "elasticity_displacement_design_sensitivity", n_design);
+              auto host_response = Kokkos::create_mirror_view(response_physical);
+              for (unsigned int i = 0; i < n_cells; ++i)
+                host_response(i) = has_domain_regions &&
+                    role_mapping.roles[i] != DomainRegionRole::design ?
+                  0.0 : current_evaluation.displacement_projection_sensitivities[i] /
+                    displacement_constraint->scale;
+              Kokkos::deep_copy(response_physical, host_response);
+              filter.apply_transpose(response_physical, response_full);
+              if (has_domain_regions)
+                {
+                  const auto host_full = Kokkos::create_mirror_view_and_copy(
+                    Kokkos::HostSpace(), response_full);
+                  auto host_active = Kokkos::create_mirror_view(response_design);
+                  for (unsigned int i = 0; i < n_design; ++i)
+                    host_active(i) = host_full(role_mapping.active_cells[i]);
+                  Kokkos::deep_copy(response_design, host_active);
+                }
+              else
+                Kokkos::deep_copy(response_design, response_full);
+
+              using ConstraintGradientView = typename
+                topd2::ConstrainedMovingAsymptotes<ExecutionSpace>::
+                  ConstraintGradientView;
+              ConstraintGradientView constraint_gradients(
+                "elasticity_constraint_gradients", 2, n_design);
+              auto host_constraint_gradients =
+                Kokkos::create_mirror_view(constraint_gradients);
+              const auto host_volume_gradient =
+                Kokkos::create_mirror_view_and_copy(
+                  Kokkos::HostSpace(), design_volume_gradient);
+              const auto host_response_design =
+                Kokkos::create_mirror_view_and_copy(
+                  Kokkos::HostSpace(), response_design);
+              for (unsigned int i = 0; i < n_design; ++i)
+                {
+                  host_constraint_gradients(0, i) = host_volume_gradient(i);
+                  host_constraint_gradients(1, i) = host_response_design(i);
+                }
+              Kokkos::deep_copy(constraint_gradients,
+                                host_constraint_gradients);
+              const std::vector<double> residuals{
+                current_volume_fraction() * volume_constraint_area -
+                  optimizer_target_volume,
+                (current_evaluation.displacement_projection -
+                 displacement_constraint->upper_bound) /
+                  displacement_constraint->scale};
+              time_optimizer_update([&]() {
+                topd2::update_design_with_constraints(
+                  optimizer_type, constrained_moving_asymptotes, design,
+                  design_sensitivity, constraint_gradients, residuals,
+                  updated_design, move_limit, minimum_density, 1.0);
+              });
+            }
+          else if (optimizer_type ==
               OptimizerType::gcmma)
             {
               typename topd2::GCMMA<ExecutionSpace>::ObjectiveEvaluator
@@ -2551,6 +2761,15 @@ namespace topd2
                                                       current_ramp_parameter),
                              projection.enabled ? current_projection_beta : 0.0,
                              current_gray_fraction()});
+          if (displacement_constraint)
+            {
+              history.back().displacement_projection =
+                current_evaluation.displacement_projection;
+              history.back().displacement_constraint_residual =
+                (current_evaluation.displacement_projection -
+                 displacement_constraint->upper_bound) /
+                displacement_constraint->scale;
+            }
           history.back().beso_local_volume_multiplier_before_update =
             beso_local_volume_multiplier_before_update;
           history.back().beso_local_volume_ks_violation =
@@ -2659,6 +2878,19 @@ namespace topd2
       result.initial_compliance = initial_compliance;
       result.final_compliance = current_evaluation.compliance;
       result.final_volume_fraction = current_volume_fraction();
+      result.has_displacement_constraint = displacement_constraint.has_value();
+      if (displacement_constraint)
+        {
+          result.initial_displacement_projection =
+            history.front().displacement_projection;
+          result.final_displacement_projection =
+            current_evaluation.displacement_projection;
+          result.displacement_constraint_upper_bound =
+            displacement_constraint->upper_bound;
+          result.displacement_constraint_scale = displacement_constraint->scale;
+          result.final_displacement_constraint_residual =
+            history.back().displacement_constraint_residual;
+        }
       result.iterations = completed_iterations;
       result.stop_reason = stop_reason;
       result.history = std::move(history);
@@ -3072,7 +3304,9 @@ namespace topd2
                                    const std::vector<double> &design_density,
                                    const double filter_radius,
                                    const ElasticityLoadPatch2D &load_patch,
-                                   const DomainGeometry2D &domain)
+                                   const DomainGeometry2D &domain,
+                                   const std::optional<ElasticityDisplacementProjectionConstraint2D> &
+                                     displacement_constraint)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!domain.is_valid())
@@ -3122,7 +3356,10 @@ namespace topd2
                                                   3.0,
                                                   load_patch,
                                                   1,
-                                                  domain);
+                                                  domain,
+                                                  {},
+                                                  false,
+                                                  displacement_constraint);
       auto host_physical_sensitivity =
         Kokkos::create_mirror_view(physical_sensitivity);
       for (unsigned int i = 0; i < n_cells; ++i)
@@ -3134,7 +3371,29 @@ namespace topd2
       std::vector<double> sensitivities(n_cells);
       for (unsigned int i = 0; i < n_cells; ++i)
         sensitivities[i] = host_design_sensitivity(i);
-      return {state.compliance, std::move(sensitivities)};
+      ElasticityComplianceResult result;
+      result.compliance = state.compliance;
+      result.design_sensitivities = std::move(sensitivities);
+      if (displacement_constraint)
+        {
+          Kokkos::View<double *, MemorySpace> response_physical(
+            "gradient_check_displacement_physical", n_cells);
+          Kokkos::View<double *, MemorySpace> response_design(
+            "gradient_check_displacement_design", n_cells);
+          auto host_response = Kokkos::create_mirror_view(response_physical);
+          for (unsigned int i = 0; i < n_cells; ++i)
+            host_response(i) = state.displacement_projection_sensitivities[i];
+          Kokkos::deep_copy(response_physical, host_response);
+          filter.apply_transpose(response_physical, response_design);
+          const auto host_response_design = Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), response_design);
+          result.displacement_projection = state.displacement_projection;
+          result.displacement_projection_sensitivities.resize(n_cells);
+          for (unsigned int i = 0; i < n_cells; ++i)
+            result.displacement_projection_sensitivities[i] =
+              host_response_design(i);
+        }
+      return result;
     }
 
     template <typename ExecutionSpace>
@@ -4465,7 +4724,9 @@ namespace topd2
                                  const DomainGeometry2D domain, const bool on_the_fly_filter,
                                  const OptimizationCheckpointOptions &checkpoint,
                                  const BesoEvolutionOptions &beso_options,
-                                 const DomainRegions2D &domain_regions)
+                                 const DomainRegions2D &domain_regions,
+                                 const std::optional<ElasticityDisplacementProjectionConstraint2D> &
+                                   displacement_constraint)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -4635,7 +4896,8 @@ namespace topd2
                                                           polynomial_degree,
                                                           domain, on_the_fly_filter,
                                                           checkpoint, beso_options,
-                                                          domain_regions);
+                                                          domain_regions,
+                                                          displacement_constraint);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -4669,7 +4931,8 @@ namespace topd2
                                                         polynomial_degree,
                                                         domain, on_the_fly_filter,
                                                         checkpoint, beso_options,
-                                                        domain_regions);
+                                                        domain_regions,
+                                                        displacement_constraint);
   }
 
   void
@@ -4682,7 +4945,7 @@ namespace topd2
     std::ofstream output(file_path);
     if (!output)
       throw std::runtime_error("could not open optimization history CSV: " + file_path);
-    output << "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,beso_local_volume_max_local_fraction\n";
+    output << "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,beso_local_volume_max_local_fraction,displacement_projection,displacement_constraint_residual\n";
     output << std::setprecision(17);
     for (const auto &record : result.history)
       output << record.iteration << ',' << record.compliance << ','
@@ -4691,7 +4954,9 @@ namespace topd2
              << ',' << record.projection_beta << ',' << record.gray_fraction
              << ',' << record.beso_local_volume_multiplier_before_update
              << ',' << record.beso_local_volume_ks_violation
-             << ',' << record.beso_local_volume_max_local_fraction << '\n';
+             << ',' << record.beso_local_volume_max_local_fraction
+             << ',' << record.displacement_projection
+             << ',' << record.displacement_constraint_residual << '\n';
     if (!output)
       throw std::runtime_error("failed while writing optimization history CSV: " +
                                file_path);
@@ -4713,7 +4978,7 @@ namespace topd2
     output << std::setprecision(17);
     for (const auto &record : result.linear_solve_history)
       output << record.evaluation << ',' << record.optimization_iteration << ','
-             << record.phase << ",state_for_compliance,"
+             << record.phase << ',' << record.solve_role << ','
              << record.state_solve.iterations << ','
              << record.state_solve.relative_residual << ','
              << record.state_solve.preconditioner_setup_seconds << ','
@@ -4791,7 +5056,9 @@ namespace topd2
     const double filter_radius,
     const bool use_cuda,
     const ElasticityLoadPatch2D &load_patch,
-    const DomainGeometry2D &domain)
+    const DomainGeometry2D &domain,
+    const std::optional<ElasticityDisplacementProjectionConstraint2D> &
+      displacement_constraint)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || filter_radius < 0.0 ||
@@ -4823,7 +5090,8 @@ namespace topd2
           design_density,
           filter_radius,
           load_patch,
-          domain);
+          domain,
+          displacement_constraint);
 #else
         throw std::invalid_argument("CUDA evaluation requested but unavailable");
 #endif
@@ -4836,7 +5104,8 @@ namespace topd2
                                                            design_density,
                                                            filter_radius,
                                                            load_patch,
-                                                           domain);
+                                                           domain,
+                                                           displacement_constraint);
   }
 
   ElasticityComplianceResult evaluate_elasticity_cantilever_compliance_multi(

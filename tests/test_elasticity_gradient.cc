@@ -52,6 +52,38 @@ int check_gradient(const std::string &backend)
       return EXIT_FAILURE;
     }
 
+  topd2::ElasticityDisplacementProjectionConstraint2D displacement_constraint;
+  displacement_constraint.point = {{0.8, 0.5}};
+  displacement_constraint.direction = {{0.0, -1.0}};
+  auto evaluate_displacement = [&](const std::vector<double> &density) {
+    return topd2::evaluate_elasticity_cantilever_compliance(
+      nx, ny, 1.0, 0.3, -1.0, density, 0.35, backend == "cuda", {}, {},
+      displacement_constraint);
+  };
+  const auto displacement_center = evaluate_displacement(design);
+  const double displacement_finite_difference =
+    (evaluate_displacement(plus_design).displacement_projection -
+     evaluate_displacement(minus_design).displacement_projection) /
+    (2.0 * step);
+  double displacement_analytic_directional = 0.0;
+  for (unsigned int i = 0; i < nx * ny; ++i)
+    displacement_analytic_directional +=
+      displacement_center.displacement_projection_sensitivities[i] *
+      direction[i];
+  const double displacement_relative_error =
+    std::abs(displacement_analytic_directional -
+             displacement_finite_difference) /
+    std::max(1.0, std::abs(displacement_finite_difference));
+  if (displacement_relative_error > 5e-5)
+    {
+      std::cerr << "elasticity displacement adjoint gradient check failed on "
+                << backend << ": analytic="
+                << displacement_analytic_directional
+                << ", finite difference=" << displacement_finite_difference
+                << ", relative error=" << displacement_relative_error << '\n';
+      return EXIT_FAILURE;
+    }
+
   const std::vector<topd2::ElasticityLoadCase2D> load_cases{
     {"upper", 0.5, -1.0, {0.75, 0.2}},
     {"lower", 0.5, -1.0, {0.25, 0.2}}};

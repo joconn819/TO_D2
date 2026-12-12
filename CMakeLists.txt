@@ -1003,6 +1003,56 @@ if(BUILD_TESTING)
         "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   endforeach()
 
+  set(_elasticity_displacement_case_file
+    "${CMAKE_SOURCE_DIR}/cases/elasticity-displacement-constraint-2d.json")
+  set(_elasticity_displacement_backends serial)
+  if(Kokkos_ENABLE_CUDA)
+    list(APPEND _elasticity_displacement_backends cuda)
+  endif()
+  foreach(_elasticity_displacement_backend IN LISTS
+      _elasticity_displacement_backends)
+    set(_elasticity_displacement_directory
+      "${CMAKE_BINARY_DIR}/case-runs/elasticity-displacement-constraint-2d-${_elasticity_displacement_backend}")
+    set(_elasticity_displacement_prefix
+      "${_elasticity_displacement_directory}/elasticity-displacement-constraint-2d")
+    add_test(NAME "elasticity_displacement_constraint_${_elasticity_displacement_backend}_run"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_elasticity_displacement_case_file}"
+        --executable "$<TARGET_FILE:topd2>"
+        --backend "${_elasticity_displacement_backend}"
+        --output-dir "${_elasticity_displacement_directory}" --no-realization)
+    add_test(NAME "elasticity_displacement_constraint_${_elasticity_displacement_backend}_outputs"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_elasticity_displacement_constraint.py"
+        "${_elasticity_displacement_prefix}")
+    set_tests_properties(
+      "elasticity_displacement_constraint_${_elasticity_displacement_backend}_outputs"
+      PROPERTIES DEPENDS
+        "elasticity_displacement_constraint_${_elasticity_displacement_backend}_run")
+    set_tests_properties(
+      "elasticity_displacement_constraint_${_elasticity_displacement_backend}_run"
+      "elasticity_displacement_constraint_${_elasticity_displacement_backend}_outputs"
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+        "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+  endforeach()
+  if(Kokkos_ENABLE_CUDA)
+    set(_elasticity_displacement_serial_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/elasticity-displacement-constraint-2d-serial/elasticity-displacement-constraint-2d")
+    set(_elasticity_displacement_cuda_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/elasticity-displacement-constraint-2d-cuda/elasticity-displacement-constraint-2d")
+    add_test(NAME elasticity_displacement_constraint_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_elasticity_displacement_serial_prefix}.csv"
+        "${_elasticity_displacement_cuda_prefix}.csv")
+    set_tests_properties(elasticity_displacement_constraint_backend_parity
+      PROPERTIES DEPENDS
+        "elasticity_displacement_constraint_serial_run;elasticity_displacement_constraint_cuda_run"
+        RUN_SERIAL TRUE)
+  endif()
+
   set(_matrix_free_heat_3d_case_file
     "${CMAKE_SOURCE_DIR}/cases/minimal-heat-3d-matrix-free.json")
   set(_matrix_free_heat_3d_serial_directory
