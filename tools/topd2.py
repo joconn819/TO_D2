@@ -110,47 +110,93 @@ def _realize_density_field(case, density_field, output_prefix, source_run_id=Non
 
 
 def _domain_role_map(case):
-    """Build a compact y-major cell-role map from resolved rectangles."""
+    """Build a compact cell-role map from resolved rectangles or boxes."""
     if not case["domain_regions"]:
         return None
-    nx, ny = case["mesh"]["effective_subdivisions"][:2]
-    origin_x, origin_y = case["mesh"]["origin"]
-    dx = case["mesh"]["width"] / nx
-    dy = case["mesh"]["height"] / ny
     codes = {"design": 0, "nondesign_solid": 1, "nondesign_void": 2}
-    roles = [0] * (nx * ny)
-    for region in case["domain_regions"]:
-        bounds = region["bounds"]
-        x0 = round((bounds["x"][0] - origin_x) / dx)
-        x1 = round((bounds["x"][1] - origin_x) / dx)
-        y0 = round((bounds["y"][0] - origin_y) / dy)
-        y1 = round((bounds["y"][1] - origin_y) / dy)
-        role = codes[region["role"]]
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                roles[y * nx + x] = role
-    rows_rle = []
-    for y in range(ny):
-        row = roles[y * nx:(y + 1) * nx]
+
+    def encode_row(row):
         runs = []
         for role in row:
             if runs and runs[-1][0] == role:
                 runs[-1][1] += 1
             else:
                 runs.append([role, 1])
-        rows_rle.append(runs)
+        return runs
+
+    dimension = case["dimension"]
+    if dimension == 2:
+        nx, ny = case["mesh"]["effective_subdivisions"][:2]
+        origin_x, origin_y = case["mesh"]["origin"]
+        dx = case["mesh"]["width"] / nx
+        dy = case["mesh"]["height"] / ny
+        roles = [0] * (nx * ny)
+        for region in case["domain_regions"]:
+            bounds = region["bounds"]
+            x0 = round((bounds["x"][0] - origin_x) / dx)
+            x1 = round((bounds["x"][1] - origin_x) / dx)
+            y0 = round((bounds["y"][0] - origin_y) / dy)
+            y1 = round((bounds["y"][1] - origin_y) / dy)
+            role = codes[region["role"]]
+            for y in range(y0, y1):
+                for x in range(x0, x1):
+                    roles[y * nx + x] = role
+        rows_rle = [encode_row(roles[y * nx:(y + 1) * nx])
+                    for y in range(ny)]
+        return {
+            "schema_version": 1,
+            "coordinate_units": "case-defined mesh physical units",
+            "dimensions_xy": [nx, ny],
+            "origin_xy": [origin_x, origin_y],
+            "cell_spacing_xy": [dx, dy],
+            "cell_order": "rows increase from mesh-origin y; columns increase from mesh-origin x",
+            "role_codes": {str(code): role for role, code in codes.items()},
+            "role_counts": {
+                role: roles.count(code) for role, code in codes.items()
+            },
+            "rows_yx_run_length_encoded": rows_rle,
+            "regions": case["domain_regions"],
+        }
+
+    if dimension != 3:
+        raise ValueError("domain region maps support only 2D and 3D meshes")
+    nx, ny, nz = case["mesh"]["effective_subdivisions"][:3]
+    origin_x, origin_y, origin_z = case["mesh"]["origin"]
+    dx = case["mesh"]["width"] / nx
+    dy = case["mesh"]["height"] / ny
+    dz = case["mesh"]["depth"] / nz
+    roles = [0] * (nx * ny * nz)
+    for region in case["domain_regions"]:
+        bounds = region["bounds"]
+        x0 = round((bounds["x"][0] - origin_x) / dx)
+        x1 = round((bounds["x"][1] - origin_x) / dx)
+        y0 = round((bounds["y"][0] - origin_y) / dy)
+        y1 = round((bounds["y"][1] - origin_y) / dy)
+        z0 = round((bounds["z"][0] - origin_z) / dz)
+        z1 = round((bounds["z"][1] - origin_z) / dz)
+        role = codes[region["role"]]
+        for z in range(z0, z1):
+            for y in range(y0, y1):
+                row_offset = (z * ny + y) * nx
+                for x in range(x0, x1):
+                    roles[row_offset + x] = role
+    layers_rle = [
+        [encode_row(roles[(z * ny + y) * nx:(z * ny + y + 1) * nx])
+         for y in range(ny)]
+        for z in range(nz)
+    ]
     return {
         "schema_version": 1,
         "coordinate_units": "case-defined mesh physical units",
-        "dimensions_xy": [nx, ny],
-        "origin_xy": [origin_x, origin_y],
-        "cell_spacing_xy": [dx, dy],
-        "cell_order": "rows increase from mesh-origin y; columns increase from mesh-origin x",
+        "dimensions_xyz": [nx, ny, nz],
+        "origin_xyz": [origin_x, origin_y, origin_z],
+        "cell_spacing_xyz": [dx, dy, dz],
+        "cell_order": "layers increase from mesh-origin z; rows increase from mesh-origin y; columns increase from mesh-origin x",
         "role_codes": {str(code): role for role, code in codes.items()},
         "role_counts": {
             role: roles.count(code) for role, code in codes.items()
         },
-        "rows_yx_run_length_encoded": rows_rle,
+        "layers_zyx_run_length_encoded": layers_rle,
         "regions": case["domain_regions"],
     }
 

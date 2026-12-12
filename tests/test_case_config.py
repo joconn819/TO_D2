@@ -2799,9 +2799,11 @@ class CaseConfigTests(unittest.TestCase):
             load_case(self.write_case(data))
 
         data = json.loads(json.dumps(base))
+        data["benchmark"] = "uniform_square_center_sink"
         data["dimension"] = 3
         data["mesh"].update({"type": "generated_box", "nz": 2, "depth": 1.0})
-        with self.assertRaisesRegex(CaseConfigError, "domain_regions currently require"):
+        with self.assertRaisesRegex(
+                CaseConfigError, "uniform_square_center_sink is supported in 2D only"):
             load_case(self.write_case(data))
 
         data = json.loads(json.dumps(base))
@@ -2890,6 +2892,74 @@ class CaseConfigTests(unittest.TestCase):
         ]}
         with self.assertRaisesRegex(
                 CaseConfigError, "currently support one cantilever load case"):
+            load_case(self.write_case(unsupported))
+
+    def test_3d_heat_box_domain_regions_require_supported_setup(self):
+        base = {
+            "name": "heat-3d-domain-region",
+            "physics": "heat",
+            "benchmark": "volume_to_sink",
+            "formulation": "NAND",
+            "dimension": 3,
+            "optimizer": "OC",
+            "mesh": {
+                "type": "generated_box",
+                "nx": 4, "ny": 3, "nz": 2,
+                "width": 1.0, "height": 1.0, "depth": 1.0,
+            },
+            "domain_regions": [{
+                "name": "fixed-cap",
+                "role": "nondesign_solid",
+                "bounds": {
+                    "x": [0.0, 0.25],
+                    "y": [0.0, 1.0],
+                    "z": [0.5, 1.0],
+                },
+            }],
+        }
+        resolved = load_case(self.write_case(base))
+        self.assertEqual(resolved["domain_regions"], base["domain_regions"])
+        self.assertEqual(resolved["mesh"]["effective_subdivisions"], [4, 3, 2])
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimizer"] = "GCMMA"
+        with self.assertRaisesRegex(CaseConfigError, "GCMMA currently supports 2D"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimization"] = {"design_filter": "one_field_sensitivity"}
+        with self.assertRaisesRegex(
+                CaseConfigError, "3D heat domain_regions currently require "
+                "design_filter=two_field_density"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimization"] = {
+            "regularization_type": "gradient",
+            "regularization_weight": 0.1,
+            "regularization_length_scale": 0.1,
+        }
+        with self.assertRaisesRegex(
+                CaseConfigError, "3D heat domain_regions currently require "
+                "regularization_type=none"):
+            load_case(self.write_case(unsupported))
+
+        unsupported = json.loads(json.dumps(base))
+        unsupported["optimizer"] = "MMA"
+        unsupported["constraints"] = [{
+            "type": "mean_temperature",
+            "upper_bound": 1.25,
+            "scale": 1.25,
+            "region": {
+                "name": "heated-zone",
+                "x_min": 0.25, "x_max": 0.75,
+                "y_min": 0.25, "y_max": 0.75,
+                "z_min": 0.25, "z_max": 0.75,
+            },
+        }]
+        with self.assertRaisesRegex(
+                CaseConfigError,
+                "3D heat domain_regions currently do not support response constraints"):
             load_case(self.write_case(unsupported))
 
     def test_domain_regions_reject_malformed_names_roles_and_bounds(self):

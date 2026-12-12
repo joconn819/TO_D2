@@ -23,4 +23,15 @@ namespace topd2
   };
 
   using DomainRegions2D = std::vector<DomainRegion2D>;
+
+  struct DomainRegion3D
+  {
+    std::string name;
+    DomainRegionRole role = DomainRegionRole::design;
+    // Physical axis-aligned bounds. Cell-face alignment is required.
+    std::array<double, 3> lower{{0.0, 0.0, 0.0}};
+    std::array<double, 3> upper{{1.0, 1.0, 1.0}};
+  };
+
+  using DomainRegions3D = std::vector<DomainRegion3D>;
 }

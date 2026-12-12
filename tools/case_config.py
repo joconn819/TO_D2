@@ -268,22 +268,28 @@ def _validate_sampled_source(sampled_source, case_path, label, dimension,
 def _resolve_domain_regions(regions, physics, benchmark, formulation,
                             run_mode, dimension, mesh, optimizer,
                             design_filter, regularization_type, load_cases,
-                            response_type):
-    """Validate and snap supported generated 2D rectangle roles to cells."""
+                            response_type, constraints):
+    """Validate generated axis-aligned regions and snap them to mesh cells."""
     if not isinstance(regions, list):
         raise CaseConfigError("domain_regions must be an array")
     if not regions:
         return []
     heat_case = physics == "heat" and benchmark == "volume_to_sink"
     elasticity_case = physics == "elasticity" and benchmark == "cantilever"
-    if (not (heat_case or elasticity_case) or formulation != "NAND" or
-            dimension != 2 or mesh["type"] != "generated_rectangle" or
-            run_mode != "optimization"):
+    heat_2d = (heat_case and dimension == 2 and
+               mesh["type"] == "generated_rectangle")
+    heat_3d = (heat_case and dimension == 3 and
+               mesh["type"] == "generated_box")
+    elasticity_2d = (elasticity_case and dimension == 2 and
+                     mesh["type"] == "generated_rectangle")
+    if (not (heat_2d or heat_3d or elasticity_2d) or
+            formulation != "NAND" or run_mode != "optimization"):
         raise CaseConfigError(
-            "domain_regions currently require 2D NAND heat volume_to_sink "
-            "or elasticity cantilever optimization on a generated_rectangle"
+            "domain_regions currently require generated 2D NAND heat "
+            "volume_to_sink or elasticity cantilever optimization, or "
+            "generated 3D NAND heat volume_to_sink optimization"
         )
-    if elasticity_case:
+    if elasticity_2d:
         if response_type != "compliance":
             raise CaseConfigError(
                 "elasticity domain_regions currently require the compliance "
@@ -309,15 +315,38 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
                 "elasticity domain_regions currently support one cantilever "
                 "load case"
             )
+    if heat_3d:
+        if optimizer not in {"OC", "MMA"}:
+            raise CaseConfigError(
+                "3D heat domain_regions currently support OC or MMA "
+                "optimization"
+            )
+        if design_filter != "two_field_density":
+            raise CaseConfigError(
+                "3D heat domain_regions currently require "
+                "design_filter=two_field_density"
+            )
+        if regularization_type != "none":
+            raise CaseConfigError(
+                "3D heat domain_regions currently require "
+                "regularization_type=none"
+            )
+        if constraints:
+            raise CaseConfigError(
+                "3D heat domain_regions currently do not support response "
+                "constraints"
+            )
 
-    nx, ny = mesh["effective_subdivisions"][:2]
-    origin_x, origin_y = mesh["origin"]
-    width, height = mesh["width"], mesh["height"]
-    dx, dy = width / nx, height / ny
-    extent_scale = max(width, height)
+    axes = ("x", "y", "z")[:dimension]
+    counts = mesh["effective_subdivisions"][:dimension]
+    origins = mesh["origin"][:dimension]
+    extents = [mesh[key] for key in ("width", "height", "depth")[:dimension]]
+    spacings = [extent / count for extent, count in zip(extents, counts)]
+    extent_scale = max(extents)
     coordinate_scale = max(
-        abs(origin_x), abs(origin_y), abs(origin_x + width),
-        abs(origin_y + height), extent_scale,
+        [abs(origin) for origin in origins] +
+        [abs(origin + extent) for origin, extent in zip(origins, extents)] +
+        [extent_scale]
     )
     coordinate_tolerance = max(
         1e-12 * extent_scale,
@@ -325,7 +354,7 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
     )
 
     names = set()
-    selected_rectangles = []
+    selected_boxes = []
     resolved = []
     roles = {"design", "nondesign_solid", "nondesign_void"}
     for index, region in enumerate(regions):
@@ -351,15 +380,15 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
                 "nondesign_void"
             )
         bounds = region["bounds"]
-        if not isinstance(bounds, dict) or set(bounds) != {"x", "y"}:
+        if not isinstance(bounds, dict) or set(bounds) != set(axes):
             raise CaseConfigError(
-                f"{label}.bounds must contain exactly x and y intervals"
+                f"{label}.bounds must contain exactly " +
+                " and ".join(axes) + " intervals"
             )
         index_bounds = {}
         physical_bounds = {}
-        for axis, origin, spacing, count, domain_extent in (
-                ("x", origin_x, dx, nx, width),
-                ("y", origin_y, dy, ny, height)):
+        for axis, origin, spacing, count, domain_extent in zip(
+                axes, origins, spacings, counts, extents):
             interval = bounds[axis]
             if (not isinstance(interval, list) or len(interval) != 2 or
                     not all(_finite_number(value) for value in interval) or
@@ -390,17 +419,16 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
             index_bounds[axis] = (first, last)
             physical_bounds[axis] = [snapped_lower, snapped_upper]
 
-        x0, x1 = index_bounds["x"]
-        y0, y1 = index_bounds["y"]
-        if any(x0 < old_x1 and old_x0 < x1 and
-               y0 < old_y1 and old_y0 < y1
-               for old_x0, old_x1, old_y0, old_y1 in selected_rectangles):
+        if any(all(index_bounds[axis][0] < old[axis][1] and
+                       old[axis][0] < index_bounds[axis][1]
+                       for axis in axes) for old in selected_boxes):
             raise CaseConfigError(
                 f"{label} overlaps another domain region on selected cells"
             )
-        if x0 >= x1 or y0 >= y1:
+        if any(index_bounds[axis][0] >= index_bounds[axis][1]
+               for axis in axes):
             raise CaseConfigError(f"{label} selects no mesh cells")
-        selected_rectangles.append((x0, x1, y0, y1))
+        selected_boxes.append(index_bounds)
         resolved.append({
             "name": name,
             "role": role,
@@ -1352,6 +1380,7 @@ def load_case(path):
         resolved["optimization"]["regularization_type"],
         resolved["load"]["cases"],
         resolved["response"]["type"],
+        resolved["constraints"],
     )
     if resolved["domain_regions"]:
         if resolved["optimization"]["design_filter"] == "three_field_projected":

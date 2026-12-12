@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from case_config import load_case
-from topd2 import _case_realization_attachments
+from topd2 import _case_realization_attachments, _domain_role_map
 
 sys.path.insert(0, str(ROOT / "tests"))
 from test_density_input import write_fixture
@@ -154,6 +154,36 @@ class CaseRunnerTests(unittest.TestCase):
                 role_map["rows_yx_run_length_encoded"],
                 [[[0, 3], [1, 1]]] * 4,
             )
+
+    def test_3d_domain_role_map_uses_z_y_x_run_length_order(self):
+        case = {
+            "dimension": 3,
+            "mesh": {
+                "effective_subdivisions": [2, 2, 2],
+                "origin": [0.0, 0.0, 0.0],
+                "width": 1.0, "height": 1.0, "depth": 1.0,
+            },
+            "domain_regions": [{
+                "name": "left-column",
+                "role": "nondesign_solid",
+                "bounds": {
+                    "x": [0.0, 0.5],
+                    "y": [0.0, 1.0],
+                    "z": [0.0, 1.0],
+                },
+            }],
+        }
+        role_map = _domain_role_map(case)
+        self.assertEqual(role_map["dimensions_xyz"], [2, 2, 2])
+        self.assertEqual(role_map["origin_xyz"], [0.0, 0.0, 0.0])
+        self.assertEqual(role_map["cell_spacing_xyz"], [0.5, 0.5, 0.5])
+        self.assertEqual(role_map["role_counts"], {
+            "design": 4, "nondesign_solid": 4, "nondesign_void": 0,
+        })
+        self.assertEqual(role_map["layers_zyx_run_length_encoded"], [
+            [[[1, 1], [0, 1]], [[1, 1], [0, 1]]],
+            [[[1, 1], [0, 1]], [[1, 1], [0, 1]]],
+        ])
 
     def test_sampled_sources_on_heat_load_cases_are_archived_and_forwarded(self):
         with tempfile.TemporaryDirectory() as temporary_directory:

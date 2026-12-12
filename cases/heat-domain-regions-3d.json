@@ -1,0 +1,47 @@
+{
+  "name": "heat-domain-regions-3d",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 3,
+  "optimizer": "OC",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 6,
+    "ny": 4,
+    "nz": 3,
+    "width": 1.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "material": {"thermal_conductivity": 1.0},
+  "load": {"heat_source": 1.0},
+  "response": {"type": "thermal_compliance"},
+  "domain_regions": [
+    {
+      "name": "solid-web",
+      "role": "nondesign_solid",
+      "bounds": {"x": [0.5, 0.6666666666666666], "y": [0.0, 1.0], "z": [0.0, 1.0]}
+    },
+    {
+      "name": "keepout",
+      "role": "nondesign_void",
+      "bounds": {"x": [0.0, 0.16666666666666666], "y": [0.0, 0.25], "z": [0.0, 0.3333333333333333]}
+    }
+  ],
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 3,
+    "filter_radius": 0.5,
+    "move_limit": 0.2,
+    "design_filter": "two_field_density",
+    "minimum_density": 0.001,
+    "regularization_type": "none",
+    "change_tolerance": 0.0
+  },
+  "outputs": {"directory": "results", "density_field": "final"}
+}
+

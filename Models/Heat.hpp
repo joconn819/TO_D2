@@ -45,6 +45,8 @@ namespace topd2
   using HeatDomainRegionRole = DomainRegionRole;
   using HeatDomainRegion = DomainRegion2D;
   using HeatDomainRegions = DomainRegions2D;
+  using HeatDomainRegion3D = DomainRegion3D;
+  using HeatDomainRegions3D = DomainRegions3D;
 
   struct HeatLoadCase
   {
@@ -659,7 +661,8 @@ namespace topd2
     const std::vector<HeatLoadCase> &load_cases = {},
     HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
     const std::vector<HeatResponseConstraint> &constraints = {},
-    unsigned int polynomial_degree = 1, bool on_the_fly_filter = false);
+    unsigned int polynomial_degree = 1, bool on_the_fly_filter = false,
+    const DomainRegions3D &domain_regions = {});
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
