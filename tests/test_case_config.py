@@ -2225,6 +2225,41 @@ class CaseConfigTests(unittest.TestCase):
         }))
         self.assertEqual(case["linear_solver"], "CG")
 
+    def test_accepts_explicit_geometric_mg_heat_preconditioner(self):
+        case = load_case(self.write_case({
+            "name": "matrix-free-heat-geometric-mg",
+            "physics": "heat",
+            "linear_solver": "CG",
+            "operator_representation": "matrix_free",
+            "preconditioner": "geometric_multigrid",
+            "mesh": {"type": "generated_rectangle", "nx": 16, "ny": 8,
+                     "width": 2.0, "height": 1.0},
+        }))
+        self.assertEqual(case["linear_solver"], "CG")
+        self.assertEqual(case["preconditioner"], "geometric_multigrid")
+
+    def test_rejects_geometric_mg_heat_without_hierarchy_contract(self):
+        base = {
+            "name": "invalid-heat-geometric-mg",
+            "physics": "heat",
+            "linear_solver": "CG",
+            "operator_representation": "matrix_free",
+            "preconditioner": "geometric_multigrid",
+            "mesh": {"type": "generated_rectangle", "nx": 16, "ny": 8,
+                     "width": 2.0, "height": 1.0},
+        }
+        for overrides in (
+            {"mesh": {"type": "generated_rectangle", "nx": 12, "ny": 8,
+                       "width": 2.0, "height": 1.0}},
+            {"discretization": {"polynomial_degree": 2}},
+            {"operator_representation": "assembled"},
+            {"physics": "elasticity"},
+        ):
+            case_data = {**base, **overrides}
+            with self.subTest(overrides=overrides):
+                with self.assertRaisesRegex(CaseConfigError, "preconditioner|geometric_multigrid"):
+                    load_case(self.write_case(case_data))
+
     def test_accepts_2d_elasticity_matrix_free_cantilever(self):
         case = load_case(self.write_case({
             "name": "matrix-free-elasticity-2d",

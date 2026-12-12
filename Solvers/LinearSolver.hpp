@@ -29,10 +29,20 @@ namespace topd2
     matrix_free_cpu
   };
 
+  enum class LinearPreconditionerType
+  {
+    automatic,
+    none,
+    jacobi,
+    geometric_multigrid
+  };
+
   struct LinearSolverOptions
   {
     double relative_tolerance = 1e-10;
     unsigned int maximum_iterations = 1000;
+    LinearPreconditionerType preconditioner =
+      LinearPreconditionerType::automatic;
     // Optional warm start for iterative solves. A deliberately truncated
     // solve may retain its current iterate when allow_incomplete_solution is
     // set; normal solves still require convergence.

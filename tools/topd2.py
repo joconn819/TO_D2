@@ -687,6 +687,7 @@ def main():
         "--beso-initial-seed",
         str(case["optimization"]["beso_initial_seed"]),
         "--linear-solver", case["linear_solver"],
+        "--preconditioner", case["preconditioner"],
         "--optimizer", case["optimizer"],
         "--formulation", case["formulation"],
         "--operator-representation", case["operator_representation"],

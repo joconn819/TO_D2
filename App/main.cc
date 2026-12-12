@@ -1024,6 +1024,23 @@ namespace
     throw std::invalid_argument("unsupported --linear-solver: " + name);
   }
 
+  topd2::LinearPreconditionerType selected_preconditioner(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--preconditioner");
+    const std::string name =
+      found == options.end() ? "automatic" : found->second;
+    if (name == "automatic")
+      return topd2::LinearPreconditionerType::automatic;
+    if (name == "none")
+      return topd2::LinearPreconditionerType::none;
+    if (name == "jacobi")
+      return topd2::LinearPreconditionerType::jacobi;
+    if (name == "geometric_multigrid")
+      return topd2::LinearPreconditionerType::geometric_multigrid;
+    throw std::invalid_argument("unsupported --preconditioner: " + name);
+  }
+
   topd2::LinearOperatorRepresentation selected_operator_representation(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -2410,6 +2427,7 @@ int main(int argc, char **argv)
         options, "--solver-tolerance", solver_options.relative_tolerance);
       solver_options.maximum_iterations = options.count("--solver-max-iterations") == 0 ?
         solver_options.maximum_iterations : positive_integer(options, "--solver-max-iterations");
+      solver_options.preconditioner = selected_preconditioner(options);
       const topd2::ElasticityLoadPatch3D load_patch{
         optional_finite_number(options, "--load-patch-y-center", 0.5),
         optional_finite_number(options, "--load-patch-z-center", 0.5),

@@ -25,6 +25,7 @@ DEFAULTS = {
     "optimizer": "OC",
     "linear_solver": "SparseDirectUMFPACK",
     "operator_representation": "assembled",
+    "preconditioner": "automatic",
     "discretization": {
         "polynomial_degree": 1,
     },
@@ -1160,6 +1161,30 @@ def load_case(path):
             raise CaseConfigError(
                 "matrix_free currently requires CG or CGJacobi"
             )
+    preconditioner = resolved["preconditioner"]
+    if preconditioner not in {
+        "automatic", "none", "jacobi", "geometric_multigrid"
+    }:
+        raise CaseConfigError(
+            "preconditioner must be automatic, none, jacobi, or geometric_multigrid"
+        )
+    if preconditioner != "automatic":
+        if not (resolved["physics"] == "heat" and
+                resolved["dimension"] == 2 and
+                resolved["operator_representation"] == "matrix_free" and
+                resolved["linear_solver"] == "CG"):
+            raise CaseConfigError(
+                "explicit preconditioners currently require 2D matrix-free heat with CG"
+            )
+        if preconditioner == "geometric_multigrid":
+            mesh = resolved["mesh"]
+            nx, ny = mesh["nx"], mesh["ny"]
+            degree = resolved["discretization"]["polynomial_degree"]
+            if (mesh["type"] != "generated_rectangle" or degree != 1 or
+                    ny < 2 or ny & (ny - 1) or nx != 2 * ny):
+                raise CaseConfigError(
+                    "geometric_multigrid requires generated 2D Q1 heat with nx=2*ny and power-of-two ny >= 2"
+                )
     degree = resolved["discretization"]["polynomial_degree"]
     if type(degree) is not int or degree not in {1, 2}:
         raise CaseConfigError(

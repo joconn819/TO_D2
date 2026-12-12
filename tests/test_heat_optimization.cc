@@ -72,6 +72,86 @@ namespace
         return EXIT_FAILURE;
       }
 
+    topd2::HeatProblem direct_heat_reference;
+    direct_heat_reference.subdivisions_x = 16;
+    direct_heat_reference.subdivisions_y = 8;
+    direct_heat_reference.source = [](const dealii::Point<2> &) {
+      return 1.0;
+    };
+    for (unsigned int boundary_id = 0; boundary_id < 4; ++boundary_id)
+      direct_heat_reference.boundaries.push_back(
+        {boundary_id,
+         topd2::HeatBoundaryType::insulated,
+         [](const dealii::Point<2> &) { return 0.0; }});
+    direct_heat_reference.boundaries.push_back(
+      {4, topd2::HeatBoundaryType::dirichlet,
+       [](const dealii::Point<2> &) { return 0.0; }});
+    direct_heat_reference.boundary_id_selector =
+      [](const dealii::Point<2> &point, const unsigned int geometric_id) {
+        return geometric_id == 0 && point[1] >= 0.4 && point[1] <= 0.6 ?
+          4u : geometric_id;
+      };
+    direct_heat_reference.cell_conductivity.resize(16 * 8);
+    for (unsigned int y = 0; y < 8; ++y)
+      for (unsigned int x = 0; x < 16; ++x)
+        direct_heat_reference.cell_conductivity[y * 16 + x] =
+          0.5 + 0.2 * ((x + 2 * y) % 7);
+    direct_heat_reference.mean_temperature_region =
+      {"interior", 0.1, 0.9, 0.2, 0.8};
+    const auto direct_heat = topd2::solve_heat(direct_heat_reference);
+    auto mg_heat_case = direct_heat_reference;
+    mg_heat_case.linear_solver = topd2::LinearSolverType::cg;
+    mg_heat_case.operator_representation =
+      topd2::LinearOperatorRepresentation::matrix_free;
+    mg_heat_case.linear_solver_options.relative_tolerance = 1e-10;
+    mg_heat_case.linear_solver_options.preconditioner =
+      topd2::LinearPreconditionerType::geometric_multigrid;
+    const auto mg_heat = topd2::solve_heat(mg_heat_case);
+    double maximum_sensitivity_difference = 0.0;
+    if (direct_heat.cell_conductivity_sensitivities.size() ==
+          mg_heat.cell_conductivity_sensitivities.size())
+      for (unsigned int cell = 0;
+           cell < direct_heat.cell_conductivity_sensitivities.size();
+           ++cell)
+        maximum_sensitivity_difference = std::max(
+          maximum_sensitivity_difference,
+          std::abs(direct_heat.cell_conductivity_sensitivities[cell] -
+                   mg_heat.cell_conductivity_sensitivities[cell]));
+    else
+      maximum_sensitivity_difference =
+        std::numeric_limits<double>::infinity();
+    if (std::abs(direct_heat.compliance - mg_heat.compliance) >
+          1e-9 * std::max(1.0, std::abs(direct_heat.compliance)) ||
+        std::abs(direct_heat.mean_temperature - mg_heat.mean_temperature) >
+          1e-9 * std::max(1.0, std::abs(direct_heat.mean_temperature)) ||
+        !direct_heat.has_adjoint_solve || !mg_heat.has_adjoint_solve ||
+        mg_heat.adjoint_solve_diagnostics.relative_residual > 1e-9 ||
+        maximum_sensitivity_difference > 1e-8 ||
+        mg_heat.state_solve_diagnostics.relative_residual > 1e-9 ||
+        mg_heat.state_solve_diagnostics.preconditioner_setup_seconds <= 0.0 ||
+        mg_heat.state_solve_diagnostics.iterations >=
+          direct_heat.dofs / 4)
+      {
+        std::cerr << "geometric MG heat solve failed the direct reference check on "
+                  << backend << ": residual="
+                  << mg_heat.state_solve_diagnostics.relative_residual
+                  << ", iterations="
+                  << mg_heat.state_solve_diagnostics.iterations
+                  << ", direct_compliance=" << direct_heat.compliance
+                  << ", mg_compliance=" << mg_heat.compliance
+                  << ", direct_mean_temperature="
+                  << direct_heat.mean_temperature
+                  << ", mg_mean_temperature=" << mg_heat.mean_temperature
+                  << ", maximum_sensitivity_difference="
+                  << maximum_sensitivity_difference
+                  << ", adjoint_residual="
+                  << mg_heat.adjoint_solve_diagnostics.relative_residual
+                  << ", setup_seconds="
+                  << mg_heat.state_solve_diagnostics.preconditioner_setup_seconds
+                  << '\n';
+        return EXIT_FAILURE;
+      }
+
     topd2::HeatSourceRegion sampled_grid;
     sampled_grid.name = "__sampled_grid";
     sampled_grid.is_sampled_grid = true;

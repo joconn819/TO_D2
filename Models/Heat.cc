@@ -18,11 +18,23 @@
 #include <deal.II/grid/grid_generator.h>
 #include <deal.II/grid/grid_in.h>
 #include <deal.II/lac/affine_constraints.h>
+#include <deal.II/lac/diagonal_matrix.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
+#include <deal.II/lac/full_matrix.h>
 #include <deal.II/lac/sparsity_pattern.h>
 #include <deal.II/lac/sparse_direct.h>
 #include <deal.II/lac/sparse_matrix.h>
 #include <deal.II/lac/vector.h>
+#include <deal.II/fe/mapping_q1.h>
+#include <deal.II/matrix_free/fe_evaluation.h>
+#include <deal.II/matrix_free/matrix_free.h>
+#include <deal.II/matrix_free/tools.h>
+#include <deal.II/multigrid/mg_constrained_dofs.h>
+#include <deal.II/multigrid/mg_coarse.h>
+#include <deal.II/multigrid/mg_matrix.h>
+#include <deal.II/multigrid/mg_smoother.h>
+#include <deal.II/multigrid/mg_transfer.h>
+#include <deal.II/multigrid/multigrid.h>
 #include <deal.II/numerics/data_out.h>
 #include <deal.II/numerics/matrix_tools.h>
 #include <deal.II/numerics/vector_tools.h>
@@ -1524,6 +1536,305 @@ namespace topd2
       Vector<double> diagonal_;
     };
 
+    class HeatMatrixFreeLevelOperator
+    {
+    public:
+      using Integrator = FEEvaluation<2, 1, 2, 1, double>;
+
+      void initialize(const DoFHandler<2> &dof_handler,
+                      const AffineConstraints<double> &constraints,
+                      const QGauss<2> &quadrature,
+                      const std::vector<double> &cell_conductivity,
+                      const unsigned int level)
+      {
+        dof_handler_ = &dof_handler;
+        constraints_ = &constraints;
+        cell_conductivity_ = &cell_conductivity;
+        if (cell_conductivity.size() !=
+            dof_handler.get_triangulation().n_cells(level))
+          throw std::invalid_argument(
+            "MG conductivity field does not match level cell count");
+
+        typename MatrixFree<2, double>::AdditionalData additional_data(
+          MatrixFree<2, double>::AdditionalData::none,
+          0,
+          update_gradients | update_JxW_values);
+        additional_data.mg_level = level;
+        matrix_free_data_.reinit(mapping_,
+                                 dof_handler,
+                                 constraints,
+                                 quadrature,
+                                 additional_data);
+        diagonal_.reinit(dof_handler.n_dofs(level));
+        MatrixFreeTools::compute_diagonal(
+          matrix_free_data_,
+          diagonal_,
+          &HeatMatrixFreeLevelOperator::local_diagonal,
+          this);
+        for (types::global_dof_index i = 0; i < diagonal_.size(); ++i)
+          if (constraints.is_constrained(i))
+            diagonal_[i] = 1.0;
+      }
+
+      void vmult(Vector<double> &destination,
+                 const Vector<double> &source) const
+      {
+        if (dof_handler_ == nullptr || destination.size() != diagonal_.size() ||
+            source.size() != diagonal_.size())
+          throw std::invalid_argument("invalid MatrixFree heat MG vector size");
+        matrix_free_data_.cell_loop(
+          &HeatMatrixFreeLevelOperator::local_apply,
+          this,
+          destination,
+          source,
+          true);
+        for (types::global_dof_index i = 0; i < diagonal_.size(); ++i)
+          if (constraints_->is_constrained(i))
+            destination[i] = source[i];
+      }
+
+      types::global_dof_index m() const { return diagonal_.size(); }
+      types::global_dof_index n() const { return diagonal_.size(); }
+      double el(const unsigned int row, const unsigned int column) const
+      {
+        return row == column ? diagonal_[row] : 0.0;
+      }
+      const Vector<double> &diagonal() const { return diagonal_; }
+
+    private:
+      void apply_local_operator(Integrator &phi) const
+      {
+        using VectorizedNumber = VectorizedArray<double>;
+        const unsigned int batch = phi.get_current_cell_index();
+        VectorizedNumber conductivity = 0.0;
+        const unsigned int active_lanes =
+          matrix_free_data_.n_active_entries_per_cell_batch(batch);
+        for (unsigned int lane = 0; lane < active_lanes; ++lane)
+          {
+            const auto cell = matrix_free_data_.get_cell_iterator(batch, lane);
+            conductivity[lane] = (*cell_conductivity_)[cell->index()];
+          }
+
+        phi.evaluate(EvaluationFlags::gradients);
+        for (unsigned int q = 0; q < phi.n_q_points; ++q)
+          phi.submit_gradient(phi.get_gradient(q) * conductivity, q);
+        phi.integrate(EvaluationFlags::gradients);
+      }
+
+      void local_apply(
+        const MatrixFree<2, double> &,
+        Vector<double> &destination,
+        const Vector<double> &source,
+        const std::pair<unsigned int, unsigned int> &cell_range) const
+      {
+        Integrator phi(matrix_free_data_);
+        for (unsigned int cell = cell_range.first;
+             cell < cell_range.second;
+             ++cell)
+          {
+            phi.reinit(cell);
+            phi.read_dof_values(source);
+            apply_local_operator(phi);
+            phi.distribute_local_to_global(destination);
+          }
+      }
+
+      void local_diagonal(Integrator &phi) const
+      {
+        apply_local_operator(phi);
+      }
+
+      const DoFHandler<2> *dof_handler_ = nullptr;
+      const AffineConstraints<double> *constraints_ = nullptr;
+      const std::vector<double> *cell_conductivity_ = nullptr;
+      MappingQ1<2> mapping_;
+      MatrixFree<2, double> matrix_free_data_;
+      Vector<double> diagonal_;
+    };
+
+    class HeatMGLevelOperator : public EnableObserverPointer
+    {
+    public:
+      void initialize(const HeatMatrixFreeLevelOperator &matrix_free_operator)
+      {
+        level_matrix_free_operator_ = &matrix_free_operator;
+        diagonal_ = matrix_free_operator.diagonal();
+      }
+
+      void vmult(Vector<double> &destination,
+                 const Vector<double> &source) const
+      {
+        if (level_matrix_free_operator_ == nullptr)
+          throw std::logic_error("uninitialized heat MG level operator");
+        level_matrix_free_operator_->vmult(destination, source);
+      }
+      void Tvmult(Vector<double> &destination,
+                  const Vector<double> &source) const
+      {
+        vmult(destination, source);
+      }
+      types::global_dof_index m() const { return diagonal_.size(); }
+      types::global_dof_index n() const { return diagonal_.size(); }
+      double el(const unsigned int row, const unsigned int column) const
+      {
+        return row == column ? diagonal_[row] : 0.0;
+      }
+      const Vector<double> &diagonal() const { return diagonal_; }
+
+    private:
+      const HeatMatrixFreeLevelOperator *level_matrix_free_operator_ = nullptr;
+      Vector<double> diagonal_;
+    };
+
+    class HeatGeometricMGPreconditioner
+    {
+    public:
+      HeatGeometricMGPreconditioner(
+        const DoFHandler<2> &dof_handler,
+        const QGauss<2> &quadrature,
+        const std::vector<double> &active_cell_conductivity,
+        const std::set<types::boundary_id> &dirichlet_boundary_ids)
+        : dof_handler_(dof_handler)
+      {
+        const auto setup_start = std::chrono::steady_clock::now();
+        const unsigned int max_level =
+          dof_handler_.get_triangulation().n_global_levels() - 1;
+        if (max_level == 0)
+          throw std::invalid_argument(
+            "geometric MG heat requires a refined mesh hierarchy");
+
+        mg_constrained_dofs_.initialize(dof_handler_);
+        mg_constrained_dofs_.make_zero_boundary_constraints(
+          dof_handler_, dirichlet_boundary_ids);
+        transfer_.initialize_constraints(mg_constrained_dofs_);
+
+        level_constraints_.resize(max_level + 1);
+        for (unsigned int level = 0; level <= max_level; ++level)
+          {
+            for (const types::global_dof_index dof_index :
+                 mg_constrained_dofs_.get_boundary_indices(level))
+              level_constraints_[level].constrain_dof_to_zero(dof_index);
+            level_constraints_[level].close();
+          }
+
+        level_conductivity_.resize(0, max_level);
+        MGLevelObject<std::vector<unsigned int>> level_cell_counts(0, max_level);
+        for (unsigned int level = 0; level <= max_level; ++level)
+          {
+            const unsigned int cells =
+              dof_handler_.get_triangulation().n_cells(level);
+            level_conductivity_[level].assign(cells, 0.0);
+            level_cell_counts[level].assign(cells, 0);
+          }
+        for (const auto &active_cell : dof_handler_.active_cell_iterators())
+          {
+            const double conductivity =
+              active_cell_conductivity[active_cell->active_cell_index()];
+            DoFHandler<2>::cell_iterator ancestor = active_cell;
+            for (int level = static_cast<int>(max_level); level >= 0; --level)
+              {
+                const unsigned int cell_index = ancestor->index();
+                level_conductivity_[level][cell_index] += conductivity;
+                ++level_cell_counts[level][cell_index];
+                if (level > 0)
+                  ancestor = ancestor->parent();
+              }
+          }
+        for (unsigned int level = 0; level <= max_level; ++level)
+          for (unsigned int cell = 0;
+               cell < level_conductivity_[level].size(); ++cell)
+            {
+              const unsigned int count = level_cell_counts[level][cell];
+              if (count == 0)
+                throw std::logic_error(
+                  "heat MG level cell has no active descendants");
+              level_conductivity_[level][cell] /= count;
+            }
+
+        matrix_free_level_operators_.resize(0, max_level);
+        for (unsigned int level = 0; level <= max_level; ++level)
+          matrix_free_level_operators_[level].initialize(
+            dof_handler_, level_constraints_[level], quadrature,
+            level_conductivity_[level], level);
+        level_operators_.resize(0, max_level);
+        for (unsigned int level = 0; level <= max_level; ++level)
+          level_operators_[level].initialize(matrix_free_level_operators_[level]);
+
+        transfer_.build(dof_handler_);
+        smoother_data_.resize(0, max_level);
+        for (unsigned int level = 0; level <= max_level; ++level)
+          {
+            Vector<double> inverse_diagonal(level_operators_[level].diagonal());
+            for (unsigned int i = 0; i < inverse_diagonal.size(); ++i)
+              {
+                if (!(std::isfinite(inverse_diagonal[i]) &&
+                      inverse_diagonal[i] > 0.0))
+                  throw std::invalid_argument(
+                    "heat MG Jacobi diagonal must be positive and finite");
+                inverse_diagonal[i] = 1.0 / inverse_diagonal[i];
+              }
+            smoother_data_[level].degree = 3;
+            smoother_data_[level].smoothing_range = 15.0;
+            smoother_data_[level].eig_cg_n_iterations = 8;
+            smoother_data_[level].preconditioner =
+              std::make_shared<DiagonalMatrix<Vector<double>>>(inverse_diagonal);
+          }
+        smoother_.initialize(level_operators_, smoother_data_);
+        smoother_.set_symmetric(true);
+
+        const unsigned int coarse_size = level_operators_[0].m();
+        FullMatrix<double> coarse_matrix(coarse_size, coarse_size);
+        Vector<double> coarse_basis(coarse_size);
+        Vector<double> coarse_image(coarse_size);
+        for (unsigned int column = 0; column < coarse_size; ++column)
+          {
+            coarse_basis = 0.0;
+            coarse_basis[column] = 1.0;
+            level_operators_[0].vmult(coarse_image, coarse_basis);
+            for (unsigned int row = 0; row < coarse_size; ++row)
+              coarse_matrix(row, column) = coarse_image[row];
+          }
+        coarse_solver_.initialize(coarse_matrix);
+
+        mg_matrix_ = std::make_unique<mg::Matrix<Vector<double>>>(level_operators_);
+        multigrid_ = std::make_unique<Multigrid<Vector<double>>>(
+          *mg_matrix_, coarse_solver_, transfer_, smoother_, smoother_);
+        preconditioner_ = std::make_unique<PreconditionMG<
+          2, Vector<double>, MGTransferPrebuilt<Vector<double>>>>(
+            dof_handler_, *multigrid_, transfer_);
+        setup_seconds_ = std::chrono::duration<double>(
+          std::chrono::steady_clock::now() - setup_start).count();
+      }
+
+      void vmult(Vector<double> &destination,
+                 const Vector<double> &source) const
+      {
+        preconditioner_->vmult(destination, source);
+      }
+      double setup_seconds() const { return setup_seconds_; }
+
+    private:
+      using SmootherType =
+        PreconditionChebyshev<HeatMGLevelOperator, Vector<double>>;
+      using Smoother = mg::SmootherRelaxation<SmootherType, Vector<double>>;
+
+      const DoFHandler<2> &dof_handler_;
+      double setup_seconds_ = 0.0;
+      MGConstrainedDoFs mg_constrained_dofs_;
+      MGTransferPrebuilt<Vector<double>> transfer_;
+      MGLevelObject<std::vector<double>> level_conductivity_;
+      std::vector<AffineConstraints<double>> level_constraints_;
+      MGLevelObject<HeatMatrixFreeLevelOperator> matrix_free_level_operators_;
+      MGLevelObject<HeatMGLevelOperator> level_operators_;
+      MGLevelObject<typename SmootherType::AdditionalData> smoother_data_;
+      Smoother smoother_;
+      MGCoarseGridHouseholder<double, Vector<double>> coarse_solver_;
+      std::unique_ptr<mg::Matrix<Vector<double>>> mg_matrix_;
+      std::unique_ptr<Multigrid<Vector<double>>> multigrid_;
+      std::unique_ptr<PreconditionMG<
+        2, Vector<double>, MGTransferPrebuilt<Vector<double>>>> preconditioner_;
+    };
+
   }
 
   HeatSolidReanalysis2DResult solve_heat_solid_mask_2d(
@@ -1767,6 +2078,9 @@ namespace topd2
   {
     using namespace dealii;
     const bool imported_mesh = !problem.gmsh_mesh_file.empty();
+    const bool use_geometric_multigrid =
+      problem.linear_solver_options.preconditioner ==
+      LinearPreconditionerType::geometric_multigrid;
     if (!(std::isfinite(problem.conductivity) && problem.conductivity > 0.0))
       throw std::invalid_argument("heat conductivity must be positive and finite");
     if (!problem.source)
@@ -1774,6 +2088,19 @@ namespace topd2
     if (!imported_mesh &&
         (problem.subdivisions_x == 0 || problem.subdivisions_y == 0))
       throw std::invalid_argument("heat mesh subdivisions must be positive");
+    if (problem.polynomial_degree < 1 || problem.polynomial_degree > 2)
+      throw std::invalid_argument("heat polynomial degree must be 1 or 2");
+    if (use_geometric_multigrid)
+      {
+        const unsigned int ny = problem.subdivisions_y;
+        if (problem.linear_solver != LinearSolverType::cg ||
+            problem.operator_representation !=
+              LinearOperatorRepresentation::matrix_free ||
+            imported_mesh || problem.polynomial_degree != 1 || ny < 2 ||
+            (ny & (ny - 1)) != 0 || problem.subdivisions_x != 2 * ny)
+          throw std::invalid_argument(
+            "geometric_multigrid requires CG with 2D generated Q1 matrix-free heat, nx=2*ny, and power-of-two ny >= 2");
+      }
     if ((!imported_mesh || !problem.mean_temperature_region.name.empty()) &&
         !problem.domain.is_valid())
       throw std::invalid_argument("invalid 2D heat domain geometry");
@@ -1868,41 +2195,156 @@ namespace topd2
         if (!problem.gmsh_boundary_id_remapping.empty())
           throw std::invalid_argument(
             "Gmsh boundary remapping requires an imported mesh file");
-        GridGenerator::subdivided_hyper_rectangle(
-          triangulation,
-          {problem.subdivisions_x, problem.subdivisions_y},
-          Point<2>(problem.domain.origin_x, problem.domain.origin_y),
-          Point<2>(problem.domain.x_max(), problem.domain.y_max()));
-        for (const auto &cell : triangulation.active_cell_iterators())
-          for (const auto &face : cell->face_iterators())
-            if (face->at_boundary())
-              {
-                const auto geometric_id = boundary_id(face->center(), problem.domain);
-                const auto selected_id = problem.boundary_id_selector ?
-                  problem.boundary_id_selector(face->center(), geometric_id) :
-                  geometric_id;
-                if (selected_id >= boundary_conditions.size())
-                  throw std::invalid_argument(
-                    "heat boundary selector returned an ID outside [0, 4]");
-                if (boundary_conditions[selected_id] == nullptr)
-                  throw std::invalid_argument(
-                    "heat boundary selector returned an ID without a condition");
-                face->set_boundary_id(selected_id);
-              }
+        if (use_geometric_multigrid)
+          GridGenerator::subdivided_hyper_rectangle(
+            triangulation,
+            {2, 1},
+            Point<2>(problem.domain.origin_x, problem.domain.origin_y),
+            Point<2>(problem.domain.x_max(), problem.domain.y_max()));
+        else
+          GridGenerator::subdivided_hyper_rectangle(
+            triangulation,
+            {problem.subdivisions_x, problem.subdivisions_y},
+            Point<2>(problem.domain.origin_x, problem.domain.origin_y),
+            Point<2>(problem.domain.x_max(), problem.domain.y_max()));
+        const auto assign_boundary_ids = [&]() {
+          for (const auto &cell : triangulation.cell_iterators())
+            for (const auto &face : cell->face_iterators())
+              if (face->at_boundary())
+                {
+                  const auto geometric_id =
+                    boundary_id(face->center(), problem.domain);
+                  const auto selected_id = problem.boundary_id_selector ?
+                    problem.boundary_id_selector(face->center(), geometric_id) :
+                    geometric_id;
+                  if (selected_id >= boundary_conditions.size())
+                    throw std::invalid_argument(
+                      "heat boundary selector returned an ID outside [0, 4]");
+                  if (boundary_conditions[selected_id] == nullptr)
+                    throw std::invalid_argument(
+                      "heat boundary selector returned an ID without a condition");
+                  face->set_boundary_id(selected_id);
+                }
+        };
+        assign_boundary_ids();
+        if (use_geometric_multigrid)
+          {
+            unsigned int refinement_level = 0;
+            for (unsigned int ny = problem.subdivisions_y; ny > 1; ny >>= 1)
+              ++refinement_level;
+            triangulation.refine_global(refinement_level);
+            // Refinement copies parent boundary IDs to each child. Recompute
+            // split boundary tags on every level so finite sink patches remain
+            // localized on the active mesh and are represented on MG levels.
+            assign_boundary_ids();
+            std::set<types::boundary_id> dirichlet_ids;
+            for (const auto *condition : boundary_conditions)
+              if (condition != nullptr &&
+                  condition->type == HeatBoundaryType::dirichlet)
+                dirichlet_ids.insert(condition->boundary_id);
+            const double boundary_tolerance =
+              1e-12 * std::max({1.0, problem.domain.width,
+                                problem.domain.height});
+            const auto segment = [](const auto &face) {
+              const auto &first = face->vertex(0);
+              const auto &second = face->vertex(1);
+              const bool vertical =
+                std::abs(first[0] - second[0]) <= 1e-14;
+              return std::array<double, 4>{{
+                vertical ? 0.0 : 1.0,
+                vertical ? first[0] : first[1],
+                vertical ? std::min(first[1], second[1]) :
+                           std::min(first[0], second[0]),
+                vertical ? std::max(first[1], second[1]) :
+                           std::max(first[0], second[0])}};
+            };
+            std::vector<std::array<double, 4>> active_dirichlet_segments;
+            for (const auto &cell : triangulation.active_cell_iterators())
+              for (const auto &face : cell->face_iterators())
+                if (face->at_boundary() &&
+                    dirichlet_ids.count(face->boundary_id()) != 0)
+                  active_dirichlet_segments.push_back(segment(face));
+            const auto overlaps_dirichlet = [&](const auto &face) {
+              const auto coarse_segment = segment(face);
+              return std::any_of(
+                active_dirichlet_segments.begin(),
+                active_dirichlet_segments.end(),
+                [&](const auto &fine_segment) {
+                  return coarse_segment[0] == fine_segment[0] &&
+                    std::abs(coarse_segment[1] - fine_segment[1]) <=
+                      boundary_tolerance &&
+                    std::min(coarse_segment[3], fine_segment[3]) -
+                        std::max(coarse_segment[2], fine_segment[2]) >
+                      boundary_tolerance;
+                });
+            };
+            const types::boundary_id dirichlet_id = *dirichlet_ids.begin();
+            for (const auto &cell : triangulation.cell_iterators())
+              if (!cell->is_active())
+                for (const auto &face : cell->face_iterators())
+                  if (face->at_boundary() && overlaps_dirichlet(face))
+                    face->set_boundary_id(dirichlet_id);
+          }
       }
     const std::size_t n_cells = triangulation.n_active_cells();
     if (!problem.cell_conductivity.empty() &&
         problem.cell_conductivity.size() != n_cells)
       throw std::invalid_argument("cell conductivity size does not match heat mesh");
+    std::vector<double> active_cell_conductivity = problem.cell_conductivity;
+    std::vector<unsigned int> structured_to_active_cell;
+    if (use_geometric_multigrid)
+      {
+        structured_to_active_cell.assign(n_cells,
+                                          std::numeric_limits<unsigned int>::max());
+        if (active_cell_conductivity.empty())
+          active_cell_conductivity.assign(n_cells, problem.conductivity);
+        else
+          active_cell_conductivity.assign(n_cells, 0.0);
+        for (const auto &cell : triangulation.active_cell_iterators())
+          {
+            const auto index_in_axis = [](const double coordinate,
+                                          const double origin,
+                                          const double extent,
+                                          const unsigned int count) {
+              const double scaled = (coordinate - origin) / extent * count;
+              return std::min(count - 1,
+                              static_cast<unsigned int>(std::max(0.0,
+                                std::floor(scaled))));
+            };
+            const unsigned int x = index_in_axis(
+              cell->center()[0], problem.domain.origin_x,
+              problem.domain.width, problem.subdivisions_x);
+            const unsigned int y = index_in_axis(
+              cell->center()[1], problem.domain.origin_y,
+              problem.domain.height, problem.subdivisions_y);
+            const unsigned int structured_cell =
+              y * problem.subdivisions_x + x;
+            const unsigned int active_cell = cell->active_cell_index();
+            if (structured_to_active_cell[structured_cell] !=
+                std::numeric_limits<unsigned int>::max())
+              throw std::logic_error(
+                "geometric MG mesh has duplicate structured cell coordinates");
+            structured_to_active_cell[structured_cell] = active_cell;
+            if (!problem.cell_conductivity.empty())
+              active_cell_conductivity[active_cell] =
+                problem.cell_conductivity[structured_cell];
+          }
+        if (std::find(structured_to_active_cell.begin(),
+                      structured_to_active_cell.end(),
+                      std::numeric_limits<unsigned int>::max()) !=
+            structured_to_active_cell.end())
+          throw std::logic_error(
+            "geometric MG mesh does not cover the structured heat grid");
+      }
 
-    if (problem.polynomial_degree < 1 || problem.polynomial_degree > 2)
-      throw std::invalid_argument("heat polynomial degree must be 1 or 2");
     if (problem.polynomial_degree > 1 &&
         problem.operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
       throw std::invalid_argument("Q2 heat does not support matrix_free_cpu");
     FE_Q<2> finite_element(problem.polynomial_degree);
     DoFHandler<2> dof_handler(triangulation);
     dof_handler.distribute_dofs(finite_element);
+    if (use_geometric_multigrid)
+      dof_handler.distribute_mg_dofs();
 
     AffineConstraints<double> constraints;
     DoFTools::make_hanging_node_constraints(dof_handler, constraints);
@@ -1942,6 +2384,14 @@ namespace topd2
          problem.linear_solver == LinearSolverType::cg_mg))
       throw std::invalid_argument(
         "matrix-free heat currently supports CG or CG-Jacobi; CGSSOR and CGMG require another operator path");
+    if (problem.linear_solver_options.preconditioner !=
+          LinearPreconditionerType::automatic &&
+        (!use_geometric_multigrid &&
+         (problem.linear_solver != LinearSolverType::cg ||
+          problem.operator_representation !=
+            LinearOperatorRepresentation::matrix_free)))
+      throw std::invalid_argument(
+        "explicit heat preconditioners currently require CG and matrix_free");
     Vector<double>       solution(dof_handler.n_dofs());
     Vector<double>       right_hand_side(dof_handler.n_dofs());
     Vector<double>       response_right_hand_side(dof_handler.n_dofs());
@@ -1967,9 +2417,9 @@ namespace topd2
 
     for (const auto &cell : dof_handler.active_cell_iterators())
       {
-        const double cell_conductivity = problem.cell_conductivity.empty() ?
+        const double cell_conductivity = active_cell_conductivity.empty() ?
           problem.conductivity :
-          problem.cell_conductivity[cell->active_cell_index()];
+          active_cell_conductivity[cell->active_cell_index()];
         fe_values.reinit(cell);
         cell_matrix = 0.0;
         cell_rhs = 0.0;
@@ -2071,9 +2521,39 @@ namespace topd2
           dof_handler,
           constraints,
           volume_quadrature,
-          problem.cell_conductivity,
+          active_cell_conductivity,
           problem.conductivity);
-        if (problem.linear_solver == LinearSolverType::cg)
+        if (use_geometric_multigrid)
+          {
+            std::set<types::boundary_id> dirichlet_boundary_ids;
+            for (const auto *condition : boundary_conditions)
+              if (condition != nullptr &&
+                  condition->type == HeatBoundaryType::dirichlet)
+                dirichlet_boundary_ids.insert(condition->boundary_id);
+            auto preconditioner =
+              std::make_shared<HeatGeometricMGPreconditioner>(
+                dof_handler,
+                volume_quadrature,
+                active_cell_conductivity,
+                dirichlet_boundary_ids);
+            auto linear_solver =
+              std::make_shared<MatrixFreeCGSolver<HeatMatrixFreeOperator,
+                                                  Vector<double>,
+                                                  HeatGeometricMGPreconditioner>>(
+                *matrix_free_operator,
+                *preconditioner,
+                problem.linear_solver_options);
+            solve_state = [linear_solver, matrix_free_operator, preconditioner](
+                            const Vector<double> &right_hand_side,
+                            Vector<double> &solution) {
+              return linear_solver->solve(right_hand_side, solution);
+            };
+          }
+        else if (problem.linear_solver == LinearSolverType::cg &&
+                 (problem.linear_solver_options.preconditioner ==
+                    LinearPreconditionerType::automatic ||
+                  problem.linear_solver_options.preconditioner ==
+                    LinearPreconditionerType::none))
           {
             auto preconditioner =
               std::make_shared<IdentityPreconditioner<Vector<double>>>();
@@ -2176,11 +2656,27 @@ namespace topd2
                              fe_values.JxW(q);
         result.cell_gradient_energy[cell->active_cell_index()] = gradient_energy;
       }
+    if (use_geometric_multigrid)
+      {
+        const auto reorder_to_structured = [&](std::vector<double> &field) {
+          if (field.size() != n_cells)
+            return;
+          std::vector<double> structured_field(n_cells);
+          for (unsigned int structured_cell = 0;
+               structured_cell < n_cells;
+               ++structured_cell)
+            structured_field[structured_cell] =
+              field[structured_to_active_cell[structured_cell]];
+          field = std::move(structured_field);
+        };
+        reorder_to_structured(result.cell_gradient_energy);
+        reorder_to_structured(result.cell_conductivity_sensitivities);
+      }
     for (const auto &cell : dof_handler.active_cell_iterators())
       {
-        const double cell_conductivity = problem.cell_conductivity.empty() ?
+        const double cell_conductivity = active_cell_conductivity.empty() ?
           problem.conductivity :
-          problem.cell_conductivity[cell->active_cell_index()];
+          active_cell_conductivity[cell->active_cell_index()];
         for (const unsigned int face : cell->face_indices())
           if (cell->face(face)->at_boundary())
             {
