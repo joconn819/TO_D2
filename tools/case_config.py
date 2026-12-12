@@ -483,7 +483,11 @@ def _resolve_gmsh_domain_regions(regions, mesh_info, refinement_level=0):
             "Gmsh heat optimization requires domain_regions mapping every cell group"
         )
     code_by_role = {"design": 0, "nondesign_solid": 1, "nondesign_void": 2}
-    groups = {group for row in mesh_info["cells_yx"] for group in row}
+    # Missing Cartesian locations are cells removed from the imported domain,
+    # not physical groups the input must name. Keep them as explicit voids in
+    # the bounding-grid role map consumed by the structured importer.
+    groups = {group for row in mesh_info["cells_yx"] for group in row
+              if group is not None}
     mapped = {}
     names = set()
     resolved = []
@@ -523,8 +527,8 @@ def _resolve_gmsh_domain_regions(regions, mesh_info, refinement_level=0):
             "Gmsh domain groups must all map to exactly one design role; "
             f"unmapped={missing}, unknown={extra}"
         )
-    base_roles = [code_by_role[mapped[group]] for row in mesh_info["cells_yx"]
-                  for group in row]
+    base_roles = [code_by_role[mapped[group]] if group is not None else 2
+                  for row in mesh_info["cells_yx"] for group in row]
     scale = 1 << refinement_level
     base_nx, base_ny = mesh_info["nx"], mesh_info["ny"]
     nx, ny = base_nx * scale, base_ny * scale
@@ -1536,9 +1540,17 @@ def load_case(path):
                 Path(mesh_file).is_absolute()):
             raise CaseConfigError("mesh.file must be a case-relative Gmsh path")
         try:
-            inspector = (inspect_structured_active_quad_grid if gmsh_l_bracket
-                         else inspect_structured_quad_grid)
-            gmsh_mesh_info = inspector((case_path.parent / mesh_file).resolve())
+            mesh_path = (case_path.parent / mesh_file).resolve()
+            if gmsh_l_bracket:
+                gmsh_mesh_info = inspect_structured_active_quad_grid(mesh_path)
+            elif resolved["physics"] == "heat":
+                # Heat imports use a structured role map over the bounding grid;
+                # absent cells are explicit void locations in that map.
+                gmsh_mesh_info = inspect_structured_quad_grid(
+                    mesh_path, allow_missing_cells=True,
+                    include_boundary_cells=True)
+            else:
+                gmsh_mesh_info = inspect_structured_quad_grid(mesh_path)
         except (GmshMeshError, OSError) as error:
             label = ("active structured Gmsh L-bracket" if gmsh_l_bracket
                      else "structured Gmsh heat")

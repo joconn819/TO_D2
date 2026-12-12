@@ -110,7 +110,7 @@ namespace topd2
           "Gmsh refinement requires a nonempty structured quadrilateral grid");
       const unsigned int base_x = x_coordinates.size() - 1;
       const unsigned int base_y = y_coordinates.size() - 1;
-      if (triangulation.n_active_cells() !=
+      if (triangulation.n_active_cells() >
           static_cast<std::size_t>(base_x) * base_y ||
           effective_subdivisions_x % base_x != 0 ||
           effective_subdivisions_y % base_y != 0)
@@ -268,9 +268,9 @@ namespace topd2
 
       const std::size_t n_cells =
         static_cast<std::size_t>(subdivisions_x) * subdivisions_y;
-      if (triangulation.n_active_cells() != n_cells)
+      if (triangulation.n_active_cells() > n_cells)
         throw std::invalid_argument(
-          "imported heat optimization requires one Gmsh quadrilateral per structured grid cell");
+          "imported heat optimization has more cells than its structured grid");
 
       const double dx = domain.width / subdivisions_x;
       const double dy = domain.height / subdivisions_y;
@@ -282,7 +282,8 @@ namespace topd2
       const unsigned int invalid_cell =
         std::numeric_limits<unsigned int>::max();
       std::vector<unsigned int> structured_to_active(n_cells, invalid_cell);
-      std::vector<unsigned char> active_indices_seen(n_cells, 0);
+      std::vector<unsigned char> active_indices_seen(
+        triangulation.n_active_cells(), 0);
       bool saw_sink_face = false;
 
       for (const auto &cell : triangulation.active_cell_iterators())
@@ -309,7 +310,8 @@ namespace topd2
             static_cast<unsigned int>(x_index);
           const auto active_index = cell->active_cell_index();
           if (structured_to_active[structured_index] != invalid_cell ||
-              active_index >= n_cells || active_indices_seen[active_index])
+              active_index >= active_indices_seen.size() ||
+              active_indices_seen[active_index])
             throw std::invalid_argument(
               "imported heat mesh does not provide unique structured cell coverage");
           structured_to_active[structured_index] = active_index;
@@ -354,12 +356,10 @@ namespace topd2
               }
         }
 
-      if (std::find(structured_to_active.begin(), structured_to_active.end(),
-                    invalid_cell) != structured_to_active.end() ||
-          std::find(active_indices_seen.begin(), active_indices_seen.end(), 0) !=
-            active_indices_seen.end())
+      if (std::find(active_indices_seen.begin(), active_indices_seen.end(), 0) !=
+          active_indices_seen.end())
         throw std::invalid_argument(
-          "imported heat mesh does not cover every structured cell exactly once");
+          "imported heat mesh does not map every active cell exactly once");
       if (!saw_sink_face)
         throw std::invalid_argument(
           "Gmsh sink boundary mapping selects no boundary faces");
@@ -625,11 +625,19 @@ namespace topd2
       std::vector<double> solver_cell_conductivity = cell_conductivity;
       if (imported_mesh)
         {
-          solver_cell_conductivity.assign(n_cells, 0.0);
+          const auto invalid_cell = std::numeric_limits<unsigned int>::max();
+          const auto solver_cell_count = static_cast<std::size_t>(std::count_if(
+            structured_to_active_cell.begin(), structured_to_active_cell.end(),
+            [invalid_cell](const unsigned int cell) {
+              return cell != invalid_cell;
+            }));
+          solver_cell_conductivity.assign(solver_cell_count, 0.0);
           for (unsigned int structured_cell = 0;
                structured_cell < n_cells; ++structured_cell)
-            solver_cell_conductivity[structured_to_active_cell[structured_cell]] =
-              cell_conductivity[structured_cell];
+            if (structured_to_active_cell[structured_cell] != invalid_cell)
+              solver_cell_conductivity[
+                structured_to_active_cell[structured_cell]] =
+                  cell_conductivity[structured_cell];
         }
 
       validate_heat_load_cases(load_cases, 2);
@@ -713,7 +721,11 @@ namespace topd2
             {
               const unsigned int solver_cell = imported_mesh ?
                 structured_to_active_cell[structured_cell] : structured_cell;
-              if (state.cell_conductivity_sensitivities.size() == n_cells)
+              if (imported_mesh && solver_cell ==
+                    std::numeric_limits<unsigned int>::max())
+                continue;
+              if (state.cell_conductivity_sensitivities.size() ==
+                  solver_cell_conductivity.size())
                 representative_mean_temperature_sensitivities[structured_cell] =
                   state.cell_conductivity_sensitivities[solver_cell];
             }
@@ -729,6 +741,9 @@ namespace topd2
             {
               const unsigned int solver_cell = imported_mesh ?
                 structured_to_active_cell[i] : i;
+              if (imported_mesh && solver_cell ==
+                    std::numeric_limits<unsigned int>::max())
+                continue;
               const double conductivity_derivative =
                 material_stiffness_derivative(
                   physical_density[i], solid_conductivity, void_conductivity,
@@ -1011,6 +1026,19 @@ namespace topd2
         resolve_gmsh_structured_cell_order(
           gmsh_mesh_file, gmsh_boundary_id_remapping, subdivisions_x,
           subdivisions_y, domain) : std::vector<unsigned int>{};
+      if (imported_mesh)
+        {
+          if (role_mapping.roles.empty())
+            throw std::invalid_argument(
+              "imported heat optimization requires an explicit structured cell-role map");
+          for (unsigned int cell = 0; cell < n_cells; ++cell)
+            if (structured_to_active_cell[cell] ==
+                  std::numeric_limits<unsigned int>::max() &&
+                role_mapping.roles[cell] !=
+                  HeatDomainRegionRole::nondesign_void)
+              throw std::invalid_argument(
+                "every missing Gmsh heat cell must be marked nondesign_void");
+        }
       const unsigned int n_design = role_mapping.roles.empty() ?
         n_cells : role_mapping.active_cells.size();
       const double design_area = n_design * cell_area;
@@ -2289,7 +2317,8 @@ namespace topd2
     const std::size_t n_cells = triangulation.n_active_cells();
     if (!problem.cell_conductivity.empty() &&
         problem.cell_conductivity.size() != n_cells)
-      throw std::invalid_argument("cell conductivity size does not match heat mesh");
+      throw std::invalid_argument(
+        "cell conductivity size does not match active heat mesh cells");
     std::vector<double> active_cell_conductivity = problem.cell_conductivity;
     std::vector<unsigned int> structured_to_active_cell;
     if (use_geometric_multigrid)

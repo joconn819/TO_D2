@@ -1214,6 +1214,52 @@ if(BUILD_TESTING)
       RUN_SERIAL TRUE)
   endif()
 
+  set(_l_shaped_heat_case
+    "${CMAKE_SOURCE_DIR}/cases/heat-l-shaped-32x32.json")
+  set(_l_shaped_heat_backends serial)
+  if(Kokkos_ENABLE_CUDA)
+    list(APPEND _l_shaped_heat_backends cuda)
+  endif()
+  foreach(_l_shaped_heat_backend IN LISTS _l_shaped_heat_backends)
+    set(_l_shaped_heat_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-l-shaped-32x32-${_l_shaped_heat_backend}")
+    set(_l_shaped_heat_prefix
+      "${_l_shaped_heat_directory}/heat-l-shaped-32x32")
+    add_test(NAME "l_shaped_heat_${_l_shaped_heat_backend}_run"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+        run "${_l_shaped_heat_case}" --executable "$<TARGET_FILE:topd2>"
+        --backend "${_l_shaped_heat_backend}"
+        --output-dir "${_l_shaped_heat_directory}" --no-realization)
+    add_test(NAME "l_shaped_heat_${_l_shaped_heat_backend}_outputs"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_l_shaped.py"
+        "${_l_shaped_heat_prefix}")
+    set_tests_properties("l_shaped_heat_${_l_shaped_heat_backend}_outputs"
+      PROPERTIES DEPENDS "l_shaped_heat_${_l_shaped_heat_backend}_run")
+    set_tests_properties("l_shaped_heat_${_l_shaped_heat_backend}_run"
+      "l_shaped_heat_${_l_shaped_heat_backend}_outputs"
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+        "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+  endforeach()
+  if(Kokkos_ENABLE_CUDA)
+    set(_l_shaped_heat_serial_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/heat-l-shaped-32x32-serial/heat-l-shaped-32x32")
+    set(_l_shaped_heat_cuda_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/heat-l-shaped-32x32-cuda/heat-l-shaped-32x32")
+    add_test(NAME l_shaped_heat_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_l_shaped.py"
+        "${_l_shaped_heat_serial_prefix}" "${_l_shaped_heat_cuda_prefix}")
+    set_tests_properties(l_shaped_heat_backend_parity PROPERTIES
+      DEPENDS "l_shaped_heat_serial_run;l_shaped_heat_cuda_run"
+      RUN_SERIAL TRUE)
+    set_tests_properties(l_shaped_heat_cuda_run l_shaped_heat_cuda_outputs
+      l_shaped_heat_backend_parity PROPERTIES ENVIRONMENT_MODIFICATION
+        "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
+
   set(_matrix_free_heat_3d_case_file
     "${CMAKE_SOURCE_DIR}/cases/minimal-heat-3d-matrix-free.json")
   set(_matrix_free_heat_3d_serial_directory

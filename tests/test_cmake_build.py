@@ -13,6 +13,15 @@ MODULE_SPEC.loader.exec_module(cmake_build)
 
 
 class CMakeBuildTests(unittest.TestCase):
+    def test_cuda_path_is_prepended_once_even_when_already_present(self):
+        cuda_bin = "/opt/cuda/bin"
+        path = ":".join(["/usr/bin", cuda_bin, "/bin", cuda_bin])
+
+        self.assertEqual(
+            cmake_build.prepend_path_once(path, cuda_bin),
+            ":".join([cuda_bin, "/usr/bin", "/bin"]),
+        )
+
     def make_symlinked_toolkit(self, base):
         toolkit = base / "cuda-toolkit"
         nvcc = toolkit / "bin" / "nvcc"

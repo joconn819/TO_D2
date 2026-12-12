@@ -210,6 +210,15 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["mesh"]["gmsh_boundary_remapping"],
                          [[3, 2], [2, 3], [1, 4], [4, 1]])
 
+    def test_imported_l_shaped_heat_marks_removed_cells_as_void(self):
+        case = load_case(ROOT / "cases" / "heat-l-shaped-32x32.json")
+        roles = case["mesh"]["domain_role_codes_yx"]
+        self.assertEqual(case["mesh"]["effective_subdivisions"], [32, 32])
+        self.assertEqual(roles.count(0), 32 * 32 - 16 * 16)
+        self.assertEqual(roles.count(2), 16 * 16)
+        self.assertEqual(case["mesh"]["gmsh_boundary_remapping"],
+                         [[2, 1], [1, 4]])
+
     def test_imported_gmsh_heat_uniformly_refines_cell_roles(self):
         case = load_case(
             ROOT / "cases" / "heat-gmsh-domain-regions-refined-2d.json")

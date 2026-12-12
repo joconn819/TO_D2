@@ -62,6 +62,14 @@ def cuda_enabled_in_cache(cache_path):
     return False
 
 
+def prepend_path_once(path, directory):
+    """Put a directory first in PATH without growing duplicate entries."""
+    directory = str(directory)
+    entries = [entry for entry in path.split(os.pathsep)
+               if entry and entry != directory]
+    return os.pathsep.join([directory, *entries])
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=("Run cmake --build and preserve the configured CUDA toolkit "
@@ -83,9 +91,7 @@ def main(argv=None):
         # Build environments (including CI and managed shells) often do not
         # source the user's profile. nvcc_wrapper may look up nvcc by name even
         # when CUDA_ROOT is set, so make both discovery mechanisms explicit.
-        env["PATH"] = os.pathsep.join(
-            [str(cuda_root / "bin"), env.get("PATH", "")]
-        )
+        env["PATH"] = prepend_path_once(env.get("PATH", ""), cuda_root / "bin")
     else:
         if cuda_enabled_in_cache(cache_path):
             parser.error(

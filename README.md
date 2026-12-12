@@ -172,7 +172,9 @@ finds the toolkit before deal.II probes the Kokkos compiler, using `CUDAToolkit_
 `CUDA_ROOT`, `nvcc` on `PATH`, and common local toolkit locations. It stores
 the resolved path in the build cache and embeds it in generated compile and
 link commands, including both `CUDA_ROOT` and the toolkit's `bin` directory on
-`PATH` through one shared CMake helper used by both projects, so ordinary
+`PATH` through one shared CMake helper used by both projects. The `PATH`
+injection is de-duplicated, so reconfiguring a build tree does not keep
+accumulating toolkit entries. This makes ordinary
 `cmake --build` invocations work from clean shells even when shell startup
 files were not loaded. This also avoids the app and test build configurations
 drifting apart. Use `tools/cmake_build.py` for standalone

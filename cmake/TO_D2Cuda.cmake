@@ -61,7 +61,12 @@ if(_TO_D2_CUDA_ROOT)
   set(ENV{CUDA_ROOT} "${_TO_D2_CUDA_ROOT}")
   # CMake and Kokkos can be invoked from non-login shells that do not inherit
   # the user's CUDA PATH setup. Keep nvcc discoverable during configure too.
-  set(ENV{PATH} "${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH}")
+  set(_TO_D2_CUDA_BIN "${_TO_D2_CUDA_ROOT}/bin")
+  string(REPLACE ":" ";" _TO_D2_PATH_ENTRIES "$ENV{PATH}")
+  list(REMOVE_ITEM _TO_D2_PATH_ENTRIES "${_TO_D2_CUDA_BIN}")
+  list(PREPEND _TO_D2_PATH_ENTRIES "${_TO_D2_CUDA_BIN}")
+  list(JOIN _TO_D2_PATH_ENTRIES ":" _TO_D2_CLEAN_PATH)
+  set(ENV{PATH} "${_TO_D2_CLEAN_PATH}")
   set(CUDAToolkit_ROOT "${_TO_D2_CUDA_ROOT}" CACHE PATH
     "CUDA toolkit root used by Kokkos and deal.II" FORCE)
   set(CUDAToolkit_ROOT "${_TO_D2_CUDA_ROOT}")
@@ -92,15 +97,24 @@ function(to_d2_configure_cuda_build_environment)
   endif()
 
   set(ENV{CUDA_ROOT} "${_TO_D2_CUDA_ROOT}")
-  set(ENV{PATH} "${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH}")
+  # The top-level discovery above already added the toolkit bin directory.
+  # Reconstruct a de-duplicated value in case the caller's PATH already had
+  # it, and use the exact same value for compile and link launchers. Repeated
+  # CMake discovery/prepending used to emit the CUDA bin path three times in
+  # every build rule.
+  set(_TO_D2_CUDA_BIN "${_TO_D2_CUDA_ROOT}/bin")
+  string(REPLACE ":" ";" _TO_D2_PATH_ENTRIES "$ENV{PATH}")
+  list(REMOVE_ITEM _TO_D2_PATH_ENTRIES "${_TO_D2_CUDA_BIN}")
+  list(PREPEND _TO_D2_PATH_ENTRIES "${_TO_D2_CUDA_BIN}")
+  list(JOIN _TO_D2_PATH_ENTRIES ":" _TO_D2_CUDA_BUILD_PATH)
   foreach(_TO_D2_LAUNCH_PROPERTY RULE_LAUNCH_COMPILE RULE_LAUNCH_LINK)
     get_property(_TO_D2_LAUNCHER GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY})
     if(_TO_D2_LAUNCHER)
       set_property(GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY}
-        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH} ${_TO_D2_LAUNCHER}")
+        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_BUILD_PATH} ${_TO_D2_LAUNCHER}")
     else()
       set_property(GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY}
-        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_ROOT}/bin:$ENV{PATH}")
+        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_BUILD_PATH}")
     endif()
   endforeach()
   message(STATUS
