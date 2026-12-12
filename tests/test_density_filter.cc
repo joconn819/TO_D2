@@ -1,5 +1,6 @@
 #include "../Design/DensityFilter.hpp"
 #include "../Design/DensityFilterOnTheFly.hpp"
+#include "../Design/DensityFilterFromPoints.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -228,6 +229,131 @@ int check_filter(const char *backend)
   return EXIT_SUCCESS;
 }
 
+template <typename ExecutionSpace>
+bool check_point_filter()
+{
+  using MemorySpace = typename ExecutionSpace::memory_space;
+  using Point2 = topd2::DensityFilterFromPoints<ExecutionSpace, 2>::Point;
+  // Six active cells form an L. Cells absent from the re-entrant notch never
+  // enter the filter graph.
+  const std::vector<Point2> centers = {
+    Point2{{0.0, 0.0}}, Point2{{1.0, 0.0}}, Point2{{2.0, 0.0}},
+    Point2{{0.0, 1.0}}, Point2{{1.0, 1.0}}, Point2{{0.0, 2.0}}};
+  const std::vector<double> measures(centers.size(), 1.0);
+  topd2::DensityFilterFromPoints<ExecutionSpace, 2> filter(
+    centers, measures, 1.1);
+  constexpr int count = 6;
+  Kokkos::View<double *, MemorySpace> input("point_input", count);
+  Kokkos::View<double *, MemorySpace> output("point_output", count);
+  Kokkos::View<double *, MemorySpace> gradient("point_gradient", count);
+  Kokkos::View<double *, MemorySpace> transposed("point_transpose", count);
+  Kokkos::View<double *, MemorySpace> sensitivity("point_sensitivity", count);
+  auto host_input = Kokkos::create_mirror_view(input);
+  auto host_gradient = Kokkos::create_mirror_view(gradient);
+  for (int i = 0; i < count; ++i)
+    {
+      host_input(i) = 0.2 + 0.1 * i;
+      host_gradient(i) = 0.4 - 0.03 * i;
+    }
+  Kokkos::deep_copy(input, host_input);
+  Kokkos::deep_copy(gradient, host_gradient);
+  filter.apply(input, output);
+  filter.apply_transpose(gradient, transposed);
+  filter.apply_sensitivity(input, gradient, sensitivity, 1e-6);
+  auto host_output = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), output);
+  auto host_transposed = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), transposed);
+  const auto host_sensitivity = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), sensitivity);
+  double left = 0.0, right = 0.0;
+  bool sensitivity_finite = true;
+  for (int i = 0; i < count; ++i)
+    {
+      left += host_output(i) * host_gradient(i);
+      right += host_input(i) * host_transposed(i);
+      sensitivity_finite = sensitivity_finite && std::isfinite(host_sensitivity(i));
+    }
+
+  Kokkos::deep_copy(input, 0.37);
+  filter.apply(input, output);
+  host_output = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), output);
+  bool constant_preserved = true;
+  for (int i = 0; i < count; ++i)
+    constant_preserved = constant_preserved &&
+      std::abs(host_output(i) - 0.37) < 1e-14;
+
+  topd2::DensityFilterFromPoints<ExecutionSpace, 2> identity(
+    centers, measures, 0.0);
+  identity.apply(input, output);
+  auto host_identity = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), output);
+  bool identity_preserved = identity.neighbor_count() == 0;
+  for (int i = 0; i < count; ++i)
+    identity_preserved = identity_preserved &&
+      std::abs(host_identity(i) - 0.37) < 1e-14;
+
+  // Nonuniform cell measures change the normalized average as specified.
+  using Point1 = topd2::DensityFilterFromPoints<ExecutionSpace, 1>::Point;
+  topd2::DensityFilterFromPoints<ExecutionSpace, 1> weighted(
+    std::vector<Point1>{Point1{{0.0}}, Point1{{0.5}}},
+    std::vector<double>{1.0, 3.0}, 1.0);
+  Kokkos::View<double *, MemorySpace> weighted_input("weighted_input", 2);
+  Kokkos::View<double *, MemorySpace> weighted_output("weighted_output", 2);
+  Kokkos::deep_copy(weighted_input, 0.0);
+  auto host_weighted_input = Kokkos::create_mirror_view(weighted_input);
+  host_weighted_input(0) = 0.0;
+  host_weighted_input(1) = 1.0;
+  Kokkos::deep_copy(weighted_input, host_weighted_input);
+  weighted.apply(weighted_input, weighted_output);
+  const auto host_weighted_output = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), weighted_output);
+
+  using Point3 = topd2::DensityFilterFromPoints<ExecutionSpace, 3>::Point;
+  topd2::DensityFilterFromPoints<ExecutionSpace, 3> volume_filter(
+    std::vector<Point3>{Point3{{0.0, 0.0, 0.0}}, Point3{{1.0, 0.0, 0.0}},
+                        Point3{{0.0, 0.0, 1.0}}},
+    std::vector<double>{1.0, 1.0, 1.0}, 1.1);
+  Kokkos::View<double *, MemorySpace> volume_input("volume_input", 3);
+  Kokkos::View<double *, MemorySpace> volume_output("volume_output", 3);
+  Kokkos::deep_copy(volume_input, 0.63);
+  volume_filter.apply(volume_input, volume_output);
+  const auto host_volume_output = Kokkos::create_mirror_view_and_copy(
+    Kokkos::HostSpace(), volume_output);
+  bool volume_constant_preserved = volume_filter.neighbor_count() == 7;
+  for (int i = 0; i < 3; ++i)
+    volume_constant_preserved = volume_constant_preserved &&
+      std::abs(host_volume_output(i) - 0.63) < 1e-14;
+
+  bool oversized_coordinate_ratio_rejected = false;
+  try
+    {
+      topd2::DensityFilterFromPoints<ExecutionSpace, 1> invalid_geometry(
+        std::vector<Point1>{Point1{{1.0}}}, std::vector<double>{1.0}, 1e-30);
+    }
+  catch (const std::invalid_argument &)
+    {
+      oversized_coordinate_ratio_rejected = true;
+    }
+
+  const bool passed = filter.neighbor_count() < centers.size() * centers.size() &&
+    constant_preserved && identity_preserved && sensitivity_finite &&
+    std::abs(left - right) < 1e-12 &&
+    std::abs(host_weighted_output(0) - 0.6) < 1e-14 &&
+    volume_constant_preserved && oversized_coordinate_ratio_rejected;
+  if (!passed)
+    std::cerr << "point-filter checks: neighbors=" << filter.neighbor_count()
+              << " constant=" << constant_preserved
+              << " identity=" << identity_preserved
+              << " sensitivity=" << sensitivity_finite
+              << " transpose=" << std::abs(left - right)
+              << " weighted=" << host_weighted_output(0)
+              << " volume-neighbors=" << volume_filter.neighbor_count()
+              << " volume-constant=" << volume_constant_preserved
+              << " coordinate-guard=" << oversized_coordinate_ratio_rejected
+              << '\n';
+  return passed;
+}
+
 int main(int argc, char **argv)
 {
   Kokkos::initialize(argc, argv);
@@ -243,6 +369,22 @@ int main(int argc, char **argv)
 #endif
     else
       std::cerr << "requested density filter backend is unavailable\n";
+    if (result == EXIT_SUCCESS)
+      {
+        const bool point_filter_ok = std::string(argv[1]) == "serial" ?
+          check_point_filter<Kokkos::Serial>() :
+#if defined(KOKKOS_ENABLE_CUDA)
+          check_point_filter<Kokkos::Cuda>();
+#else
+          false;
+#endif
+        if (!point_filter_ok)
+          {
+            std::cerr << "active-cell point density filter check failed on "
+                      << argv[1] << '\n';
+            result = EXIT_FAILURE;
+          }
+      }
   }
   Kokkos::finalize();
   return result;
