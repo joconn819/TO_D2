@@ -129,7 +129,7 @@ def read_density_vtu(path: Path, case: dict) -> np.ndarray:
     nx, ny = int(case["mesh"]["nx"]), int(case["mesh"]["ny"])
     mesh = case["mesh"]
     width, height = float(mesh["width"]), float(mesh["height"])
-    origin = mesh.get("origin", [0.0, 0.0])
+    origin = case["mesh"].get("origin", [0.0, 0.0])
     x0, y0 = float(origin[0]), float(origin[1])
     points_node = piece.find("./Points/DataArray")
     if points_node is None:
@@ -232,18 +232,26 @@ def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray) ->
     patch = load_case["patch"]
     center, patch_width = float(patch["center_y"]), float(patch["width_y"])
     traction = float(load_case["vertical_traction"])
-    selected_rows = [j for j in range(ny)
-                     if abs((j + 0.5) / ny - center) <= 0.5 * patch_width + 1e-12]
-    if not selected_rows:
-        distances = [abs((j + 0.5) / ny - center) for j in range(ny)]
-        closest = min(distances)
-        selected_rows = [j for j, distance in enumerate(distances)
-                         if abs(distance - closest) <= 1e-12]
-    for j in selected_rows:
+    origin = case["mesh"].get("origin", [0.0, 0.0])
+    y0 = float(origin[1]) if len(origin) > 1 else 0.0
+    patch_lower = y0 + height * (center - 0.5 * patch_width)
+    patch_upper = y0 + height * (center + 0.5 * patch_width)
+    for j in range(ny):
+        cell_lower = y0 + j * dy
+        cell_upper = y0 + (j + 1) * dy
+        segment_lower = max(cell_lower, patch_lower)
+        segment_upper = min(cell_upper, patch_upper)
+        if segment_upper <= segment_lower:
+            continue
+        segment_length = segment_upper - segment_lower
+        bottom_weight = segment_length * (
+            cell_upper - 0.5 * (segment_lower + segment_upper)
+        ) / dy
+        top_weight = segment_length - bottom_weight
         bottom_right = j * (nx + 1) + nx
         top_right = (j + 1) * (nx + 1) + nx
-        rhs[2 * bottom_right + 1] += traction * dy / 2.0
-        rhs[2 * top_right + 1] += traction * dy / 2.0
+        rhs[2 * bottom_right + 1] += traction * bottom_weight
+        rhs[2 * top_right + 1] += traction * top_weight
 
     fixed = np.asarray(
         [dof for j in range(ny + 1) for dof in (2 * j * (nx + 1),
@@ -337,6 +345,21 @@ def main() -> int:
     elif density is None:
         density = float(case_data["optimization"]["volume_fraction"])
     result = evaluate(args.case, density, args.density_field)
+    for load_case, response in zip(case_data["load"]["cases"],
+                                   result["per_load_case"]):
+        patch = load_case["patch"]
+        expected_force = (
+            float(load_case["vertical_traction"])
+            * float(patch["width_y"])
+            * float(case_data["mesh"]["height"])
+        )
+        if not math.isclose(response["applied_vertical_force"], expected_force,
+                            rel_tol=1e-12, abs_tol=1e-12):
+            raise SystemExit(
+                f"{load_case['name']} force resultant mismatch: "
+                f"FE={response['applied_vertical_force']:.16g}, "
+                f"expected={expected_force:.16g}"
+            )
     result["comparison"] = "not requested"
     if args.optimization_summary:
         summary = json.loads(args.optimization_summary.read_text(encoding="utf-8"))

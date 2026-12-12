@@ -949,6 +949,20 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case_3d["dimension"], 3)
         self.assertEqual(case_3d["load"]["cases"][0]["patch"]["center_z"], 0.5)
 
+        refined = load_case(
+            ROOT / "cases/elasticity-two-load-cantilever-120x60.json"
+        )
+        self.assertEqual(refined["mesh"]["nx"], 120)
+        self.assertEqual(refined["mesh"]["ny"], 60)
+        self.assertEqual(refined["linear_solver"], "CGJacobi")
+        self.assertEqual(refined["operator_representation"], "matrix_free_cpu")
+        self.assertEqual(refined["optimization"]["filter_radius"], 0.15)
+        self.assertEqual(refined["optimization"]["change_tolerance"], 0.01)
+        self.assertEqual(
+            [item["patch"]["width_y"] for item in refined["load"]["cases"]],
+            [0.2, 0.2],
+        )
+
     def test_accepts_weighted_heat_source_cases_in_2d_and_3d(self):
         for dimension in (2, 3):
             case = load_case(ROOT / f"cases/heat-two-source-cases-{dimension}d.json")
