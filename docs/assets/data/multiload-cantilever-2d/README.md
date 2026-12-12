@@ -1,5 +1,5 @@
-# Two-load cantilever optimized-field reference
+# Corrected two-load cantilever artifacts
 
-This archive contains the fixed case, the 20-update CPU Serial optimization summary/history and residual trace, the resolved settings, exported Float32 density VTU and decoded density JSON, plus independent sparse FEM comparisons for both the uniform initial field and optimized field. The solver evaluates the two load cases separately and reports their compliances, free residuals, applied forces, support reactions, force balance, and weighted mean.
+This is the 24×12 Q1 plane-strain smoke case after the application began integrating the exact clipped center-20% traction patches. Each load resultant is −0.2. The 20-update OC run stops at its iteration limit and is not convergence evidence.
 
-The optimized density comparison is a numerical cross-check of the same discrete 24×12 problem. The run stopped at its fixed update cap, so it is not convergence evidence or a published benchmark reproduction. The raw VTU is included so the density parsing and independent calculation can be repeated.
+The independent NumPy/SciPy reference checks the initial and exported optimized density fields, separate load responses, the weighted response, free residual, support reaction, and exact force resultant. See [the benchmark report](../../../../benchmarks/multiload-cantilever-reference-2d.md).

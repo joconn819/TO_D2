@@ -1,43 +1,43 @@
 {
   "case": "elasticity-two-load-cantilever-2d",
   "comparison": {
-    "per_load_case_max_relative_error": 1.3385043140699549e-08,
+    "per_load_case_max_relative_error": 5.124590949913653e-09,
     "phase": "final",
     "status": "pass",
     "tolerance": 2e-06,
-    "weighted_compliance_relative_error": 1.3384955845130004e-08
+    "weighted_compliance_relative_error": 5.124537957554319e-09
   },
   "density_field": "optimized-density.vtu",
   "density_gray_fraction_0.05_0.95": 0.7430555555555556,
   "density_max": 1.0,
-  "density_mean": 0.4000000017961914,
+  "density_mean": 0.39999999946707654,
   "density_min": 0.0010000000474974513,
-  "max_relative_free_residual": 1.8808298353079627e-13,
-  "max_relative_vertical_force_imbalance": 2.933764342571976e-14,
+  "max_relative_free_residual": 2.062184632438141e-13,
+  "max_relative_vertical_force_imbalance": 1.176836406102666e-14,
   "mesh": [
     24,
     12
   ],
   "per_load_case": [
     {
-      "applied_vertical_force": -0.16666666666666666,
-      "compliance": 4.212193790059356,
+      "applied_vertical_force": -0.19999999999999996,
+      "compliance": 6.067300933150499,
       "name": "upper-edge",
-      "relative_free_residual": 1.8808298353079627e-13,
-      "relative_vertical_force_imbalance": 2.933764342571976e-14,
-      "vertical_support_reaction": 0.166666666666696,
+      "relative_free_residual": 1.963828244784969e-13,
+      "relative_vertical_force_imbalance": 1.176836406102666e-14,
+      "vertical_support_reaction": 0.1999999999999882,
       "weight": 0.5
     },
     {
-      "applied_vertical_force": -0.16666666666666666,
-      "compliance": 4.212193790059352,
+      "applied_vertical_force": -0.19999999999999998,
+      "compliance": 6.067300933150503,
       "name": "lower-edge",
-      "relative_free_residual": 1.8705648489942734e-13,
-      "relative_vertical_force_imbalance": 2.919886554764162e-14,
-      "vertical_support_reaction": 0.16666666666669586,
+      "relative_free_residual": 2.062184632438141e-13,
+      "relative_vertical_force_imbalance": 1.1379786002407855e-14,
+      "vertical_support_reaction": 0.1999999999999886,
       "weight": 0.5
     }
   ],
   "reference": "independent_q1_plane_strain_sparse_fem",
-  "weighted_compliance": 4.212193790059354
+  "weighted_compliance": 6.0673009331505
 }

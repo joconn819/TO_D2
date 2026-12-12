@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "classification": "literature-inspired adaptation; independently checked Q1 plane-strain response, not a literature reproduction or mesh-converged topology",
+  "mesh": [
+    120,
+    60
+  ],
+  "optimizer": "OC",
+  "updates": 129,
+  "stop_reason": "change_tolerance",
+  "target_volume_fraction": 0.4,
+  "decoded_float32_volume_fraction": 0.40000000003515096,
+  "to_d2_weighted_compliance": 5.81219519871642,
+  "independent_weighted_compliance": 5.812195200926485,
+  "maximum_relative_response_difference": 3.8198396801248487e-10,
+  "maximum_relative_free_residual": 4.985706103666348e-12,
+  "maximum_relative_force_imbalance": 1.6209256159527285e-14,
+  "applied_vertical_force_each_load": [
+    -0.19999999999999996,
+    -0.19999999999999998
+  ]
+}

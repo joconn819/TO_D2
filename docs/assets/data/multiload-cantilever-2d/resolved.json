@@ -6,6 +6,7 @@
   "discretization": {
     "polynomial_degree": 1
   },
+  "domain_regions": [],
   "formulation": "NAND",
   "linear_solver": "CGJacobi",
   "load": {
@@ -56,6 +57,7 @@
         ]
       }
     },
+    "sinks": [],
     "source_regions": [],
     "vertical_traction": -1.0
   },
@@ -70,6 +72,7 @@
       24,
       12
     ],
+    "file": "",
     "height": 1.0,
     "nx": 24,
     "ny": 12,
@@ -78,6 +81,7 @@
       0.0,
       0.0
     ],
+    "physical_boundary_ids": {},
     "refinement_level": 0,
     "type": "generated_rectangle",
     "width": 2.0
@@ -86,8 +90,13 @@
   "operator": "symmetric",
   "operator_representation": "assembled",
   "optimization": {
+    "beso_candidate_reanalysis_cg_iterations": 40,
     "beso_candidate_reanalysis_count": 0,
+    "beso_candidate_reanalysis_state_count": 1,
+    "beso_candidate_reanalysis_state_interval": 10,
     "beso_final_evolutionary_rate": 0.005,
+    "beso_initial_seed": 0,
+    "beso_initialization": "full",
     "beso_local_volume_dual_step": 1.0,
     "beso_local_volume_ks_tolerance": 0.02,
     "beso_local_volume_max_fraction": 0.5,
@@ -131,9 +140,10 @@
   "optimizer": "OC",
   "outputs": {
     "density_field": "final",
-    "directory": "/home/justin/TO_D2/build/repo-cuda/case-runs/elasticity-two-load-2d-serial"
+    "directory": "/home/justin/TO_D2/build/academic-runs/multiload-24x12-current"
   },
   "physics": "elasticity",
+  "preconditioner": "automatic",
   "realization": {
     "attachments": [],
     "enabled": false,

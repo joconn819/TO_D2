@@ -1,0 +1,40 @@
+{
+  "case": "elasticity-two-load-cantilever-120x60",
+  "comparison": {
+    "per_load_case_max_relative_error": 1.82833370463314e-11,
+    "phase": "initial",
+    "status": "pass",
+    "tolerance": 2e-06,
+    "weighted_compliance_relative_error": 1.828269268829702e-11
+  },
+  "density_mean": 0.4,
+  "max_relative_free_residual": 4.69452968127399e-12,
+  "max_relative_vertical_force_imbalance": 5.852512918735897e-12,
+  "mesh": [
+    120,
+    60
+  ],
+  "per_load_case": [
+    {
+      "applied_vertical_force": -0.19999999999999996,
+      "compliance": 22.054283421419285,
+      "name": "upper-edge",
+      "relative_free_residual": 4.6142020830256535e-12,
+      "relative_vertical_force_imbalance": 5.852512918735897e-12,
+      "vertical_support_reaction": 0.19999999999414744,
+      "weight": 0.5
+    },
+    {
+      "applied_vertical_force": -0.19999999999999998,
+      "compliance": 22.05428342141925,
+      "name": "lower-edge",
+      "relative_free_residual": 4.69452968127399e-12,
+      "relative_vertical_force_imbalance": 5.852235362979741e-12,
+      "vertical_support_reaction": 0.19999999999414775,
+      "weight": 0.5
+    }
+  ],
+  "reference": "independent_q1_plane_strain_sparse_fem",
+  "uniform_density": 0.4,
+  "weighted_compliance": 22.054283421419267
+}

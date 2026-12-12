@@ -1,40 +1,40 @@
 {
   "case": "elasticity-two-load-cantilever-2d",
   "comparison": {
-    "per_load_case_max_relative_error": 1.8081643590088493e-13,
+    "per_load_case_max_relative_error": 2.0288343034681414e-13,
     "phase": "initial",
     "status": "pass",
     "tolerance": 2e-06,
-    "weighted_compliance_relative_error": 1.803486055363289e-13
+    "weighted_compliance_relative_error": 1.9458587224923167e-13
   },
   "density_mean": 0.4,
-  "max_relative_free_residual": 2.2554614848907732e-13,
-  "max_relative_vertical_force_imbalance": 4.468647674116255e-14,
+  "max_relative_free_residual": 2.294847217897737e-13,
+  "max_relative_vertical_force_imbalance": 5.42343947529389e-14,
   "mesh": [
     24,
     12
   ],
   "per_load_case": [
     {
-      "applied_vertical_force": -0.16666666666666666,
-      "compliance": 15.18804228182915,
+      "applied_vertical_force": -0.19999999999999996,
+      "compliance": 21.836351790238187,
       "name": "upper-edge",
-      "relative_free_residual": 2.2554614848907732e-13,
-      "relative_vertical_force_imbalance": 4.468647674116255e-14,
-      "vertical_support_reaction": 0.16666666666671134,
+      "relative_free_residual": 2.2233826718578258e-13,
+      "relative_vertical_force_imbalance": 5.4040105723629495e-14,
+      "vertical_support_reaction": 0.200000000000054,
       "weight": 0.5
     },
     {
-      "applied_vertical_force": -0.16666666666666666,
-      "compliance": 15.188042281829176,
+      "applied_vertical_force": -0.19999999999999998,
+      "compliance": 21.83635179023822,
       "name": "lower-edge",
-      "relative_free_residual": 2.0941024475860709e-13,
-      "relative_vertical_force_imbalance": 4.465872116554692e-14,
-      "vertical_support_reaction": 0.16666666666671132,
+      "relative_free_residual": 2.294847217897737e-13,
+      "relative_vertical_force_imbalance": 5.42343947529389e-14,
+      "vertical_support_reaction": 0.20000000000005422,
       "weight": 0.5
     }
   ],
   "reference": "independent_q1_plane_strain_sparse_fem",
   "uniform_density": 0.4,
-  "weighted_compliance": 15.188042281829162
+  "weighted_compliance": 21.836351790238204
 }

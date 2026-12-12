@@ -1,0 +1,43 @@
+{
+  "case": "elasticity-two-load-cantilever-120x60",
+  "comparison": {
+    "per_load_case_max_relative_error": 3.8198396801248487e-10,
+    "phase": "final",
+    "status": "pass",
+    "tolerance": 2e-06,
+    "weighted_compliance_relative_error": 3.802461796824949e-10
+  },
+  "density_field": "optimized-density.vtu",
+  "density_gray_fraction_0.05_0.95": 0.7241666666666666,
+  "density_max": 1.0,
+  "density_mean": 0.40000000003515096,
+  "density_min": 0.0010000000474974513,
+  "max_relative_free_residual": 4.985706103666348e-12,
+  "max_relative_vertical_force_imbalance": 1.6209256159527285e-14,
+  "mesh": [
+    120,
+    60
+  ],
+  "per_load_case": [
+    {
+      "applied_vertical_force": -0.19999999999999996,
+      "compliance": 5.812195200938881,
+      "name": "upper-edge",
+      "relative_free_residual": 4.740003092803001e-12,
+      "relative_vertical_force_imbalance": 1.6209256159527285e-14,
+      "vertical_support_reaction": 0.19999999999998375,
+      "weight": 0.5
+    },
+    {
+      "applied_vertical_force": -0.19999999999999998,
+      "compliance": 5.81219520091409,
+      "name": "lower-edge",
+      "relative_free_residual": 4.985706103666348e-12,
+      "relative_vertical_force_imbalance": 1.2212453270876722e-14,
+      "vertical_support_reaction": 0.19999999999998777,
+      "weight": 0.5
+    }
+  ],
+  "reference": "independent_q1_plane_strain_sparse_fem",
+  "weighted_compliance": 5.812195200926485
+}
