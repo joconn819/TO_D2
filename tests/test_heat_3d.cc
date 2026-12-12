@@ -396,6 +396,27 @@ int main(int argc, char **argv)
   const double gradient_error = std::abs(finite_difference - directional_derivative) /
     std::max({1e-12, std::abs(finite_difference),
               std::abs(directional_derivative)});
+  auto ks_region = region;
+  ks_region.response_type = "ks_maximum_temperature";
+  ks_region.ks_parameter = 2.0;
+  const auto ks_response = topd2::evaluate_heat_mean_temperature_3d(
+    4, 3, 2, 1.0, 1.0, design, 1.1, ks_region, use_cuda);
+  double ks_directional_derivative = 0.0;
+  for (std::size_t i = 0; i < design.size(); ++i)
+    ks_directional_derivative +=
+      ks_response.design_sensitivities[i] * direction[i];
+  const double ks_finite_difference =
+    (topd2::evaluate_heat_mean_temperature_3d(
+       4, 3, 2, 1.0, 1.0, plus, 1.1, ks_region, use_cuda)
+         .ks_maximum_temperature -
+     topd2::evaluate_heat_mean_temperature_3d(
+       4, 3, 2, 1.0, 1.0, minus, 1.1, ks_region, use_cuda)
+         .ks_maximum_temperature) /
+    (2.0 * epsilon);
+  const double ks_gradient_error =
+    std::abs(ks_finite_difference - ks_directional_derivative) /
+    std::max({1e-12, std::abs(ks_finite_difference),
+              std::abs(ks_directional_derivative)});
   bool raised_floor_gradients_valid = true;
   for (const double conductivity_ratio : {0.025, 0.2, 0.8})
     {
@@ -608,11 +629,21 @@ int main(int argc, char **argv)
       topd2::LinearSolverType::cg_jacobi, {},
       topd2::LinearOperatorRepresentation::matrix_free,
       topd2::OptimizerType::moving_asymptotes);
+  const auto ks_temperature_optimization =
+    topd2::optimize_heat_mean_temperature_3d(
+      4, 3, 2, 1.0, 1.0, 0.4, 3, 1.1, 0.15, ks_region, use_cuda,
+      topd2::LinearSolverType::cg_jacobi, {},
+      topd2::LinearOperatorRepresentation::matrix_free,
+      topd2::OptimizerType::moving_asymptotes);
   const std::vector<double> uniform_initial_design(4 * 3 * 2, 0.4);
   const double initial_mean_temperature =
     topd2::evaluate_heat_mean_temperature_3d(
       4, 3, 2, 1.0, 1.0, uniform_initial_design, 1.1, region, use_cuda)
       .mean_temperature;
+  const double initial_ks_temperature =
+    topd2::evaluate_heat_mean_temperature_3d(
+      4, 3, 2, 1.0, 1.0, uniform_initial_design, 1.1, ks_region, use_cuda)
+      .ks_maximum_temperature;
   topd2::HeatResponseConstraint temperature_cap;
   temperature_cap.name = region.name;
   temperature_cap.lower = {{region.x_min, region.y_min, region.z_min}};
@@ -638,6 +669,33 @@ int main(int argc, char **argv)
                       std::numeric_limits<double>::infinity() :
                       constrained_heat.final_response_constraint_residuals.front())
                 << ", volume " << constrained_heat.final_volume_fraction
+                << '\n';
+      exit_code = EXIT_FAILURE;
+    }
+  topd2::HeatResponseConstraint ks_temperature_cap = temperature_cap;
+  ks_temperature_cap.type = "ks_maximum_temperature";
+  ks_temperature_cap.ks_parameter = ks_region.ks_parameter;
+  ks_temperature_cap.upper_bound = 0.99 * initial_ks_temperature;
+  ks_temperature_cap.scale = initial_ks_temperature;
+  const auto ks_constrained_heat = topd2::optimize_heat_volume_to_sink_3d(
+    4, 3, 2, 1.0, 1.0, 0.4, 8, 1.1, 0.15, use_cuda,
+    topd2::LinearSolverType::sparse_direct, {},
+    topd2::LinearOperatorRepresentation::assembled,
+    topd2::OptimizerType::moving_asymptotes, false, 3.0, 3.0, 0,
+    topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, 0.0,
+    1e-3, 1e-3, {}, {}, {},
+    topd2::HeatLoadCaseAggregation::weighted_sum, {ks_temperature_cap});
+  if (ks_constrained_heat.initial_response_constraint_residuals.size() != 1 ||
+      ks_constrained_heat.final_response_constraint_residuals.size() != 1 ||
+      ks_constrained_heat.initial_response_constraint_residuals.front() <= 0.0 ||
+      ks_constrained_heat.final_response_constraint_residuals.front() > 3e-3 ||
+      std::abs(ks_constrained_heat.final_volume_fraction - 0.4) > 2e-3)
+    {
+      std::cerr << "3D MMA KS temperature constraint failed: residual "
+                << (ks_constrained_heat.final_response_constraint_residuals.empty() ?
+                      std::numeric_limits<double>::infinity() :
+                      ks_constrained_heat.final_response_constraint_residuals.front())
+                << ", volume " << ks_constrained_heat.final_volume_fraction
                 << '\n';
       exit_code = EXIT_FAILURE;
     }
@@ -686,12 +744,16 @@ int main(int argc, char **argv)
     }
   if (response.name != region.name || !(response.mean_temperature > 0.0) ||
       response.design_sensitivities.size() != design.size() ||
-      gradient_error > 4e-5 || !raised_floor_gradients_valid ||
+      gradient_error > 4e-5 || ks_response.name != ks_region.name ||
+      !(ks_response.ks_maximum_temperature > response.mean_temperature) ||
+      ks_gradient_error > 4e-5 || !raised_floor_gradients_valid ||
       !sink_floor_gradients_valid || !ramp_floor_gradients_valid ||
       !rejects_invalid_region || !rejects_invalid_conductivity_ratio ||
       !rejects_invalid_sink_conductivity_ratio || !rejects_overflowing_grid ||
       !(mean_temperature_optimization.final_objective <
         mean_temperature_optimization.initial_objective) ||
+      !(ks_temperature_optimization.final_objective <
+        ks_temperature_optimization.initial_objective) ||
       std::abs(mean_temperature_optimization.final_volume_fraction - 0.4) > 1e-8 ||
       mean_temperature_optimization.iterations != 3 ||
       !std::isfinite(mean_temperature_optimization.optimization_loop_seconds) ||
@@ -702,7 +764,10 @@ int main(int argc, char **argv)
       std::cerr << "3D mean-temperature response/gradient failed on "
                 << (use_cuda ? "CUDA" : "Serial") << ": FD="
                 << finite_difference << ", adjoint=" << directional_derivative
-                << ", relative error=" << gradient_error << '\n';
+                << ", relative error=" << gradient_error
+                << "; KS FD=" << ks_finite_difference
+                << ", adjoint=" << ks_directional_derivative
+                << ", relative error=" << ks_gradient_error << '\n';
       exit_code = EXIT_FAILURE;
     }
   if (exit_code == EXIT_SUCCESS)

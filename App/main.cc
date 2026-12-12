@@ -547,6 +547,8 @@ namespace
         constraint.type = item.get<std::string>("type");
         constraint.upper_bound = item.get<double>("upper_bound");
         constraint.scale = item.get<double>("scale");
+        if (constraint.type == "ks_maximum_temperature")
+          constraint.ks_parameter = item.get<double>("ks_parameter");
         const auto &region = item.get_child("region");
         constraint.name = region.get<std::string>("name");
         const std::array<std::string, 3> axes{{"x", "y", "z"}};

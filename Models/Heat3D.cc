@@ -278,11 +278,22 @@ namespace topd2
       if (!(std::isfinite(value) && value > 0.0))
         throw std::invalid_argument(
           "3D heat cell conductivities must be positive and finite");
-    const bool has_mean_temperature_region =
+    const bool has_temperature_response =
       !problem.mean_temperature_region.name.empty();
-    if (has_mean_temperature_region)
+    const bool use_ks_temperature_response = has_temperature_response &&
+      problem.mean_temperature_region.response_type ==
+        "ks_maximum_temperature";
+    if (has_temperature_response)
       {
         const auto &region = problem.mean_temperature_region;
+        if (region.response_type != "mean_temperature" &&
+            region.response_type != "ks_maximum_temperature")
+          throw std::invalid_argument(
+            "unsupported 3D heat temperature response type");
+        if (use_ks_temperature_response &&
+            !(std::isfinite(region.ks_parameter) && region.ks_parameter > 0.0))
+          throw std::invalid_argument(
+            "3D KS maximum-temperature response requires a positive finite ks_parameter");
         if (!(std::isfinite(region.x_min) && std::isfinite(region.x_max) &&
               std::isfinite(region.y_min) && std::isfinite(region.y_max) &&
               std::isfinite(region.z_min) && std::isfinite(region.z_max) &&
@@ -292,8 +303,15 @@ namespace topd2
               region.x_min < region.x_max && region.y_min < region.y_max &&
               region.z_min < region.z_max))
           throw std::invalid_argument(
-            "3D mean-temperature region bounds must be inside the domain");
+            "3D temperature-response region bounds must be inside the domain");
       }
+    const auto point_in_response_region = [&](const Point<3> &point) {
+      const auto &region = problem.mean_temperature_region;
+      return has_temperature_response &&
+        point[0] >= region.x_min && point[0] <= region.x_max &&
+        point[1] >= region.y_min && point[1] <= region.y_max &&
+        point[2] >= region.z_min && point[2] <= region.z_max;
+    };
 
     std::array<const HeatBoundaryCondition3D *, 7> boundaries{};
     bool has_dirichlet = false;
@@ -420,13 +438,8 @@ namespace topd2
               {
                 cell_rhs[i] += fe_values.shape_value(i, q) * source *
                                fe_values.JxW(q);
-                if (has_mean_temperature_region &&
-                    point[0] >= problem.mean_temperature_region.x_min &&
-                    point[0] <= problem.mean_temperature_region.x_max &&
-                    point[1] >= problem.mean_temperature_region.y_min &&
-                    point[1] <= problem.mean_temperature_region.y_max &&
-                    point[2] >= problem.mean_temperature_region.z_min &&
-                    point[2] <= problem.mean_temperature_region.z_max)
+                if (point_in_response_region(point) &&
+                    !use_ks_temperature_response)
                   cell_response_rhs[i] += fe_values.shape_value(i, q) *
                                            fe_values.JxW(q);
                 if (matrix)
@@ -435,13 +448,7 @@ namespace topd2
                       (fe_values.shape_grad(i, q) * fe_values.shape_grad(j, q)) *
                       fe_values.JxW(q);
               }
-            if (has_mean_temperature_region &&
-                point[0] >= problem.mean_temperature_region.x_min &&
-                point[0] <= problem.mean_temperature_region.x_max &&
-                point[1] >= problem.mean_temperature_region.y_min &&
-                point[1] <= problem.mean_temperature_region.y_max &&
-                point[2] >= problem.mean_temperature_region.z_min &&
-                point[2] <= problem.mean_temperature_region.z_max)
+            if (point_in_response_region(point))
               response_region_volume += fe_values.JxW(q);
           }
         for (const unsigned int face : cell->face_indices())
@@ -474,16 +481,16 @@ namespace topd2
           constraints.distribute_local_to_global(cell_rhs,
                                                  dof_indices,
                                                  rhs);
-        if (has_mean_temperature_region)
+        if (has_temperature_response && !use_ks_temperature_response)
           constraints.distribute_local_to_global(cell_response_rhs,
                                                  dof_indices,
                                                  response_rhs);
       }
 
-    if (has_mean_temperature_region && response_region_volume <= 0.0)
+    if (has_temperature_response && response_region_volume <= 0.0)
       throw std::invalid_argument(
-        "3D mean-temperature region contains no quadrature points");
-    if (has_mean_temperature_region)
+        "3D temperature-response region contains no quadrature points");
+    if (has_temperature_response && !use_ks_temperature_response)
       response_rhs /= response_region_volume;
 
     std::function<LinearSolveDiagnostics(const Vector<double> &, Vector<double> &)>
@@ -548,27 +555,89 @@ namespace topd2
     constraints.distribute(solution);
     result.dofs = dof_handler.n_dofs();
     result.compliance = rhs * solution;
-    if (has_mean_temperature_region)
+    if (has_temperature_response)
       {
-        double temperature_integral = 0.0;
-        for (const auto &cell : dof_handler.active_cell_iterators())
+        if (use_ks_temperature_response)
           {
-            fe_values.reinit(cell);
-            std::vector<double> temperatures(fe_values.n_quadrature_points);
-            fe_values.get_function_values(solution, temperatures);
-            for (const unsigned int q : fe_values.quadrature_point_indices())
+            const double ks_parameter =
+              problem.mean_temperature_region.ks_parameter;
+            double maximum_sampled_temperature =
+              -std::numeric_limits<double>::infinity();
+            double minimum_quadrature_weight =
+              std::numeric_limits<double>::infinity();
+            for (const auto &cell : dof_handler.active_cell_iterators())
               {
-                const auto &point = fe_values.quadrature_point(q);
-                if (point[0] >= problem.mean_temperature_region.x_min &&
-                    point[0] <= problem.mean_temperature_region.x_max &&
-                    point[1] >= problem.mean_temperature_region.y_min &&
-                    point[1] <= problem.mean_temperature_region.y_max &&
-                    point[2] >= problem.mean_temperature_region.z_min &&
-                    point[2] <= problem.mean_temperature_region.z_max)
-                  temperature_integral += temperatures[q] * fe_values.JxW(q);
+                fe_values.reinit(cell);
+                std::vector<double> temperatures(fe_values.n_quadrature_points);
+                fe_values.get_function_values(solution, temperatures);
+                for (const unsigned int q : fe_values.quadrature_point_indices())
+                  if (point_in_response_region(fe_values.quadrature_point(q)))
+                    {
+                      maximum_sampled_temperature = std::max(
+                        maximum_sampled_temperature, temperatures[q]);
+                      minimum_quadrature_weight = std::min(
+                        minimum_quadrature_weight, fe_values.JxW(q));
+                    }
+              }
+            if (!(std::isfinite(maximum_sampled_temperature) &&
+                  std::isfinite(minimum_quadrature_weight) &&
+                  minimum_quadrature_weight > 0.0))
+              throw std::runtime_error(
+                "3D KS temperature response has no positive quadrature weights");
+            double exponential_sum = 0.0;
+            for (const auto &cell : dof_handler.active_cell_iterators())
+              {
+                fe_values.reinit(cell);
+                std::vector<double> temperatures(fe_values.n_quadrature_points);
+                fe_values.get_function_values(solution, temperatures);
+                for (const unsigned int q : fe_values.quadrature_point_indices())
+                  if (point_in_response_region(fe_values.quadrature_point(q)))
+                    exponential_sum += fe_values.JxW(q) * std::exp(
+                      ks_parameter *
+                      (temperatures[q] - maximum_sampled_temperature));
+              }
+            result.ks_maximum_temperature = maximum_sampled_temperature +
+              std::log(exponential_sum / minimum_quadrature_weight) /
+                ks_parameter;
+            response_rhs = 0.0;
+            for (const auto &cell : dof_handler.active_cell_iterators())
+              {
+                fe_values.reinit(cell);
+                cell_response_rhs = 0.0;
+                std::vector<double> temperatures(fe_values.n_quadrature_points);
+                fe_values.get_function_values(solution, temperatures);
+                for (const unsigned int q : fe_values.quadrature_point_indices())
+                  if (point_in_response_region(fe_values.quadrature_point(q)))
+                    {
+                      const double weight = fe_values.JxW(q) * std::exp(
+                        ks_parameter *
+                        (temperatures[q] - maximum_sampled_temperature)) /
+                        exponential_sum;
+                      for (const unsigned int i : fe_values.dof_indices())
+                        cell_response_rhs[i] +=
+                          fe_values.shape_value(i, q) * weight;
+                    }
+                cell->get_dof_indices(dof_indices);
+                constraints.distribute_local_to_global(
+                  cell_response_rhs, dof_indices, response_rhs);
               }
           }
-        result.mean_temperature = temperature_integral / response_region_volume;
+        else
+          {
+            double temperature_integral = 0.0;
+            for (const auto &cell : dof_handler.active_cell_iterators())
+              {
+                fe_values.reinit(cell);
+                std::vector<double> temperatures(fe_values.n_quadrature_points);
+                fe_values.get_function_values(solution, temperatures);
+                for (const unsigned int q : fe_values.quadrature_point_indices())
+                  if (point_in_response_region(fe_values.quadrature_point(q)))
+                    temperature_integral +=
+                      temperatures[q] * fe_values.JxW(q);
+              }
+            result.mean_temperature =
+              temperature_integral / response_region_volume;
+          }
         Vector<double> adjoint(dof_handler.n_dofs());
         result.adjoint_solve_diagnostics = solve_state(response_rhs, adjoint);
         result.has_adjoint_solve = true;
@@ -953,6 +1022,7 @@ namespace topd2
       HeatResponseResult result;
       result.name = region.name;
       result.mean_temperature = state.mean_temperature;
+      result.ks_maximum_temperature = state.ks_maximum_temperature;
       result.design_sensitivities.assign(host_design_sensitivity.data(),
                                          host_design_sensitivity.data() + n_cells);
       return result;
@@ -1278,12 +1348,16 @@ namespace topd2
           "3D heat response constraints currently require MMA, a thermal-compliance objective, and one load case");
       for (const auto &constraint : response_constraints)
         {
-          if (constraint.type != "mean_temperature" ||
+          if ((constraint.type != "mean_temperature" &&
+               constraint.type != "ks_maximum_temperature") ||
               constraint.name.empty() ||
+              (constraint.type == "ks_maximum_temperature" &&
+               !(std::isfinite(constraint.ks_parameter) &&
+                 constraint.ks_parameter > 0.0)) ||
               !(std::isfinite(constraint.upper_bound) &&
                 std::isfinite(constraint.scale) && constraint.scale > 0.0))
             throw std::invalid_argument(
-              "3D heat response constraint must be a named mean_temperature upper bound with positive finite scale");
+              "3D heat response constraint must be a named mean_temperature or ks_maximum_temperature upper bound with positive finite scale and a positive finite KS parameter when requested");
           for (unsigned int axis = 0; axis < 3; ++axis)
             if (!(std::isfinite(constraint.lower[axis]) &&
                   std::isfinite(constraint.upper[axis]) &&
@@ -1291,7 +1365,7 @@ namespace topd2
                   constraint.lower[axis] < constraint.upper[axis] &&
                   constraint.upper[axis] <= 1.0))
               throw std::invalid_argument(
-                "3D mean_temperature constraint region must be ordered inside the unit domain");
+                "3D temperature-response constraint region must be ordered inside the unit domain");
         }
       if (nx == 0 || ny == 0 || nz == 0 ||
           !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -1577,6 +1651,10 @@ namespace topd2
                   constraint.lower[0], constraint.upper[0],
                   constraint.lower[1], constraint.upper[1],
                   constraint.lower[2], constraint.upper[2]};
+                problem.mean_temperature_region.response_type =
+                  constraint.type;
+                problem.mean_temperature_region.ks_parameter =
+                  constraint.ks_parameter;
               }
             problem.linear_solver = solver;
             problem.operator_representation = operator_representation;
@@ -1595,15 +1673,20 @@ namespace topd2
               linear_solve_history.push_back({evaluation_index,
                                               linear_solve_optimization_iteration,
                                               linear_solve_phase,
-                                              "adjoint_for_mean_temperature",
+                                              "adjoint_for_temperature_response",
                                               state.adjoint_solve_diagnostics});
             const double response = response_region.name.empty() ?
-              state.compliance : state.mean_temperature;
+              state.compliance :
+              (response_region.response_type == "ks_maximum_temperature" ?
+                 state.ks_maximum_temperature : state.mean_temperature);
             if (!response_constraints.empty())
               {
                 const auto &constraint = response_constraints.front();
+                const double constraint_response =
+                  constraint.type == "ks_maximum_temperature" ?
+                    state.ks_maximum_temperature : state.mean_temperature;
                 response_constraint_residuals[0] =
-                  (state.mean_temperature - constraint.upper_bound) /
+                  (constraint_response - constraint.upper_bound) /
                   constraint.scale;
                 for (std::size_t i = 0; i < n_cells; ++i)
                   {

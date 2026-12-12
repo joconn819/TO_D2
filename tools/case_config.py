@@ -1392,6 +1392,10 @@ def load_case(path):
             expected_fields = {
                 "type", "upper_bound", "scale", "point", "direction"
             }
+        elif constraint_type == "ks_maximum_temperature":
+            expected_fields = {
+                "type", "upper_bound", "scale", "region", "ks_parameter"
+            }
         else:
             expected_fields = {"type", "upper_bound", "scale", "region"}
         if set(constraint) != expected_fields:
@@ -1440,10 +1444,23 @@ def load_case(path):
                 direction[1] / direction_norm,
             ]
             continue
-        if constraint["type"] != "mean_temperature":
+        if constraint["type"] not in {
+                "mean_temperature", "ks_maximum_temperature"}:
             raise CaseConfigError(
-                f"{label}.type must be mean_temperature or displacement_projection"
+                f"{label}.type must be mean_temperature, ks_maximum_temperature, or displacement_projection"
             )
+        if constraint["type"] == "ks_maximum_temperature":
+            if (resolved["physics"] != "heat" or
+                    resolved["optimizer"] != "MMA" or
+                    resolved["formulation"] != "NAND"):
+                raise CaseConfigError(
+                    "ks_maximum_temperature currently requires heat MMA/NAND"
+                )
+            if (not _finite_number(constraint["ks_parameter"]) or
+                    constraint["ks_parameter"] <= 0.0):
+                raise CaseConfigError(
+                    f"{label}.ks_parameter must be positive and finite"
+                )
         region = constraint["region"]
         expected_region_keys = {"name", "x_min", "x_max", "y_min", "y_max"}
         if resolved["dimension"] == 3:
@@ -1754,9 +1771,9 @@ def load_case(path):
                 raise CaseConfigError(
                     "Gmsh heat optimization currently requires a uniform heat source"
                 )
-            if resolved["load"]["cases"] or resolved["constraints"]:
+            if resolved["load"]["cases"]:
                 raise CaseConfigError(
-                    "Gmsh heat optimization currently supports one source and no response constraints"
+                    "Gmsh heat optimization currently supports one source and no multiple load cases"
                 )
     if dimension == 3:
         if "nz" not in case.get("mesh", {}):

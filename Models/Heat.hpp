@@ -351,6 +351,8 @@ namespace topd2
     double      x_max = 1.0;
     double      y_min = 0.0;
     double      y_max = 1.0;
+    std::string response_type = "mean_temperature";
+    double      ks_parameter = 0.0;
   };
 
   struct HeatRegion3D
@@ -362,6 +364,8 @@ namespace topd2
     double y_max = 1.0;
     double z_min = 0.0;
     double z_max = 1.0;
+    std::string response_type = "mean_temperature";
+    double ks_parameter = 0.0;
   };
 
   // A differentiable upper-bound response inequality for heat optimization.
@@ -375,6 +379,7 @@ namespace topd2
     std::array<double, 3> upper{{1.0, 1.0, 1.0}};
     double upper_bound = 0.0;
     double scale = 1.0;
+    double ks_parameter = 0.0;
   };
 
   struct HeatProblem
@@ -442,6 +447,7 @@ namespace topd2
     std::vector<double> state_solution;
     std::vector<double> cell_gradient_energy;
     double       mean_temperature = 0.0;
+    double       ks_maximum_temperature = 0.0;
     std::vector<double> cell_conductivity_sensitivities;
     // Algebraic residual diagnostics for the constrained systems actually
     // solved. These are distinct from any free-equilibrium residual checks.
@@ -540,6 +546,7 @@ namespace topd2
   {
     std::string name;
     double mean_temperature = 0.0;
+    double ks_maximum_temperature = 0.0;
     std::vector<double> design_sensitivities;
   };
 

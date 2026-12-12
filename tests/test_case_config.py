@@ -957,6 +957,94 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(len(case["constraints"]), 1)
         self.assertEqual(case["constraints"][0]["type"], "mean_temperature")
 
+    def test_accepts_heat_ks_maximum_temperature_constraints_in_2d_and_3d(self):
+        common_constraint = {
+            "type": "ks_maximum_temperature",
+            "upper_bound": 10.0,
+            "scale": 10.0,
+            "ks_parameter": 2.5,
+            "region": {
+                "name": "hot-core", "x_min": 0.25, "x_max": 0.75,
+                "y_min": 0.25, "y_max": 0.75,
+            },
+        }
+        two_d = load_case(self.write_case({
+            "name": "heat-ks-cap-2d", "physics": "heat",
+            "optimizer": "MMA", "mesh": {"width": 1.0, "height": 1.0},
+            "response": {"type": "thermal_compliance"},
+            "constraints": [common_constraint],
+        }))
+        self.assertEqual(two_d["constraints"][0]["ks_parameter"], 2.5)
+
+        three_d_constraint = {
+            **common_constraint,
+            "region": {**common_constraint["region"],
+                       "z_min": 0.25, "z_max": 0.75},
+        }
+        three_d = load_case(self.write_case({
+            "name": "heat-ks-cap-3d", "physics": "heat", "dimension": 3,
+            "optimizer": "MMA",
+            "mesh": {"type": "generated_box", "nx": 2, "ny": 2,
+                     "nz": 2, "width": 1.0, "height": 1.0, "depth": 1.0},
+            "response": {"type": "thermal_compliance"},
+            "constraints": [three_d_constraint],
+        }))
+        self.assertEqual(three_d["constraints"][0]["region"]["z_min"], 0.25)
+
+    def test_accepts_gmsh_heat_ks_temperature_constraint(self):
+        case_data = json.loads(
+            (ROOT / "cases" / "heat-gmsh-domain-regions-2d.json").read_text()
+        )
+        case_data["optimizer"] = "MMA"
+        case_data["response"] = {"type": "thermal_compliance"}
+        case_data["constraints"] = [{
+            "type": "ks_maximum_temperature", "upper_bound": 10.0,
+            "scale": 10.0, "ks_parameter": 2.5,
+            "region": {"name": "hot", "x_min": 0.25, "x_max": 0.75,
+                       "y_min": 0.25, "y_max": 0.75},
+        }]
+        resolved = load_case(self.write_case_in_cases_directory(case_data))
+        self.assertEqual(resolved["mesh"]["type"], "gmsh")
+        self.assertEqual(resolved["constraints"][0]["type"],
+                         "ks_maximum_temperature")
+
+    def test_rejects_invalid_heat_ks_maximum_temperature_constraints(self):
+        constraint = {
+            "type": "ks_maximum_temperature",
+            "upper_bound": 10.0,
+            "scale": 10.0,
+            "ks_parameter": 2.5,
+            "region": {"name": "hot", "x_min": 0.25, "x_max": 0.75,
+                       "y_min": 0.25, "y_max": 0.75},
+        }
+        for bad_parameter in (0.0, -1.0, float("nan"), "2.5"):
+            with self.subTest(ks_parameter=bad_parameter):
+                invalid = {**constraint, "ks_parameter": bad_parameter}
+                with self.assertRaisesRegex(CaseConfigError,
+                                            "ks_parameter must be positive and finite"):
+                    load_case(self.write_case({
+                        "name": "bad-heat-ks-cap", "physics": "heat",
+                        "optimizer": "MMA",
+                        "mesh": {"width": 1.0, "height": 1.0},
+                        "response": {"type": "thermal_compliance"},
+                        "constraints": [invalid],
+                    }))
+        for formulation, optimizer, physics in (
+                ("SAND", "MMA", "heat"),
+                ("NAND", "OC", "heat"),
+                ("NAND", "MMA", "elasticity")):
+            with self.subTest(formulation=formulation, optimizer=optimizer,
+                              physics=physics):
+                with self.assertRaises(CaseConfigError):
+                    load_case(self.write_case({
+                        "name": "unsupported-heat-ks-cap",
+                        "physics": physics, "formulation": formulation,
+                        "optimizer": optimizer,
+                        "mesh": {"width": 1.0, "height": 1.0},
+                        "response": {"type": "thermal_compliance"},
+                        "constraints": [constraint],
+                    }))
+
     def test_rejects_unsupported_response_constraint_combinations(self):
         constraint = {
             "type": "mean_temperature",
@@ -2893,6 +2981,44 @@ class CaseConfigTests(unittest.TestCase):
             self.assertEqual(
                 json.loads(resolved["--heat-constraints-json"]), [constraint]
             )
+
+    def test_cli_run_forwards_heat_ks_parameter_to_executable(self):
+        constraint = {
+            "type": "ks_maximum_temperature", "upper_bound": 10.0,
+            "scale": 10.0, "ks_parameter": 2.5,
+            "region": {"name": "hot", "x_min": 0.2, "x_max": 0.8,
+                       "y_min": 0.2, "y_max": 0.8},
+        }
+        case_path = self.write_case({
+            "name": "heat-ks-temperature-cap", "physics": "heat",
+            "optimizer": "MMA", "mesh": {"width": 1.0, "height": 1.0},
+            "response": {"type": "thermal_compliance"},
+            "constraints": [constraint],
+        })
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temp = Path(temporary_directory)
+            capture_path = temp / "args.json"
+            fake_executable = temp / "fake_solver.py"
+            fake_executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, os, sys\n"
+                "from pathlib import Path\n"
+                "Path(os.environ['CAPTURE_ARGS']).write_text(json.dumps(sys.argv[1:]))\n",
+                encoding="utf-8",
+            )
+            fake_executable.chmod(0o755)
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "topd2.py"), "run",
+                 str(case_path), "--executable", str(fake_executable),
+                 "--output-dir", str(temp / "output")],
+                capture_output=True, text=True,
+                env={**os.environ, "CAPTURE_ARGS": str(capture_path)},
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            arguments = json.loads(capture_path.read_text(encoding="utf-8"))
+            resolved = dict(zip(arguments[::2], arguments[1::2]))
+            forwarded = json.loads(resolved["--heat-constraints-json"])
+            self.assertEqual(forwarded, [constraint])
 
     def test_accepts_finite_centered_square_heat_sink(self):
         case = load_case(self.write_case({

@@ -737,6 +737,39 @@ namespace
         return EXIT_FAILURE;
       }
 
+    auto ks_region = region;
+    ks_region.response_type = "ks_maximum_temperature";
+    ks_region.ks_parameter = 2.0;
+    const auto ks_temperature = topd2::evaluate_heat_mean_temperature(
+      8, 4, 1.0, 1.0, density, 0.35, ks_region, use_cuda);
+    double ks_gradient_dot_direction = 0.0;
+    for (std::size_t i = 0; i < direction.size(); ++i)
+      ks_gradient_dot_direction +=
+        ks_temperature.design_sensitivities[i] * direction[i];
+    const double ks_temperature_fd =
+      (topd2::evaluate_heat_mean_temperature(
+         8, 4, 1.0, 1.0, plus, 0.35, ks_region, use_cuda)
+           .ks_maximum_temperature -
+       topd2::evaluate_heat_mean_temperature(
+         8, 4, 1.0, 1.0, minus, 0.35, ks_region, use_cuda)
+           .ks_maximum_temperature) /
+      (2.0 * epsilon);
+    const double ks_relative_error =
+      std::abs(ks_temperature_fd - ks_gradient_dot_direction) /
+      std::max({1e-12, std::abs(ks_temperature_fd),
+                std::abs(ks_gradient_dot_direction)});
+    if (ks_temperature.name != ks_region.name ||
+        !(ks_temperature.ks_maximum_temperature >
+          mean_temperature.mean_temperature) ||
+        ks_relative_error > 3e-5)
+      {
+        std::cerr << "KS maximum-temperature adjoint check failed on "
+                  << backend << ": finite difference " << ks_temperature_fd
+                  << ", adjoint gradient " << ks_gradient_dot_direction
+                  << ", relative error " << ks_relative_error << '\n';
+        return EXIT_FAILURE;
+      }
+
     for (const double conductivity_ratio : {0.025, 0.2, 0.8})
       {
         const auto floor_evaluation = topd2::evaluate_heat_volume_to_sink(
@@ -874,6 +907,20 @@ namespace
                   << mean_optimization.final_volume_fraction << '\n';
         return EXIT_FAILURE;
       }
+    const auto ks_optimization = topd2::optimize_heat_mean_temperature(
+      8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, ks_region, use_cuda);
+    if (!(ks_optimization.final_objective <
+          ks_optimization.initial_objective) ||
+        std::abs(ks_optimization.final_volume_fraction - 0.4) > 1e-6 ||
+        ks_optimization.iterations != 8)
+      {
+        std::cerr << "KS maximum-temperature objective optimization failed on "
+                  << backend << ": " << ks_optimization.initial_objective
+                  << " -> " << ks_optimization.final_objective
+                  << ", volume " << ks_optimization.final_volume_fraction
+                  << '\n';
+        return EXIT_FAILURE;
+      }
 
     const std::vector<double> uniform_initial_design(8 * 4, 0.4);
     const double initial_hot_side_temperature =
@@ -906,6 +953,38 @@ namespace
                         std::numeric_limits<double>::infinity() :
                         constrained.final_response_constraint_residuals.front())
                   << ", volume " << constrained.final_volume_fraction << '\n';
+        return EXIT_FAILURE;
+      }
+
+    topd2::HeatResponseConstraint ks_temperature_cap = temperature_cap;
+    ks_temperature_cap.type = "ks_maximum_temperature";
+    ks_temperature_cap.ks_parameter = ks_region.ks_parameter;
+    ks_temperature_cap.upper_bound =
+      0.99 * topd2::evaluate_heat_mean_temperature(
+        8, 4, 1.0, 1.0, uniform_initial_design, 0.35, ks_region, use_cuda)
+               .ks_maximum_temperature;
+    ks_temperature_cap.scale = ks_temperature_cap.upper_bound / 0.99;
+    const auto ks_constrained = topd2::optimize_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, 0.4, 8, 0.35, 0.2, use_cuda,
+      topd2::LinearSolverType::sparse_direct, {},
+      topd2::LinearOperatorRepresentation::assembled,
+      topd2::OptimizerType::moving_asymptotes, false, 3.0, 3.0, 0,
+      topd2::MaterialInterpolation::simp, 3.0, -1.0, 0, {}, {}, {}, 0.0,
+      1e-3, 1e-3, {}, {}, topd2::HeatLoadCaseAggregation::weighted_sum,
+      {ks_temperature_cap});
+    if (ks_constrained.initial_response_constraint_residuals.size() != 1 ||
+        ks_constrained.final_response_constraint_residuals.size() != 1 ||
+        ks_constrained.initial_response_constraint_residuals.front() <= 0.0 ||
+        ks_constrained.final_response_constraint_residuals.front() > 2e-3 ||
+        std::abs(ks_constrained.final_volume_fraction - 0.4) > 2e-3)
+      {
+        std::cerr << "MMA KS temperature constraint failed on " << backend
+                  << ": residual "
+                  << (ks_constrained.final_response_constraint_residuals.empty() ?
+                        std::numeric_limits<double>::infinity() :
+                        ks_constrained.final_response_constraint_residuals.front())
+                  << ", volume " << ks_constrained.final_volume_fraction
+                  << '\n';
         return EXIT_FAILURE;
       }
 

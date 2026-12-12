@@ -101,6 +101,31 @@ namespace
         }
     }
 
+    // Objective rescaling must not change the primal update or make the
+    // dual multiplier numerically unresolvable when the response gradient is
+    // many orders of magnitude smaller than the objective gradient.
+    {
+      View design("test_mma_design_scaled_objective", 1);
+      View objective_gradient("test_mma_objective_scaled_objective", 1);
+      View updated("test_mma_updated_scaled_objective", 1);
+      Grad gradients("test_mma_gradients_scaled_objective", 1, 1);
+      Kokkos::deep_copy(design, 0.5);
+      Kokkos::deep_copy(objective_gradient, -1e30);
+      Kokkos::deep_copy(gradients, 1.0);
+      Optimizer optimizer;
+      optimizer.update(design, objective_gradient, gradients,
+                       {-0.05}, updated, 0.1, 0.1, 1.0);
+      const auto result = Kokkos::create_mirror_view_and_copy(
+        Kokkos::HostSpace(), updated);
+      if (result(0) > 0.550001 || result(0) < 0.51)
+        {
+          std::cerr << backend
+                    << ": constrained MMA objective scaling produced "
+                    << result(0) << '\n';
+          return false;
+        }
+    }
+
     // An infeasible constant inequality has no useful design gradient and
     // must fail instead of returning a silently violating update.
     {

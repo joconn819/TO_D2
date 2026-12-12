@@ -107,16 +107,30 @@ function(to_d2_configure_cuda_build_environment)
   list(REMOVE_ITEM _TO_D2_PATH_ENTRIES "${_TO_D2_CUDA_BIN}")
   list(PREPEND _TO_D2_PATH_ENTRIES "${_TO_D2_CUDA_BIN}")
   list(JOIN _TO_D2_PATH_ENTRIES ":" _TO_D2_CUDA_BUILD_PATH)
-  foreach(_TO_D2_LAUNCH_PROPERTY RULE_LAUNCH_COMPILE RULE_LAUNCH_LINK)
-    get_property(_TO_D2_LAUNCHER GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY})
-    if(_TO_D2_LAUNCHER)
-      set_property(GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY}
-        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_BUILD_PATH} ${_TO_D2_LAUNCHER}")
-    else()
-      set_property(GLOBAL PROPERTY ${_TO_D2_LAUNCH_PROPERTY}
-        "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_BUILD_PATH}")
-    endif()
-  endforeach()
+
+  # RULE_LAUNCH_COMPILE is not emitted around compiler commands by all CMake
+  # generators (notably the generated Unix Makefiles here), while
+  # RULE_LAUNCH_LINK is. Put the CUDA environment in the compiler launcher,
+  # which CMake writes directly into every generated compile rule. This keeps
+  # nvcc_wrapper's nvcc discovery reliable when the build starts from a clean
+  # shell long after configuration.
+  set(_TO_D2_COMPILE_LAUNCHER
+    "${CMAKE_COMMAND};-E;env;CUDA_ROOT=${_TO_D2_CUDA_ROOT};PATH=${_TO_D2_CUDA_BUILD_PATH}")
+  if(CMAKE_CXX_COMPILER_LAUNCHER)
+    list(APPEND _TO_D2_COMPILE_LAUNCHER ${CMAKE_CXX_COMPILER_LAUNCHER})
+  endif()
+  set(CMAKE_CXX_COMPILER_LAUNCHER "${_TO_D2_COMPILE_LAUNCHER}" PARENT_SCOPE)
+
+  # Linking uses a separate global rule launcher and still needs CUDA's
+  # runtime/toolkit libraries discoverable to nvcc_wrapper.
+  get_property(_TO_D2_LINK_LAUNCHER GLOBAL PROPERTY RULE_LAUNCH_LINK)
+  if(_TO_D2_LINK_LAUNCHER)
+    set_property(GLOBAL PROPERTY RULE_LAUNCH_LINK
+      "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_BUILD_PATH} ${_TO_D2_LINK_LAUNCHER}")
+  else()
+    set_property(GLOBAL PROPERTY RULE_LAUNCH_LINK
+      "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_BUILD_PATH}")
+  endif()
   message(STATUS
     "CUDA_ROOT and nvcc PATH embedded in build rules: ${_TO_D2_CUDA_ROOT}")
 endfunction()

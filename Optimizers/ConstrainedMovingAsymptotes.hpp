@@ -76,6 +76,16 @@ namespace topd2
         throw std::invalid_argument(
           "constrained MMA requires finite gradients and bounded designs");
 
+      double objective_gradient_scale = 0.0;
+      Kokkos::parallel_reduce(
+        "constrained_mma_objective_gradient_scale",
+        Kokkos::RangePolicy<ExecutionSpace>(0, n),
+        KOKKOS_LAMBDA(const std::size_t i, double &maximum) {
+          maximum = fmax(maximum, fabs(dfdx(i)));
+        },
+        Kokkos::Max<double>(objective_gradient_scale));
+      objective_gradient_scale = std::max(1.0, objective_gradient_scale);
+
       if (!initialized_)
         {
           asymptote_lower_ = View("constrained_mma_asymptote_lower", n);
@@ -126,6 +136,8 @@ namespace topd2
       ConstraintGradientView p("constrained_mma_p", m, n);
       ConstraintGradientView q("constrained_mma_q", m, n);
       const double regularization = 1e-8 * span * span;
+      const double objective_regularization =
+        regularization / objective_gradient_scale;
       const double move = move_limit;
       Kokkos::parallel_for(
         "constrained_mma_build_approximations",
@@ -135,10 +147,10 @@ namespace topd2
           const double distance_upper = fmax(up(i) - x(i), 0.01 * span);
           variable_lower(i) = fmax(lower_bound, x(i) - move);
           variable_upper(i) = fmin(upper_bound, x(i) + move);
-          p0(i) = fmax(dfdx(i), 0.0) * distance_upper * distance_upper +
-            regularization;
-          q0(i) = fmax(-dfdx(i), 0.0) * distance_lower * distance_lower +
-            regularization;
+          p0(i) = fmax(dfdx(i) / objective_gradient_scale, 0.0) *
+              distance_upper * distance_upper + objective_regularization;
+          q0(i) = fmax(-dfdx(i) / objective_gradient_scale, 0.0) *
+              distance_lower * distance_lower + objective_regularization;
           for (std::size_t j = 0; j < m; ++j)
             {
               p(j, i) = fmax(dgdx(j, i), 0.0) *
@@ -204,10 +216,14 @@ namespace topd2
       // Coordinate maximization is monotone in each multiplier for this
       // convex dual. A hard sweep limit prevents silent infeasible updates.
       constexpr unsigned int maximum_sweeps = 160;
-      constexpr unsigned int multiplier_bisection_steps = 64;
+      constexpr unsigned int multiplier_bisection_steps = 128;
       constexpr double feasibility_tolerance = 2e-8;
       constexpr double active_multiplier_tolerance = 1e-12;
       bool converged = false;
+      double final_maximum_violation =
+        std::numeric_limits<double>::infinity();
+      double final_maximum_complementarity =
+        std::numeric_limits<double>::infinity();
       for (unsigned int sweep = 0; sweep < maximum_sweeps; ++sweep)
         {
           for (std::size_t j = 0; j < m; ++j)
@@ -263,11 +279,18 @@ namespace topd2
                 std::max(maximum_violation, residuals[j]);
               maximum_complementarity = std::max(
                 maximum_complementarity,
-                std::abs(dual[j] * residuals[j]));
+                // The dual multiplier carries objective units; normalize its
+                // product with the dimensionless constraint residual so
+                // equivalent objective/constraint scalings do not make this
+                // absolute gate impossible to satisfy.
+                std::abs(dual[j] * residuals[j]) /
+                  std::max(1.0, std::abs(dual[j])));
               if (dual[j] > active_multiplier_tolerance &&
                   std::abs(residuals[j]) > feasibility_tolerance)
                 maximum_violation = std::numeric_limits<double>::infinity();
             }
+          final_maximum_violation = maximum_violation;
+          final_maximum_complementarity = maximum_complementarity;
           if (maximum_violation <= feasibility_tolerance &&
               maximum_complementarity <= feasibility_tolerance)
             {
@@ -277,7 +300,16 @@ namespace topd2
         }
       if (!converged)
         throw std::runtime_error(
-          "constrained MMA dual did not satisfy feasibility and complementarity gates");
+          "constrained MMA dual did not satisfy feasibility and complementarity gates (maximum violation=" +
+          std::to_string(final_maximum_violation) +
+          ", maximum complementarity=" +
+          std::to_string(final_maximum_complementarity) +
+          (dual.empty() ? std::string{} :
+             ", first constraint residual=" +
+               std::to_string(residuals.front()) +
+               ", first multiplier=" + std::to_string(dual.front())) +
+          ", objective gradient scale=" +
+          std::to_string(objective_gradient_scale) + ")");
 
       for (std::size_t j = 0; j < m; ++j)
         dual_host(j) = dual[j];
