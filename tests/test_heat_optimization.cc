@@ -9,6 +9,7 @@
 #include <iostream>
 #include <limits>
 #include <numeric>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -39,6 +40,38 @@ namespace
 
   int run_case(const std::string &backend)
   {
+    topd2::HeatProblem unsupported_heat_solver;
+    unsupported_heat_solver.subdivisions_x = 4;
+    unsupported_heat_solver.subdivisions_y = 3;
+    unsupported_heat_solver.source = [](const dealii::Point<2> &) {
+      return 1.0;
+    };
+    for (unsigned int boundary_id = 0; boundary_id < 4; ++boundary_id)
+      unsupported_heat_solver.boundaries.push_back(
+        {boundary_id,
+         boundary_id == 0 ? topd2::HeatBoundaryType::dirichlet :
+                            topd2::HeatBoundaryType::insulated,
+         [](const dealii::Point<2> &) { return 0.0; }});
+    unsupported_heat_solver.linear_solver = topd2::LinearSolverType::cg_mg;
+    unsupported_heat_solver.operator_representation =
+      topd2::LinearOperatorRepresentation::matrix_free;
+    bool rejects_matrix_free_cgmg = false;
+    try
+      {
+        (void)topd2::solve_heat(unsupported_heat_solver);
+      }
+    catch (const std::invalid_argument &error)
+      {
+        rejects_matrix_free_cgmg =
+          std::string(error.what()).find("CGMG") != std::string::npos;
+      }
+    if (!rejects_matrix_free_cgmg)
+      {
+        std::cerr << "generic matrix-free heat did not reject CGMG on "
+                  << backend << '\n';
+        return EXIT_FAILURE;
+      }
+
     topd2::HeatSourceRegion sampled_grid;
     sampled_grid.name = "__sampled_grid";
     sampled_grid.is_sampled_grid = true;

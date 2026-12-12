@@ -6,6 +6,7 @@ find_package(deal.II 9.9.0 REQUIRED
   HINTS "${DEAL_II_DIR}" "$ENV{DEAL_II_DIR}")
 find_package(Kokkos CONFIG REQUIRED)
 deal_ii_initialize_cached_variables()
+to_d2_remove_duplicate_cuda_optimization_flags()
 
 # CUDA-enabled Kokkos installs compile through kokkos_launch_compiler, which
 # eventually calls nvcc_wrapper. Keep that wrapper independent of the caller's

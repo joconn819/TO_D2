@@ -1938,9 +1938,10 @@ namespace topd2
     if (problem.operator_representation ==
           LinearOperatorRepresentation::matrix_free &&
         (problem.linear_solver == LinearSolverType::sparse_direct ||
-         problem.linear_solver == LinearSolverType::cg_ssor))
+         problem.linear_solver == LinearSolverType::cg_ssor ||
+         problem.linear_solver == LinearSolverType::cg_mg))
       throw std::invalid_argument(
-        "matrix-free heat currently requires CG-Jacobi");
+        "matrix-free heat currently supports CG or CG-Jacobi; CGSSOR and CGMG require another operator path");
     Vector<double>       solution(dof_handler.n_dofs());
     Vector<double>       right_hand_side(dof_handler.n_dofs());
     Vector<double>       response_right_hand_side(dof_handler.n_dofs());

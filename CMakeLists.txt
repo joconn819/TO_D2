@@ -7,6 +7,7 @@ find_package(deal.II 9.9.0 REQUIRED
   HINTS "${DEAL_II_DIR}" "$ENV{DEAL_II_DIR}")
 find_package(Kokkos CONFIG REQUIRED)
 deal_ii_initialize_cached_variables()
+to_d2_remove_duplicate_cuda_optimization_flags()
 
 # Kokkos's nvcc_wrapper looks for CUDA_ROOT at compile time. CMake can find
 # the toolkit without exporting that variable, so carry the discovered root

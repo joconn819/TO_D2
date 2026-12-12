@@ -64,3 +64,34 @@ if(_TO_D2_CUDA_ROOT)
   set(CUDAToolkit_ROOT "${_TO_D2_CUDA_ROOT}")
   message(STATUS "CUDA_ROOT available for CMake compiler probes: ${_TO_D2_CUDA_ROOT}")
 endif()
+
+# deal.II supplies the optimization level used by nvcc_wrapper for its CUDA
+# builds. CMake's default Release flags add a second (usually -O3) level, while
+# deal.II/Kokkos adds -O2 later. nvcc_wrapper warns whenever both are present
+# and uses the latter. Remove only the standalone CMake optimization switches
+# so the effective optimization stays the same without warning on every TU.
+function(to_d2_remove_duplicate_cuda_optimization_flags)
+  if(NOT Kokkos_ENABLE_CUDA)
+    return()
+  endif()
+
+  foreach(_TO_D2_FLAG_VARIABLE IN ITEMS
+      CMAKE_CXX_FLAGS
+      CMAKE_CXX_FLAGS_DEBUG
+      CMAKE_CXX_FLAGS_RELEASE
+      CMAKE_CXX_FLAGS_RELWITHDEBINFO
+      CMAKE_CXX_FLAGS_MINSIZEREL)
+    if(DEFINED ${_TO_D2_FLAG_VARIABLE})
+      separate_arguments(_TO_D2_FLAGS NATIVE_COMMAND
+        "${${_TO_D2_FLAG_VARIABLE}}")
+      set(_TO_D2_FILTERED_FLAGS)
+      foreach(_TO_D2_FLAG IN LISTS _TO_D2_FLAGS)
+        if(NOT _TO_D2_FLAG MATCHES "^-O([0-3]|s)$")
+          list(APPEND _TO_D2_FILTERED_FLAGS "${_TO_D2_FLAG}")
+        endif()
+      endforeach()
+      list(JOIN _TO_D2_FILTERED_FLAGS " " _TO_D2_FLAGS_STRING)
+      set(${_TO_D2_FLAG_VARIABLE} "${_TO_D2_FLAGS_STRING}" PARENT_SCOPE)
+    endif()
+  endforeach()
+endfunction()

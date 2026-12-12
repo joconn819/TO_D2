@@ -177,6 +177,12 @@ CUDA-enabled Kokkos and deal.II build trees; it recovers `CUDA_ROOT` from the
 configured toolkit path and supplies it during the build. On this workstation,
 CUDA 13.3 is installed at `~/.local/cuda-13.3`.
 
+For CUDA builds, the application and test projects also remove CMake's default
+optimization switches from the compiler flags. deal.II supplies the effective
+optimization level to `nvcc_wrapper`; omitting CMake's redundant `-O3` avoids
+the recurring warning about competing optimization levels without changing
+the resulting `-O2` build.
+
 The `tests` CMake project builds tests against the selected deal.II and Kokkos
 installations. Configure and run both backends with:
 
