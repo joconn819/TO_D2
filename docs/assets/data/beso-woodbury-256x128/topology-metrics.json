@@ -1,0 +1,30 @@
+{
+  "cells_in_components_10_or_smaller": 0,
+  "design_cells": 32768,
+  "filter": "density-weighted one-field sensitivity",
+  "filter_radius_m": 0.075,
+  "four_neighbor_components": 1,
+  "gray_fraction_0.05_to_0.95": 0.0,
+  "grid": [
+    256,
+    128
+  ],
+  "largest_component_share": 1.0,
+  "mean_density": 0.399993896484375,
+  "member_width_proxy": {
+    "discretization_uncertainty_cells": 1.0,
+    "median_cell_units": 15.124515496597098,
+    "median_physical": 0.11816027731716483,
+    "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+    "p10_cell_units": 1.0,
+    "p10_physical": 0.0078125,
+    "p90_cell_units": 31.0,
+    "p90_physical": 0.2421875,
+    "physical_units": "m",
+    "sample_count": 495
+  },
+  "perimeter_edges_per_solid_cell": 0.1560997940032044,
+  "retained_cells": 13107,
+  "threshold": 0.5,
+  "threshold_volume_fraction": 0.399993896484375
+}
