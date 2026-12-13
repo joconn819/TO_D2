@@ -127,6 +127,28 @@ record](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-x-st
 and [y-striped run
 record](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-y-stripes-matrix-free-439/).
 
+## 24×12 fixed-budget diagnostic
+
+A 50-iteration-budget x-striped run accepts 49 updates and lowers weighted
+compliance from 23.6711 to 10.2517 in 1:07.70. Volume remains 0.4, per-load
+PDE residuals are below 1.4e−14, and independent per-load NAND gaps are below
+1.8e−13. Projected stationarity is 0.457, above the 1e−6 target. The run uses
+76 QP solves and 152 GMRES iterations, peaks at 308,696 KiB RSS, and therefore
+shows early feasible objective progress rather than convergence. The complete
+[49-update run archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-49-update-cap/)
+includes the final density and diagnostics.
+
+## 24×12 fixed-budget diagnostic
+
+A 50-iteration-budget x-striped run accepts 49 updates and lowers weighted
+compliance from 23.6711 to 10.2517 in 1:07.70. Volume remains 0.4, per-load
+PDE residuals are below 1.4e−14, and independent per-load NAND gaps are below
+1.8e−13. Projected stationarity is 0.457, above the 1e−6 target. The run uses
+76 QP solves and 152 GMRES iterations, peaks at 308,696 KiB RSS, and therefore
+shows early feasible objective progress rather than convergence. The complete
+[49-update run archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-49-update-cap/)
+includes the final density and diagnostics.
+
 ## 24×12 refined-mesh resource attempt
 
 To test the next mesh rung, the case preflight and runtime envelope now admit
