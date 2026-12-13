@@ -197,6 +197,7 @@ measured; broader starts and mesh quality remain open.
 | Start/path | Updates | Compliance | Stationarity | Max PDE residual | Max NAND gap | QP solves | GMRES iterations | Max KKT dimension | Wall time | Peak RSS |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | X-striped, low-rank Woodbury Schur | 1,495 | 3.795789 | 4.400e−7 | 1.85e−14 | 1.76e−13 | 4,897 | 9,803 | 5,479 | 12:13.24 | 1,008,156 KiB |
+| Uniform, low-rank Woodbury Schur | 1,598 | 3.509122 | 7.972e−7 | 1.32e−14 | 1.43e−13 | 5,280 | 10,581 | 5,483 | 13:05.82 | 1,057,412 KiB |
 
 The 32×16 case has 512 design cells, 1,122 Q1 state DoFs per load, 2,756
 packed variables, and a 5,000-dimensional base optimizer system. This is the
@@ -206,12 +207,15 @@ retains the input, initial field, VTU, optimization/linear-solve records, and
 resource report.
 
 The same x-striped Woodbury start reaches compliance 3.417823 on 16×8 and
-3.389446 on 24×12, compared with 3.795789 on 32×16. These stationary values
-are not monotone with resolution. The case uses identity density mapping and
-zero filter radius, so it does not preserve a positive physical length scale.
-Treat this as a fixed-start resolution and resource result, not mesh
-convergence. A fixed-length-scale formulation and further response/design
-comparisons remain necessary.
+3.389446 on 24×12, compared with 3.795789 on 32×16. At 32×16, a uniform
+start also stops stationary, at compliance 3.509122 after 1,598 updates; the
+two stationary endpoints differ by about 8.0%. Both 32×16 trajectories stay
+under 1.1 GiB peak RSS. These starts add initialization evidence at the refined
+tier, but they use identity density mapping and zero filter radius. The x-start
+sequence is not monotone with resolution, and none of these runs preserves a
+positive physical length scale. Treat these as resolution, initialization, and
+resource screens, not mesh convergence. A fixed-length-scale formulation and
+coarse/fine reanalysis remain necessary. See the [uniform-start archive](../docs/assets/data/sand-elasticity-matrix-free/32x16-two-load-uniform-woodbury-stationary-1598/README.md).
 
 ## Limits and archived runs
 
