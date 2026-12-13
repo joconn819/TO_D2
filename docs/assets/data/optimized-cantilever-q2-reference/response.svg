@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 255" role="img" aria-labelledby="title desc">
+  <title id="title">Independent Q2 cantilever compliance response</title>
+  <desc id="desc">TO_D2 and an independent Q2 finite element solve give the same compliance to 5.9 times ten to the minus thirteen relative difference on 28,611 analysis degrees of freedom.</desc>
+  <rect width="820" height="255" rx="16" fill="#f7f9fc"/>
+  <text x="34" y="42" fill="#1e293b" font-family="system-ui,sans-serif" font-size="22" font-weight="700">Optimized 3D cantilever · Q2 response check</text>
+  <text x="34" y="70" fill="#526174" font-family="system-ui,sans-serif" font-size="14">Fixed field · 8 × 8 × 16 Q2 cells · 28,611 analysis DoFs</text>
+  <text x="34" y="113" fill="#334155" font-family="system-ui,sans-serif" font-size="14" font-weight="600">TO_D2 application</text>
+  <rect x="190" y="94" width="405" height="25" rx="6" fill="#dbeafe"/>
+  <rect x="190" y="94" width="327.53309865546" height="25" rx="6" fill="#2563eb"/>
+  <text x="610" y="112" fill="#1e293b" font-family="ui-monospace,monospace" font-size="14">0.1617447400767704</text>
+  <text x="34" y="158" fill="#334155" font-family="system-ui,sans-serif" font-size="14" font-weight="600">Independent Q2</text>
+  <rect x="190" y="139" width="405" height="25" rx="6" fill="#ffedd5"/>
+  <rect x="190" y="139" width="327.53309865565" height="25" rx="6" fill="#ea580c"/>
+  <text x="610" y="157" fill="#1e293b" font-family="ui-monospace,monospace" font-size="14">0.1617447400768655</text>
+  <line x1="190" y1="183" x2="595" y2="183" stroke="#64748b" stroke-width="1"/>
+  <text x="190" y="202" fill="#64748b" font-family="system-ui,sans-serif" font-size="12">0</text>
+  <text x="547" y="202" fill="#64748b" font-family="system-ui,sans-serif" font-size="12">0.20 compliance</text>
+  <rect x="34" y="218" width="752" height="1" fill="#d7dee8"/>
+  <text x="34" y="241" fill="#0f766e" font-family="system-ui,sans-serif" font-size="15" font-weight="700">Relative difference 5.88 × 10⁻¹³ · residual 8.99 × 10⁻¹¹ · force/moment balance passed</text>
+</svg>

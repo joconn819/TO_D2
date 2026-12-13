@@ -1,0 +1,87 @@
+{
+  "application_comparison": {
+    "case": "elasticity-cantilever-q2-optimized-field-8x8x16",
+    "compliance": 0.1617447400767704,
+    "initial_design_file": "elasticity-cantilever-q2-optimized-field-8x8x16-density.json",
+    "relative_error": 5.880769760402309e-13,
+    "status": "pass",
+    "tolerance": 2e-06
+  },
+  "applied_force_xyz": [
+    0.0,
+    -0.04,
+    0.0
+  ],
+  "applied_moment_xyz": [
+    0.03999999999999998,
+    0.0,
+    -0.16
+  ],
+  "applied_vertical_force": -0.03999999999999998,
+  "cg_iterations": 392,
+  "cg_requested_relative_tolerance": 1e-10,
+  "coarse_density_mean": 0.40000000004863523,
+  "coarse_density_sha256": "9788a16d615a77fba2f4787789bc0bd693038da38cf6b14ee64929e208114403",
+  "coarsening": "mean of each aligned 2x2x2 Q1 cell block; preserves global volume",
+  "compliance": 0.1617447400768655,
+  "density_field_path": "docs/assets/data/elasticity-cantilever-16x16x32-realization/density.vtu",
+  "density_field_sha256": "7c231b622ecb0142985017243ed2c5f39fa44656a7eee27c43eae5298e1e7712",
+  "density_grid_origin_xyz": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "density_grid_spacing_xyz": [
+    0.125,
+    0.0625,
+    0.03125
+  ],
+  "equilibrium_checks": {
+    "force_imbalance_status": "pass",
+    "force_imbalance_tolerance": 1e-08,
+    "free_residual_status": "pass",
+    "free_residual_tolerance": 1e-09,
+    "moment_imbalance_status": "pass",
+    "moment_imbalance_tolerance": 1e-08
+  },
+  "expected_vertical_force": -0.03999999999999998,
+  "free_dofs": 26928,
+  "global_dofs": 28611,
+  "patch_area": 0.03999999999999998,
+  "q2_cells": [
+    8,
+    8,
+    16
+  ],
+  "q2_density_dimensions_xyz": [
+    8,
+    8,
+    16
+  ],
+  "raw_assembly_triplet_mib": 102.515625,
+  "reference": "independent_numpy_scipy_q2_3d_elasticity",
+  "relative_force_imbalance": 3.098239954385285e-14,
+  "relative_free_residual": 8.990449858079064e-11,
+  "relative_moment_imbalance": 2.6398509370715015e-13,
+  "source_case": "elasticity-cantilever-16x16x32-realization",
+  "source_case_path": "cases/elasticity-cantilever-16x16x32-realization.json",
+  "source_density_dimensions_xyz": [
+    16,
+    16,
+    32
+  ],
+  "source_density_mean": 0.40000000004863523,
+  "support_reaction_moment_xyz": [
+    -0.04000000000003123,
+    -1.6070044600580147e-15,
+    0.15999999999973788
+  ],
+  "support_reaction_xyz": [
+    1.2110538266663085e-16,
+    0.04000000000003098,
+    9.86623976961809e-18
+  ],
+  "target_q2_case": "elasticity-cantilever-q2-optimized-field-8x8x16",
+  "target_q2_initial_design_sha256": "6fb209e3081fdbb591bc27b32a375aa26af76ec89054afcf91ed69be17b43955",
+  "thread_limit": 1
+}
