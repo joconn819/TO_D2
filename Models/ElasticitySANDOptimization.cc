@@ -284,7 +284,9 @@ namespace topd2
     sqp.max_active_set_steps = static_cast<unsigned int>(variables + 1);
     sqp.feasibility_tolerance = options.feasibility_tolerance;
     sqp.stationarity_tolerance = options.stationarity_tolerance;
-    sqp.maximum_step_norm = 0.05;
+    // A larger packed-coordinate radius materially improved the unconstrained
+    // 16x8 stationarity diagnostic; keep the stress pilot's qualified radius.
+    sqp.maximum_step_norm = options.has_ks_stress_constraint ? 0.05 : 0.25;
     sqp.nonlinear_feasibility_allowance = 0.0;
     // Dense elasticity SAND can develop a large BFGS secant transient that
     // makes the QP step unusable near a bound. Restart above the scale found
