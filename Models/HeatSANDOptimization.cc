@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 
@@ -71,29 +72,47 @@ namespace topd2
          [](const dealii::Point<2> &) { return 0.0; }}};
 
       const auto &domain = options.domain;
-      const double lower = domain.y(
-        options.sink_patch.center_y - 0.5 * options.sink_patch.width_y);
-      const double upper = domain.y(
-        options.sink_patch.center_y + 0.5 * options.sink_patch.width_y);
-      bool has_selected_face = false;
-      for (unsigned int j = 0; j < options.subdivisions_y; ++j)
+      std::vector<std::array<double, 2>> physical_intervals;
+      std::vector<double> fallback_centers;
+      for (const auto &interval : heat_sink_intervals_2d(options.sink_patch))
         {
-          const double y = domain.y((j + 0.5) / options.subdivisions_y);
-          has_selected_face = has_selected_face || (y >= lower && y <= upper);
+          const double lower = domain.y(interval[0]);
+          const double upper = domain.y(interval[1]);
+          physical_intervals.push_back({{lower, upper}});
+          bool has_selected_face = false;
+          for (unsigned int j = 0; j < options.subdivisions_y; ++j)
+            {
+              const double y = domain.y((j + 0.5) / options.subdivisions_y);
+              has_selected_face = has_selected_face ||
+                (y >= lower && y <= upper);
+            }
+          if (!has_selected_face)
+            {
+              const unsigned int nearest = std::min(
+                options.subdivisions_y - 1,
+                static_cast<unsigned int>(std::max(
+                  0.0, std::floor(0.5 * (interval[0] + interval[1]) *
+                                  options.subdivisions_y))));
+              fallback_centers.push_back(domain.y(
+                (nearest + 0.5) / options.subdivisions_y));
+            }
         }
-      const unsigned int nearest = std::min(
-        options.subdivisions_y - 1,
-        static_cast<unsigned int>(std::max(
-          0.0, std::floor(options.sink_patch.center_y * options.subdivisions_y))));
-      const double nearest_y = domain.y(
-        (nearest + 0.5) / options.subdivisions_y);
-      problem.boundary_id_selector = [lower, upper, has_selected_face, nearest_y](
+      problem.boundary_id_selector = [physical_intervals = std::move(physical_intervals),
+                                      fallback_centers = std::move(fallback_centers)](
         const dealii::Point<2> &point, const unsigned int geometric_id) {
         if (geometric_id != 0)
           return geometric_id;
-        return (point[1] >= lower && point[1] <= upper) ||
-               (!has_selected_face && std::abs(point[1] - nearest_y) <= 1e-12) ?
-          4u : geometric_id;
+        const bool inside = std::any_of(
+          physical_intervals.begin(), physical_intervals.end(),
+          [&point](const auto &interval) {
+            return point[1] >= interval[0] && point[1] <= interval[1];
+          });
+        const bool nearest_fallback = std::any_of(
+          fallback_centers.begin(), fallback_centers.end(),
+          [&point](const double center) {
+            return std::abs(point[1] - center) <= 1e-12;
+          });
+        return inside || nearest_fallback ? 4u : geometric_id;
       };
       return problem;
     }
@@ -117,9 +136,6 @@ namespace topd2
                               options.subdivisions_y;
     if (options.subdivisions_x == 0 || options.subdivisions_y == 0 || cells > 128)
       throw std::invalid_argument("heat SAND requires a positive mesh with at most 128 cells");
-    if (!options.sink_patch.intervals.empty())
-      throw std::invalid_argument(
-        "heat SAND supports one sink interval and does not accept sink patch lists");
     validate_heat_sink_patch_2d(options.sink_patch);
     if (!(options.domain.is_valid() && std::isfinite(options.conductivity) &&
           options.conductivity > 0.0 && std::isfinite(options.heat_source) &&
@@ -181,6 +197,20 @@ namespace topd2
     const std::size_t dofs = sand.n_dofs();
     const std::size_t variables = cells + dofs;
     const std::size_t equalities = dofs;
+    const auto infinity_norm = [](const std::vector<double> &values) {
+      double norm = 0.0;
+      for (const double value : values)
+        norm = std::max(norm, std::abs(value));
+      return norm;
+    };
+    // Normalize the acceptance gate by the applied thermal load scale. At a
+    // zero state, free rows of the residual are exactly minus the assembled
+    // source vector and prescribed rows are zero for this homogeneous sink.
+    const auto zero_state_residual = sand.residual(
+      std::vector<double>(dofs, 0.0),
+      std::vector<double>(cells, options.maximum_volume_fraction));
+    const double pde_residual_scale = std::max(
+      1.0, infinity_norm(zero_state_residual));
     const double source_power = options.heat_source * options.domain.width *
                                 options.domain.height;
     const double temperature_scale = std::abs(
@@ -386,9 +416,7 @@ namespace topd2
     result.final_temperature = temperature_of(optimized.x);
     const auto final_residual = sand.residual(
       result.final_temperature, result.final_density);
-    for (const double value : final_residual)
-      result.final_pde_residual_inf = std::max(
-        result.final_pde_residual_inf, std::abs(value));
+    result.final_pde_residual_inf = infinity_norm(final_residual);
     result.final_volume_fraction = std::accumulate(
       result.final_density.begin(), result.final_density.end(), 0.0) /
       result.final_density.size();
@@ -446,6 +474,62 @@ namespace topd2
           (result.final_analysis.mean_temperature -
            options.mean_temperature_constraint.upper_bound) /
           options.mean_temperature_constraint.scale;
+      }
+
+    // Dense SQP measures equality feasibility using fixed Jacobian row
+    // scales. Keep its raw diagnostics, but only report convergence when the
+    // original heat equations and design inequalities also pass in physical
+    // units after independent NAND reanalysis.
+    if (result.optimizer.converged)
+      {
+        const double relative_pde_residual =
+          result.final_pde_residual_inf / pde_residual_scale;
+        double final_state_scale = 1.0;
+        for (const double value : result.final_temperature)
+          final_state_scale = std::max(final_state_scale, std::abs(value));
+        const double relative_state_reanalysis_gap =
+          result.final_state_reanalysis_gap_inf / final_state_scale;
+        const auto density_bounds = std::minmax_element(
+          result.final_density.begin(), result.final_density.end());
+        const bool density_is_finite = std::all_of(
+          result.final_density.begin(), result.final_density.end(),
+          [](const double value) { return std::isfinite(value); });
+        const double density_bound_violation = density_is_finite ?
+          std::max({0.0, options.minimum_density - *density_bounds.first,
+                    *density_bounds.second - 1.0}) :
+          std::numeric_limits<double>::infinity();
+
+        const char *physical_stop_reason = nullptr;
+        if (!(std::isfinite(relative_pde_residual) &&
+              relative_pde_residual <= options.feasibility_tolerance))
+          physical_stop_reason = "physical_pde_residual";
+        else if (!(std::isfinite(relative_state_reanalysis_gap) &&
+                   relative_state_reanalysis_gap <=
+                     options.feasibility_tolerance))
+          physical_stop_reason = "state_reanalysis_gap";
+        else if (!(std::isfinite(result.final_volume_fraction) &&
+                   result.final_volume_fraction <=
+                     options.maximum_volume_fraction +
+                       options.feasibility_tolerance))
+          physical_stop_reason = "volume_constraint_violation";
+        else if (density_bound_violation > options.feasibility_tolerance)
+          physical_stop_reason = "design_bound_violation";
+        else if (options.has_mean_temperature_constraint &&
+                 !(std::isfinite(
+                     result.final_mean_temperature_constraint_residual) &&
+                   result.final_mean_temperature_constraint_residual <=
+                     options.feasibility_tolerance))
+          physical_stop_reason = "mean_temperature_constraint_violation";
+        else if (!(std::isfinite(result.optimizer.projected_stationarity) &&
+                   result.optimizer.projected_stationarity <=
+                     options.stationarity_tolerance))
+          physical_stop_reason = "stationarity_tolerance";
+
+        if (physical_stop_reason != nullptr)
+          {
+            result.optimizer.converged = false;
+            result.optimizer.stop_reason = physical_stop_reason;
+          }
       }
     return result;
   }

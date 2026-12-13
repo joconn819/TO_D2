@@ -80,6 +80,11 @@ namespace topd2::optimizers
     double maximum_restoration_residual_before = 0.0;
     double maximum_restoration_residual_after = 0.0;
     double last_line_search_alpha = 0.0;
+    unsigned int last_fraction_to_boundary_index =
+      std::numeric_limits<unsigned int>::max();
+    double last_fraction_to_boundary_x = 0.0;
+    double last_fraction_to_boundary_bound = 0.0;
+    double last_fraction_to_boundary_step = 0.0;
     double last_line_search_objective_change = 0.0;
     double last_line_search_directional_derivative = 0.0;
     double last_line_search_feasibility_l1 = 0.0;
@@ -98,6 +103,7 @@ namespace topd2::optimizers
     double equality_jacobian_seconds = 0.0;
     double qp_solve_seconds = 0.0;
     double feasibility_restoration_seconds = 0.0;
+    unsigned int non_descent_hessian_resets = 0;
     bool converged = false;
     std::string stop_reason = "not_started";
   };
@@ -429,6 +435,7 @@ namespace topd2::optimizers
 
         DenseVector step, multipliers;
         unsigned int active_set_tries = 0;
+        bool used_identity_hessian_fallback = false;
         while (true)
           {
             auto qp = measured_qp_step(bmat, grad, active, rhs);
@@ -477,7 +484,13 @@ namespace topd2::optimizers
                     {
                       active.push_back(std::move(row)); rhs.push_back(0.0);
                       active_is_inequality.push_back(1);
-                      active_may_release.push_back(1);
+                      // A simple variable bound is added only after the QP
+                      // direction points outside the feasible box. Keep that
+                      // row for this active-set solve: releasing it because
+                      // of a regularized negative multiplier can send the
+                      // returned step straight back out of bounds, and the
+                      // fraction-to-boundary line search then collapses.
+                      active_may_release.push_back(0);
                       active_inequality_index.push_back(no_inequality);
                       active_bound_index.push_back(i);
                       changed = true; ++d.active_set_changes;
@@ -503,7 +516,53 @@ namespace topd2::optimizers
                       changed = true; ++d.active_set_changes;
                     }
                 }
-            if (!changed) break;
+            if (!changed)
+              {
+                const bool currently_feasible =
+                  scaled_eq_error(c) <= options.feasibility_tolerance &&
+                  scaled_ineq_error(g) <= options.feasibility_tolerance &&
+                  bound_error(x, lower, upper) <=
+                    options.feasibility_tolerance;
+                const double model_slope = dot(grad, step);
+                const double descent_threshold = 1e-10 *
+                  std::max(1.0, norm_inf(grad) * norm_two(step));
+                if (currently_feasible && model_slope >= -descent_threshold &&
+                    !used_identity_hessian_fallback)
+                  {
+                    // A positive-definite BFGS model should produce a
+                    // first-order descent direction on the feasible tangent
+                    // space. If numerical conditioning destroys that
+                    // property, restart with the identity metric and resolve
+                    // the same bounded QP before entering line search.
+                    for (std::size_t i = 0; i < n; ++i)
+                      {
+                        std::fill(bmat[i].begin(), bmat[i].end(), 0.0);
+                        bmat[i][i] = options.initial_hessian_diagonal;
+                      }
+                    // Bound rows were selected using the previous Hessian's
+                    // direction. Drop them and let the identity-metric QP
+                    // rebuild only the bounds it actually needs.
+                    for (std::size_t r = active.size(); r-- > c.size();)
+                      if (active_bound_index[r] != no_inequality)
+                        {
+                          active.erase(active.begin() + r);
+                          rhs.erase(rhs.begin() + r);
+                          active_is_inequality.erase(
+                            active_is_inequality.begin() + r);
+                          active_may_release.erase(
+                            active_may_release.begin() + r);
+                          active_inequality_index.erase(
+                            active_inequality_index.begin() + r);
+                          active_bound_index.erase(
+                            active_bound_index.begin() + r);
+                        }
+                    used_identity_hessian_fallback = true;
+                    ++d.non_descent_hessian_resets;
+                    active_set_tries = 0;
+                    continue;
+                  }
+                break;
+              }
             if (++active_set_tries >= options.max_active_set_steps)
               {
                 auto final_qp = measured_qp_step(bmat, grad, active, rhs);
@@ -563,17 +622,39 @@ namespace topd2::optimizers
         const double current_violation = scaled_feasibility_l1(c, g);
         bool accepted = false;
         double alpha = 1.0;
+        d.last_fraction_to_boundary_index =
+          std::numeric_limits<unsigned int>::max();
+        d.last_fraction_to_boundary_x = 0.0;
+        d.last_fraction_to_boundary_bound = 0.0;
+        d.last_fraction_to_boundary_step = 0.0;
         // Preserve the QP direction when a trial reaches a variable bound.
         // Componentwise clamping changes the direction and can violate an
         // active linear constraint such as the volume bound.
         for (std::size_t i = 0; i < n; ++i)
           {
+            double candidate_alpha = alpha;
+            double candidate_bound = 0.0;
             if (step[i] > 0.0 && std::isfinite(upper[i]))
-              alpha = std::min(alpha, std::max(0.0,
-                (upper[i] - x[i]) / step[i]));
+              {
+                candidate_alpha = std::max(0.0,
+                  (upper[i] - x[i]) / step[i]);
+                candidate_bound = upper[i];
+              }
             else if (step[i] < 0.0 && std::isfinite(lower[i]))
-              alpha = std::min(alpha, std::max(0.0,
-                (lower[i] - x[i]) / step[i]));
+              {
+                candidate_alpha = std::max(0.0,
+                  (lower[i] - x[i]) / step[i]);
+                candidate_bound = lower[i];
+              }
+            if (candidate_alpha < alpha)
+              {
+                alpha = candidate_alpha;
+                d.last_fraction_to_boundary_index =
+                  static_cast<unsigned int>(i);
+                d.last_fraction_to_boundary_x = x[i];
+                d.last_fraction_to_boundary_bound = candidate_bound;
+                d.last_fraction_to_boundary_step = step[i];
+              }
           }
         DenseVector trial;
         double trial_f = f;

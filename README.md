@@ -4,10 +4,12 @@ TO_D2 is a research code for topology optimization with deal.II finite elements
 and Kokkos portable kernels. The current prototype includes end-to-end 2D
 elastic cantilever and heat optimization cases, plus 3D elastic cantilever and
 heat volume-to-sink cases. They use SIMP, selectable density mappings, and
-volume-constrained OC and MMA updates. An experimental BESO binary-update
-prototype is currently limited to single-load 2D elasticity cantilevers and has
-not produced a qualified design. See [PLAN.md](PLAN.md) for the staged roadmap
-and the remaining optimizer methods.
+volume-constrained OC and MMA updates. A narrow Serial 2D Q1 SAND_SQP pilot is
+available for heat and plane-strain elasticity. A small ESO execution path and
+sampled KS maximum-stress inequality are also implemented for 2D elasticity
+cantilevers. BESO remains an experimental binary-update prototype for
+single-load 2D cantilevers and has not produced a qualified design. See
+[PLAN.md](PLAN.md) for the staged roadmap, evidence, and remaining work.
 
 Named load cases are available for 2D/3D elasticity cantilevers and additive
 heat-source cases in 2D/3D volume-to-sink problems. Heat cases select
@@ -18,9 +20,12 @@ and sum to one in the input schema, but are ignored in `worst_case` mode.
 Elasticity load cases currently support weighted-sum aggregation only. Heat cases may override the shared top-level sink with a per-case `x_min`
 patch in either dimension; cases without an override inherit the shared patch.
 MMA also supports a named-region mean-temperature upper bound alongside the
-volume bound for single-load thermal-compliance cases in 2D and 3D. Broader
-response constraints, load-case aggregation with response constraints, and
-elasticity response constraints remain planned.
+volume bound for single-load thermal-compliance cases in 2D and 3D. For 2D
+assembled Q1 cantilevers, MMA supports a quadrature-sampled KS maximum von Mises
+inequality with compliance objective and volume bound. The current 8×4
+integration result activates the constraint near its bound; independent
+gradient accuracy and mesh refinement remain open. Response constraints with
+multiple loads and broader elasticity response support remain planned.
 
 For 2D heat cases on generated rectangles, `load.sampled_source` can name a
 case-relative CSV grid of nonnegative values. The solver bilinearly
@@ -240,7 +245,10 @@ python3 tools/topd2.py validate cases/mma-heat-2d.json --explain
 ```
 
 OC currently accepts NAND continuous-density cases with one volume
-inequality. BESO is an experimental prototype for single-load 2D elasticity
+inequality. ESO is available as a bounded 2D NAND elasticity cantilever
+execution path; its current smoke run reaches target volume but has higher
+compliance than the initial solid and does not qualify design quality. BESO is
+an experimental prototype for single-load 2D elasticity
 cantilevers. It requires binary identity or one-field sensitivity mapping,
 linear SIMP (p=1) or RAMP (q=0), no regularization, zero density lower bound,
 and a uniform mesh. Fixed-rate BESO can be reproduced by leaving
@@ -258,8 +266,13 @@ rejection. This is unqualified implementation evidence, not a research result. T
 
 MMA accepts the volume bound
 plus one differentiable mean-temperature upper bound for thermal-compliance heat
-cases in 2D and 3D, currently for one load case. GCMMA, ESO, trust-region, SQP,
-and interior-point methods remain planned and are not aliases for existing updates.
+cases in 2D and 3D, currently for one load case. A dense Serial-only SAND_SQP
+adapter is available for bounded 2D Q1 heat and plane-strain elasticity cases.
+Heat SAND has an independent NAND match; elasticity SAND now has a fixed-density
+deal.II/NAND response check on the 8×4 case. Jacobian checks, broader starts,
+and scale qualification remain open. GCMMA has narrow NAND cases for 2D heat
+and elasticity; ESO is a separate binary update. Trust-region and interior-point
+methods remain planned and are not aliases for existing updates.
 `Optimizers/optimizer_capabilities.json` is the canonical capability source;
 regenerate the C++ table after editing it with
 `python3 tools/generate_optimizer_capabilities.py`. CTest checks that the

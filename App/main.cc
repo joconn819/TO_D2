@@ -1,4 +1,5 @@
 #include "../Models/Elasticity.hpp"
+#include "../Models/ElasticitySANDOptimization.hpp"
 #include "../Models/ElasticityGmshSolidReanalysis.hpp"
 #include "../Models/DesignMetrics.hpp"
 #include "../Models/Heat.hpp"
@@ -52,11 +53,12 @@ namespace
                          "[--filter-storage csr|on_the_fly] "
                          "--move-limit M --backend serial|cuda "
                          "[--linear-solver SparseDirectUMFPACK|CG|CGJacobi|CGSSOR|CGMG] "
-                         "[--optimizer OC|MMA|GCMMA|BESO|BESO_CONNECTED|SAND_SQP] "
+                         "[--optimizer OC|MMA|GCMMA|ESO|BESO|BESO_CONNECTED|SAND_SQP] "
                          "[--formulation NAND|SAND] "
                          "[--operator-representation assembled|matrix_free|matrix_free_cpu] "
                          "[--fixed-density-reference true] "
                          "[--density-output final|none] "
+                         "[--report-maximum-von-mises-stress true|false] "
                          "--output-prefix PATH\n";
             std::exit(EXIT_SUCCESS);
           }
@@ -635,9 +637,12 @@ namespace
       throw std::invalid_argument(
         "elasticity displacement constraints require a one-item JSON array");
     const auto &item = root.begin()->second;
+    if (item.get<std::string>("type") ==
+        "ks_maximum_von_mises_stress")
+      return {};
     if (item.get<std::string>("type") != "displacement_projection")
       throw std::invalid_argument(
-        "elasticity constraint type must be displacement_projection");
+        "unsupported elasticity response constraint type");
     topd2::ElasticityDisplacementProjectionConstraint2D constraint;
     const auto &point = item.get_child("point");
     constraint.point = {{point.get<double>("x"), point.get<double>("y")}};
@@ -650,6 +655,30 @@ namespace
     constraint.direction[1] = component->second.get_value<double>();
     constraint.upper_bound = item.get<double>("upper_bound");
     constraint.scale = item.get<double>("scale");
+    return constraint;
+  }
+
+  std::optional<topd2::ElasticityKsMaximumStressConstraint2D>
+  elasticity_ks_maximum_stress_constraint(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto found = options.find("--elasticity-constraints-json");
+    if (found == options.end())
+      return {};
+    namespace pt = boost::property_tree;
+    std::istringstream input(found->second);
+    pt::ptree root;
+    pt::read_json(input, root);
+    if (root.size() != 1 || !root.begin()->first.empty())
+      throw std::invalid_argument(
+        "elasticity response constraints require a one-item JSON array");
+    const auto &item = root.begin()->second;
+    if (item.get<std::string>("type") != "ks_maximum_von_mises_stress")
+      return {};
+    topd2::ElasticityKsMaximumStressConstraint2D constraint;
+    constraint.upper_bound = item.get<double>("upper_bound");
+    constraint.scale = item.get<double>("scale");
+    constraint.ks_parameter = item.get<double>("ks_parameter");
     return constraint;
   }
 
@@ -835,6 +864,88 @@ namespace
                                path.string());
   }
 
+  void append_reported_von_mises_metric(
+    const std::filesystem::path &output_prefix,
+    const double value)
+  {
+    const std::filesystem::path path =
+      output_prefix.string() + ".optimization.json";
+    std::ifstream input(path);
+    if (!input)
+      throw std::runtime_error("cannot read optimization summary for metric: " +
+                               path.string());
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    std::string contents = buffer.str();
+    const auto closing_brace = contents.find_last_not_of(" \t\r\n");
+    if (closing_brace == std::string::npos || contents[closing_brace] != '}')
+      throw std::runtime_error("optimization summary is not a JSON object: " +
+                               path.string());
+    std::ostringstream metric;
+    metric << std::setprecision(17)
+           << ",\n  \"reported_metrics\": [{\"name\": "
+           << "\"maximum_von_mises_stress\", \"value\": " << value
+           << ", \"role\": \"reported_metric\", "
+              "\"units\": \"same_as_material.young_modulus\", "
+              "\"kinematics\": \"plane_strain\", "
+              "\"total_design_sensitivity_available\": false, "
+              "\"sampling\": \"maximum_over_state_solver_quadrature_points\"}]";
+    contents.insert(closing_brace, metric.str());
+    std::ofstream output(path, std::ios::trunc);
+    if (!output)
+      throw std::runtime_error("cannot update optimization summary metric: " +
+                               path.string());
+    output << contents;
+    if (!output)
+      throw std::runtime_error("failed writing optimization summary metric: " +
+                               path.string());
+  }
+
+  void append_ks_stress_constraint_summary(
+    const std::filesystem::path &output_prefix,
+    const topd2::ElasticityOptimizationResult &result)
+  {
+    const std::filesystem::path path =
+      output_prefix.string() + ".optimization.json";
+    std::ifstream input(path);
+    if (!input)
+      throw std::runtime_error("cannot read optimization summary for KS stress constraint: " +
+                               path.string());
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    std::string contents = buffer.str();
+    const auto closing_brace = contents.find_last_not_of(" \t\r\n");
+    if (closing_brace == std::string::npos || contents[closing_brace] != '}')
+      throw std::runtime_error("optimization summary is not a JSON object: " +
+                               path.string());
+    std::ostringstream constraint;
+    constraint << std::setprecision(17)
+               << ",\n  \"response_constraints\": [{\"type\": "
+               << "\"ks_maximum_von_mises_stress\", \"initial\": "
+               << result.initial_ks_maximum_von_mises_stress
+               << ", \"final\": "
+               << result.final_ks_maximum_von_mises_stress
+               << ", \"normalized_final_residual\": "
+               << result.final_ks_maximum_von_mises_constraint_residual
+               << ", \"upper_bound\": "
+               << result.ks_maximum_von_mises_constraint_upper_bound
+               << ", \"scale\": "
+               << result.ks_maximum_von_mises_constraint_scale
+               << ", \"ks_parameter\": "
+               << result.ks_maximum_von_mises_constraint_parameter
+               << ", \"total_design_sensitivity_available\": true, "
+                  "\"sampling\": \"state_solver_quadrature_points\"}]";
+    contents.insert(closing_brace, constraint.str());
+    std::ofstream output(path, std::ios::trunc);
+    if (!output)
+      throw std::runtime_error("cannot update optimization summary with KS stress constraint: " +
+                               path.string());
+    output << contents;
+    if (!output)
+      throw std::runtime_error("failed writing KS stress constraint summary: " +
+                               path.string());
+  }
+
   void write_optimization_summary_json(
     const std::filesystem::path &output_prefix,
     const std::string &physics,
@@ -902,7 +1013,19 @@ namespace
     const double sand_feasibility_restoration_seconds = 0.0,
     const std::uint64_t sand_estimated_dense_numeric_bytes = 0,
     const topd2::OriginalInequalityKKTDiagnostics *original_kkt_estimate =
-      nullptr)
+      nullptr,
+    const bool sand_has_independent_state_reanalysis = true,
+    const unsigned int sand_fraction_to_boundary_index =
+      std::numeric_limits<unsigned int>::max(),
+    const double sand_fraction_to_boundary_x = 0.0,
+    const double sand_fraction_to_boundary_bound = 0.0,
+    const double sand_fraction_to_boundary_step = 0.0,
+    const unsigned int sand_non_descent_hessian_resets = 0,
+    const bool sand_has_independent_nand_reanalysis = false,
+    const unsigned int sand_nand_reanalysis_dofs = 0,
+    const double sand_nand_reanalysis_compliance = 0.0,
+    const double sand_nand_reanalysis_relative_gap = 0.0,
+    const double sand_nand_reanalysis_relative_free_residual = 0.0)
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -923,64 +1046,97 @@ namespace
            << "  \"iterations\": " << iterations << ",\n"
            << "  \"stop_reason\": \"" << stop_reason << "\"";
     if (formulation == "SAND")
-      output << ",\n  \"sand_diagnostics\": {\n"
+      {
+        output << ",\n  \"sand_diagnostics\": {\n"
              << "    \"pde_residual_inf\": " << sand_pde_residual_inf << ",\n"
-             << "    \"independent_state_gap_inf\": "
-             << sand_state_reanalysis_gap_inf << ",\n"
-             << "    \"projected_stationarity\": "
-             << sand_projected_stationarity << ",\n"
-             << "    \"equality_restoration_calls\": "
-             << sand_restoration_calls << ",\n"
-             << "    \"maximum_restoration_norm\": "
-             << sand_maximum_restoration_norm << ",\n"
-             << "    \"maximum_restoration_residual_before\": "
-             << sand_maximum_restoration_residual_before << ",\n"
-             << "    \"maximum_restoration_residual_after\": "
-             << sand_maximum_restoration_residual_after << ",\n"
-             << "    \"line_search_backtracks\": "
-             << sand_line_search_backtracks << ",\n"
-             << "    \"trust_region_capped_steps\": "
-             << sand_trust_region_capped_steps << ",\n"
-             << "    \"last_line_search_alpha\": "
-             << sand_last_line_search_alpha << ",\n"
-             << "    \"last_line_search_objective_change\": "
-             << sand_last_line_search_objective_change << ",\n"
-             << "    \"last_line_search_directional_derivative\": "
-             << sand_last_line_search_directional_derivative << ",\n"
-             << "    \"last_line_search_feasibility_l1\": "
-             << sand_last_line_search_feasibility_l1 << ",\n"
-             << "    \"last_qp_step_norm\": "
-             << sand_last_qp_step_norm << ",\n"
-             << "    \"last_qp_model_directional_derivative\": "
-             << sand_last_qp_model_directional_derivative << ",\n"
-             << "    \"first_line_search_objective_change\": "
-             << sand_first_line_search_objective_change << ",\n"
-             << "    \"first_line_search_directional_derivative\": "
-             << sand_first_line_search_directional_derivative << ",\n"
-             << "    \"first_line_search_feasibility_l1\": "
-             << sand_first_line_search_feasibility_l1 << ",\n"
-             << "    \"first_line_search_actual_step_norm\": "
-             << sand_first_line_search_actual_step_norm << ",\n"
-             << "    \"first_line_search_trial_evaluated\": "
-             << (sand_first_line_search_trial_evaluated ? "true" : "false")
+             << "    \"independent_state_reanalysis\": "
+             << (sand_has_independent_state_reanalysis ? "true" : "false")
              << ",\n"
-             << "    \"last_line_search_trial_evaluated\": "
-             << (sand_last_line_search_trial_evaluated ? "true" : "false")
-             << ",\n"
-             << "    \"kkt_converged\": "
-             << (sand_kkt_converged ? "true" : "false") << ",\n"
-             << "    \"variables\": " << sand_variables << ",\n"
-             << "    \"equalities\": " << sand_equalities << ",\n"
-             << "    \"qp_solves\": " << sand_qp_solves << ",\n"
-             << "    \"maximum_kkt_dimension\": "
-             << sand_maximum_kkt_dimension << ",\n"
-             << "    \"equality_jacobian_seconds\": "
-             << sand_equality_jacobian_seconds << ",\n"
-             << "    \"qp_solve_seconds\": " << sand_qp_solve_seconds << ",\n"
-             << "    \"feasibility_restoration_seconds\": "
-             << sand_feasibility_restoration_seconds << ",\n"
-             << "    \"estimated_dense_numeric_bytes\": "
-             << sand_estimated_dense_numeric_bytes << "\n  }";
+             << "    \"independent_state_gap_inf\": ";
+        if (sand_has_independent_state_reanalysis)
+          output << sand_state_reanalysis_gap_inf << ",\n";
+        else
+          output << "null,\n";
+        output << "    \"projected_stationarity\": "
+               << sand_projected_stationarity << ",\n"
+               << "    \"equality_restoration_calls\": "
+               << sand_restoration_calls << ",\n"
+               << "    \"maximum_restoration_norm\": "
+               << sand_maximum_restoration_norm << ",\n"
+               << "    \"maximum_restoration_residual_before\": "
+               << sand_maximum_restoration_residual_before << ",\n"
+               << "    \"maximum_restoration_residual_after\": "
+               << sand_maximum_restoration_residual_after << ",\n"
+               << "    \"line_search_backtracks\": "
+               << sand_line_search_backtracks << ",\n"
+               << "    \"trust_region_capped_steps\": "
+               << sand_trust_region_capped_steps << ",\n"
+               << "    \"last_line_search_alpha\": "
+               << sand_last_line_search_alpha << ",\n"
+               << "    \"fraction_to_boundary_index\": ";
+        if (sand_fraction_to_boundary_index ==
+            std::numeric_limits<unsigned int>::max())
+          output << "null,\n";
+        else
+          output << sand_fraction_to_boundary_index << ",\n";
+        output << "    \"fraction_to_boundary_x\": "
+               << sand_fraction_to_boundary_x << ",\n"
+               << "    \"fraction_to_boundary_bound\": "
+               << sand_fraction_to_boundary_bound << ",\n"
+               << "    \"fraction_to_boundary_step\": "
+               << sand_fraction_to_boundary_step << ",\n"
+               << "    \"non_descent_hessian_resets\": "
+               << sand_non_descent_hessian_resets << ",\n"
+               << "    \"last_line_search_objective_change\": "
+               << sand_last_line_search_objective_change << ",\n"
+               << "    \"last_line_search_directional_derivative\": "
+               << sand_last_line_search_directional_derivative << ",\n"
+               << "    \"last_line_search_feasibility_l1\": "
+               << sand_last_line_search_feasibility_l1 << ",\n"
+               << "    \"last_qp_step_norm\": "
+               << sand_last_qp_step_norm << ",\n"
+               << "    \"last_qp_model_directional_derivative\": "
+               << sand_last_qp_model_directional_derivative << ",\n"
+               << "    \"first_line_search_objective_change\": "
+               << sand_first_line_search_objective_change << ",\n"
+               << "    \"first_line_search_directional_derivative\": "
+               << sand_first_line_search_directional_derivative << ",\n"
+               << "    \"first_line_search_feasibility_l1\": "
+               << sand_first_line_search_feasibility_l1 << ",\n"
+               << "    \"first_line_search_actual_step_norm\": "
+               << sand_first_line_search_actual_step_norm << ",\n"
+               << "    \"first_line_search_trial_evaluated\": "
+               << (sand_first_line_search_trial_evaluated ? "true" : "false")
+               << ",\n"
+               << "    \"last_line_search_trial_evaluated\": "
+               << (sand_last_line_search_trial_evaluated ? "true" : "false")
+               << ",\n"
+               << "    \"kkt_converged\": "
+               << (sand_kkt_converged ? "true" : "false") << ",\n"
+               << "    \"variables\": " << sand_variables << ",\n"
+               << "    \"equalities\": " << sand_equalities << ",\n"
+               << "    \"qp_solves\": " << sand_qp_solves << ",\n"
+               << "    \"maximum_kkt_dimension\": "
+               << sand_maximum_kkt_dimension << ",\n"
+               << "    \"equality_jacobian_seconds\": "
+               << sand_equality_jacobian_seconds << ",\n"
+               << "    \"qp_solve_seconds\": " << sand_qp_solve_seconds << ",\n"
+               << "    \"feasibility_restoration_seconds\": "
+               << sand_feasibility_restoration_seconds << ",\n"
+               << "    \"estimated_dense_numeric_bytes\": "
+               << sand_estimated_dense_numeric_bytes;
+        if (sand_has_independent_nand_reanalysis)
+          output << ",\n    \"independent_nand_reanalysis\": {\n"
+                 << "      \"dofs\": " << sand_nand_reanalysis_dofs << ",\n"
+                 << "      \"compliance\": "
+                 << sand_nand_reanalysis_compliance << ",\n"
+                 << "      \"relative_compliance_gap\": "
+                 << sand_nand_reanalysis_relative_gap << ",\n"
+                 << "      \"relative_free_residual\": "
+                 << sand_nand_reanalysis_relative_free_residual << "\n"
+                 << "    }";
+        output << "\n  }";
+      }
     if (best_beso_design_restored)
       output << ",\n  \"best_design_restored\": true,\n"
              << "  \"best_design_iteration\": "
@@ -1201,6 +1357,8 @@ namespace
       return topd2::OptimizerType::moving_asymptotes;
     if (name == "GCMMA")
       return topd2::OptimizerType::gcmma;
+    if (name == "ESO")
+      return topd2::OptimizerType::evolutionary_structural_optimization;
     if (name == "BESO")
       return topd2::OptimizerType::bidirectional_evolution;
     if (name == "BESO_CONNECTED")
@@ -1208,7 +1366,7 @@ namespace
     if (name == "SAND_SQP")
       return topd2::OptimizerType::sand_sqp;
     throw std::invalid_argument(
-      "--optimizer must be OC, MMA, GCMMA, BESO, BESO_CONNECTED, or SAND_SQP");
+      "--optimizer must be OC, MMA, GCMMA, ESO, BESO, BESO_CONNECTED, or SAND_SQP");
   }
 
   topd2::OptimizationFormulation selected_formulation(
@@ -2518,6 +2676,16 @@ int main(int argc, char **argv)
         "final" : required(options, "--density-output");
       if (density_output != "final" && density_output != "none")
         throw std::invalid_argument("--density-output must be final or none");
+      const auto stress_metric_option =
+        options.find("--report-maximum-von-mises-stress");
+      const bool report_maximum_von_mises_stress =
+        stress_metric_option != options.end() &&
+        stress_metric_option->second == "true";
+      if (stress_metric_option != options.end() &&
+          stress_metric_option->second != "true" &&
+          stress_metric_option->second != "false")
+        throw std::invalid_argument(
+          "--report-maximum-von-mises-stress must be true or false");
 
       Kokkos::initialize();
       kokkos_initialized = true;
@@ -2559,6 +2727,14 @@ int main(int argc, char **argv)
         width,
         height};
       const std::string benchmark = required(options, "--benchmark");
+      if (report_maximum_von_mises_stress &&
+          (physics != "elasticity" || dimension != 2 ||
+           benchmark != "cantilever" ||
+           required(options, "--response-type") != "compliance" ||
+           selected_formulation(options) !=
+             topd2::OptimizationFormulation::nand))
+        throw std::invalid_argument(
+          "maximum von Mises stress reporting currently requires 2D NAND elasticity cantilever optimization");
       if (physics == "heat" && benchmark != "volume_to_sink" &&
           benchmark != "uniform_square_center_sink")
         throw std::invalid_argument("unsupported heat benchmark");
@@ -2714,12 +2890,19 @@ int main(int argc, char **argv)
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
         throw std::invalid_argument(
           "BESO currently supports only 2D elasticity cantilevers");
+      if (optimizer ==
+            topd2::OptimizerType::evolutionary_structural_optimization &&
+          (physics != "elasticity" || dimension != 2 ||
+           benchmark != "cantilever" ||
+           formulation != topd2::OptimizationFormulation::nand))
+        throw std::invalid_argument(
+          "ESO currently supports only 2D NAND elasticity cantilevers");
       topd2::validate_optimizer_request(
         optimizer,
         formulation,
         1,
         formulation == topd2::OptimizationFormulation::sand ? 1 : 0,
-        !topd2::is_beso_optimizer(optimizer),
+        !topd2::is_binary_design_optimizer(optimizer),
         true);
       const bool sensitivity_filter = selected_sensitivity_filter(options);
       const auto projection = selected_projection(options);
@@ -2731,8 +2914,19 @@ int main(int argc, char **argv)
             design_filter->second == "identity";
           const auto filter_radius = optional_finite_number(
             options, "--filter-radius", 0.0);
+          const std::string response_type = options.count("--response-type") ?
+            required(options, "--response-type") :
+            (physics == "heat" ? "thermal_compliance" : "compliance");
+          const bool heat_sand_problem =
+            physics == "heat" && benchmark == "volume_to_sink" &&
+            response_type == "thermal_compliance";
+          const std::string kinematics = options.count("--kinematics") ?
+            required(options, "--kinematics") : "plane_strain";
+          const bool elasticity_sand_problem =
+            physics == "elasticity" && benchmark == "cantilever" &&
+            response_type == "compliance" && kinematics == "plane_strain";
           if (optimizer != topd2::OptimizerType::sand_sqp ||
-              physics != "heat" || benchmark != "volume_to_sink" ||
+              !(heat_sand_problem || elasticity_sand_problem) ||
               dimension != 2 || polynomial_degree != 1 ||
               backend != "serial" ||
               linear_solver != topd2::LinearSolverType::sparse_direct ||
@@ -2744,8 +2938,16 @@ int main(int argc, char **argv)
                 topd2::MaterialInterpolation::simp ||
               optional_finite_number(options, "--minimum-density", 1e-3) <= 0.0)
             throw std::invalid_argument(
-              "SAND_SQP currently supports only 2D Q1 SIMP volume_to_sink heat "
-              "with identity density mapping, no regularization, and Serial assembled direct solves");
+              "SAND_SQP supports 2D Q1 SIMP heat volume_to_sink or plane-strain elasticity cantilever with identity density mapping, no regularization, and Serial assembled direct solves");
+          if (elasticity_sand_problem &&
+              (options.count("--elasticity-constraints-json") != 0 ||
+               options.count("--elasticity-load-cases-json") != 0 ||
+               options.count("--domain-regions-json") != 0 ||
+               options.count("--initial-design-csv") != 0 ||
+               options.count("--checkpoint-file") != 0 ||
+               options.count("--resume-from") != 0))
+            throw std::invalid_argument(
+              "elasticity SAND_SQP currently supports one fixed load and no response constraints, domain regions, warm starts, or checkpoints");
         }
       topd2::LinearSolverOptions solver_options;
       solver_options.relative_tolerance = optional_finite_number(
@@ -2779,10 +2981,16 @@ int main(int argc, char **argv)
       if (physics == "elasticity")
         {
           topd2::ElasticityOptimizationResult result;
+          topd2::ElasticitySANDOptimizationResult2D sand_result;
+          bool elasticity_sand = false;
+          bool sand_has_independent_nand_reanalysis = false;
+          topd2::ElasticityFixedDensityAnalysisResult sand_nand_reanalysis;
           const auto design_regions = dimension == 2 ?
             domain_regions(options, dimension) : topd2::DomainRegions2D{};
           const auto displacement_constraint =
             elasticity_displacement_constraint(options);
+          const auto ks_stress_constraint =
+            elasticity_ks_maximum_stress_constraint(options);
           const auto selected_design_filter = options.find("--design-filter");
           if (displacement_constraint &&
               (dimension != 2 || benchmark != "cantilever" ||
@@ -2792,6 +3000,17 @@ int main(int argc, char **argv)
                 selected_design_filter->second != "two_field_density")))
             throw std::invalid_argument(
               "displacement projection requires 2D NAND cantilever compliance and the density-weighted two_field_density filter");
+          if (ks_stress_constraint &&
+              (dimension != 2 || benchmark != "cantilever" ||
+               formulation != topd2::OptimizationFormulation::nand ||
+               required(options, "--response-type") != "compliance" ||
+               operator_representation !=
+                 topd2::LinearOperatorRepresentation::assembled ||
+               optimizer != topd2::OptimizerType::moving_asymptotes ||
+               (selected_design_filter != options.end() &&
+                selected_design_filter->second != "two_field_density")))
+            throw std::invalid_argument(
+              "KS maximum von Mises constraint requires 2D assembled NAND MMA cantilever compliance with two_field_density");
           const auto design_regions_3d = dimension == 3 ?
             domain_regions_3d(options) : topd2::DomainRegions3D{};
           if ((!design_regions.empty() || !design_regions_3d.empty()) &&
@@ -2801,7 +3020,80 @@ int main(int argc, char **argv)
             throw std::invalid_argument(
               "elasticity domain regions require NAND cantilever compliance optimization");
           const auto optimization_call_start = Clock::now();
-          if (dimension == 3)
+          if (formulation == topd2::OptimizationFormulation::sand)
+            {
+              topd2::ElasticitySANDOptimizationOptions2D sand_options;
+              sand_options.problem.subdivisions_x = subdivisions_x;
+              sand_options.problem.subdivisions_y = subdivisions_y;
+              sand_options.problem.domain = geometry_2d;
+              sand_options.problem.young_modulus =
+                finite_number(options, "--young-modulus");
+              sand_options.problem.poisson_ratio =
+                finite_number(options, "--poisson-ratio");
+              sand_options.problem.simp_penalty = penalty;
+              sand_options.problem.minimum_density = minimum_density;
+              sand_options.problem.minimum_stiffness_ratio =
+                minimum_stiffness_ratio;
+              sand_options.problem.vertical_resultant =
+                finite_number(options, "--vertical-traction") *
+                geometry_2d.height * load_patch_2d.width_y;
+              sand_options.problem.load_patch_center_y =
+                load_patch_2d.center_y;
+              sand_options.problem.load_patch_width_y =
+                load_patch_2d.width_y;
+              sand_options.maximum_iterations = iterations;
+              sand_options.maximum_volume_fraction = volume_fraction;
+              sand_result = topd2::optimize_elasticity_sand_2d(
+                sand_options);
+              elasticity_sand = true;
+              sand_nand_reanalysis =
+                topd2::analyze_elasticity_cantilever_fixed_density(
+                  subdivisions_x, subdivisions_y,
+                  sand_options.problem.young_modulus,
+                  sand_options.problem.poisson_ratio,
+                  finite_number(options, "--vertical-traction"),
+                  sand_result.final_density, penalty,
+                  minimum_stiffness_ratio, linear_solver, solver_options,
+                  load_patch_2d, geometry_2d);
+              sand_has_independent_nand_reanalysis = true;
+              result.linear_solve_history.push_back(
+                {1, 0, "independent_nand_final_design_reanalysis",
+                 sand_nand_reanalysis.state_solve,
+                 "independent_state_reanalysis"});
+              result.initial_compliance = sand_result.initial_compliance;
+              result.final_compliance = sand_result.final_compliance;
+              result.final_volume_fraction =
+                sand_result.final_volume_fraction;
+              result.optimization_dofs = sand_result.optimizer.variables;
+              result.iterations = sand_result.optimizer.iterations;
+              result.stop_reason = sand_result.optimizer.stop_reason;
+              result.final_density = sand_result.final_density;
+              result.optimization_loop_seconds =
+                std::chrono::duration<double>(Clock::now() -
+                  optimization_call_start).count();
+
+              topd2::ElasticityIterationRecord initial_record;
+              initial_record.iteration = 0;
+              initial_record.compliance = sand_result.initial_compliance;
+              initial_record.volume_fraction = volume_fraction;
+              initial_record.material_interpolation = "SIMP";
+              initial_record.material_parameter = penalty;
+              initial_record.gray_fraction = topd2::gray_fraction(
+                std::vector<double>(sand_result.final_density.size(),
+                                    volume_fraction));
+              result.history.push_back(std::move(initial_record));
+              topd2::ElasticityIterationRecord final_record;
+              final_record.iteration = result.iterations;
+              final_record.compliance = sand_result.final_compliance;
+              final_record.volume_fraction =
+                sand_result.final_volume_fraction;
+              final_record.material_interpolation = "SIMP";
+              final_record.material_parameter = penalty;
+              final_record.gray_fraction =
+                topd2::gray_fraction(sand_result.final_density);
+              result.history.push_back(std::move(final_record));
+            }
+          else if (dimension == 3)
             {
               const auto initial_design = read_initial_design(options);
               if (!initial_design.empty() &&
@@ -2923,7 +3215,9 @@ int main(int argc, char **argv)
               elasticity_load_cases,
               polynomial_degree,
               geometry_2d, selected_on_the_fly_filter(options), checkpoint,
-              beso_options, design_regions, displacement_constraint);
+              beso_options, design_regions, displacement_constraint,
+              report_maximum_von_mises_stress,
+              ks_stress_constraint);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =
@@ -2936,20 +3230,22 @@ int main(int argc, char **argv)
             topd2::write_elasticity_linear_solve_history_csv(
               result, output_prefix.string() + ".linear-solves.csv");
           if (density_output == "final")
-            if (dimension == 3)
-              topd2::write_elasticity_density_vtu_3d(
-                subdivisions_x,
-                subdivisions_y,
-                subdivisions_z,
-                result.final_density,
-                output_prefix.string() + ".vtu");
-            else
-              topd2::write_elasticity_density_vtu(
-                subdivisions_x,
-                subdivisions_y,
-                result.final_density,
-                output_prefix.string() + ".vtu",
-                geometry_2d);
+            {
+              if (dimension == 3)
+                topd2::write_elasticity_density_vtu_3d(
+                  subdivisions_x,
+                  subdivisions_y,
+                  subdivisions_z,
+                  result.final_density,
+                  output_prefix.string() + ".vtu");
+              else
+                topd2::write_elasticity_density_vtu(
+                  subdivisions_x,
+                  subdivisions_y,
+                  result.final_density,
+                  output_prefix.string() + ".vtu",
+                  geometry_2d);
+            }
           write_optimization_summary_json(
             output_prefix, "elasticity", result.initial_compliance,
             result.final_compliance, result.final_volume_fraction,
@@ -2974,7 +3270,57 @@ int main(int argc, char **argv)
             result.beso_local_volume_multiplier,
             result.beso_local_volume_violation,
             result.beso_local_volume_max_fraction,
-            result.beso_candidate_reanalysis);
+            result.beso_candidate_reanalysis,
+            elasticity_sand ? "SAND" : "NAND",
+            sand_result.final_pde_residual_inf,
+            0.0,
+            sand_result.optimizer.projected_stationarity,
+            sand_result.optimizer.equality_restoration_calls,
+            sand_result.optimizer.maximum_equality_restoration_norm,
+            sand_result.optimizer.maximum_restoration_residual_before,
+            sand_result.optimizer.maximum_restoration_residual_after,
+            sand_result.optimizer.converged,
+            sand_result.optimizer.line_search_backtracks,
+            sand_result.optimizer.trust_region_capped_steps,
+            sand_result.optimizer.last_line_search_alpha,
+            sand_result.optimizer.last_line_search_objective_change,
+            sand_result.optimizer.last_line_search_directional_derivative,
+            sand_result.optimizer.last_line_search_feasibility_l1,
+            sand_result.optimizer.last_qp_step_norm,
+            sand_result.optimizer.last_qp_model_directional_derivative,
+            sand_result.optimizer.first_line_search_objective_change,
+            sand_result.optimizer.first_line_search_directional_derivative,
+            sand_result.optimizer.first_line_search_feasibility_l1,
+            sand_result.optimizer.first_line_search_actual_step_norm,
+            sand_result.optimizer.first_line_search_trial_evaluated,
+            sand_result.optimizer.last_line_search_trial_evaluated,
+            sand_result.optimizer.variables,
+            sand_result.optimizer.equalities,
+            sand_result.optimizer.qp_solves,
+            sand_result.optimizer.maximum_kkt_dimension,
+            sand_result.optimizer.equality_jacobian_seconds,
+            sand_result.optimizer.qp_solve_seconds,
+            sand_result.optimizer.feasibility_restoration_seconds,
+            sand_result.estimated_dense_numeric_bytes,
+            nullptr,
+            !elasticity_sand,
+            sand_result.optimizer.last_fraction_to_boundary_index,
+            sand_result.optimizer.last_fraction_to_boundary_x,
+            sand_result.optimizer.last_fraction_to_boundary_bound,
+            sand_result.optimizer.last_fraction_to_boundary_step,
+            sand_result.optimizer.non_descent_hessian_resets,
+            sand_has_independent_nand_reanalysis,
+            sand_nand_reanalysis.dofs,
+            sand_nand_reanalysis.compliance,
+            std::abs(sand_nand_reanalysis.compliance -
+                     sand_result.final_compliance) /
+              std::max(std::abs(sand_result.final_compliance), 1e-14),
+            sand_nand_reanalysis.relative_free_residual);
+          if (report_maximum_von_mises_stress)
+            append_reported_von_mises_metric(
+              output_prefix, result.maximum_von_mises_stress);
+          if (result.has_ks_maximum_von_mises_constraint)
+            append_ks_stress_constraint_summary(output_prefix, result);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,
@@ -3003,7 +3349,33 @@ int main(int argc, char **argv)
                            ramp_parameter, ramp_parameter_final,
                            ramp_parameter_continuation_iterations,
                            result.iterations))
-                    << ",\"iterations\":" << result.iterations << "}\n";
+                    << ",\"iterations\":" << result.iterations;
+          if (report_maximum_von_mises_stress)
+            std::cout << ",\"reported_metrics\":[{\"name\":"
+                      << "\"maximum_von_mises_stress\",\"value\":"
+                      << result.maximum_von_mises_stress
+                      << ",\"role\":\"reported_metric\""
+                      << ",\"units\":\"same_as_material.young_modulus\","
+                         "\"kinematics\":\"plane_strain\","
+                         "\"total_design_sensitivity_available\":false,"
+                         "\"sampling\":\"maximum_over_state_solver_quadrature_points\"}]";
+          if (result.has_ks_maximum_von_mises_constraint)
+            std::cout << ",\"response_constraints\":[{\"type\":"
+                      << "\"ks_maximum_von_mises_stress\",\"initial\":"
+                      << result.initial_ks_maximum_von_mises_stress
+                      << ",\"final\":"
+                      << result.final_ks_maximum_von_mises_stress
+                      << ",\"normalized_final_residual\":"
+                      << result.final_ks_maximum_von_mises_constraint_residual
+                      << ",\"upper_bound\":"
+                      << result.ks_maximum_von_mises_constraint_upper_bound
+                      << ",\"scale\":"
+                      << result.ks_maximum_von_mises_constraint_scale
+                      << ",\"ks_parameter\":"
+                      << result.ks_maximum_von_mises_constraint_parameter
+                      << ",\"total_design_sensitivity_available\":true,"
+                         "\"sampling\":\"state_solver_quadrature_points\"}]";
+          std::cout << "}\n";
         }
       else
         {
@@ -3079,9 +3451,6 @@ int main(int argc, char **argv)
           const auto optimization_call_start = Clock::now();
           if (formulation == topd2::OptimizationFormulation::sand)
             {
-              if (!heat_sink_patch.intervals.empty())
-                throw std::invalid_argument(
-                  "SAND_SQP currently supports one 2D heat sink interval; simultaneous sink patches require NAND");
               if (response_type != "thermal_compliance" ||
                   !source_regions.empty() || !heat_cases.empty() ||
                   response_constraints.size() > 1 ||
@@ -3393,20 +3762,22 @@ int main(int argc, char **argv)
             topd2::write_heat_linear_solve_history_csv(
               result, output_prefix.string() + ".linear-solves.csv");
           if (density_output == "final")
-            if (dimension == 2)
-              topd2::write_heat_density_vtu(
-                subdivisions_x,
-                subdivisions_y,
-                result.final_density,
-              output_prefix.string() + ".vtu",
-              geometry_2d);
-            else
-              topd2::write_heat_density_vtu_3d(
-                subdivisions_x,
-                subdivisions_y,
-                subdivisions_z,
-                result.final_density,
-                output_prefix.string() + ".vtu");
+            {
+              if (dimension == 2)
+                topd2::write_heat_density_vtu(
+                  subdivisions_x,
+                  subdivisions_y,
+                  result.final_density,
+                  output_prefix.string() + ".vtu",
+                  geometry_2d);
+              else
+                topd2::write_heat_density_vtu_3d(
+                  subdivisions_x,
+                  subdivisions_y,
+                  subdivisions_z,
+                  result.final_density,
+                  output_prefix.string() + ".vtu");
+            }
           write_optimization_summary_json(
             output_prefix, "heat", result.initial_objective,
             result.final_objective, result.final_volume_fraction,

@@ -1033,6 +1033,10 @@ def main():
         str(case["solver_options"]["maximum_iterations"]),
         "--backend", resolved_case["backend"],
         "--density-output", resolved_case["outputs"]["density_field"],
+        "--report-maximum-von-mises-stress",
+        str(resolved_case["outputs"][
+            "report_maximum_von_mises_stress"
+        ]).lower(),
         "--output-prefix", str(output_prefix),
     ]
     if checkpoint_requested:

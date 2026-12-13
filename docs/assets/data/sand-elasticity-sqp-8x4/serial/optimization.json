@@ -43,9 +43,15 @@
     "equalities": 90,
     "qp_solves": 1281,
     "maximum_kkt_dimension": 337,
-    "equality_jacobian_seconds": 0.095110632999999931,
-    "qp_solve_seconds": 6.0780262959999938,
-    "feasibility_restoration_seconds": 0.11864367100000005,
-    "estimated_dense_numeric_bytes": 2088816
+    "equality_jacobian_seconds": 0.095594800999999965,
+    "qp_solve_seconds": 6.0391143279999993,
+    "feasibility_restoration_seconds": 0.11827171899999998,
+    "estimated_dense_numeric_bytes": 2088816,
+    "independent_nand_reanalysis": {
+      "dofs": 90,
+      "compliance": 5.8319997935855978,
+      "relative_compliance_gap": 4.3251488361206234e-14,
+      "relative_free_residual": 0
+    }
   }
 }

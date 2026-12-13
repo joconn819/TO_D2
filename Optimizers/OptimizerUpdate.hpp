@@ -4,6 +4,7 @@
 #include "BidirectionalEvolution.hpp"
 #include "ConnectedBidirectionalEvolution.hpp"
 #include "ConstrainedMovingAsymptotes.hpp"
+#include "EvolutionaryStructuralOptimization.hpp"
 #include "GCMMA.hpp"
 #include "NandVolumeAdapters.hpp"
 #include "OptimalityCriteria.hpp"
@@ -57,13 +58,13 @@ namespace topd2
     const double minimum_density,
     const bool linear_material_law)
   {
-    if (is_beso_optimizer(optimizer_type) &&
+    if (is_binary_design_optimizer(optimizer_type) &&
         (!std::isfinite(filter_radius) || filter_radius < 0.0 ||
          (filter_radius != 0.0 && !sensitivity_filter) || projection_enabled ||
          regularization_enabled || minimum_density != 0.0 ||
          !linear_material_law))
       throw std::invalid_argument(
-        "BESO currently requires identity or one-field sensitivity mapping, linear material interpolation, no projection or regularization, and minimum_density=0");
+        "binary evolutionary optimizers currently require identity or one-field sensitivity mapping, linear material interpolation, no projection or regularization, and minimum_density=0");
   }
 
   template <typename ExecutionSpace, typename DesignView>
@@ -132,7 +133,7 @@ namespace topd2
                                OptimizationFormulation::nand,
                                1,
                                0,
-                               !is_beso_optimizer(optimizer_type),
+                               !is_binary_design_optimizer(optimizer_type),
                                true);
     if (optimizer_type == OptimizerType::optimality_criteria ||
         optimizer_type == OptimizerType::moving_asymptotes)
@@ -186,6 +187,13 @@ namespace topd2
                                     local_volume_multiplier_cap,
                                     local_volume_ks_tolerance,
                                     candidate_reanalysis_count);
+      }
+    else if (optimizer_type ==
+             OptimizerType::evolutionary_structural_optimization)
+      {
+        EvolutionaryStructuralOptimization<ExecutionSpace> eso;
+        eso.update(design, objective_gradient, volume_gradient, updated,
+                   maximum_volume, move_limit);
       }
     else
       throw std::invalid_argument("unsupported optimizer type");

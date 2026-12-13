@@ -24,18 +24,33 @@
     "iteration_limit": 1000,
     "stop_reason": "feasible_and_stationary",
     "initial_compliance": 20.76992498171127,
-    "final_compliance": 5.8319997935858501,
+    "final_compliance": 5.83199979358585,
     "target_volume_fraction": 0.4,
-    "final_volume_fraction": 0.39999999999978331,
+    "final_volume_fraction": 0.3999999999997833,
     "pde_residual_inf": 3.524958103184872e-15,
-    "projected_stationarity": 8.4482655933964892e-7,
+    "projected_stationarity": 8.448265593396489e-07,
     "kkt_converged": true,
     "independent_state_reanalysis": false,
-    "independent_nand_reanalysis": false,
+    "independent_nand_reanalysis": true,
     "maximum_kkt_dimension": 337,
     "qp_solves": 1281,
     "non_descent_hessian_resets": 2,
-    "estimated_dense_numeric_bytes": 2088816
+    "estimated_dense_numeric_bytes": 2088816,
+    "nand_compliance": 5.831999793585598,
+    "relative_compliance_gap": 4.3251488361206234e-14,
+    "nand_state_dofs": 90,
+    "nand_relative_free_residual": 0.0,
+    "nand_solver_reported_relative_true_residual": 3.254462149318954e-14
   },
-  "evidence_scope": "Stationary coarse SAND elasticity pilot. An independent NAND reanalysis is unavailable, so this run does not provide a cross-formulation response check or mesh-scale qualification."
+  "evidence_scope": "Stationary coarse SAND elasticity pilot with a subsequent full case rerun that also performs assembled deal.II/NAND fixed-density reanalysis. The matched response verifies this discrete case, not mesh-scale qualification.",
+  "verification_rerun": {
+    "command": "ulimit -v 1048576; python3 tools/topd2.py run cases/sand-sqp-elasticity-2d-8x4.json --executable build/repo-serial/topd2 --output-dir results/sand-sqp-elasticity-2d-8x4-nand-reference --gnu-time /usr/bin/time --gnu-time-log results/sand-sqp-elasticity-2d-8x4-nand-reference/gnu-time.txt",
+    "executable_sha256": "a92a6f43b370d2b199c59b086a93a55584f35659d8d3b7a78b173800279ff31d",
+    "repository_revision": "62f1d4c347bc37f54346a21965417fc0e93f4f0e",
+    "worktree_had_uncommitted_implementation_changes": true,
+    "virtual_memory_limit_kib": 1048576,
+    "elapsed_seconds": 6.55,
+    "peak_rss_kib": 66976,
+    "exit_status": 0
+  }
 }

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "analysis": "fixed_density_nand_reanalysis",
+  "method": "deal.II assembled Q1 plane-strain elasticity with SparseDirectUMFPACK",
+  "dofs": 90,
+  "compliance": 5.831999793585598,
+  "sand_compliance": 5.83199979358585,
+  "relative_compliance_gap": 4.3251488361206234e-14,
+  "relative_free_residual": 0.0,
+  "density_source": "SAND final design archived in density.vtu",
+  "solver_reported_relative_true_residual": 3.254462149318954e-14
+}

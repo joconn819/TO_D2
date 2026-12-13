@@ -1,0 +1,88 @@
+#pragma once
+
+#include "DomainGeometry.hpp"
+
+#include <memory>
+#include <vector>
+
+namespace topd2
+{
+  struct ElasticitySANDResponseEvaluation2D
+  {
+    double compliance = 0.0;
+    double volume_fraction = 0.0;
+    double volume_constraint_residual = 0.0;
+    std::vector<double> compliance_displacement_gradient;
+    std::vector<double> compliance_density_gradient;
+    std::vector<double> volume_displacement_gradient;
+    std::vector<double> volume_density_gradient;
+  };
+
+  struct ElasticitySANDOptions2D
+  {
+    unsigned int subdivisions_x = 8;
+    unsigned int subdivisions_y = 4;
+    DomainGeometry2D domain{0.0, 0.0, 2.0, 1.0};
+    double young_modulus = 1.0;
+    double poisson_ratio = 0.3;
+    double simp_penalty = 3.0;
+    double minimum_density = 1e-3;
+    double minimum_stiffness_ratio = 1e-6;
+    double vertical_resultant = -1.0;
+    double load_patch_center_y = 0.5;
+    double load_patch_width_y = 0.2;
+  };
+
+  // Full-space residual actions for structured, generated 2D Q1 plane-strain
+  // cantilever elasticity. Cell densities are ordered [y][x], with x varying
+  // fastest. The left edge is fixed and the right edge receives a uniform
+  // vertical resultant over the configured normalized interval.
+  class ElasticitySANDOperator2D
+  {
+  public:
+    explicit ElasticitySANDOperator2D(
+      const ElasticitySANDOptions2D &options);
+    ~ElasticitySANDOperator2D();
+
+    ElasticitySANDOperator2D(ElasticitySANDOperator2D &&) noexcept;
+    ElasticitySANDOperator2D &operator=(ElasticitySANDOperator2D &&) noexcept;
+    ElasticitySANDOperator2D(const ElasticitySANDOperator2D &) = delete;
+    ElasticitySANDOperator2D &operator=(const ElasticitySANDOperator2D &) = delete;
+
+    unsigned int n_dofs() const;
+    unsigned int n_cells() const;
+
+    // R(u,rho) = K(rho)u - f on free rows and u on homogeneous fixed rows.
+    std::vector<double> residual(const std::vector<double> &displacement,
+                                 const std::vector<double> &density) const;
+
+    // Apply R_u v and R_u^T w. The constrained system is symmetric.
+    std::vector<double> apply_state_jacobian(
+      const std::vector<double> &direction,
+      const std::vector<double> &density) const;
+    std::vector<double> apply_state_jacobian_transpose(
+      const std::vector<double> &direction,
+      const std::vector<double> &density) const;
+
+    // Apply R_rho d-rho and R_rho^T w for the cellwise SIMP mapping.
+    std::vector<double> apply_design_jacobian(
+      const std::vector<double> &displacement,
+      const std::vector<double> &density,
+      const std::vector<double> &direction) const;
+    std::vector<double> apply_design_jacobian_transpose(
+      const std::vector<double> &displacement,
+      const std::vector<double> &density,
+      const std::vector<double> &direction) const;
+
+    // Fixed-load compliance is f^T u. Its full-space state partial is f and
+    // its explicit density partial is zero. Volume is the mean cell density.
+    ElasticitySANDResponseEvaluation2D evaluate_compliance_and_volume(
+      const std::vector<double> &displacement,
+      const std::vector<double> &density,
+      double maximum_volume_fraction) const;
+
+  private:
+    struct Implementation;
+    std::unique_ptr<Implementation> implementation_;
+  };
+}

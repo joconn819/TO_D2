@@ -54,6 +54,13 @@ namespace topd2
     double scale = 1.0;
   };
 
+  struct ElasticityKsMaximumStressConstraint2D
+  {
+    double upper_bound = 0.0;
+    double scale = 1.0;
+    double ks_parameter = 1.0;
+  };
+
   // Center and width are fractions of the 3D cantilever's end-face height and
   // depth. The default selects a small patch centered on that face.
   struct ElasticityLoadPatch3D
@@ -207,6 +214,8 @@ namespace topd2
     double       gray_fraction = 0.0;
     double       displacement_projection = 0.0;
     double       displacement_constraint_residual = 0.0;
+    double       ks_maximum_von_mises_stress = 0.0;
+    double       ks_maximum_von_mises_constraint_residual = 0.0;
     double       beso_local_volume_multiplier_before_update = 0.0;
     double       beso_local_volume_ks_violation = 0.0;
     double       beso_local_volume_max_local_fraction = 0.0;
@@ -245,12 +254,21 @@ namespace topd2
     double       initial_compliance = 0.0;
     double       final_compliance = 0.0;
     double       final_volume_fraction = 0.0;
+    // Populated only when maximum-stress reporting is opted in.
+    double       maximum_von_mises_stress = 0.0;
     bool has_displacement_constraint = false;
     double initial_displacement_projection = 0.0;
     double final_displacement_projection = 0.0;
     double displacement_constraint_upper_bound = 0.0;
     double displacement_constraint_scale = 1.0;
     double final_displacement_constraint_residual = 0.0;
+    bool has_ks_maximum_von_mises_constraint = false;
+    double initial_ks_maximum_von_mises_stress = 0.0;
+    double final_ks_maximum_von_mises_stress = 0.0;
+    double ks_maximum_von_mises_constraint_upper_bound = 0.0;
+    double ks_maximum_von_mises_constraint_scale = 1.0;
+    double ks_maximum_von_mises_constraint_parameter = 1.0;
+    double final_ks_maximum_von_mises_constraint_residual = 0.0;
     unsigned int iterations = 0;
     std::string  stop_reason = "iteration_limit";
     std::vector<ElasticityIterationRecord> history;
@@ -315,6 +333,27 @@ namespace topd2
     std::vector<double> design_sensitivities;
     double displacement_projection = 0.0;
     std::vector<double> displacement_projection_sensitivities;
+    // Maximum plane-strain von Mises stress sampled at the elasticity
+    // quadrature points. This is currently a reported metric, not an
+    // optimization response; state-adjoint and design sensitivities are absent.
+    double maximum_von_mises_stress = 0.0;
+  };
+
+  struct ElasticityKsStressResult
+  {
+    double value = 0.0;
+    std::size_t quadrature_sample_count = 0;
+    // Total derivative with respect to the physical density in each cell.
+    std::vector<double> physical_density_sensitivities;
+    LinearSolveDiagnostics adjoint_solve;
+  };
+
+  struct ElasticityFixedDensityAnalysisResult
+  {
+    unsigned int dofs = 0;
+    double compliance = 0.0;
+    double relative_free_residual = 0.0;
+    LinearSolveDiagnostics state_solve;
   };
 
   ElasticityPatchResult solve_elasticity_affine_patch(unsigned int subdivisions);
@@ -518,7 +557,10 @@ namespace topd2
                                  const OptimizationCheckpointOptions &checkpoint = {},
                                  const BesoEvolutionOptions &beso_options = {},
                                  const DomainRegions2D &domain_regions = {},
-                                 const std::optional<ElasticityDisplacementProjectionConstraint2D> &displacement_constraint = {});
+                                 const std::optional<ElasticityDisplacementProjectionConstraint2D> &displacement_constraint = {},
+                                 bool report_maximum_von_mises_stress = false,
+                                 const std::optional<ElasticityKsMaximumStressConstraint2D> &
+                                   ks_stress_constraint = {});
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -590,6 +632,50 @@ namespace topd2
                                                DomainGeometry2D{0.0, 0.0, 2.0, 1.0},
                                              const std::optional<ElasticityDisplacementProjectionConstraint2D> &
                                                displacement_constraint = {});
+  // Solve the fixed-density Q1 cantilever state with the deal.II NAND path.
+  // This is suitable for cross-checking full-space SAND designs, whose state
+  // and residual are evaluated by the separate structured SAND operator.
+  ElasticityFixedDensityAnalysisResult
+  analyze_elasticity_cantilever_fixed_density(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double young_modulus,
+    double poisson_ratio,
+    double vertical_traction,
+    const std::vector<double> &physical_density,
+    double simp_penalty = 3.0,
+    double minimum_stiffness_ratio = 1e-6,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {},
+    const ElasticityLoadPatch2D &load_patch = {},
+    const DomainGeometry2D &domain = DomainGeometry2D{0.0, 0.0, 2.0, 1.0});
+  // Conservative KS maximum plane-strain von Mises response and its total
+  // derivative with respect to cellwise physical density. It samples every
+  // QGauss(polynomial_degree + 1) point without quadrature weights; equal-stress
+  // ties receive equal KS partials. The state matrix is reused, so this API is
+  // restricted to assembled operators until matrix-free adjoint operators can
+  // be retained through the state solve.
+  ElasticityKsStressResult evaluate_elasticity_cantilever_ks_maximum_von_mises(
+    unsigned int subdivisions_x,
+    unsigned int subdivisions_y,
+    double young_modulus,
+    double poisson_ratio,
+    double vertical_traction,
+    const std::vector<double> &physical_density,
+    double ks_parameter,
+    LinearSolverType solver = LinearSolverType::sparse_direct,
+    const LinearSolverOptions &solver_options = {},
+    LinearOperatorRepresentation operator_representation =
+      LinearOperatorRepresentation::assembled,
+    double penalty = 3.0,
+    double minimum_stiffness_ratio = 1e-3,
+    MaterialInterpolation material_interpolation =
+      MaterialInterpolation::simp,
+    double ramp_parameter = 3.0,
+    const ElasticityLoadPatch2D &load_patch = {},
+    unsigned int polynomial_degree = 1,
+    const DomainGeometry2D &domain =
+      DomainGeometry2D{0.0, 0.0, 2.0, 1.0});
   ElasticityComplianceResult evaluate_elasticity_cantilever_compliance_multi(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

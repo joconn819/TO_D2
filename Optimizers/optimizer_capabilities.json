@@ -40,9 +40,9 @@
     {
       "name": "SAND_SQP",
       "enum": "sand_sqp",
-      "supported_physics": ["heat"],
+      "supported_physics": ["heat", "elasticity"],
       "dimensions": [2],
-      "benchmarks": ["volume_to_sink"],
+      "benchmarks": ["volume_to_sink", "cantilever"],
       "formulations": ["SAND"],
       "design_variables": ["continuous_density"],
       "requires_objective_gradient": true,
@@ -50,7 +50,28 @@
       "constraint_kinds": ["volume", "mean_temperature"],
       "equality_constraints": true,
       "requires_hessian": false,
-      "maximum_design_cells": 128
+      "maximum_design_cells": 128,
+      "maximum_design_cells_by_physics": {
+        "heat": 128,
+        "elasticity": 32
+      },
+      "maximum_state_dofs_by_physics": {
+        "elasticity": 128
+      }
+    },
+    {
+      "name": "ESO",
+      "enum": "evolutionary_structural_optimization",
+      "supported_physics": ["elasticity"],
+      "dimensions": [2],
+      "benchmarks": ["cantilever"],
+      "formulations": ["NAND"],
+      "design_variables": ["binary_design"],
+      "requires_objective_gradient": true,
+      "maximum_inequality_constraints": 1,
+      "constraint_kinds": ["volume"],
+      "equality_constraints": false,
+      "requires_hessian": false
     },
     {
       "name": "BESO",

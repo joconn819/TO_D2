@@ -1,4 +1,5 @@
 #include "Elasticity.hpp"
+#include "../Responses/ElasticityStress.hpp"
 
 #include "../Design/DensityFilter.hpp"
 #include "DesignMetrics.hpp"
@@ -88,6 +89,10 @@ namespace topd2
       LinearSolveDiagnostics displacement_adjoint_solve;
       unsigned int constrained_dofs = 0;
       std::vector<double> sensitivities;
+      double maximum_von_mises_stress = 0.0;
+      double ks_maximum_von_mises_stress = 0.0;
+      std::vector<double> ks_von_mises_density_sensitivities;
+      LinearSolveDiagnostics ks_von_mises_adjoint_solve;
       std::vector<double> state_solution;
       std::shared_ptr<SparsityPattern> captured_sparsity;
       std::shared_ptr<SparseMatrix<double>> captured_system_matrix;
@@ -877,7 +882,9 @@ namespace topd2
                              const std::vector<double> &initial_solution = {},
                              const bool capture_state_solution = false,
                              const std::optional<ElasticityDisplacementProjectionConstraint2D> &
-                               displacement_constraint = {})
+                               displacement_constraint = {},
+                             const bool capture_von_mises_stress = false,
+                             const double stress_ks_parameter = 0.0)
     {
       using namespace dealii;
       if (polynomial_degree < 1 || polynomial_degree > 2)
@@ -888,6 +895,14 @@ namespace topd2
           operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
         throw std::invalid_argument(
           "Q2 elasticity does not support the native matrix_free_cpu operator");
+      if (stress_ks_parameter != 0.0 &&
+          !(std::isfinite(stress_ks_parameter) && stress_ks_parameter > 0.0))
+        throw std::invalid_argument(
+          "KS maximum stress parameter must be positive and finite");
+      if (stress_ks_parameter > 0.0 &&
+          operator_representation != LinearOperatorRepresentation::assembled)
+        throw std::invalid_argument(
+          "total KS stress sensitivities currently require the assembled elasticity operator");
       if (!std::isfinite(load_patch.center_y) ||
           !std::isfinite(load_patch.width_y) ||
           !(load_patch.width_y > 0.0 && load_patch.width_y <= 1.0) ||
@@ -1029,6 +1044,11 @@ namespace topd2
       active_solver_options.use_initial_guess = !initial_solution.empty();
       DensityElasticityEvaluation evaluation;
       evaluation.dofs = dof_handler.n_dofs();
+      std::vector<double> stress_samples;
+      if (stress_ks_parameter > 0.0)
+        stress_samples.reserve(static_cast<std::size_t>(n_cells) *
+                               (polynomial_degree + 1) *
+                               (polynomial_degree + 1));
 
       const QGauss<2> quadrature(polynomial_degree + 1);
       FEValues<2> fe_values(finite_element,
@@ -1328,12 +1348,33 @@ namespace topd2
                      lambda_unit * trace(strain_i) * trace(strain_j)) *
                     fe_values.JxW(q);
                 }
-          unit_cell_matrix.vmult(local_product, local_solution);
-          const double unit_energy = local_solution * local_product;
           const unsigned int active_cell_index = cell->active_cell_index();
           const unsigned int design_index =
             structured_index_by_active_cell[active_cell_index];
           const double rho = density[design_index];
+          if (capture_von_mises_stress || stress_ks_parameter > 0.0)
+            {
+              const double modulus = material_stiffness(
+                rho, young_modulus, young_modulus * void_fraction, penalty,
+                ramp_parameter, material_interpolation);
+              for (unsigned int q = 0; q < quadrature.size(); ++q)
+                {
+                  SymmetricTensor<2, 2> strain;
+                  for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                    strain += local_solution(i) *
+                      fe_values[displacement].symmetric_gradient(i, q);
+                  const auto stress = evaluate_plane_strain_von_mises(
+                    strain[0][0], strain[1][1], strain[0][1], modulus,
+                    poisson_ratio);
+                  if (capture_von_mises_stress)
+                    evaluation.maximum_von_mises_stress = std::max(
+                      evaluation.maximum_von_mises_stress, stress.value);
+                  if (stress_ks_parameter > 0.0)
+                    stress_samples.push_back(stress.value);
+                }
+            }
+          unit_cell_matrix.vmult(local_product, local_solution);
+          const double unit_energy = local_solution * local_product;
           evaluation.sensitivities[design_index] =
             -material_stiffness_derivative(
               rho, young_modulus, young_modulus * void_fraction, penalty,
@@ -1356,6 +1397,119 @@ namespace topd2
                   rho, young_modulus, young_modulus * void_fraction, penalty,
                   ramp_parameter, material_interpolation) /
                 young_modulus * response_energy;
+            }
+        }
+      if (stress_ks_parameter > 0.0)
+        {
+          const auto ks = evaluate_ks_maximum_stress(stress_samples,
+                                                     stress_ks_parameter);
+          evaluation.ks_maximum_von_mises_stress = ks.value;
+          evaluation.ks_von_mises_density_sensitivities.assign(n_cells, 0.0);
+
+          Vector<double> response_rhs(dof_handler.n_dofs());
+          Vector<double> response_adjoint(dof_handler.n_dofs());
+          std::size_t sample_index = 0;
+          for (const auto &cell : dof_handler.active_cell_iterators())
+            {
+              fe_values.reinit(cell);
+              cell->get_dof_indices(local_dof_indices);
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                local_solution(i) = solution[local_dof_indices[i]];
+              const unsigned int design_index =
+                structured_index_by_active_cell[cell->active_cell_index()];
+              const double modulus = material_stiffness(
+                density[design_index], young_modulus,
+                young_modulus * void_fraction, penalty, ramp_parameter,
+                material_interpolation);
+              for (unsigned int q = 0; q < quadrature.size(); ++q)
+                {
+                  SymmetricTensor<2, 2> strain;
+                  for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                    strain += local_solution(i) *
+                      fe_values[displacement].symmetric_gradient(i, q);
+                  const auto stress = evaluate_plane_strain_von_mises(
+                    strain[0][0], strain[1][1], strain[0][1], modulus,
+                    poisson_ratio);
+                  const double sample_partial = ks.sample_partials[sample_index++];
+                  for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                    {
+                      const auto dof = local_dof_indices[i];
+                      if (constraints.is_constrained(dof))
+                        continue;
+                      const auto strain_i =
+                        fe_values[displacement].symmetric_gradient(i, q);
+                      response_rhs[dof] += sample_partial *
+                        (stress.strain_gradient[0] * strain_i[0][0] +
+                         stress.strain_gradient[1] * strain_i[1][1] +
+                         stress.strain_gradient[2] * strain_i[0][1]);
+                    }
+                }
+            }
+
+          LinearSolverOptions adjoint_options = solver_options;
+          adjoint_options.use_initial_guess = false;
+          evaluation.ks_von_mises_adjoint_solve = solve_linear_system(
+            *system_matrix, response_rhs, response_adjoint, solver_type,
+            adjoint_options);
+          constraints.distribute(response_adjoint);
+
+          sample_index = 0;
+          for (const auto &cell : dof_handler.active_cell_iterators())
+            {
+              fe_values.reinit(cell);
+              cell->get_dof_indices(local_dof_indices);
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                {
+                  local_solution(i) = solution[local_dof_indices[i]];
+                  local_adjoint_product(i) =
+                    response_adjoint[local_dof_indices[i]];
+                }
+
+              unit_cell_matrix = 0.0;
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                  for (unsigned int q = 0; q < quadrature.size(); ++q)
+                    {
+                      const auto strain_i =
+                        fe_values[displacement].symmetric_gradient(i, q);
+                      const auto strain_j =
+                        fe_values[displacement].symmetric_gradient(j, q);
+                      unit_cell_matrix(i, j) += young_modulus *
+                        (2.0 * mu_unit * scalar_product(strain_i, strain_j) +
+                         lambda_unit * trace(strain_i) * trace(strain_j)) *
+                        fe_values.JxW(q);
+                    }
+              unit_cell_matrix.vmult(local_product, local_solution);
+              const double adjoint_stiffness_action =
+                local_adjoint_product * local_product;
+
+              const unsigned int design_index =
+                structured_index_by_active_cell[cell->active_cell_index()];
+              const double rho = density[design_index];
+              const double modulus_derivative = material_stiffness_derivative(
+                rho, young_modulus, young_modulus * void_fraction, penalty,
+                ramp_parameter, material_interpolation);
+              const double modulus = material_stiffness(
+                rho, young_modulus, young_modulus * void_fraction, penalty,
+                ramp_parameter, material_interpolation);
+              double direct_density_derivative = 0.0;
+              for (unsigned int q = 0; q < quadrature.size(); ++q)
+                {
+                  SymmetricTensor<2, 2> strain;
+                  for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                    strain += local_solution(i) *
+                      fe_values[displacement].symmetric_gradient(i, q);
+                  const auto stress = evaluate_plane_strain_von_mises(
+                    strain[0][0], strain[1][1], strain[0][1], modulus,
+                    poisson_ratio);
+                  direct_density_derivative +=
+                    ks.sample_partials[sample_index++] *
+                    stress.young_modulus_gradient * modulus_derivative;
+                }
+              evaluation.ks_von_mises_density_sensitivities[design_index] =
+                direct_density_derivative -
+                modulus_derivative / young_modulus *
+                  adjoint_stiffness_action;
             }
         }
       return evaluation;
@@ -1599,7 +1753,10 @@ namespace topd2
                                 const BesoEvolutionOptions &beso_options,
                                 const DomainRegions2D &domain_regions,
                                 const std::optional<ElasticityDisplacementProjectionConstraint2D> &
-                                  displacement_constraint)
+                                  displacement_constraint,
+                                const bool report_maximum_von_mises_stress,
+                                const std::optional<ElasticityKsMaximumStressConstraint2D> &
+                                  ks_stress_constraint)
     {
       const bool checkpoint_enabled = !checkpoint.checkpoint_file.empty() ||
                                       !checkpoint.resume_file.empty();
@@ -1622,7 +1779,7 @@ namespace topd2
             (penalty < 1.0 || penalty_final < 1.0))))
         throw std::invalid_argument(
           "GCMMA currently requires a single-load 2D cantilever with identity or two-field density mapping, differentiable SIMP/RAMP, no projection, and no regularization");
-      if (displacement_constraint &&
+      if ((displacement_constraint || ks_stress_constraint) &&
           (optimizer_type != OptimizerType::moving_asymptotes ||
            load_cases.size() != 1 ||
            operator_representation != LinearOperatorRepresentation::assembled ||
@@ -1630,7 +1787,17 @@ namespace topd2
            regularization.type != DensityRegularizationType::none ||
            checkpoint_enabled || is_beso_optimizer(optimizer_type)))
         throw std::invalid_argument(
-          "displacement projection currently requires one-load NAND MMA with assembled operators, two-field density filtering, no projection, regularization, or checkpoint");
+          "elasticity response constraints currently require one-load NAND MMA with assembled operators, two-field density filtering, no projection, regularization, or checkpoint");
+      if (displacement_constraint && ks_stress_constraint)
+        throw std::invalid_argument(
+          "elasticity supports at most one response constraint alongside volume");
+      if (ks_stress_constraint &&
+          !(std::isfinite(ks_stress_constraint->upper_bound) &&
+            std::isfinite(ks_stress_constraint->scale) &&
+            ks_stress_constraint->scale > 0.0 &&
+            std::isfinite(ks_stress_constraint->ks_parameter) &&
+            ks_stress_constraint->ks_parameter > 0.0))
+        throw std::invalid_argument("invalid KS maximum stress constraint");
       std::optional<RestartCheckpointData> restart_state;
       if (!checkpoint.resume_file.empty())
         restart_state = read_restart_checkpoint(
@@ -1849,7 +2016,7 @@ namespace topd2
       auto host_cell_volume = Kokkos::create_mirror_view(cell_volume);
       for (unsigned int i = 0; i < n_design; ++i)
         {
-          host_design(i) = topd2::is_beso_optimizer(optimizer_type) ?
+          host_design(i) = topd2::is_binary_design_optimizer(optimizer_type) ?
             1.0 : volume_fraction;
         }
       for (unsigned int i = 0; i < n_cells; ++i)
@@ -1987,9 +2154,24 @@ namespace topd2
               material_interpolation, current_ramp_parameter, load_case.patch,
               polynomial_degree, domain, {},
               beso_options.candidate_reanalysis_count > 0,
-              displacement_constraint);
+              displacement_constraint,
+              report_maximum_von_mises_stress,
+              ks_stress_constraint ?
+                ks_stress_constraint->ks_parameter : 0.0);
             evaluation.compliance += load_case.weight *
               load_evaluation.compliance;
+            evaluation.maximum_von_mises_stress = std::max(
+              evaluation.maximum_von_mises_stress,
+              load_evaluation.maximum_von_mises_stress);
+            if (ks_stress_constraint)
+              {
+                evaluation.ks_maximum_von_mises_stress =
+                  load_evaluation.ks_maximum_von_mises_stress;
+                evaluation.ks_von_mises_density_sensitivities =
+                  load_evaluation.ks_von_mises_density_sensitivities;
+                evaluation.ks_von_mises_adjoint_solve =
+                  load_evaluation.ks_von_mises_adjoint_solve;
+              }
           for (unsigned int i = 0; i < n_cells; ++i)
             evaluation.sensitivities[i] += load_case.weight *
               load_evaluation.sensitivities[i];
@@ -2029,6 +2211,12 @@ namespace topd2
                                             linear_solve_phase,
                                             load_evaluation.displacement_adjoint_solve,
                                             "adjoint_for_displacement_projection"});
+          if (ks_stress_constraint)
+            linear_solve_history.push_back({linear_solve_evaluation++,
+                                            linear_solve_optimization_iteration,
+                                            linear_solve_phase,
+                                            load_evaluation.ks_von_mises_adjoint_solve,
+                                            "adjoint_for_ks_maximum_von_mises_stress"});
           }
         if (regularization.type != DensityRegularizationType::none)
           {
@@ -2126,6 +2314,14 @@ namespace topd2
             (current_evaluation.displacement_projection -
              displacement_constraint->upper_bound) /
             displacement_constraint->scale;
+        }
+      if (ks_stress_constraint)
+        {
+          history.back().ks_maximum_von_mises_stress =
+            current_evaluation.ks_maximum_von_mises_stress;
+          history.back().ks_maximum_von_mises_constraint_residual =
+            (current_evaluation.ks_maximum_von_mises_stress -
+             ks_stress_constraint->upper_bound) / ks_stress_constraint->scale;
         }
       std::vector<double> best_beso_design;
       std::vector<BesoCandidateReanalysisRecord> beso_candidate_reanalysis;
@@ -2309,7 +2505,7 @@ namespace topd2
                   Kokkos::deep_copy(design_sensitivity, host_active);
                 }
             }
-          if (topd2::is_beso_optimizer(optimizer_type))
+          if (topd2::is_binary_design_optimizer(optimizer_type))
             {
               const auto &patch = load_cases.front().patch;
               auto host_design_sensitivity =
@@ -2335,6 +2531,9 @@ namespace topd2
             iteration_move_limit = beso_evolutionary_rate(
               move_limit, beso_options.final_evolutionary_rate,
               beso_options.rate_decay_iterations, iteration);
+          else if (optimizer_type ==
+                   OptimizerType::evolutionary_structural_optimization)
+            iteration_move_limit = std::min(move_limit, 0.02);
           double iteration_target_volume = optimizer_target_volume;
           double maximum_addition_ratio = -1.0;
           double swap_budget_ratio = 0.0;
@@ -2352,20 +2551,30 @@ namespace topd2
                     beso_options.volume_evolution_rate);
                 }
             }
-          if (displacement_constraint)
+          if (displacement_constraint || ks_stress_constraint)
             {
               Kokkos::View<double *, MemorySpace> response_physical(
-                "elasticity_displacement_physical_sensitivity", n_cells);
+                "elasticity_response_physical_sensitivity", n_cells);
               Kokkos::View<double *, MemorySpace> response_full(
-                "elasticity_displacement_full_sensitivity", n_cells);
+                "elasticity_response_full_sensitivity", n_cells);
               Kokkos::View<double *, MemorySpace> response_design(
-                "elasticity_displacement_design_sensitivity", n_design);
+                "elasticity_response_design_sensitivity", n_design);
+              const auto &physical_response_gradient = displacement_constraint ?
+                current_evaluation.displacement_projection_sensitivities :
+                current_evaluation.ks_von_mises_density_sensitivities;
+              const double response_scale = displacement_constraint ?
+                displacement_constraint->scale : ks_stress_constraint->scale;
+              const double response_value = displacement_constraint ?
+                current_evaluation.displacement_projection :
+                current_evaluation.ks_maximum_von_mises_stress;
+              const double response_upper_bound = displacement_constraint ?
+                displacement_constraint->upper_bound :
+                ks_stress_constraint->upper_bound;
               auto host_response = Kokkos::create_mirror_view(response_physical);
               for (unsigned int i = 0; i < n_cells; ++i)
                 host_response(i) = has_domain_regions &&
                     role_mapping.roles[i] != DomainRegionRole::design ?
-                  0.0 : current_evaluation.displacement_projection_sensitivities[i] /
-                    displacement_constraint->scale;
+                  0.0 : physical_response_gradient[i] / response_scale;
               Kokkos::deep_copy(response_physical, host_response);
               filter.apply_transpose(response_physical, response_full);
               if (has_domain_regions)
@@ -2403,9 +2612,7 @@ namespace topd2
               const std::vector<double> residuals{
                 current_volume_fraction() * volume_constraint_area -
                   optimizer_target_volume,
-                (current_evaluation.displacement_projection -
-                 displacement_constraint->upper_bound) /
-                  displacement_constraint->scale};
+                (response_value - response_upper_bound) / response_scale};
               time_optimizer_update([&]() {
                 topd2::update_design_with_constraints(
                   optimizer_type, constrained_moving_asymptotes, design,
@@ -2499,7 +2706,19 @@ namespace topd2
               });
             }
           else
-            time_optimizer_update([&]() { update_design(optimizer_type,
+            time_optimizer_update([&]() {
+              if (optimizer_type ==
+                  OptimizerType::evolutionary_structural_optimization)
+                {
+                  update_design(optimizer_type, optimality_criteria,
+                                moving_asymptotes, bidirectional_evolution,
+                                design, design_sensitivity,
+                                design_volume_gradient, updated_design,
+                                iteration_target_volume,
+                                iteration_move_limit, minimum_density, 1.0);
+                  return;
+                }
+              update_design(optimizer_type,
                                optimality_criteria,
                                moving_asymptotes,
                                bidirectional_evolution,
@@ -2525,7 +2744,8 @@ namespace topd2
                                beso_options.local_volume_multiplier_cap,
                                beso_options.local_volume_ks_tolerance,
                                should_reanalyze_beso_candidates(iteration) ?
-                                 beso_options.candidate_reanalysis_count : 0); });
+                                 beso_options.candidate_reanalysis_count : 0);
+            });
           const auto &candidate_swaps =
             connected_bidirectional_evolution.candidate_swaps();
           if (should_reanalyze_beso_candidates(iteration))
@@ -2790,6 +3010,15 @@ namespace topd2
                  displacement_constraint->upper_bound) /
                 displacement_constraint->scale;
             }
+          if (ks_stress_constraint)
+            {
+              history.back().ks_maximum_von_mises_stress =
+                current_evaluation.ks_maximum_von_mises_stress;
+              history.back().ks_maximum_von_mises_constraint_residual =
+                (current_evaluation.ks_maximum_von_mises_stress -
+                 ks_stress_constraint->upper_bound) /
+                ks_stress_constraint->scale;
+            }
           history.back().beso_local_volume_multiplier_before_update =
             beso_local_volume_multiplier_before_update;
           history.back().beso_local_volume_ks_violation =
@@ -2898,6 +3127,8 @@ namespace topd2
       result.initial_compliance = initial_compliance;
       result.final_compliance = current_evaluation.compliance;
       result.final_volume_fraction = current_volume_fraction();
+      result.maximum_von_mises_stress =
+        current_evaluation.maximum_von_mises_stress;
       result.has_displacement_constraint = displacement_constraint.has_value();
       if (displacement_constraint)
         {
@@ -2910,6 +3141,23 @@ namespace topd2
           result.displacement_constraint_scale = displacement_constraint->scale;
           result.final_displacement_constraint_residual =
             history.back().displacement_constraint_residual;
+        }
+      result.has_ks_maximum_von_mises_constraint =
+        ks_stress_constraint.has_value();
+      if (ks_stress_constraint)
+        {
+          result.initial_ks_maximum_von_mises_stress =
+            history.front().ks_maximum_von_mises_stress;
+          result.final_ks_maximum_von_mises_stress =
+            current_evaluation.ks_maximum_von_mises_stress;
+          result.ks_maximum_von_mises_constraint_upper_bound =
+            ks_stress_constraint->upper_bound;
+          result.ks_maximum_von_mises_constraint_scale =
+            ks_stress_constraint->scale;
+          result.ks_maximum_von_mises_constraint_parameter =
+            ks_stress_constraint->ks_parameter;
+          result.final_ks_maximum_von_mises_constraint_residual =
+            history.back().ks_maximum_von_mises_constraint_residual;
         }
       result.iterations = completed_iterations;
       result.stop_reason = stop_reason;
@@ -2978,9 +3226,9 @@ namespace topd2
       if (polynomial_degree < 1 || polynomial_degree > 2)
         throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
       using MemorySpace = typename ExecutionSpace::memory_space;
-      if (topd2::is_beso_optimizer(optimizer_type))
+      if (topd2::is_binary_design_optimizer(optimizer_type))
         throw std::invalid_argument(
-            "BESO currently supports cantilever elasticity only; MBB is unsupported");
+          "binary evolutionary optimizers currently support cantilever elasticity only; MBB is unsupported");
       topd2::validate_optimizer_design_mapping(
         optimizer_type, filter_radius, sensitivity_filter, projection.enabled,
         regularization.type != topd2::DensityRegularizationType::none,
@@ -3379,7 +3627,8 @@ namespace topd2
                                                   domain,
                                                   {},
                                                   false,
-                                                  displacement_constraint);
+                                                  displacement_constraint,
+                                                  true);
       auto host_physical_sensitivity =
         Kokkos::create_mirror_view(physical_sensitivity);
       for (unsigned int i = 0; i < n_cells; ++i)
@@ -3394,6 +3643,7 @@ namespace topd2
       ElasticityComplianceResult result;
       result.compliance = state.compliance;
       result.design_sensitivities = std::move(sensitivities);
+      result.maximum_von_mises_stress = state.maximum_von_mises_stress;
       if (displacement_constraint)
         {
           Kokkos::View<double *, MemorySpace> response_physical(
@@ -4766,7 +5016,10 @@ namespace topd2
                                  const BesoEvolutionOptions &beso_options,
                                  const DomainRegions2D &domain_regions,
                                  const std::optional<ElasticityDisplacementProjectionConstraint2D> &
-                                   displacement_constraint)
+                                   displacement_constraint,
+                                 const bool report_maximum_von_mises_stress,
+                                 const std::optional<ElasticityKsMaximumStressConstraint2D> &
+                                   ks_stress_constraint)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -4867,7 +5120,8 @@ namespace topd2
               beso_options.volume_evolution_rate > maximum_rate)))
           throw std::invalid_argument("invalid BESO volume/swap schedule");
       }
-    else if (beso_options.rate_decay_iterations != 0 ||
+    else if (optimizer_type != OptimizerType::evolutionary_structural_optimization &&
+             (beso_options.rate_decay_iterations != 0 ||
              beso_options.stability_window != 0 ||
              beso_options.volume_evolution_rate != 0.0 ||
              beso_options.swap_budget_ratio != 0.0 ||
@@ -4876,17 +5130,17 @@ namespace topd2
              beso_options.maximum_member_width_penalty != 0.0 ||
              beso_options.local_volume_radius_cells != 0 ||
              beso_options.candidate_reanalysis_count != 0 ||
-             beso_options.maximum_addition_ratio != 0.02)
+             beso_options.maximum_addition_ratio != 0.02))
       throw std::invalid_argument("BESO evolution options require a BESO optimizer");
 
     std::vector<ElasticityLoadCase2D> active_load_cases = load_cases;
     if (active_load_cases.empty())
       active_load_cases.push_back({"default", 1.0, vertical_traction, load_patch});
     validate_elasticity_load_cases(active_load_cases);
-    if (is_beso_optimizer(optimizer_type))
+    if (topd2::is_binary_design_optimizer(optimizer_type))
       {
         if (active_load_cases.size() != 1)
-          throw std::invalid_argument("BESO currently requires one cantilever load case");
+          throw std::invalid_argument("binary evolutionary optimization currently requires one cantilever load case");
         const auto &patch = active_load_cases.front().patch;
         const auto load_rows = centered_load_rows(subdivisions_y, patch);
         std::size_t passive_cells = subdivisions_y;
@@ -4897,7 +5151,7 @@ namespace topd2
           volume_fraction * subdivisions_x * subdivisions_y + 1e-12));
         if (target_cells < passive_cells)
           throw std::invalid_argument(
-            "BESO target volume is smaller than its required clamp and load attachment cells");
+            "binary evolutionary target volume is smaller than its required clamp and load attachment cells");
       }
 
     if (use_cuda)
@@ -4933,7 +5187,9 @@ namespace topd2
                                                           domain, on_the_fly_filter,
                                                           checkpoint, beso_options,
                                                           domain_regions,
-                                                          displacement_constraint);
+                                                          displacement_constraint,
+                                                          report_maximum_von_mises_stress,
+                                                          ks_stress_constraint);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -4968,7 +5224,9 @@ namespace topd2
                                                         domain, on_the_fly_filter,
                                                         checkpoint, beso_options,
                                                         domain_regions,
-                                                        displacement_constraint);
+                                                        displacement_constraint,
+                                                        report_maximum_von_mises_stress,
+                                                        ks_stress_constraint);
   }
 
   void
@@ -5142,6 +5400,108 @@ namespace topd2
                                                            load_patch,
                                                            domain,
                                                            displacement_constraint);
+  }
+
+  ElasticityFixedDensityAnalysisResult
+  analyze_elasticity_cantilever_fixed_density(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const double young_modulus,
+    const double poisson_ratio,
+    const double vertical_traction,
+    const std::vector<double> &physical_density,
+    const double simp_penalty,
+    const double minimum_stiffness_ratio,
+    const LinearSolverType solver,
+    const LinearSolverOptions &solver_options,
+    const ElasticityLoadPatch2D &load_patch,
+    const DomainGeometry2D &domain)
+  {
+    const std::size_t cell_count =
+      static_cast<std::size_t>(subdivisions_x) * subdivisions_y;
+    if (subdivisions_x == 0 || subdivisions_y == 0 ||
+        physical_density.size() != cell_count ||
+        !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
+        !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
+          poisson_ratio < 0.5) || !std::isfinite(vertical_traction) ||
+        !(std::isfinite(simp_penalty) && simp_penalty > 0.0) ||
+        !(std::isfinite(minimum_stiffness_ratio) &&
+          minimum_stiffness_ratio > 0.0 && minimum_stiffness_ratio < 1.0) ||
+        !domain.is_valid())
+      throw std::invalid_argument(
+        "invalid fixed-density cantilever analysis settings");
+    for (const double density : physical_density)
+      if (!(std::isfinite(density) && density >= 0.0 && density <= 1.0))
+        throw std::invalid_argument(
+          "fixed physical densities must be finite and in [0, 1]");
+
+    const auto analysis = solve_density_cantilever(
+      subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
+      vertical_traction, simp_penalty, minimum_stiffness_ratio,
+      physical_density, solver, solver_options,
+      LinearOperatorRepresentation::assembled, MaterialInterpolation::simp,
+      3.0, load_patch, 1, domain, {}, false, {}, false, 0.0);
+    return {analysis.dofs, analysis.compliance,
+            analysis.relative_free_residual, analysis.state_solve};
+  }
+
+  ElasticityKsStressResult evaluate_elasticity_cantilever_ks_maximum_von_mises(
+    const unsigned int subdivisions_x,
+    const unsigned int subdivisions_y,
+    const double young_modulus,
+    const double poisson_ratio,
+    const double vertical_traction,
+    const std::vector<double> &physical_density,
+    const double ks_parameter,
+    const LinearSolverType solver,
+    const LinearSolverOptions &solver_options,
+    const LinearOperatorRepresentation operator_representation,
+    const double penalty,
+    const double minimum_stiffness_ratio,
+    const MaterialInterpolation material_interpolation,
+    const double ramp_parameter,
+    const ElasticityLoadPatch2D &load_patch,
+    const unsigned int polynomial_degree,
+    const DomainGeometry2D &domain)
+  {
+    const std::size_t cell_count =
+      static_cast<std::size_t>(subdivisions_x) * subdivisions_y;
+    if (subdivisions_x == 0 || subdivisions_y == 0 ||
+        cell_count > std::numeric_limits<unsigned int>::max() ||
+        physical_density.size() != cell_count ||
+        !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
+        !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
+          poisson_ratio < 0.5) || !std::isfinite(vertical_traction) ||
+        !(std::isfinite(ks_parameter) && ks_parameter > 0.0) ||
+        !(std::isfinite(penalty) && penalty > 0.0) ||
+        !(std::isfinite(minimum_stiffness_ratio) &&
+          minimum_stiffness_ratio > 0.0 && minimum_stiffness_ratio < 1.0) ||
+        !(std::isfinite(ramp_parameter) && ramp_parameter >= 0.0) ||
+        polynomial_degree < 1 || polynomial_degree > 2 ||
+        operator_representation != LinearOperatorRepresentation::assembled ||
+        !domain.is_valid())
+      throw std::invalid_argument(
+        "invalid KS maximum stress evaluation settings; assembled elasticity is required");
+    for (const double rho : physical_density)
+      if (!(std::isfinite(rho) && rho >= 0.0 && rho <= 1.0))
+        throw std::invalid_argument(
+          "physical densities for KS stress must be finite and in [0, 1]");
+
+    const auto state = solve_density_cantilever(
+      subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
+      vertical_traction, penalty, minimum_stiffness_ratio, physical_density,
+      solver, solver_options, operator_representation, material_interpolation,
+      ramp_parameter, load_patch, polynomial_degree, domain, {}, false, {},
+      false, ks_parameter);
+    ElasticityKsStressResult result;
+    result.value = state.ks_maximum_von_mises_stress;
+    result.quadrature_sample_count = cell_count *
+      static_cast<std::size_t>(polynomial_degree + 1) *
+      (polynomial_degree + 1);
+    result.physical_density_sensitivities =
+      state.ks_von_mises_density_sensitivities;
+    result.adjoint_solve = state.ks_von_mises_adjoint_solve;
+    return result;
   }
 
   ElasticityComplianceResult evaluate_elasticity_cantilever_compliance_multi(

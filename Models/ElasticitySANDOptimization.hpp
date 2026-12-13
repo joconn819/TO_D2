@@ -1,0 +1,39 @@
+#pragma once
+
+#include "ElasticitySAND.hpp"
+#include "../Optimizers/DenseEqualitySQP.hpp"
+
+#include <cstdint>
+#include <vector>
+
+namespace topd2
+{
+  struct ElasticitySANDOptimizationOptions2D
+  {
+    ElasticitySANDOptions2D problem;
+    unsigned int maximum_iterations = 500;
+    double maximum_volume_fraction = 0.4;
+    double feasibility_tolerance = 1e-7;
+    double stationarity_tolerance = 1e-6;
+  };
+
+  struct ElasticitySANDOptimizationResult2D
+  {
+    optimizers::DenseEqualitySQPDiagnostics optimizer;
+    std::vector<double> final_density;
+    std::vector<double> final_displacement;
+    double displacement_variable_scale = 1.0;
+    double initial_compliance = 0.0;
+    double final_compliance = 0.0;
+    double final_pde_residual_inf = 0.0;
+    double final_relative_pde_residual = 0.0;
+    double final_volume_fraction = 0.0;
+    std::uint64_t estimated_dense_numeric_bytes = 0;
+  };
+
+  // Small dense equality-SQP pilot for the generated 2D Q1 plane-strain
+  // elasticity model. The driver caps the design at 32 cells and 128 state
+  // DoFs before constructing its dense subproblems.
+  ElasticitySANDOptimizationResult2D optimize_elasticity_sand_2d(
+    const ElasticitySANDOptimizationOptions2D &options);
+}
