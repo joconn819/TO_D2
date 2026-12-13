@@ -813,13 +813,17 @@ def load_case(path):
                 raise CaseConfigError(
                     "elasticity SAND_SQP supports the volume inequality and at most one KS maximum-stress constraint"
                 )
-            if (load["cases"] or resolved["domain_regions"] or
+            if (load["cases"] and sand_constraints):
+                raise CaseConfigError(
+                    "elasticity SAND_SQP multi-load cases currently support volume-only optimization"
+                )
+            if (resolved["domain_regions"] or
                     resolved["discretization"]["kinematics"] != "plane_strain" or
                     opt["initial_design_file"] is not None or
                     resolved["outputs"]["report_maximum_von_mises_stress"]):
                 raise CaseConfigError(
-                    "elasticity SAND_SQP currently requires a single plane-strain "
-                    "cantilever load, no domain regions, and no stress reporting"
+                    "elasticity SAND_SQP currently requires a plane-strain cantilever, "
+                    "no domain regions, no initial design file, and no stress reporting"
                 )
         if opt["design_filter"] != "identity":
             raise CaseConfigError(
@@ -2020,6 +2024,13 @@ def load_case(path):
                     f"elasticity SAND_SQP dense preflight is limited to "
                     f"{state_dof_limit} state DoFs; requested mesh has "
                     f"{q1_state_dofs}"
+                )
+            load_case_count = max(1, len(resolved["load"]["cases"]))
+            dense_variable_count = effective_cell_count + load_case_count * q1_state_dofs
+            if dense_variable_count > 768:
+                raise CaseConfigError(
+                    "elasticity SAND_SQP dense preflight is limited to 768 "
+                    f"combined variables; requested {dense_variable_count}"
                 )
     direct_solver = not resolved["linear_solver"].startswith("CG")
     maximum_cells = (
