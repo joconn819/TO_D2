@@ -19,7 +19,7 @@ ctest --test-dir build/repo-serial --output-on-failure \
   -R '^elasticity_sand_jacobian_actions$'
 ```
 
-The derivative check covers two displacement states per mesh but does not establish multi-load SAND coupling, optimizer convergence beyond the archived 8×4 pilot, or scale qualification. The separate NAND adjoint total-gradient check is recorded in [the KS stress report](elasticity-ks-stress-gradient.md). The selected adapter remains capped at 32 design cells and 128 state DoFs.
+A two-load operator check now uses distinct displacement states and named, non-proportional loads at nonuniform density. Per-load state/design residual finite-difference errors are 1.11e−11/1.82e−12 and 1.67e−11/1.41e−11; state/design transpose errors are at most 1.74e−18. This verifies the load-indexed operator actions, not the private packed optimizer callbacks for shared-density columns and the weighted objective gradient. Those callbacks still need a focused optimizer-level check, in addition to multiple-start behavior and scale qualification. The separate NAND adjoint total-gradient check is recorded in [the KS stress report](elasticity-ks-stress-gradient.md). The selected adapter remains capped at 32 design cells and 128 state DoFs.
 
 ## KS stress response partials
 
