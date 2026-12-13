@@ -58,7 +58,8 @@ namespace
   }
 
   bool check_case(const topd2::ElasticitySANDOptions2D &options,
-                  const std::string &label)
+                  const std::string &label,
+                  const unsigned int state_variant)
   {
     const topd2::ElasticitySANDOperator2D model(options);
     const std::size_t dofs = model.n_dofs();
@@ -67,9 +68,11 @@ namespace
     Vector density(cells), design_direction(cells);
     for (std::size_t i = 0; i < dofs; ++i)
       {
-        displacement[i] = 0.006 * std::sin(0.37 * (i + 1));
-        state_direction[i] = std::cos(0.23 * (i + 2));
-        residual_direction[i] = std::sin(0.19 * (i + 3));
+        displacement[i] = (state_variant == 0 ? 0.006 : 0.009) *
+          std::sin(0.37 * (i + 1 + 3 * state_variant)) +
+          (state_variant == 0 ? 0.0 : 0.002 * std::cos(0.17 * (i + 1)));
+        state_direction[i] = std::cos(0.23 * (i + 2 + state_variant));
+        residual_direction[i] = std::sin(0.19 * (i + 3 + 2 * state_variant));
       }
     for (std::size_t i = 0; i < cells; ++i)
       {
@@ -202,8 +205,10 @@ int main()
       second.load_patch_center_y = 0.37;
       second.load_patch_width_y = 0.42;
 
-      if (!check_case(first, "4x3 centered clipped patch") ||
-          !check_case(second, "3x2 shifted-domain off-center patch"))
+      if (!check_case(first, "4x3 centered clipped patch state A", 0) ||
+          !check_case(first, "4x3 centered clipped patch state B", 1) ||
+          !check_case(second, "3x2 shifted-domain off-center patch state A", 0) ||
+          !check_case(second, "3x2 shifted-domain off-center patch state B", 1))
         return 1;
       std::cout << "Elasticity SAND Jacobian, transpose, and KS stress checks passed\n";
       return 0;
