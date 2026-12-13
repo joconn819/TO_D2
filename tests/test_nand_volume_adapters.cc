@@ -1,4 +1,5 @@
 #include "../Optimizers/NandVolumeAdapters.hpp"
+#include "../Optimizers/OptimizerUpdate.hpp"
 
 #include <Kokkos_Core.hpp>
 
@@ -85,6 +86,23 @@ namespace
           return EXIT_FAILURE;
         }
 
+    topd2::OptimalityCriteria<ExecutionSpace> dispatched_oc;
+    topd2::MovingAsymptotes<ExecutionSpace> unused_mma;
+    View dispatched_oc_updated("dispatched_oc_updated", 4);
+    topd2::update_design(
+      topd2::OptimizerType::optimality_criteria, dispatched_oc, unused_mma,
+      design, objective_gradient, volume_coefficients, dispatched_oc_updated,
+      1.6, 0.2, 0.001, 1.0);
+    const auto host_dispatched_oc = Kokkos::create_mirror_view_and_copy(
+      Kokkos::HostSpace(), dispatched_oc_updated);
+    for (std::size_t i = 0; i < 4; ++i)
+      if (host_direct_oc(i) != host_dispatched_oc(i))
+        {
+          std::cerr << "OC production dispatch changed the adapter result on "
+                    << backend << '\n';
+          return EXIT_FAILURE;
+        }
+
     topd2::MovingAsymptotes<ExecutionSpace> direct_mma;
     topd2::MovingAsymptotes<ExecutionSpace> adapted_mma;
     View direct_mma_updated("direct_mma_updated", 4);
@@ -104,6 +122,23 @@ namespace
         {
           std::cerr << "MMA adapter changed the direct update on " << backend
                     << '\n';
+          return EXIT_FAILURE;
+        }
+
+    topd2::OptimalityCriteria<ExecutionSpace> unused_oc;
+    topd2::MovingAsymptotes<ExecutionSpace> dispatched_mma;
+    View dispatched_mma_updated("dispatched_mma_updated", 4);
+    topd2::update_design(
+      topd2::OptimizerType::moving_asymptotes, unused_oc, dispatched_mma,
+      design, objective_gradient, volume_coefficients, dispatched_mma_updated,
+      1.6, 0.2, 0.001, 1.0);
+    const auto host_dispatched_mma = Kokkos::create_mirror_view_and_copy(
+      Kokkos::HostSpace(), dispatched_mma_updated);
+    for (std::size_t i = 0; i < 4; ++i)
+      if (host_direct_mma(i) != host_dispatched_mma(i))
+        {
+          std::cerr << "MMA production dispatch changed the adapter result on "
+                    << backend << '\n';
           return EXIT_FAILURE;
         }
 
