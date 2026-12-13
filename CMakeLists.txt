@@ -390,6 +390,15 @@ if(BUILD_TESTING)
     RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1")
 
+  add_executable(test_elasticity_stress_gradient
+    tests/test_elasticity_stress_gradient.cc Models/Elasticity.cc)
+  deal_ii_setup_target(test_elasticity_stress_gradient)
+  add_test(NAME elasticity_ks_stress_total_gradient
+    COMMAND test_elasticity_stress_gradient)
+  set_tests_properties(elasticity_ks_stress_total_gradient PROPERTIES
+    RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1")
+
   add_executable(test_gcmma_update tests/test_gcmma_update.cc)
   target_link_libraries(test_gcmma_update PRIVATE Kokkos::kokkos)
   add_test(NAME gcmma_update_serial COMMAND test_gcmma_update serial)
