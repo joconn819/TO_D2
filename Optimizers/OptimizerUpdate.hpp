@@ -5,6 +5,7 @@
 #include "ConnectedBidirectionalEvolution.hpp"
 #include "ConstrainedMovingAsymptotes.hpp"
 #include "GCMMA.hpp"
+#include "NandVolumeAdapters.hpp"
 #include "OptimalityCriteria.hpp"
 #include "OptimizerCapabilities.hpp"
 #include "OptimizerType.hpp"
@@ -133,24 +134,20 @@ namespace topd2
                                0,
                                !is_beso_optimizer(optimizer_type),
                                true);
-    if (optimizer_type == OptimizerType::optimality_criteria)
-      optimality_criteria.update(design,
-                                 objective_gradient,
-                                 volume_gradient,
-                                 updated,
-                                 maximum_volume,
-                                 move_limit,
-                                 lower_bound,
-                                 upper_bound);
-    else if (optimizer_type == OptimizerType::moving_asymptotes)
-      moving_asymptotes.update(design,
-                               objective_gradient,
-                               volume_gradient,
-                               updated,
-                               maximum_volume,
-                               move_limit,
-                               lower_bound,
-                               upper_bound);
+    if (optimizer_type == OptimizerType::optimality_criteria ||
+        optimizer_type == OptimizerType::moving_asymptotes)
+      {
+        const NandVolumeUpdateProblem<ExecutionSpace> problem{
+          design, objective_gradient, volume_gradient, updated};
+        const NandVolumeUpdateOptions options{
+          maximum_volume, move_limit, lower_bound, upper_bound};
+        if (optimizer_type == OptimizerType::optimality_criteria)
+          OptimalityCriteriaNandVolumeAdapter{}.update(
+            optimality_criteria, problem, options);
+        else
+          MovingAsymptotesNandVolumeAdapter{}.update(
+            moving_asymptotes, problem, options);
+      }
     else if (optimizer_type == OptimizerType::bidirectional_evolution)
       bidirectional_evolution.update(design,
                                      objective_gradient,

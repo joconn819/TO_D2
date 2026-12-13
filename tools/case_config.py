@@ -201,8 +201,8 @@ def optimizer_capabilities(name):
         ) from error
 
 
-def heat_design_domain_identity(case, case_path=None):
-    """Return the fingerprint, design-cell count, and ordering for a heat field."""
+def structured_design_domain_identity(case, case_path=None):
+    """Return the fingerprint, design-cell count, and ordering for a structured field."""
     dimension = case["dimension"]
     mesh = case["mesh"]
     subdivisions = mesh["effective_subdivisions"][:dimension]
@@ -236,7 +236,7 @@ def heat_design_domain_identity(case, case_path=None):
                         for x in range(*indices[0]):
                             roles[(z * ny + y) * nx + x] = code
     if len(roles) != cell_count or any(code not in (0, 1, 2) for code in roles):
-        raise CaseConfigError("cannot derive the heat design-cell ordering")
+        raise CaseConfigError("cannot derive the structured design-cell ordering")
     identity = {
         "dimension": dimension,
         "mesh_type": mesh["type"],
@@ -258,6 +258,10 @@ def heat_design_domain_identity(case, case_path=None):
     order = ("active_design_cells_ascending_structured_index_yx" if dimension == 2
              else "active_design_cells_ascending_structured_index_zyx")
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest(), roles.count(0), order
+
+
+# Kept for callers that use the original heat-specific helper name.
+heat_design_domain_identity = structured_design_domain_identity
 
 def _validate_sampled_source(sampled_source, case_path, label, dimension,
                              physics, mesh_type, source_regions):
@@ -431,11 +435,6 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
             raise CaseConfigError(
                 "3D heat domain_regions currently require "
                 "regularization_type=none"
-            )
-        if constraints:
-            raise CaseConfigError(
-                "3D heat domain_regions currently do not support response "
-                "constraints"
             )
 
     axes = ("x", "y", "z")[:dimension]
@@ -2804,13 +2803,23 @@ def load_case(path):
         raise CaseConfigError("outputs.density_field must be final or none")
     initial_design_file = optimization["initial_design_file"]
     if initial_design_file is not None:
-        if (resolved["physics"] != "heat" or
-                resolved["formulation"] != "NAND" or
-                resolved["benchmark"] != "volume_to_sink" or
-                resolved["response"]["type"] != "thermal_compliance" or
-                resolved["run_mode"] != "optimization"):
+        heat_restart = (
+            resolved["physics"] == "heat" and
+            resolved["formulation"] == "NAND" and
+            resolved["benchmark"] == "volume_to_sink" and
+            resolved["response"]["type"] == "thermal_compliance")
+        elasticity_restart = (
+            resolved["physics"] == "elasticity" and
+            resolved["dimension"] == 3 and
+            resolved["formulation"] == "NAND" and
+            resolved["benchmark"] == "cantilever" and
+            resolved["response"]["type"] == "compliance")
+        if (not (heat_restart or elasticity_restart) or
+                (resolved["run_mode"] != "optimization" and
+                 not (elasticity_restart and
+                      resolved["run_mode"] == "fixed_density_reference"))):
             raise CaseConfigError(
-                "optimization.initial_design_file currently requires NAND heat volume_to_sink thermal_compliance optimization"
+                "optimization.initial_design_file requires NAND heat volume_to_sink thermal_compliance or 3D NAND elasticity cantilever compliance optimization"
             )
         if (not isinstance(initial_design_file, str) or
                 not initial_design_file.strip() or

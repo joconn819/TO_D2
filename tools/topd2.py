@@ -249,6 +249,24 @@ def _domain_role_map(case):
     }
 
 
+def _stage_initial_design(case, case_path, output_directory):
+    """Copy a validated structured initial field and write its indexed CSV."""
+    filename = case["optimization"]["initial_design_file"]
+    if filename is None:
+        return None, None
+    source = (Path(case_path).resolve().parent / filename).resolve()
+    document = json.loads(source.read_text(encoding="utf-8"))
+    stem = case["name"]
+    staged_json = Path(output_directory) / f"{stem}.initial-design.json"
+    values_csv = Path(output_directory) / f"{stem}.initial-design.csv"
+    shutil.copyfile(source, staged_json)
+    with values_csv.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream, lineterminator="\n")
+        writer.writerow(("active_design_index", "design_value"))
+        writer.writerows(enumerate(document["values"]))
+    return staged_json, values_csv
+
+
 def _run_gmsh_l_bracket_case(case, args, parser):
     """Run the imported L-bracket API through the normal case-file interface."""
     if args.checkpoint_file or args.resume_from:
@@ -831,27 +849,9 @@ def main():
         )
     resolved_case["outputs"]["directory"] = str(output_directory)
     output_prefix = output_directory / case["name"]
-    initial_design_values_path = None
-    if case["optimization"]["initial_design_file"] is not None:
-        source_initial_design = (
-            Path(args.case).resolve().parent /
-            case["optimization"]["initial_design_file"]
-        ).resolve()
-        initial_document = json.loads(
-            source_initial_design.read_text(encoding="utf-8")
-        )
-        staged_initial_design_path = output_directory / (
-            case["name"] + ".initial-design.json"
-        )
-        initial_design_values_path = output_directory / (
-            case["name"] + ".initial-design.csv"
-        )
-        shutil.copyfile(source_initial_design, staged_initial_design_path)
-        with initial_design_values_path.open(
-                "w", newline="", encoding="utf-8") as stream:
-            writer = csv.writer(stream, lineterminator="\n")
-            writer.writerow(("active_design_index", "design_value"))
-            writer.writerows(enumerate(initial_document["values"]))
+    staged_initial_design_path, initial_design_values_path = _stage_initial_design(
+        case, args.case, output_directory)
+    if staged_initial_design_path is not None:
         resolved_case["optimization"]["initial_design_file"] = (
             staged_initial_design_path.name
         )

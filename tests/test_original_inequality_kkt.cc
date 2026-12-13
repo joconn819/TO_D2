@@ -20,6 +20,11 @@ int main()
     {
       using topd2::OriginalInequalityKKTConstraint;
       using topd2::estimate_original_inequality_kkt;
+      using topd2::normalized_active_volume_constraint_scale;
+
+      require(std::abs(normalized_active_volume_constraint_scale(
+                         18, 1.0 / 24.0, 0.4) - 0.3) < 1e-14,
+              "active-volume constraint scale ignored passive cells");
 
       const auto unconstrained = estimate_original_inequality_kkt(
         {0.0, 0.0}, {{-1.0, {1.0, 0.0}}}, {0.5, 0.5}, 0.0, 1.0);
@@ -57,6 +62,34 @@ int main()
                 nonnegative_fit.inequality_multipliers[1] >= 0.0 &&
                 nonnegative_fit.normalized_projected_stationarity < 1e-8,
               "nonnegative least-squares fit used a negative multiplier");
+
+      const auto scaled_objective = [&](const double scale) {
+        return estimate_original_inequality_kkt(
+          {-scale}, {{-0.1, {1.0}}}, {0.5}, 0.0, 1.0);
+      };
+      const auto base_scale = scaled_objective(1.0);
+      const auto small_scale = scaled_objective(0.01);
+      const auto large_scale = scaled_objective(100.0);
+      require(!base_scale.converged && !small_scale.converged &&
+                !large_scale.converged &&
+                std::abs(base_scale.normalized_projected_stationarity -
+                         small_scale.normalized_projected_stationarity) < 1e-12 &&
+                std::abs(base_scale.normalized_projected_stationarity -
+                         large_scale.normalized_projected_stationarity) < 1e-12 &&
+                std::abs(base_scale.normalized_complementarity - 0.1) < 1e-12 &&
+                std::abs(small_scale.normalized_complementarity - 0.1) < 1e-12 &&
+                std::abs(large_scale.normalized_complementarity - 0.1) < 1e-12 &&
+                std::abs(small_scale.complementarity /
+                           base_scale.complementarity - 0.01) < 1e-12 &&
+                std::abs(large_scale.complementarity /
+                           base_scale.complementarity - 100.0) < 1e-12,
+              "KKT convergence diagnostics changed under objective rescaling");
+
+      const auto zero_objective = estimate_original_inequality_kkt(
+        {0.0}, {{-1.0, {1.0}}}, {0.5}, 0.0, 1.0);
+      require(zero_objective.estimated && zero_objective.converged &&
+                zero_objective.normalized_complementarity == 0.0,
+              "zero objective gradient produced invalid normalization");
 
       std::cout << "original inequality KKT diagnostics passed\n";
       return 0;

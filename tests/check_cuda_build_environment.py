@@ -21,7 +21,9 @@ def cache_values(path):
 def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("build_dir", type=Path)
-    parser.add_argument("target")
+    parser.add_argument(
+        "targets", nargs="*",
+        help="optional generated targets to check; defaults to every target")
     args = parser.parse_args(argv)
 
     build_dir = args.build_dir.resolve()
@@ -38,50 +40,64 @@ def main(argv=None):
     if not nvcc.is_file():
         parser.error(f"cached CUDA toolkit does not contain {nvcc}")
 
-    target_dir = build_dir / "CMakeFiles" / f"{args.target}.dir"
-    rules_path = target_dir / "build.make"
-    flags_path = target_dir / "flags.make"
-    if not rules_path.is_file() or not flags_path.is_file():
-        parser.error(f"{args.target} has no generated Makefile compile rules")
-
-    rules = rules_path.read_text(encoding="utf-8")
-    compile_lines = [
-        line for line in rules.splitlines()
-        if " -c " in line and "$(CXX_COMPILER)" in line
-    ]
-    # CMake expands CMAKE_CXX_COMPILER into each generated rule.
-    if not compile_lines:
-        compiler = cache.get("CMAKE_CXX_COMPILER", "")
-        compile_lines = [
-            line for line in rules.splitlines()
-            if " -c " in line and compiler and compiler in line
-        ]
-    if not compile_lines:
-        parser.error(f"could not find a generated compile rule for {args.target}")
-
     expected_prefix = (
         f"CUDA_ROOT={cuda_root} PATH={cuda_root / 'bin'}:"
     )
-    for line in compile_lines:
-        if "cmake -E env " not in line or expected_prefix not in line:
-            parser.error(
-                "generated compile rule does not restore the CUDA toolkit "
-                "environment; reconfigure through the shared CUDA module"
-            )
+    if args.targets:
+        target_dirs = [build_dir / "CMakeFiles" / f"{name}.dir"
+                       for name in args.targets]
+    else:
+        target_dirs = sorted((build_dir / "CMakeFiles").glob("*.dir"))
+    if not target_dirs:
+        parser.error(f"{build_dir} has no generated target directories")
 
-    flags = flags_path.read_text(encoding="utf-8")
-    optimization_flags = re.findall(r"(?<![A-Za-z0-9_])-O(?:[0-3]|s)(?![A-Za-z0-9_])", flags)
-    if "nvcc_wrapper" in cache.get("CMAKE_CXX_COMPILER", ""):
-        if len(optimization_flags) != 1:
+    compiler = cache.get("CMAKE_CXX_COMPILER", "")
+    checked_targets = 0
+    checked_rules = 0
+    for target_dir in target_dirs:
+        name = target_dir.name.removesuffix(".dir")
+        rules_path = target_dir / "build.make"
+        flags_path = target_dir / "flags.make"
+        if not rules_path.is_file() or not flags_path.is_file():
+            if args.targets:
+                parser.error(f"{name} has no generated Makefile compile rules")
+            continue
+
+        rules = rules_path.read_text(encoding="utf-8")
+        compile_lines = [line for line in rules.splitlines()
+                         if " -c " in line and
+                         ("$(CXX_COMPILER)" in line or
+                          (compiler and compiler in line))]
+        if not compile_lines:
+            if args.targets:
+                parser.error(f"could not find a generated compile rule for {name}")
+            continue
+
+        for line in compile_lines:
+            if "cmake -E env " not in line or expected_prefix not in line:
+                parser.error(
+                    f"{name} has a generated compile rule without the cached "
+                    "CUDA_ROOT and nvcc PATH; reconfigure through the shared "
+                    "CUDA module"
+                )
+
+        flags = flags_path.read_text(encoding="utf-8")
+        optimization_flags = re.findall(
+            r"(?<![A-Za-z0-9_])-O(?:[0-3]|s)(?![A-Za-z0-9_])", flags)
+        if "nvcc_wrapper" in compiler and len(optimization_flags) > 1:
             parser.error(
-                "nvcc_wrapper compile flags must contain exactly one "
+                f"{name} nvcc_wrapper flags must contain at most one "
                 f"optimization level, found {optimization_flags}"
             )
+        checked_targets += 1
+        checked_rules += len(compile_lines)
 
+    if not checked_targets:
+        parser.error("no CUDA compiler targets with generated compile rules were checked")
     print(
-        f"{args.target}: CUDA_ROOT and nvcc PATH are embedded in "
-        f"{len(compile_lines)} generated compile rules; "
-        f"optimization flags={optimization_flags}"
+        f"{checked_targets} targets: CUDA_ROOT and nvcc PATH are embedded in "
+        f"{checked_rules} generated compile rules; optimization flags="
+        f"{optimization_flags}"
     )
     return 0
 

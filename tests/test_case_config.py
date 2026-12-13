@@ -3456,9 +3456,9 @@ class CaseConfigTests(unittest.TestCase):
                 "regularization_type=none"):
             load_case(self.write_case(unsupported))
 
-        unsupported = json.loads(json.dumps(base))
-        unsupported["optimizer"] = "MMA"
-        unsupported["constraints"] = [{
+        constrained = json.loads(json.dumps(base))
+        constrained["optimizer"] = "MMA"
+        constrained["constraints"] = [{
             "type": "mean_temperature",
             "upper_bound": 1.25,
             "scale": 1.25,
@@ -3469,10 +3469,9 @@ class CaseConfigTests(unittest.TestCase):
                 "z_min": 0.25, "z_max": 0.75,
             },
         }]
-        with self.assertRaisesRegex(
-                CaseConfigError,
-                "3D heat domain_regions currently do not support response constraints"):
-            load_case(self.write_case(unsupported))
+        constrained_case = load_case(self.write_case(constrained))
+        self.assertEqual(constrained_case["optimizer"], "MMA")
+        self.assertEqual(len(constrained_case["constraints"]), 1)
 
     def test_3d_elasticity_box_domain_regions_require_supported_setup(self):
         base = {
@@ -3688,6 +3687,20 @@ class CaseConfigTests(unittest.TestCase):
         loaded = load_case(temporary_case)
         self.assertEqual(loaded["optimization"]["initial_design_file"],
                          design_path.name)
+
+    def test_q2_elasticity_reference_accepts_matching_structured_initial_field(self):
+        case_path = ROOT / "cases" / "elasticity-cantilever-q2-optimized-field-8x8x16.json"
+        design_path = ROOT / "cases" / "elasticity-cantilever-q2-optimized-field-8x8x16-density.json"
+        resolved = load_case(case_path)
+        document = json.loads(design_path.read_text(encoding="utf-8"))
+        self.assertEqual(resolved["physics"], "elasticity")
+        self.assertEqual(resolved["run_mode"], "fixed_density_reference")
+        self.assertEqual(resolved["mesh"]["effective_subdivisions"], [8, 8, 16])
+        self.assertEqual(document["effective_subdivisions"], [8, 8, 16])
+        self.assertEqual(document["design_order"],
+                         "active_design_cells_ascending_structured_index_zyx")
+        self.assertEqual(len(document["values"]), 1024)
+        self.assertAlmostEqual(sum(document["values"]) / 1024, 0.4, places=9)
 
 
 if __name__ == "__main__":

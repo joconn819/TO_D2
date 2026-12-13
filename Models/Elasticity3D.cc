@@ -665,7 +665,8 @@ namespace topd2
       const double minimum_stiffness_ratio,
       const double minimum_density,
       const unsigned int polynomial_degree, const bool on_the_fly_filter,
-      const DomainRegions3D &domain_regions)
+      const DomainRegions3D &domain_regions,
+      const std::vector<double> &initial_design)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -759,6 +760,13 @@ namespace topd2
       const bool has_domain_regions = !domain_regions.empty();
       const std::size_t n_design = has_domain_regions ?
         role_mapping.active_cells.size() : n_cells;
+      if (!initial_design.empty() && initial_design.size() != n_design)
+        throw std::invalid_argument(
+          "initial elasticity design must match the number of active 3D cells");
+      for (const double density : initial_design)
+        if (!std::isfinite(density) || density < minimum_density || density > 1.0)
+          throw std::invalid_argument(
+            "initial elasticity design values must be finite and within [minimum_density, 1]");
       const auto active_cell = [&role_mapping, has_domain_regions](
         const std::size_t i) {
         return has_domain_regions ? role_mapping.active_cells[i] : i;
@@ -824,8 +832,9 @@ namespace topd2
       auto host_design = Kokkos::create_mirror_view(design);
       auto host_volumes = Kokkos::create_mirror_view(cell_volumes);
       for (std::size_t i = 0; i < n_design; ++i)
-        host_design(i) = optimizer_type == OptimizerType::bidirectional_evolution ?
-          1.0 : volume_fraction;
+        host_design(i) = initial_design.empty() ?
+          (optimizer_type == OptimizerType::bidirectional_evolution ?
+             1.0 : volume_fraction) : initial_design[i];
       for (std::size_t i = 0; i < n_cells; ++i)
         {
           host_volumes(i) = !has_domain_regions || role_mapping.roles[i] ==
@@ -1632,7 +1641,8 @@ namespace topd2
     const double minimum_density,
     const std::vector<ElasticityLoadCase3D> &load_cases,
     const unsigned int polynomial_degree, const bool on_the_fly_filter,
-    const DomainRegions3D &domain_regions)
+    const DomainRegions3D &domain_regions,
+    const std::vector<double> &initial_design)
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
@@ -1673,7 +1683,8 @@ namespace topd2
                                                   minimum_density,
                                                   polynomial_degree,
                                                   on_the_fly_filter,
-                                                  domain_regions);
+                                                  domain_regions,
+                                                  initial_design);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -1709,7 +1720,8 @@ namespace topd2
                                                 minimum_density,
                                                 polynomial_degree,
                                                 on_the_fly_filter,
-                                                domain_regions);
+                                                domain_regions,
+                                                initial_design);
   }
 
   ElasticityComplianceResult

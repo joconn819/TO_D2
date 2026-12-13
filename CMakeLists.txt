@@ -29,7 +29,7 @@ if(BUILD_TESTING)
     add_test(NAME cuda_build_environment_rules
       COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_SOURCE_DIR}/tests/check_cuda_build_environment.py"
-        "${CMAKE_BINARY_DIR}" topd2)
+        "${CMAKE_BINARY_DIR}")
     set_tests_properties(cuda_build_environment_rules PROPERTIES RUN_SERIAL TRUE)
   endif()
   add_executable(test_original_inequality_kkt
@@ -388,6 +388,18 @@ if(BUILD_TESTING)
     add_test(NAME gcmma_update_cuda COMMAND test_gcmma_update cuda)
     set_tests_properties(gcmma_update_cuda PROPERTIES RUN_SERIAL TRUE
       ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  endif()
+  add_executable(test_nand_volume_adapters tests/test_nand_volume_adapters.cc)
+  target_link_libraries(test_nand_volume_adapters PRIVATE Kokkos::kokkos)
+  add_test(NAME nand_volume_adapters_serial
+    COMMAND test_nand_volume_adapters serial)
+  set_tests_properties(nand_volume_adapters_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  if(Kokkos_ENABLE_CUDA)
+    add_test(NAME nand_volume_adapters_cuda
+      COMMAND test_nand_volume_adapters cuda)
+    set_tests_properties(nand_volume_adapters_cuda PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
   endif()
   set(_gcmma_case_file "${CMAKE_SOURCE_DIR}/cases/gcmma-cantilever-2d.json")
   set(_gcmma_serial_directory
@@ -1035,6 +1047,163 @@ if(BUILD_TESTING)
       PROPERTIES ENVIRONMENT_MODIFICATION
         "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   endforeach()
+
+  set(_heat_constraint_fixed_region_case
+    "${CMAKE_SOURCE_DIR}/cases/heat-mean-temperature-constraint-3d-fixed-region.json")
+  set(_heat_constraint_fixed_region_serial_directory
+    "${CMAKE_BINARY_DIR}/case-runs/heat-mean-temperature-constraint-3d-fixed-region-serial")
+  set(_heat_constraint_fixed_region_serial_prefix
+    "${_heat_constraint_fixed_region_serial_directory}/heat-mean-temperature-constraint-3d-fixed-region")
+  add_test(NAME heat_response_constraint_3d_fixed_region_run_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+      "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+      "${_heat_constraint_fixed_region_case}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_heat_constraint_fixed_region_serial_directory}")
+  add_test(NAME heat_response_constraint_3d_fixed_region_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_heat_response_constraint_fixed_region_3d.py"
+      "${_heat_constraint_fixed_region_serial_prefix}")
+  set_tests_properties(heat_response_constraint_3d_fixed_region_outputs_serial
+    PROPERTIES DEPENDS heat_response_constraint_3d_fixed_region_run_serial)
+  set_tests_properties(heat_response_constraint_3d_fixed_region_run_serial
+    heat_response_constraint_3d_fixed_region_outputs_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  if(Kokkos_ENABLE_CUDA)
+    set(_heat_constraint_fixed_region_cuda_directory
+      "${CMAKE_BINARY_DIR}/case-runs/heat-mean-temperature-constraint-3d-fixed-region-cuda")
+    set(_heat_constraint_fixed_region_cuda_prefix
+      "${_heat_constraint_fixed_region_cuda_directory}/heat-mean-temperature-constraint-3d-fixed-region")
+    add_test(NAME heat_response_constraint_3d_fixed_region_run_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+        "${_heat_constraint_fixed_region_case}" --executable "$<TARGET_FILE:topd2>"
+        --backend cuda --output-dir "${_heat_constraint_fixed_region_cuda_directory}")
+    add_test(NAME heat_response_constraint_3d_fixed_region_outputs_cuda
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_response_constraint_fixed_region_3d.py"
+        "${_heat_constraint_fixed_region_cuda_prefix}")
+    add_test(NAME heat_response_constraint_3d_fixed_region_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_heat_response_constraint.py"
+        "${_heat_constraint_fixed_region_serial_prefix}"
+        "${_heat_constraint_fixed_region_cuda_prefix}"
+        --allow-initial-feasible)
+    set_tests_properties(heat_response_constraint_3d_fixed_region_outputs_cuda
+      heat_response_constraint_3d_fixed_region_backend_parity PROPERTIES
+      DEPENDS "heat_response_constraint_3d_fixed_region_run_serial;heat_response_constraint_3d_fixed_region_run_cuda")
+    set_tests_properties(heat_response_constraint_3d_fixed_region_run_cuda
+      heat_response_constraint_3d_fixed_region_outputs_cuda
+      heat_response_constraint_3d_fixed_region_backend_parity PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "CUDA_VISIBLE_DEVICES=0;OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1"
+      ENVIRONMENT_MODIFICATION
+        "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
+
+  # A frozen optimized 3D Q1 cantilever field is conservatively coarsened to
+  # Q2 for an independent response check. SciPy is an optional reference
+  # dependency, so always run the application CPU/CUDA checks and add the
+  # independent solve when the selected Python has NumPy and SciPy installed.
+  set(_q2_optimized_field_case
+    "${CMAKE_SOURCE_DIR}/cases/elasticity-cantilever-q2-optimized-field-8x8x16.json")
+  set(_q2_optimized_field_design
+    "${CMAKE_SOURCE_DIR}/cases/elasticity-cantilever-q2-optimized-field-8x8x16-density.json")
+  set(_q2_optimized_field_backends serial)
+  if(Kokkos_ENABLE_CUDA)
+    list(APPEND _q2_optimized_field_backends cuda)
+  endif()
+  foreach(_q2_backend IN LISTS _q2_optimized_field_backends)
+    set(_q2_optimized_field_directory
+      "${CMAKE_BINARY_DIR}/case-runs/elasticity-cantilever-q2-optimized-field-8x8x16-${_q2_backend}")
+    set(_q2_optimized_field_prefix
+      "${_q2_optimized_field_directory}/elasticity-cantilever-q2-optimized-field-8x8x16")
+    add_test(NAME "elasticity_q2_optimized_field_run_${_q2_backend}"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+        "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+        "${_q2_optimized_field_case}" --executable "$<TARGET_FILE:topd2>"
+        --backend "${_q2_backend}" --output-dir "${_q2_optimized_field_directory}"
+        --no-realization)
+    add_test(NAME "elasticity_q2_optimized_field_outputs_${_q2_backend}"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_elasticity_q2_optimized_field.py"
+        "${_q2_optimized_field_prefix}" "${_q2_optimized_field_design}" - 2e-6)
+    set_tests_properties("elasticity_q2_optimized_field_outputs_${_q2_backend}"
+      PROPERTIES DEPENDS "elasticity_q2_optimized_field_run_${_q2_backend}")
+    set_tests_properties("elasticity_q2_optimized_field_run_${_q2_backend}"
+      "elasticity_q2_optimized_field_outputs_${_q2_backend}"
+      PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+    if(Kokkos_ENABLE_CUDA)
+      set_tests_properties("elasticity_q2_optimized_field_run_${_q2_backend}"
+        "elasticity_q2_optimized_field_outputs_${_q2_backend}"
+        PROPERTIES ENVIRONMENT_MODIFICATION
+          "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    else()
+      set_tests_properties("elasticity_q2_optimized_field_run_${_q2_backend}"
+        "elasticity_q2_optimized_field_outputs_${_q2_backend}"
+        PROPERTIES ENVIRONMENT_MODIFICATION
+          "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    endif()
+  endforeach()
+  if(Kokkos_ENABLE_CUDA)
+    set(_q2_optimized_field_serial_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/elasticity-cantilever-q2-optimized-field-8x8x16-serial/elasticity-cantilever-q2-optimized-field-8x8x16")
+    set(_q2_optimized_field_cuda_prefix
+      "${CMAKE_BINARY_DIR}/case-runs/elasticity-cantilever-q2-optimized-field-8x8x16-cuda/elasticity-cantilever-q2-optimized-field-8x8x16")
+    add_test(NAME elasticity_q2_optimized_field_backend_parity
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+        "${_q2_optimized_field_serial_prefix}.csv"
+        "${_q2_optimized_field_cuda_prefix}.csv")
+    set_tests_properties(elasticity_q2_optimized_field_backend_parity
+      PROPERTIES DEPENDS
+        "elasticity_q2_optimized_field_run_serial;elasticity_q2_optimized_field_run_cuda"
+        RUN_SERIAL TRUE)
+  endif()
+
+  set(TO_D2_REFERENCE_PYTHON "${Python3_EXECUTABLE}" CACHE FILEPATH
+    "Python with NumPy and SciPy for independent reference checks")
+  execute_process(COMMAND "${TO_D2_REFERENCE_PYTHON}" -c "import numpy, scipy"
+    RESULT_VARIABLE _q2_reference_python_status
+    OUTPUT_QUIET ERROR_QUIET)
+  if(_q2_reference_python_status EQUAL 0)
+    set(_q2_reference_json
+      "${CMAKE_BINARY_DIR}/references/elasticity-cantilever-q2-optimized-field-8x8x16.json")
+    add_test(NAME elasticity_q2_optimized_field_independent_reference
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+        "${TO_D2_REFERENCE_PYTHON}"
+        "${CMAKE_SOURCE_DIR}/tools/independent_q2_3d_cantilever.py"
+        "${CMAKE_SOURCE_DIR}/cases/elasticity-cantilever-16x16x32-realization.json"
+        "${CMAKE_SOURCE_DIR}/docs/assets/data/elasticity-cantilever-16x16x32-realization/density.vtu"
+        --target-q2-case "${_q2_optimized_field_case}"
+        --application-summary "${_q2_optimized_field_serial_prefix}.optimization.json"
+        --output "${_q2_reference_json}")
+    set_tests_properties(elasticity_q2_optimized_field_independent_reference
+      PROPERTIES DEPENDS elasticity_q2_optimized_field_run_serial RUN_SERIAL TRUE
+      ENVIRONMENT "OMP_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
+    foreach(_q2_backend IN LISTS _q2_optimized_field_backends)
+      set(_q2_optimized_field_prefix
+        "${CMAKE_BINARY_DIR}/case-runs/elasticity-cantilever-q2-optimized-field-8x8x16-${_q2_backend}/elasticity-cantilever-q2-optimized-field-8x8x16")
+      add_test(NAME "elasticity_q2_optimized_field_reference_check_${_q2_backend}"
+        COMMAND "${Python3_EXECUTABLE}"
+          "${CMAKE_SOURCE_DIR}/tests/check_elasticity_q2_optimized_field.py"
+          "${_q2_optimized_field_prefix}" "${_q2_optimized_field_design}"
+          "${_q2_reference_json}" 2e-6)
+      set_tests_properties(
+        "elasticity_q2_optimized_field_reference_check_${_q2_backend}"
+        PROPERTIES DEPENDS
+          "elasticity_q2_optimized_field_run_${_q2_backend};elasticity_q2_optimized_field_independent_reference"
+          RUN_SERIAL TRUE)
+    endforeach()
+  else()
+    message(STATUS
+      "SciPy not found in TO_D2_REFERENCE_PYTHON; independent Q2 reference CTest is disabled")
+  endif()
 
   set(_elasticity_displacement_case_file
     "${CMAKE_SOURCE_DIR}/cases/elasticity-displacement-constraint-2d.json")

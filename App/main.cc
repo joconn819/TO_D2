@@ -258,44 +258,44 @@ namespace
     return regions;
   }
 
-  std::vector<double> read_initial_heat_design(
+  std::vector<double> read_initial_design(
     const std::unordered_map<std::string, std::string> &options)
   {
     const auto found = options.find("--initial-design-csv");
     if (found == options.end())
       return {};
     if (std::filesystem::file_size(found->second) > 64ULL * 1024 * 1024)
-      throw std::invalid_argument("initial heat design CSV must be at most 64 MiB");
+      throw std::invalid_argument("initial design CSV must be at most 64 MiB");
     std::ifstream input(found->second);
     if (!input)
-      throw std::invalid_argument("cannot open initial heat design CSV: " +
+      throw std::invalid_argument("cannot open initial design CSV: " +
                                   found->second);
     std::string line;
     if (!std::getline(input, line) || line != "active_design_index,design_value")
       throw std::invalid_argument(
-        "initial heat design CSV must start with active_design_index,design_value");
+        "initial design CSV must start with active_design_index,design_value");
     std::vector<double> values;
     while (std::getline(input, line))
       {
         if (line.empty())
-          throw std::invalid_argument("initial heat design CSV has an empty row");
+          throw std::invalid_argument("initial design CSV has an empty row");
         std::istringstream row(line);
         std::string index_field, value_field, extra;
         if (!std::getline(row, index_field, ',') ||
             !std::getline(row, value_field, ',') ||
             std::getline(row, extra, ','))
           throw std::invalid_argument(
-            "initial heat design CSV rows must have exactly two columns");
+            "initial design CSV rows must have exactly two columns");
         std::size_t index_consumed = 0;
         const auto index = std::stoull(index_field, &index_consumed);
         if (index_consumed != index_field.size() || index != values.size())
           throw std::invalid_argument(
-            "initial heat design CSV indices must be contiguous from zero");
+            "initial design CSV indices must be contiguous from zero");
         std::size_t value_consumed = 0;
         const double value = std::stod(value_field, &value_consumed);
         if (value_consumed != value_field.size() || !std::isfinite(value))
           throw std::invalid_argument(
-            "initial heat design CSV values must be finite numbers");
+            "initial design CSV values must be finite numbers");
         values.push_back(value);
       }
     return values;
@@ -1116,6 +1116,8 @@ namespace
                << original_kkt_estimate->dual_infeasibility << ",\n"
                << "    \"complementarity\": "
                << original_kkt_estimate->complementarity << ",\n"
+               << "    \"normalized_complementarity\": "
+               << original_kkt_estimate->normalized_complementarity << ",\n"
                << "    \"projected_stationarity\": "
                << original_kkt_estimate->projected_stationarity << ",\n"
                << "    \"normalized_projected_stationarity\": "
@@ -2801,6 +2803,13 @@ int main(int argc, char **argv)
           const auto optimization_call_start = Clock::now();
           if (dimension == 3)
             {
+              const auto initial_design = read_initial_design(options);
+              if (!initial_design.empty() &&
+                  (formulation != topd2::OptimizationFormulation::nand ||
+                   benchmark != "cantilever" ||
+                   required(options, "--response-type") != "compliance"))
+                throw std::invalid_argument(
+                  "initial elasticity design requires 3D NAND cantilever compliance optimization");
               if (benchmark != "cantilever")
                 throw std::invalid_argument(
                   "3D elasticity currently supports the cantilever benchmark only");
@@ -2836,7 +2845,8 @@ int main(int argc, char **argv)
                 minimum_density,
                 elasticity_load_cases_3d,
                 polynomial_degree, selected_on_the_fly_filter(options),
-                design_regions_3d);
+                design_regions_3d,
+                initial_design);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(
@@ -3010,7 +3020,7 @@ int main(int argc, char **argv)
             parse_heat_sink_patch_2d(options);
           const topd2::HeatSinkPatch3D heat_sink_patch_3d =
             parse_heat_sink_patch_3d(options);
-          const auto initial_design = read_initial_heat_design(options);
+          const auto initial_design = read_initial_design(options);
           if (!initial_design.empty() &&
               (formulation != topd2::OptimizationFormulation::nand ||
                benchmark != "volume_to_sink" ||

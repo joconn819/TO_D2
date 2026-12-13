@@ -10,7 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from case_config import load_case
-from topd2 import _case_realization_attachments, _domain_role_map
+from topd2 import (_case_realization_attachments, _domain_role_map,
+                   _stage_initial_design)
 
 sys.path.insert(0, str(ROOT / "tests"))
 from test_density_input import write_fixture
@@ -18,6 +19,22 @@ from test_voxel_surface import write_ascii_hex_vtu
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_runner_stages_q2_initial_design_in_structured_order(self):
+        case_path = ROOT / "cases/elasticity-cantilever-q2-optimized-field-8x8x16.json"
+        case = load_case(case_path)
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            directory = Path(temporary_directory)
+            staged_json, csv_path = _stage_initial_design(
+                case, case_path, directory)
+            self.assertEqual(json.loads(staged_json.read_text()), json.loads(
+                (ROOT / "cases/elasticity-cantilever-q2-optimized-field-8x8x16-density.json")
+                .read_text()))
+            lines = csv_path.read_text().splitlines()
+            self.assertEqual(lines[0], "active_design_index,design_value")
+            self.assertEqual(len(lines), 1025)
+            self.assertTrue(lines[1].startswith("0,"))
+            self.assertTrue(lines[-1].startswith("1023,"))
+
     def test_l_bracket_case_run_realizes_stl_with_named_groups(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)

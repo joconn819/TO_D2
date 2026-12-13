@@ -10,6 +10,19 @@
 
 namespace topd2
 {
+  inline double normalized_active_volume_constraint_scale(
+    const std::size_t active_cells,
+    const double cell_volume,
+    const double target_volume_fraction)
+  {
+    if (active_cells == 0 || !std::isfinite(cell_volume) || cell_volume <= 0.0 ||
+        !std::isfinite(target_volume_fraction) ||
+        target_volume_fraction <= 0.0)
+      throw std::invalid_argument("invalid active-volume constraint scale");
+    return static_cast<double>(active_cells) * cell_volume *
+      target_volume_fraction;
+  }
+
   struct OriginalInequalityKKTConstraint
   {
     // The convention is g(x) <= 0.
@@ -26,6 +39,7 @@ namespace topd2
     double primal_infeasibility = std::numeric_limits<double>::infinity();
     double dual_infeasibility = std::numeric_limits<double>::infinity();
     double complementarity = std::numeric_limits<double>::infinity();
+    double normalized_complementarity = std::numeric_limits<double>::infinity();
     double projected_stationarity = std::numeric_limits<double>::infinity();
     double normalized_projected_stationarity =
       std::numeric_limits<double>::infinity();
@@ -60,7 +74,7 @@ namespace topd2
     result.estimated = true;
     result.inequality_multipliers.assign(m, 0.0);
     std::vector<unsigned char> at_lower(n, 0), at_upper(n, 0);
-    double objective_scale = 1.0;
+    double objective_scale = 0.0;
     double bound_violation = 0.0;
     for (std::size_t i = 0; i < n; ++i)
       {
@@ -78,6 +92,12 @@ namespace topd2
         if (at_upper[i]) ++result.active_upper_bounds;
         if (!at_lower[i] && !at_upper[i]) ++result.free_variables;
       }
+    // Normalize stationarity and complementarity by the actual objective
+    // gradient scale, so multiplying the objective by a positive constant
+    // does not change the reported convergence decision. The all-zero case
+    // uses one to avoid a zero denominator.
+    if (objective_scale == 0.0)
+      objective_scale = 1.0;
     result.bound_infeasibility = bound_violation;
 
     std::vector<std::vector<double>> scaled_gradients(
@@ -218,6 +238,8 @@ namespace topd2
           std::abs(result.inequality_multipliers[r] *
                    constraints[r].residual));
       }
+    result.normalized_complementarity =
+      result.complementarity / objective_scale;
 
     double projected_stationarity = 0.0;
     double multiplier_fit = 0.0;
@@ -248,7 +270,7 @@ namespace topd2
     result.converged =
       result.primal_infeasibility <= convergence_tolerance &&
       result.dual_infeasibility <= convergence_tolerance &&
-      result.complementarity <= convergence_tolerance &&
+      result.normalized_complementarity <= convergence_tolerance &&
       result.bound_infeasibility <= convergence_tolerance &&
       result.normalized_projected_stationarity <= convergence_tolerance;
     return result;

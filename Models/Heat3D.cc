@@ -1391,12 +1391,12 @@ namespace topd2
       if (!domain_regions.empty() &&
           (projection.enabled ||
            regularization.type != DensityRegularizationType::none ||
-           !response_constraints.empty() || !response_region.name.empty() ||
+           !response_region.name.empty() ||
            sensitivity_filter || is_beso_optimizer(optimizer_type) ||
            (optimizer_type != OptimizerType::optimality_criteria &&
             optimizer_type != OptimizerType::moving_asymptotes)))
         throw std::invalid_argument(
-          "3D heat domain roles currently require OC or MMA volume-to-sink optimization without projection, regularization, response constraints, or sensitivity filtering");
+          "3D heat domain roles currently require OC or MMA without projection, regularization, a separate response objective, or sensitivity filtering");
       const auto role_mapping = resolve_heat_domain_roles_3d(
         nx, ny, nz, domain_regions);
       const bool has_domain_regions = !domain_regions.empty();
@@ -1797,9 +1797,17 @@ namespace topd2
             const auto host_design_constraint_sensitivity =
               Kokkos::create_mirror_view_and_copy(
                 Kokkos::HostSpace(), design_constraint_sensitivity);
-            current_response_constraint_gradient.assign(
-              host_design_constraint_sensitivity.data(),
-              host_design_constraint_sensitivity.data() + n_cells);
+            if (has_domain_regions)
+              {
+                current_response_constraint_gradient.resize(n_design);
+                for (std::size_t i = 0; i < n_design; ++i)
+                  current_response_constraint_gradient[i] =
+                    host_design_constraint_sensitivity(active_cell(i));
+              }
+            else
+              current_response_constraint_gradient.assign(
+                host_design_constraint_sensitivity.data(),
+                host_design_constraint_sensitivity.data() + n_cells);
           }
         current_response_constraint_residuals =
           std::move(response_constraint_residuals);
@@ -1873,6 +1881,9 @@ namespace topd2
           volume += density[active_cell(i)] * cell_volume;
         return volume / (static_cast<double>(n_design) * cell_volume);
       };
+      const double normalized_volume_constraint_scale =
+        normalized_active_volume_constraint_scale(
+          n_design, cell_volume, volume_fraction);
       result.history.push_back({0, current.second.first,
                                 volume_fraction_of(current_volume_density), 0.0,
                                 material_interpolation_name(material_interpolation),
@@ -1964,7 +1975,8 @@ namespace topd2
               for (std::size_t i = 0; i < n_design; ++i)
                 {
                   host_constraint_gradients(0, i) =
-                    host_volume_gradient(i) / volume_fraction;
+                    host_volume_gradient(i) /
+                    normalized_volume_constraint_scale;
                   host_constraint_gradients(1, i) =
                     current_response_constraint_gradient[i];
                 }
@@ -2058,8 +2070,9 @@ namespace topd2
             {
               const std::size_t cell = active_cell(i);
               volume_gradient[i] =
-                host_volume_gradient(i) / volume_fraction;
-              response_gradient[i] = current_response_constraint_gradient[cell];
+                host_volume_gradient(i) /
+                normalized_volume_constraint_scale;
+              response_gradient[i] = current_response_constraint_gradient[i];
             }
           result.original_inequality_kkt =
             estimate_original_inequality_kkt(

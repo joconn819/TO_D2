@@ -14,8 +14,10 @@ The 8-update mean-temperature constrained cases run on Kokkos Serial and CUDA de
 | 2D, 8×4 | CUDA | 0 | 0.0123895 | 0.0247078 | 0.0247078 | (22.4123, 0.0412334) |
 | 3D, 4×3×2 | Serial | 0 | 0.0145508 | 0.110455 | 0.0888155 | (9.86412, 0) |
 | 3D, 4×3×2 | CUDA | 0 | 0.0145508 | 0.110455 | 0.0888155 | (9.86412, 0) |
+| 3D, 4×3×2 with 6 passive cells | Serial | 0 | 0.0187672 | 0.151276 | 0.151276 | (5.98881, 0) |
+| 3D, 4×3×2 with 6 passive cells | CUDA | 0 | 0.0187672 | 0.151276 | 0.151276 | (5.98881, 0) |
 
-The Serial/CUDA values agree to numerical precision. None meet the current 1e−4 estimated convergence threshold. The 3D result also has six lower-bound active variables, and its fitted response multiplier is zero; therefore its nonzero stationarity residual is especially clear evidence that this is not a convergence result.
+The Serial/CUDA values agree to numerical precision. A new fixed-region case combines a 3D heat response inequality with six passive void cells; the remaining 18 active design variables give matching CPU/CUDA KKT estimates. Its response cap is deliberately feasible and inactive, so this is evidence for the passive-region volume-gradient normalization and index mapping, not active response-constraint handling. None meet the current 1e−4 estimated convergence threshold. The original unconstrained-region 3D result also has six lower-bound active variables and a zero fitted response multiplier; its nonzero stationarity residual is especially clear evidence that this is not a convergence result.
 
 ## Method and limits
 
@@ -23,4 +25,4 @@ For each final design, the response and volume inequalities use the convention `
 
 This is an estimate based on the model's final discrete gradients. It does not establish an optimizer stop condition, mesh-independent optimality, or accuracy of the constraints' own derivative implementations. The next work is to add directional finite-difference checks for the normalized response gradients, test on a refined constrained heat mesh, and determine whether the residual decay supports a meaningful convergence threshold.
 
-Focused CPU/CUDA case-output and backend-parity checks pass. See the [current roadmap](../PLAN.md) and [recent progress page](../docs/progress.html).
+Focused CPU/CUDA case-output and backend-parity checks pass, including the six-passive-cell fixture. The KKT diagnostic now scales its complementarity by objective-gradient magnitude and normalizes the volume inequality gradient by active design-domain volume. See the [current roadmap](../PLAN.md) and [recent progress page](../docs/progress.html).
