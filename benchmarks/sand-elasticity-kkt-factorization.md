@@ -142,13 +142,16 @@ dimension beyond that base size.
 | Original x-striped | 399 | 3.563940 | 1.571e−2 | 6.61e−15 | 1.99e−13 | 997 | 1,994 | 16:35.60 | 388,004 KiB |
 | Density-only continuation from 399 | 199 | 3.461480 | 1.156 | 7.14e−15 | 9.01e−14 | 772 | 1,715 | 13:47.45 | 398,012 KiB |
 | Original x-striped | 599 | 3.367520 | 4.820e−3 | 1.04e−14 | 3.85e−13 | 1,527 | 3,057 | 26:19.33 | 402,988 KiB |
+| Original x-striped, 1,200-update budget | 918 | 3.337842 | 6.335e−7 | 8.53e−15 | 2.55e−14 | 2,659 | 5,321 | 48:27.82 | 408,520 KiB |
 
-The 599-update run lowers the objective and passes equilibrium and independent
-per-load response checks, but stops above the 1e−6 stationarity target. The
-399-update result is also nonstationary. Restarting from only the 399-update
-density improves objective, but the new SQP run reinitializes L-BFGS curvature
-and ends with worse stationarity (1.156). This is not a converged mesh result.
-The [599-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-599-update-cap/),
+The 918-update run stops feasible and stationary at the 1e−6 gate, with per-load
+PDE residuals 8.53e−15 and 6.61e−15 and independent NAND gaps 2.55e−14 and
+1.53e−14. This closes one refined-mesh stationarity run. The 599- and 399-update
+results are capped trajectories; restarting from only the 399-update density
+improves objective but reinitializes L-BFGS curvature and ends at stationarity
+1.156. One stationary mesh is not a mesh-convergence or multi-start result.
+The [stationary 918-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-stationary-918/),
+[599-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-599-update-cap/),
 [399-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-399-update-cap/),
 [density-only continuation](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-density-continuation-199-update-cap/),
 [49-update diagnostic](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-49-update-cap/),
@@ -161,10 +164,10 @@ The optimizer API stays independent of deal.II, while production UMFPACK code
 assembles sparse state and KKT blocks. Initial equilibrium and feasibility
 restoration reuse sparse UMFPACK factors across load RHS. Large-tier elasticity
 SAND now avoids full BFGS storage with the bounded-memory matrix-free path above.
-The three 16×8 starts establish same-mesh stationarity feasibility. The 24×12
-runs pass equilibrium and NAND checks but remain above the stationarity gate;
-broader initialization, refined-mesh convergence, and common-large-tier
-qualification remain required before making a broader scale claim.
+The three 16×8 starts and one 24×12 start establish stationarity feasibility on
+two mesh tiers. The refined-mesh result is still a single-start finding; mesh
+convergence, broader initialization, and common-large-tier qualification remain
+required before making a broader scale claim.
 
 - [Dense 100-update reference](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-100/)
 - [Sparse 100-update run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-100/)
