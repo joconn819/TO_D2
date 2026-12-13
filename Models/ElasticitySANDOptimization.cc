@@ -324,6 +324,11 @@ namespace topd2
     sqp.stationarity_tolerance = options.stationarity_tolerance;
     sqp.maximum_step_norm = 0.05;
     sqp.nonlinear_feasibility_allowance = 0.0;
+    // The constrained 8x4 pilot showed a catastrophic early BFGS secant
+    // transient above 1e16, while the settled Hessian stayed below 2.4e6.
+    // Restart only after crossing a bound well above that settled range.
+    if (options.has_ks_stress_constraint)
+      sqp.maximum_hessian_abs_entry_before_reset = 1e8;
     sqp.equality_scales.resize(load_count * dofs, 1.0);
     const auto initial_jacobian = callbacks.equality_jacobian(initial);
     for (std::size_t row = 0; row < load_count * dofs; ++row)

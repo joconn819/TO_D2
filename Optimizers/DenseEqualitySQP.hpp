@@ -48,6 +48,9 @@ namespace topd2::optimizers
     double stationarity_tolerance = 1e-7;
     double active_tolerance = 1e-7;
     double initial_hessian_diagonal = 1.0;
+    // Positive infinity disables magnitude-based BFGS restarts.
+    double maximum_hessian_abs_entry_before_reset =
+      std::numeric_limits<double>::infinity();
     // Euclidean trust-region radius in the caller's scaled variable coordinates.
     double maximum_step_norm = 5.0;
     double minimum_step = 1e-10;
@@ -74,6 +77,7 @@ namespace topd2::optimizers
       double normalized_dual_violation = 0.0;
       double kkt_regularization = 0.0;
       double hessian_max_abs_entry = 0.0;
+      bool hessian_magnitude_reset = false;
       double qp_step_norm = 0.0;
       double qp_model_directional_derivative = 0.0;
       double accepted_alpha = 0.0;
@@ -132,6 +136,10 @@ namespace topd2::optimizers
     double qp_solve_seconds = 0.0;
     double feasibility_restoration_seconds = 0.0;
     unsigned int non_descent_hessian_resets = 0;
+    unsigned int hessian_magnitude_resets = 0;
+    double maximum_bfgs_hessian_abs_entry = 0.0;
+    double hessian_abs_entry_reset_threshold =
+      std::numeric_limits<double>::infinity();
     bool converged = false;
     std::string stop_reason = "not_started";
   };
@@ -335,6 +343,8 @@ namespace topd2::optimizers
         options.max_iterations == 0 || options.max_line_search_steps == 0 ||
         !(options.feasibility_tolerance > 0.0) ||
         !(options.stationarity_tolerance > 0.0) ||
+        std::isnan(options.maximum_hessian_abs_entry_before_reset) ||
+        !(options.maximum_hessian_abs_entry_before_reset > 0.0) ||
         !(std::isfinite(options.maximum_step_norm) &&
           options.maximum_step_norm > 0.0) ||
         !(std::isfinite(options.nonlinear_feasibility_allowance) &&
@@ -349,6 +359,8 @@ namespace topd2::optimizers
       throw std::invalid_argument("inequality callback and Jacobian must be paired");
 
     DenseEqualitySQPDiagnostics d;
+    d.hessian_abs_entry_reset_threshold =
+      options.maximum_hessian_abs_entry_before_reset;
     DenseVector x = clamp(initial, lower, upper);
     const std::size_t n = x.size();
     d.variables = static_cast<unsigned int>(n);
@@ -906,6 +918,27 @@ namespace topd2::optimizers
           for (std::size_t i = 0; i < n; ++i)
             for (std::size_t j = 0; j < n; ++j)
               bmat[i][j] += y[i] * y[j] / sy - bs[i] * bs[j] / sbs;
+        if (std::isfinite(options.maximum_hessian_abs_entry_before_reset))
+          {
+            double maximum_hessian_abs_entry = 0.0;
+            for (const auto &row : bmat)
+              for (const double value : row)
+                maximum_hessian_abs_entry = std::max(
+                  maximum_hessian_abs_entry, std::abs(value));
+            d.maximum_bfgs_hessian_abs_entry = std::max(
+              d.maximum_bfgs_hessian_abs_entry, maximum_hessian_abs_entry);
+            if (maximum_hessian_abs_entry >
+                options.maximum_hessian_abs_entry_before_reset)
+              {
+                for (std::size_t i = 0; i < n; ++i)
+                  {
+                    std::fill(bmat[i].begin(), bmat[i].end(), 0.0);
+                    bmat[i][i] = options.initial_hessian_diagonal;
+                  }
+                ++d.hessian_magnitude_resets;
+                d.iteration_trace.back().hessian_magnitude_reset = true;
+              }
+          }
         x = std::move(trial); f = trial_f; c = std::move(trial_c);
         g = std::move(trial_g); grad = std::move(new_grad);
       }

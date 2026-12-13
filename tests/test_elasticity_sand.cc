@@ -176,6 +176,104 @@ namespace
       }
     return true;
   }
+
+  bool check_multiload_case()
+  {
+    topd2::ElasticitySANDOptions2D options;
+    options.subdivisions_x = 4;
+    options.subdivisions_y = 3;
+    options.load_cases = {
+      {"upper-down", 0.5, -1.3, 0.72, 0.24},
+      {"lower-right", 0.5, 0.85, 0.28, 0.31}};
+    const topd2::ElasticitySANDOperator2D model(options);
+    const std::size_t dofs = model.n_dofs();
+    const std::size_t cells = model.n_cells();
+    Vector density(cells), design_direction(cells), state_direction(dofs),
+      residual_direction(dofs);
+    for (std::size_t i = 0; i < cells; ++i)
+      {
+        density[i] = 0.31 + 0.047 * (i % 6) + 0.013 * (i / 6);
+        design_direction[i] = 0.12 * std::cos(0.37 * (i + 1));
+      }
+    for (std::size_t i = 0; i < dofs; ++i)
+      {
+        state_direction[i] = std::cos(0.21 * (i + 2));
+        residual_direction[i] = std::sin(0.17 * (i + 4));
+      }
+
+    constexpr double epsilon = 2e-6;
+    constexpr double finite_difference_tolerance = 2e-8;
+    constexpr double transpose_tolerance = 2e-12;
+    for (unsigned int load = 0; load < model.n_load_cases(); ++load)
+      {
+        Vector displacement(dofs);
+        for (std::size_t i = 0; i < dofs; ++i)
+          displacement[i] = load == 0 ?
+            0.005 * std::sin(0.29 * (i + 1)) :
+            0.011 * std::cos(0.33 * (i + 2)) +
+              0.003 * std::sin(0.11 * (i + 5));
+
+        const auto state_plus = model.residual(
+          perturbed(displacement, state_direction, epsilon), density, load);
+        const auto state_minus = model.residual(
+          perturbed(displacement, state_direction, -epsilon), density, load);
+        Vector state_fd(dofs);
+        for (std::size_t i = 0; i < dofs; ++i)
+          state_fd[i] = (state_plus[i] - state_minus[i]) / (2.0 * epsilon);
+        const auto state_action = model.apply_state_jacobian(
+          state_direction, density);
+        const double state_fd_error = relative_max_error(state_fd, state_action);
+
+        const auto design_plus = model.residual(
+          displacement, perturbed(density, design_direction, epsilon), load);
+        const auto design_minus = model.residual(
+          displacement, perturbed(density, design_direction, -epsilon), load);
+        Vector design_fd(dofs);
+        for (std::size_t i = 0; i < dofs; ++i)
+          design_fd[i] = (design_plus[i] - design_minus[i]) /
+            (2.0 * epsilon);
+        const auto design_action = model.apply_design_jacobian(
+          displacement, density, design_direction);
+        const double design_fd_error = relative_max_error(
+          design_fd, design_action);
+
+        const auto state_transpose = model.apply_state_jacobian_transpose(
+          residual_direction, density);
+        const double state_pairing = dot(residual_direction, state_action);
+        const double state_transpose_pairing =
+          dot(state_transpose, state_direction);
+        const double state_transpose_error = std::abs(
+          state_pairing - state_transpose_pairing) /
+          std::max({1.0, std::abs(state_pairing),
+                    std::abs(state_transpose_pairing)});
+
+        const auto design_transpose = model.apply_design_jacobian_transpose(
+          displacement, density, residual_direction);
+        const double design_pairing = dot(residual_direction, design_action);
+        const double design_transpose_pairing =
+          dot(design_transpose, design_direction);
+        const double design_transpose_error = std::abs(
+          design_pairing - design_transpose_pairing) /
+          std::max({1.0, std::abs(design_pairing),
+                    std::abs(design_transpose_pairing)});
+
+        std::cout << options.load_cases[load].name
+                  << ": indexed state FD=" << state_fd_error
+                  << " design FD=" << design_fd_error
+                  << " state transpose=" << state_transpose_error
+                  << " design transpose=" << design_transpose_error << '\n';
+        if (state_fd_error > finite_difference_tolerance ||
+            design_fd_error > finite_difference_tolerance ||
+            state_transpose_error > transpose_tolerance ||
+            design_transpose_error > transpose_tolerance)
+          {
+            std::cerr << options.load_cases[load].name
+                      << " multi-load derivative check failed\n";
+            return false;
+          }
+      }
+    return true;
+  }
 }
 
 int main()
@@ -209,6 +307,8 @@ int main()
           !check_case(first, "4x3 centered clipped patch state B", 1) ||
           !check_case(second, "3x2 shifted-domain off-center patch state A", 0) ||
           !check_case(second, "3x2 shifted-domain off-center patch state B", 1))
+        return 1;
+      if (!check_multiload_case())
         return 1;
       std::cout << "Elasticity SAND Jacobian, transpose, and KS stress checks passed\n";
       return 0;

@@ -1098,6 +1098,22 @@ namespace
                << sand_fraction_to_boundary_step << ",\n"
                << "    \"non_descent_hessian_resets\": "
                << sand_non_descent_hessian_resets << ",\n"
+               << "    \"hessian_magnitude_resets\": "
+               << (sqp_diagnostics == nullptr ? 0 :
+                   sqp_diagnostics->hessian_magnitude_resets) << ",\n"
+               << "    \"maximum_bfgs_hessian_abs_entry\": ";
+        if (sqp_diagnostics != nullptr && std::isfinite(
+              sqp_diagnostics->maximum_bfgs_hessian_abs_entry))
+          output << sqp_diagnostics->maximum_bfgs_hessian_abs_entry << ",\n";
+        else
+          output << "null,\n";
+        output << "    \"hessian_abs_entry_reset_threshold\": ";
+        if (sqp_diagnostics != nullptr && std::isfinite(
+              sqp_diagnostics->hessian_abs_entry_reset_threshold))
+          output << sqp_diagnostics->hessian_abs_entry_reset_threshold << ",\n";
+        else
+          output << "null,\n";
+        output
                << "    \"last_line_search_objective_change\": "
                << sand_last_line_search_objective_change << ",\n"
                << "    \"last_line_search_directional_derivative\": "
@@ -1171,6 +1187,8 @@ namespace
                        << entry.kkt_regularization
                        << ", \"hessian_max_abs_entry\": "
                        << entry.hessian_max_abs_entry
+                       << ", \"hessian_magnitude_reset\": "
+                       << (entry.hessian_magnitude_reset ? "true" : "false")
                        << ", \"qp_step_norm\": " << entry.qp_step_norm
                        << ", \"qp_model_directional_derivative\": "
                        << entry.qp_model_directional_derivative
