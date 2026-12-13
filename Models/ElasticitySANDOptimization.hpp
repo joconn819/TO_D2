@@ -31,11 +31,16 @@ namespace topd2
     optimizers::DenseEqualitySQPDiagnostics optimizer;
     std::vector<double> final_density;
     std::vector<double> final_displacement;
+    std::vector<std::vector<double>> final_displacements;
+    std::vector<double> displacement_variable_scales;
     double displacement_variable_scale = 1.0;
     double initial_compliance = 0.0;
     double final_compliance = 0.0;
     double final_pde_residual_inf = 0.0;
     double final_relative_pde_residual = 0.0;
+    std::vector<double> load_case_compliances;
+    std::vector<double> initial_load_case_compliances;
+    std::vector<double> load_case_pde_residual_inf;
     double final_volume_fraction = 0.0;
     double initial_ks_stress = 0.0;
     double final_ks_stress = 0.0;

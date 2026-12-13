@@ -104,7 +104,32 @@ namespace topd2
         constrained[i] = constraints.is_constrained(i);
 
       assemble_unit_cell_matrix();
-      assemble_load_vector();
+      load_cases = options.load_cases;
+      if (load_cases.empty())
+        load_cases.push_back({"default", 1.0, options.vertical_resultant,
+                              options.load_patch_center_y,
+                              options.load_patch_width_y});
+      double total_weight = 0.0;
+      for (const auto &load_case : load_cases)
+        {
+          if (load_case.name.empty() || !(std::isfinite(load_case.weight) &&
+              load_case.weight > 0.0) ||
+              !std::isfinite(load_case.vertical_resultant) ||
+              !std::isfinite(load_case.patch_center_y) ||
+              !(std::isfinite(load_case.patch_width_y) &&
+                load_case.patch_width_y > 0.0 &&
+                load_case.patch_width_y <= 1.0 &&
+                load_case.patch_center_y - 0.5 * load_case.patch_width_y >= 0.0 &&
+                load_case.patch_center_y + 0.5 * load_case.patch_width_y <= 1.0))
+            throw std::invalid_argument("invalid elasticity SAND load case");
+          total_weight += load_case.weight;
+        }
+      if (!std::isfinite(total_weight) || std::abs(total_weight - 1.0) > 1e-10)
+        throw std::invalid_argument(
+          "elasticity SAND load case weights must sum to one");
+      rhs_cases.resize(load_cases.size());
+      for (unsigned int i = 0; i < load_cases.size(); ++i)
+        assemble_load_vector(load_cases[i], rhs_cases[i]);
     }
 
     void validate_options() const
@@ -123,7 +148,7 @@ namespace topd2
           !(std::isfinite(options.minimum_stiffness_ratio) &&
             options.minimum_stiffness_ratio > 0.0 &&
             options.minimum_stiffness_ratio < 1.0) ||
-          !std::isfinite(options.vertical_resultant) ||
+          (!options.load_cases.size() && !std::isfinite(options.vertical_resultant)) ||
           !(std::isfinite(options.load_patch_center_y) &&
             std::isfinite(options.load_patch_width_y) &&
             options.load_patch_width_y > 0.0 &&
@@ -184,14 +209,15 @@ namespace topd2
             }
     }
 
-    void assemble_load_vector()
+    void assemble_load_vector(const ElasticitySANDLoadCase2D &load_case,
+                              std::vector<double> &load_rhs) const
     {
-      rhs.assign(dofs, 0.0);
+      load_rhs.assign(dofs, 0.0);
       const double lower = options.domain.y(
-        options.load_patch_center_y - 0.5 * options.load_patch_width_y);
+        load_case.patch_center_y - 0.5 * load_case.patch_width_y);
       const double upper = options.domain.y(
-        options.load_patch_center_y + 0.5 * options.load_patch_width_y);
-      const double traction = options.vertical_resultant / (upper - lower);
+        load_case.patch_center_y + 0.5 * load_case.patch_width_y);
+      const double traction = load_case.vertical_resultant / (upper - lower);
       const QGauss<1> quadrature(2);
       const MappingQ1<2> mapping;
       const FEValuesExtractors::Vector displacement(0);
@@ -237,7 +263,7 @@ namespace topd2
               }
           for (unsigned int i = 0; i < local_dofs; ++i)
             if (!constrained[indices[i]])
-              rhs[indices[i]] += local_rhs[i];
+              load_rhs[indices[i]] += local_rhs[i];
         }
     }
 
@@ -307,7 +333,8 @@ namespace topd2
     DoFHandler<2> dof_handler;
     AffineConstraints<double> constraints;
     std::vector<unsigned char> constrained;
-    std::vector<double> rhs;
+    std::vector<ElasticitySANDLoadCase2D> load_cases;
+    std::vector<std::vector<double>> rhs_cases;
     FullMatrix<double> unit_cell_matrix;
     unsigned int cells = 0;
     unsigned int dofs = 0;
@@ -334,14 +361,22 @@ namespace topd2
     return implementation_->cells;
   }
 
+  unsigned int ElasticitySANDOperator2D::n_load_cases() const
+  {
+    return static_cast<unsigned int>(implementation_->load_cases.size());
+  }
+
   std::vector<double> ElasticitySANDOperator2D::residual(
     const std::vector<double> &displacement,
-    const std::vector<double> &density) const
+    const std::vector<double> &density,
+    const unsigned int load_case) const
   {
+    if (load_case >= implementation_->rhs_cases.size())
+      throw std::out_of_range("elasticity SAND load case index out of range");
     auto result = implementation_->apply_state(displacement, density);
     for (unsigned int i = 0; i < result.size(); ++i)
       if (!implementation_->constrained[i])
-        result[i] -= implementation_->rhs[i];
+        result[i] -= implementation_->rhs_cases[load_case][i];
     return result;
   }
 
@@ -443,7 +478,8 @@ namespace topd2
   ElasticitySANDOperator2D::evaluate_compliance_and_volume(
     const std::vector<double> &displacement,
     const std::vector<double> &density,
-    const double maximum_volume_fraction) const
+    const double maximum_volume_fraction,
+    const unsigned int load_case) const
   {
     auto &impl = *implementation_;
     impl.validate_state(displacement);
@@ -452,16 +488,19 @@ namespace topd2
           maximum_volume_fraction >= 0.0 && maximum_volume_fraction <= 1.0))
       throw std::invalid_argument(
         "elasticity SAND maximum volume fraction must lie in [0, 1]");
+    if (load_case >= impl.rhs_cases.size())
+      throw std::out_of_range("elasticity SAND load case index out of range");
 
     ElasticitySANDResponseEvaluation2D evaluation;
     evaluation.compliance = std::inner_product(
-      impl.rhs.begin(), impl.rhs.end(), displacement.begin(), 0.0);
+      impl.rhs_cases[load_case].begin(), impl.rhs_cases[load_case].end(),
+      displacement.begin(), 0.0);
     evaluation.volume_fraction = std::accumulate(
       density.begin(), density.end(), 0.0) /
       static_cast<double>(impl.cells);
     evaluation.volume_constraint_residual =
       evaluation.volume_fraction - maximum_volume_fraction;
-    evaluation.compliance_displacement_gradient = impl.rhs;
+    evaluation.compliance_displacement_gradient = impl.rhs_cases[load_case];
     evaluation.compliance_density_gradient.assign(impl.cells, 0.0);
     evaluation.volume_displacement_gradient.assign(impl.dofs, 0.0);
     evaluation.volume_density_gradient.assign(

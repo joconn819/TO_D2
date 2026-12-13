@@ -1030,7 +1030,9 @@ namespace
     const double sand_nand_reanalysis_relative_gap = 0.0,
     const double sand_nand_reanalysis_relative_free_residual = 0.0,
     const topd2::optimizers::DenseEqualitySQPDiagnostics *sqp_diagnostics =
-      nullptr)
+      nullptr,
+    const std::vector<double> &sand_load_case_compliances = {},
+    const std::vector<double> &sand_load_case_pde_residuals = {})
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -1054,6 +1056,10 @@ namespace
       {
         output << ",\n  \"sand_diagnostics\": {\n"
              << "    \"pde_residual_inf\": " << sand_pde_residual_inf << ",\n"
+             << "    \"load_case_pde_residual_inf\": [";
+        for (std::size_t i = 0; i < sand_load_case_pde_residuals.size(); ++i)
+          output << (i == 0 ? "" : ", ") << sand_load_case_pde_residuals[i];
+        output << "],\n"
              << "    \"independent_state_reanalysis\": "
              << (sand_has_independent_state_reanalysis ? "true" : "false")
              << ",\n"
@@ -1215,7 +1221,9 @@ namespace
              << "    \"last_ks_violation\": " << beso_local_volume_violation << ",\n"
              << "    \"last_max_local_fraction\": "
              << beso_local_volume_max_fraction << "\n  }";
-    if (!heat_case_aggregation.empty())
+    if (!initial_load_cases.empty())
+      output << ",\n  \"load_case_aggregation\": \"weighted_sum\"";
+    else if (!heat_case_aggregation.empty())
       output << ",\n  \"load_case_aggregation\": \""
              << heat_case_aggregation << "\"";
     if (!initial_load_cases.empty() &&
@@ -1231,7 +1239,19 @@ namespace
             output << "\n    {\"name\": \"" << final.name
                    << "\", \"weight\": " << final.weight
                    << ", \"initial_compliance\": " << initial.compliance
-                   << ", \"final_compliance\": " << final.compliance << '}';
+                   << ", \"final_compliance\": " << final.compliance;
+            if (i < sand_load_case_compliances.size())
+              {
+                const double sand_compliance = sand_load_case_compliances[i];
+                output << ", \"sand_final_compliance\": " << sand_compliance
+                       << ", \"independent_relative_compliance_gap\": "
+                       << std::abs(final.compliance - sand_compliance) /
+                            std::max(std::abs(sand_compliance), 1e-14);
+              }
+            if (i < sand_load_case_pde_residuals.size())
+              output << ", \"sand_pde_residual_inf\": "
+                     << sand_load_case_pde_residuals[i];
+            output << '}';
           }
         output << "\n  ]";
       }
@@ -3014,14 +3034,18 @@ int main(int argc, char **argv)
                 elasticity_displacement_constraint(options);
               const bool only_supported_response =
                 ks_constraint.has_value() && !displacement_response.has_value();
-              if (!only_supported_response ||
-                  options.count("--elasticity-load-cases-json") != 0 ||
+              const bool has_load_cases =
+                options.count("--elasticity-load-cases-json") != 0;
+              if ((!only_supported_response &&
+                   !(has_load_cases && !ks_constraint.has_value() &&
+                     !displacement_response.has_value())) ||
+                  (has_load_cases && ks_constraint.has_value()) ||
                   options.count("--domain-regions-json") != 0 ||
                   options.count("--initial-design-csv") != 0 ||
                   options.count("--checkpoint-file") != 0 ||
                   options.count("--resume-from") != 0)
                 throw std::invalid_argument(
-                  "elasticity SAND_SQP supports at most one KS maximum-stress constraint and no load cases, domain regions, warm starts, or checkpoints");
+                  "elasticity SAND_SQP supports volume-only weighted-sum load cases or one single-load KS maximum-stress constraint; domain regions, warm starts, and checkpoints are unsupported");
             }
         }
       topd2::LinearSolverOptions solver_options;
@@ -3121,6 +3145,14 @@ int main(int argc, char **argv)
                 load_patch_2d.center_y;
               sand_options.problem.load_patch_width_y =
                 load_patch_2d.width_y;
+              for (const auto &load_case : elasticity_load_cases)
+                sand_options.problem.load_cases.push_back(
+                  {load_case.name,
+                   load_case.weight,
+                   load_case.vertical_traction * geometry_2d.height *
+                     load_case.patch.width_y,
+                   load_case.patch.center_y,
+                   load_case.patch.width_y});
               sand_options.maximum_iterations = iterations;
               sand_options.maximum_volume_fraction = volume_fraction;
               if (ks_stress_constraint)
@@ -3136,15 +3168,53 @@ int main(int argc, char **argv)
               sand_result = topd2::optimize_elasticity_sand_2d(
                 sand_options);
               elasticity_sand = true;
-              sand_nand_reanalysis =
-                topd2::analyze_elasticity_cantilever_fixed_density(
-                  subdivisions_x, subdivisions_y,
-                  sand_options.problem.young_modulus,
-                  sand_options.problem.poisson_ratio,
-                  finite_number(options, "--vertical-traction"),
-                  sand_result.final_density, penalty,
-                  minimum_stiffness_ratio, linear_solver, solver_options,
-                  load_patch_2d, geometry_2d);
+              if (elasticity_load_cases.empty())
+                sand_nand_reanalysis =
+                  topd2::analyze_elasticity_cantilever_fixed_density(
+                    subdivisions_x, subdivisions_y,
+                    sand_options.problem.young_modulus,
+                    sand_options.problem.poisson_ratio,
+                    finite_number(options, "--vertical-traction"),
+                    sand_result.final_density, penalty,
+                    minimum_stiffness_ratio, linear_solver, solver_options,
+                    load_patch_2d, geometry_2d);
+              if (!elasticity_load_cases.empty())
+                {
+                  double weighted_nand_compliance = 0.0;
+                  double maximum_free_residual = 0.0;
+                  for (std::size_t case_index = 0;
+                       case_index < elasticity_load_cases.size(); ++case_index)
+                    {
+                      const auto &load_case = elasticity_load_cases[case_index];
+                      const topd2::ElasticityLoadPatch2D patch{
+                        load_case.patch.center_y, load_case.patch.width_y};
+                      const auto case_analysis =
+                        topd2::analyze_elasticity_cantilever_fixed_density(
+                          subdivisions_x, subdivisions_y,
+                          sand_options.problem.young_modulus,
+                          sand_options.problem.poisson_ratio,
+                          load_case.vertical_traction,
+                          sand_result.final_density, penalty,
+                          minimum_stiffness_ratio, linear_solver,
+                          solver_options, patch, geometry_2d);
+                      weighted_nand_compliance +=
+                        load_case.weight * case_analysis.compliance;
+                      maximum_free_residual = std::max(
+                        maximum_free_residual,
+                        case_analysis.relative_free_residual);
+                      result.initial_load_case_responses.push_back(
+                        {load_case.name, load_case.weight,
+                         sand_result.initial_load_case_compliances[case_index]});
+                      result.final_load_case_responses.push_back(
+                        {load_case.name, load_case.weight,
+                         case_analysis.compliance});
+                      sand_nand_reanalysis.state_solve = case_analysis.state_solve;
+                      sand_nand_reanalysis.dofs = case_analysis.dofs;
+                    }
+                  sand_nand_reanalysis.compliance = weighted_nand_compliance;
+                  sand_nand_reanalysis.relative_free_residual =
+                    maximum_free_residual;
+                }
               sand_has_independent_nand_reanalysis = true;
               if (sand_options.has_ks_stress_constraint)
                 {
@@ -3442,7 +3512,11 @@ int main(int argc, char **argv)
                      sand_result.final_compliance) /
               std::max(std::abs(sand_result.final_compliance), 1e-14),
             sand_nand_reanalysis.relative_free_residual,
-            elasticity_sand ? &sand_result.optimizer : nullptr);
+            elasticity_sand ? &sand_result.optimizer : nullptr,
+            elasticity_load_cases.empty() ? std::vector<double>{} :
+              sand_result.load_case_compliances,
+            elasticity_load_cases.empty() ? std::vector<double>{} :
+              sand_result.load_case_pde_residual_inf);
           if (report_maximum_von_mises_stress)
             append_reported_von_mises_metric(
               output_prefix, result.maximum_von_mises_stress);

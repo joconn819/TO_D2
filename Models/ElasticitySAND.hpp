@@ -3,10 +3,20 @@
 #include "DomainGeometry.hpp"
 
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace topd2
 {
+  struct ElasticitySANDLoadCase2D
+  {
+    std::string name;
+    double weight = 1.0;
+    double vertical_resultant = -1.0;
+    double patch_center_y = 0.5;
+    double patch_width_y = 0.2;
+  };
+
   struct ElasticitySANDResponseEvaluation2D
   {
     double compliance = 0.0;
@@ -42,6 +52,9 @@ namespace topd2
     double vertical_resultant = -1.0;
     double load_patch_center_y = 0.5;
     double load_patch_width_y = 0.2;
+    // When nonempty, these cases replace the legacy single-load fields.
+    // Weights must sum to one. Empty preserves the original single-load API.
+    std::vector<ElasticitySANDLoadCase2D> load_cases;
   };
 
   // Full-space residual actions for structured, generated 2D Q1 plane-strain
@@ -62,10 +75,12 @@ namespace topd2
 
     unsigned int n_dofs() const;
     unsigned int n_cells() const;
+    unsigned int n_load_cases() const;
 
     // R(u,rho) = K(rho)u - f on free rows and u on homogeneous fixed rows.
     std::vector<double> residual(const std::vector<double> &displacement,
-                                 const std::vector<double> &density) const;
+                                 const std::vector<double> &density,
+                                 unsigned int load_case = 0) const;
 
     // Apply R_u v and R_u^T w. The constrained system is symmetric.
     std::vector<double> apply_state_jacobian(
@@ -90,7 +105,8 @@ namespace topd2
     ElasticitySANDResponseEvaluation2D evaluate_compliance_and_volume(
       const std::vector<double> &displacement,
       const std::vector<double> &density,
-      double maximum_volume_fraction) const;
+      double maximum_volume_fraction,
+      unsigned int load_case = 0) const;
 
     // KS aggregate of quadrature-sampled plane-strain von Mises stress and
     // its full-space state/design partial derivatives.
