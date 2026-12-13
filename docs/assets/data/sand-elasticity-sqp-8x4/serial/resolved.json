@@ -101,7 +101,7 @@
     "filter_radius": 0.0,
     "filter_storage": "csr",
     "initial_design_file": null,
-    "iterations": 200,
+    "iterations": 1000,
     "material_interpolation": "SIMP",
     "minimum_conductivity_ratio": 0.001,
     "minimum_density": 0.001,
@@ -127,7 +127,7 @@
   "optimizer": "SAND_SQP",
   "outputs": {
     "density_field": "final",
-    "directory": "/tmp/tod2-sand-elasticity-8x4",
+    "directory": "/tmp/tod2-sand-elasticity-8x4-converged",
     "report_maximum_von_mises_stress": false
   },
   "physics": "elasticity",
