@@ -381,6 +381,15 @@ if(BUILD_TESTING)
       ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   endif()
 
+  add_executable(test_elasticity_sand
+    tests/test_elasticity_sand.cc Models/ElasticitySAND.cc)
+  deal_ii_setup_target(test_elasticity_sand)
+  add_test(NAME elasticity_sand_jacobian_actions
+    COMMAND test_elasticity_sand)
+  set_tests_properties(elasticity_sand_jacobian_actions PROPERTIES
+    RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1")
+
   add_executable(test_gcmma_update tests/test_gcmma_update.cc)
   target_link_libraries(test_gcmma_update PRIVATE Kokkos::kokkos)
   add_test(NAME gcmma_update_serial COMMAND test_gcmma_update serial)
