@@ -143,14 +143,19 @@ dimension beyond that base size.
 | Density-only continuation from 399 | 199 | 3.461480 | 1.156 | 7.14e−15 | 9.01e−14 | 772 | 1,715 | 13:47.45 | 398,012 KiB |
 | Original x-striped | 599 | 3.367520 | 4.820e−3 | 1.04e−14 | 3.85e−13 | 1,527 | 3,057 | 26:19.33 | 402,988 KiB |
 | Original x-striped, 1,200-update budget | 918 | 3.337842 | 6.335e−7 | 8.53e−15 | 2.55e−14 | 2,659 | 5,321 | 48:27.82 | 408,520 KiB |
+| Uniform start, 1,200-update budget | 1,199 | 3.567802 | 5.025e−2 | 1.11e−14 | 6.46e−14 | 3,409 | 6,818 | 1:03:16 | 398,296 KiB |
 
 The 918-update run stops feasible and stationary at the 1e−6 gate, with per-load
 PDE residuals 8.53e−15 and 6.61e−15 and independent NAND gaps 2.55e−14 and
-1.53e−14. This closes one refined-mesh stationarity run. The 599- and 399-update
-results are capped trajectories; restarting from only the 399-update density
-improves objective but reinitializes L-BFGS curvature and ends at stationarity
-1.156. One stationary mesh is not a mesh-convergence or multi-start result.
+1.53e−14. The uniform-start 1,200-update run also passes equilibrium and independent NAND
+checks but reaches its cap at stationarity 5.025e−2 and compliance 3.567802. The
+two 24×12 starts therefore reach distinct endpoints; only the x-striped start
+passes stationarity. The 599- and 399-update runs are earlier capped
+trajectories; restarting from only the 399-update density improves objective
+but reinitializes L-BFGS curvature and ends at stationarity 1.156. This shows
+start sensitivity, not mesh convergence.
 The [stationary 918-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-stationary-918/),
+[uniform-start 1,199-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-uniform-matrix-free-1199-update-cap/),
 [599-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-599-update-cap/),
 [399-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-399-update-cap/),
 [density-only continuation](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-density-continuation-199-update-cap/),
