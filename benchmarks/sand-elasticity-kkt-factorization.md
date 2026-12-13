@@ -230,18 +230,26 @@ transpose map. Radius zero retains the original identity path. A serialized
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Uniform, 12 pairs; 0.05 step radius | Line-search failure | 2,133 | 8.508231 | 9.078e−4 | 2.95e−15 | 2.11e−14 | 5.69e−8 | 7:46.38 | 83,272 KiB |
 | Uniform, 24 pairs; 0.05 step radius | Line-search failure | 2,893 | 8.508231 | 9.078e−4 | 3.29e−15 | 2.11e−14 | 8.89e−8 | 11:10.58 | 127,940 KiB |
+| Uniform, radius 0.1875; 0.05 step | Stalled step | 806 | 7.141939 | 2.934e−3 | 5.83e−15 | 2.07e−14 | 9.33e−8 | 1:49.93 | 83,116 KiB |
+| Uniform, radius 0.1875; 0.25 step | Line-search failure | 532 | 7.141939 | 2.934e−3 | 4.69e−15 | 6.93e−14 | 4.79e−10 | 1:22.64 | 83,844 KiB |
 | X-striped, 12 pairs; 0.05 step radius | Line-search failure | 2,268 | 8.457667 | 2.549e−3 | 3.86e−15 | 2.82e−14 | 7.57e−8 | 7:10.05 | 125,304 KiB |
 
 All runs satisfy the PDE and independent response checks, but none meets
 the stationarity gate. The uniform 24-pair result has effectively the same
 compliance and stationarity as the 12-pair result, with more resets and longer
-runtime, so the implementation retains 12 pairs. The larger 0.25 packed step
-radius also reached line-search failure from x stripes (stationarity
-2.914e−3 at update 2,736). Treat these as filter and globalization
-diagnostics, not converged designs. Stationary coarse/fine cases at a shared
-positive physical length scale remain necessary for mesh-convergence evidence.
+runtime, so the implementation retains 12 pairs. A smaller physical radius
+of 0.1875 reaches a lower-compliance point, but both packed step sizes stop at
+the same stationarity floor: the normalized Lagrangian-gradient component is
+about 1.5e−11 while normalized dual violation is 2.934e−3 with 94 active
+bounds. KKT residuals remain below 1e−7, suggesting the next work belongs in
+active-bound dual feasibility/globalization rather than larger L-BFGS memory.
+The larger 0.25 packed step radius at physical filter 0.25 also failed from x
+stripes (stationarity 2.914e−3 at update 2,736). Treat these as filter and
+SQP diagnostics, not converged designs. Stationary coarse/fine cases at a
+shared positive physical length scale remain necessary for mesh-convergence
+evidence.
 
-Archives: [uniform 12-pair start](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-uniform-line-search-failure-2133/README.md) · [x-striped start](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-xstripe-line-search-failure-2268/README.md) · [uniform 24-pair tuning run](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-uniform-lbfgs24-line-search-failure-2893/README.md).
+Archives: [uniform radius 0.25, 12 pairs](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-uniform-line-search-failure-2133/README.md) · [x-striped radius 0.25](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-xstripe-line-search-failure-2268/README.md) · [uniform 24-pair tuning run](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-uniform-lbfgs24-line-search-failure-2893/README.md) · [radius 0.1875 stalled step](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter01875-uniform-stalled-step-806/README.md) · [radius 0.1875 line-search failure](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter01875-uniform-line-search-failure-532/README.md).
 
 ## Limits and archived runs
 
