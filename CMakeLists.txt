@@ -475,6 +475,27 @@ if(BUILD_TESTING)
   set_tests_properties(sand_sqp_heat_case_run_serial
     sand_sqp_heat_case_outputs_serial PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  set(_sand_elasticity_stress_case_file
+    "${CMAKE_SOURCE_DIR}/cases/sand-sqp-elasticity-ks-stress-2d-8x4.json")
+  set(_sand_elasticity_stress_directory
+    "${CMAKE_BINARY_DIR}/case-runs/sand-sqp-elasticity-ks-stress-2d-8x4-ctest")
+  set(_sand_elasticity_stress_prefix
+    "${_sand_elasticity_stress_directory}/sand-sqp-elasticity-ks-stress-2d-8x4")
+  add_test(NAME sand_sqp_elasticity_ks_stress_case_run_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/run_with_memory_limit.py" --memory-mib 4096 --
+      "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py" run
+      "${_sand_elasticity_stress_case_file}" --executable "$<TARGET_FILE:topd2>"
+      --backend serial --output-dir "${_sand_elasticity_stress_directory}")
+  add_test(NAME sand_sqp_elasticity_ks_stress_case_outputs_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_sand_sqp_elasticity_ks_outputs.py"
+      "${_sand_elasticity_stress_prefix}")
+  set_tests_properties(sand_sqp_elasticity_ks_stress_case_outputs_serial
+    PROPERTIES DEPENDS sand_sqp_elasticity_ks_stress_case_run_serial)
+  set_tests_properties(sand_sqp_elasticity_ks_stress_case_run_serial
+    sand_sqp_elasticity_ks_stress_case_outputs_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   set(_sand_heat_constraint_case_file
     "${CMAKE_SOURCE_DIR}/cases/sand-sqp-heat-mean-temperature-constraint-2d.json")
   set(_sand_heat_constraint_directory

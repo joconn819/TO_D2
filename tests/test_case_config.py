@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from case_config import (CaseConfigError, heat_design_domain_identity,
-                         load_case)
+                         load_case, optimizer_capabilities)
 
 
 class CaseConfigTests(unittest.TestCase):
@@ -2332,6 +2332,30 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(len(resolved["constraints"]), 1)
         self.assertEqual(resolved["constraints"][0]["type"], "mean_temperature")
 
+    def test_accepts_elasticity_sand_ks_stress_constraint(self):
+        case = json.loads(
+            (ROOT / "cases/sand-sqp-elasticity-2d-8x4.json").read_text()
+        )
+        case["constraints"] = [{
+            "type": "ks_maximum_von_mises_stress",
+            "upper_bound": 1.75,
+            "scale": 1.75,
+            "ks_parameter": 12.0,
+        }]
+        resolved = load_case(self.write_case(case))
+        self.assertEqual(resolved["optimizer"], "SAND_SQP")
+        self.assertEqual(resolved["formulation"], "SAND")
+        self.assertEqual(len(resolved["constraints"]), 1)
+        self.assertEqual(
+            resolved["constraints"][0]["type"],
+            "ks_maximum_von_mises_stress",
+        )
+        capabilities = optimizer_capabilities(resolved["optimizer"])
+        self.assertIn(
+            "ks_maximum_von_mises_stress",
+            capabilities["constraint_kinds"],
+        )
+
     def test_rejects_sand_sqp_unsupported_cases_before_mesh_use(self):
         base = {
             "name": "sand-sqp-preflight",
@@ -2348,8 +2372,6 @@ class CaseConfigTests(unittest.TestCase):
             },
         }
         rejected = (
-            ({"physics": "elasticity", "benchmark": "cantilever"},
-             "2D Q1 heat volume_to_sink SAND"),
             ({"benchmark": "uniform_square_center_sink"},
              "2D Q1 heat volume_to_sink SAND"),
             ({"dimension": 3}, "2D Q1 heat volume_to_sink SAND"),

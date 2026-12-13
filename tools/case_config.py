@@ -764,8 +764,8 @@ def load_case(path):
                 resolved["discretization"]["polynomial_degree"] != 1 or
                 resolved["backend"] != "serial"):
             raise CaseConfigError(
-                "SAND_SQP currently supports 2D Q1 heat volume_to_sink and "
-                "elasticity cantilever SAND cases on the Serial backend"
+                "SAND_SQP currently supports only 2D Q1 heat volume_to_sink "
+                "SAND and plane-strain elasticity cantilever cases on Serial"
             )
         expected_response = (
             "thermal_compliance" if resolved["physics"] == "heat"
@@ -798,10 +798,20 @@ def load_case(path):
             raise CaseConfigError(
                 "SAND_SQP currently supports only the default single heat source"
             )
+        if (resolved["physics"] == "heat" and
+                resolved["formulation"] == "SAND" and load["sinks"]):
+            raise CaseConfigError(
+                "multiple heat sinks currently require NAND"
+            )
         if resolved["physics"] == "elasticity":
-            if sand_constraints:
+            if sand_constraints and (
+                    not isinstance(sand_constraints, list) or
+                    len(sand_constraints) != 1 or
+                    not isinstance(sand_constraints[0], dict) or
+                    sand_constraints[0].get("type") !=
+                    "ks_maximum_von_mises_stress"):
                 raise CaseConfigError(
-                    "elasticity SAND_SQP currently supports only the volume inequality"
+                    "elasticity SAND_SQP supports the volume inequality and at most one KS maximum-stress constraint"
                 )
             if (load["cases"] or resolved["domain_regions"] or
                     resolved["discretization"]["kinematics"] != "plane_strain" or
@@ -1447,6 +1457,11 @@ def load_case(path):
             item.get("type") == "ks_maximum_von_mises_stress"
             for item in constraints
         )
+        if (constraints and resolved["physics"] == "elasticity" and
+                not displacement_requested and not ks_stress_requested):
+            raise CaseConfigError(
+                "elasticity constraints currently support only displacement_projection or ks_maximum_von_mises_stress"
+            )
         if displacement_requested and not (
                 resolved["physics"] == "elasticity" and
                 resolved["dimension"] == 2 and
@@ -1480,17 +1495,19 @@ def load_case(path):
             resolved["physics"] == "elasticity" and
             resolved["dimension"] == 2 and
             resolved["benchmark"] == "cantilever" and
-            resolved["formulation"] == "NAND" and
-            resolved["optimizer"] == "MMA" and
+            ((resolved["formulation"] == "NAND" and
+              resolved["optimizer"] == "MMA") or
+             (resolved["formulation"] == "SAND" and
+              resolved["optimizer"] == "SAND_SQP")) and
             resolved["run_mode"] == "optimization"
         )
         if not (sand_constraint_case or mma_constraint_case or
-                elasticity_displacement_case or
+                (displacement_requested and elasticity_displacement_case) or
                 (ks_stress_requested and elasticity_ks_stress_case)):
             raise CaseConfigError(
                 "response constraints currently require heat MMA/NAND, the "
                 "bounded heat SAND/SAND_SQP case, or 2D elasticity cantilever "
-                "MMA/NAND with displacement_projection or ks_maximum_von_mises_stress"
+                "MMA/NAND or SAND_SQP/SAND elasticity with the supported response constraint"
             )
         if displacement_requested and elasticity_displacement_case:
             if len(constraints) != 1:
@@ -1514,17 +1531,19 @@ def load_case(path):
                 raise CaseConfigError(
                     "ks_maximum_von_mises_stress currently supports one 2D elasticity response constraint alongside volume"
                 )
+            expected_filter = (
+                "identity" if resolved["formulation"] == "SAND"
+                else "two_field_density"
+            )
             if (resolved["mesh"]["type"] != "generated_rectangle" or
                     resolved["discretization"]["kinematics"] != "plane_strain" or
                     resolved["operator_representation"] != "assembled" or
                     resolved["optimization"]["design_filter"] !=
-                      "two_field_density" or
-                    resolved["optimization"]["design_filter"] ==
-                      "three_field_projected" or
+                      expected_filter or
                     resolved["optimization"]["regularization_type"] != "none" or
                     resolved["domain_regions"]):
                 raise CaseConfigError(
-                    "ks_maximum_von_mises_stress currently requires generated 2D plane-strain assembled elasticity, two_field_density, no projection or regularization, and no domain_regions"
+                    "ks_maximum_von_mises_stress requires generated 2D plane-strain assembled elasticity, NAND two_field_density or SAND identity mapping, no regularization, and no domain_regions"
                 )
             if response["type"] != "compliance":
                 raise CaseConfigError(
@@ -1986,7 +2005,7 @@ def load_case(path):
             effective_cell_count > sand_cell_limit):
         raise CaseConfigError(
             f"SAND_SQP dense preflight is limited to "
-            f"{sand_cell_limit} {resolved['physics']} design cells; "
+            f"{sand_cell_limit} design cells for {resolved['physics']}; "
             f"requested mesh has {effective_cell_count}"
         )
     if resolved["optimizer"] == "SAND_SQP":

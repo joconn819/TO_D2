@@ -119,6 +119,15 @@ namespace topd2
           options.problem.vertical_resultant != 0.0))
       throw std::invalid_argument(
         "invalid dense elasticity SAND optimization settings");
+    if (options.has_ks_stress_constraint &&
+        !(std::isfinite(options.ks_stress_constraint.upper_bound) &&
+          options.ks_stress_constraint.upper_bound > 0.0 &&
+          std::isfinite(options.ks_stress_constraint.scale) &&
+          options.ks_stress_constraint.scale > 0.0 &&
+          std::isfinite(options.ks_stress_constraint.ks_parameter) &&
+          options.ks_stress_constraint.ks_parameter > 0.0))
+      throw std::invalid_argument(
+        "invalid elasticity SAND KS stress constraint");
 
     const ElasticitySANDOperator2D model(options.problem);
     const std::size_t dofs = model.n_dofs();
@@ -139,6 +148,11 @@ namespace topd2
     const auto initial_response = model.evaluate_compliance_and_volume(
       initial_displacement, initial_density,
       options.maximum_volume_fraction);
+    ElasticitySANDStressEvaluation2D initial_stress;
+    if (options.has_ks_stress_constraint)
+      initial_stress = model.evaluate_ks_maximum_von_mises(
+        initial_displacement, initial_density,
+        options.ks_stress_constraint.ks_parameter);
     double force_l1 = 0.0;
     for (const double value : zero_residual)
       force_l1 += std::abs(value);
@@ -242,16 +256,39 @@ namespace topd2
       const auto response = model.evaluate_compliance_and_volume(
         displacement_of(x), density_of(x),
         options.maximum_volume_fraction);
-      return DenseVector{response.volume_constraint_residual};
+      DenseVector inequalities{response.volume_constraint_residual};
+      if (options.has_ks_stress_constraint)
+        {
+          const auto stress = model.evaluate_ks_maximum_von_mises(
+            displacement_of(x), density_of(x),
+            options.ks_stress_constraint.ks_parameter);
+          inequalities.push_back(
+            stress.value - options.ks_stress_constraint.upper_bound);
+        }
+      return inequalities;
     };
     callbacks.inequality_jacobian = [&](const DenseVector &x) {
       const auto response = model.evaluate_compliance_and_volume(
         displacement_of(x), density_of(x),
         options.maximum_volume_fraction);
-      DenseVector row(variables, 0.0);
+      DenseVector volume_row(variables, 0.0);
       std::copy(response.volume_density_gradient.begin(),
-                response.volume_density_gradient.end(), row.begin());
-      return DenseMatrix{std::move(row)};
+                response.volume_density_gradient.end(), volume_row.begin());
+      DenseMatrix rows{std::move(volume_row)};
+      if (options.has_ks_stress_constraint)
+        {
+          const auto stress = model.evaluate_ks_maximum_von_mises(
+            displacement_of(x), density_of(x),
+            options.ks_stress_constraint.ks_parameter);
+          DenseVector stress_row(variables, 0.0);
+          std::copy(stress.density_gradient.begin(),
+                    stress.density_gradient.end(), stress_row.begin());
+          for (std::size_t i = 0; i < dofs; ++i)
+            stress_row[cells + i] = displacement_scale *
+              stress.displacement_gradient[i];
+          rows.push_back(std::move(stress_row));
+        }
+      return rows;
     };
 
     optimizers::DenseEqualitySQPOptions sqp;
@@ -273,7 +310,9 @@ namespace topd2
           row_norm = std::max(row_norm, std::abs(value));
         sqp.equality_scales[row] = std::max(row_norm, 1e-12);
       }
-    sqp.inequality_scales = {1.0};
+    sqp.inequality_scales = options.has_ks_stress_constraint ?
+      DenseVector{1.0, options.ks_stress_constraint.scale} :
+      DenseVector{1.0};
 
     DenseVector lower(variables, -std::numeric_limits<double>::infinity());
     DenseVector upper(variables, std::numeric_limits<double>::infinity());
@@ -294,6 +333,22 @@ namespace topd2
       options.maximum_volume_fraction);
     result.final_compliance = final_response.compliance;
     result.final_volume_fraction = final_response.volume_fraction;
+    if (options.has_ks_stress_constraint)
+      {
+        result.initial_ks_stress = initial_stress.value;
+        const auto final_stress = model.evaluate_ks_maximum_von_mises(
+          result.final_displacement, result.final_density,
+          options.ks_stress_constraint.ks_parameter);
+        result.final_ks_stress = final_stress.value;
+        result.initial_ks_stress_constraint_residual =
+          (result.initial_ks_stress -
+           options.ks_stress_constraint.upper_bound) /
+          options.ks_stress_constraint.scale;
+        result.final_ks_stress_constraint_residual =
+          (result.final_ks_stress -
+           options.ks_stress_constraint.upper_bound) /
+          options.ks_stress_constraint.scale;
+      }
     const auto final_residual = model.residual(
       result.final_displacement, result.final_density);
     result.final_pde_residual_inf = infinity_norm(final_residual);
@@ -327,6 +382,11 @@ namespace topd2
                      options.maximum_volume_fraction +
                        options.feasibility_tolerance))
           failure = "volume_constraint_violation";
+        else if (options.has_ks_stress_constraint &&
+                 !(std::isfinite(result.final_ks_stress_constraint_residual) &&
+                   result.final_ks_stress_constraint_residual <=
+                     options.feasibility_tolerance))
+          failure = "ks_stress_constraint_violation";
         else if (bound_violation > options.feasibility_tolerance)
           failure = "design_bound_violation";
         else if (!(std::isfinite(result.optimizer.projected_stationarity) &&

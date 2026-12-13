@@ -4,50 +4,95 @@
     {
       "name": "OC",
       "enum": "optimality_criteria",
-      "formulations": ["NAND"],
-      "design_variables": ["continuous_density"],
+      "formulations": [
+        "NAND"
+      ],
+      "design_variables": [
+        "continuous_density"
+      ],
       "requires_objective_gradient": true,
       "maximum_inequality_constraints": 1,
-      "constraint_kinds": ["volume"],
+      "constraint_kinds": [
+        "volume"
+      ],
       "equality_constraints": false,
       "requires_hessian": false
     },
     {
       "name": "MMA",
       "enum": "moving_asymptotes",
-      "formulations": ["NAND"],
-      "design_variables": ["continuous_density"],
+      "formulations": [
+        "NAND"
+      ],
+      "design_variables": [
+        "continuous_density"
+      ],
       "requires_objective_gradient": true,
       "maximum_inequality_constraints": 2,
-      "constraint_kinds": ["volume", "mean_temperature", "ks_maximum_temperature", "displacement_projection"],
+      "constraint_kinds": [
+        "volume",
+        "mean_temperature",
+        "ks_maximum_temperature",
+        "displacement_projection"
+      ],
       "equality_constraints": false,
       "requires_hessian": false
     },
     {
       "name": "GCMMA",
       "enum": "gcmma",
-      "supported_physics": ["elasticity", "heat"],
-      "dimensions": [2],
-      "benchmarks": ["cantilever", "volume_to_sink"],
-      "formulations": ["NAND"],
-      "design_variables": ["continuous_density"],
+      "supported_physics": [
+        "elasticity",
+        "heat"
+      ],
+      "dimensions": [
+        2
+      ],
+      "benchmarks": [
+        "cantilever",
+        "volume_to_sink"
+      ],
+      "formulations": [
+        "NAND"
+      ],
+      "design_variables": [
+        "continuous_density"
+      ],
       "requires_objective_gradient": true,
       "maximum_inequality_constraints": 1,
-      "constraint_kinds": ["volume"],
+      "constraint_kinds": [
+        "volume"
+      ],
       "equality_constraints": false,
       "requires_hessian": false
     },
     {
       "name": "SAND_SQP",
       "enum": "sand_sqp",
-      "supported_physics": ["heat", "elasticity"],
-      "dimensions": [2],
-      "benchmarks": ["volume_to_sink", "cantilever"],
-      "formulations": ["SAND"],
-      "design_variables": ["continuous_density"],
+      "supported_physics": [
+        "heat",
+        "elasticity"
+      ],
+      "dimensions": [
+        2
+      ],
+      "benchmarks": [
+        "volume_to_sink",
+        "cantilever"
+      ],
+      "formulations": [
+        "SAND"
+      ],
+      "design_variables": [
+        "continuous_density"
+      ],
       "requires_objective_gradient": true,
       "maximum_inequality_constraints": 2,
-      "constraint_kinds": ["volume", "mean_temperature"],
+      "constraint_kinds": [
+        "volume",
+        "mean_temperature",
+        "ks_maximum_von_mises_stress"
+      ],
       "equality_constraints": true,
       "requires_hessian": false,
       "maximum_design_cells": 128,
@@ -62,42 +107,78 @@
     {
       "name": "ESO",
       "enum": "evolutionary_structural_optimization",
-      "supported_physics": ["elasticity"],
-      "dimensions": [2],
-      "benchmarks": ["cantilever"],
-      "formulations": ["NAND"],
-      "design_variables": ["binary_design"],
+      "supported_physics": [
+        "elasticity"
+      ],
+      "dimensions": [
+        2
+      ],
+      "benchmarks": [
+        "cantilever"
+      ],
+      "formulations": [
+        "NAND"
+      ],
+      "design_variables": [
+        "binary_design"
+      ],
       "requires_objective_gradient": true,
       "maximum_inequality_constraints": 1,
-      "constraint_kinds": ["volume"],
+      "constraint_kinds": [
+        "volume"
+      ],
       "equality_constraints": false,
       "requires_hessian": false
     },
     {
       "name": "BESO",
       "enum": "bidirectional_evolution",
-      "supported_physics": ["elasticity"],
-      "dimensions": [2],
-      "benchmarks": ["cantilever"],
-      "formulations": ["NAND"],
-      "design_variables": ["binary_design"],
+      "supported_physics": [
+        "elasticity"
+      ],
+      "dimensions": [
+        2
+      ],
+      "benchmarks": [
+        "cantilever"
+      ],
+      "formulations": [
+        "NAND"
+      ],
+      "design_variables": [
+        "binary_design"
+      ],
       "requires_objective_gradient": true,
       "maximum_inequality_constraints": 1,
-      "constraint_kinds": ["volume"],
+      "constraint_kinds": [
+        "volume"
+      ],
       "equality_constraints": false,
       "requires_hessian": false
     },
     {
       "name": "BESO_CONNECTED",
       "enum": "connected_bidirectional_evolution",
-      "supported_physics": ["elasticity"],
-      "dimensions": [2],
-      "benchmarks": ["cantilever"],
-      "formulations": ["NAND"],
-      "design_variables": ["binary_design"],
+      "supported_physics": [
+        "elasticity"
+      ],
+      "dimensions": [
+        2
+      ],
+      "benchmarks": [
+        "cantilever"
+      ],
+      "formulations": [
+        "NAND"
+      ],
+      "design_variables": [
+        "binary_design"
+      ],
       "requires_objective_gradient": true,
       "maximum_inequality_constraints": 1,
-      "constraint_kinds": ["volume"],
+      "constraint_kinds": [
+        "volume"
+      ],
       "equality_constraints": false,
       "requires_hessian": false
     }

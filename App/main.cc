@@ -933,6 +933,8 @@ namespace
                << result.ks_maximum_von_mises_constraint_scale
                << ", \"ks_parameter\": "
                << result.ks_maximum_von_mises_constraint_parameter
+               << ", \"independent_state_reanalysis_relative_gap\": "
+               << result.ks_maximum_von_mises_state_reanalysis_relative_gap
                << ", \"total_design_sensitivity_available\": true, "
                   "\"sampling\": \"state_solver_quadrature_points\"}]";
     contents.insert(closing_brace, constraint.str());
@@ -2946,8 +2948,22 @@ int main(int argc, char **argv)
                options.count("--initial-design-csv") != 0 ||
                options.count("--checkpoint-file") != 0 ||
                options.count("--resume-from") != 0))
-            throw std::invalid_argument(
-              "elasticity SAND_SQP currently supports one fixed load and no response constraints, domain regions, warm starts, or checkpoints");
+            {
+              const auto ks_constraint =
+                elasticity_ks_maximum_stress_constraint(options);
+              const auto displacement_response =
+                elasticity_displacement_constraint(options);
+              const bool only_supported_response =
+                ks_constraint.has_value() && !displacement_response.has_value();
+              if (!only_supported_response ||
+                  options.count("--elasticity-load-cases-json") != 0 ||
+                  options.count("--domain-regions-json") != 0 ||
+                  options.count("--initial-design-csv") != 0 ||
+                  options.count("--checkpoint-file") != 0 ||
+                  options.count("--resume-from") != 0)
+                throw std::invalid_argument(
+                  "elasticity SAND_SQP supports at most one KS maximum-stress constraint and no load cases, domain regions, warm starts, or checkpoints");
+            }
         }
       topd2::LinearSolverOptions solver_options;
       solver_options.relative_tolerance = optional_finite_number(
@@ -2985,6 +3001,7 @@ int main(int argc, char **argv)
           bool elasticity_sand = false;
           bool sand_has_independent_nand_reanalysis = false;
           topd2::ElasticityFixedDensityAnalysisResult sand_nand_reanalysis;
+          topd2::ElasticityKsStressResult sand_nand_stress_reanalysis;
           const auto design_regions = dimension == 2 ?
             domain_regions(options, dimension) : topd2::DomainRegions2D{};
           const auto displacement_constraint =
@@ -3002,15 +3019,19 @@ int main(int argc, char **argv)
               "displacement projection requires 2D NAND cantilever compliance and the density-weighted two_field_density filter");
           if (ks_stress_constraint &&
               (dimension != 2 || benchmark != "cantilever" ||
-               formulation != topd2::OptimizationFormulation::nand ||
                required(options, "--response-type") != "compliance" ||
                operator_representation !=
                  topd2::LinearOperatorRepresentation::assembled ||
-               optimizer != topd2::OptimizerType::moving_asymptotes ||
-               (selected_design_filter != options.end() &&
-                selected_design_filter->second != "two_field_density")))
+               (formulation == topd2::OptimizationFormulation::nand &&
+                (optimizer != topd2::OptimizerType::moving_asymptotes ||
+                 (selected_design_filter != options.end() &&
+                  selected_design_filter->second != "two_field_density"))) ||
+               (formulation == topd2::OptimizationFormulation::sand &&
+                (optimizer != topd2::OptimizerType::sand_sqp ||
+                 (selected_design_filter != options.end() &&
+                  selected_design_filter->second != "identity")))))
             throw std::invalid_argument(
-              "KS maximum von Mises constraint requires 2D assembled NAND MMA cantilever compliance with two_field_density");
+              "KS maximum von Mises constraint requires 2D assembled cantilever compliance with NAND MMA/two_field_density or SAND_SQP/identity");
           const auto design_regions_3d = dimension == 3 ?
             domain_regions_3d(options) : topd2::DomainRegions3D{};
           if ((!design_regions.empty() || !design_regions_3d.empty()) &&
@@ -3043,6 +3064,16 @@ int main(int argc, char **argv)
                 load_patch_2d.width_y;
               sand_options.maximum_iterations = iterations;
               sand_options.maximum_volume_fraction = volume_fraction;
+              if (ks_stress_constraint)
+                {
+                  sand_options.has_ks_stress_constraint = true;
+                  sand_options.ks_stress_constraint.upper_bound =
+                    ks_stress_constraint->upper_bound;
+                  sand_options.ks_stress_constraint.scale =
+                    ks_stress_constraint->scale;
+                  sand_options.ks_stress_constraint.ks_parameter =
+                    ks_stress_constraint->ks_parameter;
+                }
               sand_result = topd2::optimize_elasticity_sand_2d(
                 sand_options);
               elasticity_sand = true;
@@ -3056,6 +3087,22 @@ int main(int argc, char **argv)
                   minimum_stiffness_ratio, linear_solver, solver_options,
                   load_patch_2d, geometry_2d);
               sand_has_independent_nand_reanalysis = true;
+              if (sand_options.has_ks_stress_constraint)
+                {
+                  sand_nand_stress_reanalysis =
+                    topd2::evaluate_elasticity_cantilever_ks_maximum_von_mises(
+                      subdivisions_x, subdivisions_y,
+                      sand_options.problem.young_modulus,
+                      sand_options.problem.poisson_ratio,
+                      finite_number(options, "--vertical-traction"),
+                      sand_result.final_density,
+                      sand_options.ks_stress_constraint.ks_parameter,
+                      linear_solver, solver_options,
+                      topd2::LinearOperatorRepresentation::assembled,
+                      penalty, minimum_stiffness_ratio,
+                      topd2::MaterialInterpolation::simp, 3.0,
+                      load_patch_2d, 1, geometry_2d);
+                }
               result.linear_solve_history.push_back(
                 {1, 0, "independent_nand_final_design_reanalysis",
                  sand_nand_reanalysis.state_solve,
@@ -3064,6 +3111,26 @@ int main(int argc, char **argv)
               result.final_compliance = sand_result.final_compliance;
               result.final_volume_fraction =
                 sand_result.final_volume_fraction;
+              if (sand_options.has_ks_stress_constraint)
+                {
+                  result.has_ks_maximum_von_mises_constraint = true;
+                  result.initial_ks_maximum_von_mises_stress =
+                    sand_result.initial_ks_stress;
+                  result.final_ks_maximum_von_mises_stress =
+                    sand_result.final_ks_stress;
+                  result.ks_maximum_von_mises_constraint_upper_bound =
+                    sand_options.ks_stress_constraint.upper_bound;
+                  result.ks_maximum_von_mises_constraint_scale =
+                    sand_options.ks_stress_constraint.scale;
+                  result.ks_maximum_von_mises_constraint_parameter =
+                    sand_options.ks_stress_constraint.ks_parameter;
+                  result.final_ks_maximum_von_mises_constraint_residual =
+                    sand_result.final_ks_stress_constraint_residual;
+                  result.ks_maximum_von_mises_state_reanalysis_relative_gap =
+                    std::abs(sand_nand_stress_reanalysis.value -
+                             sand_result.final_ks_stress) /
+                    std::max(std::abs(sand_result.final_ks_stress), 1e-14);
+                }
               result.optimization_dofs = sand_result.optimizer.variables;
               result.iterations = sand_result.optimizer.iterations;
               result.stop_reason = sand_result.optimizer.stop_reason;
@@ -3373,6 +3440,8 @@ int main(int argc, char **argv)
                       << result.ks_maximum_von_mises_constraint_scale
                       << ",\"ks_parameter\":"
                       << result.ks_maximum_von_mises_constraint_parameter
+                      << ",\"independent_state_reanalysis_relative_gap\":"
+                      << result.ks_maximum_von_mises_state_reanalysis_relative_gap
                       << ",\"total_design_sensitivity_available\":true,"
                          "\"sampling\":\"state_solver_quadrature_points\"}]";
           std::cout << "}\n";

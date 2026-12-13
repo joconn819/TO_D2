@@ -269,6 +269,7 @@ namespace topd2
     double ks_maximum_von_mises_constraint_scale = 1.0;
     double ks_maximum_von_mises_constraint_parameter = 1.0;
     double final_ks_maximum_von_mises_constraint_residual = 0.0;
+    double ks_maximum_von_mises_state_reanalysis_relative_gap = 0.0;
     unsigned int iterations = 0;
     std::string  stop_reason = "iteration_limit";
     std::vector<ElasticityIterationRecord> history;
