@@ -1,0 +1,35 @@
+{
+  "run_id": "heat-worst-case-sources-2d-serial-reproduction-2026-12-12",
+  "created_utc": "2026-12-13T01:07:12Z",
+  "case_file": "cases/heat-worst-case-sources-2d.json",
+  "case_sha256": "0c189baaedca30995b0f7a366445750d5e5ef54896256e6989143025307cbced",
+  "executable": "build/repo-serial/topd2",
+  "executable_sha256": "5fe3910264e6e0d8659ff2d1866e2d9163d94d87641ef9c948a6502d17478e9a",
+  "repository_revision": "e78bdfd2a7667fe07767ee572b022431ebdb1257",
+  "command": "python3 tools/topd2.py run cases/heat-worst-case-sources-2d.json --executable build/repo-serial/topd2 --backend serial --output-dir /tmp/tod2-worst-case-demo --gnu-time /usr/bin/time --gnu-time-log /tmp/tod2-worst-case-demo.gnu-time.txt",
+  "resource_limits": {
+    "virtual_memory_limit_kib": 1048576,
+    "threads": 1,
+    "machine_mem_available_kib_before": 25783420,
+    "machine_mem_available_kib_after": 25793440,
+    "process_peak_rss_kib": 64132,
+    "elapsed_seconds": 0.25,
+    "swaps": 0
+  },
+  "results": {
+    "grid": "24x16",
+    "optimization_dofs": 425,
+    "updates": 5,
+    "stop_reason": "iteration_limit",
+    "initial_worst_case_thermal_compliance": 35.321654792766068,
+    "final_worst_case_thermal_compliance": 8.9597700185154743,
+    "final_volume_fraction": 0.34999999999999959,
+    "final_active_case": "lower-heater"
+  },
+  "comparison_to_archived_cpu_run": {
+    "initial_objective_abs_difference": 7.1e-15,
+    "final_objective_abs_difference": 7.1e-15,
+    "final_volume_fraction_abs_difference": 5.5e-17
+  },
+  "evidence_scope": "Small fixed-budget CPU reproducibility replay; not a converged design, mesh-convergence study, or academic benchmark reproduction."
+}
