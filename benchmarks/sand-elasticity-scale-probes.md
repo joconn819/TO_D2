@@ -34,3 +34,32 @@ log, final density, and preview:
 This advances the measured dense envelope through a 16×8 structured Q1 tier.
 The common large tier, mesh convergence, stationarity at these sizes, and the
 choice of a sparse, block, or matrix-free KKT method remain open.
+
+
+## 16×8 single-load stationarity attempt
+
+The five-update 16×8 probe established that the dense system fits comfortably in
+the measured memory envelope, so a 1,000-update attempt was run to assess
+stationarity. The baseline stopped after 394 updates with a line-search failure.
+It reduced compliance from 21.5824 to 4.69154, retained a PDE residual of
+4.22e−15, and matched independent NAND compliance within 4.17e−15. Projected
+stationarity was 1.50e5. The Hessian reached 9.75e9 before machine-precision
+steps; peak RSS was 74,764 KiB.
+
+A controlled run enabled the existing 1e8 BFGS magnitude reset for this
+unconstrained case. It reached the 999-update limit, with compliance 3.64734,
+PDE residual 4.81e−15, independent NAND gap 1.07e−14, projected stationarity
+4.24, and 31 magnitude resets. Peak RSS was 75,352 KiB. The reset avoids the
+baseline line-search stop and improves compliance, but it does not establish
+stationary convergence. Both runs maintain feasible PDE states.
+
+| Run | Updates / stop | Stationarity | Max Hessian entry | Resets | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 394 · line-search failure | 1.50e5 | 9.75e9 | 0 magnitude | 74,764 KiB |
+| BFGS reset at 1e8 | 999 · iteration limit | 4.24 | 2.75e9 | 31 magnitude | 75,352 KiB |
+
+Archives: [baseline](../docs/assets/data/sand-elasticity-scale-probes/16x8-single-stationarity-baseline/),
+[reset probe](../docs/assets/data/sand-elasticity-scale-probes/16x8-single-hessian-reset/).
+The thresholded run is diagnostic, not a converged reference. The dense measured
+envelope remains bounded; convergence at 16×8, mesh refinement, and a common
+large tier remain open.

@@ -1,0 +1,2 @@
+evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual,preconditioner_setup_seconds,preconditioner_apply_seconds
+1,0,independent_nand_final_design_reanalysis,independent_state_reanalysis,1,8.652821015767462e-14,0,0
