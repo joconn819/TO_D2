@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstddef>
 #include <chrono>
+#include <deque>
 #include <functional>
 #include <limits>
 #include <stdexcept>
@@ -28,6 +29,17 @@ namespace topd2::optimizers
     std::function<DenseVector(const DenseMatrix &, const DenseVector &)>;
   using SparseKKTLinearSolver = std::function<DenseVector(
     const DenseMatrix &, const SparseRows &, const DenseVector &, double)>;
+  using SparseSchurSolve = std::function<DenseVector(const DenseVector &)>;
+  using SparseSchurPreconditionerFactory = std::function<SparseSchurSolve(
+    const SparseRows &, const DenseVector &, double,
+    const std::function<DenseVector(const DenseVector &)> &)>;
+
+  struct MatrixFreeKKTOptions
+  {
+    unsigned int restart = 30;
+    unsigned int maximum_iterations = 600;
+    double relative_tolerance = 1e-9;
+  };
 
   struct DenseEqualitySQPCallbacks
   {
@@ -75,6 +87,13 @@ namespace topd2::optimizers
     // Receives the dense BFGS Hessian and sparse active-constraint rows. This
     // avoids dense Jacobian and KKT storage, but BFGS remains O(n^2).
     SparseKKTLinearSolver sparse_kkt_linear_solver;
+    // A positive memory size enables limited-memory direct BFGS. Matrix-free
+    // GMRES can be enabled independently; otherwise the dense/UMFPACK path is
+    // retained and the limited-memory Hessian is materialized for that solve.
+    unsigned int lbfgs_memory = 0;
+    bool use_matrix_free_kkt = false;
+    MatrixFreeKKTOptions matrix_free_kkt;
+    SparseSchurPreconditionerFactory sparse_schur_preconditioner_factory;
   };
 
   struct DenseEqualitySQPDiagnostics
@@ -93,6 +112,9 @@ namespace topd2::optimizers
       double normalized_dual_violation = 0.0;
       double kkt_regularization = 0.0;
       double hessian_max_abs_entry = 0.0;
+      unsigned int kkt_linear_iterations = 0;
+      unsigned int kkt_linear_restarts = 0;
+      double kkt_relative_residual = 0.0;
       bool hessian_magnitude_reset = false;
       double qp_step_norm = 0.0;
       double qp_model_directional_derivative = 0.0;
@@ -123,6 +145,9 @@ namespace topd2::optimizers
     double projected_stationarity = std::numeric_limits<double>::infinity();
     double step_norm = 0.0;
     bool trust_region_limited = false;
+    bool limited_memory_bfgs = false;
+    bool hessian_magnitude_is_upper_bound = false;
+    unsigned int bfgs_memory_size = 0;
     double maximum_kkt_regularization = 0.0;
     double maximum_equality_restoration_norm = 0.0;
     double maximum_restoration_residual_before = 0.0;
@@ -147,6 +172,11 @@ namespace topd2::optimizers
     unsigned int variables = 0;
     unsigned int equalities = 0;
     unsigned int qp_solves = 0;
+    unsigned int total_kkt_linear_iterations = 0;
+    unsigned int total_kkt_linear_matvecs = 0;
+    unsigned int maximum_kkt_linear_restarts = 0;
+    unsigned int kkt_linear_failures_recovered = 0;
+    double maximum_kkt_relative_residual = 0.0;
     unsigned int maximum_kkt_dimension = 0;
     std::string kkt_linear_solver = "dense_gaussian";
     double equality_jacobian_seconds = 0.0;
@@ -329,11 +359,380 @@ namespace topd2::optimizers
       return result;
     }
 
+    class LimitedMemoryBFGS
+    {
+    public:
+      explicit LimitedMemoryBFGS(const unsigned int memory = 0)
+        : memory_(memory)
+      {}
+
+      void reset(const double diagonal, const std::size_t dimension = 0)
+      {
+        gamma_ = diagonal;
+        dimension_ = dimension;
+        pairs_.clear();
+        terms_.clear();
+      }
+
+      DenseVector apply(const DenseVector &v) const
+      {
+        DenseVector result(v.size());
+        for (std::size_t i = 0; i < v.size(); ++i)
+          result[i] = gamma_ * v[i];
+        for (const auto &term : terms_)
+          {
+            const double yv = dot(term.y, v) / term.sy;
+            const double bsv = dot(term.bs, v) / term.sbs;
+            for (std::size_t i = 0; i < v.size(); ++i)
+              result[i] += term.y[i] * yv - term.bs[i] * bsv;
+          }
+        return result;
+      }
+
+      DenseVector apply_inverse(const DenseVector &v) const
+      {
+        DenseVector q = v;
+        DenseVector alpha(pairs_.size(), 0.0);
+        DenseVector rho(pairs_.size(), 0.0);
+        for (std::size_t reverse = pairs_.size(); reverse-- > 0;)
+          {
+            const auto &[s, y] = pairs_[reverse];
+            const double sy = dot(s, y);
+            if (!(std::isfinite(sy) && sy > 1e-14))
+              throw std::runtime_error("L-BFGS inverse has invalid secant curvature");
+            rho[reverse] = 1.0 / sy;
+            alpha[reverse] = rho[reverse] * dot(s, q);
+            for (std::size_t i = 0; i < q.size(); ++i)
+              q[i] -= alpha[reverse] * y[i];
+          }
+        DenseVector result(q.size());
+        for (std::size_t i = 0; i < q.size(); ++i)
+          result[i] = q[i] / gamma_;
+        for (std::size_t index = 0; index < pairs_.size(); ++index)
+          {
+            const auto &[s, y] = pairs_[index];
+            const double beta = rho[index] * dot(y, result);
+            for (std::size_t i = 0; i < result.size(); ++i)
+              result[i] += s[i] * (alpha[index] - beta);
+          }
+        return result;
+      }
+
+      DenseVector diagonal() const
+      {
+        DenseVector result(dimension_, gamma_);
+        for (const auto &term : terms_)
+          for (std::size_t i = 0; i < dimension_; ++i)
+            result[i] += term.y[i] * term.y[i] / term.sy -
+                         term.bs[i] * term.bs[i] / term.sbs;
+        for (double &value : result)
+          value = std::max(value, 1e-12 * std::max(1.0, gamma_));
+        return result;
+      }
+
+      double maximum_abs_entry_bound() const
+      {
+        double bound = std::abs(gamma_);
+        for (const auto &term : terms_)
+          bound += norm_inf(term.y) * norm_inf(term.y) / std::abs(term.sy) +
+                   norm_inf(term.bs) * norm_inf(term.bs) / std::abs(term.sbs);
+        return bound;
+      }
+
+      bool update(const DenseVector &s, DenseVector y)
+      {
+        if (s.size() != dimension_ && dimension_ != 0)
+          throw std::invalid_argument("L-BFGS secant dimension mismatch");
+        dimension_ = s.size();
+        const auto bs = apply(s);
+        const double sbs = dot(s, bs);
+        double sy = dot(s, y);
+        if (sbs > 1e-14 && sy < 0.2 * sbs)
+          {
+            const double theta = 0.8 * sbs / (sbs - sy);
+            for (std::size_t i = 0; i < y.size(); ++i)
+              y[i] = theta * y[i] + (1.0 - theta) * bs[i];
+            sy = dot(s, y);
+          }
+        const double relative_curvature_floor =
+          1e-8 * norm_two(s) * norm_two(y);
+        if (!(sbs > 1e-14 &&
+              sy > std::max(1e-14, relative_curvature_floor)))
+          return false;
+        pairs_.emplace_back(s, std::move(y));
+        while (pairs_.size() > memory_)
+          pairs_.pop_front();
+        rebuild_terms();
+        return true;
+      }
+
+      DenseMatrix materialize() const
+      {
+        DenseMatrix result(dimension_, DenseVector(dimension_, 0.0));
+        for (std::size_t column = 0; column < dimension_; ++column)
+          {
+            DenseVector basis(dimension_, 0.0);
+            basis[column] = 1.0;
+            const auto action = apply(basis);
+            for (std::size_t row = 0; row < dimension_; ++row)
+              result[row][column] = action[row];
+          }
+        return result;
+      }
+
+      std::size_t dimension() const { return dimension_; }
+      std::size_t stored_pairs() const { return pairs_.size(); }
+
+    private:
+      struct Term
+      {
+        DenseVector y;
+        DenseVector bs;
+        double sbs = 0.0;
+        double sy = 0.0;
+      };
+      unsigned int memory_ = 0;
+      std::size_t dimension_ = 0;
+      double gamma_ = 1.0;
+      std::deque<std::pair<DenseVector, DenseVector>> pairs_;
+      std::vector<Term> terms_;
+
+      void rebuild_terms()
+      {
+        const auto previous_pairs = pairs_;
+        std::deque<std::pair<DenseVector, DenseVector>> accepted_pairs;
+        terms_.clear();
+        terms_.reserve(previous_pairs.size());
+        for (const auto &[s, y] : previous_pairs)
+          {
+            DenseVector bs(dimension_);
+            for (std::size_t i = 0; i < dimension_; ++i)
+              bs[i] = gamma_ * s[i];
+            for (const auto &term : terms_)
+              {
+                const double yv = dot(term.y, s) / term.sy;
+                const double bsv = dot(term.bs, s) / term.sbs;
+                for (std::size_t i = 0; i < dimension_; ++i)
+                  bs[i] += term.y[i] * yv - term.bs[i] * bsv;
+              }
+            const double sbs = dot(s, bs);
+            const double sy = dot(s, y);
+            if (sbs > 1e-14 && sy > 1e-14)
+              {
+                accepted_pairs.emplace_back(s, y);
+                terms_.push_back({y, std::move(bs), sbs, sy});
+              }
+          }
+        pairs_ = std::move(accepted_pairs);
+      }
+    };
+
+    struct GMRESResult
+    {
+      DenseVector solution;
+      unsigned int iterations = 0;
+      unsigned int restarts = 0;
+      unsigned int matrix_vector_products = 0;
+      double relative_residual = std::numeric_limits<double>::infinity();
+      bool converged = false;
+    };
+
+    inline GMRESResult solve_matrix_free_kkt(
+      const std::size_t n, const SparseRows &constraints,
+      const DenseVector &rhs, const std::function<DenseVector(const DenseVector &)> &apply_hessian,
+      const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian,
+      const DenseVector &hessian_diagonal, const double regularization,
+      const MatrixFreeKKTOptions &options, const double scale,
+      const SparseSchurPreconditionerFactory &schur_factory)
+    {
+      const std::size_t m = constraints.size(), size = n + m;
+      const double rhs_norm = norm_two(rhs);
+      GMRESResult result;
+      result.solution.assign(size, 0.0);
+      if (rhs_norm == 0.0)
+        {
+          result.relative_residual = 0.0;
+          result.converged = true;
+          return result;
+        }
+      DenseVector inverse_hessian_diagonal(n), inverse_schur_diagonal(m);
+      for (std::size_t i = 0; i < n; ++i)
+        inverse_hessian_diagonal[i] = 1.0 /
+          std::max(std::abs(hessian_diagonal[i]), 1e-12 * scale);
+      for (std::size_t r = 0; r < m; ++r)
+        {
+          double schur_diagonal = regularization;
+          for (const auto &[column, value] : constraints[r])
+            schur_diagonal += value * value * inverse_hessian_diagonal[column];
+          inverse_schur_diagonal[r] = 1.0 /
+            std::max(std::abs(schur_diagonal), 1e-12 * scale);
+        }
+      SparseSchurSolve solve_schur;
+      if (schur_factory)
+        solve_schur = schur_factory(constraints, hessian_diagonal,
+                                    regularization, apply_inverse_hessian);
+      else
+        solve_schur = [inverse_schur_diagonal](const DenseVector &right_hand_side) {
+          if (right_hand_side.size() != inverse_schur_diagonal.size())
+            throw std::runtime_error("matrix-free Schur preconditioner has wrong size");
+          DenseVector result(right_hand_side.size());
+          for (std::size_t i = 0; i < result.size(); ++i)
+            result[i] = inverse_schur_diagonal[i] * right_hand_side[i];
+          return result;
+        };
+      const auto apply_kkt = [&](const DenseVector &v) {
+        ++result.matrix_vector_products;
+        DenseVector primal(v.begin(), v.begin() + n);
+        DenseVector top = apply_hessian(primal);
+        if (top.size() != n)
+          throw std::runtime_error("Hessian operator returned the wrong size");
+        DenseVector bottom(m, 0.0);
+        for (std::size_t r = 0; r < m; ++r)
+          {
+            bottom[r] = -regularization * v[n + r];
+            for (const auto &[column, value] : constraints[r])
+              {
+                top[column] += value * v[n + r];
+                bottom[r] += value * primal[column];
+              }
+          }
+        top.insert(top.end(), bottom.begin(), bottom.end());
+        return top;
+      };
+      const auto apply_preconditioner = [&](const DenseVector &v) {
+        // Apply the inverse of the upper block-triangular preconditioner
+        // [D A^T; 0 -S], where D approximates B and S approximates
+        // A D^-1 A^T + δI. The production Schur factory can retain a sparse
+        // UMFPACK factorization across all GMRES iterations for this QP.
+        DenseVector scaled(size, 0.0);
+        DenseVector dual_rhs(v.begin() + n, v.end());
+        auto schur_solution = solve_schur(dual_rhs);
+        if (schur_solution.size() != m)
+          throw std::runtime_error("matrix-free Schur solve returned the wrong size");
+        DenseVector primal(v.begin(), v.begin() + n);
+        for (std::size_t r = 0; r < m; ++r)
+          scaled[n + r] = -schur_solution[r];
+        for (std::size_t r = 0; r < m; ++r)
+          for (const auto &[column, coefficient] : constraints[r])
+            primal[column] += coefficient * schur_solution[r];
+        primal = apply_inverse_hessian(primal);
+        if (primal.size() != n)
+          throw std::runtime_error("inverse Hessian operator returned the wrong size");
+        std::copy(primal.begin(), primal.end(), scaled.begin());
+        return scaled;
+      };
+      const auto apply_right_preconditioned = [&](const DenseVector &v) {
+        return apply_kkt(apply_preconditioner(v));
+      };
+      DenseVector z(size, 0.0);
+      const unsigned int restart = std::max(1u, options.restart);
+      while (result.iterations < options.maximum_iterations)
+        {
+          DenseVector residual = rhs;
+          const auto current = apply_right_preconditioned(z);
+          for (std::size_t i = 0; i < size; ++i)
+            residual[i] -= current[i];
+          const double beta = norm_two(residual);
+          result.relative_residual = beta / rhs_norm;
+          if (result.relative_residual <= options.relative_tolerance)
+            {
+              result.solution = apply_preconditioner(z);
+              result.converged = true;
+              return result;
+            }
+          std::vector<DenseVector> basis;
+          basis.reserve(restart + 1);
+          for (double &v : residual) v /= beta;
+          basis.push_back(std::move(residual));
+          DenseMatrix h(restart + 1, DenseVector(restart, 0.0));
+          DenseVector cosine(restart, 0.0), sine(restart, 0.0);
+          DenseVector g(restart + 1, 0.0);
+          g[0] = beta;
+          unsigned int used = 0;
+          bool estimated_converged = false;
+          for (unsigned int j = 0; j < restart &&
+               result.iterations < options.maximum_iterations; ++j)
+            {
+              DenseVector w = apply_right_preconditioned(basis[j]);
+              // Two-pass modified Gram-Schmidt limits loss of orthogonality
+              // for the scaled saddle system across long restarted solves.
+              for (unsigned int pass = 0; pass < 2; ++pass)
+                for (unsigned int i = 0; i <= j; ++i)
+                  {
+                    const double projection = dot(w, basis[i]);
+                    h[i][j] += projection;
+                    for (std::size_t k = 0; k < size; ++k)
+                      w[k] -= projection * basis[i][k];
+                  }
+              h[j + 1][j] = norm_two(w);
+              if (h[j + 1][j] > 0.0)
+                {
+                  for (double &v : w) v /= h[j + 1][j];
+                  basis.push_back(std::move(w));
+                }
+              else
+                basis.emplace_back(size, 0.0);
+              for (unsigned int i = 0; i < j; ++i)
+                {
+                  const double first = cosine[i] * h[i][j] + sine[i] * h[i + 1][j];
+                  const double second = -sine[i] * h[i][j] + cosine[i] * h[i + 1][j];
+                  h[i][j] = first;
+                  h[i + 1][j] = second;
+                }
+              const double denominator = std::hypot(h[j][j], h[j + 1][j]);
+              cosine[j] = denominator == 0.0 ? 1.0 : h[j][j] / denominator;
+              sine[j] = denominator == 0.0 ? 0.0 : h[j + 1][j] / denominator;
+              h[j][j] = cosine[j] * h[j][j] + sine[j] * h[j + 1][j];
+              h[j + 1][j] = 0.0;
+              g[j + 1] = -sine[j] * g[j];
+              g[j] *= cosine[j];
+              ++result.iterations;
+              used = j + 1;
+              if (std::abs(g[j + 1]) / rhs_norm <= options.relative_tolerance ||
+                  denominator == 0.0)
+                {
+                  estimated_converged = true;
+                  break;
+                }
+            }
+          DenseVector coefficients(used, 0.0);
+          for (std::size_t reverse = used; reverse-- > 0;)
+            {
+              double value = g[reverse];
+              for (std::size_t j = reverse + 1; j < used; ++j)
+                value -= h[reverse][j] * coefficients[j];
+              if (std::abs(h[reverse][reverse]) <=
+                  std::numeric_limits<double>::epsilon() * scale)
+                throw std::runtime_error("matrix-free KKT GMRES broke down");
+              coefficients[reverse] = value / h[reverse][reverse];
+            }
+          for (std::size_t j = 0; j < used; ++j)
+            for (std::size_t i = 0; i < size; ++i)
+              z[i] += coefficients[j] * basis[j][i];
+          ++result.restarts;
+          (void)estimated_converged;
+        }
+      DenseVector preconditioned_solution = apply_preconditioner(z);
+      const auto final_product = apply_kkt(preconditioned_solution);
+      DenseVector final_residual(size);
+      for (std::size_t i = 0; i < size; ++i)
+        final_residual[i] = rhs[i] - final_product[i];
+      result.relative_residual = norm_two(final_residual) / rhs_norm;
+      result.solution = std::move(preconditioned_solution);
+      result.converged = result.relative_residual <= options.relative_tolerance;
+      return result;
+    }
+
     struct QPSolution
     {
       DenseVector step;
       DenseVector multipliers;
       double regularization = 0.0;
+      unsigned int linear_iterations = 0;
+      unsigned int linear_restarts = 0;
+      unsigned int linear_matvecs = 0;
+      double relative_linear_residual = 0.0;
+      unsigned int linear_failures = 0;
     };
 
     inline QPSolution qp_step(const DenseMatrix &hessian,
@@ -341,7 +740,13 @@ namespace topd2::optimizers
                               const SparseRows &constraints,
                               const DenseVector &rhs,
                               const DenseKKTLinearSolver &linear_solver,
-                              const SparseKKTLinearSolver &sparse_solver)
+                              const SparseKKTLinearSolver &sparse_solver,
+                              const bool use_matrix_free,
+                              const std::function<DenseVector(const DenseVector &)> &apply_hessian,
+                              const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian,
+                              const DenseVector &hessian_diagonal,
+                              const MatrixFreeKKTOptions &matrix_free_options,
+                              const SparseSchurPreconditionerFactory &schur_factory)
     {
       const std::size_t n = grad.size(), m = constraints.size();
       DenseVector b(n + m, 0.0);
@@ -353,6 +758,9 @@ namespace topd2::optimizers
       for (const auto &row : hessian)
         for (const double value : row)
           matrix_scale = std::max(matrix_scale, std::abs(value));
+      if (use_matrix_free)
+        for (const double value : hessian_diagonal)
+          matrix_scale = std::max(matrix_scale, std::abs(value));
       for (const auto &row : constraints)
         for (const auto &[column, value] : row)
           {
@@ -360,7 +768,7 @@ namespace topd2::optimizers
             matrix_scale = std::max(matrix_scale, std::abs(value));
           }
       DenseMatrix base_kkt;
-      if (!sparse_solver)
+      if (!sparse_solver && !use_matrix_free)
         {
           base_kkt.assign(n + m, DenseVector(n + m, 0.0));
           for (std::size_t i = 0; i < n; ++i)
@@ -375,12 +783,36 @@ namespace topd2::optimizers
       const double retry_scales[] = {0.0, 1e-12, 1e-10, 1e-8,
                                      1e-6, 1e-4, 1e-2};
       bool solved = false;
+      unsigned int linear_failures = 0;
+      std::string last_linear_failure;
+      GMRESResult iterative_result;
+      unsigned int total_iterations = 0, total_restarts = 0, total_matvecs = 0;
+      double final_relative_residual = std::numeric_limits<double>::infinity();
       for (const double retry_scale : retry_scales)
         {
           regularization = retry_scale * matrix_scale;
           try
             {
-              if (sparse_solver)
+              if (use_matrix_free)
+                {
+                  iterative_result = solve_matrix_free_kkt(
+                    n, constraints, b, apply_hessian, apply_inverse_hessian,
+                    hessian_diagonal,
+                    regularization, matrix_free_options, matrix_scale,
+                    schur_factory);
+                  total_iterations += iterative_result.iterations;
+                  total_restarts += iterative_result.restarts;
+                  total_matvecs += iterative_result.matrix_vector_products;
+                  final_relative_residual = iterative_result.relative_residual;
+                  if (!iterative_result.converged)
+                    throw std::runtime_error(
+                      "matrix-free KKT GMRES did not converge: relative residual=" +
+                      std::to_string(iterative_result.relative_residual) +
+                      ", iterations=" +
+                      std::to_string(iterative_result.iterations));
+                  solution = iterative_result.solution;
+                }
+              else if (sparse_solver)
                 solution = sparse_solver(hessian, constraints, b, regularization);
               else
                 {
@@ -394,16 +826,25 @@ namespace topd2::optimizers
               solved = true;
               break;
             }
-          catch (const std::runtime_error &)
-            {}
+          catch (const std::runtime_error &error)
+            {
+              ++linear_failures;
+              last_linear_failure = error.what();
+            }
         }
       if (!solved)
         throw std::runtime_error(
-          "dense SQP KKT system remains singular after regularization retries");
+          std::string("dense SQP KKT system failed after regularization retries: ") +
+          last_linear_failure);
       QPSolution result;
       result.step.assign(solution.begin(), solution.begin() + n);
       result.multipliers.assign(solution.begin() + n, solution.end());
       result.regularization = regularization;
+      result.linear_iterations = total_iterations;
+      result.linear_restarts = total_restarts;
+      result.linear_matvecs = total_matvecs;
+      result.relative_linear_residual = final_relative_residual;
+      result.linear_failures = linear_failures;
       return result;
     }
 
@@ -428,6 +869,8 @@ namespace topd2::optimizers
         !cb.objective_gradient || !cb.equalities ||
         (!cb.equality_jacobian && !cb.equality_jacobian_sparse) ||
         options.max_iterations == 0 || options.max_line_search_steps == 0 ||
+        !(std::isfinite(options.initial_hessian_diagonal) &&
+          options.initial_hessian_diagonal > 0.0) ||
         !(options.feasibility_tolerance > 0.0) ||
         !(options.stationarity_tolerance > 0.0) ||
         std::isnan(options.maximum_hessian_abs_entry_before_reset) ||
@@ -435,7 +878,12 @@ namespace topd2::optimizers
         !(std::isfinite(options.maximum_step_norm) &&
           options.maximum_step_norm > 0.0) ||
         !(std::isfinite(options.nonlinear_feasibility_allowance) &&
-          options.nonlinear_feasibility_allowance >= 0.0))
+          options.nonlinear_feasibility_allowance >= 0.0) ||
+        (options.use_matrix_free_kkt &&
+         (options.matrix_free_kkt.restart == 0 ||
+          options.matrix_free_kkt.maximum_iterations == 0 ||
+          !(std::isfinite(options.matrix_free_kkt.relative_tolerance) &&
+            options.matrix_free_kkt.relative_tolerance > 0.0))))
       throw std::invalid_argument("invalid dense equality SQP inputs");
     for (std::size_t i = 0; i < initial.size(); ++i)
       if (std::isnan(lower[i]) || std::isnan(upper[i]) || !(lower[i] < upper[i]) ||
@@ -448,15 +896,27 @@ namespace topd2::optimizers
     DenseEqualitySQPDiagnostics d;
     d.hessian_abs_entry_reset_threshold =
       options.maximum_hessian_abs_entry_before_reset;
-    d.kkt_linear_solver = options.sparse_kkt_linear_solver ?
+    d.kkt_linear_solver = options.use_matrix_free_kkt ? "matrix_free_gmres" :
+      (options.sparse_kkt_linear_solver ?
       options.kkt_linear_solver_name : (options.kkt_linear_solver ?
-        options.kkt_linear_solver_name : "dense_gaussian");
+        options.kkt_linear_solver_name : "dense_gaussian"));
     DenseVector x = clamp(initial, lower, upper);
     const std::size_t n = x.size();
     d.variables = static_cast<unsigned int>(n);
-    DenseMatrix bmat(n, DenseVector(n, 0.0));
-    for (std::size_t i = 0; i < n; ++i)
-      bmat[i][i] = options.initial_hessian_diagonal;
+    dense_sqp_detail::LimitedMemoryBFGS lbfgs(options.lbfgs_memory);
+    const bool use_lbfgs = options.lbfgs_memory > 0;
+    d.limited_memory_bfgs = use_lbfgs;
+    d.hessian_magnitude_is_upper_bound = use_lbfgs;
+    d.bfgs_memory_size = options.lbfgs_memory;
+    if (use_lbfgs)
+      lbfgs.reset(options.initial_hessian_diagonal, n);
+    DenseMatrix bmat;
+    if (!use_lbfgs)
+      {
+        bmat.assign(n, DenseVector(n, 0.0));
+        for (std::size_t i = 0; i < n; ++i)
+          bmat[i][i] = options.initial_hessian_diagonal;
+      }
     auto evaluate = [&](const DenseVector &at, double &f, DenseVector &c,
                         DenseVector &g) {
       f = cb.objective(at);
@@ -515,8 +975,10 @@ namespace topd2::optimizers
       return options.inequality_scales.empty() ? 1.0 : options.inequality_scales[i];
     };
     DenseVector grad = gradient(cb, x);
-    auto measured_qp_step = [&](const DenseMatrix &hessian,
-                                const DenseVector &objective_gradient,
+    unsigned int iteration_linear_iterations = 0;
+    unsigned int iteration_linear_restarts = 0;
+    double iteration_kkt_residual = 0.0;
+    auto measured_qp_step = [&](const DenseVector &objective_gradient,
                                 const SparseRows &constraints,
                                 const DenseVector &constraint_rhs) {
       const auto start = std::chrono::steady_clock::now();
@@ -524,9 +986,45 @@ namespace topd2::optimizers
       d.maximum_kkt_dimension = std::max(
         d.maximum_kkt_dimension,
         static_cast<unsigned int>(n + constraints.size()));
+      const auto apply_hessian = [&](const DenseVector &v) {
+        return use_lbfgs ? lbfgs.apply(v) : matvec(bmat, v);
+      };
+      const auto apply_inverse_hessian = [&](const DenseVector &v) {
+        if (use_lbfgs)
+          return lbfgs.apply_inverse(v);
+        DenseVector result(v.size(), 0.0);
+        for (std::size_t i = 0; i < v.size(); ++i)
+          result[i] = v[i] / std::max(std::abs(bmat[i][i]), 1e-12);
+        return result;
+      };
+      const DenseVector hessian_diagonal = use_lbfgs ? lbfgs.diagonal() :
+        [&]() {
+          DenseVector diagonal(n);
+          for (std::size_t i = 0; i < n; ++i) diagonal[i] = bmat[i][i];
+          return diagonal;
+        }();
+      const DenseMatrix hessian = options.use_matrix_free_kkt ? DenseMatrix{} :
+        (use_lbfgs ? lbfgs.materialize() : bmat);
       auto result = qp_step(hessian, objective_gradient, constraints,
                             constraint_rhs, options.kkt_linear_solver,
-                            options.sparse_kkt_linear_solver);
+                            options.sparse_kkt_linear_solver,
+                            options.use_matrix_free_kkt, apply_hessian,
+                            apply_inverse_hessian,
+                            hessian_diagonal, options.matrix_free_kkt,
+                            options.sparse_schur_preconditioner_factory);
+      d.total_kkt_linear_iterations += result.linear_iterations;
+      d.total_kkt_linear_matvecs += result.linear_matvecs;
+      d.maximum_kkt_linear_restarts = std::max(
+        d.maximum_kkt_linear_restarts, result.linear_restarts);
+      d.kkt_linear_failures_recovered += result.linear_failures;
+      iteration_linear_iterations += result.linear_iterations;
+      iteration_linear_restarts = std::max(
+        iteration_linear_restarts, result.linear_restarts);
+      iteration_kkt_residual = std::max(
+        iteration_kkt_residual, result.relative_linear_residual);
+      if (options.use_matrix_free_kkt)
+        d.maximum_kkt_relative_residual = std::max(
+          d.maximum_kkt_relative_residual, result.relative_linear_residual);
       d.qp_solve_seconds += std::chrono::duration<double>(
         std::chrono::steady_clock::now() - start).count();
       return result;
@@ -534,13 +1032,19 @@ namespace topd2::optimizers
 
     for (unsigned int iteration = 0; iteration < options.max_iterations; ++iteration)
       {
+        iteration_linear_iterations = 0;
+        iteration_linear_restarts = 0;
+        iteration_kkt_residual = 0.0;
         DenseEqualitySQPDiagnostics::IterationTrace trace;
         trace.iteration = iteration;
         trace.objective = f;
-        for (const auto &row : bmat)
-          for (const double value : row)
-            trace.hessian_max_abs_entry = std::max(
-              trace.hessian_max_abs_entry, std::abs(value));
+        if (use_lbfgs)
+          trace.hessian_max_abs_entry = lbfgs.maximum_abs_entry_bound();
+        else
+          for (const auto &row : bmat)
+            for (const double value : row)
+              trace.hessian_max_abs_entry = std::max(
+                trace.hessian_max_abs_entry, std::abs(value));
         const auto jacobian_start = std::chrono::steady_clock::now();
         auto je = sparse_jacobian(cb, x, c.size());
         d.equality_jacobian_seconds += std::chrono::duration<double>(
@@ -590,7 +1094,7 @@ namespace topd2::optimizers
         double iteration_max_kkt_regularization = 0.0;
         while (true)
           {
-            auto qp = measured_qp_step(bmat, grad, active, rhs);
+            auto qp = measured_qp_step(grad, active, rhs);
             d.maximum_kkt_regularization = std::max(
               d.maximum_kkt_regularization, qp.regularization);
             iteration_max_kkt_regularization = std::max(
@@ -615,7 +1119,7 @@ namespace topd2::optimizers
               {
                 if (++active_set_tries >= options.max_active_set_steps)
                   {
-                    auto final_qp = measured_qp_step(bmat, grad, active, rhs);
+                    auto final_qp = measured_qp_step(grad, active, rhs);
                     d.maximum_kkt_regularization = std::max(
                       d.maximum_kkt_regularization, final_qp.regularization);
                     iteration_max_kkt_regularization = std::max(
@@ -704,11 +1208,14 @@ namespace topd2::optimizers
                     // space. If numerical conditioning destroys that
                     // property, restart with the identity metric and resolve
                     // the same bounded QP before entering line search.
-                    for (std::size_t i = 0; i < n; ++i)
-                      {
-                        std::fill(bmat[i].begin(), bmat[i].end(), 0.0);
-                        bmat[i][i] = options.initial_hessian_diagonal;
-                      }
+                    if (use_lbfgs)
+                      lbfgs.reset(options.initial_hessian_diagonal, n);
+                    else
+                      for (std::size_t i = 0; i < n; ++i)
+                        {
+                          std::fill(bmat[i].begin(), bmat[i].end(), 0.0);
+                          bmat[i][i] = options.initial_hessian_diagonal;
+                        }
                     // Bound rows were selected using the previous Hessian's
                     // direction. Drop them and let the identity-metric QP
                     // rebuild only the bounds it actually needs.
@@ -735,7 +1242,7 @@ namespace topd2::optimizers
               }
             if (++active_set_tries >= options.max_active_set_steps)
               {
-                auto final_qp = measured_qp_step(bmat, grad, active, rhs);
+                auto final_qp = measured_qp_step(grad, active, rhs);
                 d.maximum_kkt_regularization = std::max(
                   d.maximum_kkt_regularization, final_qp.regularization);
                 iteration_max_kkt_regularization = std::max(
@@ -789,6 +1296,10 @@ namespace topd2::optimizers
         trace.normalized_dual_violation =
           dual_feasibility_violation / objective_gradient_scale;
         trace.kkt_regularization = iteration_max_kkt_regularization;
+        trace.kkt_linear_iterations = iteration_linear_iterations;
+        trace.kkt_linear_restarts = iteration_linear_restarts;
+        trace.kkt_relative_residual = options.use_matrix_free_kkt ?
+          iteration_kkt_residual : 0.0;
         trace.scaled_feasibility_l1 = scaled_feasibility_l1(c, g);
         if (d.scaled_equality_violation <= options.feasibility_tolerance &&
             d.scaled_inequality_violation <= options.feasibility_tolerance &&
@@ -1009,46 +1520,52 @@ namespace topd2::optimizers
             s[i] = trial[i] - x[i];
             y[i] = trial_lagrangian_gradient[i] - lagrangian_gradient[i];
           }
-        const auto bs = matvec(bmat, s);
-        const double sbs = dot(s, bs);
-        double sy = dot(s, y);
-        if (sbs > 1e-14)
+        // Reject nearly orthogonal secants. Their rank-two update can produce
+        // enormous Hessian entries even when both vectors are finite, which
+        // then makes the regularized KKT solve lose the equality tangent.
+        const double relative_curvature_floor = 1e-8 * norm_two(s) * norm_two(y);
+        if (use_lbfgs)
+          lbfgs.update(s, y);
+        else
           {
-            if (sy < 0.2 * sbs)
+            const auto bs = matvec(bmat, s);
+            const double sbs = dot(s, bs);
+            double sy = dot(s, y);
+            if (sbs > 1e-14 && sy < 0.2 * sbs)
               {
                 const double theta = 0.8 * sbs / (sbs - sy);
                 for (std::size_t i = 0; i < n; ++i)
                   y[i] = theta * y[i] + (1.0 - theta) * bs[i];
                 sy = dot(s, y);
               }
+            if (sbs > 1e-14 &&
+                sy > std::max(1e-14, relative_curvature_floor))
+              for (std::size_t i = 0; i < n; ++i)
+                for (std::size_t j = 0; j < n; ++j)
+                  bmat[i][j] += y[i] * y[j] / sy - bs[i] * bs[j] / sbs;
           }
-        // Reject nearly orthogonal secants. Their rank-two update can produce
-        // enormous Hessian entries even when both vectors are finite, which
-        // then makes the regularized KKT solve lose the equality tangent.
-        const double relative_curvature_floor =
-          1e-8 * norm_two(s) * norm_two(y);
-        if (sbs > 1e-14 &&
-            sy > std::max(1e-14, relative_curvature_floor))
-          for (std::size_t i = 0; i < n; ++i)
-            for (std::size_t j = 0; j < n; ++j)
-              bmat[i][j] += y[i] * y[j] / sy - bs[i] * bs[j] / sbs;
         if (std::isfinite(options.maximum_hessian_abs_entry_before_reset))
           {
-            double maximum_hessian_abs_entry = 0.0;
-            for (const auto &row : bmat)
-              for (const double value : row)
-                maximum_hessian_abs_entry = std::max(
-                  maximum_hessian_abs_entry, std::abs(value));
+            double maximum_hessian_abs_entry = use_lbfgs ?
+              lbfgs.maximum_abs_entry_bound() : 0.0;
+            if (!use_lbfgs)
+              for (const auto &row : bmat)
+                for (const double value : row)
+                  maximum_hessian_abs_entry = std::max(
+                    maximum_hessian_abs_entry, std::abs(value));
             d.maximum_bfgs_hessian_abs_entry = std::max(
               d.maximum_bfgs_hessian_abs_entry, maximum_hessian_abs_entry);
             if (maximum_hessian_abs_entry >
                 options.maximum_hessian_abs_entry_before_reset)
               {
-                for (std::size_t i = 0; i < n; ++i)
-                  {
-                    std::fill(bmat[i].begin(), bmat[i].end(), 0.0);
-                    bmat[i][i] = options.initial_hessian_diagonal;
-                  }
+                if (use_lbfgs)
+                  lbfgs.reset(options.initial_hessian_diagonal, n);
+                else
+                  for (std::size_t i = 0; i < n; ++i)
+                    {
+                      std::fill(bmat[i].begin(), bmat[i].end(), 0.0);
+                      bmat[i][i] = options.initial_hessian_diagonal;
+                    }
                 ++d.hessian_magnitude_resets;
                 d.iteration_trace.back().hessian_magnitude_reset = true;
               }

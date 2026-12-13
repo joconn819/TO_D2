@@ -8,6 +8,179 @@
 int main()
 {
   using namespace topd2::optimizers;
+  // A limited-memory direct BFGS model must reproduce the dense update while
+  // its history has not been truncated.
+  dense_sqp_detail::LimitedMemoryBFGS limited_bfgs(3);
+  limited_bfgs.reset(1.2, 3);
+  DenseMatrix dense_bfgs{{1.2, 0.0, 0.0},
+                         {0.0, 1.2, 0.0},
+                         {0.0, 0.0, 1.2}};
+  const auto apply_dense = [](const DenseMatrix &matrix, const DenseVector &v) {
+    DenseVector result(v.size(), 0.0);
+    for (std::size_t i = 0; i < v.size(); ++i)
+      for (std::size_t j = 0; j < v.size(); ++j)
+        result[i] += matrix[i][j] * v[j];
+    return result;
+  };
+  const std::vector<std::pair<DenseVector, DenseVector>> secants{
+    {{1.0, 0.0, 0.0}, {2.0, 0.5, 0.0}},
+    {{0.5, 1.0, 0.0}, {0.8, 3.0, 0.4}}};
+  for (const auto &[s, raw_y] : secants)
+    {
+      const auto bs = apply_dense(dense_bfgs, s);
+      const double sbs = dense_sqp_detail::dot(s, bs);
+      auto y = raw_y;
+      double sy = dense_sqp_detail::dot(s, y);
+      if (sbs > 1e-14 && sy < 0.2 * sbs)
+        {
+          const double theta = 0.8 * sbs / (sbs - sy);
+          for (std::size_t i = 0; i < y.size(); ++i)
+            y[i] = theta * y[i] + (1.0 - theta) * bs[i];
+          sy = dense_sqp_detail::dot(s, y);
+        }
+      if (sbs > 1e-14 && sy > 1e-14)
+        for (std::size_t i = 0; i < y.size(); ++i)
+          for (std::size_t j = 0; j < y.size(); ++j)
+            dense_bfgs[i][j] += y[i] * y[j] / sy - bs[i] * bs[j] / sbs;
+      if (!limited_bfgs.update(s, raw_y))
+        {
+          std::cerr << "limited-memory BFGS rejected a valid test secant\n";
+          return EXIT_FAILURE;
+        }
+      const DenseVector probe{0.3, -0.7, 1.1};
+      const auto dense_action = apply_dense(dense_bfgs, probe);
+      const auto limited_action = limited_bfgs.apply(probe);
+      for (std::size_t i = 0; i < probe.size(); ++i)
+        if (std::abs(dense_action[i] - limited_action[i]) > 2e-12)
+          {
+            std::cerr << "limited-memory BFGS action mismatch\n";
+            return EXIT_FAILURE;
+          }
+      const auto dense_inverse = dense_sqp_detail::solve(dense_bfgs, probe);
+      const auto limited_inverse = limited_bfgs.apply_inverse(probe);
+      for (std::size_t i = 0; i < probe.size(); ++i)
+        if (std::abs(dense_inverse[i] - limited_inverse[i]) > 2e-12)
+          {
+            std::cerr << "limited-memory BFGS inverse action mismatch\n";
+            return EXIT_FAILURE;
+          }
+      const auto round_trip = limited_bfgs.apply_inverse(limited_action);
+      for (std::size_t i = 0; i < probe.size(); ++i)
+        if (std::abs(round_trip[i] - probe[i]) > 2e-12)
+          {
+            std::cerr << "limited-memory BFGS actions are inconsistent\n";
+            return EXIT_FAILURE;
+          }
+    }
+  dense_sqp_detail::LimitedMemoryBFGS fifo_bfgs(1);
+  fifo_bfgs.reset(1.0, 2);
+  const bool first_fifo_update = fifo_bfgs.update({1.0, 0.0}, {2.0, 0.0});
+  const bool second_fifo_update = fifo_bfgs.update({0.0, 1.0}, {0.0, 3.0});
+  const auto fifo_diagonal = fifo_bfgs.diagonal();
+  const DenseVector fifo_probe{0.25, -0.75};
+  const auto fifo_round_trip = fifo_bfgs.apply_inverse(fifo_bfgs.apply(fifo_probe));
+  if (!first_fifo_update || !second_fifo_update ||
+      fifo_bfgs.stored_pairs() != 1 ||
+      *std::min_element(fifo_diagonal.begin(), fifo_diagonal.end()) <= 0.0 ||
+      std::abs(fifo_round_trip[0] - fifo_probe[0]) > 2e-12 ||
+      std::abs(fifo_round_trip[1] - fifo_probe[1]) > 2e-12)
+    {
+      std::cerr << "limited-memory BFGS history bound or SPD check failed\n";
+      return EXIT_FAILURE;
+    }
+
+  // Compare matrix-free GMRES against a direct dense KKT solve, including
+  // active rows and multiplier-only diagonal regularization.
+  const DenseMatrix kkt_hessian{{4.0, 0.5, 0.0},
+                                {0.5, 3.0, 0.2},
+                                {0.0, 0.2, 2.0}};
+  const SparseRows kkt_rows{{{0, 1.0}, {2, -0.5}}, {{1, 1.0}}};
+  const DenseVector kkt_rhs{0.7, -0.2, 0.4, 0.1, -0.3};
+  constexpr double kkt_regularization = 1e-8;
+  const auto hessian_action = [&](const DenseVector &v) {
+    return apply_dense(kkt_hessian, v);
+  };
+  const auto inverse_hessian_action = [](const DenseVector &v) {
+    return DenseVector{v[0] / 4.0, v[1] / 3.0, v[2] / 2.0};
+  };
+  const auto iterative_kkt = dense_sqp_detail::solve_matrix_free_kkt(
+    3, kkt_rows, kkt_rhs, hessian_action, inverse_hessian_action,
+    DenseVector{4.0, 3.0, 2.0},
+    kkt_regularization, MatrixFreeKKTOptions{5, 100, 1e-12}, 4.0,
+    [](const SparseRows &rows, const DenseVector &diagonal, const double delta,
+       const std::function<DenseVector(const DenseVector &)> &inverse) {
+      return make_sparse_umfpack_schur_preconditioner(rows, diagonal, delta,
+                                                       inverse);
+    });
+  DenseMatrix dense_kkt(5, DenseVector(5, 0.0));
+  for (std::size_t i = 0; i < 3; ++i)
+    for (std::size_t j = 0; j < 3; ++j)
+      dense_kkt[i][j] = kkt_hessian[i][j];
+  for (std::size_t r = 0; r < kkt_rows.size(); ++r)
+    {
+      for (const auto &[column, value] : kkt_rows[r])
+        dense_kkt[column][3 + r] = dense_kkt[3 + r][column] = value;
+      dense_kkt[3 + r][3 + r] = -kkt_regularization;
+    }
+  const auto direct_kkt = dense_sqp_detail::solve(dense_kkt, kkt_rhs);
+  if (iterative_kkt.iterations == 0 || iterative_kkt.matrix_vector_products == 0 ||
+      iterative_kkt.relative_residual > 1e-12)
+    {
+      std::cerr << "matrix-free KKT did not report a converged residual\n";
+      return EXIT_FAILURE;
+    }
+  for (std::size_t i = 0; i < direct_kkt.size(); ++i)
+    if (std::abs(iterative_kkt.solution[i] - direct_kkt[i]) > 2e-9)
+      {
+        std::cerr << "matrix-free KKT solution mismatch\n";
+        return EXIT_FAILURE;
+      }
+  const auto limited_action = [&](const DenseVector &v) {
+    return limited_bfgs.apply(v);
+  };
+  const auto limited_inverse = [&](const DenseVector &v) {
+    return limited_bfgs.apply_inverse(v);
+  };
+  const auto capped_kkt = dense_sqp_detail::solve_matrix_free_kkt(
+    3, kkt_rows, kkt_rhs, limited_action, limited_inverse,
+    limited_bfgs.diagonal(), kkt_regularization,
+    MatrixFreeKKTOptions{1, 1, 1e-14}, 4.0,
+    [](const SparseRows &rows, const DenseVector &diagonal, const double delta,
+       const std::function<DenseVector(const DenseVector &)> &inverse) {
+      return make_sparse_umfpack_schur_preconditioner(rows, diagonal, delta,
+                                                       inverse);
+    });
+  DenseVector capped_residual = kkt_rhs;
+  const DenseVector capped_primal(capped_kkt.solution.begin(),
+                                  capped_kkt.solution.begin() + 3);
+  const DenseVector capped_dual(capped_kkt.solution.begin() + 3,
+                                capped_kkt.solution.end());
+  auto capped_top = limited_action(capped_primal);
+  const auto capped_bottom = [&]() {
+    DenseVector result(kkt_rows.size(), 0.0);
+    for (std::size_t r = 0; r < kkt_rows.size(); ++r)
+      for (const auto &[column, value] : kkt_rows[r])
+        {
+          result[r] += value * capped_primal[column];
+          capped_top[column] += value * capped_dual[r];
+        }
+    for (std::size_t r = 0; r < result.size(); ++r)
+      result[r] -= kkt_regularization * capped_dual[r];
+    return result;
+  }();
+  for (std::size_t i = 0; i < 3; ++i)
+    capped_residual[i] -= capped_top[i];
+  for (std::size_t i = 0; i < capped_bottom.size(); ++i)
+    capped_residual[3 + i] -= capped_bottom[i];
+  const double capped_relative_residual = dense_sqp_detail::norm_two(capped_residual) /
+    dense_sqp_detail::norm_two(kkt_rhs);
+  if (capped_kkt.converged ||
+      std::abs(capped_relative_residual - capped_kkt.relative_residual) > 1e-13)
+    {
+      std::cerr << "matrix-free KKT iteration-limit residual is inconsistent\n";
+      return EXIT_FAILURE;
+    }
+
   DenseEqualitySQPCallbacks callbacks;
   callbacks.objective = [](const DenseVector &x) {
     return (x[0] - 2.0) * (x[0] - 2.0) + (x[1] + 1.0) * (x[1] + 1.0);
@@ -109,6 +282,24 @@ int main()
                 << umfpack_result.diagnostics.stop_reason << '\n';
       return EXIT_FAILURE;
     }
+  sparse_options.lbfgs_memory = 3;
+  sparse_options.use_matrix_free_kkt = true;
+  sparse_options.matrix_free_kkt = {8, 100, 1e-11};
+  const auto limited_memory_result = minimize_dense_sand_sqp(
+    {0.5, 0.5}, {0.0, 0.0}, {1.0, 1.0}, sparse_callbacks, sparse_options);
+  if (!limited_memory_result.diagnostics.converged ||
+      !limited_memory_result.diagnostics.limited_memory_bfgs ||
+      !limited_memory_result.diagnostics.hessian_magnitude_is_upper_bound ||
+      limited_memory_result.diagnostics.kkt_linear_solver != "matrix_free_gmres" ||
+      limited_memory_result.diagnostics.total_kkt_linear_iterations == 0 ||
+      limited_memory_result.diagnostics.maximum_kkt_relative_residual > 1e-11 ||
+      std::abs(limited_memory_result.x[0] - result.x[0]) > 2e-6 ||
+      std::abs(limited_memory_result.x[1] - result.x[1]) > 2e-6)
+    {
+      std::cerr << "limited-memory matrix-free SQP integration check failed: stop="
+                << limited_memory_result.diagnostics.stop_reason << '\n';
+      return EXIT_FAILURE;
+    }
   const SparseRows known_sparse_matrix{{{0, 4.0}, {1, -1.0}},
                                         {{0, -1.0}, {1, 4.0}, {2, -1.0}},
                                         {{1, -1.0}, {2, 3.0}}};
@@ -124,6 +315,56 @@ int main()
       std::abs(sparse_system_solutions[1][2] - 3.0) > 1e-12)
     {
       std::cerr << "standalone sparse UMFPACK system check failed\n";
+      return EXIT_FAILURE;
+    }
+  const auto schur_solver = make_sparse_umfpack_schur_preconditioner(
+    SparseRows{{{0, 1.0}, {2, 2.0}}, {{1, 3.0}, {2, 1.0}}},
+    DenseVector{2.0, 4.0, 5.0}, 0.1);
+  const DenseMatrix dense_schur{{1.4, 0.4}, {0.4, 2.55}};
+  for (const DenseVector &rhs : {DenseVector{1.0, -2.0},
+                                 DenseVector{-0.5, 0.7}})
+    {
+      const auto sparse_solution = schur_solver(rhs);
+      const auto dense_solution = dense_sqp_detail::solve(dense_schur, rhs);
+      if (sparse_solution.size() != dense_solution.size() ||
+          std::abs(sparse_solution[0] - dense_solution[0]) > 1e-12 ||
+          std::abs(sparse_solution[1] - dense_solution[1]) > 1e-12)
+        {
+          std::cerr << "sparse UMFPACK Schur solve mismatch\n";
+          return EXIT_FAILURE;
+        }
+    }
+  const SparseRows exact_schur_rows{{{0, 1.0}, {2, -0.5}}, {{1, 1.0}}};
+  const auto exact_inverse_hessian = [&](const DenseVector &v) {
+    return dense_sqp_detail::solve(kkt_hessian, v);
+  };
+  constexpr double exact_schur_regularization = 1e-6;
+  const auto exact_schur_solver = make_sparse_umfpack_schur_preconditioner(
+    exact_schur_rows, DenseVector{4.0, 3.0, 2.0},
+    exact_schur_regularization, exact_inverse_hessian);
+  DenseMatrix expected_schur(exact_schur_rows.size(),
+                             DenseVector(exact_schur_rows.size(), 0.0));
+  for (std::size_t column_row = 0; column_row < exact_schur_rows.size();
+       ++column_row)
+    {
+      DenseVector transpose_row(kkt_hessian.size(), 0.0);
+      for (const auto &[column, value] : exact_schur_rows[column_row])
+        transpose_row[column] = value;
+      const auto inverse_response = exact_inverse_hessian(transpose_row);
+      for (std::size_t row = 0; row < exact_schur_rows.size(); ++row)
+        for (const auto &[column, value] : exact_schur_rows[row])
+          expected_schur[row][column_row] += value * inverse_response[column];
+    }
+  for (std::size_t row = 0; row < expected_schur.size(); ++row)
+    expected_schur[row][row] += exact_schur_regularization;
+  const DenseVector exact_schur_rhs{0.4, -0.8};
+  const auto exact_sparse_solution = exact_schur_solver(exact_schur_rhs);
+  const auto exact_dense_solution = dense_sqp_detail::solve(
+    expected_schur, exact_schur_rhs);
+  if (std::abs(exact_sparse_solution[0] - exact_dense_solution[0]) > 1e-12 ||
+      std::abs(exact_sparse_solution[1] - exact_dense_solution[1]) > 1e-12)
+    {
+      std::cerr << "inverse-Hessian sparse Schur solve mismatch\n";
       return EXIT_FAILURE;
     }
 

@@ -1,0 +1,1 @@
+16×8 two-load uniform-start diagnostic, configured for 100 outer updates with 12-pair L-BFGS and the exact inverse-Hessian Schur factor. The process was interrupted by SIGINT after 5:12.89 wall time (311.00 user CPU seconds, 121,788 KiB peak RSS) before it wrote an optimization summary or density output. No convergence or completed-run result is claimed.

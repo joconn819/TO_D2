@@ -3,6 +3,7 @@
 #include "DenseEqualitySQP.hpp"
 
 #include <cstddef>
+#include <functional>
 
 namespace topd2::optimizers
 {
@@ -18,6 +19,16 @@ namespace topd2::optimizers
   std::vector<DenseVector> sparse_umfpack_solve(
     std::size_t dimension, const SparseRows &matrix,
     const std::vector<DenseVector> &right_hand_sides);
+
+  // Factor S = A diag(hessian_diagonal)^-1 A^T + regularization I once,
+  // then solve it repeatedly through the returned callable.
+  SparseSchurSolve make_sparse_umfpack_schur_preconditioner(
+    const SparseRows &constraints, const DenseVector &hessian_diagonal,
+    double regularization);
+  SparseSchurSolve make_sparse_umfpack_schur_preconditioner(
+    const SparseRows &constraints, const DenseVector &hessian_diagonal,
+    double regularization,
+    const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian);
 
   // Assemble [H A^T; A -regularization I] directly into sparse storage.
   // H remains dense because the current SQP uses a full BFGS matrix.

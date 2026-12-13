@@ -1,0 +1,5 @@
+16×8 two-load uniform-start matrix-free diagnostic
+
+Configured for 100 optimizer updates with 12-pair L-BFGS and matrix-free GMRES. The process exited before completing the budget: `dense SQP KKT system failed after regularization retries: matrix-free KKT GMRES did not converge: relative residual=0.008837, iterations=10000`.
+
+The attempted run used 3:26.32 wall time and 70,664 KiB peak RSS. No final optimization summary or density field was produced. This is a failed diagnostic and does not qualify the matrix-free path.

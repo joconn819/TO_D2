@@ -1114,6 +1114,10 @@ namespace
         else
           output << "null,\n";
         output
+               << "    \"hessian_magnitude_is_upper_bound\": "
+               << (sqp_diagnostics != nullptr &&
+                   sqp_diagnostics->hessian_magnitude_is_upper_bound ?
+                   "true" : "false") << ",\n"
                << "    \"last_line_search_objective_change\": "
                << sand_last_line_search_objective_change << ",\n"
                << "    \"last_line_search_directional_derivative\": "
@@ -1143,6 +1147,28 @@ namespace
                << "    \"qp_linear_solver\": \""
                << (sqp_diagnostics == nullptr ? "dense_gaussian" :
                    sqp_diagnostics->kkt_linear_solver) << "\",\n"
+               << "    \"limited_memory_bfgs\": "
+               << (sqp_diagnostics != nullptr &&
+                   sqp_diagnostics->limited_memory_bfgs ? "true" : "false")
+               << ",\n"
+               << "    \"bfgs_memory_size\": "
+               << (sqp_diagnostics == nullptr ? 0 :
+                   sqp_diagnostics->bfgs_memory_size) << ",\n"
+               << "    \"total_kkt_linear_iterations\": "
+               << (sqp_diagnostics == nullptr ? 0 :
+                   sqp_diagnostics->total_kkt_linear_iterations) << ",\n"
+               << "    \"total_kkt_linear_matvecs\": "
+               << (sqp_diagnostics == nullptr ? 0 :
+                   sqp_diagnostics->total_kkt_linear_matvecs) << ",\n"
+               << "    \"maximum_kkt_linear_restarts\": "
+               << (sqp_diagnostics == nullptr ? 0 :
+                   sqp_diagnostics->maximum_kkt_linear_restarts) << ",\n"
+               << "    \"kkt_linear_failures_recovered\": "
+               << (sqp_diagnostics == nullptr ? 0 :
+                   sqp_diagnostics->kkt_linear_failures_recovered) << ",\n"
+               << "    \"maximum_kkt_relative_residual\": "
+               << (sqp_diagnostics == nullptr ? 0.0 :
+                   sqp_diagnostics->maximum_kkt_relative_residual) << ",\n"
                << "    \"variables\": " << sand_variables << ",\n"
                << "    \"equalities\": " << sand_equalities << ",\n"
                << "    \"qp_solves\": " << sand_qp_solves << ",\n"

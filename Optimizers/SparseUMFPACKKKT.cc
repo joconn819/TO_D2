@@ -7,11 +7,189 @@
 #include <deal.II/lac/vector.h>
 
 #include <cmath>
+#include <map>
+#include <memory>
 #include <stdexcept>
 #include <string>
 
 namespace topd2::optimizers
 {
+  namespace
+  {
+    struct SparseSchurFactorization
+    {
+      explicit SparseSchurFactorization(
+        const std::vector<std::map<std::size_t, double>> &entries,
+        const std::size_t dimension)
+        : dimension(dimension)
+      {
+        dealii::DynamicSparsityPattern dynamic_pattern(dimension, dimension);
+        for (std::size_t row = 0; row < dimension; ++row)
+          {
+            dynamic_pattern.add(row, row);
+            for (const auto &[column, value] : entries[row])
+              if (value != 0.0)
+                dynamic_pattern.add(row, column);
+          }
+        sparsity.copy_from(dynamic_pattern);
+        matrix.reinit(sparsity);
+        for (std::size_t row = 0; row < dimension; ++row)
+          for (const auto &[column, value] : entries[row])
+            matrix.set(row, column, value);
+        solver.initialize(matrix);
+      }
+
+      DenseVector solve(const DenseVector &right_hand_side)
+      {
+        if (right_hand_side.size() != dimension)
+          throw std::invalid_argument("sparse Schur right-hand side has wrong size");
+        for (const double value : right_hand_side)
+          if (!std::isfinite(value))
+            throw std::invalid_argument("sparse Schur right-hand side must be finite");
+        dealii::Vector<double> rhs(dimension), solution(dimension);
+        for (std::size_t i = 0; i < dimension; ++i)
+          rhs[i] = right_hand_side[i];
+        try
+          {
+            solver.vmult(solution, rhs);
+          }
+        catch (const std::exception &error)
+          {
+            throw std::runtime_error(
+              std::string("sparse UMFPACK Schur solve failed: ") + error.what());
+          }
+        DenseVector result(dimension);
+        for (std::size_t i = 0; i < dimension; ++i)
+          result[i] = solution[i];
+        return result;
+      }
+
+      std::size_t dimension;
+      dealii::SparsityPattern sparsity;
+      dealii::SparseMatrix<double> matrix;
+      dealii::SparseDirectUMFPACK solver;
+    };
+  }
+
+  SparseSchurSolve make_sparse_umfpack_schur_preconditioner(
+    const SparseRows &constraints, const DenseVector &hessian_diagonal,
+    const double regularization)
+  {
+    return make_sparse_umfpack_schur_preconditioner(
+      constraints, hessian_diagonal, regularization, {});
+  }
+
+  SparseSchurSolve make_sparse_umfpack_schur_preconditioner(
+    const SparseRows &constraints, const DenseVector &hessian_diagonal,
+    const double regularization,
+    const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian)
+  {
+    if (!(std::isfinite(regularization) && regularization >= 0.0))
+      throw std::invalid_argument("sparse Schur regularization must be finite and nonnegative");
+    for (const double value : hessian_diagonal)
+      if (!(std::isfinite(value) && value > 0.0))
+        throw std::invalid_argument("sparse Schur Hessian diagonal must be finite and positive");
+    const std::size_t n = hessian_diagonal.size();
+    const std::size_t m = constraints.size();
+    if (m == 0)
+      return [](const DenseVector &rhs) {
+        if (!rhs.empty())
+          throw std::invalid_argument("empty sparse Schur right-hand side must be empty");
+        return DenseVector{};
+      };
+
+    std::vector<std::vector<std::pair<std::size_t, double>>> by_column(n);
+    for (std::size_t row = 0; row < m; ++row)
+      {
+        std::size_t previous = 0;
+        bool first = true;
+        for (const auto &[column, value] : constraints[row])
+          {
+            if (column >= n || !std::isfinite(value) ||
+                (!first && column <= previous))
+              throw std::invalid_argument(
+                "sparse Schur rows must be finite, sorted, unique, and in range");
+            previous = column;
+            first = false;
+            if (value != 0.0)
+              by_column[column].emplace_back(row, value);
+          }
+      }
+
+    std::vector<std::map<std::size_t, double>> schur_entries(m);
+    if (apply_inverse_hessian)
+      {
+        std::vector<DenseVector> inverse_constraint_rows;
+        inverse_constraint_rows.reserve(m);
+        for (std::size_t row = 0; row < m; ++row)
+          {
+            DenseVector transpose_row(n, 0.0);
+            for (const auto &[column, value] : constraints[row])
+              transpose_row[column] = value;
+            auto response = apply_inverse_hessian(transpose_row);
+            if (response.size() != n)
+              throw std::runtime_error(
+                "inverse Hessian operator returned the wrong size for Schur assembly");
+            for (const double value : response)
+              if (!std::isfinite(value))
+                throw std::runtime_error(
+                  "inverse Hessian operator returned a non-finite Schur column");
+            inverse_constraint_rows.push_back(std::move(response));
+          }
+        for (std::size_t i = 0; i < m; ++i)
+          for (std::size_t j = i; j < m; ++j)
+            {
+              double ij = 0.0, ji = 0.0;
+              for (const auto &[column, value] : constraints[i])
+                ij += value * inverse_constraint_rows[j][column];
+              for (const auto &[column, value] : constraints[j])
+                ji += value * inverse_constraint_rows[i][column];
+              const double contribution = 0.5 * (ij + ji);
+              if (!std::isfinite(contribution))
+                throw std::invalid_argument("sparse Schur contribution is non-finite");
+              if (contribution != 0.0)
+                {
+                  schur_entries[i][j] = contribution;
+                  if (i != j)
+                    schur_entries[j][i] = contribution;
+                }
+            }
+      }
+    else
+      for (std::size_t column = 0; column < n; ++column)
+        {
+          const auto &column_entries = by_column[column];
+          for (std::size_t i = 0; i < column_entries.size(); ++i)
+            for (std::size_t j = i; j < column_entries.size(); ++j)
+              {
+                const auto [row_i, value_i] = column_entries[i];
+                const auto [row_j, value_j] = column_entries[j];
+                const double contribution = value_i * value_j /
+                  hessian_diagonal[column];
+                if (!std::isfinite(contribution))
+                  throw std::invalid_argument("sparse Schur contribution is non-finite");
+                schur_entries[row_i][row_j] += contribution;
+                if (row_i != row_j)
+                  schur_entries[row_j][row_i] += contribution;
+              }
+        }
+    for (std::size_t row = 0; row < m; ++row)
+      schur_entries[row][row] += regularization;
+    for (const auto &row : schur_entries)
+      for (const auto &[column, value] : row)
+        {
+          (void)column;
+          if (!std::isfinite(value))
+            throw std::invalid_argument("assembled sparse Schur matrix is non-finite");
+        }
+    auto factorization = std::make_shared<SparseSchurFactorization>(
+      schur_entries, m);
+    return [factorization = std::move(factorization)](
+             const DenseVector &rhs) {
+      return factorization->solve(rhs);
+    };
+  }
+
   DenseVector sparse_umfpack_solve(const std::size_t dimension,
                                    const SparseRows &matrix,
                                    const DenseVector &right_hand_side)
