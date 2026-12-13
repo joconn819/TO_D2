@@ -6,6 +6,7 @@
 #include "../Models/HeatSANDOptimization.hpp"
 #include "../Models/Material.hpp"
 #include "../Optimizers/OptimizerCapabilities.hpp"
+#include "../Optimizers/DenseEqualitySQP.hpp"
 
 #include <Kokkos_Core.hpp>
 
@@ -1027,7 +1028,9 @@ namespace
     const unsigned int sand_nand_reanalysis_dofs = 0,
     const double sand_nand_reanalysis_compliance = 0.0,
     const double sand_nand_reanalysis_relative_gap = 0.0,
-    const double sand_nand_reanalysis_relative_free_residual = 0.0)
+    const double sand_nand_reanalysis_relative_free_residual = 0.0,
+    const topd2::optimizers::DenseEqualitySQPDiagnostics *sqp_diagnostics =
+      nullptr)
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -1137,6 +1140,60 @@ namespace
                  << "      \"relative_free_residual\": "
                  << sand_nand_reanalysis_relative_free_residual << "\n"
                  << "    }";
+        if (sqp_diagnostics != nullptr)
+          {
+            output << ",\n    \"iteration_trace\": [";
+            for (std::size_t i = 0;
+                 i < sqp_diagnostics->iteration_trace.size(); ++i)
+              {
+                const auto &entry = sqp_diagnostics->iteration_trace[i];
+                output << (i == 0 ? "\n" : ",\n")
+                       << "      {\"iteration\": " << entry.iteration
+                       << ", \"objective\": " << entry.objective
+                       << ", \"scaled_feasibility_l1\": "
+                       << entry.scaled_feasibility_l1
+                       << ", \"projected_stationarity\": "
+                       << entry.projected_stationarity
+                       << ", \"normalized_lagrangian_gradient\": "
+                       << entry.normalized_lagrangian_gradient
+                       << ", \"normalized_dual_violation\": "
+                       << entry.normalized_dual_violation
+                       << ", \"active_inequalities\": "
+                       << entry.active_inequalities
+                       << ", \"active_bounds\": " << entry.active_bounds
+                       << ", \"kkt_regularization\": "
+                       << entry.kkt_regularization
+                       << ", \"qp_step_norm\": " << entry.qp_step_norm
+                       << ", \"qp_model_directional_derivative\": "
+                       << entry.qp_model_directional_derivative
+                       << ", \"line_search_trials\": "
+                       << entry.line_search_trials
+                       << ", \"accepted\": "
+                       << (entry.accepted ? "true" : "false")
+                       << ", \"accepted_alpha\": " << entry.accepted_alpha
+                       << ", \"actual_step_norm\": "
+                       << entry.actual_step_norm
+                       << ", \"actual_directional_derivative\": "
+                       << entry.actual_directional_derivative
+                       << ", \"accepted_objective_change\": "
+                       << entry.accepted_objective_change
+                       << ", \"accepted_feasibility_l1\": "
+                       << entry.accepted_feasibility_l1
+                       << ", \"last_trial_alpha\": "
+                       << entry.last_trial_alpha
+                       << ", \"last_trial_actual_step_norm\": "
+                       << entry.last_trial_actual_step_norm
+                       << ", \"last_trial_directional_derivative\": "
+                       << entry.last_trial_directional_derivative
+                       << ", \"last_trial_objective_change\": "
+                       << entry.last_trial_objective_change
+                       << ", \"last_trial_feasibility_l1\": "
+                       << entry.last_trial_feasibility_l1 << "}";
+              }
+            if (!sqp_diagnostics->iteration_trace.empty())
+              output << "\n    ";
+            output << "]";
+          }
         output << "\n  }";
       }
     if (best_beso_design_restored)
@@ -3382,7 +3439,8 @@ int main(int argc, char **argv)
             std::abs(sand_nand_reanalysis.compliance -
                      sand_result.final_compliance) /
               std::max(std::abs(sand_result.final_compliance), 1e-14),
-            sand_nand_reanalysis.relative_free_residual);
+            sand_nand_reanalysis.relative_free_residual,
+            elasticity_sand ? &sand_result.optimizer : nullptr);
           if (report_maximum_von_mises_stress)
             append_reported_von_mises_metric(
               output_prefix, result.maximum_von_mises_stress);

@@ -4,8 +4,10 @@
   "constraints": [],
   "dimension": 2,
   "discretization": {
+    "kinematics": "plane_strain",
     "polynomial_degree": 1
   },
+  "domain_regions": [],
   "formulation": "SAND",
   "linear_solver": "SparseDirectUMFPACK",
   "load": {
@@ -37,7 +39,9 @@
         ]
       }
     },
+    "sinks": [],
     "source_regions": [],
+    "vertical_resultant": null,
     "vertical_traction": -1.0
   },
   "material": {
@@ -46,12 +50,15 @@
     "young_modulus": 1.0
   },
   "mesh": {
+    "clamp_group": "",
     "depth": 1.0,
     "effective_subdivisions": [
       8,
       4
     ],
+    "file": "",
     "height": 1.0,
+    "load_group": "",
     "nx": 8,
     "ny": 4,
     "nz": 1,
@@ -59,6 +66,8 @@
       0.0,
       0.0
     ],
+    "physical_boundary_fluxes": {},
+    "physical_boundary_ids": {},
     "refinement_level": 0,
     "type": "generated_rectangle",
     "width": 2.0
@@ -67,8 +76,13 @@
   "operator": "symmetric",
   "operator_representation": "assembled",
   "optimization": {
+    "beso_candidate_reanalysis_cg_iterations": 40,
     "beso_candidate_reanalysis_count": 0,
+    "beso_candidate_reanalysis_state_count": 1,
+    "beso_candidate_reanalysis_state_interval": 10,
     "beso_final_evolutionary_rate": 0.005,
+    "beso_initial_seed": 0,
+    "beso_initialization": "full",
     "beso_local_volume_dual_step": 1.0,
     "beso_local_volume_ks_tolerance": 0.02,
     "beso_local_volume_max_fraction": 0.5,
@@ -86,6 +100,7 @@
     "design_filter": "identity",
     "filter_radius": 0.0,
     "filter_storage": "csr",
+    "initial_design_file": null,
     "iterations": 2000,
     "material_interpolation": "SIMP",
     "minimum_conductivity_ratio": 1e-06,
@@ -112,9 +127,11 @@
   "optimizer": "SAND_SQP",
   "outputs": {
     "density_field": "final",
-    "directory": "/tmp/to-d2-sand-qualified"
+    "directory": "/tmp/sand-heat-sand-sqp-8x4",
+    "report_maximum_von_mises_stress": false
   },
   "physics": "heat",
+  "preconditioner": "automatic",
   "realization": {
     "attachments": [],
     "enabled": false,

@@ -30,6 +30,36 @@ def main(prefix):
     assert abs(response["independent_state_reanalysis_relative_gap"]) < 1e-8
     diagnostics = summary["sand_diagnostics"]
     assert diagnostics["pde_residual_inf"] < 1e-8
+    trace = diagnostics["iteration_trace"]
+    assert len(trace) == summary["iterations"] + 1
+    assert max(row["active_inequalities"] for row in trace) <= 2
+    assert trace[-1]["accepted"] is False
+    assert trace[-1]["line_search_trials"] > 0
+    assert any(row["active_bounds"] > 0 for row in trace)
+    assert all(
+        math.isfinite(row[key])
+        for row in trace
+        for key in (
+            "objective",
+            "scaled_feasibility_l1",
+            "projected_stationarity",
+            "normalized_lagrangian_gradient",
+            "normalized_dual_violation",
+            "kkt_regularization",
+            "qp_step_norm",
+            "qp_model_directional_derivative",
+            "accepted_alpha",
+            "actual_step_norm",
+            "actual_directional_derivative",
+            "accepted_objective_change",
+            "accepted_feasibility_l1",
+            "last_trial_alpha",
+            "last_trial_actual_step_norm",
+            "last_trial_directional_derivative",
+            "last_trial_objective_change",
+            "last_trial_feasibility_l1",
+        )
+    )
     assert Path(str(prefix) + ".vtu").is_file()
     assert Path(str(prefix) + ".csv").is_file()
 

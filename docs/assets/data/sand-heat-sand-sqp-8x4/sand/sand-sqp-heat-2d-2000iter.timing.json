@@ -1,10 +1,10 @@
 {
   "schema_version": 2,
   "seconds": {
-    "application_initialization": 0.00012897399999999999,
-    "optimization_call": 2.0279716140000001,
-    "optimization_loop": 2.0279691999999998,
-    "output_files": 0.0012685820000000001,
+    "application_initialization": 0.000113384,
+    "optimization_call": 1.4342872360000001,
+    "optimization_loop": 1.433956663,
+    "output_files": 0.0123254,
     "model_setup": 0,
     "projection_volume_correction": 0,
     "gradient_evaluation": 0,

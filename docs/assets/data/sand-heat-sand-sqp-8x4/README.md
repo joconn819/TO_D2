@@ -12,4 +12,4 @@ OMP_NUM_THREADS=1 DEAL_II_NUM_THREADS=1 KOKKOS_NUM_THREADS=1 \
   --output-dir /tmp/sand-heat-sand-sqp-8x4
 ```
 
-Run the same command with `cases/nand-heat-oc-sand-reference-2d.json` for the NAND/OC comparison. The SAND run converges at update 507; the NAND run reaches its 0.01 design-change tolerance at update 35. Both outputs and the full method limitations are summarized in [`benchmarks/sand-heat-feasibility-restoration.md`](../../../../benchmarks/sand-heat-feasibility-restoration.md).
+Run the same command with `cases/nand-heat-oc-sand-reference-2d.json` for the NAND/OC comparison. The current SAND implementation converges at update 411. An active-inequality de-duplication fix supersedes the earlier update-507 artifact; the NAND run reaches its 0.01 design-change tolerance at update 35. Both outputs and the full method limitations are summarized in [`benchmarks/sand-heat-feasibility-restoration.md`](../../../../benchmarks/sand-heat-feasibility-restoration.md).

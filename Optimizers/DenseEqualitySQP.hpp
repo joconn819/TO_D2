@@ -60,6 +60,33 @@ namespace topd2::optimizers
 
   struct DenseEqualitySQPDiagnostics
   {
+    struct IterationTrace
+    {
+      unsigned int iteration = 0;
+      unsigned int active_inequalities = 0;
+      unsigned int active_bounds = 0;
+      unsigned int line_search_trials = 0;
+      bool accepted = false;
+      double objective = 0.0;
+      double scaled_feasibility_l1 = 0.0;
+      double projected_stationarity = 0.0;
+      double normalized_lagrangian_gradient = 0.0;
+      double normalized_dual_violation = 0.0;
+      double kkt_regularization = 0.0;
+      double qp_step_norm = 0.0;
+      double qp_model_directional_derivative = 0.0;
+      double accepted_alpha = 0.0;
+      double actual_step_norm = 0.0;
+      double actual_directional_derivative = 0.0;
+      double accepted_objective_change = 0.0;
+      double accepted_feasibility_l1 = 0.0;
+      double last_trial_alpha = 0.0;
+      double last_trial_actual_step_norm = 0.0;
+      double last_trial_directional_derivative = 0.0;
+      double last_trial_objective_change = 0.0;
+      double last_trial_feasibility_l1 = 0.0;
+    };
+    std::vector<IterationTrace> iteration_trace;
     unsigned int iterations = 0;
     unsigned int objective_evaluations = 0;
     unsigned int line_search_backtracks = 0;
@@ -403,6 +430,9 @@ namespace topd2::optimizers
 
     for (unsigned int iteration = 0; iteration < options.max_iterations; ++iteration)
       {
+        DenseEqualitySQPDiagnostics::IterationTrace trace;
+        trace.iteration = iteration;
+        trace.objective = f;
         const auto jacobian_start = std::chrono::steady_clock::now();
         auto je = jacobian(cb.equality_jacobian, x, c.size());
         d.equality_jacobian_seconds += std::chrono::duration<double>(
@@ -432,15 +462,23 @@ namespace topd2::optimizers
               active_inequality_index.push_back(r);
               active_bound_index.push_back(no_inequality);
             }
+        trace.active_inequalities = static_cast<unsigned int>(std::count_if(
+          active_inequality_index.begin(), active_inequality_index.end(),
+          [no_inequality](const std::size_t index) {
+            return index != no_inequality;
+          }));
 
         DenseVector step, multipliers;
         unsigned int active_set_tries = 0;
         bool used_identity_hessian_fallback = false;
+        double iteration_max_kkt_regularization = 0.0;
         while (true)
           {
             auto qp = measured_qp_step(bmat, grad, active, rhs);
             d.maximum_kkt_regularization = std::max(
               d.maximum_kkt_regularization, qp.regularization);
+            iteration_max_kkt_regularization = std::max(
+              iteration_max_kkt_regularization, qp.regularization);
             step = std::move(qp.step);
             multipliers = std::move(qp.multipliers);
             bool released = false;
@@ -464,6 +502,9 @@ namespace topd2::optimizers
                     auto final_qp = measured_qp_step(bmat, grad, active, rhs);
                     d.maximum_kkt_regularization = std::max(
                       d.maximum_kkt_regularization, final_qp.regularization);
+                    iteration_max_kkt_regularization = std::max(
+                      iteration_max_kkt_regularization,
+                      final_qp.regularization);
                     step = std::move(final_qp.step);
                     multipliers = std::move(final_qp.multipliers);
                     break;
@@ -499,6 +540,12 @@ namespace topd2::optimizers
             for (std::size_t r = 0; r < g.size(); ++r)
               if (g[r] / ineq_scale(r) < -options.active_tolerance)
                 {
+                  const bool already_active = std::find(
+                    active_inequality_index.begin(),
+                    active_inequality_index.end(), r) !=
+                    active_inequality_index.end();
+                  if (already_active)
+                    continue;
                   DenseVector scaled_row = ji[r];
                   for (double &value : scaled_row) value /= ineq_scale(r);
                   const double predicted = g[r] / ineq_scale(r) +
@@ -568,6 +615,9 @@ namespace topd2::optimizers
                 auto final_qp = measured_qp_step(bmat, grad, active, rhs);
                 d.maximum_kkt_regularization = std::max(
                   d.maximum_kkt_regularization, final_qp.regularization);
+                iteration_max_kkt_regularization = std::max(
+                  iteration_max_kkt_regularization,
+                  final_qp.regularization);
                 step = std::move(final_qp.step);
                 multipliers = std::move(final_qp.multipliers);
                 break;
@@ -599,11 +649,35 @@ namespace topd2::optimizers
         d.bound_violation = bound_error(x, lower, upper);
         d.objective = f;
         d.projected_stationarity /= std::max(1.0, norm_inf(grad));
+        const double objective_gradient_scale = std::max(1.0, norm_inf(grad));
+        trace.active_inequalities = static_cast<unsigned int>(std::count_if(
+          active_inequality_index.begin(), active_inequality_index.end(),
+          [no_inequality](const std::size_t index) {
+            return index != no_inequality;
+          }));
+        trace.active_bounds = static_cast<unsigned int>(std::count_if(
+          active_bound_index.begin(), active_bound_index.end(),
+          [no_inequality](const std::size_t index) {
+            return index != no_inequality;
+          }));
+        trace.projected_stationarity = d.projected_stationarity;
+        trace.normalized_lagrangian_gradient =
+          norm_inf(lagrangian_gradient) / objective_gradient_scale;
+        trace.normalized_dual_violation =
+          dual_feasibility_violation / objective_gradient_scale;
+        trace.kkt_regularization = iteration_max_kkt_regularization;
+        trace.scaled_feasibility_l1 = scaled_feasibility_l1(c, g);
         if (d.scaled_equality_violation <= options.feasibility_tolerance &&
             d.scaled_inequality_violation <= options.feasibility_tolerance &&
             d.bound_violation <= options.feasibility_tolerance &&
             d.projected_stationarity <= options.stationarity_tolerance)
-          { d.converged = true; d.stop_reason = "feasible_and_stationary"; break; }
+          {
+            trace.accepted_feasibility_l1 = trace.scaled_feasibility_l1;
+            d.converged = true;
+            d.stop_reason = "feasible_and_stationary";
+            d.iteration_trace.push_back(trace);
+            break;
+          }
         const double unconstrained_step_norm = norm_two(step);
         d.last_qp_step_norm = unconstrained_step_norm;
         d.trust_region_limited =
@@ -616,8 +690,15 @@ namespace topd2::optimizers
           }
         d.step_norm = norm_two(step);
         d.last_qp_model_directional_derivative = dot(grad, step);
+        trace.qp_step_norm = unconstrained_step_norm;
+        trace.qp_model_directional_derivative =
+          d.last_qp_model_directional_derivative;
         if (norm_inf(step) < options.minimum_step)
-          { d.stop_reason = "stalled_step"; break; }
+          {
+            d.stop_reason = "stalled_step";
+            d.iteration_trace.push_back(trace);
+            break;
+          }
 
         const double current_violation = scaled_feasibility_l1(c, g);
         bool accepted = false;
@@ -661,6 +742,7 @@ namespace topd2::optimizers
         DenseVector trial_c, trial_g;
         for (unsigned int ls = 0; ls < options.max_line_search_steps; ++ls)
           {
+            ++trace.line_search_trials;
             d.last_line_search_alpha = alpha;
             d.last_line_search_trial_evaluated = false;
             DenseVector raw(n);
@@ -712,12 +794,17 @@ namespace topd2::optimizers
               }
             evaluate(trial, trial_f, trial_c, trial_g);
             const double violation = scaled_feasibility_l1(trial_c, trial_g);
+            const double objective_slope = dot(grad, actual_step);
             d.last_line_search_trial_evaluated = true;
             d.last_line_search_objective_change = trial_f - f;
             d.last_line_search_feasibility_l1 = violation;
+            trace.last_trial_alpha = alpha;
+            trace.last_trial_actual_step_norm = norm_two(actual_step);
+            trace.last_trial_directional_derivative = objective_slope;
+            trace.last_trial_objective_change = trial_f - f;
+            trace.last_trial_feasibility_l1 = violation;
             d.maximum_restoration_residual_after = std::max(
               d.maximum_restoration_residual_after, norm_inf(trial_c));
-            const double objective_slope = dot(grad, actual_step);
             d.last_line_search_directional_derivative = objective_slope;
             if (ls == 0)
               {
@@ -738,12 +825,26 @@ namespace topd2::optimizers
             const bool feasibility_accept =
               violation < current_violation * (1.0 - 1e-3 * alpha);
             if (objective_accept || feasibility_accept)
-              { accepted = true; break; }
+              {
+                accepted = true;
+                trace.accepted_alpha = alpha;
+                trace.actual_step_norm = norm_two(actual_step);
+                trace.actual_directional_derivative = objective_slope;
+                trace.accepted_objective_change = trial_f - f;
+                trace.accepted_feasibility_l1 = violation;
+                break;
+              }
             alpha *= 0.5;
             ++d.line_search_backtracks;
           }
         if (!accepted)
-          { d.stop_reason = "line_search_failed"; break; }
+          {
+            d.stop_reason = "line_search_failed";
+            d.iteration_trace.push_back(trace);
+            break;
+          }
+        trace.accepted = true;
+        d.iteration_trace.push_back(trace);
 
         DenseVector new_grad = gradient(cb, trial);
         // Powell-damped BFGS secant for the Lagrangian at the current QP
