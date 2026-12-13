@@ -261,11 +261,22 @@ namespace topd2
     // variables and for the stress-constrained pilot.
     sqp.maximum_hessian_abs_entry_before_reset =
       !options.has_ks_stress_constraint && variables >= 400 ? 1e6 : 1e8;
+    // Replace the dense Hessian and KKT storage for the 16x8 two-load tier.
+    // The 12-pair, dynamically scaled L-BFGS + matrix-free GMRES path reaches
+    // a feasible stationary point here with exact sparse Schur preconditioning.
     if (variables + load_count * dofs > 1000)
       {
-        sqp.sparse_kkt_linear_solver =
-          optimizers::sparse_umfpack_sparse_kkt_solve;
-        sqp.kkt_linear_solver_name = "sparse_umfpack";
+        sqp.lbfgs_memory = 12;
+        sqp.use_matrix_free_kkt = true;
+        sqp.matrix_free_kkt = {150, 10000, 1e-7};
+        sqp.sparse_schur_preconditioner_factory =
+          [](const optimizers::SparseRows &rows,
+             const optimizers::DenseVector &diagonal, const double delta,
+             const std::function<optimizers::DenseVector(
+               const optimizers::DenseVector &)> &inverse_hessian) {
+            return optimizers::make_sparse_umfpack_schur_preconditioner(
+              rows, diagonal, delta, inverse_hessian);
+          };
       }
     sqp.equality_scales.resize(load_count * dofs, 1.0);
     const auto initial_jacobian = callbacks.equality_jacobian_sparse(initial);

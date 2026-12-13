@@ -8,13 +8,10 @@
 int main()
 {
   using namespace topd2::optimizers;
-  // A limited-memory direct BFGS model must reproduce the dense update while
-  // its history has not been truncated.
+  // The represented limited-memory BFGS matrix and its two-loop inverse must
+  // agree with dense application and solve, including after scale updates.
   dense_sqp_detail::LimitedMemoryBFGS limited_bfgs(3);
   limited_bfgs.reset(1.2, 3);
-  DenseMatrix dense_bfgs{{1.2, 0.0, 0.0},
-                         {0.0, 1.2, 0.0},
-                         {0.0, 0.0, 1.2}};
   const auto apply_dense = [](const DenseMatrix &matrix, const DenseVector &v) {
     DenseVector result(v.size(), 0.0);
     for (std::size_t i = 0; i < v.size(); ++i)
@@ -27,28 +24,14 @@ int main()
     {{0.5, 1.0, 0.0}, {0.8, 3.0, 0.4}}};
   for (const auto &[s, raw_y] : secants)
     {
-      const auto bs = apply_dense(dense_bfgs, s);
-      const double sbs = dense_sqp_detail::dot(s, bs);
-      auto y = raw_y;
-      double sy = dense_sqp_detail::dot(s, y);
-      if (sbs > 1e-14 && sy < 0.2 * sbs)
-        {
-          const double theta = 0.8 * sbs / (sbs - sy);
-          for (std::size_t i = 0; i < y.size(); ++i)
-            y[i] = theta * y[i] + (1.0 - theta) * bs[i];
-          sy = dense_sqp_detail::dot(s, y);
-        }
-      if (sbs > 1e-14 && sy > 1e-14)
-        for (std::size_t i = 0; i < y.size(); ++i)
-          for (std::size_t j = 0; j < y.size(); ++j)
-            dense_bfgs[i][j] += y[i] * y[j] / sy - bs[i] * bs[j] / sbs;
       if (!limited_bfgs.update(s, raw_y))
         {
           std::cerr << "limited-memory BFGS rejected a valid test secant\n";
           return EXIT_FAILURE;
         }
       const DenseVector probe{0.3, -0.7, 1.1};
-      const auto dense_action = apply_dense(dense_bfgs, probe);
+      const auto dense_model = limited_bfgs.materialize();
+      const auto dense_action = apply_dense(dense_model, probe);
       const auto limited_action = limited_bfgs.apply(probe);
       for (std::size_t i = 0; i < probe.size(); ++i)
         if (std::abs(dense_action[i] - limited_action[i]) > 2e-12)
@@ -56,7 +39,7 @@ int main()
             std::cerr << "limited-memory BFGS action mismatch\n";
             return EXIT_FAILURE;
           }
-      const auto dense_inverse = dense_sqp_detail::solve(dense_bfgs, probe);
+      const auto dense_inverse = dense_sqp_detail::solve(dense_model, probe);
       const auto limited_inverse = limited_bfgs.apply_inverse(probe);
       for (std::size_t i = 0; i < probe.size(); ++i)
         if (std::abs(dense_inverse[i] - limited_inverse[i]) > 2e-12)
@@ -75,12 +58,15 @@ int main()
   dense_sqp_detail::LimitedMemoryBFGS fifo_bfgs(1);
   fifo_bfgs.reset(1.0, 2);
   const bool first_fifo_update = fifo_bfgs.update({1.0, 0.0}, {2.0, 0.0});
+  const auto first_fifo_diagonal = fifo_bfgs.diagonal();
   const bool second_fifo_update = fifo_bfgs.update({0.0, 1.0}, {0.0, 3.0});
   const auto fifo_diagonal = fifo_bfgs.diagonal();
   const DenseVector fifo_probe{0.25, -0.75};
   const auto fifo_round_trip = fifo_bfgs.apply_inverse(fifo_bfgs.apply(fifo_probe));
   if (!first_fifo_update || !second_fifo_update ||
       fifo_bfgs.stored_pairs() != 1 ||
+      std::abs(first_fifo_diagonal[0] - 2.0) > 1e-12 ||
+      std::abs(first_fifo_diagonal[1] - 2.0) > 1e-12 ||
       *std::min_element(fifo_diagonal.begin(), fifo_diagonal.end()) <= 0.0 ||
       std::abs(fifo_round_trip[0] - fifo_probe[0]) > 2e-12 ||
       std::abs(fifo_round_trip[1] - fifo_probe[1]) > 2e-12)

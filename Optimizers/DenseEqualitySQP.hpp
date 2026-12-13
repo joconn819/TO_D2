@@ -459,6 +459,12 @@ namespace topd2::optimizers
         if (!(sbs > 1e-14 &&
               sy > std::max(1e-14, relative_curvature_floor)))
           return false;
+        const double yy = dot(y, y);
+        const double direct_scale = yy / sy;
+        if (std::isfinite(direct_scale) && direct_scale > 1e-12)
+          // Use the newest secant's direct Hessian scale; the inverse
+          // two-loop recursion uses the reciprocal as its initial metric.
+          gamma_ = direct_scale;
         pairs_.emplace_back(s, std::move(y));
         while (pairs_.size() > memory_)
           pairs_.pop_front();

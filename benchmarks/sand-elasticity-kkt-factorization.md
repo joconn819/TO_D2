@@ -79,22 +79,46 @@ are 5.19e−15 and 6.83e−15; independent NAND gaps are 9.43e−14 and 2.07e−
 The trajectory and final point differ from the preceding run, so this is a
 second stationary result rather than a history-parity claim. The 8×4 single-
 and two-load controls also reach stationarity (4.56e−7 at 88 updates and
-6.65e−7 at 58 updates). The full BFGS Hessian remains dense.
+6.65e−7 at 58 updates).
+
+## Limited-memory matrix-free result
+
+The large-tier configuration now uses a dynamically scaled 12-pair L-BFGS
+Hessian with matrix-free restarted GMRES. The Schur preconditioner assembles
+`A B⁻¹ Aᵀ + δI` by applying the limited-memory inverse Hessian to the sparse
+constraint rows, then factors that matrix with UMFPACK.
+
+On the same 16×8 two-load uniform start, this path stops feasible and
+stationary after 365 updates: compliance 3.512735978, projected stationarity
+7.076e−7, per-load PDE residuals 5.78e−15 and 5.12e−15, and independent NAND
+gaps 1.18e−14 for both load cases. It uses 1,634 GMRES iterations, 3,268 KKT
+matvecs, and reaches a maximum true relative KKT residual of 8.22e−9 against
+the configured 1e−7 tolerance. Wall time is 2:25.97 and peak RSS is 139,016
+KiB. The matched direct sparse-KKT limited-memory run reaches the same
+stationary point at update 467 (2:49.36 and 143,528 KiB).
+
+This result is distinct from the full-BFGS sparse-restoration stationary point
+at compliance 3.419329; the limited-memory point has 2.7% higher compliance.
+It verifies one grid and one initial design, not objective parity, robust
+initialization, or mesh convergence. The density, histories, diagnostics,
+resolved case, and resource trace are archived in the
+[matrix-free run record](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-dynamic-scale-matrix-free-365/).
 
 ## Limits and archived runs
 
-The sparse KKT adapter keeps the optimizer header independent of deal.II, while
-the production-only UMFPACK implementation assembles sparse constraint blocks
-directly. Initial equilibrium and feasibility restoration now use sparse UMFPACK
-state solves with shared factorization across load RHS. The full BFGS Hessian
-remains dense, and these results do not yet qualify larger meshes. A structured
-or limited-memory Hessian plus mesh-refinement and initialization evidence are
-still needed before claiming scalable sparse SAND.
+The optimizer API stays independent of deal.II, while production UMFPACK code
+assembles sparse state and KKT blocks. Initial equilibrium and feasibility
+restoration reuse sparse UMFPACK factors across load RHS. Large-tier elasticity
+SAND now avoids full BFGS storage with the bounded-memory matrix-free path above.
+The 16×8 result does not qualify larger meshes, multiple starts, or the common
+large tier; those remain required before making a broader scale claim.
 
 - [Dense 100-update reference](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-100/)
 - [Sparse 100-update run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-100/)
 - [Sparse-row 100-update run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-rows-100/)
 - [Sparse restoration 16×8 stationary run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-restoration-1000/)
+- [Limited-memory matrix-free 16×8 stationary run](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-dynamic-scale-matrix-free-365/)
+- [Matched limited-memory direct sparse KKT run](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-dynamic-scale-direct-467/)
 - [Dense 999-update reference](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-1000/)
 - [Sparse converged run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-1000/)
 - [Dense warm-start run](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-warmstart/)
