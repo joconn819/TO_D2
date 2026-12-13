@@ -53,7 +53,7 @@ namespace topd2
   };
 
   // Small dense equality-SQP pilot for the generated 2D Q1 plane-strain
-  // elasticity model. The driver caps the design at 32 cells and 128 state
+  // elasticity model. The driver caps the design at 128 cells and 320 state
   // DoFs before constructing its dense subproblems.
   ElasticitySANDOptimizationResult2D optimize_elasticity_sand_2d(
     const ElasticitySANDOptimizationOptions2D &options);

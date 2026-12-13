@@ -47,7 +47,7 @@ and compliance to near roundoff. The result is still a coarse single-load
 integration case; it does not establish mesh convergence or general
 constrained-SAND robustness. The contract remains 2D Q1 plane strain, SIMP,
 identity density mapping, Serial assembled direct solve, one load, and at most
-32 design cells/128 state DoFs.
+128 design cells/320 state DoFs per load and 768 combined variables.
 
 Reproduce from the repository root with one thread and a 4 GiB memory cap:
 

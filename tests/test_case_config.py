@@ -2356,6 +2356,40 @@ class CaseConfigTests(unittest.TestCase):
             capabilities["constraint_kinds"],
         )
 
+    def test_elasticity_sand_scale_preflight_allows_16x8_tier(self):
+        case = json.loads(
+            (ROOT / "cases/sand-sqp-elasticity-2d-8x4.json").read_text()
+        )
+        case["mesh"].update({"nx": 16, "ny": 8})
+        resolved = load_case(self.write_case(case))
+        self.assertEqual(resolved["mesh"]["effective_subdivisions"], [16, 8])
+        capabilities = optimizer_capabilities("SAND_SQP")
+        self.assertEqual(capabilities["maximum_design_cells_by_physics"]["elasticity"], 128)
+        self.assertEqual(capabilities["maximum_state_dofs_by_physics"]["elasticity"], 320)
+
+        case["mesh"].update({"nx": 32, "ny": 8})
+        with self.assertRaisesRegex(CaseConfigError, "limited to 128 design cells"):
+            load_case(self.write_case(case))
+
+        case["mesh"].update({"nx": 2, "ny": 64})
+        with self.assertRaisesRegex(CaseConfigError, "limited to 320 state DoFs"):
+            load_case(self.write_case(case))
+
+        multi = json.loads(
+            (ROOT / "cases/sand-sqp-elasticity-two-load-2d-8x4.json").read_text()
+        )
+        multi["mesh"].update({"nx": 16, "ny": 8})
+        for load in multi["load"]["cases"]:
+            load["weight"] = 1.0 / 3.0
+        multi["load"]["cases"].append({
+            "name": "third-start-check",
+            "weight": 1.0 / 3.0,
+            "vertical_traction": -1.0,
+            "patch": {"center_y": 0.5, "width_y": 0.24},
+        })
+        with self.assertRaisesRegex(CaseConfigError, "limited to 768 combined variables"):
+            load_case(self.write_case(multi))
+
     def test_rejects_sand_sqp_unsupported_cases_before_mesh_use(self):
         base = {
             "name": "sand-sqp-preflight",

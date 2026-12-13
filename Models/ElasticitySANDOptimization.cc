@@ -101,9 +101,9 @@ namespace topd2
     const std::size_t dofs = 2ULL *
       (options.problem.subdivisions_x + 1ULL) *
       (options.problem.subdivisions_y + 1ULL);
-    if (cells > 32 || dofs > 128)
+    if (cells > 128 || dofs > 320)
       throw std::invalid_argument(
-        "dense elasticity SAND is limited to 32 cells and 128 state DoFs per load case");
+        "dense elasticity SAND is limited to 128 cells and 320 state DoFs per load case");
     if (!options.problem.load_cases.empty() &&
         cells + options.problem.load_cases.size() * dofs > 768)
       throw std::invalid_argument(

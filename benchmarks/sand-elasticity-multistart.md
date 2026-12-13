@@ -54,5 +54,5 @@ and [stress archive](../docs/assets/data/sand-elasticity-ks-stress-2d-8x4/serial
 
 These are single-mesh sensitivity experiments. They do not establish mesh
 convergence or dense-system scale qualification. The current elasticity SAND
-caps remain 32 design cells, 128 state DoFs per load, and 768 combined
-variables.
+current caps are 128 design cells, 320 state DoFs per load, and 768
+combined variables. See the [scale-probe report](sand-elasticity-scale-probes.md).

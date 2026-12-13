@@ -28,7 +28,7 @@ path on the same density and load. Both individual responses and their weighted
 aggregate agree to near roundoff. This verifies the new multi-state optimizer
 and reanalysis flow on one coarse case; it does not establish mesh convergence,
 multiple-start robustness, or broader scale qualification. Each state remains
-capped at 128 DoFs and the combined dense decision vector at 768 variables.
+capped at 320 DoFs per load; the dense decision vector remains capped at 768 variables.
 Multi-load KS stress aggregation is unsupported until its response semantics
 are defined.
 
