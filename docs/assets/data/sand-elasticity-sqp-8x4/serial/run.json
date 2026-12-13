@@ -1,0 +1,52 @@
+{
+  "run_id": "sand-sqp-elasticity-2d-8x4-serial-2026-12-12",
+  "created_utc": "2026-12-13T01:46:34Z",
+  "case_file": "cases/sand-sqp-elasticity-2d-8x4.json",
+  "case_sha256": "094075596db3e5969a3a63bff00660ab321edcb5f3bf7f689b7e1c0b54d5bf18",
+  "executable": "build/repo-serial/topd2",
+  "executable_sha256": "3b1e49f5627aefa70a4f5e110bc85af4bf679c5fb0cb10e4631853eee6d483da",
+  "repository_revision_at_run": "33d506a936b2af9a9593eb0e81ef74c762889ad6",
+  "worktree_had_uncommitted_implementation_changes": true,
+  "repeat_after_active_tolerance_change": {
+    "result_metrics_identical": true,
+    "raw_replay_artifacts_included": false
+  },
+  "command": "ulimit -v 1048576; export OMP_NUM_THREADS=1 DEAL_II_NUM_THREADS=1 KOKKOS_NUM_THREADS=1; timeout 120s python3 tools/topd2.py run cases/sand-sqp-elasticity-2d-8x4.json --executable build/repo-serial/topd2 --backend serial --output-dir /tmp/tod2-sand-elasticity-8x4 --gnu-time /usr/bin/time --gnu-time-log /tmp/tod2-sand-elasticity-8x4.gnu-time.txt",
+  "resource_limits": {
+    "virtual_memory_limit_kib": 1048576,
+    "threads": 1,
+    "wall_time_limit_seconds": 120,
+    "machine_mem_available_kib_before": 25420252,
+    "machine_mem_available_kib_after": 25416804,
+    "process_peak_rss_kib": 64340,
+    "elapsed_seconds": 0.72,
+    "swaps": 0
+  },
+  "results": {
+    "grid": "8x4",
+    "polynomial_degree": 1,
+    "kinematics": "plane_strain",
+    "optimization_variables": 122,
+    "pde_equalities": 90,
+    "updates": 89,
+    "stop_reason": "line_search_failed",
+    "line_search_bound_diagnostic": {
+      "design_index": 8,
+      "active_lower_bound": 0.001,
+      "requested_qp_step": -0.00469,
+      "interpretation": "The QP direction points below the active minimum-density bound."
+    },
+    "initial_compliance": 20.76992498171127,
+    "final_compliance": 9.0512298081387694,
+    "target_volume_fraction": 0.4,
+    "final_volume_fraction": 0.39894637090639756,
+    "pde_residual_inf": 1.5681900222830336e-15,
+    "projected_stationarity": 5526756.9429804934,
+    "kkt_converged": false,
+    "independent_state_reanalysis": false,
+    "independent_nand_reanalysis": false,
+    "maximum_kkt_dimension": 217,
+    "estimated_dense_numeric_bytes": 1025136
+  },
+  "evidence_scope": "Experimental fixed-budget SAND elasticity diagnostic. The equality residual is small, but the line search failed, KKT stationarity is poor, and an independent NAND reanalysis is unavailable."
+}
