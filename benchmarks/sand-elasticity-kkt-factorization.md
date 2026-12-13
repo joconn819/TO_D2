@@ -192,6 +192,27 @@ compliance is 3.389446 versus 3.337842 on the earlier route, so the endpoints
 differ despite both passing stationarity. The speed and resource improvement is
 measured; broader starts and mesh quality remain open.
 
+## 32×16 nested refined-tier run
+
+| Start/path | Updates | Compliance | Stationarity | Max PDE residual | Max NAND gap | QP solves | GMRES iterations | Max KKT dimension | Wall time | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| X-striped, low-rank Woodbury Schur | 1,495 | 3.795789 | 4.400e−7 | 1.85e−14 | 1.76e−13 | 4,897 | 9,803 | 5,479 | 12:13.24 | 1,008,156 KiB |
+
+The 32×16 case has 512 design cells, 1,122 Q1 state DoFs per load, 2,756
+packed variables, and a 5,000-dimensional base optimizer system. This is the
+first two-load run beyond the previous 24×12 tier; it stops feasible and
+stationary under a 4 GiB memory cap. The [run archive](../docs/assets/data/sand-elasticity-matrix-free/32x16-two-load-x-stripes-woodbury-stationary-1495/)
+retains the input, initial field, VTU, optimization/linear-solve records, and
+resource report.
+
+The same x-striped Woodbury start reaches compliance 3.417823 on 16×8 and
+3.389446 on 24×12, compared with 3.795789 on 32×16. These stationary values
+are not monotone with resolution. The case uses identity density mapping and
+zero filter radius, so it does not preserve a positive physical length scale.
+Treat this as a fixed-start resolution and resource result, not mesh
+convergence. A fixed-length-scale formulation and further response/design
+comparisons remain necessary.
+
 ## Limits and archived runs
 
 The optimizer API stays independent of deal.II, while production UMFPACK code

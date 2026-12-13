@@ -55,9 +55,9 @@ namespace topd2
     const std::size_t dofs = 2ULL *
       (options.problem.subdivisions_x + 1ULL) *
       (options.problem.subdivisions_y + 1ULL);
-    if (cells > 288 || dofs > 700)
+    if (cells > 512 || dofs > 1122)
       throw std::invalid_argument(
-        "elasticity SAND is limited to 288 cells and 700 state DoFs per load case");
+        "elasticity SAND is limited to 512 cells and 1122 state DoFs per load case");
     if (!(options.maximum_iterations > 0 &&
           std::isfinite(options.maximum_volume_fraction) &&
           options.maximum_volume_fraction > options.problem.minimum_density &&
@@ -106,9 +106,9 @@ namespace topd2
     const std::size_t variables = cells + load_count * dofs;
     const std::size_t optimizer_system_dimension =
       variables + load_count * dofs;
-    if (optimizer_system_dimension > 3000)
+    if (optimizer_system_dimension > 5000)
       throw std::invalid_argument(
-        "elasticity SAND optimizer system is limited to 3000 dimensions");
+        "elasticity SAND optimizer system is limited to 5000 dimensions");
     if (variables > 768 && optimizer_system_dimension <= 1000)
       throw std::invalid_argument(
         "dense elasticity SAND is limited to 768 packed variables; larger cases require the matrix-free tier");

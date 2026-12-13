@@ -2010,7 +2010,7 @@ def load_case(path):
     if (resolved["optimizer"] == "SAND_SQP" and
             effective_cell_count > sand_cell_limit):
         raise CaseConfigError(
-            f"SAND_SQP dense preflight is limited to "
+            f"SAND_SQP preflight is limited to "
             f"{sand_cell_limit} design cells for {resolved['physics']}; "
             f"requested mesh has {effective_cell_count}"
         )

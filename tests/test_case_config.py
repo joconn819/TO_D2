@@ -2356,7 +2356,7 @@ class CaseConfigTests(unittest.TestCase):
             capabilities["constraint_kinds"],
         )
 
-    def test_elasticity_sand_scale_preflight_allows_16x8_tier(self):
+    def test_elasticity_sand_scale_preflight_allows_32x16_tier(self):
         case = json.loads(
             (ROOT / "cases/sand-sqp-elasticity-2d-8x4.json").read_text()
         )
@@ -2364,16 +2364,33 @@ class CaseConfigTests(unittest.TestCase):
         resolved = load_case(self.write_case(case))
         self.assertEqual(resolved["mesh"]["effective_subdivisions"], [16, 8])
         capabilities = optimizer_capabilities("SAND_SQP")
-        self.assertEqual(capabilities["maximum_design_cells_by_physics"]["elasticity"], 288)
-        self.assertEqual(capabilities["maximum_state_dofs_by_physics"]["elasticity"], 700)
+        self.assertEqual(capabilities["maximum_design_cells_by_physics"]["elasticity"], 512)
+        self.assertEqual(capabilities["maximum_state_dofs_by_physics"]["elasticity"], 1122)
+        self.assertEqual(
+            capabilities["maximum_optimizer_system_dimension_by_physics"]["elasticity"],
+            5000,
+        )
 
         case["mesh"].update({"nx": 32, "ny": 16})
-        with self.assertRaisesRegex(CaseConfigError, "limited to 288 design cells"):
+        refined = load_case(self.write_case(case))
+        self.assertEqual(refined["mesh"]["effective_subdivisions"], [32, 16])
+
+        case["mesh"].update({"nx": 34, "ny": 16})
+        with self.assertRaisesRegex(CaseConfigError, "limited to 512 design cells"):
             load_case(self.write_case(case))
 
-        case["mesh"].update({"nx": 2, "ny": 120})
-        with self.assertRaisesRegex(CaseConfigError, "limited to 700 state DoFs"):
+        case["mesh"].update({"nx": 2, "ny": 187})
+        with self.assertRaisesRegex(CaseConfigError, "limited to 1122 state DoFs"):
             load_case(self.write_case(case))
+
+        multi_two_load = json.loads(
+            (ROOT / "cases/sand-sqp-elasticity-two-load-2d-8x4.json").read_text()
+        )
+        multi_two_load["mesh"].update({"nx": 32, "ny": 16})
+        self.assertEqual(
+            load_case(self.write_case(multi_two_load))["mesh"]["effective_subdivisions"],
+            [32, 16],
+        )
 
         multi = json.loads(
             (ROOT / "cases/sand-sqp-elasticity-two-load-2d-8x4.json").read_text()
