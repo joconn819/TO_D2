@@ -39,6 +39,12 @@ namespace
     return error / std::max(1.0, max_abs(expected));
   }
 
+  double relative_scalar_error(const double actual, const double expected)
+  {
+    return std::abs(actual - expected) /
+      std::max({1e-12, std::abs(actual), std::abs(expected)});
+  }
+
   Vector perturbed(const Vector &base,
                    const Vector &direction,
                    const double scale)
@@ -113,16 +119,54 @@ namespace
       std::max({1.0, std::abs(dot(residual_direction, design_action)),
                 std::abs(dot(design_transpose_action, design_direction))});
 
+    constexpr double ks_parameter = 18.0;
+    const auto stress = model.evaluate_ks_maximum_von_mises(
+      displacement, density, ks_parameter);
+    const auto stress_state_plus = model.evaluate_ks_maximum_von_mises(
+      perturbed(displacement, state_direction, epsilon), density,
+      ks_parameter);
+    const auto stress_state_minus = model.evaluate_ks_maximum_von_mises(
+      perturbed(displacement, state_direction, -epsilon), density,
+      ks_parameter);
+    const double stress_state_fd =
+      (stress_state_plus.value - stress_state_minus.value) / (2.0 * epsilon);
+    const double stress_state_directional =
+      dot(stress.displacement_gradient, state_direction);
+    const double stress_state_error = relative_scalar_error(
+      stress_state_directional, stress_state_fd);
+
+    const auto stress_design_plus = model.evaluate_ks_maximum_von_mises(
+      displacement, perturbed(density, design_direction, epsilon),
+      ks_parameter);
+    const auto stress_design_minus = model.evaluate_ks_maximum_von_mises(
+      displacement, perturbed(density, design_direction, -epsilon),
+      ks_parameter);
+    const double stress_design_fd =
+      (stress_design_plus.value - stress_design_minus.value) /
+      (2.0 * epsilon);
+    const double stress_design_directional =
+      dot(stress.density_gradient, design_direction);
+    const double stress_design_error = relative_scalar_error(
+      stress_design_directional, stress_design_fd);
+    if (stress.quadrature_sample_count != 4 * cells)
+      {
+        std::cerr << label << " elasticity SAND stress sample count mismatch\n";
+        return false;
+      }
+
     constexpr double finite_difference_tolerance = 2e-8;
     constexpr double transpose_tolerance = 2e-12;
     std::cout << label << ": state FD=" << state_fd_error
               << " design FD=" << design_fd_error
               << " state transpose=" << state_transpose_error
-              << " design transpose=" << design_transpose_error << '\n';
+              << " design transpose=" << design_transpose_error
+              << " KS state FD=" << stress_state_error
+              << " KS design FD=" << stress_design_error << '\n';
     if (state_fd_error > finite_difference_tolerance ||
         design_fd_error > finite_difference_tolerance ||
         state_transpose_error > transpose_tolerance ||
-        design_transpose_error > transpose_tolerance)
+        design_transpose_error > transpose_tolerance ||
+        stress_state_error > 2e-6 || stress_design_error > 2e-6)
       {
         std::cerr << label << " elasticity SAND derivative check failed\n";
         return false;
@@ -161,7 +205,7 @@ int main()
       if (!check_case(first, "4x3 centered clipped patch") ||
           !check_case(second, "3x2 shifted-domain off-center patch"))
         return 1;
-      std::cout << "Elasticity SAND Jacobian and transpose checks passed\n";
+      std::cout << "Elasticity SAND Jacobian, transpose, and KS stress checks passed\n";
       return 0;
     }
   catch (const std::exception &error)

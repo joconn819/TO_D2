@@ -18,6 +18,17 @@ namespace topd2
     std::vector<double> volume_density_gradient;
   };
 
+  struct ElasticitySANDStressEvaluation2D
+  {
+    double value = 0.0;
+    unsigned int quadrature_sample_count = 0;
+    // Full-space partials at fixed density and fixed displacement,
+    // respectively. The density derivative is explicit; it does not include
+    // a state adjoint.
+    std::vector<double> displacement_gradient;
+    std::vector<double> density_gradient;
+  };
+
   struct ElasticitySANDOptions2D
   {
     unsigned int subdivisions_x = 8;
@@ -80,6 +91,13 @@ namespace topd2
       const std::vector<double> &displacement,
       const std::vector<double> &density,
       double maximum_volume_fraction) const;
+
+    // KS aggregate of quadrature-sampled plane-strain von Mises stress and
+    // its full-space state/design partial derivatives.
+    ElasticitySANDStressEvaluation2D evaluate_ks_maximum_von_mises(
+      const std::vector<double> &displacement,
+      const std::vector<double> &density,
+      double ks_parameter) const;
 
   private:
     struct Implementation;

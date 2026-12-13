@@ -1,4 +1,5 @@
 #include "ElasticitySAND.hpp"
+#include "../Responses/ElasticityStress.hpp"
 
 #include <deal.II/base/function.h>
 #include <deal.II/base/quadrature_lib.h>
@@ -470,5 +471,105 @@ namespace topd2
       throw std::runtime_error(
         "elasticity SAND response evaluation is non-finite");
     return evaluation;
+  }
+
+  ElasticitySANDStressEvaluation2D
+  ElasticitySANDOperator2D::evaluate_ks_maximum_von_mises(
+    const std::vector<double> &displacement,
+    const std::vector<double> &density,
+    const double ks_parameter) const
+  {
+    auto &impl = *implementation_;
+    impl.validate_state(displacement);
+    impl.validate_density(density);
+    if (!(std::isfinite(ks_parameter) && ks_parameter > 0.0))
+      throw std::invalid_argument(
+        "elasticity SAND KS stress parameter must be positive and finite");
+
+    const QGauss<2> quadrature(2);
+    FEValues<2> fe_values(
+      impl.finite_element, quadrature, update_gradients);
+    const FEValuesExtractors::Vector displacement_component(0);
+    const unsigned int local_dofs = impl.finite_element.n_dofs_per_cell();
+    Vector<double> local_state(local_dofs);
+    std::vector<types::global_dof_index> indices(local_dofs);
+    std::vector<double> stresses;
+    stresses.reserve(static_cast<std::size_t>(impl.cells) * quadrature.size());
+
+    for (const auto &cell : impl.dof_handler.active_cell_iterators())
+      {
+        fe_values.reinit(cell);
+        cell->get_dof_indices(indices);
+        impl.local_vector(displacement, indices, local_state);
+        const unsigned int cell_index =
+          impl.structured_cell_index(cell->center());
+        const double modulus = simp_modulus(density[cell_index], impl.options);
+        for (unsigned int q = 0; q < quadrature.size(); ++q)
+          {
+            SymmetricTensor<2, 2> strain;
+            for (unsigned int i = 0; i < local_dofs; ++i)
+              strain += local_state[i] *
+                fe_values[displacement_component].symmetric_gradient(i, q);
+            stresses.push_back(evaluate_plane_strain_von_mises(
+              strain[0][0], strain[1][1], strain[0][1], modulus,
+              impl.options.poisson_ratio).value);
+          }
+      }
+
+    const auto ks = evaluate_ks_maximum_stress(stresses, ks_parameter);
+    ElasticitySANDStressEvaluation2D result;
+    result.value = ks.value;
+    result.quadrature_sample_count =
+      static_cast<unsigned int>(stresses.size());
+    result.displacement_gradient.assign(impl.dofs, 0.0);
+    result.density_gradient.assign(impl.cells, 0.0);
+
+    std::size_t sample_index = 0;
+    for (const auto &cell : impl.dof_handler.active_cell_iterators())
+      {
+        fe_values.reinit(cell);
+        cell->get_dof_indices(indices);
+        impl.local_vector(displacement, indices, local_state);
+        const unsigned int cell_index =
+          impl.structured_cell_index(cell->center());
+        const double rho = density[cell_index];
+        const double modulus = simp_modulus(rho, impl.options);
+        const double modulus_derivative =
+          simp_modulus_derivative(rho, impl.options);
+        for (unsigned int q = 0; q < quadrature.size(); ++q)
+          {
+            SymmetricTensor<2, 2> strain;
+            for (unsigned int i = 0; i < local_dofs; ++i)
+              strain += local_state[i] *
+                fe_values[displacement_component].symmetric_gradient(i, q);
+            const auto stress = evaluate_plane_strain_von_mises(
+              strain[0][0], strain[1][1], strain[0][1], modulus,
+              impl.options.poisson_ratio);
+            const double sample_weight = ks.sample_partials[sample_index++];
+            result.density_gradient[cell_index] += sample_weight *
+              stress.young_modulus_gradient * modulus_derivative;
+            for (unsigned int i = 0; i < local_dofs; ++i)
+              if (!impl.constrained[indices[i]])
+                {
+                  const auto strain_i =
+                    fe_values[displacement_component].symmetric_gradient(i, q);
+                  result.displacement_gradient[indices[i]] += sample_weight *
+                    (stress.strain_gradient[0] * strain_i[0][0] +
+                     stress.strain_gradient[1] * strain_i[1][1] +
+                     stress.strain_gradient[2] * strain_i[0][1]);
+                }
+          }
+      }
+
+    if (!(std::isfinite(result.value) &&
+          std::all_of(result.displacement_gradient.begin(),
+                      result.displacement_gradient.end(),
+                      [](const double value) { return std::isfinite(value); }) &&
+          std::all_of(result.density_gradient.begin(),
+                      result.density_gradient.end(),
+                      [](const double value) { return std::isfinite(value); })))
+      throw std::runtime_error(
+        "elasticity SAND KS stress evaluation is non-finite");
+    return result;
   }
 }

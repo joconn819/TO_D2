@@ -17,4 +17,17 @@ ctest --test-dir build/repo-serial --output-on-failure \
   -R '^elasticity_sand_jacobian_actions$'
 ```
 
-The check covers one state per case and two structured Q1 setups. It does not establish multi-state coupling, response-gradient accuracy, optimizer convergence beyond the archived 8×4 pilot, or scale qualification. The selected adapter remains capped at 32 design cells and 128 state DoFs.
+The check covers one state per case and two structured Q1 setups. It does not establish multi-state coupling, the NAND adjoint total stress gradient used by MMA, optimizer convergence beyond the archived 8×4 pilot, or scale qualification. The selected adapter remains capped at 32 design cells and 128 state DoFs.
+
+## KS stress response partials
+
+The operator also evaluates the sampled plane-strain von Mises KS response and its full-space partial derivatives. `displacement_gradient` is the derivative at fixed density; `density_gradient` is the explicit derivative at fixed displacement. It is not an adjoint-eliminated total density derivative. The response samples four QGauss(2) points per Q1 cell without quadrature weights, using the shared `Responses/ElasticityStress.hpp` constitutive and KS helpers.
+
+Centered directional finite differences with the other argument held fixed give:
+
+| Case | KS state-partial relative error | KS explicit density-partial relative error | Samples |
+| --- | ---: | ---: | ---: |
+| 4×3 centered clipped patch | 5.50e−7 | 9.04e−9 | 48 |
+| 3×2 shifted domain, off-center patch | 2.83e−9 | 7.74e−9 | 24 |
+
+The state direction includes constrained DoFs; constrained components of the response partial are zero, matching the operator's homogeneous state convention. The SAND local response partials are now checked. Independent finite-difference verification of the separate NAND adjoint total density sensitivity used by MMA remains open, as do multi-state SAND coverage, response integration into SAND_SQP, and scale qualification.
