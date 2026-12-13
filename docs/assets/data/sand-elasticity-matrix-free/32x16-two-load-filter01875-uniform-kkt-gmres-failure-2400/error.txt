@@ -1,0 +1,1 @@
+topd2: dense SQP KKT system failed after regularization retries: matrix-free KKT GMRES did not converge: relative residual=0.000102, iterations=10000

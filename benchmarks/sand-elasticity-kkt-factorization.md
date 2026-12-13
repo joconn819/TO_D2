@@ -231,7 +231,7 @@ removes the filtered-run dual floor observed with 94 active bounds.
 The radius is physical on the 2×1 domain, equal to 1.5 cell spacings at 16×8
 and 3 spacings at 32×16. The coarse case passes the stationarity gate and
 independent NAND check. A matching uniform-start 32×16 run at the same radius
-is underway; a fixed-length-scale mesh comparison is not yet complete. See the
+failed before an optimization summary was written: KKT GMRES reached 10,000 iterations at relative residual 1.02e−4 after regularization retries (2:29:20 wall, 931,264 KiB peak RSS). The configured 2,400-update limit was not confirmed as reached, and objective, stationarity, and per-load residuals are unavailable. No fixed-length-scale mesh comparison can yet be made. See the [fine-grid solver-failure record](../docs/assets/data/sand-elasticity-matrix-free/32x16-two-load-filter01875-uniform-kkt-gmres-failure-2400/README.md) and the
 [stationary coarse archive](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter01875-uniform-stationary-673/README.md).
 
 ## Fixed physical density-filter diagnostics
