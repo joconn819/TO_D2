@@ -45,3 +45,9 @@ OMP_NUM_THREADS=1 DEAL_II_NUM_THREADS=1 KOKKOS_NUM_THREADS=1 \
 The final density, history, resolved settings, per-iteration optimizer trace,
 timing, and density preview are archived in
 [`docs/assets/data/sand-elasticity-two-load-2d-8x4/serial/`](../docs/assets/data/sand-elasticity-two-load-2d-8x4/serial/).
+
+The two-load case also reaches feasible-and-stationary stops from x-striped
+and y-striped initial density fields. Their final weighted compliances are
+6.806268 and 6.969353, and independent per-load NAND response gaps are below
+2.90e−14 relative. See the [initial-design screen](sand-elasticity-multistart.md)
+for the full comparison and artifacts.

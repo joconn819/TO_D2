@@ -819,11 +819,10 @@ def load_case(path):
                 )
             if (resolved["domain_regions"] or
                     resolved["discretization"]["kinematics"] != "plane_strain" or
-                    opt["initial_design_file"] is not None or
                     resolved["outputs"]["report_maximum_von_mises_stress"]):
                 raise CaseConfigError(
                     "elasticity SAND_SQP currently requires a plane-strain cantilever, "
-                    "no domain regions, no initial design file, and no stress reporting"
+                    "no domain regions, and no stress reporting"
                 )
         if opt["design_filter"] != "identity":
             raise CaseConfigError(
@@ -3000,12 +2999,23 @@ def load_case(path):
             resolved["formulation"] == "NAND" and
             resolved["benchmark"] == "cantilever" and
             resolved["response"]["type"] == "compliance")
-        if (not (heat_restart or elasticity_restart) or
+        elasticity_sand_restart = (
+            resolved["physics"] == "elasticity" and
+            resolved["dimension"] == 2 and
+            resolved["formulation"] == "SAND" and
+            resolved["optimizer"] == "SAND_SQP" and
+            resolved["benchmark"] == "cantilever" and
+            resolved["mesh"]["type"] == "generated_rectangle" and
+            resolved["response"]["type"] == "compliance" and
+            resolved["discretization"]["kinematics"] == "plane_strain" and
+            not resolved["domain_regions"])
+        if (not (heat_restart or elasticity_restart or
+                 elasticity_sand_restart) or
                 (resolved["run_mode"] != "optimization" and
                  not (elasticity_restart and
                       resolved["run_mode"] == "fixed_density_reference"))):
             raise CaseConfigError(
-                "optimization.initial_design_file requires NAND heat volume_to_sink thermal_compliance or 3D NAND elasticity cantilever compliance optimization"
+                "optimization.initial_design_file requires NAND heat volume_to_sink thermal_compliance, NAND 3D elasticity cantilever compliance, or generated 2D plane-strain SAND_SQP elasticity cantilever compliance optimization without domain_regions"
             )
         if (not isinstance(initial_design_file, str) or
                 not initial_design_file.strip() or

@@ -1,8 +1,10 @@
 #include "../Models/ElasticitySANDOptimizationCallbacks.hpp"
+#include "../Models/ElasticitySANDOptimization.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <string>
 
 namespace
@@ -129,13 +131,79 @@ namespace
       }
     return true;
   }
+
+  bool check_initial_density_options()
+  {
+    topd2::ElasticitySANDOptimizationOptions2D options;
+    options.problem.subdivisions_x = 4;
+    options.problem.subdivisions_y = 3;
+    options.maximum_iterations = 1;
+    options.maximum_volume_fraction = 0.4;
+    const std::size_t cells = 12;
+    options.initial_density.resize(cells);
+    for (std::size_t i = 0; i < cells; ++i)
+      options.initial_density[i] = 0.29 + 0.004 * (i % 4);
+
+    const auto custom_start = topd2::optimize_elasticity_sand_2d(options);
+    if (!std::isfinite(custom_start.initial_compliance) ||
+        custom_start.initial_compliance <= 0.0 ||
+        custom_start.final_pde_residual_inf > 1e-8)
+      {
+        std::cerr << "custom initial density was not accepted as a feasible SAND start\n";
+        return false;
+      }
+    auto uniform_options = options;
+    uniform_options.initial_density.clear();
+    const auto uniform_start =
+      topd2::optimize_elasticity_sand_2d(uniform_options);
+    if (!(custom_start.initial_compliance >
+          1.01 * uniform_start.initial_compliance))
+      {
+        std::cerr << "custom density did not change the SAND initial state\n";
+        return false;
+      }
+
+    const auto rejects = [](topd2::ElasticitySANDOptimizationOptions2D bad) {
+      try
+        {
+          (void)topd2::optimize_elasticity_sand_2d(bad);
+        }
+      catch (const std::invalid_argument &)
+        {
+          return true;
+        }
+      return false;
+    };
+    auto bad = options;
+    bad.initial_density.pop_back();
+    if (!rejects(bad))
+      return false;
+    bad = options;
+    bad.initial_density[0] = bad.problem.minimum_density - 1e-4;
+    if (!rejects(bad))
+      return false;
+    bad = options;
+    bad.initial_density[0] = 1.01;
+    if (!rejects(bad))
+      return false;
+    bad = options;
+    bad.initial_density[0] = std::numeric_limits<double>::quiet_NaN();
+    if (!rejects(bad))
+      return false;
+    bad = options;
+    std::fill(bad.initial_density.begin(), bad.initial_density.end(), 0.5);
+    if (!rejects(bad))
+      return false;
+    return true;
+  }
 }
 
 int main()
 {
   try
     {
-      return check_multiload_callbacks() ? 0 : 1;
+      return check_multiload_callbacks() && check_initial_density_options() ?
+        0 : 1;
     }
   catch (const std::exception &error)
     {

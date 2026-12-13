@@ -64,3 +64,9 @@ preview are archived in
 [`docs/assets/data/sand-elasticity-ks-stress-2d-8x4/serial/restart-1e8/`](../docs/assets/data/sand-elasticity-ks-stress-2d-8x4/serial/restart-1e8/).
 The original no-restart baseline remains archived at
 [`docs/assets/data/sand-elasticity-ks-stress-2d-8x4/serial/`](../docs/assets/data/sand-elasticity-ks-stress-2d-8x4/serial/).
+
+An initial-design screen now tests two additional feasible 8×4 starts. The
+x-striped start reaches the update cap close to stress feasibility but misses
+stationarity; the y-striped start fails line search while stress-infeasible.
+Only the uniform start passes the KKT gate so far. See the [multi-start
+report](sand-elasticity-multistart.md) for the run traces and archived fields.

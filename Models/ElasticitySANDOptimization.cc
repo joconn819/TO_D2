@@ -117,6 +117,26 @@ namespace topd2
           std::isfinite(options.stationarity_tolerance) &&
           options.stationarity_tolerance > 0.0))
       throw std::invalid_argument("invalid dense elasticity SAND optimization settings");
+    if (!options.initial_density.empty())
+      {
+        if (options.initial_density.size() != cells)
+          throw std::invalid_argument(
+            "elasticity SAND initial density must contain one value per design cell");
+        double density_sum = 0.0;
+        for (const double value : options.initial_density)
+          {
+            if (!(std::isfinite(value) &&
+                  value >= options.problem.minimum_density && value <= 1.0))
+              throw std::invalid_argument(
+                "elasticity SAND initial density values must be finite and within [minimum_density, 1]");
+            density_sum += value;
+          }
+        const double initial_volume = density_sum / cells;
+        if (initial_volume > options.maximum_volume_fraction +
+              options.feasibility_tolerance)
+          throw std::invalid_argument(
+            "elasticity SAND initial density must satisfy the volume limit");
+      }
     if (options.has_ks_stress_constraint &&
         !options.problem.load_cases.empty() &&
         options.problem.load_cases.size() > 1)
@@ -137,7 +157,9 @@ namespace topd2
       throw std::invalid_argument(
         "dense multi-load elasticity SAND is limited to 768 variables");
     const std::size_t variables = cells + load_count * dofs;
-    DenseVector initial_density(cells, options.maximum_volume_fraction);
+    DenseVector initial_density = options.initial_density.empty() ?
+      DenseVector(cells, options.maximum_volume_fraction) :
+      options.initial_density;
     const DenseMatrix state_jacobian =
       dense_state_jacobian(model, initial_density);
     std::vector<DenseVector> initial_states(load_count);
@@ -180,6 +202,7 @@ namespace topd2
       return u;
     };
     DenseVector initial(variables, options.maximum_volume_fraction);
+    std::copy(initial_density.begin(), initial_density.end(), initial.begin());
     for (std::size_t k = 0; k < load_count; ++k)
       for (std::size_t i = 0; i < dofs; ++i)
         initial[cells + k * dofs + i] = initial_states[k][i] / state_scales[k];

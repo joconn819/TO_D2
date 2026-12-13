@@ -3024,6 +3024,10 @@ int main(int argc, char **argv)
           const bool elasticity_sand_problem =
             physics == "elasticity" && benchmark == "cantilever" &&
             response_type == "compliance" && kinematics == "plane_strain";
+          if (heat_sand_problem &&
+              options.count("--initial-design-csv") != 0)
+            throw std::invalid_argument(
+              "SAND_SQP initial-design CSV warm starts currently require elasticity cantilever optimization");
           if (optimizer != topd2::OptimizerType::sand_sqp ||
               !(heat_sand_problem || elasticity_sand_problem) ||
               dimension != 2 || polynomial_degree != 1 ||
@@ -3042,7 +3046,6 @@ int main(int argc, char **argv)
               (options.count("--elasticity-constraints-json") != 0 ||
                options.count("--elasticity-load-cases-json") != 0 ||
                options.count("--domain-regions-json") != 0 ||
-               options.count("--initial-design-csv") != 0 ||
                options.count("--checkpoint-file") != 0 ||
                options.count("--resume-from") != 0))
             {
@@ -3059,11 +3062,10 @@ int main(int argc, char **argv)
                      !displacement_response.has_value())) ||
                   (has_load_cases && ks_constraint.has_value()) ||
                   options.count("--domain-regions-json") != 0 ||
-                  options.count("--initial-design-csv") != 0 ||
                   options.count("--checkpoint-file") != 0 ||
                   options.count("--resume-from") != 0)
                 throw std::invalid_argument(
-                  "elasticity SAND_SQP supports volume-only weighted-sum load cases or one single-load KS maximum-stress constraint; domain regions, warm starts, and checkpoints are unsupported");
+                "elasticity SAND_SQP supports volume-only weighted-sum load cases or one single-load KS maximum-stress constraint; domain regions and checkpoints are unsupported");
             }
         }
       topd2::LinearSolverOptions solver_options;
@@ -3173,6 +3175,7 @@ int main(int argc, char **argv)
                    load_case.patch.width_y});
               sand_options.maximum_iterations = iterations;
               sand_options.maximum_volume_fraction = volume_fraction;
+              sand_options.initial_density = read_initial_design(options);
               if (ks_stress_constraint)
                 {
                   sand_options.has_ks_stress_constraint = true;

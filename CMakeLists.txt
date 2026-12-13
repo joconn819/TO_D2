@@ -394,6 +394,7 @@ if(BUILD_TESTING)
   add_executable(test_elasticity_sand_optimization_callbacks
     tests/test_elasticity_sand_optimization_callbacks.cc
     Models/ElasticitySAND.cc
+    Models/ElasticitySANDOptimization.cc
     Models/ElasticitySANDOptimizationCallbacks.cc)
   deal_ii_setup_target(test_elasticity_sand_optimization_callbacks)
   add_test(NAME elasticity_sand_optimization_callbacks

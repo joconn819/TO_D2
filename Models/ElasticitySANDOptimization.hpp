@@ -18,6 +18,9 @@ namespace topd2
   struct ElasticitySANDOptimizationOptions2D
   {
     ElasticitySANDOptions2D problem;
+    // Optional starting density in active-cell ordering. Empty preserves the
+    // uniform maximum-volume initialization.
+    std::vector<double> initial_density;
     unsigned int maximum_iterations = 500;
     double maximum_volume_fraction = 0.4;
     bool has_ks_stress_constraint = false;

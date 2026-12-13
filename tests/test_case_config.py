@@ -3686,6 +3686,37 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "exactly 12 active design values"):
             load_case(case_path)
 
+    def test_elasticity_sand_initial_design_file_is_supported_on_generated_2d(self):
+        case_path = ROOT / "cases" / "sand-sqp-elasticity-2d-8x4.json"
+        case_data = json.loads(case_path.read_text(encoding="utf-8"))
+        resolved = load_case(case_path)
+        identity, count, order = heat_design_domain_identity(resolved, case_path)
+        design_path = ROOT / "cases" / "sand-sqp-elasticity-initial-design-test.json"
+        self.addCleanup(design_path.unlink, missing_ok=True)
+        design_path.write_text(json.dumps({
+            "schema_version": 1,
+            "dimension": 2,
+            "effective_subdivisions": [8, 4],
+            "design_order": order,
+            "design_domain_identity": identity,
+            "values": [0.3] * count,
+        }), encoding="utf-8")
+        case_data["optimization"]["initial_design_file"] = design_path.name
+        case_path_for_test = self.write_case_in_cases_directory(case_data)
+        loaded = load_case(case_path_for_test)
+        self.assertEqual(loaded["optimization"]["initial_design_file"],
+                         design_path.name)
+
+        heat_case = json.loads(
+            (ROOT / "cases" / "sand-sqp-heat-2d.json").read_text(
+                encoding="utf-8")
+        )
+        heat_case["optimization"]["initial_design_file"] = design_path.name
+        heat_case_path = self.write_case_in_cases_directory(heat_case)
+        with self.assertRaisesRegex(CaseConfigError,
+                                   "initial_design_file requires"):
+            load_case(heat_case_path)
+
     def test_heat_initial_design_maps_imported_gmsh_active_cells(self):
         case_path = ROOT / "cases" / "heat-l-shaped-32x32.json"
         case_data = json.loads(case_path.read_text(encoding="utf-8"))
