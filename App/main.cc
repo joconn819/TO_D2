@@ -1209,6 +1209,14 @@ namespace
                        << entry.normalized_lagrangian_gradient
                        << ", \"normalized_dual_violation\": "
                        << entry.normalized_dual_violation
+                       << ", \"normalized_bound_dual_violation\": "
+                       << entry.normalized_bound_dual_violation
+                       << ", \"normalized_inequality_dual_violation\": "
+                       << entry.normalized_inequality_dual_violation
+                       << ", \"most_violated_bound_index\": "
+                       << entry.most_violated_bound_index
+                       << ", \"most_violated_bound_side\": "
+                       << entry.most_violated_bound_side
                        << ", \"active_inequalities\": "
                        << entry.active_inequalities
                        << ", \"active_bounds\": " << entry.active_bounds

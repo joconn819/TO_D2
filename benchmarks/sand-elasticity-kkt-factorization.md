@@ -217,6 +217,23 @@ positive physical length scale. Treat these as resolution, initialization, and
 resource screens, not mesh convergence. A fixed-length-scale formulation and
 coarse/fine reanalysis remain necessary. See the [uniform-start archive](../docs/assets/data/sand-elasticity-matrix-free/32x16-two-load-uniform-woodbury-stationary-1598/README.md).
 
+## Fixed physical filter · first stationary rung
+
+The active-set solver now permits a selected bound to leave the working set when
+its multiplier is negative. Iteration traces split bound dual violation from
+ordinary inequality dual violation and report the worst bound index/side. This
+removes the filtered-run dual floor observed with 94 active bounds.
+
+| Grid/start | Physical radius | Updates | Compliance | Stationarity | Active bounds | Bound dual violation | Max PDE residual | Max NAND gap | Max relative KKT residual | Wall time | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 16×8 uniform | 0.1875 | 673 | 7.140652 | 8.535e−7 | 92 | 0 | 5.83e−15 | 3.62e−14 | 9.33e−8 | 1:28.17 | 83,720 KiB |
+
+The radius is physical on the 2×1 domain, equal to 1.5 cell spacings at 16×8
+and 3 spacings at 32×16. The coarse case passes the stationarity gate and
+independent NAND check. A matching uniform-start 32×16 run at the same radius
+is underway; a fixed-length-scale mesh comparison is not yet complete. See the
+[stationary coarse archive](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter01875-uniform-stationary-673/README.md).
+
 ## Fixed physical density-filter diagnostics
 
 The elasticity SAND callback now maps design values to physical densities with

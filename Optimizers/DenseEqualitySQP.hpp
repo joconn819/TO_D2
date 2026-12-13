@@ -127,6 +127,10 @@ namespace topd2::optimizers
       double projected_stationarity = 0.0;
       double normalized_lagrangian_gradient = 0.0;
       double normalized_dual_violation = 0.0;
+      double normalized_bound_dual_violation = 0.0;
+      double normalized_inequality_dual_violation = 0.0;
+      int most_violated_bound_index = -1;
+      int most_violated_bound_side = 0;
       double kkt_regularization = 0.0;
       double hessian_max_abs_entry = 0.0;
       unsigned int kkt_linear_iterations = 0;
@@ -1229,13 +1233,11 @@ namespace topd2::optimizers
                     {
                       active.push_back(std::move(row)); rhs.push_back(0.0);
                       active_is_inequality.push_back(1);
-                      // A simple variable bound is added only after the QP
-                      // direction points outside the feasible box. Keep that
-                      // row for this active-set solve: releasing it because
-                      // of a regularized negative multiplier can send the
-                      // returned step straight back out of bounds, and the
-                      // fraction-to-boundary line search then collapses.
-                      active_may_release.push_back(0);
+                      // A bound row may be removed when its QP multiplier is
+                      // negative. The active-set pivot cap limits
+                      // release/re-add cycling; a bound that remains active
+                      // must satisfy dual feasibility before the SQP can stop.
+                      active_may_release.push_back(1);
                       active_inequality_index.push_back(no_inequality);
                       active_bound_index.push_back(i);
                       changed = true; ++d.active_set_changes;
@@ -1346,13 +1348,35 @@ namespace topd2::optimizers
             step[bound_index] = 0.0;
         DenseVector lagrangian_gradient = grad;
         double dual_feasibility_violation = 0.0;
+        double bound_dual_violation = 0.0;
+        double inequality_dual_violation = 0.0;
+        int most_violated_bound_index = -1;
+        int most_violated_bound_side = 0;
         for (std::size_t r = 0; r < active.size(); ++r)
           {
             for (const auto &[i, value] : active[r])
               lagrangian_gradient[i] += value * multipliers[r];
             if (active_is_inequality[r])
-              dual_feasibility_violation = std::max(
-                dual_feasibility_violation, std::max(0.0, -multipliers[r]));
+              {
+                const double violation = std::max(0.0, -multipliers[r]);
+                dual_feasibility_violation = std::max(
+                  dual_feasibility_violation, violation);
+                if (active_bound_index[r] != no_inequality)
+                  {
+                    if (violation > bound_dual_violation)
+                      {
+                        bound_dual_violation = violation;
+                        most_violated_bound_index = static_cast<int>(
+                          active_bound_index[r]);
+                        most_violated_bound_side =
+                          !active[r].empty() && active[r].front().second < 0.0 ?
+                            -1 : 1;
+                      }
+                  }
+                else
+                  inequality_dual_violation = std::max(
+                    inequality_dual_violation, violation);
+              }
           }
         d.projected_stationarity = std::max(
           norm_inf(lagrangian_gradient), dual_feasibility_violation);
@@ -1380,6 +1404,12 @@ namespace topd2::optimizers
           norm_inf(lagrangian_gradient) / objective_gradient_scale;
         trace.normalized_dual_violation =
           dual_feasibility_violation / objective_gradient_scale;
+        trace.normalized_bound_dual_violation =
+          bound_dual_violation / objective_gradient_scale;
+        trace.normalized_inequality_dual_violation =
+          inequality_dual_violation / objective_gradient_scale;
+        trace.most_violated_bound_index = most_violated_bound_index;
+        trace.most_violated_bound_side = most_violated_bound_side;
         trace.kkt_regularization = iteration_max_kkt_regularization;
         trace.kkt_linear_iterations = iteration_linear_iterations;
         trace.kkt_linear_restarts = iteration_linear_restarts;
