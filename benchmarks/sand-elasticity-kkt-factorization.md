@@ -144,6 +144,7 @@ dimension beyond that base size.
 | Original x-striped | 599 | 3.367520 | 4.820e−3 | 1.04e−14 | 3.85e−13 | 1,527 | 3,057 | 26:19.33 | 402,988 KiB |
 | Original x-striped, 1,200-update budget | 918 | 3.337842 | 6.335e−7 | 8.53e−15 | 2.55e−14 | 2,659 | 5,321 | 48:27.82 | 408,520 KiB |
 | Uniform start, 1,200-update budget | 1,199 | 3.567802 | 5.025e−2 | 1.11e−14 | 6.46e−14 | 3,409 | 6,818 | 1:03:16 | 398,296 KiB |
+| X-striped, low-rank Woodbury Schur, 1,200-update budget | 1,199 | 3.389447 | 3.090e−5 | 8.88e−15 | 7.26e−14 | 3,617 | 7,240 | 3:30.84 | 99,408 KiB |
 
 The 918-update run stops feasible and stationary at the 1e−6 gate, with per-load
 PDE residuals 8.53e−15 and 6.61e−15 and independent NAND gaps 2.55e−14 and
@@ -154,7 +155,8 @@ passes stationarity. The 599- and 399-update runs are earlier capped
 trajectories; restarting from only the 399-update density improves objective
 but reinitializes L-BFGS curvature and ends at stationarity 1.156. This shows
 start sensitivity, not mesh convergence.
-The [stationary 918-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-stationary-918/),
+The [low-rank Woodbury 1,199-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-woodbury-1199-update-cap/),
+[stationary 918-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-stationary-918/),
 [uniform-start 1,199-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-uniform-matrix-free-1199-update-cap/),
 [599-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-599-update-cap/),
 [399-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-399-update-cap/),
@@ -165,16 +167,20 @@ retain the density, iteration trace, linear-solve record, and resource data.
 
 ## Exact low-rank Schur implementation status
 
-The measured per-QP cost is dominated by rebuilding and factoring the exact
+The measured per-QP cost was dominated by rebuilding and factoring the exact
 Schur complement with the full limited-memory inverse applied to every equality
 row. A rank-12 L-BFGS inverse has a scalar base plus at most 24 retained update
 columns, so the exact Schur matrix can be solved as sparse
-`alpha A Aᵀ + δI` plus a small Woodbury correction. This path is implemented
-in the production matrix-free elasticity SAND setup, with the previous exact
-Schur factory retained as a fallback. The serialized build passes under the
-4 GiB cap. Runtime residual equivalence, fallback frequency, and performance
-remain unqualified; the existing results above were produced before the new
-path was built and do not measure its speedup.
+`alpha A Aᵀ + δI` plus a small Woodbury correction. The production matrix-free
+elasticity SAND setup now uses this path, with the previous exact Schur factory
+retained as a fallback. The serialized build passes under the 4 GiB cap. A
+matched 24×12 x-striped run takes 3:30.84 and 99,408 KiB peak RSS, compared with
+48:27.82 and 408,520 KiB for the earlier full Schur path; QP solve time falls
+from 2,907.6 s to 202.7 s. The Woodbury run preserves PDE and independent NAND
+checks and has maximum true KKT residual 9.23e−8, but reaches only stationarity
+3.09e−5 at the 1,200-update cap, versus a stationary stop on the prior path.
+This is a distinct optimizer trajectory; stationarity and trajectory parity
+remain open even though the speed and resource improvement is large.
 
 ## Limits and archived runs
 
