@@ -1,0 +1,7 @@
+# 24×12 two-load uniform-start matrix-free SAND · Woodbury stationary run
+
+With the exact low-rank Woodbury Schur path, the uniform 0.4-density start stops feasible and stationary after 1,571 updates, within the 1,800-update budget. Weighted compliance is 3.544433, volume is 0.4, and projected stationarity is 9.039e−7. Per-load PDE residuals are 1.066e−14 and 6.356e−15; independent NAND relative compliance gaps are 2.50e−13 and 5.58e−14.
+
+The run performs 4,616 QP solves and 9,235 GMRES iterations, reaches maximum KKT dimension 3,133, and has maximum true KKT residual 8.156e−8. Wall time is 4:23.18; peak RSS is 393,044 KiB; QP solve time is 252.55 s. The uniform-start run remains distinct from the x-striped Woodbury stationary point (compliance 3.389446 at stationarity 8.602e−7). It reaches stationarity where the earlier full-Schur uniform 1,200-update run did not, showing two-start convergence for the Woodbury route. Peak RSS varies substantially by trajectory; this uniform run is close to the previous full-Schur uniform run's 398,296 KiB and does not demonstrate a memory reduction. Mesh convergence and broader start coverage remain open.
+
+Reproduce from the repository root with `python3 tools/topd2.py run docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-uniform-woodbury-stationary-1571/case.json --executable build/repo-serial/topd2 --output-dir /tmp/topd2-sand-24x12-woodbury-uniform --no-realization --gnu-time /usr/bin/time --gnu-time-log /tmp/topd2-sand-24x12-woodbury-uniform/resource.txt`.

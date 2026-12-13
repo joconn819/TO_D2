@@ -146,17 +146,20 @@ dimension beyond that base size.
 | Uniform start, 1,200-update budget | 1,199 | 3.567802 | 5.025e−2 | 1.11e−14 | 6.46e−14 | 3,409 | 6,818 | 1:03:16 | 398,296 KiB |
 | X-striped, low-rank Woodbury Schur, 1,200-update budget | 1,199 | 3.389447 | 3.090e−5 | 8.88e−15 | 7.26e−14 | 3,617 | 7,240 | 3:30.84 | 99,408 KiB |
 | X-striped, low-rank Woodbury Schur, 1,800-update budget | 1,258 | 3.389446 | 8.602e−7 | 8.88e−15 | 7.26e−14 | 3,866 | 7,738 | 3:41.68 | 98,968 KiB |
+| Uniform, low-rank Woodbury Schur, 1,800-update budget | 1,571 | 3.544433 | 9.039e−7 | 1.07e−14 | 2.50e−13 | 4,616 | 9,235 | 4:23.18 | 393,044 KiB |
 
 The 918-update run stops feasible and stationary at the 1e−6 gate, with per-load
 PDE residuals 8.53e−15 and 6.61e−15 and independent NAND gaps 2.55e−14 and
-1.53e−14. The uniform-start 1,200-update run also passes equilibrium and independent NAND
-checks but reaches its cap at stationarity 5.025e−2 and compliance 3.567802. The
-two 24×12 starts therefore reach distinct endpoints; only the x-striped start
-passes stationarity. The 599- and 399-update runs are earlier capped
-trajectories; restarting from only the 399-update density improves objective
-but reinitializes L-BFGS curvature and ends at stationarity 1.156. This shows
-start sensitivity, not mesh convergence.
+1.53e−14. The full-Schur uniform-start 1,200-update run passes equilibrium and independent
+NAND checks but reaches its cap at stationarity 5.025e−2 and compliance 3.567802.
+With the Woodbury route, both x-striped and uniform starts pass stationarity at
+updates 1,258 and 1,571, with distinct compliances 3.389446 and 3.544433. Peak
+RSS is trajectory dependent: 98,968 KiB for x stripes and 393,044 KiB for uniform.
+The 599- and 399-update runs are earlier capped trajectories; restarting from
+only the 399-update density improves objective but reinitializes L-BFGS curvature
+and ends at stationarity 1.156. Two stationary starts are not mesh convergence.
 The [low-rank Woodbury stationary archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-woodbury-stationary-1258/),
+[low-rank Woodbury uniform stationary archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-uniform-woodbury-stationary-1571/),
 The [low-rank Woodbury 1,199-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-woodbury-1199-update-cap/),
 [stationary 918-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-stationary-918/),
 [uniform-start 1,199-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-uniform-matrix-free-1199-update-cap/),
