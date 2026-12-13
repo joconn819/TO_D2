@@ -83,3 +83,20 @@ are below 4.73e−15. Independent per-load NAND compliance gaps are 1.19e−13 a
 under a 4 GiB cap. Both runs maintain feasible states and close independent per-load NAND checks; peak RSS for the extended run is 110,204 KiB and wall time is 35:29.57 under the 4 GiB cap. This is near-stationary evidence but not a convergence pass.
 
 Archives: [100 updates](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-100/), [1,000 updates](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-1000/).
+
+
+## 16×8 two-load warm-start convergence
+
+The 999-update uniform-start run ended just above the 1e−6 gate at stationarity
+4.958e−6. Its final density was then used as a structured initial design for a
+new run on the same 16×8 mesh. The runner recomputed both displacement states
+from the PDEs before optimization. The warm-start run stops feasible and
+stationary after one update at stationarity 9.653e−7. Weighted compliance
+changes from 3.41932948 to 3.41932937 at volume 0.4. PDE residuals are
+8.90e−15 and 7.01e−15; independent NAND gaps are 8.10e−14 and 1.56e−15.
+Peak RSS is 110,308 KiB, with 7.25 seconds wall time under the 4 GiB cap.
+
+This closes the 16×8 two-load stationarity gate for a warm start while leaving
+the uniform-start path nonstationary at its 999-update cap. The large-tier
+result does not establish mesh convergence or broad initialization robustness.
+Archive: [case, initial design, and full run record](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-warmstart/).
