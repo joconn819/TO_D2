@@ -32,8 +32,10 @@ log, final density, and preview:
 - [16×8 · two loads](../docs/assets/data/sand-elasticity-scale-probes/16x8-two-load/)
 
 This advances the measured dense envelope through a 16×8 structured Q1 tier.
-The common large tier, mesh convergence, stationarity at these sizes, and the
-choice of a sparse, block, or matrix-free KKT method remain open.
+The common large tier, mesh convergence, and a sparse, block, or matrix-free KKT
+method remain open. A longer 16×8 single-load run subsequently passes stationarity
+with tier-specific BFGS reset and trust-radius settings; see the [globalization
+comparison](sand-elasticity-trust-radius.md).
 
 
 ## 16×8 single-load stationarity attempt

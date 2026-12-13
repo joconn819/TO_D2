@@ -288,11 +288,12 @@ namespace topd2
     // 16x8 stationarity diagnostic; keep the stress pilot's qualified radius.
     sqp.maximum_step_norm = options.has_ks_stress_constraint ? 0.05 : 0.25;
     sqp.nonlinear_feasibility_allowance = 0.0;
-    // Dense elasticity SAND can develop a large BFGS secant transient that
-    // makes the QP step unusable near a bound. Restart above the scale found
-    // to stabilize the constrained pilot, while leaving smaller curvature
-    // updates intact.
-    sqp.maximum_hessian_abs_entry_before_reset = 1e8;
+    // The 16x8 single-load probe escaped its stationarity plateau with a
+    // 1e6 reset threshold, while the smaller 8x4 single-load control stalled
+    // after an early reset. Keep the qualified 1e8 threshold below 400 packed
+    // variables and for the stress-constrained pilot.
+    sqp.maximum_hessian_abs_entry_before_reset =
+      !options.has_ks_stress_constraint && variables >= 400 ? 1e6 : 1e8;
     sqp.equality_scales.resize(load_count * dofs, 1.0);
     const auto initial_jacobian = callbacks.equality_jacobian(initial);
     for (std::size_t row = 0; row < load_count * dofs; ++row)
