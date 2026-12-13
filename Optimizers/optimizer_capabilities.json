@@ -98,10 +98,13 @@
       "maximum_design_cells": 128,
       "maximum_design_cells_by_physics": {
         "heat": 128,
-        "elasticity": 128
+        "elasticity": 288
       },
       "maximum_state_dofs_by_physics": {
-        "elasticity": 320
+        "elasticity": 700
+      },
+      "maximum_optimizer_system_dimension_by_physics": {
+        "elasticity": 3000
       }
     },
     {

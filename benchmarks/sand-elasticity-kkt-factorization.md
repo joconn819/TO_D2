@@ -127,14 +127,30 @@ record](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-x-st
 and [y-striped run
 record](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-y-stripes-matrix-free-439/).
 
+## 24×12 refined-mesh resource attempt
+
+To test the next mesh rung, the case preflight and runtime envelope now admit
+up to 288 elasticity cells, 700 Q1 state DoFs per load, and a 3,000-dimensional
+base optimizer system. Dense small-tier cases retain the 768 packed-variable
+limit; larger cases use the matrix-free L-BFGS path. The 24×12 two-load
+x-striped case has 288 design cells, 650 state DoFs per load, 1,588 packed
+variables, and a 2,888-dimensional base optimizer system.
+
+The one-thread run was limited to 4 GiB and interrupted after 20:09.97 before
+producing a final summary or density. Peak RSS was 395,512 KiB. This records
+resource use only: feasibility, stationarity, and independent NAND reanalysis
+were not completed, so this is not a mesh pass. See the [incomplete attempt
+archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-interrupted-20min/).
+
 ## Limits and archived runs
 
 The optimizer API stays independent of deal.II, while production UMFPACK code
 assembles sparse state and KKT blocks. Initial equilibrium and feasibility
 restoration reuse sparse UMFPACK factors across load RHS. Large-tier elasticity
 SAND now avoids full BFGS storage with the bounded-memory matrix-free path above.
-The three 16×8 starts establish same-mesh stationarity feasibility, but do not
-qualify broader initialization, larger meshes, or the common large tier; those
+The three 16×8 starts establish same-mesh stationarity feasibility. The first
+24×12 attempt records bounded resource use but did not complete; broader
+initialization, refined-mesh convergence, and common-large-tier qualification
 remain required before making a broader scale claim.
 
 - [Dense 100-update reference](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-100/)

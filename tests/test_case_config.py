@@ -2364,15 +2364,15 @@ class CaseConfigTests(unittest.TestCase):
         resolved = load_case(self.write_case(case))
         self.assertEqual(resolved["mesh"]["effective_subdivisions"], [16, 8])
         capabilities = optimizer_capabilities("SAND_SQP")
-        self.assertEqual(capabilities["maximum_design_cells_by_physics"]["elasticity"], 128)
-        self.assertEqual(capabilities["maximum_state_dofs_by_physics"]["elasticity"], 320)
+        self.assertEqual(capabilities["maximum_design_cells_by_physics"]["elasticity"], 288)
+        self.assertEqual(capabilities["maximum_state_dofs_by_physics"]["elasticity"], 700)
 
-        case["mesh"].update({"nx": 32, "ny": 8})
-        with self.assertRaisesRegex(CaseConfigError, "limited to 128 design cells"):
+        case["mesh"].update({"nx": 32, "ny": 16})
+        with self.assertRaisesRegex(CaseConfigError, "limited to 288 design cells"):
             load_case(self.write_case(case))
 
-        case["mesh"].update({"nx": 2, "ny": 64})
-        with self.assertRaisesRegex(CaseConfigError, "limited to 320 state DoFs"):
+        case["mesh"].update({"nx": 2, "ny": 120})
+        with self.assertRaisesRegex(CaseConfigError, "limited to 700 state DoFs"):
             load_case(self.write_case(case))
 
         multi = json.loads(
@@ -2387,7 +2387,7 @@ class CaseConfigTests(unittest.TestCase):
             "vertical_traction": -1.0,
             "patch": {"center_y": 0.5, "width_y": 0.24},
         })
-        with self.assertRaisesRegex(CaseConfigError, "limited to 768 combined variables"):
+        self.assertEqual(load_case(self.write_case(multi))["mesh"]["effective_subdivisions"], [16, 8])
             load_case(self.write_case(multi))
 
     def test_rejects_sand_sqp_unsupported_cases_before_mesh_use(self):

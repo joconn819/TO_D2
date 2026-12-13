@@ -1,0 +1,1 @@
+Interrupted by SIGINT at the 20-minute practical runtime limit, before the optimizer wrote a final summary or density field. This record is incomplete and is not a stationarity or mesh-convergence result.

@@ -192,6 +192,9 @@ OPTIMIZER_CAPABILITIES = {
         "maximum_state_dofs_by_physics": item.get(
             "maximum_state_dofs_by_physics", {}
         ),
+        "maximum_optimizer_system_dimension_by_physics": item.get(
+            "maximum_optimizer_system_dimension_by_physics", {}
+        ),
         "constraint_kinds": set(item["constraint_kinds"]),
         "equality_constraints": item["equality_constraints"],
         "requires_hessian": item["requires_hessian"],
@@ -2020,16 +2023,21 @@ def load_case(path):
             q1_state_dofs = 2 * (nx + 1) * (ny + 1)
             if q1_state_dofs > state_dof_limit:
                 raise CaseConfigError(
-                    f"elasticity SAND_SQP dense preflight is limited to "
+                    f"elasticity SAND_SQP preflight is limited to "
                     f"{state_dof_limit} state DoFs; requested mesh has "
                     f"{q1_state_dofs}"
                 )
             load_case_count = max(1, len(resolved["load"]["cases"]))
-            dense_variable_count = effective_cell_count + load_case_count * q1_state_dofs
-            if dense_variable_count > 768:
+            packed_variables = effective_cell_count + load_case_count * q1_state_dofs
+            system_dimension_limit = capabilities.get(
+                "maximum_optimizer_system_dimension_by_physics", {}
+            ).get("elasticity", 768)
+            system_dimension = packed_variables + load_case_count * q1_state_dofs
+            if system_dimension > system_dimension_limit:
                 raise CaseConfigError(
-                    "elasticity SAND_SQP dense preflight is limited to 768 "
-                    f"combined variables; requested {dense_variable_count}"
+                    "elasticity SAND_SQP preflight is limited to "
+                    f"{system_dimension_limit} optimizer-system dimensions; "
+                    f"requested {system_dimension}"
                 )
     direct_solver = not resolved["linear_solver"].startswith("CG")
     maximum_cells = (

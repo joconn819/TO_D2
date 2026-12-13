@@ -55,13 +55,9 @@ namespace topd2
     const std::size_t dofs = 2ULL *
       (options.problem.subdivisions_x + 1ULL) *
       (options.problem.subdivisions_y + 1ULL);
-    if (cells > 128 || dofs > 320)
+    if (cells > 288 || dofs > 700)
       throw std::invalid_argument(
-        "dense elasticity SAND is limited to 128 cells and 320 state DoFs per load case");
-    if (!options.problem.load_cases.empty() &&
-        cells + options.problem.load_cases.size() * dofs > 768)
-      throw std::invalid_argument(
-        "dense multi-load elasticity SAND is limited to 768 variables");
+        "elasticity SAND is limited to 288 cells and 700 state DoFs per load case");
     if (!(options.maximum_iterations > 0 &&
           std::isfinite(options.maximum_volume_fraction) &&
           options.maximum_volume_fraction > options.problem.minimum_density &&
@@ -107,10 +103,15 @@ namespace topd2
 
     const ElasticitySANDOperator2D model(options.problem);
     const std::size_t load_count = model.n_load_cases();
-    if (cells + load_count * dofs > 768)
-      throw std::invalid_argument(
-        "dense multi-load elasticity SAND is limited to 768 variables");
     const std::size_t variables = cells + load_count * dofs;
+    const std::size_t optimizer_system_dimension =
+      variables + load_count * dofs;
+    if (optimizer_system_dimension > 3000)
+      throw std::invalid_argument(
+        "elasticity SAND optimizer system is limited to 3000 dimensions");
+    if (variables > 768 && optimizer_system_dimension <= 1000)
+      throw std::invalid_argument(
+        "dense elasticity SAND is limited to 768 packed variables; larger cases require the matrix-free tier");
     DenseVector initial_density = options.initial_density.empty() ?
       DenseVector(cells, options.maximum_volume_fraction) :
       options.initial_density;
