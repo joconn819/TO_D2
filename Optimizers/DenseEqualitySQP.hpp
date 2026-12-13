@@ -22,6 +22,8 @@ namespace topd2::optimizers
 {
   using DenseVector = std::vector<double>;
   using DenseMatrix = std::vector<DenseVector>;
+  using DenseKKTLinearSolver =
+    std::function<DenseVector(const DenseMatrix &, const DenseVector &)>;
 
   struct DenseEqualitySQPCallbacks
   {
@@ -59,6 +61,10 @@ namespace topd2::optimizers
     double nonlinear_feasibility_allowance = 1.0;
     DenseVector equality_scales;
     DenseVector inequality_scales;
+    // Optional alternative for the active-set KKT linear systems. The
+    // default keeps the standalone dense Gaussian-elimination reference.
+    DenseKKTLinearSolver kkt_linear_solver;
+    std::string kkt_linear_solver_name = "custom";
   };
 
   struct DenseEqualitySQPDiagnostics
@@ -132,6 +138,7 @@ namespace topd2::optimizers
     unsigned int equalities = 0;
     unsigned int qp_solves = 0;
     unsigned int maximum_kkt_dimension = 0;
+    std::string kkt_linear_solver = "dense_gaussian";
     double equality_jacobian_seconds = 0.0;
     double qp_solve_seconds = 0.0;
     double feasibility_restoration_seconds = 0.0;
@@ -270,7 +277,8 @@ namespace topd2::optimizers
     inline QPSolution qp_step(const DenseMatrix &hessian,
                               const DenseVector &grad,
                               const DenseMatrix &constraints,
-                              const DenseVector &rhs)
+                              const DenseVector &rhs,
+                              const DenseKKTLinearSolver &linear_solver)
     {
       const std::size_t n = grad.size(), m = constraints.size();
       DenseMatrix base_kkt(n + m, DenseVector(n + m, 0.0));
@@ -304,7 +312,8 @@ namespace topd2::optimizers
               kkt[n + r][n + r] = -regularization;
           try
             {
-              solution = solve(std::move(kkt), b);
+              solution = linear_solver ? linear_solver(kkt, b) :
+                solve(std::move(kkt), b);
               solved = true;
               break;
             }
@@ -361,6 +370,8 @@ namespace topd2::optimizers
     DenseEqualitySQPDiagnostics d;
     d.hessian_abs_entry_reset_threshold =
       options.maximum_hessian_abs_entry_before_reset;
+    d.kkt_linear_solver = options.kkt_linear_solver ?
+      options.kkt_linear_solver_name : "dense_gaussian";
     DenseVector x = clamp(initial, lower, upper);
     const std::size_t n = x.size();
     d.variables = static_cast<unsigned int>(n);
@@ -435,7 +446,7 @@ namespace topd2::optimizers
         d.maximum_kkt_dimension,
         static_cast<unsigned int>(n + constraints.size()));
       auto result = qp_step(hessian, objective_gradient, constraints,
-                            constraint_rhs);
+                            constraint_rhs, options.kkt_linear_solver);
       d.qp_solve_seconds += std::chrono::duration<double>(
         std::chrono::steady_clock::now() - start).count();
       return result;

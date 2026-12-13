@@ -12,6 +12,7 @@ to_d2_remove_duplicate_cuda_optimization_flags()
 
 add_executable(topd2
   App/main.cc
+  Optimizers/SparseUMFPACKKKT.cc
   Models/Elasticity.cc
   Models/ElasticitySAND.cc
   Models/ElasticitySANDOptimizationCallbacks.cc

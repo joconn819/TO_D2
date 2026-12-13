@@ -1140,6 +1140,9 @@ namespace
                << ",\n"
                << "    \"kkt_converged\": "
                << (sand_kkt_converged ? "true" : "false") << ",\n"
+               << "    \"qp_linear_solver\": \""
+               << (sqp_diagnostics == nullptr ? "dense_gaussian" :
+                   sqp_diagnostics->kkt_linear_solver) << "\",\n"
                << "    \"variables\": " << sand_variables << ",\n"
                << "    \"equalities\": " << sand_equalities << ",\n"
                << "    \"qp_solves\": " << sand_qp_solves << ",\n"

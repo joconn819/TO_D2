@@ -1,5 +1,6 @@
 #include "ElasticitySANDOptimization.hpp"
 #include "ElasticitySANDOptimizationCallbacks.hpp"
+#include "../Optimizers/SparseUMFPACKKKT.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -294,6 +295,11 @@ namespace topd2
     // variables and for the stress-constrained pilot.
     sqp.maximum_hessian_abs_entry_before_reset =
       !options.has_ks_stress_constraint && variables >= 400 ? 1e6 : 1e8;
+    if (variables + load_count * dofs > 1000)
+      {
+        sqp.kkt_linear_solver = optimizers::sparse_umfpack_kkt_solve;
+        sqp.kkt_linear_solver_name = "sparse_umfpack";
+      }
     sqp.equality_scales.resize(load_count * dofs, 1.0);
     const auto initial_jacobian = callbacks.equality_jacobian(initial);
     for (std::size_t row = 0; row < load_count * dofs; ++row)
