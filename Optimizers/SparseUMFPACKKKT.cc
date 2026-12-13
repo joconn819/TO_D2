@@ -12,6 +12,88 @@
 
 namespace topd2::optimizers
 {
+  DenseVector sparse_umfpack_sparse_kkt_solve(
+    const DenseMatrix &hessian, const SparseRows &constraints,
+    const DenseVector &right_hand_side, const double regularization)
+  {
+    const std::size_t n = hessian.size();
+    const std::size_t m = constraints.size();
+    const std::size_t size = n + m;
+    if (right_hand_side.size() != size ||
+        !(std::isfinite(regularization) && regularization >= 0.0))
+      throw std::invalid_argument("sparse UMFPACK KKT dimensions or regularization are invalid");
+    for (const auto &row : hessian)
+      if (row.size() != n)
+        throw std::invalid_argument("sparse UMFPACK Hessian is not square");
+    for (const double value : right_hand_side)
+      if (!std::isfinite(value))
+        throw std::invalid_argument("sparse UMFPACK KKT right-hand side must be finite");
+    try
+      {
+        dealii::DynamicSparsityPattern dynamic_pattern(size, size);
+        for (std::size_t i = 0; i < n; ++i)
+          for (std::size_t j = 0; j < n; ++j)
+            {
+              if (!std::isfinite(hessian[i][j]))
+                throw std::invalid_argument("sparse UMFPACK Hessian must be finite");
+              if (hessian[i][j] != 0.0)
+                dynamic_pattern.add(i, j);
+            }
+        for (std::size_t r = 0; r < m; ++r)
+          {
+            for (const auto &[column, value] : constraints[r])
+              {
+                if (column >= n || !std::isfinite(value))
+                  throw std::invalid_argument("sparse UMFPACK constraint entry is invalid");
+                if (value != 0.0)
+                  {
+                    dynamic_pattern.add(column, n + r);
+                    dynamic_pattern.add(n + r, column);
+                  }
+              }
+            dynamic_pattern.add(n + r, n + r);
+          }
+
+        dealii::SparsityPattern sparsity_pattern;
+        sparsity_pattern.copy_from(dynamic_pattern);
+        dealii::SparseMatrix<double> sparse_matrix(sparsity_pattern);
+        for (std::size_t i = 0; i < n; ++i)
+          for (std::size_t j = 0; j < n; ++j)
+            if (hessian[i][j] != 0.0)
+              sparse_matrix.set(i, j, hessian[i][j]);
+        for (std::size_t r = 0; r < m; ++r)
+          {
+            for (const auto &[column, value] : constraints[r])
+              if (value != 0.0)
+                {
+                  sparse_matrix.set(column, n + r, value);
+                  sparse_matrix.set(n + r, column, value);
+                }
+            sparse_matrix.set(n + r, n + r, -regularization);
+          }
+
+        dealii::Vector<double> rhs(size), solution(size);
+        for (std::size_t i = 0; i < size; ++i)
+          rhs[i] = right_hand_side[i];
+        dealii::SparseDirectUMFPACK solver;
+        solver.initialize(sparse_matrix);
+        solver.vmult(solution, rhs);
+        DenseVector result(size);
+        for (std::size_t i = 0; i < size; ++i)
+          result[i] = solution[i];
+        return result;
+      }
+    catch (const std::invalid_argument &)
+      {
+        throw;
+      }
+    catch (const std::exception &error)
+      {
+        throw std::runtime_error(
+          std::string("sparse UMFPACK KKT solve failed: ") + error.what());
+      }
+  }
+
   DenseVector sparse_umfpack_kkt_solve(
     const DenseMatrix &matrix,
     const DenseVector &right_hand_side)

@@ -1,4 +1,5 @@
 #include "../Optimizers/DenseEqualitySQP.hpp"
+#include "../Optimizers/SparseUMFPACKKKT.hpp"
 
 #include <cmath>
 #include <cstdlib>
@@ -53,6 +54,59 @@ int main()
                 << ", inequality violation=" << d.inequality_violation
                 << ", projected stationarity=" << d.projected_stationarity
                 << ", stop=" << d.stop_reason << '\n';
+      return EXIT_FAILURE;
+    }
+
+  // Exercise the sparse equality callback and sparse KKT interface without
+  // depending on a particular sparse direct solver implementation.
+  auto sparse_callbacks = callbacks;
+  sparse_callbacks.equality_jacobian = {};
+  sparse_callbacks.equality_jacobian_sparse = [](const DenseVector &) {
+    return SparseRows{{{0, 1.0}, {1, 1.0}}};
+  };
+  bool saw_sparse_kkt = false;
+  auto sparse_options = options;
+  sparse_options.sparse_kkt_linear_solver =
+    [&](const DenseMatrix &hessian, const SparseRows &rows,
+        const DenseVector &rhs, const double regularization) {
+      saw_sparse_kkt = true;
+      const std::size_t n = hessian.size(), m = rows.size();
+      DenseMatrix matrix(n + m, DenseVector(n + m, 0.0));
+      for (std::size_t i = 0; i < n; ++i)
+        for (std::size_t j = 0; j < n; ++j)
+          matrix[i][j] = hessian[i][j];
+      for (std::size_t r = 0; r < m; ++r)
+        {
+          for (const auto &[column, value] : rows[r])
+            matrix[column][n + r] = matrix[n + r][column] = value;
+          matrix[n + r][n + r] = -regularization;
+        }
+      return dense_sqp_detail::solve(std::move(matrix), rhs);
+    };
+  sparse_options.kkt_linear_solver_name = "test_sparse_kkt";
+  const auto sparse_result = minimize_dense_sand_sqp(
+    {0.5, 0.5}, {0.0, 0.0}, {1.0, 1.0}, sparse_callbacks, sparse_options);
+  if (!saw_sparse_kkt || !sparse_result.diagnostics.converged ||
+      sparse_result.diagnostics.kkt_linear_solver != "test_sparse_kkt" ||
+      std::abs(sparse_result.x[0] - result.x[0]) > 2e-6 ||
+      std::abs(sparse_result.x[1] - result.x[1]) > 2e-6)
+    {
+      std::cerr << "sparse equality/KKT callback check failed: stop="
+                << sparse_result.diagnostics.stop_reason << '\n';
+      return EXIT_FAILURE;
+    }
+  sparse_options.sparse_kkt_linear_solver =
+    sparse_umfpack_sparse_kkt_solve;
+  sparse_options.kkt_linear_solver_name = "sparse_umfpack";
+  const auto umfpack_result = minimize_dense_sand_sqp(
+    {0.5, 0.5}, {0.0, 0.0}, {1.0, 1.0}, sparse_callbacks, sparse_options);
+  if (!umfpack_result.diagnostics.converged ||
+      umfpack_result.diagnostics.kkt_linear_solver != "sparse_umfpack" ||
+      std::abs(umfpack_result.x[0] - result.x[0]) > 2e-6 ||
+      std::abs(umfpack_result.x[1] - result.x[1]) > 2e-6)
+    {
+      std::cerr << "sparse UMFPACK KKT integration check failed: stop="
+                << umfpack_result.diagnostics.stop_reason << '\n';
       return EXIT_FAILURE;
     }
 

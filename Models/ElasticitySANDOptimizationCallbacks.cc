@@ -92,11 +92,11 @@ namespace topd2::internal
         }
       return values;
     };
-    callbacks.equality_jacobian = [model_ptr = &model, density_of, physical_state,
-                                   state_scales, cells, dofs, load_count,
-                                   variables](const DenseVector &x) {
+    callbacks.equality_jacobian_sparse = [model_ptr = &model, density_of,
+                                   physical_state, state_scales, cells, dofs,
+                                   load_count](const DenseVector &x) {
       const auto density = density_of(x);
-      DenseMatrix jacobian(load_count * dofs, DenseVector(variables, 0.0));
+      optimizers::SparseRows jacobian(load_count * dofs);
       for (std::size_t k = 0; k < load_count; ++k)
         {
           const auto rows = model_ptr->assemble_residual_jacobian_rows(
@@ -105,12 +105,24 @@ namespace topd2::internal
             for (const auto &[column, value] : rows[row])
               {
                 if (column < cells)
-                  jacobian[k * dofs + row][column] += value;
+                  jacobian[k * dofs + row].emplace_back(column, value);
                 else
-                  jacobian[k * dofs + row][cells + k * dofs +
-                    (column - cells)] += state_scales[k] * value;
+                  jacobian[k * dofs + row].emplace_back(
+                    cells + k * dofs + (column - cells),
+                    state_scales[k] * value);
               }
         }
+      return jacobian;
+    };
+    // Retain a dense view for diagnostics and compatibility callers. The SQP
+    // prefers equality_jacobian_sparse and does not materialize this matrix.
+    callbacks.equality_jacobian = [sparse = callbacks.equality_jacobian_sparse,
+                                   variables](const DenseVector &x) {
+      const auto rows = sparse(x);
+      DenseMatrix jacobian(rows.size(), DenseVector(variables, 0.0));
+      for (std::size_t r = 0; r < rows.size(); ++r)
+        for (const auto &[column, value] : rows[r])
+          jacobian[r][column] = value;
       return jacobian;
     };
     return callbacks;

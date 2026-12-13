@@ -297,16 +297,20 @@ namespace topd2
       !options.has_ks_stress_constraint && variables >= 400 ? 1e6 : 1e8;
     if (variables + load_count * dofs > 1000)
       {
-        sqp.kkt_linear_solver = optimizers::sparse_umfpack_kkt_solve;
+        sqp.sparse_kkt_linear_solver =
+          optimizers::sparse_umfpack_sparse_kkt_solve;
         sqp.kkt_linear_solver_name = "sparse_umfpack";
       }
     sqp.equality_scales.resize(load_count * dofs, 1.0);
-    const auto initial_jacobian = callbacks.equality_jacobian(initial);
+    const auto initial_jacobian = callbacks.equality_jacobian_sparse(initial);
     for (std::size_t row = 0; row < load_count * dofs; ++row)
       {
         double row_norm = 0.0;
-        for (const double value : initial_jacobian[row])
+        for (const auto &[column, value] : initial_jacobian[row])
+          {
+            (void)column;
           row_norm = std::max(row_norm, std::abs(value));
+          }
         sqp.equality_scales[row] = std::max(row_norm, 1e-12);
       }
     sqp.inequality_scales = options.has_ks_stress_constraint ?

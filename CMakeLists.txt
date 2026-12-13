@@ -362,7 +362,9 @@ if(BUILD_TESTING)
       "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   endif()
 
-  add_executable(test_dense_equality_sqp tests/test_dense_equality_sqp.cc)
+  add_executable(test_dense_equality_sqp
+    tests/test_dense_equality_sqp.cc Optimizers/SparseUMFPACKKKT.cc)
+  deal_ii_setup_target(test_dense_equality_sqp)
   add_test(NAME dense_equality_sqp COMMAND test_dense_equality_sqp)
   set_tests_properties(dense_equality_sqp PROPERTIES RUN_SERIAL TRUE)
   add_executable(test_implicit_circle2d tests/test_implicit_circle2d.cc)

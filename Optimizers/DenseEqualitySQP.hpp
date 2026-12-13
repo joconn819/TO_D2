@@ -22,8 +22,12 @@ namespace topd2::optimizers
 {
   using DenseVector = std::vector<double>;
   using DenseMatrix = std::vector<DenseVector>;
+  using SparseRow = std::vector<std::pair<std::size_t, double>>;
+  using SparseRows = std::vector<SparseRow>;
   using DenseKKTLinearSolver =
     std::function<DenseVector(const DenseMatrix &, const DenseVector &)>;
+  using SparseKKTLinearSolver = std::function<DenseVector(
+    const DenseMatrix &, const SparseRows &, const DenseVector &, double)>;
 
   struct DenseEqualitySQPCallbacks
   {
@@ -31,6 +35,9 @@ namespace topd2::optimizers
     std::function<DenseVector(const DenseVector &)> objective_gradient;
     std::function<DenseVector(const DenseVector &)> equalities;
     std::function<DenseMatrix(const DenseVector &)> equality_jacobian;
+    // Optional row-sparse alternative; when provided it is preferred and
+    // avoids constructing a dense equality Jacobian.
+    std::function<SparseRows(const DenseVector &)> equality_jacobian_sparse;
     // Optional full-space feasibility correction for nonlinear trial points.
     // It may adjust state and design variables while preserving the trial's
     // intended direction as closely as the problem-specific projection allows.
@@ -65,6 +72,9 @@ namespace topd2::optimizers
     // default keeps the standalone dense Gaussian-elimination reference.
     DenseKKTLinearSolver kkt_linear_solver;
     std::string kkt_linear_solver_name = "custom";
+    // Receives the dense BFGS Hessian and sparse active-constraint rows. This
+    // avoids dense Jacobian and KKT storage, but BFGS remains O(n^2).
+    SparseKKTLinearSolver sparse_kkt_linear_solver;
   };
 
   struct DenseEqualitySQPDiagnostics
@@ -267,6 +277,58 @@ namespace topd2::optimizers
       return j;
     }
 
+    inline SparseRows sparse_jacobian(
+      const DenseEqualitySQPCallbacks &cb, const DenseVector &x,
+      std::size_t rows)
+    {
+      if (rows == 0) return {};
+      if (cb.equality_jacobian_sparse)
+        {
+          auto result = cb.equality_jacobian_sparse(x);
+          if (result.size() != rows)
+            throw std::invalid_argument("sparse equality Jacobian has wrong row count");
+          for (const auto &row : result)
+            {
+              std::size_t previous = 0;
+              bool first = true;
+              for (const auto &[column, value] : row)
+                {
+                  if (column >= x.size() || !std::isfinite(value) ||
+                      (!first && column <= previous))
+                    throw std::invalid_argument(
+                      "sparse equality Jacobian rows must be finite, sorted, unique, and in range");
+                  previous = column;
+                  first = false;
+                }
+            }
+          return result;
+        }
+      const auto dense = jacobian(cb.equality_jacobian, x, rows);
+      SparseRows result(rows);
+      for (std::size_t r = 0; r < rows; ++r)
+        for (std::size_t c = 0; c < x.size(); ++c)
+          if (dense[r][c] != 0.0)
+            result[r].emplace_back(c, dense[r][c]);
+      return result;
+    }
+
+    inline SparseRow sparse_row(const DenseVector &dense)
+    {
+      SparseRow result;
+      for (std::size_t c = 0; c < dense.size(); ++c)
+        if (dense[c] != 0.0)
+          result.emplace_back(c, dense[c]);
+      return result;
+    }
+
+    inline double row_dot(const SparseRow &row, const DenseVector &x)
+    {
+      double result = 0.0;
+      for (const auto &[column, value] : row)
+        result += value * x[column];
+      return result;
+    }
+
     struct QPSolution
     {
       DenseVector step;
@@ -276,28 +338,38 @@ namespace topd2::optimizers
 
     inline QPSolution qp_step(const DenseMatrix &hessian,
                               const DenseVector &grad,
-                              const DenseMatrix &constraints,
+                              const SparseRows &constraints,
                               const DenseVector &rhs,
-                              const DenseKKTLinearSolver &linear_solver)
+                              const DenseKKTLinearSolver &linear_solver,
+                              const SparseKKTLinearSolver &sparse_solver)
     {
       const std::size_t n = grad.size(), m = constraints.size();
-      DenseMatrix base_kkt(n + m, DenseVector(n + m, 0.0));
       DenseVector b(n + m, 0.0);
       for (std::size_t i = 0; i < n; ++i)
-        {
-          b[i] = -grad[i];
-          for (std::size_t j = 0; j < n; ++j) base_kkt[i][j] = hessian[i][j];
-        }
+        b[i] = -grad[i];
       for (std::size_t r = 0; r < m; ++r)
-        {
-          b[n + r] = rhs[r];
-          for (std::size_t j = 0; j < n; ++j)
-            base_kkt[j][n + r] = base_kkt[n + r][j] = constraints[r][j];
-        }
+        b[n + r] = rhs[r];
       double matrix_scale = 1.0;
-      for (const auto &row : base_kkt)
+      for (const auto &row : hessian)
         for (const double value : row)
           matrix_scale = std::max(matrix_scale, std::abs(value));
+      for (const auto &row : constraints)
+        for (const auto &[column, value] : row)
+          {
+            (void)column;
+            matrix_scale = std::max(matrix_scale, std::abs(value));
+          }
+      DenseMatrix base_kkt;
+      if (!sparse_solver)
+        {
+          base_kkt.assign(n + m, DenseVector(n + m, 0.0));
+          for (std::size_t i = 0; i < n; ++i)
+            for (std::size_t j = 0; j < n; ++j)
+              base_kkt[i][j] = hessian[i][j];
+          for (std::size_t r = 0; r < m; ++r)
+            for (const auto &[j, value] : constraints[r])
+              base_kkt[j][n + r] = base_kkt[n + r][j] = value;
+        }
       DenseVector solution;
       double regularization = 0.0;
       const double retry_scales[] = {0.0, 1e-12, 1e-10, 1e-8,
@@ -305,15 +377,20 @@ namespace topd2::optimizers
       bool solved = false;
       for (const double retry_scale : retry_scales)
         {
-          auto kkt = base_kkt;
           regularization = retry_scale * matrix_scale;
-          if (regularization > 0.0)
-            for (std::size_t r = 0; r < m; ++r)
-              kkt[n + r][n + r] = -regularization;
           try
             {
-              solution = linear_solver ? linear_solver(kkt, b) :
-                solve(std::move(kkt), b);
+              if (sparse_solver)
+                solution = sparse_solver(hessian, constraints, b, regularization);
+              else
+                {
+                  auto kkt = base_kkt;
+                  if (regularization > 0.0)
+                    for (std::size_t r = 0; r < m; ++r)
+                      kkt[n + r][n + r] = -regularization;
+                  solution = linear_solver ? linear_solver(kkt, b) :
+                    solve(std::move(kkt), b);
+                }
               solved = true;
               break;
             }
@@ -348,7 +425,8 @@ namespace topd2::optimizers
     using namespace dense_sqp_detail;
     if (initial.empty() || lower.size() != initial.size() ||
         upper.size() != initial.size() || !cb.objective ||
-        !cb.objective_gradient || !cb.equalities || !cb.equality_jacobian ||
+        !cb.objective_gradient || !cb.equalities ||
+        (!cb.equality_jacobian && !cb.equality_jacobian_sparse) ||
         options.max_iterations == 0 || options.max_line_search_steps == 0 ||
         !(options.feasibility_tolerance > 0.0) ||
         !(options.stationarity_tolerance > 0.0) ||
@@ -370,8 +448,9 @@ namespace topd2::optimizers
     DenseEqualitySQPDiagnostics d;
     d.hessian_abs_entry_reset_threshold =
       options.maximum_hessian_abs_entry_before_reset;
-    d.kkt_linear_solver = options.kkt_linear_solver ?
-      options.kkt_linear_solver_name : "dense_gaussian";
+    d.kkt_linear_solver = options.sparse_kkt_linear_solver ?
+      options.kkt_linear_solver_name : (options.kkt_linear_solver ?
+        options.kkt_linear_solver_name : "dense_gaussian");
     DenseVector x = clamp(initial, lower, upper);
     const std::size_t n = x.size();
     d.variables = static_cast<unsigned int>(n);
@@ -438,7 +517,7 @@ namespace topd2::optimizers
     DenseVector grad = gradient(cb, x);
     auto measured_qp_step = [&](const DenseMatrix &hessian,
                                 const DenseVector &objective_gradient,
-                                const DenseMatrix &constraints,
+                                const SparseRows &constraints,
                                 const DenseVector &constraint_rhs) {
       const auto start = std::chrono::steady_clock::now();
       ++d.qp_solves;
@@ -446,7 +525,8 @@ namespace topd2::optimizers
         d.maximum_kkt_dimension,
         static_cast<unsigned int>(n + constraints.size()));
       auto result = qp_step(hessian, objective_gradient, constraints,
-                            constraint_rhs, options.kkt_linear_solver);
+                            constraint_rhs, options.kkt_linear_solver,
+                            options.sparse_kkt_linear_solver);
       d.qp_solve_seconds += std::chrono::duration<double>(
         std::chrono::steady_clock::now() - start).count();
       return result;
@@ -462,11 +542,11 @@ namespace topd2::optimizers
             trace.hessian_max_abs_entry = std::max(
               trace.hessian_max_abs_entry, std::abs(value));
         const auto jacobian_start = std::chrono::steady_clock::now();
-        auto je = jacobian(cb.equality_jacobian, x, c.size());
+        auto je = sparse_jacobian(cb, x, c.size());
         d.equality_jacobian_seconds += std::chrono::duration<double>(
           std::chrono::steady_clock::now() - jacobian_start).count();
         auto ji = cb.inequalities ? jacobian(cb.inequality_jacobian, x, g.size()) : DenseMatrix{};
-        DenseMatrix active = je;
+        SparseRows active = je;
         DenseVector rhs(c.size());
         std::vector<unsigned char> active_is_inequality(c.size(), 0);
         std::vector<unsigned char> active_may_release(c.size(), 0);
@@ -476,13 +556,21 @@ namespace topd2::optimizers
         for (std::size_t i = 0; i < c.size(); ++i)
           {
             rhs[i] = -c[i] / eq_scale(i);
-            for (double &value : active[i]) value /= eq_scale(i);
+            for (auto &[column, value] : active[i])
+              {
+                (void)column;
+                value /= eq_scale(i);
+              }
           }
         for (std::size_t r = 0; r < g.size(); ++r)
           if (g[r] / ineq_scale(r) >= -options.active_tolerance)
             {
-              auto row = ji[r];
-              for (double &value : row) value /= ineq_scale(r);
+              auto row = sparse_row(ji[r]);
+              for (auto &[column, value] : row)
+                {
+                  (void)column;
+                  value /= ineq_scale(r);
+                }
               active.push_back(std::move(row));
               rhs.push_back(-g[r] / ineq_scale(r));
               active_is_inequality.push_back(1);
@@ -544,8 +632,7 @@ namespace topd2::optimizers
               if (((x[i] <= lower[i] + options.active_tolerance && step[i] < 0.0) ||
                    (x[i] >= upper[i] - options.active_tolerance && step[i] > 0.0)))
                 {
-                  DenseVector row(n, 0.0);
-                  row[i] = step[i] < 0.0 ? -1.0 : 1.0;
+                  SparseRow row{{i, step[i] < 0.0 ? -1.0 : 1.0}};
                   const bool already_active = std::find(
                     active_bound_index.begin(), active_bound_index.end(), i) !=
                     active_bound_index.end();
@@ -574,14 +661,22 @@ namespace topd2::optimizers
                     active_inequality_index.end();
                   if (already_active)
                     continue;
-                  DenseVector scaled_row = ji[r];
-                  for (double &value : scaled_row) value /= ineq_scale(r);
+                  auto scaled_row = sparse_row(ji[r]);
+                  for (auto &[column, value] : scaled_row)
+                    {
+                      (void)column;
+                      value /= ineq_scale(r);
+                    }
                   const double predicted = g[r] / ineq_scale(r) +
-                    dot(scaled_row, step);
+                    row_dot(scaled_row, step);
                   if (predicted > options.active_tolerance)
                     {
-                      auto row = ji[r];
-                      for (double &value : row) value /= ineq_scale(r);
+                      auto row = sparse_row(ji[r]);
+                      for (auto &[column, value] : row)
+                        {
+                          (void)column;
+                          value /= ineq_scale(r);
+                        }
                       active.push_back(std::move(row));
                       rhs.push_back(-g[r] / ineq_scale(r));
                       active_is_inequality.push_back(1);
@@ -661,8 +756,8 @@ namespace topd2::optimizers
         double dual_feasibility_violation = 0.0;
         for (std::size_t r = 0; r < active.size(); ++r)
           {
-            for (std::size_t i = 0; i < n; ++i)
-              lagrangian_gradient[i] += active[r][i] * multipliers[r];
+            for (const auto &[i, value] : active[r])
+              lagrangian_gradient[i] += value * multipliers[r];
             if (active_is_inequality[r])
               dual_feasibility_violation = std::max(
                 dual_feasibility_violation, std::max(0.0, -multipliers[r]));
@@ -878,27 +973,35 @@ namespace topd2::optimizers
         // Powell-damped BFGS secant for the Lagrangian at the current QP
         // multipliers: y = grad_x L(x_{k+1}, lambda_k) - grad_x L(x_k, lambda_k).
         DenseVector trial_lagrangian_gradient = new_grad;
-        const auto trial_je = jacobian(cb.equality_jacobian, trial, trial_c.size());
+        const auto trial_je = sparse_jacobian(cb, trial, trial_c.size());
         const auto trial_ji = cb.inequalities ?
           jacobian(cb.inequality_jacobian, trial, trial_g.size()) : DenseMatrix{};
         for (std::size_t r = 0; r < active.size(); ++r)
           {
-            DenseVector row;
+            SparseRow row;
             if (r < c.size())
               {
                 row = trial_je[r];
-                for (double &value : row) value /= eq_scale(r);
+                for (auto &[column, value] : row)
+                  {
+                    (void)column;
+                    value /= eq_scale(r);
+                  }
               }
             else if (active_inequality_index[r] != no_inequality)
               {
                 const auto index = active_inequality_index[r];
-                row = trial_ji[index];
-                for (double &value : row) value /= ineq_scale(index);
+                row = sparse_row(trial_ji[index]);
+                for (auto &[column, value] : row)
+                  {
+                    (void)column;
+                    value /= ineq_scale(index);
+                  }
               }
             else
               row = active[r]; // active variable bound: constant Jacobian
-            for (std::size_t i = 0; i < n; ++i)
-              trial_lagrangian_gradient[i] += row[i] * multipliers[r];
+            for (const auto &[column, value] : row)
+              trial_lagrangian_gradient[column] += value * multipliers[r];
           }
         DenseVector s(n), y(n);
         for (std::size_t i = 0; i < n; ++i)
