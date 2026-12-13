@@ -12,6 +12,81 @@
 
 namespace topd2::optimizers
 {
+  DenseVector sparse_umfpack_solve(const std::size_t dimension,
+                                   const SparseRows &matrix,
+                                   const DenseVector &right_hand_side)
+  {
+    auto solutions = sparse_umfpack_solve(
+      dimension, matrix, std::vector<DenseVector>{right_hand_side});
+    return std::move(solutions.front());
+  }
+
+  std::vector<DenseVector> sparse_umfpack_solve(
+    const std::size_t dimension, const SparseRows &matrix,
+    const std::vector<DenseVector> &right_hand_sides)
+  {
+    if (matrix.size() != dimension)
+      throw std::invalid_argument("sparse UMFPACK system dimensions do not agree");
+    for (const auto &rhs : right_hand_sides)
+      {
+        if (rhs.size() != dimension)
+          throw std::invalid_argument("sparse UMFPACK system dimensions do not agree");
+        for (const double value : rhs)
+          if (!std::isfinite(value))
+            throw std::invalid_argument("sparse UMFPACK right-hand side must be finite");
+      }
+    if (dimension == 0)
+      return std::vector<DenseVector>(right_hand_sides.size());
+    if (right_hand_sides.empty())
+      return {};
+    try
+      {
+        dealii::DynamicSparsityPattern dynamic_pattern(dimension, dimension);
+        for (std::size_t row = 0; row < dimension; ++row)
+          for (const auto &[column, value] : matrix[row])
+            {
+              if (column >= dimension || !std::isfinite(value))
+                throw std::invalid_argument("sparse UMFPACK matrix entry is invalid");
+              if (value != 0.0)
+                dynamic_pattern.add(row, column);
+            }
+
+        dealii::SparsityPattern sparsity_pattern;
+        sparsity_pattern.copy_from(dynamic_pattern);
+        dealii::SparseMatrix<double> sparse_matrix(sparsity_pattern);
+        for (std::size_t row = 0; row < dimension; ++row)
+          for (const auto &[column, value] : matrix[row])
+            if (value != 0.0)
+              sparse_matrix.add(row, column, value);
+
+        dealii::SparseDirectUMFPACK solver;
+        solver.initialize(sparse_matrix);
+        std::vector<DenseVector> results;
+        results.reserve(right_hand_sides.size());
+        dealii::Vector<double> rhs(dimension), solution(dimension);
+        for (const auto &right_hand_side : right_hand_sides)
+          {
+            for (std::size_t i = 0; i < dimension; ++i)
+              rhs[i] = right_hand_side[i];
+            solver.vmult(solution, rhs);
+            DenseVector result(dimension);
+            for (std::size_t i = 0; i < dimension; ++i)
+              result[i] = solution[i];
+            results.push_back(std::move(result));
+          }
+        return results;
+      }
+    catch (const std::invalid_argument &)
+      {
+        throw;
+      }
+    catch (const std::exception &error)
+      {
+        throw std::runtime_error(
+          std::string("sparse UMFPACK solve failed: ") + error.what());
+      }
+  }
+
   DenseVector sparse_umfpack_sparse_kkt_solve(
     const DenseMatrix &hessian, const SparseRows &constraints,
     const DenseVector &right_hand_side, const double regularization)

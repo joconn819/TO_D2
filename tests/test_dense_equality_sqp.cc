@@ -109,6 +109,23 @@ int main()
                 << umfpack_result.diagnostics.stop_reason << '\n';
       return EXIT_FAILURE;
     }
+  const SparseRows known_sparse_matrix{{{0, 4.0}, {1, -1.0}},
+                                        {{0, -1.0}, {1, 4.0}, {2, -1.0}},
+                                        {{1, -1.0}, {2, 3.0}}};
+  const auto sparse_system_solutions = sparse_umfpack_solve(
+    3, known_sparse_matrix,
+    std::vector<DenseVector>{{2.0, 8.0, -5.0}, {-8.0, -1.0, 9.0}});
+  if (sparse_system_solutions.size() != 2 ||
+      std::abs(sparse_system_solutions[0][0] - 1.0) > 1e-12 ||
+      std::abs(sparse_system_solutions[0][1] - 2.0) > 1e-12 ||
+      std::abs(sparse_system_solutions[0][2] + 1.0) > 1e-12 ||
+      std::abs(sparse_system_solutions[1][0] + 2.0) > 1e-12 ||
+      std::abs(sparse_system_solutions[1][1]) > 1e-12 ||
+      std::abs(sparse_system_solutions[1][2] - 3.0) > 1e-12)
+    {
+      std::cerr << "standalone sparse UMFPACK system check failed\n";
+      return EXIT_FAILURE;
+    }
 
   DenseEqualitySQPCallbacks bound_callbacks;
   bound_callbacks.objective = [](const DenseVector &x) {

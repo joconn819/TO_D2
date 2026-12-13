@@ -24,68 +24,21 @@ namespace topd2
       return result;
     }
 
-    DenseMatrix dense_state_jacobian(
+    optimizers::SparseRows sparse_state_jacobian(
       const ElasticitySANDOperator2D &model,
       const DenseVector &density)
     {
       const std::size_t dofs = model.n_dofs();
-      DenseMatrix jacobian(dofs, DenseVector(dofs, 0.0));
       const DenseVector zero_state(dofs, 0.0);
-      const auto sparse_rows =
+      const auto full_rows =
         model.assemble_residual_jacobian_rows(zero_state, density);
       const std::size_t cells = model.n_cells();
+      optimizers::SparseRows jacobian(dofs);
       for (std::size_t row = 0; row < dofs; ++row)
-        for (const auto &[column, value] : sparse_rows[row])
+        for (const auto &[column, value] : full_rows[row])
           if (column >= cells)
-            jacobian[row][column - cells] = value;
+            jacobian[row].emplace_back(column - cells, value);
       return jacobian;
-    }
-
-    DenseVector solve_dense_system(DenseMatrix matrix, DenseVector rhs)
-    {
-      const std::size_t size = rhs.size();
-      if (matrix.size() != size)
-        throw std::invalid_argument(
-          "elasticity SAND state-restoration system is not square");
-      double matrix_scale = 0.0;
-      for (const auto &row : matrix)
-        {
-          if (row.size() != size)
-            throw std::invalid_argument(
-              "elasticity SAND state-restoration system is not square");
-          for (const double value : row)
-            matrix_scale = std::max(matrix_scale, std::abs(value));
-        }
-      if (!(std::isfinite(matrix_scale) && matrix_scale > 0.0))
-        throw std::runtime_error(
-          "elasticity SAND state-restoration matrix is singular");
-
-      for (std::size_t pivot = 0; pivot < size; ++pivot)
-        {
-          std::size_t selected = pivot;
-          for (std::size_t row = pivot + 1; row < size; ++row)
-            if (std::abs(matrix[row][pivot]) >
-                std::abs(matrix[selected][pivot]))
-              selected = row;
-          if (std::abs(matrix[selected][pivot]) < 1e-14 * matrix_scale)
-            throw std::runtime_error(
-              "elasticity SAND state-restoration matrix is singular");
-          std::swap(matrix[pivot], matrix[selected]);
-          std::swap(rhs[pivot], rhs[selected]);
-          const double diagonal = matrix[pivot][pivot];
-          for (std::size_t column = pivot; column < size; ++column)
-            matrix[pivot][column] /= diagonal;
-          rhs[pivot] /= diagonal;
-          for (std::size_t row = 0; row < size; ++row)
-            if (row != pivot)
-              {
-                const double factor = matrix[row][pivot];
-                for (std::size_t column = pivot; column < size; ++column)
-                  matrix[row][column] -= factor * matrix[pivot][column];
-                rhs[row] -= factor * rhs[pivot];
-              }
-        }
-      return rhs;
     }
   }
 
@@ -161,21 +114,28 @@ namespace topd2
     DenseVector initial_density = options.initial_density.empty() ?
       DenseVector(cells, options.maximum_volume_fraction) :
       options.initial_density;
-    const DenseMatrix state_jacobian =
-      dense_state_jacobian(model, initial_density);
+    const auto state_jacobian =
+      sparse_state_jacobian(model, initial_density);
     std::vector<DenseVector> initial_states(load_count);
+    std::vector<DenseVector> zero_residuals(load_count);
+    std::vector<DenseVector> initial_right_hand_sides(load_count);
     std::vector<double> state_scales(load_count, 1.0);
     std::vector<ElasticitySANDResponseEvaluation2D> initial_responses(load_count);
+    for (std::size_t k = 0; k < load_count; ++k)
+      {
+        zero_residuals[k] = model.residual(
+          DenseVector(dofs, 0.0), initial_density, k);
+        initial_right_hand_sides[k].resize(dofs);
+        std::transform(zero_residuals[k].begin(), zero_residuals[k].end(),
+                       initial_right_hand_sides[k].begin(),
+                       [](const double value) { return -value; });
+      }
+    initial_states = optimizers::sparse_umfpack_solve(
+      dofs, state_jacobian, initial_right_hand_sides);
     double load_scale = 1.0;
     double initial_objective = 0.0;
     for (std::size_t k = 0; k < load_count; ++k)
       {
-        const DenseVector zero(dofs, 0.0);
-        const auto zero_residual = model.residual(zero, initial_density, k);
-        DenseVector rhs(dofs);
-        std::transform(zero_residual.begin(), zero_residual.end(), rhs.begin(),
-                       [](const double value) { return -value; });
-        initial_states[k] = solve_dense_system(state_jacobian, std::move(rhs));
         initial_responses[k] = model.evaluate_compliance_and_volume(
           initial_states[k], initial_density,
           options.maximum_volume_fraction, k);
@@ -183,14 +143,14 @@ namespace topd2
           initial_responses[k].compliance :
           options.problem.load_cases[k].weight * initial_responses[k].compliance;
         double force_l1 = 0.0;
-        for (const double value : zero_residual)
+        for (const double value : zero_residuals[k])
           force_l1 += std::abs(value);
         state_scales[k] = std::abs(initial_responses[k].compliance) /
           std::max(force_l1, 1e-12);
         if (!(std::isfinite(state_scales[k]) && state_scales[k] > 0.0))
           throw std::runtime_error(
             "elasticity SAND could not determine finite displacement scales");
-        load_scale = std::max(load_scale, infinity_norm(zero_residual));
+        load_scale = std::max(load_scale, infinity_norm(zero_residuals[k]));
       }
     const auto density_of = [cells](const DenseVector &x) {
       return DenseVector(x.begin(), x.begin() + cells);
@@ -233,17 +193,23 @@ namespace topd2
             restored[i] = current[i] + fraction * (trial[i] - current[i]);
         }
       const auto density = density_of(restored);
-      const auto restoration_jacobian = dense_state_jacobian(model, density);
+      const auto restoration_jacobian = sparse_state_jacobian(model, density);
+      std::vector<DenseVector> restoration_right_hand_sides(load_count);
       for (std::size_t k = 0; k < load_count; ++k)
         {
           const auto residual = model.residual(displacement_of(restored, k), density, k);
-          DenseVector rhs(residual.size());
-          std::transform(residual.begin(), residual.end(), rhs.begin(),
+          restoration_right_hand_sides[k].resize(residual.size());
+          std::transform(residual.begin(), residual.end(),
+                         restoration_right_hand_sides[k].begin(),
                          [](const double value) { return -value; });
-          const auto correction = solve_dense_system(
-            restoration_jacobian, std::move(rhs));
+        }
+      const auto restoration_corrections = optimizers::sparse_umfpack_solve(
+        dofs, restoration_jacobian, restoration_right_hand_sides);
+      for (std::size_t k = 0; k < load_count; ++k)
+        {
           for (std::size_t i = 0; i < dofs; ++i)
-            restored[cells + k * dofs + i] += correction[i] / state_scales[k];
+            restored[cells + k * dofs + i] +=
+              restoration_corrections[k][i] / state_scales[k];
         }
       return restored;
     };

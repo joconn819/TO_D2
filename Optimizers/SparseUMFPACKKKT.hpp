@@ -2,12 +2,22 @@
 
 #include "DenseEqualitySQP.hpp"
 
+#include <cstddef>
+
 namespace topd2::optimizers
 {
   // Solve a dense square KKT matrix through deal.II's sparse UMFPACK adapter.
   // Exact zero entries are omitted when building the sparse matrix.
   DenseVector sparse_umfpack_kkt_solve(const DenseMatrix &matrix,
                                        const DenseVector &right_hand_side);
+
+  // Solve a general sparse square system represented by row entries.
+  DenseVector sparse_umfpack_solve(std::size_t dimension,
+                                   const SparseRows &matrix,
+                                   const DenseVector &right_hand_side);
+  std::vector<DenseVector> sparse_umfpack_solve(
+    std::size_t dimension, const SparseRows &matrix,
+    const std::vector<DenseVector> &right_hand_sides);
 
   // Assemble [H A^T; A -regularization I] directly into sparse storage.
   // H remains dense because the current SQP uses a full BFGS matrix.

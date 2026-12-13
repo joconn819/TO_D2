@@ -66,22 +66,35 @@ sparse-factorization run, Jacobian assembly falls from 10.21 s to 0.577 s, QP
 time from 416.54 s to 399.00 s, wall time from 7:31.86 to 6:50.61, and peak
 RSS from 190,536 to 148,328 KiB. PDE residuals are 7.56e−15 and 5.64e−15;
 independent per-load NAND gaps are 3.61e−14 and 1.47e−14. This rerun confirms
-the feasible-and-stationary result with the direct sparse-row path. The BFGS
-Hessian and feasibility-restoration state solve are still dense.
+the feasible-and-stationary result with the direct sparse-row path. At this
+point the full BFGS Hessian and state-restoration solve were still dense.
+
+The initial equilibrium and feasibility-restoration solves now also use the
+sparse state Jacobian with UMFPACK, reusing one factorization for all load RHS
+at a given density. The fresh 16×8 uniform-start run again stops feasible and
+stationary, at update 785 with compliance 3.419329, stationarity 7.538e−7,
+2,873 QP solves, and maximum KKT dimension 1,466. Wall time is 6:51.66 and
+peak RSS is 147,420 KiB under the same 4 GiB address-space cap. PDE residuals
+are 5.19e−15 and 6.83e−15; independent NAND gaps are 9.43e−14 and 2.07e−14.
+The trajectory and final point differ from the preceding run, so this is a
+second stationary result rather than a history-parity claim. The 8×4 single-
+and two-load controls also reach stationarity (4.56e−7 at 88 updates and
+6.65e−7 at 58 updates). The full BFGS Hessian remains dense.
 
 ## Limits and archived runs
 
 The sparse KKT adapter keeps the optimizer header independent of deal.II, while
 the production-only UMFPACK implementation assembles sparse constraint blocks
-directly. The BFGS Hessian remains dense and feasibility restoration still
-forms a dense state system. Sparse rows reduce Jacobian assembly time and memory,
-but this is not yet a scalable sparse-SAND implementation. A structured or
-limited-memory Hessian and sparse/operator restoration path are still needed
-before pushing beyond the measured dense envelope.
+directly. Initial equilibrium and feasibility restoration now use sparse UMFPACK
+state solves with shared factorization across load RHS. The full BFGS Hessian
+remains dense, and these results do not yet qualify larger meshes. A structured
+or limited-memory Hessian plus mesh-refinement and initialization evidence are
+still needed before claiming scalable sparse SAND.
 
 - [Dense 100-update reference](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-100/)
 - [Sparse 100-update run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-100/)
 - [Sparse-row 100-update run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-rows-100/)
+- [Sparse restoration 16×8 stationary run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-restoration-1000/)
 - [Dense 999-update reference](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-1000/)
 - [Sparse converged run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-1000/)
 - [Dense warm-start run](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-warmstart/)
