@@ -37,8 +37,8 @@ A reproducible 8×8 case doubles the design-cell count while remaining below the
 | Full-space variables / equality rows | 77 / 45 | 145 / 81 |
 | Maximum observed KKT dimension | 140 | 227 |
 | Selected dense-matrix payload estimate | 443,760 B | 1,234,232 B |
-| Equality-Jacobian time | 0.373 s | 0.0146 s |
-| QP solve time / calls | 0.446 s / 1,159 | 0.0133 s / 6 |
+| Equality-Jacobian time | 0.372 s | 0.0146 s |
+| QP solve time / calls | 0.448 s / 1,159 | 0.0133 s / 6 |
 | Feasibility-restoration time / calls | 0.218 s / 481 | 0.0068 s / 5 |
 | Stop | Stationary at update 411 | Five-update budget exhausted |
 | Wall time / peak RSS | 1.43 s optimization call / not remeasured | 0.23 s / 64,556 KiB |

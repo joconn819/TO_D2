@@ -1163,6 +1163,8 @@ namespace
                        << ", \"active_bounds\": " << entry.active_bounds
                        << ", \"kkt_regularization\": "
                        << entry.kkt_regularization
+                       << ", \"hessian_max_abs_entry\": "
+                       << entry.hessian_max_abs_entry
                        << ", \"qp_step_norm\": " << entry.qp_step_norm
                        << ", \"qp_model_directional_derivative\": "
                        << entry.qp_model_directional_derivative

@@ -73,6 +73,7 @@ namespace topd2::optimizers
       double normalized_lagrangian_gradient = 0.0;
       double normalized_dual_violation = 0.0;
       double kkt_regularization = 0.0;
+      double hessian_max_abs_entry = 0.0;
       double qp_step_norm = 0.0;
       double qp_model_directional_derivative = 0.0;
       double accepted_alpha = 0.0;
@@ -433,6 +434,10 @@ namespace topd2::optimizers
         DenseEqualitySQPDiagnostics::IterationTrace trace;
         trace.iteration = iteration;
         trace.objective = f;
+        for (const auto &row : bmat)
+          for (const double value : row)
+            trace.hessian_max_abs_entry = std::max(
+              trace.hessian_max_abs_entry, std::abs(value));
         const auto jacobian_start = std::chrono::steady_clock::now();
         auto je = jacobian(cb.equality_jacobian, x, c.size());
         d.equality_jacobian_seconds += std::chrono::duration<double>(
@@ -891,7 +896,13 @@ namespace topd2::optimizers
                 sy = dot(s, y);
               }
           }
-        if (sbs > 1e-14 && sy > 1e-14)
+        // Reject nearly orthogonal secants. Their rank-two update can produce
+        // enormous Hessian entries even when both vectors are finite, which
+        // then makes the regularized KKT solve lose the equality tangent.
+        const double relative_curvature_floor =
+          1e-8 * norm_two(s) * norm_two(y);
+        if (sbs > 1e-14 &&
+            sy > std::max(1e-14, relative_curvature_floor))
           for (std::size_t i = 0; i < n; ++i)
             for (std::size_t j = 0; j < n; ++j)
               bmat[i][j] += y[i] * y[j] / sy - bs[i] * bs[j] / sbs;

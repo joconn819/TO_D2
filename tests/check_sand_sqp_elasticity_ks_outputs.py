@@ -33,7 +33,11 @@ def main(prefix):
     trace = diagnostics["iteration_trace"]
     assert len(trace) == summary["iterations"] + 1
     assert max(row["active_inequalities"] for row in trace) <= 2
-    assert trace[-1]["accepted"] is False
+    assert summary["stop_reason"] == "iteration_limit"
+    assert summary["iterations"] == 1999
+    assert diagnostics["kkt_converged"] is False
+    assert trace[-1]["accepted"] is True
+    assert diagnostics["projected_stationarity"] < 1e-2
     assert trace[-1]["line_search_trials"] > 0
     assert any(row["active_bounds"] > 0 for row in trace)
     assert all(
@@ -46,6 +50,7 @@ def main(prefix):
             "normalized_lagrangian_gradient",
             "normalized_dual_violation",
             "kkt_regularization",
+            "hessian_max_abs_entry",
             "qp_step_norm",
             "qp_model_directional_derivative",
             "accepted_alpha",

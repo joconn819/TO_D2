@@ -43,9 +43,9 @@
     "equalities": 45,
     "qp_solves": 1159,
     "maximum_kkt_dimension": 140,
-    "equality_jacobian_seconds": 0.37268009599999952,
-    "qp_solve_seconds": 0.44563506100000005,
-    "feasibility_restoration_seconds": 0.218024255,
+    "equality_jacobian_seconds": 0.37218863000000002,
+    "qp_solve_seconds": 0.4479527929999999,
+    "feasibility_restoration_seconds": 0.21822246600000017,
     "estimated_dense_numeric_bytes": 443760
   }
 }
