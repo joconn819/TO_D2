@@ -65,3 +65,11 @@ Archives: [baseline](../docs/assets/data/sand-elasticity-scale-probes/16x8-singl
 The thresholded run is diagnostic, not a converged reference. The dense measured
 envelope remains bounded; convergence at 16×8, mesh refinement, and a common
 large tier remain open.
+
+
+A subsequent 100-update 16×8 two-load run with radius 0.25 and a 1e6 reset
+threshold reduces weighted compliance to 5.40652 while preserving both PDE
+blocks below 4.73e−15 and matching each independent NAND response within
+1.2e−13. It stops at the update cap with stationarity 12.06. The selected
+payload is 39.75 MB, max KKT dimension 1,375, and peak RSS 104,956 KiB. See the
+[globalization and multi-load report](sand-elasticity-trust-radius.md).

@@ -69,3 +69,17 @@ at least 400 packed variables and 1e8 otherwise; the stress-constrained pilot
 retains 1e8 and radius 0.05. This is a measured tier-specific safeguard, not a
 general globalization proof. The 16×8 two-load case and mesh-refined behavior
 remain open.
+
+## 16×8 two-load diagnostic
+
+The current 0.25 radius and 1e6 reset threshold were also applied to the largest
+packed multi-load tier. The 16×8 case has 740 variables and 612 PDE equalities;
+a 100-update run stops at the configured cap with weighted compliance reduced
+from 21.9338 to 5.40652 and projected stationarity 12.06. Both load PDE residuals
+are below 4.73e−15. Independent per-load NAND compliance gaps are 1.19e−13 and
+3.12e−15. The run records five Hessian resets, maximum KKT dimension 1,375,
+39,752,016 bytes of selected dense numeric payload, and 104,956 KiB peak RSS
+under a 4 GiB cap. This verifies that the new settings preserve feasible
+multi-load execution at the largest currently allowed tier, but not convergence.
+
+Archive: [16×8 two-load · radius 0.25 · 100 updates](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-100/).
