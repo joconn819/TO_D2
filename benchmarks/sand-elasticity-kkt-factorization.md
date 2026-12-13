@@ -228,19 +228,20 @@ transpose map. Radius zero retains the original identity path. A serialized
 
 | Start | Stop | Updates | Compliance | Stationarity | Max PDE residual | Max NAND gap | Max relative KKT residual | Wall time | Peak RSS |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Uniform, 0.05 step radius | Line-search failure | 2,133 | 8.508231 | 9.078e−4 | 2.95e−15 | 2.11e−14 | 5.69e−8 | 7:46.38 | 83,272 KiB |
-| X-striped, 0.05 step radius | Line-search failure | 2,268 | 8.457667 | 2.549e−3 | 3.86e−15 | 2.82e−14 | 7.57e−8 | 7:10.05 | 125,304 KiB |
+| Uniform, 12 pairs; 0.05 step radius | Line-search failure | 2,133 | 8.508231 | 9.078e−4 | 2.95e−15 | 2.11e−14 | 5.69e−8 | 7:46.38 | 83,272 KiB |
+| Uniform, 24 pairs; 0.05 step radius | Line-search failure | 2,893 | 8.508231 | 9.078e−4 | 3.29e−15 | 2.11e−14 | 8.89e−8 | 11:10.58 | 127,940 KiB |
+| X-striped, 12 pairs; 0.05 step radius | Line-search failure | 2,268 | 8.457667 | 2.549e−3 | 3.86e−15 | 2.82e−14 | 7.57e−8 | 7:10.05 | 125,304 KiB |
 
-Both runs satisfy the PDE and independent response checks, but neither meets
-the stationarity gate. The uniform case improves on the x-striped stationarity
-residual, yet the filtered SQP still stops at line search with very small
-accepted steps. The larger 0.25 packed step radius also reached line-search
-failure from x stripes (stationarity 2.914e−3 at update 2,736). Treat these as
-filter and globalization diagnostics, not converged designs. Stationary
-coarse/fine cases at a shared positive physical length scale remain the next
-requirement for mesh-convergence evidence.
+All runs satisfy the PDE and independent response checks, but none meets
+the stationarity gate. The uniform 24-pair result has effectively the same
+compliance and stationarity as the 12-pair result, with more resets and longer
+runtime, so the implementation retains 12 pairs. The larger 0.25 packed step
+radius also reached line-search failure from x stripes (stationarity
+2.914e−3 at update 2,736). Treat these as filter and globalization
+diagnostics, not converged designs. Stationary coarse/fine cases at a shared
+positive physical length scale remain necessary for mesh-convergence evidence.
 
-Archives: [uniform start](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-uniform-line-search-failure-2133/README.md) · [x-striped start](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-xstripe-line-search-failure-2268/README.md).
+Archives: [uniform 12-pair start](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-uniform-line-search-failure-2133/README.md) · [x-striped start](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-xstripe-line-search-failure-2268/README.md) · [uniform 24-pair tuning run](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-uniform-lbfgs24-line-search-failure-2893/README.md).
 
 ## Limits and archived runs
 
