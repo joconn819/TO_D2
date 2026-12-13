@@ -278,6 +278,14 @@ namespace topd2
             return optimizers::make_sparse_umfpack_schur_preconditioner(
               rows, diagonal, delta, inverse_hessian);
           };
+        sqp.low_rank_sparse_schur_preconditioner_factory =
+          [](const optimizers::SparseRows &rows, const double delta,
+             const optimizers::LowRankInverseHessian &inverse_hessian,
+             const std::function<optimizers::DenseVector(
+               const optimizers::DenseVector &)> &apply_inverse_hessian) {
+            return optimizers::make_sparse_umfpack_low_rank_schur_preconditioner(
+              rows, delta, inverse_hessian, apply_inverse_hessian);
+          };
       }
     sqp.equality_scales.resize(load_count * dofs, 1.0);
     const auto initial_jacobian = callbacks.equality_jacobian_sparse(initial);

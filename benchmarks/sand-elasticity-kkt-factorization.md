@@ -163,6 +163,19 @@ The [stationary 918-update archive](../docs/assets/data/sand-elasticity-matrix-f
 and [interrupted attempt](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-interrupted-20min/)
 retain the density, iteration trace, linear-solve record, and resource data.
 
+## Exact low-rank Schur implementation status
+
+The measured per-QP cost is dominated by rebuilding and factoring the exact
+Schur complement with the full limited-memory inverse applied to every equality
+row. A rank-12 L-BFGS inverse has a scalar base plus at most 24 retained update
+columns, so the exact Schur matrix can be solved as sparse
+`alpha A Aᵀ + δI` plus a small Woodbury correction. This path is implemented
+in the production matrix-free elasticity SAND setup, with the previous exact
+Schur factory retained as a fallback. The serialized build passes under the
+4 GiB cap. Runtime residual equivalence, fallback frequency, and performance
+remain unqualified; the existing results above were produced before the new
+path was built and do not measure its speedup.
+
 ## Limits and archived runs
 
 The optimizer API stays independent of deal.II, while production UMFPACK code

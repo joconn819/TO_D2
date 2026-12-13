@@ -29,6 +29,13 @@ namespace topd2::optimizers
     const SparseRows &constraints, const DenseVector &hessian_diagonal,
     double regularization,
     const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian);
+  // Exact Schur solve using a sparse alpha A A^T base plus the bounded-rank
+  // correction in H^-1 = alpha I + U C U^T. The callback is retained as a
+  // safe fallback if the sparse base or small Woodbury system is singular.
+  SparseSchurSolve make_sparse_umfpack_low_rank_schur_preconditioner(
+    const SparseRows &constraints, double regularization,
+    const LowRankInverseHessian &inverse_hessian,
+    const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian);
 
   // Assemble [H A^T; A -regularization I] directly into sparse storage.
   // H remains dense because the current SQP uses a full BFGS matrix.

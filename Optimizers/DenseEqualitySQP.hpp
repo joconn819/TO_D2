@@ -23,6 +23,16 @@ namespace topd2::optimizers
 {
   using DenseVector = std::vector<double>;
   using DenseMatrix = std::vector<DenseVector>;
+  // Compact representation of H^{-1} = alpha I + U C U^T. The basis vectors
+  // are stored by column. This is used by exact sparse Schur solvers that can
+  // exploit the bounded rank of the L-BFGS correction.
+  struct LowRankInverseHessian
+  {
+    std::size_t dimension = 0;
+    double alpha = 1.0;
+    DenseMatrix basis_columns;
+    DenseMatrix core;
+  };
   using SparseRow = std::vector<std::pair<std::size_t, double>>;
   using SparseRows = std::vector<SparseRow>;
   using DenseKKTLinearSolver =
@@ -33,6 +43,11 @@ namespace topd2::optimizers
   using SparseSchurPreconditionerFactory = std::function<SparseSchurSolve(
     const SparseRows &, const DenseVector &, double,
     const std::function<DenseVector(const DenseVector &)> &)>;
+  using LowRankSparseSchurPreconditionerFactory =
+    std::function<SparseSchurSolve(const SparseRows &, double,
+                                   const LowRankInverseHessian &,
+                                   const std::function<DenseVector(
+                                     const DenseVector &)> &)>;
 
   struct MatrixFreeKKTOptions
   {
@@ -94,6 +109,8 @@ namespace topd2::optimizers
     bool use_matrix_free_kkt = false;
     MatrixFreeKKTOptions matrix_free_kkt;
     SparseSchurPreconditionerFactory sparse_schur_preconditioner_factory;
+    LowRankSparseSchurPreconditionerFactory
+      low_rank_sparse_schur_preconditioner_factory;
   };
 
   struct DenseEqualitySQPDiagnostics
@@ -418,6 +435,55 @@ namespace topd2::optimizers
         return result;
       }
 
+      LowRankInverseHessian inverse_low_rank_representation() const
+      {
+        LowRankInverseHessian result;
+        result.dimension = dimension_;
+        result.alpha = 1.0 / gamma_;
+        if (!(std::isfinite(result.alpha) && result.alpha > 0.0))
+          throw std::runtime_error("L-BFGS inverse has invalid initial scale");
+        for (const auto &[s, y] : pairs_)
+          {
+            const double sy = dot(s, y);
+            if (!(std::isfinite(sy) && sy > 1e-14))
+              throw std::runtime_error(
+                "L-BFGS inverse has invalid secant curvature");
+            const std::size_t old_rank = result.basis_columns.size();
+            DenseVector w(dimension_);
+            for (std::size_t i = 0; i < dimension_; ++i)
+              w[i] = result.alpha * y[i];
+            DenseVector projections(old_rank, 0.0), coefficients(old_rank, 0.0);
+            for (std::size_t b = 0; b < old_rank; ++b)
+              projections[b] = dot(result.basis_columns[b], y);
+            for (std::size_t a = 0; a < old_rank; ++a)
+              {
+                for (std::size_t b = 0; b < old_rank; ++b)
+                  coefficients[a] += result.core[a][b] * projections[b];
+                for (std::size_t i = 0; i < dimension_; ++i)
+                  w[i] += result.basis_columns[a][i] * coefficients[a];
+              }
+            const double yhy = dot(y, w);
+            const double rho = 1.0 / sy;
+            const double diagonal = rho + rho * rho * yhy;
+            if (!(std::isfinite(diagonal) && std::isfinite(rho)))
+              throw std::runtime_error(
+                "L-BFGS inverse low-rank update is non-finite");
+
+            DenseMatrix expanded(old_rank + 2,
+                                 DenseVector(old_rank + 2, 0.0));
+            for (std::size_t i = 0; i < old_rank; ++i)
+              for (std::size_t j = 0; j < old_rank; ++j)
+                expanded[i][j] = result.core[i][j];
+            expanded[old_rank][old_rank] = diagonal;
+            expanded[old_rank][old_rank + 1] = -rho;
+            expanded[old_rank + 1][old_rank] = -rho;
+            result.core = std::move(expanded);
+            result.basis_columns.push_back(s);
+            result.basis_columns.push_back(std::move(w));
+          }
+        return result;
+      }
+
       DenseVector diagonal() const
       {
         DenseVector result(dimension_, gamma_);
@@ -549,7 +615,9 @@ namespace topd2::optimizers
       const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian,
       const DenseVector &hessian_diagonal, const double regularization,
       const MatrixFreeKKTOptions &options, const double scale,
-      const SparseSchurPreconditionerFactory &schur_factory)
+      const SparseSchurPreconditionerFactory &schur_factory,
+      const LowRankSparseSchurPreconditionerFactory &low_rank_schur_factory = {},
+      const LowRankInverseHessian *low_rank_inverse_hessian = nullptr)
     {
       const std::size_t m = constraints.size(), size = n + m;
       const double rhs_norm = norm_two(rhs);
@@ -574,7 +642,11 @@ namespace topd2::optimizers
             std::max(std::abs(schur_diagonal), 1e-12 * scale);
         }
       SparseSchurSolve solve_schur;
-      if (schur_factory)
+      if (low_rank_schur_factory && low_rank_inverse_hessian)
+        solve_schur = low_rank_schur_factory(
+          constraints, regularization, *low_rank_inverse_hessian,
+          apply_inverse_hessian);
+      else if (schur_factory)
         solve_schur = schur_factory(constraints, hessian_diagonal,
                                     regularization, apply_inverse_hessian);
       else
@@ -752,7 +824,9 @@ namespace topd2::optimizers
                               const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian,
                               const DenseVector &hessian_diagonal,
                               const MatrixFreeKKTOptions &matrix_free_options,
-                              const SparseSchurPreconditionerFactory &schur_factory)
+                              const SparseSchurPreconditionerFactory &schur_factory,
+                              const LowRankSparseSchurPreconditionerFactory &low_rank_schur_factory = {},
+                              const LowRankInverseHessian *low_rank_inverse_hessian = nullptr)
     {
       const std::size_t n = grad.size(), m = constraints.size();
       DenseVector b(n + m, 0.0);
@@ -805,7 +879,8 @@ namespace topd2::optimizers
                     n, constraints, b, apply_hessian, apply_inverse_hessian,
                     hessian_diagonal,
                     regularization, matrix_free_options, matrix_scale,
-                    schur_factory);
+                    schur_factory, low_rank_schur_factory,
+                    low_rank_inverse_hessian);
                   total_iterations += iterative_result.iterations;
                   total_restarts += iterative_result.restarts;
                   total_matvecs += iterative_result.matrix_vector_products;
@@ -1003,6 +1078,8 @@ namespace topd2::optimizers
           result[i] = v[i] / std::max(std::abs(bmat[i][i]), 1e-12);
         return result;
       };
+      const LowRankInverseHessian low_rank_inverse_hessian = use_lbfgs ?
+        lbfgs.inverse_low_rank_representation() : LowRankInverseHessian{};
       const DenseVector hessian_diagonal = use_lbfgs ? lbfgs.diagonal() :
         [&]() {
           DenseVector diagonal(n);
@@ -1017,7 +1094,9 @@ namespace topd2::optimizers
                             options.use_matrix_free_kkt, apply_hessian,
                             apply_inverse_hessian,
                             hessian_diagonal, options.matrix_free_kkt,
-                            options.sparse_schur_preconditioner_factory);
+                            options.sparse_schur_preconditioner_factory,
+                            options.low_rank_sparse_schur_preconditioner_factory,
+                            use_lbfgs ? &low_rank_inverse_hessian : nullptr);
       d.total_kkt_linear_iterations += result.linear_iterations;
       d.total_kkt_linear_matvecs += result.linear_matvecs;
       d.maximum_kkt_linear_restarts = std::max(
