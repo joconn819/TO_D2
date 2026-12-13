@@ -73,13 +73,13 @@ remain open.
 ## 16×8 two-load diagnostic
 
 The current 0.25 radius and 1e6 reset threshold were also applied to the largest
-packed multi-load tier. The 16×8 case has 740 variables and 612 PDE equalities;
-a 100-update run stops at the configured cap with weighted compliance reduced
-from 21.9338 to 5.40652 and projected stationarity 12.06. Both load PDE residuals
+packed multi-load tier. The 16×8 case has 740 variables and 612 PDE equalities.
+The 100-update probe stops with weighted compliance 5.40652 and stationarity
+12.06; extending it to 1,000 updates lowers compliance to 3.41933 and
+stationarity to 4.958e−6, but does not meet the 1e−6 gate. Both load PDE residuals
 are below 4.73e−15. Independent per-load NAND compliance gaps are 1.19e−13 and
 3.12e−15. The run records five Hessian resets, maximum KKT dimension 1,375,
 39,752,016 bytes of selected dense numeric payload, and 104,956 KiB peak RSS
-under a 4 GiB cap. This verifies that the new settings preserve feasible
-multi-load execution at the largest currently allowed tier, but not convergence.
+under a 4 GiB cap. Both runs maintain feasible states and close independent per-load NAND checks; peak RSS for the extended run is 110,204 KiB and wall time is 35:29.57 under the 4 GiB cap. This is near-stationary evidence but not a convergence pass.
 
-Archive: [16×8 two-load · radius 0.25 · 100 updates](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-100/).
+Archives: [100 updates](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-100/), [1,000 updates](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-1000/).
