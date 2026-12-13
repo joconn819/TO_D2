@@ -104,14 +104,38 @@ initialization, or mesh convergence. The density, histories, diagnostics,
 resolved case, and resource trace are archived in the
 [matrix-free run record](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-dynamic-scale-matrix-free-365/).
 
+## Three-start matrix-free screen
+
+The same 16×8 two-load matrix-free L-BFGS configuration also passes from
+x-striped and y-striped initial densities. Together with the uniform run above,
+all three starts stop feasible and stationary. Each uses dynamically scaled
+12-pair L-BFGS, restarted GMRES, and the exact sparse inverse-Hessian Schur
+factor.
+
+| Start | Updates | Compliance | Stationarity | Max PDE residual | Max NAND gap | GMRES iterations | Wall time | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Uniform | 365 | 3.512735978 | 7.076e−7 | 5.78e−15 | 1.18e−14 | 1,634 | 2:25.97 | 139,016 KiB |
+| x stripes | 380 | 3.417822551 | 6.799e−7 | 4.09e−15 | 4.39e−14 | 1,658 | 2:31.90 | 141,772 KiB |
+| y stripes | 439 | 3.420147718 | 6.670e−7 | 9.83e−15 | 7.46e−14 | 2,420 | 3:41.20 | 142,760 KiB |
+
+The stationary points differ. The x-striped compliance is marginally lower than
+the full-BFGS sparse-restoration value of 3.419329; the uniform-start limited
+memory result is 2.7% higher. This is evidence of three-start feasibility on
+one mesh, not broad initialization robustness, objective parity, mesh
+convergence, or larger-tier resource qualification. See the [x-striped run
+record](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-x-stripes-matrix-free-380/)
+and [y-striped run
+record](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-y-stripes-matrix-free-439/).
+
 ## Limits and archived runs
 
 The optimizer API stays independent of deal.II, while production UMFPACK code
 assembles sparse state and KKT blocks. Initial equilibrium and feasibility
 restoration reuse sparse UMFPACK factors across load RHS. Large-tier elasticity
 SAND now avoids full BFGS storage with the bounded-memory matrix-free path above.
-The 16×8 result does not qualify larger meshes, multiple starts, or the common
-large tier; those remain required before making a broader scale claim.
+The three 16×8 starts establish same-mesh stationarity feasibility, but do not
+qualify broader initialization, larger meshes, or the common large tier; those
+remain required before making a broader scale claim.
 
 - [Dense 100-update reference](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-100/)
 - [Sparse 100-update run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-100/)
@@ -119,6 +143,8 @@ large tier; those remain required before making a broader scale claim.
 - [Sparse restoration 16×8 stationary run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-restoration-1000/)
 - [Limited-memory matrix-free 16×8 stationary run](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-dynamic-scale-matrix-free-365/)
 - [Matched limited-memory direct sparse KKT run](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-dynamic-scale-direct-467/)
+- [Limited-memory matrix-free x-striped start](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-x-stripes-matrix-free-380/)
+- [Limited-memory matrix-free y-striped start](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-lbfgs-y-stripes-matrix-free-439/)
 - [Dense 999-update reference](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-radius025-1000/)
 - [Sparse converged run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-1000/)
 - [Dense warm-start run](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-warmstart/)
