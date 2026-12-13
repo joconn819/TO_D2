@@ -1,7 +1,7 @@
 # Plane-strain elasticity SAND_SQP · 8×4 diagnostic
 
-This Q1 plane-strain case is the first small elasticity use of SAND_SQP. The full-space problem has 32 density variables, 90 displacement variables, and 90 PDE equalities. Compliance falls from 20.769925 to 9.051230 and the final volume is 0.398946 against a 0.40 target.
+This Q1 plane-strain case is the first small elasticity use of SAND_SQP. The full-space problem has 32 density variables, 90 displacement variables, and 90 PDE equalities. Compliance falls from 20.769925 to 5.832000 and the final volume is 0.400000 against a 0.40 target.
 
-The run stopped after 89 updates because the line search failed. The final projected stationarity is 5.53×10⁶, so the optimizer did not converge. A diagnostic found the QP direction requested −0.00469 at design index 8, which was already at the 0.001 minimum-density bound. The PDE equality residual is 1.57×10⁻¹⁵. An independent NAND state reanalysis is unavailable for this elasticity path; the small equality residual is not a cross-formulation response check.
+The run stopped as feasible and stationary after 225 updates of a 1,000-update budget. Projected stationarity is 8.45×10⁻⁷ and the PDE equality residual is 3.52×10⁻¹⁵; two identity-Hessian resets were recorded. An independent NAND state reanalysis is unavailable for this elasticity path, so the small residual and stationarity do not provide a cross-formulation response check.
 
-The Serial run used one thread, a 1 GiB virtual-memory limit, and a 120 s wall limit. GNU `time -v` measured 64,340 KiB peak RSS and 0.72 s elapsed. A repeat after the active-tolerance change reported identical result metrics. See `serial/` for the input, resolved case, density, history, optimizer diagnostics, timing, GNU time log, and resource record.
+The Serial run used a 1 GiB virtual-memory limit. GNU `time -v` measured 64,996 KiB peak RSS and 6.58 s elapsed. This is a converged optimizer result on a very coarse mesh, not a mesh-scale qualification or an independent NAND comparison. See `serial/` for the input, resolved case, density, history, optimizer diagnostics, timing, GNU time log, and resource record.

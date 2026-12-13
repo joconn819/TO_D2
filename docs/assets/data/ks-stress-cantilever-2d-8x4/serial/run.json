@@ -1,0 +1,35 @@
+{
+  "run_id": "ks-stress-cantilever-2d-8x4-serial",
+  "created_local": "2026-12-12T20:06:59-06:00",
+  "case_file": "cases/ks-stress-cantilever-2d-8x4.json",
+  "case_sha256": "1beaf6e4da8cd3c3a725c5c868ae8e9837680a1c356158f1a3bb674353a66e50",
+  "executable": "build/repo-serial/topd2",
+  "executable_sha256": "a2b2c996e433d629ea369542d72a697a8be0c7504ce0b4da117a11e72e3ba9db",
+  "repository_revision_at_run": "2012229cec04efaeb1baa2e6779525647da986d8",
+  "worktree_had_uncommitted_implementation_changes": true,
+  "command": "python3 tools/topd2.py run cases/ks-stress-cantilever-2d-8x4.json --executable build/repo-serial/topd2 --backend serial --output-dir /tmp/tod2-ks-stress-8x4-active",
+  "resource_limits": {
+    "virtual_memory_limit_kib": 1048576,
+    "process_peak_rss_kib": 65524,
+    "elapsed_seconds": 0.19,
+    "swaps": 0
+  },
+  "results": {
+    "grid": "8x4",
+    "design_cells": 32,
+    "updates": 8,
+    "stop_reason": "iteration_limit",
+    "objective": "compliance",
+    "initial_compliance": 20.470842667846746,
+    "final_compliance": 9.3366649450767021,
+    "constraint": "KS maximum von Mises stress sampled at state-solver quadrature points",
+    "ks_parameter": 12.0,
+    "stress_upper_bound": 2.5,
+    "initial_ks_stress": 1.706336656761118,
+    "final_ks_stress": 2.4990147981760429,
+    "normalized_final_constraint_residual": -0.00039408072958284633,
+    "total_design_sensitivity_available": true,
+    "independent_gradient_accuracy_check_performed": false
+  },
+  "evidence_scope": "Small coarse fixed-budget integration run. The sensitivity is available to the optimizer, but this run does not independently verify gradient accuracy or establish convergence."
+}
