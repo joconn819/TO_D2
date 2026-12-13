@@ -14,6 +14,7 @@ add_executable(topd2
   App/main.cc
   Models/Elasticity.cc
   Models/ElasticitySAND.cc
+  Models/ElasticitySANDOptimizationCallbacks.cc
   Models/ElasticitySANDOptimization.cc
   Models/ElasticityGmshOptimization.cc
   Models/ElasticityGmshSolidReanalysis.cc
@@ -389,6 +390,17 @@ if(BUILD_TESTING)
   set_tests_properties(elasticity_sand_jacobian_actions PROPERTIES
     RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1")
+
+  add_executable(test_elasticity_sand_optimization_callbacks
+    tests/test_elasticity_sand_optimization_callbacks.cc
+    Models/ElasticitySAND.cc
+    Models/ElasticitySANDOptimizationCallbacks.cc)
+  deal_ii_setup_target(test_elasticity_sand_optimization_callbacks)
+  add_test(NAME elasticity_sand_optimization_callbacks
+    COMMAND test_elasticity_sand_optimization_callbacks)
+  set_tests_properties(elasticity_sand_optimization_callbacks PROPERTIES
+    RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
 
   add_executable(test_elasticity_stress_gradient
     tests/test_elasticity_stress_gradient.cc Models/Elasticity.cc)

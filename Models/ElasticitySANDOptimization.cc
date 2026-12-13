@@ -1,4 +1,5 @@
 #include "ElasticitySANDOptimization.hpp"
+#include "ElasticitySANDOptimizationCallbacks.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -183,74 +184,12 @@ namespace topd2
       for (std::size_t i = 0; i < dofs; ++i)
         initial[cells + k * dofs + i] = initial_states[k][i] / state_scales[k];
 
-    optimizers::DenseEqualitySQPCallbacks callbacks;
-    callbacks.objective = [&](const DenseVector &x) {
-      const auto density = density_of(x);
-      double value = 0.0;
+    DenseVector objective_weights(load_count, 1.0);
+    if (!options.problem.load_cases.empty())
       for (std::size_t k = 0; k < load_count; ++k)
-        {
-          const auto response = model.evaluate_compliance_and_volume(
-            displacement_of(x, k), density, options.maximum_volume_fraction, k);
-          const double weight = options.problem.load_cases.empty() ? 1.0 :
-            options.problem.load_cases[k].weight;
-          value += weight * response.compliance;
-        }
-      return value;
-    };
-    callbacks.objective_gradient = [&](const DenseVector &x) {
-      const auto density = density_of(x);
-      DenseVector gradient(variables, 0.0);
-      for (std::size_t k = 0; k < load_count; ++k)
-        {
-          const auto response = model.evaluate_compliance_and_volume(
-            displacement_of(x, k), density, options.maximum_volume_fraction, k);
-          const double weight = options.problem.load_cases.empty() ? 1.0 :
-            options.problem.load_cases[k].weight;
-          for (std::size_t i = 0; i < dofs; ++i)
-            gradient[cells + k * dofs + i] = state_scales[k] * weight *
-              response.compliance_displacement_gradient[i];
-        }
-      return gradient;
-    };
-    callbacks.equalities = [&](const DenseVector &x) {
-      const auto density = density_of(x);
-      DenseVector values(load_count * dofs);
-      for (std::size_t k = 0; k < load_count; ++k)
-        {
-          const auto residual = model.residual(displacement_of(x, k), density, k);
-          std::copy(residual.begin(), residual.end(), values.begin() + k * dofs);
-        }
-      return values;
-    };
-    callbacks.equality_jacobian = [&](const DenseVector &x) {
-      const auto density = density_of(x);
-      DenseMatrix jacobian(load_count * dofs, DenseVector(variables, 0.0));
-      for (std::size_t k = 0; k < load_count; ++k)
-        {
-          const auto displacement = displacement_of(x, k);
-          for (std::size_t column = 0; column < cells; ++column)
-            {
-              DenseVector direction(cells, 0.0);
-              direction[column] = 1.0;
-              const auto action = model.apply_design_jacobian(
-                displacement, density, direction);
-              for (std::size_t row = 0; row < dofs; ++row)
-                jacobian[k * dofs + row][column] = action[row];
-            }
-          for (std::size_t column = 0; column < dofs; ++column)
-            {
-              DenseVector direction(dofs, 0.0);
-              direction[column] = 1.0;
-              const auto action = model.apply_state_jacobian(direction, density);
-              jacobian[k * dofs + column][cells + k * dofs + column] =
-                state_scales[k] * action[column];
-              for (std::size_t row = 0; row < dofs; ++row)
-                jacobian[k * dofs + row][cells + k * dofs + column] =
-                  state_scales[k] * action[row];
-            }
-        }
-      return jacobian;
-    };
+        objective_weights[k] = options.problem.load_cases[k].weight;
+    auto callbacks = internal::make_elasticity_sand_core_callbacks(
+      model, state_scales, objective_weights, options.maximum_volume_fraction);
     callbacks.restore_feasibility = [&](const DenseVector &current,
                                         const DenseVector &trial) {
       DenseVector restored = trial;
