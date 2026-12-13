@@ -827,13 +827,21 @@ def load_case(path):
                     "elasticity SAND_SQP currently requires a plane-strain cantilever, "
                     "no domain regions, and no stress reporting"
                 )
-        if opt["design_filter"] != "identity":
+        sand_filter = opt["design_filter"]
+        if (sand_filter != "identity" and
+                not (resolved["physics"] == "elasticity" and
+                     sand_filter == "two_field_density")):
             raise CaseConfigError(
-                "SAND_SQP currently requires identity density mapping "
-                "with filter_radius=0"
+                "SAND_SQP supports identity mapping, or two_field_density "
+                "for elasticity"
             )
         if opt["material_interpolation"] != "SIMP":
             raise CaseConfigError("SAND_SQP currently supports SIMP only")
+        if (sand_filter == "two_field_density" and
+                opt["filter_storage"] != "csr"):
+            raise CaseConfigError(
+                "elasticity SAND_SQP density filtering currently requires filter_storage=csr"
+            )
         if opt["regularization_type"] != "none":
             raise CaseConfigError("SAND_SQP currently does not support regularization")
     if resolved["optimizer"] == "GCMMA":
@@ -1538,18 +1546,19 @@ def load_case(path):
                     "ks_maximum_von_mises_stress currently supports one 2D elasticity response constraint alongside volume"
                 )
             expected_filter = (
-                "identity" if resolved["formulation"] == "SAND"
-                else "two_field_density"
+                {"identity", "two_field_density"}
+                if resolved["formulation"] == "SAND"
+                else {"two_field_density"}
             )
             if (resolved["mesh"]["type"] != "generated_rectangle" or
                     resolved["discretization"]["kinematics"] != "plane_strain" or
                     resolved["operator_representation"] != "assembled" or
-                    resolved["optimization"]["design_filter"] !=
+                    resolved["optimization"]["design_filter"] not in
                       expected_filter or
                     resolved["optimization"]["regularization_type"] != "none" or
                     resolved["domain_regions"]):
                 raise CaseConfigError(
-                    "ks_maximum_von_mises_stress requires generated 2D plane-strain assembled elasticity, NAND two_field_density or SAND identity mapping, no regularization, and no domain_regions"
+                    "ks_maximum_von_mises_stress requires generated 2D plane-strain assembled elasticity, NAND two_field_density or SAND density mapping, no regularization, and no domain_regions"
                 )
             if response["type"] != "compliance":
                 raise CaseConfigError(

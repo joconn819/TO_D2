@@ -217,6 +217,31 @@ positive physical length scale. Treat these as resolution, initialization, and
 resource screens, not mesh convergence. A fixed-length-scale formulation and
 coarse/fine reanalysis remain necessary. See the [uniform-start archive](../docs/assets/data/sand-elasticity-matrix-free/32x16-two-load-uniform-woodbury-stationary-1598/README.md).
 
+## Fixed physical density-filter diagnostics
+
+The elasticity SAND callback now maps design values to physical densities with
+a row-normalized, distance-weighted filter in physical domain units. The sparse
+PDE Jacobian applies the filter chain rule, and the volume gradient uses the
+transpose map. Radius zero retains the original identity path. A serialized
+4 GiB-capped build succeeds. The first fixed-radius experiments use radius
+0.25 on the 2×1 16×8 cantilever (two cells in each direction).
+
+| Start | Stop | Updates | Compliance | Stationarity | Max PDE residual | Max NAND gap | Max relative KKT residual | Wall time | Peak RSS |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Uniform, 0.05 step radius | Line-search failure | 2,133 | 8.508231 | 9.078e−4 | 2.95e−15 | 2.11e−14 | 5.69e−8 | 7:46.38 | 83,272 KiB |
+| X-striped, 0.05 step radius | Line-search failure | 2,268 | 8.457667 | 2.549e−3 | 3.86e−15 | 2.82e−14 | 7.57e−8 | 7:10.05 | 125,304 KiB |
+
+Both runs satisfy the PDE and independent response checks, but neither meets
+the stationarity gate. The uniform case improves on the x-striped stationarity
+residual, yet the filtered SQP still stops at line search with very small
+accepted steps. The larger 0.25 packed step radius also reached line-search
+failure from x stripes (stationarity 2.914e−3 at update 2,736). Treat these as
+filter and globalization diagnostics, not converged designs. Stationary
+coarse/fine cases at a shared positive physical length scale remain the next
+requirement for mesh-convergence evidence.
+
+Archives: [uniform start](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-uniform-line-search-failure-2133/README.md) · [x-striped start](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-xstripe-line-search-failure-2268/README.md).
+
 ## Limits and archived runs
 
 The optimizer API stays independent of deal.II, while production UMFPACK code

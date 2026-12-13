@@ -23,6 +23,9 @@ namespace topd2
     std::vector<double> initial_density;
     unsigned int maximum_iterations = 500;
     double maximum_volume_fraction = 0.4;
+    // Row-normalized density-filter radius in physical domain units. Zero
+    // preserves the original identity design-to-density mapping.
+    double density_filter_radius = 0.0;
     bool has_ks_stress_constraint = false;
     ElasticitySANDKsStressConstraint2D ks_stress_constraint;
     double feasibility_tolerance = 1e-7;

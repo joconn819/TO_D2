@@ -3040,6 +3040,8 @@ int main(int argc, char **argv)
           const auto design_filter = options.find("--design-filter");
           const bool identity_filter = design_filter != options.end() &&
             design_filter->second == "identity";
+          const bool density_filter = design_filter != options.end() &&
+            design_filter->second == "two_field_density";
           const auto filter_radius = optional_finite_number(
             options, "--filter-radius", 0.0);
           const std::string response_type = options.count("--response-type") ?
@@ -3064,13 +3066,17 @@ int main(int argc, char **argv)
               linear_solver != topd2::LinearSolverType::sparse_direct ||
               operator_representation !=
                 topd2::LinearOperatorRepresentation::assembled ||
-              !identity_filter || filter_radius != 0.0 || projection.enabled ||
+              (!(identity_filter && filter_radius == 0.0) &&
+               !(physics == "elasticity" && density_filter &&
+                 filter_radius > 0.0)) ||
+              (density_filter && selected_on_the_fly_filter(options)) ||
+              projection.enabled ||
               regularization.type != topd2::DensityRegularizationType::none ||
               selected_material_interpolation(options) !=
                 topd2::MaterialInterpolation::simp ||
               optional_finite_number(options, "--minimum-density", 1e-3) <= 0.0)
             throw std::invalid_argument(
-              "SAND_SQP supports 2D Q1 SIMP heat volume_to_sink or plane-strain elasticity cantilever with identity density mapping, no regularization, and Serial assembled direct solves");
+              "SAND_SQP supports 2D Q1 SIMP heat volume_to_sink with identity mapping or plane-strain elasticity cantilever with identity or density filtering, no regularization, and Serial assembled direct solves");
           if (elasticity_sand_problem &&
               (options.count("--elasticity-constraints-json") != 0 ||
                options.count("--elasticity-load-cases-json") != 0 ||
@@ -3161,9 +3167,10 @@ int main(int argc, char **argv)
                (formulation == topd2::OptimizationFormulation::sand &&
                 (optimizer != topd2::OptimizerType::sand_sqp ||
                  (selected_design_filter != options.end() &&
-                  selected_design_filter->second != "identity")))))
+                  selected_design_filter->second != "identity" &&
+                  selected_design_filter->second != "two_field_density")))))
             throw std::invalid_argument(
-              "KS maximum von Mises constraint requires 2D assembled cantilever compliance with NAND MMA/two_field_density or SAND_SQP/identity");
+              "KS maximum von Mises constraint requires 2D assembled cantilever compliance with NAND MMA/two_field_density or SAND_SQP density mapping");
           const auto design_regions_3d = dimension == 3 ?
             domain_regions_3d(options) : topd2::DomainRegions3D{};
           if ((!design_regions.empty() || !design_regions_3d.empty()) &&
@@ -3204,6 +3211,10 @@ int main(int argc, char **argv)
                    load_case.patch.width_y});
               sand_options.maximum_iterations = iterations;
               sand_options.maximum_volume_fraction = volume_fraction;
+              sand_options.density_filter_radius =
+                options.count("--design-filter") != 0 &&
+                    required(options, "--design-filter") == "two_field_density" ?
+                  finite_number(options, "--filter-radius") : 0.0;
               sand_options.initial_density = read_initial_design(options);
               if (ks_stress_constraint)
                 {

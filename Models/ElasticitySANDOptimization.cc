@@ -62,6 +62,8 @@ namespace topd2
           std::isfinite(options.maximum_volume_fraction) &&
           options.maximum_volume_fraction > options.problem.minimum_density &&
           options.maximum_volume_fraction <= 1.0 &&
+          std::isfinite(options.density_filter_radius) &&
+          options.density_filter_radius >= 0.0 &&
           std::isfinite(options.feasibility_tolerance) &&
           options.feasibility_tolerance > 0.0 &&
           std::isfinite(options.stationarity_tolerance) &&
@@ -72,20 +74,13 @@ namespace topd2
         if (options.initial_density.size() != cells)
           throw std::invalid_argument(
             "elasticity SAND initial density must contain one value per design cell");
-        double density_sum = 0.0;
         for (const double value : options.initial_density)
           {
             if (!(std::isfinite(value) &&
                   value >= options.problem.minimum_density && value <= 1.0))
               throw std::invalid_argument(
                 "elasticity SAND initial density values must be finite and within [minimum_density, 1]");
-            density_sum += value;
           }
-        const double initial_volume = density_sum / cells;
-        if (initial_volume > options.maximum_volume_fraction +
-              options.feasibility_tolerance)
-          throw std::invalid_argument(
-            "elasticity SAND initial density must satisfy the volume limit");
       }
     if (options.has_ks_stress_constraint &&
         !options.problem.load_cases.empty() &&
@@ -102,6 +97,10 @@ namespace topd2
       throw std::invalid_argument("invalid elasticity SAND KS stress constraint");
 
     const ElasticitySANDOperator2D model(options.problem);
+    const internal::ElasticitySANDDensityFilter2D density_filter(
+      options.problem.subdivisions_x, options.problem.subdivisions_y,
+      options.problem.domain.width, options.problem.domain.height,
+      options.density_filter_radius);
     const std::size_t load_count = model.n_load_cases();
     const std::size_t variables = cells + load_count * dofs;
     const std::size_t optimizer_system_dimension =
@@ -112,9 +111,44 @@ namespace topd2
     if (variables > 768 && optimizer_system_dimension <= 1000)
       throw std::invalid_argument(
         "dense elasticity SAND is limited to 768 packed variables; larger cases require the matrix-free tier");
-    DenseVector initial_density = options.initial_density.empty() ?
+    DenseVector initial_design_density = options.initial_density.empty() ?
       DenseVector(cells, options.maximum_volume_fraction) :
       options.initial_density;
+    DenseVector initial_density = density_filter.apply(initial_design_density);
+    double initial_volume = std::accumulate(
+      initial_density.begin(), initial_density.end(), 0.0) / cells;
+    if (options.density_filter_radius == 0.0)
+      {
+        // Preserve the historical identity-map start validation exactly.
+        if (initial_volume > options.maximum_volume_fraction +
+              options.feasibility_tolerance)
+          throw std::invalid_argument(
+            "elasticity SAND initial density must satisfy the volume limit");
+      }
+    else if (initial_volume > options.maximum_volume_fraction)
+      {
+        // Boundary-normalized filters can change the mean of a nonuniform
+        // field. Contract the requested shape toward its minimum density so
+        // the physical initial field starts volume-feasible.
+        const double target = std::max(
+          options.problem.minimum_density,
+          options.maximum_volume_fraction -
+            0.5 * options.feasibility_tolerance);
+        const double alpha = std::clamp(
+          (target - options.problem.minimum_density) /
+            (initial_volume - options.problem.minimum_density),
+          0.0, 1.0);
+        for (double &value : initial_design_density)
+          value = options.problem.minimum_density + alpha *
+            (value - options.problem.minimum_density);
+        initial_density = density_filter.apply(initial_design_density);
+        initial_volume = std::accumulate(
+          initial_density.begin(), initial_density.end(), 0.0) / cells;
+        if (initial_volume > options.maximum_volume_fraction +
+              options.feasibility_tolerance)
+          throw std::runtime_error(
+            "elasticity SAND could not make filtered initial density volume-feasible");
+      }
     const auto state_jacobian =
       sparse_state_jacobian(model, initial_density);
     std::vector<DenseVector> initial_states(load_count);
@@ -153,8 +187,12 @@ namespace topd2
             "elasticity SAND could not determine finite displacement scales");
         load_scale = std::max(load_scale, infinity_norm(zero_residuals[k]));
       }
-    const auto density_of = [cells](const DenseVector &x) {
+    const auto design_density_of = [cells](const DenseVector &x) {
       return DenseVector(x.begin(), x.begin() + cells);
+    };
+    const auto density_of = [design_density_of, filter = &density_filter](
+      const DenseVector &x) {
+      return filter->apply(design_density_of(x));
     };
     const auto displacement_of = [cells, dofs, &state_scales](
       const DenseVector &x, const std::size_t k) {
@@ -164,7 +202,7 @@ namespace topd2
       return u;
     };
     DenseVector initial(variables, options.maximum_volume_fraction);
-    std::copy(initial_density.begin(), initial_density.end(), initial.begin());
+    std::copy(initial_design_density.begin(), initial_design_density.end(), initial.begin());
     for (std::size_t k = 0; k < load_count; ++k)
       for (std::size_t i = 0; i < dofs; ++i)
         initial[cells + k * dofs + i] = initial_states[k][i] / state_scales[k];
@@ -174,7 +212,8 @@ namespace topd2
       for (std::size_t k = 0; k < load_count; ++k)
         objective_weights[k] = options.problem.load_cases[k].weight;
     auto callbacks = internal::make_elasticity_sand_core_callbacks(
-      model, state_scales, objective_weights, options.maximum_volume_fraction);
+      model, state_scales, objective_weights, options.maximum_volume_fraction,
+      density_filter);
     callbacks.restore_feasibility = [&](const DenseVector &current,
                                         const DenseVector &trial) {
       DenseVector restored = trial;
@@ -229,8 +268,10 @@ namespace topd2
       const auto response = model.evaluate_compliance_and_volume(
         displacement_of(x, 0), density_of(x), options.maximum_volume_fraction, 0);
       DenseVector volume_row(variables, 0.0);
-      std::copy(response.volume_density_gradient.begin(),
-                response.volume_density_gradient.end(), volume_row.begin());
+      const auto volume_design_gradient = density_filter.apply_transpose(
+        response.volume_density_gradient);
+      std::copy(volume_design_gradient.begin(), volume_design_gradient.end(),
+                volume_row.begin());
       DenseMatrix rows{std::move(volume_row)};
       if (options.has_ks_stress_constraint)
         {
@@ -238,7 +279,9 @@ namespace topd2
             displacement_of(x, 0), density_of(x),
             options.ks_stress_constraint.ks_parameter);
           DenseVector stress_row(variables, 0.0);
-          std::copy(stress.density_gradient.begin(), stress.density_gradient.end(),
+          const auto stress_design_gradient = density_filter.apply_transpose(
+            stress.density_gradient);
+          std::copy(stress_design_gradient.begin(), stress_design_gradient.end(),
                     stress_row.begin());
           for (std::size_t i = 0; i < dofs; ++i)
             stress_row[cells + i] = state_scales[0] * stress.displacement_gradient[i];
@@ -253,8 +296,12 @@ namespace topd2
     sqp.feasibility_tolerance = options.feasibility_tolerance;
     sqp.stationarity_tolerance = options.stationarity_tolerance;
     // A larger packed-coordinate radius materially improved the unconstrained
-    // 16x8 stationarity diagnostic; keep the stress pilot's qualified radius.
-    sqp.maximum_step_norm = options.has_ks_stress_constraint ? 0.05 : 0.25;
+    // identity-map 16x8 stationarity diagnostic. The density-filter path has
+    // stronger coupling between design coordinates, so retain the smaller
+    // qualified radius there as well as for the stress pilot.
+    sqp.maximum_step_norm =
+      options.has_ks_stress_constraint || options.density_filter_radius > 0.0 ?
+        0.05 : 0.25;
     sqp.nonlinear_feasibility_allowance = 0.0;
     // The 16x8 single-load probe escaped its stationarity plateau with a
     // 1e6 reset threshold, while the smaller 8x4 single-load control stalled
