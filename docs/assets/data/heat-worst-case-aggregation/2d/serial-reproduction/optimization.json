@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "physics": "heat",
+  "formulation": "NAND",
+  "initial_objective": 35.321654792766068,
+  "final_objective": 8.9597700185154743,
+  "volume_fraction": 0.34999999999999959,
+  "optimization_dofs": 425,
+  "filter_neighbor_count": 13384,
+  "filter_storage": "csr",
+  "iterations": 5,
+  "stop_reason": "iteration_limit",
+  "load_case_aggregation": "worst_case",
+  "load_case_responses": [
+    {"name": "upper-heater", "weight": 0.5, "initial_response": 35.321654792766068, "final_response": 8.6419657796440497},
+    {"name": "lower-heater", "weight": 0.5, "initial_response": 25.232533477447998, "final_response": 8.9597700185154743}
+  ]
+}
