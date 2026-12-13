@@ -30,14 +30,14 @@ namespace topd2
     {
       const std::size_t dofs = model.n_dofs();
       DenseMatrix jacobian(dofs, DenseVector(dofs, 0.0));
-      for (std::size_t column = 0; column < dofs; ++column)
-        {
-          DenseVector direction(dofs, 0.0);
-          direction[column] = 1.0;
-          const auto action = model.apply_state_jacobian(direction, density);
-          for (std::size_t row = 0; row < dofs; ++row)
-            jacobian[row][column] = action[row];
-        }
+      const DenseVector zero_state(dofs, 0.0);
+      const auto sparse_rows =
+        model.assemble_residual_jacobian_rows(zero_state, density);
+      const std::size_t cells = model.n_cells();
+      for (std::size_t row = 0; row < dofs; ++row)
+        for (const auto &[column, value] : sparse_rows[row])
+          if (column >= cells)
+            jacobian[row][column - cells] = value;
       return jacobian;
     }
 

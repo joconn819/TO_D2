@@ -20,6 +20,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <numeric>
 #include <stdexcept>
 #include <string>
@@ -378,6 +379,63 @@ namespace topd2
       if (!implementation_->constrained[i])
         result[i] -= implementation_->rhs_cases[load_case][i];
     return result;
+  }
+
+  ElasticitySANDJacobianRows2D
+  ElasticitySANDOperator2D::assemble_residual_jacobian_rows(
+    const std::vector<double> &displacement,
+    const std::vector<double> &density) const
+  {
+    auto &impl = *implementation_;
+    impl.validate_state(displacement);
+    impl.validate_density(density);
+
+    // Ordered maps make the output deterministic and combine shared global
+    // state columns contributed by neighboring cells.
+    std::vector<std::map<unsigned int, double>> assembled(impl.dofs);
+    const unsigned int local_dofs = impl.finite_element.n_dofs_per_cell();
+    Vector<double> local_state(local_dofs);
+    Vector<double> local_stiffness_state(local_dofs);
+    std::vector<types::global_dof_index> indices(local_dofs);
+    for (const auto &cell : impl.dof_handler.active_cell_iterators())
+      {
+        cell->get_dof_indices(indices);
+        impl.local_vector(displacement, indices, local_state);
+        const unsigned int cell_index =
+          impl.structured_cell_index(cell->center());
+        impl.unit_cell_matrix.vmult(local_stiffness_state, local_state);
+        const double stiffness_scale =
+          simp_modulus(density[cell_index], impl.options) /
+          impl.options.young_modulus;
+        const double density_scale =
+          simp_modulus_derivative(density[cell_index], impl.options) /
+          impl.options.young_modulus;
+
+        for (unsigned int i = 0; i < local_dofs; ++i)
+          {
+            const unsigned int row = indices[i];
+            if (impl.constrained[row])
+              continue;
+            assembled[row][cell_index] +=
+              density_scale * local_stiffness_state[i];
+            for (unsigned int j = 0; j < local_dofs; ++j)
+              if (!impl.constrained[indices[j]])
+                assembled[row][impl.cells + indices[j]] +=
+                  stiffness_scale * impl.unit_cell_matrix(i, j);
+          }
+      }
+
+    ElasticitySANDJacobianRows2D rows(impl.dofs);
+    for (unsigned int row = 0; row < impl.dofs; ++row)
+      {
+        if (impl.constrained[row])
+          rows[row].emplace_back(impl.cells + row, 1.0);
+        else
+          for (const auto &[column, value] : assembled[row])
+            if (value != 0.0)
+              rows[row].emplace_back(column, value);
+      }
+    return rows;
   }
 
   std::vector<double> ElasticitySANDOperator2D::apply_state_jacobian(

@@ -394,6 +394,7 @@ if(BUILD_TESTING)
 
   add_executable(test_elasticity_sand_optimization_callbacks
     tests/test_elasticity_sand_optimization_callbacks.cc
+    Optimizers/SparseUMFPACKKKT.cc
     Models/ElasticitySAND.cc
     Models/ElasticitySANDOptimization.cc
     Models/ElasticitySANDOptimizationCallbacks.cc)

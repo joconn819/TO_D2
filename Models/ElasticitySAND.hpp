@@ -4,6 +4,7 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace topd2
@@ -38,6 +39,10 @@ namespace topd2
     std::vector<double> displacement_gradient;
     std::vector<double> density_gradient;
   };
+
+  using ElasticitySANDJacobianEntry2D = std::pair<unsigned int, double>;
+  using ElasticitySANDJacobianRows2D =
+    std::vector<std::vector<ElasticitySANDJacobianEntry2D>>;
 
   struct ElasticitySANDOptions2D
   {
@@ -81,6 +86,14 @@ namespace topd2
     std::vector<double> residual(const std::vector<double> &displacement,
                                  const std::vector<double> &density,
                                  unsigned int load_case = 0) const;
+
+    // Assemble the full residual Jacobian by rows. Each row contains sorted,
+    // unique (column,value) pairs, with columns ordered [cell densities,
+    // displacement DoFs]. The residual itself is load independent in its
+    // Jacobian, so no load case is required.
+    ElasticitySANDJacobianRows2D assemble_residual_jacobian_rows(
+      const std::vector<double> &displacement,
+      const std::vector<double> &density) const;
 
     // Apply R_u v and R_u^T w. The constrained system is symmetric.
     std::vector<double> apply_state_jacobian(

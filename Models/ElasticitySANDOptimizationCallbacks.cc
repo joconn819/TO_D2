@@ -99,25 +99,17 @@ namespace topd2::internal
       DenseMatrix jacobian(load_count * dofs, DenseVector(variables, 0.0));
       for (std::size_t k = 0; k < load_count; ++k)
         {
-          const auto displacement = physical_state(x, k);
-          for (std::size_t column = 0; column < cells; ++column)
-            {
-              DenseVector direction(cells, 0.0);
-              direction[column] = 1.0;
-              const auto action = model_ptr->apply_design_jacobian(
-                displacement, density, direction);
-              for (std::size_t row = 0; row < dofs; ++row)
-                jacobian[k * dofs + row][column] = action[row];
-            }
-          for (std::size_t column = 0; column < dofs; ++column)
-            {
-              DenseVector direction(dofs, 0.0);
-              direction[column] = 1.0;
-              const auto action = model_ptr->apply_state_jacobian(direction, density);
-              for (std::size_t row = 0; row < dofs; ++row)
-                jacobian[k * dofs + row][cells + k * dofs + column] =
-                  state_scales[k] * action[row];
-            }
+          const auto rows = model_ptr->assemble_residual_jacobian_rows(
+            physical_state(x, k), density);
+          for (std::size_t row = 0; row < dofs; ++row)
+            for (const auto &[column, value] : rows[row])
+              {
+                if (column < cells)
+                  jacobian[k * dofs + row][column] += value;
+                else
+                  jacobian[k * dofs + row][cells + k * dofs +
+                    (column - cells)] += state_scales[k] * value;
+              }
         }
       return jacobian;
     };

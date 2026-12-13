@@ -90,6 +90,41 @@ namespace
 
     const auto jacobian = callbacks.equality_jacobian(x);
     const auto equality_action = matvec(jacobian, direction);
+    double sparse_row_error = 0.0;
+    DenseVector density(x.begin(), x.begin() + cells);
+    for (std::size_t load = 0; load < loads; ++load)
+      {
+        DenseVector state(dofs), state_direction(dofs);
+        for (std::size_t i = 0; i < dofs; ++i)
+          {
+            state[i] = scales[load] * x[cells + load * dofs + i];
+            state_direction[i] = direction[cells + load * dofs + i];
+          }
+        const auto rows = model.assemble_residual_jacobian_rows(state, density);
+        DenseVector row_action(dofs, 0.0);
+        for (std::size_t row = 0; row < dofs; ++row)
+          {
+            unsigned int previous_column = 0;
+            bool first = true;
+            for (const auto &[column, value] : rows[row])
+              {
+                if (!first && column <= previous_column)
+                  return false;
+                first = false;
+                previous_column = column;
+                row_action[row] += value *
+                  (column < cells ? direction[column] :
+                   scales[load] * state_direction[column - cells]);
+              }
+          }
+        const auto design_action = model.apply_design_jacobian(
+          state, density, DenseVector(direction.begin(), direction.begin() + cells));
+        const auto state_action = model.apply_state_jacobian(state_direction, density);
+        for (std::size_t row = 0; row < dofs; ++row)
+          sparse_row_error = std::max(sparse_row_error,
+            std::abs(row_action[row] - design_action[row] -
+                     scales[load] * state_action[row]));
+      }
     const auto equality_plus = callbacks.equalities(shifted(x, direction, epsilon));
     const auto equality_minus = callbacks.equalities(shifted(x, direction, -epsilon));
     DenseVector equality_fd(equality_plus.size());
@@ -117,12 +152,14 @@ namespace
 
     std::cout << "weighted objective directional error=" << objective_error
               << " stacked equality directional error=" << equality_error
+              << " sparse row action error=" << sparse_row_error
               << " cross-state block max=" << cross_state_max
               << " shared-density block maxima=" << shared_density_max[0]
               << ", " << shared_density_max[1]
               << " objective density-gradient max=" << objective_density_gradient_max
               << '\n';
     if (objective_error > 2e-8 || equality_error > 2e-8 ||
+        sparse_row_error > 2e-10 ||
         cross_state_max != 0.0 || shared_density_max[0] == 0.0 ||
         shared_density_max[1] == 0.0 || objective_density_gradient_max != 0.0)
       {
