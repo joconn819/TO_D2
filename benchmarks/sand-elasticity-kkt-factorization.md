@@ -145,6 +145,7 @@ dimension beyond that base size.
 | Original x-striped, 1,200-update budget | 918 | 3.337842 | 6.335e−7 | 8.53e−15 | 2.55e−14 | 2,659 | 5,321 | 48:27.82 | 408,520 KiB |
 | Uniform start, 1,200-update budget | 1,199 | 3.567802 | 5.025e−2 | 1.11e−14 | 6.46e−14 | 3,409 | 6,818 | 1:03:16 | 398,296 KiB |
 | X-striped, low-rank Woodbury Schur, 1,200-update budget | 1,199 | 3.389447 | 3.090e−5 | 8.88e−15 | 7.26e−14 | 3,617 | 7,240 | 3:30.84 | 99,408 KiB |
+| X-striped, low-rank Woodbury Schur, 1,800-update budget | 1,258 | 3.389446 | 8.602e−7 | 8.88e−15 | 7.26e−14 | 3,866 | 7,738 | 3:41.68 | 98,968 KiB |
 
 The 918-update run stops feasible and stationary at the 1e−6 gate, with per-load
 PDE residuals 8.53e−15 and 6.61e−15 and independent NAND gaps 2.55e−14 and
@@ -155,6 +156,7 @@ passes stationarity. The 599- and 399-update runs are earlier capped
 trajectories; restarting from only the 399-update density improves objective
 but reinitializes L-BFGS curvature and ends at stationarity 1.156. This shows
 start sensitivity, not mesh convergence.
+The [low-rank Woodbury stationary archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-woodbury-stationary-1258/),
 The [low-rank Woodbury 1,199-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-woodbury-1199-update-cap/),
 [stationary 918-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-matrix-free-stationary-918/),
 [uniform-start 1,199-update archive](../docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-uniform-matrix-free-1199-update-cap/),
@@ -174,13 +176,15 @@ columns, so the exact Schur matrix can be solved as sparse
 `alpha A Aᵀ + δI` plus a small Woodbury correction. The production matrix-free
 elasticity SAND setup now uses this path, with the previous exact Schur factory
 retained as a fallback. The serialized build passes under the 4 GiB cap. A
-matched 24×12 x-striped run takes 3:30.84 and 99,408 KiB peak RSS, compared with
-48:27.82 and 408,520 KiB for the earlier full Schur path; QP solve time falls
-from 2,907.6 s to 202.7 s. The Woodbury run preserves PDE and independent NAND
-checks and has maximum true KKT residual 9.23e−8, but reaches only stationarity
-3.09e−5 at the 1,200-update cap, versus a stationary stop on the prior path.
-This is a distinct optimizer trajectory; stationarity and trajectory parity
-remain open even though the speed and resource improvement is large.
+matched 24×12 x-striped run reaches stationarity 8.60e−7 at update 1,258 in
+3:41.68 with 98,968 KiB peak RSS, compared with update 918 in 48:27.82 and
+408,520 KiB for the earlier full-Schur route. QP solve time falls from 2,907.6 s
+to 213.1 s. PDE and independent NAND checks pass; the maximum true KKT residual
+is 9.23e−8. The same Woodbury trajectory at a 1,200-update cap had stationarity
+3.09e−5, then reached the gate with 58 additional updates. Its stationary
+compliance is 3.389446 versus 3.337842 on the earlier route, so the endpoints
+differ despite both passing stationarity. The speed and resource improvement is
+measured; broader starts and mesh quality remain open.
 
 ## Limits and archived runs
 

@@ -1,0 +1,7 @@
+# 24×12 two-load x-striped matrix-free SAND · low-rank Schur stationary run
+
+With the exact low-rank Woodbury Schur path, the original x-striped start stops feasible and stationary after 1,258 updates, within the 1,800-update budget. Weighted compliance is 3.389446, volume is 0.4, and projected stationarity is 8.602e−7. Per-load PDE residuals are 8.88e−15 and 6.13e−15; independent NAND relative compliance gaps are 7.26e−14 and 4.76e−14.
+
+The run performs 3,866 QP solves and 7,738 GMRES iterations; maximum KKT dimension is 3,144 and maximum true linear residual is 9.226e−8. Wall time is 3:41.68, peak RSS 98,968 KiB, and QP solve time 213.14 s. The matched prior full-Schur run from this same start stopped stationary at update 918 with compliance 3.337842; it took 48:27.82, 2,907.64 s in QP solves, and 408,520 KiB peak RSS. The Woodbury path reaches the stationarity gate about 13 times faster with about one quarter the peak memory, but converges to a different stationary objective. This is a single-start, single-mesh qualification result; broader start and mesh-quality checks remain open.
+
+Reproduce from the repository root with `python3 tools/topd2.py run docs/assets/data/sand-elasticity-matrix-free/24x12-two-load-x-stripes-woodbury-stationary-1258/case.json --executable build/repo-serial/topd2 --output-dir /tmp/topd2-sand-24x12-woodbury-stationary --no-realization --gnu-time /usr/bin/time --gnu-time-log /tmp/topd2-sand-24x12-woodbury-stationary/resource.txt`.
