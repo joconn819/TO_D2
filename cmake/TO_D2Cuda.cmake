@@ -96,6 +96,12 @@ function(to_d2_configure_cuda_build_environment)
       "${_TO_D2_CUDA_ROOT}/bin. Set CUDAToolkit_ROOT to the toolkit root.")
   endif()
 
+  # Keep the cache and generated rules on the same canonical prefix. Toolkit
+  # installs are often exposed through a symlink (for example ~/.local/cuda).
+  set(CUDAToolkit_ROOT "${_TO_D2_CUDA_ROOT}" CACHE PATH
+    "CUDA toolkit root used by Kokkos and deal.II" FORCE)
+  set(CUDAToolkit_ROOT "${_TO_D2_CUDA_ROOT}")
+
   set(ENV{CUDA_ROOT} "${_TO_D2_CUDA_ROOT}")
   # The top-level discovery above already added the toolkit bin directory.
   # Reconstruct a de-duplicated value in case the caller's PATH already had
@@ -108,29 +114,23 @@ function(to_d2_configure_cuda_build_environment)
   list(PREPEND _TO_D2_PATH_ENTRIES "${_TO_D2_CUDA_BIN}")
   list(JOIN _TO_D2_PATH_ENTRIES ":" _TO_D2_CUDA_BUILD_PATH)
 
-  # RULE_LAUNCH_COMPILE is not emitted around compiler commands by all CMake
-  # generators (notably the generated Unix Makefiles here), while
-  # RULE_LAUNCH_LINK is. Put the CUDA environment in the compiler launcher,
-  # which CMake writes directly into every generated compile rule. This keeps
-  # nvcc_wrapper's nvcc discovery reliable when the build starts from a clean
-  # shell long after configuration.
-  set(_TO_D2_COMPILE_LAUNCHER
-    "${CMAKE_COMMAND};-E;env;CUDA_ROOT=${_TO_D2_CUDA_ROOT};PATH=${_TO_D2_CUDA_BUILD_PATH}")
-  if(CMAKE_CXX_COMPILER_LAUNCHER)
-    list(APPEND _TO_D2_COMPILE_LAUNCHER ${CMAKE_CXX_COMPILER_LAUNCHER})
-  endif()
-  set(CMAKE_CXX_COMPILER_LAUNCHER "${_TO_D2_COMPILE_LAUNCHER}" PARENT_SCOPE)
-
-  # Linking uses a separate global rule launcher and still needs CUDA's
-  # runtime/toolkit libraries discoverable to nvcc_wrapper.
-  get_property(_TO_D2_LINK_LAUNCHER GLOBAL PROPERTY RULE_LAUNCH_LINK)
-  if(_TO_D2_LINK_LAUNCHER)
-    set_property(GLOBAL PROPERTY RULE_LAUNCH_LINK
-      "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_BUILD_PATH} ${_TO_D2_LINK_LAUNCHER}")
-  else()
-    set_property(GLOBAL PROPERTY RULE_LAUNCH_LINK
+  # Apply the environment at the generated rule level. deal.II's Kokkos launch
+  # compiler is part of CXX_COMPILER itself, so CXX_COMPILER_LAUNCHER does not
+  # reliably wrap it (and Unix Makefiles can silently omit that launcher).
+  # RULE_LAUNCH_* is emitted around the complete compiler/link command.
+  foreach(_TO_D2_RULE_KIND IN ITEMS COMPILE LINK)
+    get_property(_TO_D2_RULE_LAUNCHER GLOBAL PROPERTY
+      "RULE_LAUNCH_${_TO_D2_RULE_KIND}")
+    set(_TO_D2_RULE_ENV
       "${CMAKE_COMMAND} -E env CUDA_ROOT=${_TO_D2_CUDA_ROOT} PATH=${_TO_D2_CUDA_BUILD_PATH}")
-  endif()
+    if(_TO_D2_RULE_LAUNCHER)
+      set_property(GLOBAL PROPERTY "RULE_LAUNCH_${_TO_D2_RULE_KIND}"
+        "${_TO_D2_RULE_ENV} ${_TO_D2_RULE_LAUNCHER}")
+    else()
+      set_property(GLOBAL PROPERTY "RULE_LAUNCH_${_TO_D2_RULE_KIND}"
+        "${_TO_D2_RULE_ENV}")
+    endif()
+  endforeach()
   message(STATUS
     "CUDA_ROOT and nvcc PATH embedded in build rules: ${_TO_D2_CUDA_ROOT}")
 endfunction()
