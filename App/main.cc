@@ -201,6 +201,10 @@ namespace
     };
     read_vector("reference_point", settings.reference_point);
     read_vector("displacement_offset", settings.displacement_offset);
+    if (const auto tags = config.get_child_optional("dirichlet_box_boundary_tags"))
+      for (const auto &entry : *tags)
+        settings.dirichlet_box_boundary_tags.push_back(
+          entry.second.get_value<unsigned int>());
     const auto &gradient = config.get_child("displacement_gradient");
     if (gradient.size() != 2) throw std::invalid_argument("displacement_gradient must be a 2x2 array");
     auto gradient_row = gradient.begin();
@@ -216,6 +220,9 @@ namespace
       << "{\"analysis\":\"sampled_implicit_elasticity_fixed_density\",\"background_cells\":" << result.background_cells
       << ",\"active_cells\":" << result.active_cells << ",\"intersected_cells\":" << result.intersected_cells
       << ",\"empty_intersected_cells\":" << result.empty_intersected_cells
+      << ",\"selected_box_boundary_measure\":" << result.selected_box_boundary_measure
+      << ",\"manufactured_boundary_complete\":"
+      << (result.manufactured_boundary_complete ? "true" : "false")
       << ",\"minimum_estimated_intersected_volume_fraction\":" << result.minimum_estimated_intersected_volume_fraction
       << ",\"degrees_of_freedom\":" << result.degrees_of_freedom
       << ",\"l2_displacement_error\":" << result.l2_displacement_error

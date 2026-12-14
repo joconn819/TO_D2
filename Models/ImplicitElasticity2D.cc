@@ -26,6 +26,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <map>
+#include <set>
 #include <stdexcept>
 #include <vector>
 
@@ -48,7 +51,20 @@ namespace topd2::models
                    const unsigned int component = 0) const override
       {
         AssertIndexRange(component, 1);
-        return field_.signed_distance({point[0], point[1]});
+        const double tolerance = 64.0 * std::numeric_limits<double>::epsilon() *
+          std::max({1.0, std::abs(field_.x_min()), std::abs(field_.x_max()),
+                    std::abs(field_.y_min()), std::abs(field_.y_max())});
+        const auto clamp_to_bounds = [tolerance](const double value,
+                                                  const double lower,
+                                                  const double upper) {
+          if (value < lower - tolerance || value > upper + tolerance)
+            throw std::out_of_range(
+              "deal.II queried the sampled elasticity field outside its bounds");
+          return std::clamp(value, lower, upper);
+        };
+        return field_.signed_distance({
+          clamp_to_bounds(point[0], field_.x_min(), field_.x_max()),
+          clamp_to_bounds(point[1], field_.y_min(), field_.y_max())});
       }
 
     private:
@@ -117,16 +133,17 @@ namespace topd2::models
         if (!std::isfinite(value))
           throw std::invalid_argument(
             "affine displacement gradient must be finite");
-      for (std::size_t i = 0; i < level_set.nx(); ++i)
-        if (level_set.sample(i, 0) <= 0.0 ||
-            level_set.sample(i, level_set.ny() - 1) <= 0.0)
-          throw std::invalid_argument(
-            "sampled cut-elasticity domain must lie strictly inside the background box");
-      for (std::size_t j = 0; j < level_set.ny(); ++j)
-        if (level_set.sample(0, j) <= 0.0 ||
-            level_set.sample(level_set.nx() - 1, j) <= 0.0)
-          throw std::invalid_argument(
-            "sampled cut-elasticity domain must lie strictly inside the background box");
+      const std::set<unsigned int> known_box_tags{10, 11, 12, 13};
+      const std::set<unsigned int> selected_tags(
+        options.dirichlet_box_boundary_tags.begin(),
+        options.dirichlet_box_boundary_tags.end());
+      if (selected_tags.size() != options.dirichlet_box_boundary_tags.size() ||
+          std::any_of(selected_tags.begin(), selected_tags.end(),
+                      [&](const unsigned int tag) {
+                        return known_box_tags.count(tag) == 0;
+                      }))
+        throw std::invalid_argument(
+          "elasticity box boundary tags must be unique values from 10 through 13");
     }
   }
 
@@ -149,6 +166,25 @@ namespace topd2::models
        static_cast<unsigned int>(level_set.cells_y())},
       Point<2>(level_set.x_min(), level_set.y_min()),
       Point<2>(level_set.x_max(), level_set.y_max()));
+    const double boundary_tolerance = 64.0 * std::numeric_limits<double>::epsilon() *
+      std::max({1.0, std::abs(level_set.x_min()), std::abs(level_set.x_max()),
+                std::abs(level_set.y_min()), std::abs(level_set.y_max())});
+    for (const auto &cell : triangulation.active_cell_iterators())
+      for (const unsigned int face : cell->face_indices())
+        if (cell->at_boundary(face))
+          {
+            const Point<2> center = cell->face(face)->center();
+            if (std::abs(center[0] - level_set.x_min()) <= boundary_tolerance)
+              cell->face(face)->set_boundary_id(10);
+            else if (std::abs(center[0] - level_set.x_max()) <= boundary_tolerance)
+              cell->face(face)->set_boundary_id(11);
+            else if (std::abs(center[1] - level_set.y_min()) <= boundary_tolerance)
+              cell->face(face)->set_boundary_id(12);
+            else if (std::abs(center[1] - level_set.y_max()) <= boundary_tolerance)
+              cell->face(face)->set_boundary_id(13);
+            else
+              throw std::runtime_error("could not assign an exterior elasticity box boundary tag");
+          }
     FE_Q<2> level_fe(1);
     DoFHandler<2> level_dofs(triangulation);
     level_dofs.distribute_dofs(level_fe);
@@ -227,6 +263,16 @@ namespace topd2::models
                     update_quadrature_points | update_normal_vectors;
     NonMatching::FEValues<2> values(
       elements, quadrature, flags, classifier, level_dofs, level_values);
+    NonMatching::RegionUpdateFlags boundary_flags;
+    boundary_flags.inside = update_values | update_gradients | update_JxW_values |
+                            update_quadrature_points | update_normal_vectors;
+    NonMatching::FEInterfaceValues<2> exterior_values(
+      elements, quadrature, boundary_flags, classifier, level_dofs, level_values);
+    const std::set<unsigned int> selected_box_tags(
+      options.dirichlet_box_boundary_tags.begin(),
+      options.dirichlet_box_boundary_tags.end());
+    std::map<unsigned int, double> selected_box_measure_by_tag;
+    std::map<unsigned int, double> physical_box_measure_by_tag;
     const unsigned int local_dofs = elements[0].n_dofs_per_cell();
     FullMatrix<double> local_matrix(local_dofs, local_dofs);
     Vector<double> local_rhs(local_dofs);
@@ -292,6 +338,49 @@ namespace topd2::models
                       }
                   }
               }
+          for (const unsigned int face : cell->face_indices())
+            if (cell->at_boundary(face))
+              {
+                exterior_values.reinit(cell, face);
+                const auto &inside_face = exterior_values.get_inside_fe_values();
+                if (!inside_face)
+                  continue;
+                const auto &face_values = inside_face->get_fe_face_values(0);
+                const unsigned int tag = cell->face(face)->boundary_id();
+                double physical_measure = 0.0;
+                for (const unsigned int q : face_values.quadrature_point_indices())
+                  physical_measure += face_values.JxW(q);
+                physical_box_measure_by_tag[tag] += physical_measure;
+                if (selected_box_tags.count(tag) == 0)
+                  continue;
+                for (const unsigned int q : face_values.quadrature_point_indices())
+                  {
+                    const Tensor<1, 2> normal = face_values.normal_vector(q);
+                    const auto exact = exact_value(face_values.quadrature_point(q), options);
+                    result.selected_box_boundary_measure += face_values.JxW(q);
+                    selected_box_measure_by_tag[tag] += face_values.JxW(q);
+                    for (unsigned int i = 0; i < local_dofs; ++i)
+                      {
+                        const auto strain_i = face_values[displacement].symmetric_gradient(i, q);
+                        const Tensor<1, 2> traction_i = stress(strain_i, options) * normal;
+                        local_rhs(i) += (-traction_i * exact +
+                          options.nitsche_penalty / cell->diameter() *
+                            (face_values[displacement].value(i, q) * exact)) *
+                          face_values.JxW(q);
+                        for (unsigned int j = 0; j < local_dofs; ++j)
+                          {
+                            const auto strain_j = face_values[displacement].symmetric_gradient(j, q);
+                            const Tensor<1, 2> traction_j = stress(strain_j, options) * normal;
+                            local_matrix(i, j) += (-traction_j * face_values[displacement].value(i, q) -
+                              traction_i * face_values[displacement].value(j, q) +
+                              options.nitsche_penalty / cell->diameter() *
+                                (face_values[displacement].value(i, q) *
+                                 face_values[displacement].value(j, q))) *
+                              face_values.JxW(q);
+                          }
+                      }
+                  }
+              }
           cell->get_dof_indices(indices);
           matrix.add(indices, local_matrix);
           rhs.add(indices, local_rhs);
@@ -299,6 +388,14 @@ namespace topd2::models
     if (result.empty_intersected_cells != 0)
       throw std::runtime_error(
         "sampled cut-elasticity operator has intersected cells with empty surface quadrature");
+    for (const unsigned int tag : selected_box_tags)
+      if (selected_box_measure_by_tag[tag] <= 0.0)
+        throw std::invalid_argument(
+          "selected elasticity box boundary tag has no physical level-set portion: " +
+          std::to_string(tag));
+    for (const auto &[tag, measure] : physical_box_measure_by_tag)
+      if (measure > 0.0 && selected_box_tags.count(tag) == 0)
+        result.manufactured_boundary_complete = false;
     SparseDirectUMFPACK solver;
     solver.initialize(matrix);
     solver.vmult(solution, rhs);
@@ -344,26 +441,55 @@ namespace topd2::models
         {
           values.reinit(cell);
           const auto &surface = values.get_surface_fe_values();
-          if (!surface)
-            continue;
           cell->get_dof_indices(indices);
-          for (const unsigned int q : surface->quadrature_point_indices())
-            {
-              Tensor<2, 2> gradient;
-              for (const unsigned int i : surface->dof_indices())
-                gradient += solution[indices[i]] *
-                  surface->operator[](displacement).gradient(i, q);
-              const auto numerical_stress = stress(symmetrize(gradient), options);
-              const auto normal = surface->normal_vector(q);
-              const auto traction = numerical_stress * normal;
-              const auto exact_traction = reference_stress * normal;
-              const auto difference = traction - exact_traction;
-              traction_difference_squared +=
-                difference * difference * surface->JxW(q);
-              exact_traction_squared +=
-                exact_traction * exact_traction * surface->JxW(q);
-              resultant += traction * surface->JxW(q);
-            }
+          if (surface)
+            for (const unsigned int q : surface->quadrature_point_indices())
+              {
+                Tensor<2, 2> gradient;
+                for (const unsigned int i : surface->dof_indices())
+                  gradient += solution[indices[i]] *
+                    surface->operator[](displacement).gradient(i, q);
+                const auto numerical_stress = stress(symmetrize(gradient), options);
+                const auto normal = surface->normal_vector(q);
+                const auto traction = numerical_stress * normal;
+                const auto exact_traction = reference_stress * normal;
+                const auto difference = traction - exact_traction;
+                traction_difference_squared +=
+                  difference * difference * surface->JxW(q);
+                exact_traction_squared +=
+                  exact_traction * exact_traction * surface->JxW(q);
+                resultant += traction * surface->JxW(q);
+              }
+          for (const unsigned int face : cell->face_indices())
+            if (cell->at_boundary(face))
+              {
+                exterior_values.reinit(cell, face);
+                const auto &inside_face = exterior_values.get_inside_fe_values();
+                if (!inside_face)
+                  continue;
+                const auto &face_values = inside_face->get_fe_face_values(0);
+                const bool selected = selected_box_tags.count(
+                  cell->face(face)->boundary_id()) != 0;
+                for (const unsigned int q : face_values.quadrature_point_indices())
+                  {
+                    Tensor<2, 2> gradient;
+                    for (unsigned int i = 0; i < local_dofs; ++i)
+                      gradient += solution[indices[i]] *
+                        face_values[displacement].gradient(i, q);
+                    const auto traction = stress(symmetrize(gradient), options) *
+                      face_values.normal_vector(q);
+                    resultant += traction * face_values.JxW(q);
+                    const auto reference_traction = selected ?
+                      reference_stress * face_values.normal_vector(q) :
+                      Tensor<1, 2>();
+                    const auto difference = traction - reference_traction;
+                    traction_difference_squared +=
+                      difference * difference * face_values.JxW(q);
+                    if (selected)
+                      exact_traction_squared += reference_traction *
+                        reference_traction * face_values.JxW(q);
+                  }
+              }
         }
     result.relative_traction_error = std::sqrt(
       traction_difference_squared / std::max(exact_traction_squared, 1e-30));

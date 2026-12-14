@@ -12,6 +12,8 @@ namespace topd2::models
     unsigned int active_cells = 0;
     unsigned int intersected_cells = 0;
     unsigned int empty_intersected_cells = 0;
+    double selected_box_boundary_measure = 0.0;
+    bool manufactured_boundary_complete = true;
     unsigned int degrees_of_freedom = 0;
     double minimum_estimated_intersected_volume_fraction = 0.0;
     double l2_displacement_error = 0.0;
@@ -29,6 +31,10 @@ namespace topd2::models
     std::array<double, 2> displacement_offset{{0.04, -0.02}};
     // Row-major displacement gradient: [du_x/dx, du_x/dy, du_y/dx, du_y/dy].
     std::array<double, 4> displacement_gradient{{0.03, 0.02, -0.01, -0.025}};
+    // Selected background-box sides receive affine displacement data using
+    // the same manufactured field. Tags are x_min=10, x_max=11, y_min=12,
+    // y_max=13. Unselected clipped portions carry natural zero traction.
+    std::vector<unsigned int> dirichlet_box_boundary_tags;
   };
 
   ImplicitElasticityPatchResult2D solve_implicit_elasticity_sampled_2d(

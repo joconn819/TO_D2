@@ -159,6 +159,7 @@ DEFAULTS = {
         "reference_point": [0.08, -0.06],
         "displacement_offset": [0.04, -0.02],
         "displacement_gradient": [[0.03, 0.02], [-0.01, -0.025]],
+        "dirichlet_box_boundary_tags": [],
     },
     "response": {
         "type": "compliance",
@@ -425,9 +426,6 @@ def _validate_implicit_elasticity_reference(case, resolved, case_path):
         raise CaseConfigError("sampled_level_set CSV must have mesh.ny rows, mesh.nx columns, and finite values")
     if not any(v < 0 for row in values for v in row):
         raise CaseConfigError("sampled elasticity level set must contain negative interior samples")
-    if (any(v <= 0 for v in values[0] + values[-1]) or
-            any(row[0] <= 0 or row[-1] <= 0 for row in values)):
-        raise CaseConfigError("sampled elasticity domain must lie strictly inside the background box")
     reference = resolved["implicit_elasticity_reference"]
     for key in ("young_modulus", "poisson_ratio", "nitsche_penalty"):
         if not _finite_number(reference[key]):
@@ -441,6 +439,11 @@ def _validate_implicit_elasticity_reference(case, resolved, case_path):
     if (not isinstance(gradient, list) or len(gradient) != 2 or
             any(not isinstance(row, list) or len(row) != 2 or any(not _finite_number(v) for v in row) for row in gradient)):
         raise CaseConfigError("implicit_elasticity_reference.displacement_gradient must be a 2x2 finite array")
+    tags = reference["dirichlet_box_boundary_tags"]
+    if (not isinstance(tags, list) or
+            any(type(tag) is not int or tag not in {10, 11, 12, 13} for tag in tags) or
+            len(set(tags)) != len(tags)):
+        raise CaseConfigError("implicit_elasticity_reference.dirichlet_box_boundary_tags must be unique box tags 10, 11, 12, or 13")
     return resolved
 
 

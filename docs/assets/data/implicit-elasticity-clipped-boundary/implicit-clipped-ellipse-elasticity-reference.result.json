@@ -1,0 +1,17 @@
+{
+  "active_cells": 276,
+  "analysis": "sampled_implicit_elasticity_fixed_density",
+  "background_cells": 896,
+  "case": "implicit-clipped-ellipse-elasticity-reference",
+  "degrees_of_freedom": 628,
+  "empty_intersected_cells": 0,
+  "intersected_cells": 62,
+  "l2_displacement_error": 5.763248277931448e-09,
+  "manufactured_boundary_complete": true,
+  "minimum_estimated_intersected_volume_fraction": 0,
+  "relative_algebraic_residual": 2.4695960903251835e-16,
+  "relative_force_imbalance": 6.581384716221527e-05,
+  "relative_traction_error": 0.0024685027820526054,
+  "resolved_case": "/tmp/topd2-clipped-elasticity-reference/implicit-clipped-ellipse-elasticity-reference.resolved.json",
+  "selected_box_boundary_measure": 0.7140497290592239
+}
