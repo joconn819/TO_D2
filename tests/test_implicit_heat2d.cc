@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <iostream>
+#include <numeric>
 #include <stdexcept>
 #include <vector>
 
@@ -59,6 +60,69 @@ int main()
   const auto ellipse =
     topd2::models::solve_implicit_heat_sampled_2d(ellipse_level_set,
                                                    sampled_options);
+
+  topd2::models::ImplicitHeatDensityOptions2D density_options;
+  density_options.minimum_density = 0.05;
+  density_options.minimum_conductivity_ratio = 0.02;
+  density_options.simp_exponent = 3.0;
+  std::vector<double> active_density(ellipse.active_cells, 0.65);
+  const auto density_state =
+    topd2::models::solve_implicit_heat_density_2d(
+      ellipse_level_set, active_density, density_options);
+  std::size_t interior_design_index = active_density.size();
+  std::size_t cut_design_index = active_density.size();
+  for (std::size_t active = 0;
+       active < density_state.active_background_cell_indices.size();
+       ++active)
+    {
+      const std::size_t background =
+        density_state.active_background_cell_indices[active];
+      const std::size_t i = background % ellipse_level_set.cells_x();
+      const std::size_t j = background / ellipse_level_set.cells_x();
+      if (ellipse_level_set.classify_cell(i, j) ==
+          topd2::geometry::CellLocation2D::inside &&
+          interior_design_index == active_density.size())
+        interior_design_index = active;
+      if (ellipse_level_set.classify_cell(i, j) ==
+          topd2::geometry::CellLocation2D::cut &&
+          cut_design_index == active_density.size())
+        cut_design_index = active;
+    }
+  const auto density_fd_error = [&](const std::size_t active) {
+    constexpr double step = 1e-5;
+    auto plus_density = active_density;
+    auto minus_density = active_density;
+    plus_density[active] += step;
+    minus_density[active] -= step;
+    const auto plus = topd2::models::solve_implicit_heat_density_2d(
+      ellipse_level_set, plus_density, density_options);
+    const auto minus = topd2::models::solve_implicit_heat_density_2d(
+      ellipse_level_set, minus_density, density_options);
+    const double finite_difference =
+      (plus.thermal_compliance - minus.thermal_compliance) / (2.0 * step);
+    const double analytic =
+      density_state.compliance_density_gradient[active];
+    const double compliance_error =
+      std::abs(analytic - finite_difference) /
+      std::max(1.0, std::abs(finite_difference));
+    const double volume_difference =
+      (plus.design_volume_fraction - minus.design_volume_fraction) /
+      (2.0 * step);
+    const double volume_error = std::abs(
+      density_state.cell_volume_gradient[active] - volume_difference);
+    return std::array<double, 2>{{compliance_error, volume_error}};
+  };
+  const auto interior_fd_errors =
+    interior_design_index < active_density.size() ?
+      density_fd_error(interior_design_index) : std::array<double, 2>{{1.0, 1.0}};
+  const auto cut_fd_errors =
+    cut_design_index < active_density.size() ?
+      density_fd_error(cut_design_index) : std::array<double, 2>{{1.0, 1.0}};
+  const double volume_gradient_error =
+    density_state.cell_volume_gradient.empty() ? 1.0 :
+      std::abs(std::accumulate(density_state.cell_volume_gradient.begin(),
+                               density_state.cell_volume_gradient.end(), 0.0) -
+               1.0);
 
   constexpr std::size_t clipped_n = 33;
   constexpr double clipped_box_half_width = 1.2;
@@ -184,6 +248,23 @@ int main()
       return 1;
     }
 
+  if (interior_design_index >= active_density.size() ||
+      cut_design_index >= active_density.size() ||
+      density_state.compliance_density_gradient.size() != active_density.size() ||
+      density_state.cell_volume_gradient.size() != active_density.size() ||
+      !(density_state.thermal_compliance > 0.0) ||
+      std::abs(density_state.design_volume_fraction - 0.65) > 1e-12 ||
+      volume_gradient_error > 1e-12 ||
+      interior_fd_errors[0] > 2e-4 || cut_fd_errors[0] > 2e-4 ||
+      interior_fd_errors[1] > 1e-8 || cut_fd_errors[1] > 1e-8)
+    {
+      std::cerr << "cut-domain SIMP compliance or volume derivative failed: "
+                << interior_fd_errors[0] << "/" << cut_fd_errors[0] << "/"
+                << interior_fd_errors[1] << "/" << cut_fd_errors[1] << "/"
+                << volume_gradient_error << '\n';
+      return 1;
+    }
+
   if (!(clipped.exterior_dirichlet_measure > 0.8 &&
         clipped.exterior_dirichlet_measure < 1.2) ||
       clipped.empty_intersected_cell_count != 0 ||
@@ -272,6 +353,12 @@ int main()
             << fine.relative_heat_balance << ", sampled ellipse DoFs "
             << ellipse.degrees_of_freedom << ", L2 " << ellipse.l2_error
             << ", balance " << ellipse.relative_heat_balance
+            << ", cut SIMP active cells/compliance " << active_density.size()
+            << "/" << density_state.thermal_compliance
+            << ", compliance FD errors " << interior_fd_errors[0] << "/"
+            << cut_fd_errors[0] << ", volume FD errors "
+            << interior_fd_errors[1] << "/" << cut_fd_errors[1]
+            << ", summed volume gradient error " << volume_gradient_error
             << ", clipped boundary measure "
             << clipped.exterior_dirichlet_measure << ", clipped balance "
             << clipped.relative_heat_balance << ", clipped L2 "

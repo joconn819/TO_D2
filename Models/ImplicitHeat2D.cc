@@ -75,7 +75,12 @@ namespace topd2::models
       const double exact_constant,
       const unsigned int dirichlet_boundary_tag,
       const double solution_offset,
-      const std::vector<unsigned int> &dirichlet_box_boundary_tags)
+      const std::vector<unsigned int> &dirichlet_box_boundary_tags,
+      const std::vector<double> *active_density = nullptr,
+      const double minimum_density = 0.0,
+      const double minimum_conductivity_ratio = 0.0,
+      const double simp_exponent = 0.0,
+      const bool homogeneous_dirichlet = false)
     {
       using namespace dealii;
       if (!(std::isfinite(nitsche_penalty) && nitsche_penalty > 0.0) ||
@@ -218,6 +223,41 @@ namespace topd2::models
       result.nonmanifold_interface_vertices =
         domain_preview.nonmanifold_interface_vertex_count;
 
+      result.active_background_cell_indices =
+        domain_preview.active_background_cell_indices;
+      const std::size_t active_cell_count =
+        result.active_background_cell_indices.size();
+      result.cell_inside_areas.assign(active_cell_count, 0.0);
+      result.cell_volume_gradient.assign(active_cell_count, 0.0);
+      std::vector<double> cell_conductivity(active_cell_count, 1.0);
+      std::vector<double> conductivity_derivative(active_cell_count, 0.0);
+      if (active_density != nullptr)
+        {
+          if (active_density->size() != active_cell_count ||
+              !(std::isfinite(minimum_density) &&
+                minimum_density >= 0.0 && minimum_density < 1.0) ||
+              !(std::isfinite(minimum_conductivity_ratio) &&
+                minimum_conductivity_ratio > 0.0 &&
+                minimum_conductivity_ratio < 1.0) ||
+              !(std::isfinite(simp_exponent) && simp_exponent > 0.0))
+            throw std::invalid_argument(
+              "invalid cut-domain density or SIMP options");
+          result.compliance_density_gradient.assign(active_cell_count, 0.0);
+          for (std::size_t active = 0; active < active_cell_count; ++active)
+            {
+              const double rho = (*active_density)[active];
+              if (!std::isfinite(rho) || rho < minimum_density || rho > 1.0)
+                throw std::invalid_argument(
+                  "cut-domain active densities must lie in [minimum_density, 1]");
+              cell_conductivity[active] = minimum_conductivity_ratio +
+                (1.0 - minimum_conductivity_ratio) *
+                  std::pow(rho, simp_exponent);
+              conductivity_derivative[active] =
+                (1.0 - minimum_conductivity_ratio) * simp_exponent *
+                std::pow(rho, simp_exponent - 1.0);
+            }
+        }
+
       dof_handler.distribute_dofs(finite_elements);
       result.degrees_of_freedom = dof_handler.n_dofs();
       if (result.degrees_of_freedom == 0)
@@ -299,6 +339,11 @@ namespace topd2::models
       std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
       const double ghost_penalty_value = ghost_penalty;
       const double nitsche_penalty_value = nitsche_penalty;
+      const auto active_index =
+        [&](const Triangulation<2>::active_cell_iterator &cell) {
+          return domain_preview.active_index_by_background_cell[
+            cell->active_cell_index()];
+        };
 
       for (const auto &cell : dof_handler.active_cell_iterators())
         if (cell->active_fe_index() == q1_index)
@@ -306,6 +351,12 @@ namespace topd2::models
             local_matrix = 0.0;
             local_rhs = 0.0;
             const double h = cell->minimum_vertex_distance();
+            const std::size_t design_index = active_index(cell);
+            if (design_index >= active_cell_count)
+              throw std::logic_error(
+                "active finite-element cell has no cut-domain design index");
+            const double local_conductivity =
+              cell_conductivity[design_index];
             nonmatching_values.reinit(cell);
             const auto &inside_values =
               nonmatching_values.get_inside_fe_values();
@@ -314,7 +365,7 @@ namespace topd2::models
                 for (const unsigned int i : inside_values->dof_indices())
                   {
                     for (const unsigned int j : inside_values->dof_indices())
-                      local_matrix(i, j) +=
+                      local_matrix(i, j) += local_conductivity *
                         inside_values->shape_grad(i, q) *
                         inside_values->shape_grad(j, q) *
                         inside_values->JxW(q);
@@ -332,7 +383,7 @@ namespace topd2::models
                   const Tensor<1, 2> normal =
                     surface_values->normal_vector(q);
                   const auto &point = surface_values->quadrature_point(q);
-                  const double boundary_value =
+                  const double boundary_value = homogeneous_dirichlet ? 0.0 :
                     exact_constant + solution_offset -
                     (point[0] - exact_center.x) *
                       (point[0] - exact_center.x) -
@@ -341,6 +392,7 @@ namespace topd2::models
                   for (const unsigned int i : surface_values->dof_indices())
                     {
                       local_rhs(i) +=
+                        local_conductivity *
                         (-normal * surface_values->shape_grad(i, q) +
                          nitsche_penalty_value / h *
                            surface_values->shape_value(i, q)) *
@@ -348,6 +400,7 @@ namespace topd2::models
                       for (const unsigned int j :
                            surface_values->dof_indices())
                         local_matrix(i, j) +=
+                          local_conductivity *
                           (-normal * surface_values->shape_grad(j, q) *
                              surface_values->shape_value(i, q) -
                            normal * surface_values->shape_grad(i, q) *
@@ -381,14 +434,16 @@ namespace topd2::models
                         const auto &point =
                           face_values.quadrature_point(q);
                         const double boundary_value =
-                          exact_constant + solution_offset -
+                          (homogeneous_dirichlet ? 0.0 :
+                           exact_constant + solution_offset -
                           (point[0] - exact_center.x) *
                             (point[0] - exact_center.x) -
                           (point[1] - exact_center.y) *
-                            (point[1] - exact_center.y);
+                            (point[1] - exact_center.y));
                         for (unsigned int i = 0; i < dofs_per_cell; ++i)
                           {
                             local_rhs(i) +=
+                              local_conductivity *
                               (-normal *
                                  face_values.shape_grad(i, q) +
                                nitsche_penalty_value / h *
@@ -397,6 +452,7 @@ namespace topd2::models
                               face_values.JxW(q);
                             for (unsigned int j = 0; j < dofs_per_cell; ++j)
                               local_matrix(i, j) +=
+                                local_conductivity *
                                 (-normal *
                                    face_values.shape_grad(j, q) *
                                    face_values.shape_value(i, q) -
@@ -475,6 +531,11 @@ namespace topd2::models
         if (cell->active_fe_index() == q1_index)
           {
             const double h = cell->minimum_vertex_distance();
+            const std::size_t design_index = active_index(cell);
+            const double local_conductivity =
+              cell_conductivity[design_index];
+            const double local_conductivity_derivative =
+              conductivity_derivative[design_index];
             double cell_inside_area = 0.0;
             nonmatching_values.reinit(cell);
             const auto &inside_values =
@@ -482,22 +543,34 @@ namespace topd2::models
             if (inside_values)
               {
                 std::vector<double> values(inside_values->n_quadrature_points);
+                std::vector<Tensor<1, 2>> gradients(
+                  inside_values->n_quadrature_points);
                 inside_values->get_function_values(solution, values);
+                inside_values->get_function_gradients(solution, gradients);
                 for (const unsigned int q : inside_values->quadrature_point_indices())
                   {
                     const auto &point = inside_values->quadrature_point(q);
-                    const double exact =
+                    const double exact = homogeneous_dirichlet ? 0.0 :
                       exact_constant + solution_offset -
                       (point[0] - exact_center.x) *
                         (point[0] - exact_center.x) -
                       (point[1] - exact_center.y) *
                         (point[1] - exact_center.y);
-                    l2_error_squared +=
-                      std::pow(values[q] - exact, 2) * inside_values->JxW(q);
+                    if (!homogeneous_dirichlet)
+                      l2_error_squared +=
+                        std::pow(values[q] - exact, 2) * inside_values->JxW(q);
                     cell_inside_area += inside_values->JxW(q);
                     result.inside_area += inside_values->JxW(q);
+                    result.cell_inside_areas[design_index] +=
+                      inside_values->JxW(q);
+                    result.thermal_compliance +=
+                      source_value * values[q] * inside_values->JxW(q);
                     result.generated_heat +=
                       source_value * inside_values->JxW(q);
+                    if (active_density != nullptr)
+                      result.compliance_density_gradient[design_index] -=
+                        local_conductivity_derivative *
+                        gradients[q].norm_square() * inside_values->JxW(q);
                   }
               }
 
@@ -525,16 +598,27 @@ namespace topd2::models
                      surface_values->quadrature_point_indices())
                   {
                     const auto &point = surface_values->quadrature_point(q);
-                    const double boundary_value =
+                    const double boundary_value = homogeneous_dirichlet ? 0.0 :
                       exact_constant + solution_offset -
                       (point[0] - exact_center.x) *
                         (point[0] - exact_center.x) -
                       (point[1] - exact_center.y) *
                         (point[1] - exact_center.y);
                     result.nitsche_boundary_heat_rate +=
+                      local_conductivity *
                       (-gradients[q] * surface_values->normal_vector(q) +
                        penalty_h / h * (values[q] - boundary_value)) *
                       surface_values->JxW(q);
+                    if (active_density != nullptr)
+                      {
+                        const double normal_gradient =
+                          gradients[q] * surface_values->normal_vector(q);
+                        result.compliance_density_gradient[design_index] +=
+                          local_conductivity_derivative *
+                          (2.0 * normal_gradient * values[q] -
+                           penalty_h / h * values[q] * values[q]) *
+                          surface_values->JxW(q);
+                      }
                   }
               }
           }
@@ -543,6 +627,11 @@ namespace topd2::models
         if (boundary_cell->active_fe_index() == q1_index)
           {
             const double h = boundary_cell->minimum_vertex_distance();
+            const std::size_t design_index = active_index(boundary_cell);
+            const double local_conductivity =
+              cell_conductivity[design_index];
+            const double local_conductivity_derivative =
+              conductivity_derivative[design_index];
             for (const unsigned int face : boundary_cell->face_indices())
               if (boundary_cell->at_boundary(face) &&
                   selected_box_tags.count(
@@ -566,22 +655,41 @@ namespace topd2::models
                         {
                           const auto &point =
                             face_values.quadrature_point(q);
-                          const double boundary_value =
+                          const double boundary_value = homogeneous_dirichlet ? 0.0 :
                             exact_constant + solution_offset -
                             (point[0] - exact_center.x) *
                               (point[0] - exact_center.x) -
                             (point[1] - exact_center.y) *
                               (point[1] - exact_center.y);
                           result.nitsche_boundary_heat_rate +=
+                            local_conductivity *
                             (-gradients[q] *
                                face_values.normal_vector(q) +
                              penalty_h / h * (values[q] - boundary_value)) *
                             face_values.JxW(q);
+                          if (active_density != nullptr)
+                            {
+                              const double normal_gradient =
+                                gradients[q] * face_values.normal_vector(q);
+                              result.compliance_density_gradient[design_index] +=
+                                local_conductivity_derivative *
+                                (2.0 * normal_gradient * values[q] -
+                                 penalty_h / h * values[q] * values[q]) *
+                                face_values.JxW(q);
+                            }
                           result.exterior_dirichlet_measure +=
                             face_values.JxW(q);
                         }
                     }
                 }
+          }
+      if (active_density != nullptr)
+        for (std::size_t active = 0; active < active_cell_count; ++active)
+          {
+            const double weight =
+              result.cell_inside_areas[active] / result.inside_area;
+            result.cell_volume_gradient[active] = weight;
+            result.design_volume_fraction += weight * (*active_density)[active];
           }
       result.relative_heat_balance =
         std::abs(result.generated_heat - result.nitsche_boundary_heat_rate) /
@@ -643,5 +751,34 @@ namespace topd2::models
       level_set, options.nitsche_penalty, options.ghost_penalty,
       {0.0, 0.0}, 1.0, options.dirichlet_boundary_tag,
       options.solution_offset, options.dirichlet_box_boundary_tags);
+  }
+
+  ImplicitHeatCircleResult2D solve_implicit_heat_density_2d(
+    const geometry::SampledLevelSet2D &level_set,
+    const std::vector<double> &active_density,
+    const ImplicitHeatDensityOptions2D &options)
+  {
+    if (!(std::isfinite(options.minimum_density) &&
+          options.minimum_density >= 0.0 && options.minimum_density < 1.0) ||
+        !(std::isfinite(options.minimum_conductivity_ratio) &&
+          options.minimum_conductivity_ratio > 0.0 &&
+          options.minimum_conductivity_ratio < 1.0) ||
+        !(std::isfinite(options.simp_exponent) &&
+          options.simp_exponent > 0.0))
+      throw std::invalid_argument("invalid cut-domain SIMP options");
+    return solve_implicit_heat_field_2d(
+      level_set,
+      options.nitsche_penalty,
+      options.ghost_penalty,
+      {0.0, 0.0},
+      0.0,
+      options.dirichlet_boundary_tag,
+      0.0,
+      options.dirichlet_box_boundary_tags,
+      &active_density,
+      options.minimum_density,
+      options.minimum_conductivity_ratio,
+      options.simp_exponent,
+      true);
   }
 }

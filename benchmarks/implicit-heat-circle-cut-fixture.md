@@ -52,6 +52,17 @@ Twelve sampled ellipse solves combine four square background grids with three su
 
 The most severe represented cut is not monotone with mesh spacing because each grid samples a different interface placement. The CG count rises with mesh size while all twelve small systems converge cleanly; this is a targeted robustness screen, not a uniform conditioning bound or a large-mesh preconditioner qualification.
 
+## Fixed-domain SIMP derivative and cut-volume check
+
+The same sampled ellipse is analyzed with one density per retained background cell (190 design cells), SIMP exponent 3, minimum density 0.05, and minimum conductivity ratio 0.02. Homogeneous Dirichlet data are applied on the embedded tag; ghost-penalty stabilization is independent of density in this first derivative slice. The thermal-compliance response is 1.78235. The analytic derivative includes the cut-volume stiffness and density-scaled Nitsche matrix terms. Centered re-solves with step `1e−5` check one fully inside cell and one boundary-adjacent cut cell:
+
+| Design cell | Compliance derivative difference | Cut-volume derivative difference |
+| --- | ---: | ---: |
+| Interior | 1.33431e−11 | 5.31131e−13 |
+| Cut | 4.94887e−11 | 2.14747e−12 |
+
+The normalized cut-volume gradient sums to one within 6.66e−15, and the uniform 0.65 design has volume fraction 0.65. This is a fixed-density derivative check only: no density filter, optimizer, conformal comparison, or optimization case contract is included.
+
 ## Clipped exterior-face tag check
 
 A sampled radius-0.91 circle centered at `(-0.437,0)` is clipped by the `x_min` side of a 32×32 background grid on `[-1.2,1.2]²`. The embedded arc uses tag 1; the physical `x_min` face uses exterior tag 10 and receives the manufactured polynomial’s inhomogeneous Nitsche data. Nonmatching face quadrature integrates only the part of the box face inside the sampled domain. The selected face measure is 0.989891, L2 error is 2.23415e−3, algebraic residual is below 1e−9, and total embedded-plus-exterior heat-balance error is 1.62289e−12. Running with tag 10 unselected gives zero exterior Dirichlet measure and L2 error 0.388426, confirming that tag selection changes the solution. Unknown exterior tags are rejected.

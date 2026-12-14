@@ -25,3 +25,15 @@ Both runs share the same initial field and finish at compliance approximately 9.
 - `resource-unscaled.txt`, `resource-equilibrated.txt`: measured process summaries
 
 To replay either variant, use a fresh `--output-dir` and the case file. The unscaled variant corresponds to the committed baseline implementation; the equilibrated variant records the now-discarded experiment.
+
+## Follow-up on the filtered GMRES failure
+
+The separate 32×16 uniform-start solve with filter radius 0.1875 stopped when
+GMRES reached 10,000 iterations at relative residual 1.02e−4. It produced no
+optimization checkpoint. Its matrix-free configuration already uses restart
+150, a 1e−7 tolerance, and a Schur solve built from the limited-memory inverse
+Hessian. The equilibration probe above therefore does not support changing the
+Schur scaling. A new regression compares the low-rank inverse representation
+used by the Schur builder with the two-loop inverse after dynamic scale updates;
+it passes. The failure remains unexplained, and the next useful evidence is
+late-state Schur pivot and true-residual data across GMRES restarts.

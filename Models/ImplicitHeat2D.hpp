@@ -42,6 +42,12 @@ namespace topd2::models
     double relative_algebraic_residual = 0.0;
     double l2_error = 0.0;
     double exterior_dirichlet_measure = 0.0;
+    double thermal_compliance = 0.0;
+    double design_volume_fraction = 0.0;
+    std::vector<std::size_t> active_background_cell_indices;
+    std::vector<double> cell_inside_areas;
+    std::vector<double> cell_volume_gradient;
+    std::vector<double> compliance_density_gradient;
   };
 
   struct ImplicitHeatSampledOptions2D
@@ -55,6 +61,17 @@ namespace topd2::models
     // Selected exterior box-face tags receive Dirichlet Nitsche treatment.
     // Other clipped exterior portions carry the natural zero-flux condition.
     std::vector<unsigned int> dirichlet_box_boundary_tags;
+  };
+
+  struct ImplicitHeatDensityOptions2D
+  {
+    double nitsche_penalty = 10.0;
+    double ghost_penalty = 0.5;
+    unsigned int dirichlet_boundary_tag = 1;
+    std::vector<unsigned int> dirichlet_box_boundary_tags;
+    double minimum_density = 1e-3;
+    double minimum_conductivity_ratio = 1e-3;
+    double simp_exponent = 3.0;
   };
 
   /** Solve a manufactured Poisson/heat problem on a sampled implicit disk.
@@ -76,4 +93,18 @@ namespace topd2::models
   ImplicitHeatCircleResult2D solve_implicit_heat_sampled_2d(
     const geometry::SampledLevelSet2D &level_set,
     const ImplicitHeatSampledOptions2D &options = {});
+
+  /** Fixed-domain density analysis on retained background cells.
+   *
+   * `active_density` is ordered by the solver's retained row-major cells.
+   * It uses SIMP conductivity, homogeneous Dirichlet data on selected
+   * embedded/exterior tags, and volumetric heat source 4. The reported
+   * compliance and its density derivative include cut-volume integration and
+   * density-scaled Nitsche terms. Ghost stabilization is density-independent
+   * in this validation slice.
+   */
+  ImplicitHeatCircleResult2D solve_implicit_heat_density_2d(
+    const geometry::SampledLevelSet2D &level_set,
+    const std::vector<double> &active_density,
+    const ImplicitHeatDensityOptions2D &options = {});
 }

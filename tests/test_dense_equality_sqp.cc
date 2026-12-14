@@ -55,6 +55,32 @@ int main()
             return EXIT_FAILURE;
           }
     }
+  const auto low_rank_inverse = limited_bfgs.inverse_low_rank_representation();
+  for (std::size_t column = 0; column < 3; ++column)
+    {
+      DenseVector basis(3, 0.0);
+      basis[column] = 1.0;
+      DenseVector represented(3, 0.0);
+      for (std::size_t i = 0; i < 3; ++i)
+        represented[i] = low_rank_inverse.alpha * basis[i];
+      for (std::size_t a = 0; a < low_rank_inverse.basis_columns.size(); ++a)
+        for (std::size_t b = 0; b < low_rank_inverse.basis_columns.size(); ++b)
+          {
+            double projection = 0.0;
+            for (std::size_t j = 0; j < 3; ++j)
+              projection += low_rank_inverse.basis_columns[b][j] * basis[j];
+            for (std::size_t i = 0; i < 3; ++i)
+              represented[i] += low_rank_inverse.basis_columns[a][i] *
+                low_rank_inverse.core[a][b] * projection;
+          }
+      const auto expected = limited_bfgs.apply_inverse(basis);
+      for (std::size_t i = 0; i < 3; ++i)
+        if (std::abs(represented[i] - expected[i]) > 2e-12)
+          {
+            std::cerr << "limited-memory low-rank inverse representation mismatch\n";
+            return EXIT_FAILURE;
+          }
+    }
   dense_sqp_detail::LimitedMemoryBFGS fifo_bfgs(1);
   fifo_bfgs.reset(1.0, 2);
   const bool first_fifo_update = fifo_bfgs.update({1.0, 0.0}, {2.0, 0.0});
