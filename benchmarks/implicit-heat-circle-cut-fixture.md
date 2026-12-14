@@ -63,6 +63,25 @@ The same sampled ellipse is analyzed with one density per retained background ce
 
 The normalized cut-volume gradient sums to one within 6.66e−15, and the uniform 0.65 design has volume fraction 0.65. This is a fixed-density derivative check only: no density filter, optimizer, conformal comparison, or optimization case contract is included.
 
+## Filtered design-gradient chain check
+
+The retained-cell point filter uses physical cell centers, the cut-volume
+measures above, and radius 0.16. It maps design variables to physical SIMP
+density; compliance and normalized cut-volume derivatives are propagated back
+with the filter transpose. Centered full re-solves perturb one interior and
+one cut-cell design variable:
+
+| Design variable | Compliance derivative difference | Cut-volume derivative difference |
+| --- | ---: | ---: |
+| Interior | 2.06256e−11 | 1.77569e−12 |
+| Cut | 1.06369e−10 | 1.59215e−12 |
+
+The transposed cut-volume gradient sums to one within 6.00e−15. The checks use
+the same row-normalized, measure-weighted point-filter implementation as the
+other irregular-mesh design paths. This verifies the fixed-domain derivative
+chain; it does not yet connect a filter to a cut-domain optimizer or establish
+agreement with a conformal boundary patch.
+
 ## Clipped exterior-face tag check
 
 A sampled radius-0.91 circle centered at `(-0.437,0)` is clipped by the `x_min` side of a 32×32 background grid on `[-1.2,1.2]²`. The embedded arc uses tag 1; the physical `x_min` face uses exterior tag 10 and receives the manufactured polynomial’s inhomogeneous Nitsche data. Nonmatching face quadrature integrates only the part of the box face inside the sampled domain. The selected face measure is 0.989891, L2 error is 2.23415e−3, algebraic residual is below 1e−9, and total embedded-plus-exterior heat-balance error is 1.62289e−12. Running with tag 10 unselected gives zero exterior Dirichlet measure and L2 error 0.388426, confirming that tag selection changes the solution. Unknown exterior tags are rejected.

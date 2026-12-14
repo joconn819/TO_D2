@@ -1,4 +1,7 @@
 #include "../Models/ImplicitHeat2D.hpp"
+#include "../Design/DensityFilterFromPoints.hpp"
+
+#include <Kokkos_Core.hpp>
 
 #include <algorithm>
 #include <array>
@@ -8,8 +11,17 @@
 #include <stdexcept>
 #include <vector>
 
-int main()
+int main(int argc, char **argv)
 {
+  Kokkos::initialize(argc, argv);
+  struct KokkosFinalizer
+  {
+    ~KokkosFinalizer()
+    {
+      if (Kokkos::is_initialized())
+        Kokkos::finalize();
+    }
+  } kokkos_finalizer;
   using topd2::models::ImplicitHeatCircleOptions2D;
   using topd2::models::solve_implicit_heat_circle_2d;
 
@@ -123,6 +135,79 @@ int main()
       std::abs(std::accumulate(density_state.cell_volume_gradient.begin(),
                                density_state.cell_volume_gradient.end(), 0.0) -
                1.0);
+
+  using CutFilter = topd2::DensityFilterFromPoints<Kokkos::Serial, 2>;
+  using FilterView = Kokkos::View<double *, Kokkos::HostSpace>;
+  std::vector<CutFilter::Point> active_centers;
+  active_centers.reserve(density_state.active_background_cell_indices.size());
+  const double cell_dx = (ellipse_level_set.x_max() - ellipse_level_set.x_min()) /
+    static_cast<double>(ellipse_level_set.cells_x());
+  const double cell_dy = (ellipse_level_set.y_max() - ellipse_level_set.y_min()) /
+    static_cast<double>(ellipse_level_set.cells_y());
+  for (const std::size_t background :
+       density_state.active_background_cell_indices)
+    {
+      const std::size_t i = background % ellipse_level_set.cells_x();
+      const std::size_t j = background / ellipse_level_set.cells_x();
+      const CutFilter::Point center{{
+        ellipse_level_set.x_min() + (static_cast<double>(i) + 0.5) * cell_dx,
+        ellipse_level_set.y_min() + (static_cast<double>(j) + 0.5) * cell_dy}};
+      active_centers.push_back(center);
+    }
+  CutFilter cut_filter(active_centers, density_state.cell_inside_areas, 0.16);
+  FilterView design_view("cut_design_density", active_density.size());
+  FilterView physical_view("cut_physical_density", active_density.size());
+  FilterView physical_gradient_view("cut_physical_gradient", active_density.size());
+  FilterView design_gradient_view("cut_design_gradient", active_density.size());
+  const auto filter_design = [&](const std::vector<double> &design) {
+    for (std::size_t i = 0; i < design.size(); ++i)
+      design_view(i) = design[i];
+    cut_filter.apply(design_view, physical_view);
+    std::vector<double> physical(design.size());
+    for (std::size_t i = 0; i < physical.size(); ++i)
+      physical[i] = physical_view(i);
+    return physical;
+  };
+  const auto filtered_state = topd2::models::solve_implicit_heat_density_2d(
+    ellipse_level_set, filter_design(active_density), density_options);
+  for (std::size_t i = 0; i < active_density.size(); ++i)
+    physical_gradient_view(i) = filtered_state.compliance_density_gradient[i];
+  cut_filter.apply_transpose(physical_gradient_view, design_gradient_view);
+  std::vector<double> compliance_design_gradient(active_density.size());
+  for (std::size_t i = 0; i < active_density.size(); ++i)
+    compliance_design_gradient[i] = design_gradient_view(i);
+  for (std::size_t i = 0; i < active_density.size(); ++i)
+    physical_gradient_view(i) = filtered_state.cell_volume_gradient[i];
+  cut_filter.apply_transpose(physical_gradient_view, design_gradient_view);
+  std::vector<double> volume_design_gradient(active_density.size());
+  for (std::size_t i = 0; i < active_density.size(); ++i)
+    volume_design_gradient[i] = design_gradient_view(i);
+  const auto filtered_density_fd_error = [&](const std::size_t active) {
+    constexpr double step = 1e-5;
+    auto plus_design = active_density;
+    auto minus_design = active_density;
+    plus_design[active] += step;
+    minus_design[active] -= step;
+    const auto plus = topd2::models::solve_implicit_heat_density_2d(
+      ellipse_level_set, filter_design(plus_design), density_options);
+    const auto minus = topd2::models::solve_implicit_heat_density_2d(
+      ellipse_level_set, filter_design(minus_design), density_options);
+    const double compliance_difference =
+      (plus.thermal_compliance - minus.thermal_compliance) / (2.0 * step);
+    const double volume_difference =
+      (plus.design_volume_fraction - minus.design_volume_fraction) / (2.0 * step);
+    return std::array<double, 2>{{
+      std::abs(compliance_design_gradient[active] - compliance_difference) /
+        std::max(1.0, std::abs(compliance_difference)),
+      std::abs(volume_design_gradient[active] - volume_difference)}};
+  };
+  const auto filtered_interior_fd_errors =
+    filtered_density_fd_error(interior_design_index);
+  const auto filtered_cut_fd_errors =
+    filtered_density_fd_error(cut_design_index);
+  const double filtered_volume_gradient_sum_error = std::abs(
+    std::accumulate(volume_design_gradient.begin(),
+                    volume_design_gradient.end(), 0.0) - 1.0);
 
   constexpr std::size_t clipped_n = 33;
   constexpr double clipped_box_half_width = 1.2;
@@ -256,12 +341,22 @@ int main()
       std::abs(density_state.design_volume_fraction - 0.65) > 1e-12 ||
       volume_gradient_error > 1e-12 ||
       interior_fd_errors[0] > 2e-4 || cut_fd_errors[0] > 2e-4 ||
-      interior_fd_errors[1] > 1e-8 || cut_fd_errors[1] > 1e-8)
+      interior_fd_errors[1] > 1e-8 || cut_fd_errors[1] > 1e-8 ||
+      filtered_interior_fd_errors[0] > 2e-4 ||
+      filtered_cut_fd_errors[0] > 2e-4 ||
+      filtered_interior_fd_errors[1] > 1e-8 ||
+      filtered_cut_fd_errors[1] > 1e-8 ||
+      filtered_volume_gradient_sum_error > 1e-12)
     {
       std::cerr << "cut-domain SIMP compliance or volume derivative failed: "
                 << interior_fd_errors[0] << "/" << cut_fd_errors[0] << "/"
                 << interior_fd_errors[1] << "/" << cut_fd_errors[1] << "/"
-                << volume_gradient_error << '\n';
+                << volume_gradient_error << "; filtered "
+                << filtered_interior_fd_errors[0] << "/"
+                << filtered_cut_fd_errors[0] << "/"
+                << filtered_interior_fd_errors[1] << "/"
+                << filtered_cut_fd_errors[1] << "/"
+                << filtered_volume_gradient_sum_error << '\n';
       return 1;
     }
 
@@ -359,6 +454,12 @@ int main()
             << cut_fd_errors[0] << ", volume FD errors "
             << interior_fd_errors[1] << "/" << cut_fd_errors[1]
             << ", summed volume gradient error " << volume_gradient_error
+            << ", filtered compliance FD errors "
+            << filtered_interior_fd_errors[0] << "/"
+            << filtered_cut_fd_errors[0] << ", filtered volume FD errors "
+            << filtered_interior_fd_errors[1] << "/"
+            << filtered_cut_fd_errors[1] << ", filtered volume gradient sum "
+            << filtered_volume_gradient_sum_error
             << ", clipped boundary measure "
             << clipped.exterior_dirichlet_measure << ", clipped balance "
             << clipped.relative_heat_balance << ", clipped L2 "
