@@ -25,6 +25,7 @@ add_executable(topd2
   Models/HeatSANDOptimization.cc
   Models/Heat3D.cc
   Models/ImplicitHeat2D.cc
+  Models/ImplicitHeatNested2D.cc
   Models/ImplicitElasticity2D.cc
   Models/ConformalEllipseHeat2D.cc
   Models/ImplicitHeatSAND2D.cc)
@@ -44,6 +45,12 @@ add_executable(implicit_heat_circle_shape_derivative
   benchmarks/implicit_heat_circle_shape_derivative.cc
   Models/ImplicitHeat2D.cc)
 deal_ii_setup_target(implicit_heat_circle_shape_derivative)
+
+add_executable(implicit_heat_nested_nand
+  benchmarks/implicit_heat_nested_nand.cc
+  Models/ImplicitHeat2D.cc Models/ImplicitHeatNested2D.cc
+  Models/ConformalEllipseHeat2D.cc)
+deal_ii_setup_target(implicit_heat_nested_nand)
 
 include(CTest)
 if(BUILD_TESTING)

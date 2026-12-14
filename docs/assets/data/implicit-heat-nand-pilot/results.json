@@ -1,0 +1,134 @@
+{
+  "benchmark": "Nested NAND optimization on a fixed sampled cut-heat ellipse with independent conformal reanalysis",
+  "command": "build/repo-serial/implicit_heat_nested_nand docs/assets/data/implicit-heat-nand-pilot",
+  "case": {
+    "grid_nodes": [
+      33,
+      29
+    ],
+    "bounds": [
+      -1.2,
+      1.3,
+      -1.1,
+      1.1
+    ],
+    "ellipse_center": [
+      0.12,
+      -0.08
+    ],
+    "ellipse_semiaxes": [
+      0.72,
+      0.43
+    ],
+    "source": 4.0,
+    "nitsche_penalty": 10.0,
+    "ghost_penalty": 0.5,
+    "minimum_density": 0.05,
+    "minimum_conductivity_ratio": 0.02,
+    "simp_exponent": 3.0,
+    "density_filter_radius": 0.16,
+    "maximum_volume_fraction": 0.4,
+    "move_limit": 0.15,
+    "design_change_tolerance": 0.001,
+    "stable_updates": 5,
+    "maximum_iterations": 80,
+    "optimizer": "nested NAND; MMA update with one cut-volume inequality"
+  },
+  "optimization": {
+    "active_cells": 190,
+    "state_dofs": 223,
+    "updates": 64,
+    "stop_reason": "design_change_tolerance",
+    "initial_compliance": 6.13569567245,
+    "final_compliance": 2.78476948211,
+    "final_volume_fraction": 0.4,
+    "final_relative_residual": 5.53203316489e-14,
+    "final_relative_heat_balance": 5.83193583436e-14,
+    "max_resident_set_kib": 349084,
+    "wall_seconds": 54.41
+  },
+  "filtered_gradient_checks": [
+    {
+      "cell": "interior",
+      "cut_fraction": 1.0,
+      "objective_relative_error": 1.31774360802e-09,
+      "volume_relative_error": 2.71058919079e-10
+    },
+    {
+      "cell": "boundary_cut",
+      "cut_fraction": 0.0058221263469,
+      "objective_relative_error": 3.0331748744e-07,
+      "volume_relative_error": 2.22913391617e-07
+    }
+  ],
+  "conformal_reanalysis": [
+    {
+      "radial_cells": 16,
+      "angular_cells": 128,
+      "dofs": 2049,
+      "area": 0.972246526193,
+      "perimeter": 3.67013156058,
+      "compliance": 3.25743018409,
+      "projected_volume_fraction": 0.399563458744,
+      "relative_residual": 8.22692608482e-16,
+      "relative_heat_balance": 0.0258009429706,
+      "state_vs_cut_rms": 0.181666446528,
+      "state_vs_cut_max": 0.869240248309,
+      "compliance_relative_difference": 0.145102327685
+    },
+    {
+      "radial_cells": 32,
+      "angular_cells": 256,
+      "dofs": 8193,
+      "area": 0.972539436889,
+      "perimeter": 3.67040793554,
+      "compliance": 3.34147596969,
+      "projected_volume_fraction": 0.399629943248,
+      "relative_residual": 1.60629295238e-15,
+      "relative_heat_balance": 0.020327218671,
+      "state_vs_cut_rms": 0.201487738024,
+      "state_vs_cut_max": 0.904014007889,
+      "state_vs_previous_conformal_rms": 0.0372750959514,
+      "compliance_relative_difference": 0.166604965182
+    },
+    {
+      "radial_cells": 64,
+      "angular_cells": 512,
+      "dofs": 32769,
+      "area": 0.972612672834,
+      "perimeter": 3.67047703124,
+      "compliance": 3.37990799876,
+      "projected_volume_fraction": 0.399684567061,
+      "relative_residual": 4.07517757671e-15,
+      "relative_heat_balance": 0.0118394772183,
+      "state_vs_cut_rms": 0.212062202482,
+      "state_vs_cut_max": 0.919427991541,
+      "state_vs_previous_conformal_rms": 0.0173498925272,
+      "state_vs_previous_conformal_max": 0.0332874802755,
+      "compliance_relative_difference": 0.176081277027
+    },
+    {
+      "radial_cells": 128,
+      "angular_cells": 1024,
+      "dofs": 131073,
+      "area": 0.972630982338,
+      "perimeter": 3.67049430528,
+      "compliance": 3.39953222119,
+      "projected_volume_fraction": 0.399664910231,
+      "relative_residual": 8.47264181955e-15,
+      "relative_heat_balance": 0.00624115595531,
+      "state_vs_cut_rms": 0.21736335193,
+      "state_vs_cut_max": 0.925350837008,
+      "state_vs_previous_conformal_rms": 0.00899649306186,
+      "state_vs_previous_conformal_max": 0.015481451386,
+      "compliance_relative_difference": 0.180837450298
+    }
+  ],
+  "limits": [
+    "This is one fixed sampled ellipse and one filtered starting density; no multi-start or mesh convergence of the optimizer is claimed.",
+    "The conformal reanalysis transfers the final cut-cell physical density to the nearest active background-cell center at each conformal quadrature point.",
+    "Conformal compliance differs from cut compliance by 17.6% on the finest reported mesh; common-point state RMS continues to change by 1.73e-2 between the two finest conformal meshes.",
+    "The conformal heat-balance discrepancy is 1.18% on the finest mesh, so independent reanalysis is diagnostic evidence and not a qualified parity result.",
+    "The nested optimizer is currently a library API and dedicated benchmark executable; it is not wired into the case-file CLI."
+  ]
+}

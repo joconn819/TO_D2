@@ -1,5 +1,7 @@
 #include "ConformalEllipseHeat2D.hpp"
 
+#include "../Geometry/CutCellDomain2D.hpp"
+
 #include <deal.II/base/quadrature_lib.h>
 #include <deal.II/dofs/dof_handler.h>
 #include <deal.II/dofs/dof_tools.h>
@@ -16,6 +18,8 @@
 #include <deal.II/numerics/vector_tools.h>
 
 #include <cmath>
+#include <functional>
+#include <limits>
 #include <stdexcept>
 
 namespace topd2::models
@@ -37,10 +41,13 @@ namespace topd2::models
     };
   }
 
-  ConformalEllipseHeatResult2D solve_conformal_ellipse_heat_2d(
+  static ConformalEllipseHeatResult2D solve_conformal_ellipse_heat_impl(
     const unsigned int nr,
     const unsigned int nt,
-    const std::vector<Point<2>> &points)
+    const std::vector<Point<2>> &points,
+    const std::function<double(const Point<2> &)> &conductivity_at,
+    const std::function<double(const Point<2> &)> &density_at,
+    const unsigned int quadrature_order)
   {
     if (nr < 1 || nt < 3)
       throw std::invalid_argument("ellipse mesh needs nr>=1 and nt>=3");
@@ -91,7 +98,7 @@ namespace topd2::models
     sparsity.copy_from(dsp);
     SparseMatrix<double> matrix(sparsity);
     Vector<double> rhs(dofs.n_dofs()), state(dofs.n_dofs());
-    QGaussSimplex<2> quad(2);
+    QGaussSimplex<2> quad(quadrature_order);
     FEValues<2> fe_values(fe, quad,
       update_values | update_gradients | update_quadrature_points | update_JxW_values);
     std::vector<types::global_dof_index> indices(fe.n_dofs_per_cell());
@@ -105,7 +112,9 @@ namespace topd2::models
             {
               local_rhs[i] += 4.0 * fe_values.shape_value(i, q) * fe_values.JxW(q);
               for (unsigned int j = 0; j < fe.n_dofs_per_cell(); ++j)
-                local(i,j) += kappa * (fe_values.shape_grad(i,q) * fe_values.shape_grad(j,q)) * fe_values.JxW(q);
+                local(i,j) += conductivity_at(fe_values.quadrature_point(q)) *
+                  (fe_values.shape_grad(i,q) * fe_values.shape_grad(j,q)) *
+                  fe_values.JxW(q);
             }
         cell->get_dof_indices(indices);
         constraints.distribute_local_to_global(local, local_rhs, indices, matrix, rhs);
@@ -120,21 +129,25 @@ namespace topd2::models
     out.angular_cells = nt;
     out.degrees_of_freedom = dofs.n_dofs();
     out.generated_heat = 4.0 * pi * a * b;
+    double density_volume = 0.0;
     for (const auto &cell : dofs.active_cell_iterators())
       {
         fe_values.reinit(cell);
         for (unsigned int q = 0; q < quad.size(); ++q)
           {
             out.area += fe_values.JxW(q);
+            density_volume += density_at(fe_values.quadrature_point(q)) *
+                              fe_values.JxW(q);
             cell->get_dof_indices(indices);
             out.compliance += 4.0 * fe_values.shape_value(0,q) * state[indices[0]] * fe_values.JxW(q);
             for (unsigned int i = 1; i < fe.n_dofs_per_cell(); ++i)
               out.compliance += 4.0 * fe_values.shape_value(i,q) * state[indices[i]] * fe_values.JxW(q);
           }
       }
-    QGauss<1> face_quad(2);
+    QGauss<1> face_quad(quadrature_order);
     FEFaceValues<2> face_values(fe, face_quad,
-      update_gradients | update_normal_vectors | update_JxW_values);
+      update_gradients | update_quadrature_points | update_normal_vectors |
+      update_JxW_values);
     for (const auto &cell : dofs.active_cell_iterators())
       for (unsigned int f = 0; f < cell->n_faces(); ++f)
         if (cell->face(f)->at_boundary())
@@ -144,11 +157,18 @@ namespace topd2::models
             for (unsigned int q = 0; q < face_quad.size(); ++q)
               {
                 out.perimeter += face_values.JxW(q);
-                out.boundary_heat_rate += -kappa * (face_values.shape_grad(0,q) * face_values.normal_vector(q)) * state[indices[0]] * face_values.JxW(q);
+                const double face_conductivity =
+                  conductivity_at(face_values.quadrature_point(q));
+                out.boundary_heat_rate += -face_conductivity *
+                  (face_values.shape_grad(0,q) * face_values.normal_vector(q)) *
+                  state[indices[0]] * face_values.JxW(q);
                 for (unsigned int i = 1; i < fe.n_dofs_per_cell(); ++i)
-                  out.boundary_heat_rate += -kappa * (face_values.shape_grad(i,q) * face_values.normal_vector(q)) * state[indices[i]] * face_values.JxW(q);
+                  out.boundary_heat_rate += -face_conductivity *
+                    (face_values.shape_grad(i,q) * face_values.normal_vector(q)) *
+                    state[indices[i]] * face_values.JxW(q);
               }
           }
+    out.density_volume_fraction = density_volume / out.area;
     out.relative_heat_balance = std::abs(out.generated_heat - out.boundary_heat_rate) / out.generated_heat;
     Vector<double> residual(dofs.n_dofs());
     matrix.vmult(residual, state);
@@ -173,5 +193,91 @@ namespace topd2::models
         out.sampled_state.push_back(found ? value : std::numeric_limits<double>::quiet_NaN());
       }
     return out;
+  }
+
+  ConformalEllipseHeatResult2D solve_conformal_ellipse_heat_2d(
+    const unsigned int nr,
+    const unsigned int nt,
+    const std::vector<Point<2>> &points)
+  {
+    return solve_conformal_ellipse_heat_impl(
+      nr, nt, points,
+      [](const Point<2> &) { return kappa; },
+      [](const Point<2> &) { return 0.65; }, 2);
+  }
+
+  ConformalEllipseHeatResult2D solve_conformal_ellipse_heat_2d(
+    const unsigned int nr,
+    const unsigned int nt,
+    const std::vector<Point<2>> &points,
+    const geometry::SampledLevelSet2D &density_grid,
+    const std::vector<double> &active_density,
+    const double minimum_conductivity_ratio,
+    const double simp_exponent)
+  {
+    if (active_density.empty() ||
+        !(std::isfinite(minimum_conductivity_ratio) &&
+          minimum_conductivity_ratio > 0.0 &&
+          minimum_conductivity_ratio < 1.0 &&
+          std::isfinite(simp_exponent) && simp_exponent > 0.0))
+      throw std::invalid_argument("invalid conformal density reanalysis data");
+    const auto descriptor = topd2::geometry::make_cut_cell_domain_2d(
+      density_grid, 12);
+    if (descriptor.active_background_cell_indices.size() !=
+        active_density.size())
+      throw std::invalid_argument(
+        "conformal reanalysis density size does not match active cut cells");
+
+    struct ActiveCell
+    {
+      Point<2> center;
+      double density;
+    };
+    const double dx = (density_grid.x_max() - density_grid.x_min()) /
+                      static_cast<double>(density_grid.cells_x());
+    const double dy = (density_grid.y_max() - density_grid.y_min()) /
+                      static_cast<double>(density_grid.cells_y());
+    std::vector<ActiveCell> cells;
+    cells.reserve(active_density.size());
+    for (std::size_t active = 0; active < active_density.size(); ++active)
+      {
+        const double rho = active_density[active];
+        if (!(std::isfinite(rho) && rho >= 0.0 && rho <= 1.0))
+          throw std::invalid_argument(
+            "conformal reanalysis density must lie in [0,1]");
+        const std::size_t background =
+          descriptor.active_background_cell_indices[active];
+        const std::size_t i = background % density_grid.cells_x();
+        const std::size_t j = background / density_grid.cells_x();
+        cells.push_back({Point<2>{
+                           density_grid.x_min() +
+                             (static_cast<double>(i) + 0.5) * dx,
+                           density_grid.y_min() +
+                             (static_cast<double>(j) + 0.5) * dy},
+                         rho});
+      }
+    const auto nearest_density = [cells = std::move(cells)](
+                                   const Point<2> &point) {
+      const ActiveCell *nearest = nullptr;
+      double minimum_distance = std::numeric_limits<double>::infinity();
+      for (const auto &cell : cells)
+        {
+          const double distance =
+            std::hypot(point[0] - cell.center[0], point[1] - cell.center[1]);
+          if (distance < minimum_distance)
+            {
+              minimum_distance = distance;
+              nearest = &cell;
+            }
+        }
+      return nearest->density;
+    };
+    const auto conductivity = [=](const Point<2> &point) {
+      return minimum_conductivity_ratio +
+             (1.0 - minimum_conductivity_ratio) *
+               std::pow(nearest_density(point), simp_exponent);
+    };
+    return solve_conformal_ellipse_heat_impl(
+      nr, nt, points, conductivity, nearest_density, 4);
   }
 }
