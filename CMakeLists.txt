@@ -35,6 +35,11 @@ add_executable(kkt_snapshot_replay
   Optimizers/SparseUMFPACKKKT.cc)
 deal_ii_setup_target(kkt_snapshot_replay)
 
+add_executable(conformal_ellipse_heat_convergence
+  benchmarks/conformal_ellipse_heat_convergence.cc
+  Models/ConformalEllipseHeat2D.cc Models/ImplicitHeat2D.cc)
+deal_ii_setup_target(conformal_ellipse_heat_convergence)
+
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)

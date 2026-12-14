@@ -1,0 +1,106 @@
+{
+  "case": {
+    "geometry": "off-center ellipse",
+    "center": [
+      0.12,
+      -0.08
+    ],
+    "semi_axes": [
+      0.72,
+      0.43
+    ],
+    "source": 4.0,
+    "density": 0.65,
+    "simp_exponent": 3.0,
+    "minimum_conductivity_ratio": 0.02,
+    "cut_ghost_penalty": 0.5,
+    "cut_preconditioner": "SSOR",
+    "cut_relative_tolerance": 1e-12,
+    "sample_points": 128
+  },
+  "cut_q1": [
+    {
+      "background_nodes": [
+        33,
+        29
+      ],
+      "dofs": 223,
+      "area": 0.96898103063,
+      "compliance": 1.7823508376,
+      "relative_heat_balance": 2.02800126263e-14,
+      "relative_algebraic_residual": 2.42722508759e-14,
+      "state_rms_vs_conformal_64x512": 0.0127984310542,
+      "state_max_vs_conformal_64x512": 0.0219927856833
+    },
+    {
+      "background_nodes": [
+        65,
+        57
+      ],
+      "dofs": 748,
+      "area": 0.971720349821,
+      "compliance": 1.8230075879,
+      "relative_heat_balance": 5.32420597727e-14,
+      "relative_algebraic_residual": 1.68042663118e-14,
+      "state_rms_vs_conformal_64x512": 0.00232222227968,
+      "state_max_vs_conformal_64x512": 0.00402417620043
+    },
+    {
+      "background_nodes": [
+        129,
+        113
+      ],
+      "dofs": 2770,
+      "area": 0.972408180086,
+      "compliance": 1.83159148807,
+      "relative_heat_balance": 1.90325608109e-13,
+      "relative_algebraic_residual": 5.75494513155e-15,
+      "state_rms_vs_conformal_64x512": 0.000507979080026,
+      "state_max_vs_conformal_64x512": 0.000824908981131
+    }
+  ],
+  "conformal_p1": [
+    {
+      "radial_cells": 16,
+      "angular_cells": 128,
+      "dofs": 2049,
+      "area": 0.972246526193,
+      "perimeter": 3.67013156058,
+      "compliance": 1.83086901519,
+      "relative_heat_balance": 0.0312984569968,
+      "relative_algebraic_residual": 4.34843675824e-15,
+      "state_rms_vs_previous": null,
+      "state_max_vs_previous": null
+    },
+    {
+      "radial_cells": 32,
+      "angular_cells": 256,
+      "dofs": 8193,
+      "area": 0.972539436889,
+      "perimeter": 3.67040793554,
+      "compliance": 1.83313969214,
+      "relative_heat_balance": 0.0156405759738,
+      "relative_algebraic_residual": 1.27387453342e-14,
+      "state_rms_vs_previous": 0.000436835448564,
+      "state_max_vs_previous": 0.000892248451962
+    },
+    {
+      "radial_cells": 64,
+      "angular_cells": 512,
+      "dofs": 32769,
+      "area": 0.972612672834,
+      "perimeter": 3.67047703124,
+      "compliance": 1.83370839216,
+      "relative_heat_balance": 0.00781682489992,
+      "relative_algebraic_residual": 2.11232940861e-14,
+      "state_rms_vs_previous": 0.000130063678245,
+      "state_max_vs_previous": 0.000223460311239
+    }
+  ],
+  "runtime": {
+    "wall_seconds": 0.58,
+    "maximum_resident_set_kib": 123976,
+    "memory_limit_gib": 4
+  },
+  "reproduction_commit": "aec3643f7a7c94667cd5cae90242f666e0e3fa4a"
+}

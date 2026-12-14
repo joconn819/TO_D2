@@ -13,4 +13,18 @@ The finest conformal mesh is within 1% of the cut area and within 5% of its comp
 
 Both discretizations solve the same fixed-density problem. This does not run nested density optimization and does not close Stage 7.B.2. Case loading, cut elasticity, and broader convergence/conditioning studies remain open.
 
+## Refined cut-Q1 state comparison
+
+The earlier state discrepancy was inconclusive because it held the cut background at 33×29 while refining only the conformal mesh. A separate fixed-density convergence executable now refines both discretizations and evaluates the same 128 interior points. The conformal sequence is 16×128, 32×256, and 64×512; successive common-point state RMS changes fall from `4.37e−4` to `1.30e−4`. Its finest solve uses 32,769 DoFs, with heat-balance error `7.82e−3` and algebraic residual `2.11e−14`.
+
+The cut-Q1 backgrounds 33×29, 65×57, and 129×113 have 223, 748, and 2,770 DoFs. Against the 64×512 conformal state, common-point RMS differences fall from `1.280e−2` to `2.322e−3` and `5.080e−4`; the maximum difference falls from `2.199e−2` to `8.249e−4`. At 129×113, cut area is `0.972408` versus conformal area `0.972613`, and compliance is `1.83159` versus `1.83371`. Cut solve residuals are below `2.43e−14`, and heat balance is below `1.91e−13`. This supports convergence between these discretizations on the sampled ellipse; it is not a proof of continuum error or a general cut-versus-conformal guarantee.
+
+The run completed in 0.58 s with 121.1 MiB peak RSS under a 4 GiB process limit. Raw results are archived in [`docs/assets/data/conformal-ellipse-heat-refinement/`](../docs/assets/data/conformal-ellipse-heat-refinement/). Build and run the focused experiment with:
+
+```sh
+cmake -S . -B build/repo-serial
+python3 tools/cmake_build.py build/repo-serial --target conformal_ellipse_heat_convergence --parallel 1
+build/repo-serial/conformal_ellipse_heat_convergence
+```
+
 Reproduce with the serialized repository build and focused CTest: `python3 tools/cmake_build.py build/repo-serial --target test_conformal_ellipse_heat2d --parallel 1`, then `ctest --test-dir build/repo-serial -R '^conformal_ellipse_heat2d$' --output-on-failure`.
