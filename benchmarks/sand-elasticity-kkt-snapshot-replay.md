@@ -47,5 +47,9 @@ contains only the case, resolved settings, resource log, terminal error, and
 README; it has no per-QP KKT matrix data. The reported 10,000 GMRES iterations
 and relative residual of 1.02e−4 are therefore not enough to compare Schur
 choices on that failed system. No solve was restarted for this review, and no
-preconditioner was changed. A production replay remains open until a real QP
-snapshot exists.
+preconditioner was changed. The archive commit (814bdb5) is a descendant of the low-rank exact-Schur
+implementation commit (51e6905), and its source tree wires that Woodbury path.
+The archive does not record a binary hash or build revision, so the exact
+executable provenance cannot be proven. This is evidence that the failure was
+intended to exercise the Woodbury path, not a controlled replay of a known QP.
+A production replay remains open until a real QP snapshot exists.
