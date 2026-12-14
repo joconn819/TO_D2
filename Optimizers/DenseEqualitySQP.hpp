@@ -62,6 +62,22 @@ namespace topd2::optimizers
     double relative_tolerance = 1e-9;
   };
 
+  // Complete algebraic input for replaying a failed matrix-free L-BFGS QP.
+  // Constraint rows and the assembled RHS are already in scaled coordinates.
+  struct KKTFailureSnapshot
+  {
+    unsigned int sqp_iteration = 0;
+    std::size_t primal_dimension = 0;
+    SparseRows constraints;
+    DenseVector right_hand_side;
+    DenseVector hessian_diagonal;
+    double matrix_scale = 1.0;
+    double lbfgs_initial_scale = 1.0;
+    std::vector<std::pair<DenseVector, DenseVector>> lbfgs_pairs;
+    std::vector<double> regularization_scale_factors;
+    MatrixFreeKKTOptions gmres_options;
+  };
+
   struct DenseEqualitySQPCallbacks
   {
     std::function<double(const DenseVector &)> objective;
@@ -117,6 +133,8 @@ namespace topd2::optimizers
     SparseSchurPreconditionerFactory sparse_schur_preconditioner_factory;
     LowRankSparseSchurPreconditionerFactory
       low_rank_sparse_schur_preconditioner_factory;
+    std::function<std::string(const KKTFailureSnapshot &)>
+      matrix_free_kkt_failure_snapshot;
   };
 
   struct DenseEqualitySQPDiagnostics
@@ -510,6 +528,32 @@ namespace topd2::optimizers
         return result;
       }
 
+      double initial_scale() const { return gamma_; }
+
+      const std::deque<std::pair<DenseVector, DenseVector>> &pairs() const
+      {
+        return pairs_;
+      }
+
+      void restore_state(
+        const std::size_t dimension, const double initial_scale,
+        const std::vector<std::pair<DenseVector, DenseVector>> &pairs)
+      {
+        if (dimension == 0 ||
+            !(std::isfinite(initial_scale) && initial_scale > 0.0))
+          throw std::invalid_argument(
+            "L-BFGS replay state has invalid dimensions or scale");
+        for (const auto &[s, y] : pairs)
+          if (s.size() != dimension || y.size() != dimension)
+            throw std::invalid_argument(
+              "L-BFGS replay pair has the wrong dimension");
+        memory_ = static_cast<unsigned int>(pairs.size());
+        dimension_ = dimension;
+        gamma_ = initial_scale;
+        pairs_.assign(pairs.begin(), pairs.end());
+        rebuild_terms();
+      }
+
       DenseVector diagonal() const
       {
         DenseVector result(dimension_, gamma_);
@@ -867,6 +911,9 @@ namespace topd2::optimizers
       unsigned int linear_failures = 0;
     };
 
+    inline constexpr double kkt_regularization_retry_scales[] = {
+      0.0, 1e-12, 1e-10, 1e-8, 1e-6, 1e-4, 1e-2};
+
     inline QPSolution qp_step(const DenseMatrix &hessian,
                               const DenseVector &grad,
                               const SparseRows &constraints,
@@ -914,8 +961,6 @@ namespace topd2::optimizers
         }
       DenseVector solution;
       double regularization = 0.0;
-      const double retry_scales[] = {0.0, 1e-12, 1e-10, 1e-8,
-                                     1e-6, 1e-4, 1e-2};
       bool solved = false;
       unsigned int linear_failures = 0;
       unsigned int schur_low_rank_fallbacks = 0;
@@ -924,7 +969,7 @@ namespace topd2::optimizers
       unsigned int total_iterations = 0, total_restarts = 0, total_matvecs = 0;
       double total_schur_setup_seconds = 0.0, total_schur_apply_seconds = 0.0;
       double final_relative_residual = std::numeric_limits<double>::infinity();
-      for (const double retry_scale : retry_scales)
+      for (const double retry_scale : kkt_regularization_retry_scales)
         {
           regularization = retry_scale * matrix_scale;
           SparseSchurSetupDiagnostics schur_setup_diagnostics;
@@ -1171,15 +1216,75 @@ namespace topd2::optimizers
         }();
       const DenseMatrix hessian = options.use_matrix_free_kkt ? DenseMatrix{} :
         (use_lbfgs ? lbfgs.materialize() : bmat);
-      auto result = qp_step(hessian, objective_gradient, constraints,
-                            constraint_rhs, options.kkt_linear_solver,
-                            options.sparse_kkt_linear_solver,
-                            options.use_matrix_free_kkt, apply_hessian,
-                            apply_inverse_hessian,
-                            hessian_diagonal, options.matrix_free_kkt,
-                            options.sparse_schur_preconditioner_factory,
-                            options.low_rank_sparse_schur_preconditioner_factory,
-                            use_lbfgs ? &low_rank_inverse_hessian : nullptr);
+      QPSolution result;
+      try
+        {
+          result = qp_step(hessian, objective_gradient, constraints,
+                           constraint_rhs, options.kkt_linear_solver,
+                           options.sparse_kkt_linear_solver,
+                           options.use_matrix_free_kkt, apply_hessian,
+                           apply_inverse_hessian,
+                           hessian_diagonal, options.matrix_free_kkt,
+                           options.sparse_schur_preconditioner_factory,
+                           options.low_rank_sparse_schur_preconditioner_factory,
+                           use_lbfgs ? &low_rank_inverse_hessian : nullptr);
+        }
+      catch (const std::runtime_error &error)
+        {
+          const std::string failure = error.what();
+          const std::string retry_failure_prefix =
+            "dense SQP KKT system failed after regularization retries:";
+          if (options.matrix_free_kkt_failure_snapshot && use_lbfgs &&
+              options.use_matrix_free_kkt &&
+              failure.compare(0, retry_failure_prefix.size(),
+                              retry_failure_prefix) == 0)
+            {
+              KKTFailureSnapshot snapshot;
+              snapshot.sqp_iteration = d.iterations;
+              snapshot.primal_dimension = n;
+              snapshot.constraints = constraints;
+              snapshot.right_hand_side.assign(n + constraints.size(), 0.0);
+              for (std::size_t i = 0; i < n; ++i)
+                snapshot.right_hand_side[i] = -objective_gradient[i];
+              for (std::size_t row = 0; row < constraints.size(); ++row)
+                snapshot.right_hand_side[n + row] = constraint_rhs[row];
+              snapshot.hessian_diagonal = hessian_diagonal;
+              snapshot.matrix_scale = 1.0;
+              for (const double value : hessian_diagonal)
+                snapshot.matrix_scale = std::max(
+                  snapshot.matrix_scale, std::abs(value));
+              for (const auto &row : constraints)
+                for (const auto &[column, value] : row)
+                  {
+                    (void)column;
+                    snapshot.matrix_scale = std::max(
+                      snapshot.matrix_scale, std::abs(value));
+                  }
+              snapshot.lbfgs_initial_scale = lbfgs.initial_scale();
+              for (const auto &pair : lbfgs.pairs())
+                snapshot.lbfgs_pairs.push_back(pair);
+              for (const double retry_scale :
+                   kkt_regularization_retry_scales)
+                snapshot.regularization_scale_factors.push_back(retry_scale);
+              snapshot.gmres_options = options.matrix_free_kkt;
+              std::string snapshot_path;
+              try
+                {
+                  snapshot_path =
+                    options.matrix_free_kkt_failure_snapshot(snapshot);
+                }
+              catch (const std::exception &snapshot_error)
+                {
+                  throw std::runtime_error(
+                    failure + "; writing KKT failure snapshot failed: " +
+                    snapshot_error.what());
+                }
+              if (!snapshot_path.empty())
+                throw std::runtime_error(
+                  failure + "; replay snapshot saved to " + snapshot_path);
+            }
+          throw;
+        }
       d.total_kkt_linear_iterations += result.linear_iterations;
       d.total_kkt_linear_matvecs += result.linear_matvecs;
       d.maximum_kkt_linear_restarts = std::max(

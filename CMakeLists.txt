@@ -29,6 +29,11 @@ add_executable(topd2
   Models/ImplicitHeatSAND2D.cc)
 deal_ii_setup_target(topd2)
 
+add_executable(kkt_snapshot_replay
+  tools/kkt_snapshot_replay.cc
+  Optimizers/SparseUMFPACKKKT.cc)
+deal_ii_setup_target(kkt_snapshot_replay)
+
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)

@@ -4,6 +4,7 @@
 #include "../Optimizers/DenseEqualitySQP.hpp"
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace topd2
@@ -30,6 +31,8 @@ namespace topd2
     ElasticitySANDKsStressConstraint2D ks_stress_constraint;
     double feasibility_tolerance = 1e-7;
     double stationarity_tolerance = 1e-6;
+    // Optional terminal QP snapshot for a later fixed-system KKT replay.
+    std::string matrix_free_kkt_failure_snapshot_path;
   };
 
   struct ElasticitySANDOptimizationResult2D

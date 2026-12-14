@@ -569,6 +569,10 @@ def main():
     run.add_argument("--gnu-time-log", help="path for GNU time -v output")
     run.add_argument("--checkpoint-file", help="write a versioned optimization checkpoint")
     run.add_argument("--resume-from", help="resume from a compatible checkpoint")
+    run.add_argument(
+        "--kkt-failure-snapshot",
+        help="write an exact matrix-free SAND QP snapshot if all GMRES retries fail",
+    )
     run.add_argument("--checkpoint-every", type=int, default=1,
                      help="write a checkpoint every N completed outer updates")
     realize = commands.add_parser(
@@ -1140,6 +1144,16 @@ def main():
         ])
         if args.resume_from:
             command.extend(["--resume-from", str(args.resume_from)])
+    if args.kkt_failure_snapshot:
+        if not (case["physics"] == "elasticity" and
+                case["formulation"] == "SAND" and
+                case["optimizer"] == "SAND_SQP"):
+            parser.error(
+                "--kkt-failure-snapshot requires an elasticity SAND_SQP case"
+            )
+        command.extend([
+            "--kkt-failure-snapshot", str(args.kkt_failure_snapshot)
+        ])
     if initial_design_values_path is not None:
         command.extend(["--initial-design-csv", str(initial_design_values_path)])
     if case["run_mode"] == "fixed_density_reference":

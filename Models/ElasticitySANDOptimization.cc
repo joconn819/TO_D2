@@ -4,9 +4,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
 #include <limits>
 #include <numeric>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace topd2
@@ -15,6 +19,89 @@ namespace topd2
   {
     using DenseMatrix = optimizers::DenseMatrix;
     using DenseVector = optimizers::DenseVector;
+
+    void write_kkt_failure_snapshot(
+      const std::filesystem::path &path,
+      const optimizers::KKTFailureSnapshot &snapshot)
+    {
+      if (path.empty())
+        throw std::invalid_argument("KKT failure snapshot path is empty");
+      if (std::filesystem::exists(path))
+        throw std::runtime_error(
+          "KKT failure snapshot already exists: " + path.string());
+      if (!path.parent_path().empty())
+        std::filesystem::create_directories(path.parent_path());
+      const std::filesystem::path temporary_path = path.string() + ".tmp";
+      std::ofstream output(temporary_path, std::ios::trunc);
+      if (!output)
+        throw std::runtime_error(
+          "cannot create KKT failure snapshot: " + temporary_path.string());
+      output << std::setprecision(17)
+             << "{\n  \"schema\": \"topd2_matrix_free_kkt_failure_v1\","
+             << "\n  \"problem\": \"elasticity_sand\","
+             << "\n  \"sqp_iteration\": " << snapshot.sqp_iteration
+             << ",\n  \"primal_dimension\": " << snapshot.primal_dimension
+             << ",\n  \"constraint_rows\": " << snapshot.constraints.size()
+             << ",\n  \"coordinates\": \"optimizer-scaled\","
+             << "\n  \"matrix_scale\": " << snapshot.matrix_scale
+             << ",\n  \"hessian_diagonal\": [";
+      for (std::size_t i = 0; i < snapshot.hessian_diagonal.size(); ++i)
+        output << (i == 0 ? "" : ", ") << snapshot.hessian_diagonal[i];
+      output << "],\n  \"rhs\": [";
+      for (std::size_t i = 0; i < snapshot.right_hand_side.size(); ++i)
+        output << (i == 0 ? "" : ", ") << snapshot.right_hand_side[i];
+      output << "],\n  \"constraints\": [\n";
+      for (std::size_t row = 0; row < snapshot.constraints.size(); ++row)
+        {
+          output << "    [";
+          for (std::size_t entry = 0;
+               entry < snapshot.constraints[row].size(); ++entry)
+            {
+              const auto &[column, value] = snapshot.constraints[row][entry];
+              output << (entry == 0 ? "" : ", ")
+                     << "[" << column << ", " << value << "]";
+            }
+          output << "]" << (row + 1 == snapshot.constraints.size() ? "\n" : ",\n");
+        }
+      output << "  ],\n  \"lbfgs\": {\n    \"initial_scale\": "
+             << snapshot.lbfgs_initial_scale << ",\n    \"pairs\": [\n";
+      for (std::size_t pair = 0; pair < snapshot.lbfgs_pairs.size(); ++pair)
+        {
+          const auto &[s, y] = snapshot.lbfgs_pairs[pair];
+          output << "      {\"s\": [";
+          for (std::size_t i = 0; i < s.size(); ++i)
+            output << (i == 0 ? "" : ", ") << s[i];
+          output << "], \"y\": [";
+          for (std::size_t i = 0; i < y.size(); ++i)
+            output << (i == 0 ? "" : ", ") << y[i];
+          output << "]}" << (pair + 1 == snapshot.lbfgs_pairs.size() ? "\n" : ",\n");
+        }
+      output << "    ]\n  },\n  \"retry_scale_factors\": [";
+      for (std::size_t i = 0;
+           i < snapshot.regularization_scale_factors.size(); ++i)
+        output << (i == 0 ? "" : ", ")
+               << snapshot.regularization_scale_factors[i];
+      output << "],\n  \"effective_regularizations\": [";
+      for (std::size_t i = 0;
+           i < snapshot.regularization_scale_factors.size(); ++i)
+        output << (i == 0 ? "" : ", ")
+               << snapshot.regularization_scale_factors[i] *
+                    snapshot.matrix_scale;
+      output << "],\n  \"gmres\": {\n    \"restart\": "
+             << snapshot.gmres_options.restart
+             << ",\n    \"maximum_iterations\": "
+             << snapshot.gmres_options.maximum_iterations
+             << ",\n    \"relative_tolerance\": "
+             << snapshot.gmres_options.relative_tolerance
+             << "\n  }\n}\n";
+      output.close();
+      if (!output)
+        {
+          std::filesystem::remove(temporary_path);
+          throw std::runtime_error("failed while writing KKT failure snapshot");
+        }
+      std::filesystem::rename(temporary_path, path);
+    }
 
     double infinity_norm(const DenseVector &values)
     {
@@ -333,6 +420,19 @@ namespace topd2
              optimizers::SparseSchurSetupDiagnostics *diagnostics) {
             return optimizers::make_sparse_umfpack_low_rank_schur_preconditioner(
               rows, delta, inverse_hessian, apply_inverse_hessian, diagnostics);
+          };
+      }
+    if (!options.matrix_free_kkt_failure_snapshot_path.empty())
+      {
+        if (!sqp.use_matrix_free_kkt)
+          throw std::invalid_argument(
+            "KKT failure snapshots require the matrix-free L-BFGS path");
+        const std::filesystem::path snapshot_path =
+          options.matrix_free_kkt_failure_snapshot_path;
+        sqp.matrix_free_kkt_failure_snapshot =
+          [snapshot_path](const optimizers::KKTFailureSnapshot &snapshot) {
+            write_kkt_failure_snapshot(snapshot_path, snapshot);
+            return snapshot_path.string();
           };
       }
     sqp.equality_scales.resize(load_count * dofs, 1.0);

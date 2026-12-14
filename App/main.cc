@@ -60,6 +60,7 @@ namespace
                          "[--formulation NAND|SAND] "
                          "[--operator-representation assembled|matrix_free|matrix_free_cpu] "
                          "[--fixed-density-reference true] "
+                         "[--kkt-failure-snapshot PATH] "
                          "[--density-output final|none] "
                          "[--report-maximum-von-mises-stress true|false] "
                          "--output-prefix PATH\n";
@@ -3434,6 +3435,12 @@ int main(int argc, char **argv)
           "Q2 supports assembled heat/elasticity cases (including the 2D uniform-square center-sink case) and matrix_free volume-to-sink heat or cantilever elasticity; matrix_free_cpu remains Q1-only");
       const auto optimizer = selected_optimizer(options);
       const auto formulation = selected_formulation(options);
+      if (options.count("--kkt-failure-snapshot") != 0 &&
+          (physics != "elasticity" ||
+           optimizer != topd2::OptimizerType::sand_sqp ||
+           formulation != topd2::OptimizationFormulation::sand))
+        throw std::invalid_argument(
+          "--kkt-failure-snapshot requires elasticity SAND_SQP");
       if (topd2::is_beso_optimizer(optimizer) &&
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
         throw std::invalid_argument(
@@ -3630,6 +3637,14 @@ int main(int argc, char **argv)
                    load_case.patch.center_y,
                    load_case.patch.width_y});
               sand_options.maximum_iterations = iterations;
+              if (options.count("--kkt-failure-snapshot") != 0)
+                {
+                  sand_options.matrix_free_kkt_failure_snapshot_path =
+                    required(options, "--kkt-failure-snapshot");
+                  if (sand_options.matrix_free_kkt_failure_snapshot_path.empty())
+                    throw std::invalid_argument(
+                      "--kkt-failure-snapshot path cannot be empty");
+                }
               sand_options.maximum_volume_fraction = volume_fraction;
               sand_options.density_filter_radius =
                 options.count("--design-filter") != 0 &&
