@@ -123,6 +123,7 @@ namespace topd2::optimizers
     struct QPLinearTrace
     {
       unsigned int iteration = 0;
+      unsigned int constraint_rows = 0;
       unsigned int linear_iterations = 0;
       unsigned int linear_restarts = 0;
       unsigned int linear_matvecs = 0;
@@ -1168,6 +1169,7 @@ namespace topd2::optimizers
         d.maximum_kkt_linear_restarts, result.linear_restarts);
       d.kkt_linear_failures_recovered += result.linear_failures;
       d.qp_linear_trace.push_back({d.iterations,
+                                   static_cast<unsigned int>(constraints.size()),
                                    result.linear_iterations,
                                    result.linear_restarts,
                                    result.linear_matvecs,

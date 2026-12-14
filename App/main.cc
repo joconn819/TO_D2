@@ -1604,6 +1604,8 @@ namespace
                 const auto &entry = sqp_diagnostics->qp_linear_trace[i];
                 output << (i == 0 ? "\n" : ",\n")
                        << "      {\"iteration\": " << entry.iteration
+                       << ", \"constraint_rows\": "
+                       << entry.constraint_rows
                        << ", \"linear_iterations\": "
                        << entry.linear_iterations
                        << ", \"linear_restarts\": "
