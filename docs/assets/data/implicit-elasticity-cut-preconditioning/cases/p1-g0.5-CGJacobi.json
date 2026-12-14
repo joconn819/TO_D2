@@ -49,5 +49,9 @@
     "directory": "results",
     "density_field": "none"
   },
-  "linear_solver": "CGJacobi"
+  "linear_solver": "CGJacobi",
+  "solver_options": {
+    "maximum_iterations": 10000,
+    "relative_tolerance": 1e-12
+  }
 }

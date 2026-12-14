@@ -38,6 +38,8 @@ namespace topd2::models
     double ghost_penalty = 0.0;
     std::string linear_solver = "SparseDirectUMFPACK";
     double ssor_omega = 1.2;
+    unsigned int maximum_iterations = 1000;
+    double relative_tolerance = 1e-10;
     std::array<double, 2> reference_point{{0.08, -0.06}};
     std::array<double, 2> displacement_offset{{0.04, -0.02}};
     // Row-major displacement gradient: [du_x/dx, du_x/dy, du_y/dx, du_y/dy].

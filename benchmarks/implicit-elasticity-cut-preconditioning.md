@@ -76,13 +76,27 @@ A further fixed-density check uses 145×129 nodes (18,705 samples) and 8,126–8
 
 The tuned setting again wins at every placement: compared with the prior setting it removes 11 iterations and lowers median solve time by 15–17%. Without ghost penalty, CG takes 485–1,374 iterations. All 45 runs reproduce their iteration counts, have nonempty cut quadrature, and keep the normalized algebraic residual below `1.30e−11`; maximum affine target L2 error is `4.84e−10`. The smallest cut fraction here is `9.85e−6`, larger than the `1.27e−7` cut represented at 129×113, so this confirms a finer grid but does not repeat the worst cut placement. At 18,705 samples the direct-solver case cap prevents an UMFPACK reference; the existing 12,000-DoF model guard is respected. These remain fixed-density state solves, not optimization or SAND KKT results. Replay inputs and repeats are archived in [`resolution-145x129/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/resolution-145x129/).
 
+## 169×151 severe-cut confirmation and solver controls
+
+A 169×151 follow-up reaches 11,022–11,040 displacement DoFs, below the model cap. Five repeated solves give:
+
+| Placement | Minimum cut fraction | DoFs | γ=0, ω=1.8 iterations / median ms | γ=0.5, ω=1.6 iterations / median ms | γ=0.625, ω=1.8 iterations / median ms |
+|---|---:|---:|---:|---:|---:|
+| p0 | 7.45e−5 | 11,026 | 595 / 205.28 | 71 / 25.06 | 56 / 20.09 |
+| p1 | 2.69e−8 | 11,040 | 4,226 / 1,470.30 | 71 / 25.20 | 56 / 19.74 |
+| p2 | 4.74e−6 | 11,022 | 755 / 261.66 | 71 / 24.81 | 56 / 19.74 |
+
+The tuned setting remains 56 iterations across placements, including the p1 cut fraction `2.69e−8`; the no-penalty solve takes 4,226 iterations there. All 45 repeated runs reproduce their counts, with no empty cut quadrature and maximum normalized algebraic residual `3.63e−12`. A 36-case local sweep across `γ={0.5,0.625,0.75}` and `ω={1.6,1.7,1.8,1.85}` retains the shared minimum at `γ=0.625, ω=1.8`; p1 ties at `ω=1.85`, but p0 and p2 are faster at 1.8.
+
+This increment also fixes the sampled elasticity case path to honor `solver_options.maximum_iterations` and `solver_options.relative_tolerance`; previously, the model hard-coded a DoF-scaled limit and `1e−12` tolerance. All archived iterative cases now explicitly request 10,000 iterations and `1e−12`, preserving the measured solve controls. Representative replay after the change reproduces p1’s 4,226 iterations and p0’s tuned 56 iterations. The direct-solver node cap still prevents a UMFPACK reference at this resolution. These fixed-density state solves do not change or qualify the SAND KKT preconditioner. Cases, level sets, repeats, and tuning records are in [`resolution-169x151/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/resolution-169x151/).
+
 Across all 18 direct/iterative configurations, every solve completed. The maximum iterative algebraic residual normalized by `max(1, ||b||∞)` was `1.79e−12`; direct residuals under the same normalization were below `4.0e−16`. The affine target L2 deviation remained below `2.0e−9`. At this resolution, γ=0.5 cut SSOR iterations by 39–67% and Jacobi iterations by 33–60%; SSOR also had lower iteration counts and solve medians than Jacobi in every matched configuration. The five-run median SSOR solve time was 1.6–3.0× lower with the penalty. These are small fixed-density state solves on this mesh and machine; they do not establish optimization-level or asymptotic performance.
 
 The direct run's factorization time is reported separately from its solve time. The CG timings exclude assembly and preconditioner setup (reported separately) and should not be read as full-process speedups. The penalty changes the operator but preserves the affine manufactured field; direct reference errors remain at the same small scale. No density optimization or SAND KKT preconditioner is covered. The penalty and SSOR sweeps apply only to these fixed-density sampled state solves. The production optimizer remains stopped.
 
 ## Reproduction
 
-The archive contains the 18 comparison cases, 90 penalty/SSOR-sweep cases, 129×113 iterative cases, a 72-case SSOR tuning grid, a 145×129 resolution confirmation, and repeated solve records across three nodal fields per resolution, initial results, and cut-fraction checks in [`docs/assets/data/implicit-elasticity-cut-preconditioning/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/).
+The archive contains the 18 comparison cases, 90 penalty/SSOR-sweep cases, 129×113 iterative cases, a 72-case SSOR tuning grid, 145×129 and 169×151 resolution confirmations, repeated solver-option-controlled records, and local tuning data, initial results, and cut-fraction checks in [`docs/assets/data/implicit-elasticity-cut-preconditioning/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/).
 
 ```sh
 python3 tools/topd2.py validate docs/assets/data/implicit-elasticity-cut-preconditioning/cases/p0-g0.5-CGSSOR.json

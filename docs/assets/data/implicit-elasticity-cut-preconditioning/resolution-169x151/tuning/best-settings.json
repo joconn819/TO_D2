@@ -1,0 +1,35 @@
+[
+  {
+    "placement": "p0",
+    "best_tested_setting": {
+      "ghost_penalty": 0.625,
+      "omega": 1.8
+    },
+    "iterations": 56,
+    "solve_ms": 19.401836,
+    "minimum_cut_fraction": 7.450569579899774e-05,
+    "degrees_of_freedom": 11026
+  },
+  {
+    "placement": "p1",
+    "best_tested_setting": {
+      "ghost_penalty": 0.625,
+      "omega": 1.85
+    },
+    "iterations": 56,
+    "solve_ms": 19.720295999999998,
+    "minimum_cut_fraction": 2.6867871791775695e-08,
+    "degrees_of_freedom": 11040
+  },
+  {
+    "placement": "p2",
+    "best_tested_setting": {
+      "ghost_penalty": 0.625,
+      "omega": 1.8
+    },
+    "iterations": 56,
+    "solve_ms": 19.694958,
+    "minimum_cut_fraction": 4.736917697362414e-06,
+    "degrees_of_freedom": 11022
+  }
+]

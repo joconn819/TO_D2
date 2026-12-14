@@ -201,6 +201,10 @@ namespace
     settings.ghost_penalty = config.get<double>("ghost_penalty", 0.0);
     settings.ssor_omega = config.get<double>("ssor_omega", 1.2);
     settings.linear_solver = linear_solver;
+    settings.maximum_iterations =
+      root.get<unsigned int>("solver_options.maximum_iterations", 1000);
+    settings.relative_tolerance =
+      root.get<double>("solver_options.relative_tolerance", 1e-10);
     auto read_vector = [&](const std::string &key, auto &target) {
       const auto &array = config.get_child(key);
       if (array.size() != target.size()) throw std::invalid_argument("implicit_elasticity_reference." + key + " has incorrect length");

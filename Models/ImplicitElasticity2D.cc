@@ -127,7 +127,11 @@ namespace topd2::models
           !(std::isfinite(options.ghost_penalty) &&
             options.ghost_penalty >= 0.0) ||
           !(std::isfinite(options.ssor_omega) &&
-            options.ssor_omega > 0.0 && options.ssor_omega < 2.0))
+            options.ssor_omega > 0.0 && options.ssor_omega < 2.0) ||
+          options.maximum_iterations == 0 ||
+          !(std::isfinite(options.relative_tolerance) &&
+            options.relative_tolerance > 0.0 &&
+            options.relative_tolerance < 1.0))
         throw std::invalid_argument("invalid sampled cut-elasticity options");
       if (options.linear_solver != "SparseDirectUMFPACK" &&
           options.linear_solver != "CG" &&
@@ -500,8 +504,8 @@ namespace topd2::models
     else
       {
         SolverControl control(
-          std::max<unsigned int>(1000, 10 * result.degrees_of_freedom),
-          1e-12 * std::max(rhs.l2_norm(), 1e-30));
+          options.maximum_iterations,
+          options.relative_tolerance * std::max(rhs.l2_norm(), 1e-30));
         SolverCG<Vector<double>> solver(control);
         if (options.linear_solver == "CGJacobi")
           {

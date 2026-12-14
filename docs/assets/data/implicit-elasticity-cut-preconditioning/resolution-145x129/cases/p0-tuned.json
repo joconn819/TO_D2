@@ -52,7 +52,7 @@
   },
   "linear_solver": "CGSSOR",
   "solver_options": {
-    "maximum_iterations": 2000,
-    "relative_tolerance": 1e-10
+    "maximum_iterations": 10000,
+    "relative_tolerance": 1e-12
   }
 }

@@ -6,7 +6,7 @@ This fixed-density study increases the sampled ellipse background from 129×113 
 - p1: `(0.093125,-0.05214285714285715)`
 - p2: `(0.10625,-0.04035714285714285)`
 
-The nodal level set is `sqrt(((x-cx)/0.72)^2+((y-cy)/0.48)^2)-1`. This reproduces the normalized ellipse level sets used at 129×113 to floating-point precision. Each placement compares three cases: no ghost penalty with SSOR `ω=1.8`, the prior setting `γ=0.5, ω=1.6`, and the tuned setting `γ=0.625, ω=1.8`. Each setting has five repeated fixed-density solves. The iterative cap is set to 2,000 because the no-penalty p0 reference takes 1,374 iterations. Direct UMFPACK is not available at this node count under the current 10,000-node direct-solve guard.
+The nodal level set is `sqrt(((x-cx)/0.72)^2+((y-cy)/0.48)^2)-1`. This reproduces the normalized ellipse level sets used at 129×113 to floating-point precision. Each placement compares three cases: no ghost penalty with SSOR `ω=1.8`, the prior setting `γ=0.5, ω=1.6`, and the tuned setting `γ=0.625, ω=1.8`. Each setting has five repeated fixed-density solves. The cases explicitly set `solver_options.maximum_iterations=10000` and `relative_tolerance=1e−12`, matching the controls used in the measurements. Direct UMFPACK is not available at this node count under the current 10,000-node direct-solve guard.
 
 - `cases/`: nine replayable cases.
 - `levelsets/`: the three 145×129 sampled ellipses.
