@@ -193,6 +193,10 @@ namespace
     settings.young_modulus = config.get<double>("young_modulus");
     settings.poisson_ratio = config.get<double>("poisson_ratio");
     settings.nitsche_penalty = config.get<double>("nitsche_penalty");
+    settings.ghost_penalty = config.get<double>("ghost_penalty", 0.0);
+    settings.ssor_omega = config.get<double>("ssor_omega", 1.2);
+    settings.linear_solver = root.get<std::string>("linear_solver",
+                                                   "SparseDirectUMFPACK");
     auto read_vector = [&](const std::string &key, auto &target) {
       const auto &array = config.get_child(key);
       if (array.size() != target.size()) throw std::invalid_argument("implicit_elasticity_reference." + key + " has incorrect length");
@@ -225,6 +229,13 @@ namespace
       << (result.manufactured_boundary_complete ? "true" : "false")
       << ",\"minimum_estimated_intersected_volume_fraction\":" << result.minimum_estimated_intersected_volume_fraction
       << ",\"degrees_of_freedom\":" << result.degrees_of_freedom
+      << ",\"linear_solver\":\"" << result.linear_solver << "\""
+      << ",\"preconditioner\":\"" << result.preconditioner << "\""
+      << ",\"linear_iterations\":" << result.linear_iterations
+      << ",\"preconditioner_setup_seconds\":" << result.preconditioner_setup_seconds
+      << ",\"linear_solve_seconds\":" << result.linear_solve_seconds
+      << ",\"minimum_intersected_quadrature_fraction\":"
+      << result.minimum_intersected_quadrature_fraction
       << ",\"l2_displacement_error\":" << result.l2_displacement_error
       << ",\"relative_algebraic_residual\":" << result.relative_algebraic_residual
       << ",\"relative_traction_error\":" << result.relative_traction_error

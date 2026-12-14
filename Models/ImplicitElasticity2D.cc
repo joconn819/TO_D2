@@ -16,15 +16,19 @@
 #include <deal.II/hp/fe_collection.h>
 #include <deal.II/lac/affine_constraints.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
+#include <deal.II/lac/precondition.h>
 #include <deal.II/lac/sparse_direct.h>
 #include <deal.II/lac/sparse_matrix.h>
 #include <deal.II/lac/sparsity_pattern.h>
+#include <deal.II/lac/solver_cg.h>
+#include <deal.II/lac/solver_control.h>
 #include <deal.II/lac/vector.h>
 #include <deal.II/non_matching/fe_values.h>
 #include <deal.II/non_matching/mesh_classifier.h>
 #include <deal.II/numerics/vector_tools.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <limits>
 #include <map>
@@ -119,8 +123,18 @@ namespace topd2::models
           !(std::isfinite(options.poisson_ratio) &&
             options.poisson_ratio > -1.0 && options.poisson_ratio < 0.5) ||
           !(std::isfinite(options.nitsche_penalty) &&
-            options.nitsche_penalty > 0.0))
+            options.nitsche_penalty > 0.0) ||
+          !(std::isfinite(options.ghost_penalty) &&
+            options.ghost_penalty >= 0.0) ||
+          !(std::isfinite(options.ssor_omega) &&
+            options.ssor_omega > 0.0 && options.ssor_omega < 2.0))
         throw std::invalid_argument("invalid sampled cut-elasticity options");
+      if (options.linear_solver != "SparseDirectUMFPACK" &&
+          options.linear_solver != "CG" &&
+          options.linear_solver != "CGJacobi" &&
+          options.linear_solver != "CGSSOR")
+        throw std::invalid_argument(
+          "sampled elasticity linear_solver must be SparseDirectUMFPACK, CG, CGJacobi, or CGSSOR");
       for (const double value : options.reference_point)
         if (!std::isfinite(value))
           throw std::invalid_argument(
@@ -241,6 +255,18 @@ namespace topd2::models
       throw std::invalid_argument(
         "sampled cut-elasticity reference is limited to 12000 displacement DoFs");
     DynamicSparsityPattern dynamic_pattern(dofs.n_dofs());
+    const auto face_has_ghost_penalty =
+      [&](const Triangulation<2>::active_cell_iterator &cell,
+          const unsigned int face) {
+        if (cell->at_boundary(face))
+          return false;
+        const auto here = classifier.location_to_level_set(cell);
+        const auto there = classifier.location_to_level_set(cell->neighbor(face));
+        return (here == NonMatching::LocationToLevelSet::intersected &&
+                there != NonMatching::LocationToLevelSet::outside) ||
+               (there == NonMatching::LocationToLevelSet::intersected &&
+                here != NonMatching::LocationToLevelSet::outside);
+      };
     Table<2, DoFTools::Coupling> coupling(2, 2);
     for (unsigned int c = 0; c < 2; ++c)
       for (unsigned int d = 0; d < 2; ++d)
@@ -263,11 +289,15 @@ namespace topd2::models
                     update_quadrature_points | update_normal_vectors;
     NonMatching::FEValues<2> values(
       elements, quadrature, flags, classifier, level_dofs, level_values);
+    result.minimum_intersected_quadrature_fraction = 1.0;
     NonMatching::RegionUpdateFlags boundary_flags;
     boundary_flags.inside = update_values | update_gradients | update_JxW_values |
                             update_quadrature_points | update_normal_vectors;
     NonMatching::FEInterfaceValues<2> exterior_values(
       elements, quadrature, boundary_flags, classifier, level_dofs, level_values);
+    FEInterfaceValues<2> ghost_values(
+      elements[0], quadrature,
+      update_gradients | update_JxW_values | update_normal_vectors);
     const std::set<unsigned int> selected_box_tags(
       options.dirichlet_box_boundary_tags.begin(),
       options.dirichlet_box_boundary_tags.end());
@@ -284,6 +314,15 @@ namespace topd2::models
           local_rhs = 0.0;
           values.reinit(cell);
           const auto &inside = values.get_inside_fe_values();
+          double inside_measure_for_cell = 0.0;
+          if (inside)
+            for (const unsigned int q : inside->quadrature_point_indices())
+              inside_measure_for_cell += inside->JxW(q);
+          if (classifier.location_to_level_set(cell) ==
+              NonMatching::LocationToLevelSet::intersected)
+            result.minimum_intersected_quadrature_fraction = std::min(
+              result.minimum_intersected_quadrature_fraction,
+              inside_measure_for_cell / cell->measure());
           if (inside)
             for (const unsigned int q : inside->quadrature_point_indices())
               for (const unsigned int i : inside->dof_indices())
@@ -384,10 +423,56 @@ namespace topd2::models
           cell->get_dof_indices(indices);
           matrix.add(indices, local_matrix);
           rhs.add(indices, local_rhs);
+          if (options.ghost_penalty > 0.0)
+            for (const unsigned int face : cell->face_indices())
+              if (face_has_ghost_penalty(cell, face))
+                {
+                  ghost_values.reinit(
+                    cell, face, numbers::invalid_unsigned_int,
+                    cell->neighbor(face), cell->neighbor_of_neighbor(face),
+                    numbers::invalid_unsigned_int);
+                  const unsigned int interface_dofs =
+                    ghost_values.n_current_interface_dofs();
+                  FullMatrix<double> stabilization(interface_dofs,
+                                                    interface_dofs);
+                  const double h = cell->minimum_vertex_distance();
+                  const double elastic_scale =
+                    2.0 * options.young_modulus /
+                    (2.0 * (1.0 + options.poisson_ratio)) +
+                    options.young_modulus * options.poisson_ratio /
+                      ((1.0 + options.poisson_ratio) *
+                       (1.0 - 2.0 * options.poisson_ratio));
+                  for (unsigned int q = 0;
+                       q < ghost_values.n_quadrature_points; ++q)
+                    {
+                      const Tensor<1, 2> normal =
+                        ghost_values.normal_vector(q);
+                      for (unsigned int i = 0; i < interface_dofs; ++i)
+                        for (unsigned int j = 0; j < interface_dofs; ++j)
+                          {
+                            double normal_derivative_product = 0.0;
+                            for (unsigned int component = 0; component < 2;
+                                 ++component)
+                              normal_derivative_product +=
+                                (ghost_values.jump_in_shape_gradients(
+                                   i, q, component) * normal) *
+                                (ghost_values.jump_in_shape_gradients(
+                                   j, q, component) * normal);
+                            stabilization(i, j) +=
+                              0.5 * options.ghost_penalty * elastic_scale * h *
+                              normal_derivative_product *
+                              ghost_values.JxW(q);
+                          }
+                    }
+                  matrix.add(ghost_values.get_interface_dof_indices(),
+                             stabilization);
+                }
         }
     if (result.empty_intersected_cells != 0)
       throw std::runtime_error(
         "sampled cut-elasticity operator has intersected cells with empty surface quadrature");
+    if (result.intersected_cells == 0)
+      result.minimum_intersected_quadrature_fraction = 0.0;
     for (const unsigned int tag : selected_box_tags)
       if (selected_box_measure_by_tag[tag] <= 0.0)
         throw std::invalid_argument(
@@ -396,9 +481,71 @@ namespace topd2::models
     for (const auto &[tag, measure] : physical_box_measure_by_tag)
       if (measure > 0.0 && selected_box_tags.count(tag) == 0)
         result.manufactured_boundary_complete = false;
-    SparseDirectUMFPACK solver;
-    solver.initialize(matrix);
-    solver.vmult(solution, rhs);
+    result.linear_solver = options.linear_solver;
+    if (options.linear_solver == "SparseDirectUMFPACK")
+      {
+        SparseDirectUMFPACK solver;
+        auto begin = std::chrono::steady_clock::now();
+        solver.initialize(matrix);
+        result.preconditioner_setup_seconds =
+          std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                        begin).count();
+        begin = std::chrono::steady_clock::now();
+        solver.vmult(solution, rhs);
+        result.linear_solve_seconds =
+          std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                        begin).count();
+        result.preconditioner = "direct_factorization";
+      }
+    else
+      {
+        SolverControl control(
+          std::max<unsigned int>(1000, 10 * result.degrees_of_freedom),
+          1e-12 * std::max(rhs.l2_norm(), 1e-30));
+        SolverCG<Vector<double>> solver(control);
+        if (options.linear_solver == "CGJacobi")
+          {
+            PreconditionJacobi<SparseMatrix<double>> preconditioner;
+            const auto setup_begin = std::chrono::steady_clock::now();
+            preconditioner.initialize(
+              matrix, PreconditionJacobi<SparseMatrix<double>>::AdditionalData(1.0));
+            result.preconditioner_setup_seconds =
+              std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                            setup_begin).count();
+            const auto solve_begin = std::chrono::steady_clock::now();
+            solver.solve(matrix, solution, rhs, preconditioner);
+            result.linear_solve_seconds =
+              std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                            solve_begin).count();
+            result.preconditioner = "Jacobi";
+          }
+        else if (options.linear_solver == "CGSSOR")
+          {
+            PreconditionSSOR<SparseMatrix<double>> preconditioner;
+            const auto setup_begin = std::chrono::steady_clock::now();
+            preconditioner.initialize(matrix, options.ssor_omega);
+            result.preconditioner_setup_seconds =
+              std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                            setup_begin).count();
+            const auto solve_begin = std::chrono::steady_clock::now();
+            solver.solve(matrix, solution, rhs, preconditioner);
+            result.linear_solve_seconds =
+              std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                            solve_begin).count();
+            result.preconditioner = "SSOR";
+          }
+        else
+          {
+            result.preconditioner = "none";
+            PreconditionIdentity preconditioner;
+            const auto solve_begin = std::chrono::steady_clock::now();
+            solver.solve(matrix, solution, rhs, preconditioner);
+            result.linear_solve_seconds =
+              std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                            solve_begin).count();
+          }
+        result.linear_iterations = control.last_step();
+      }
 
     Vector<double> residual(dofs.n_dofs());
     matrix.vmult(residual, solution);
