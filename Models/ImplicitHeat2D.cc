@@ -9,6 +9,7 @@
 #include <deal.II/fe/fe_interface_values.h>
 #include <deal.II/fe/fe_nothing.h>
 #include <deal.II/fe/fe_q.h>
+#include <deal.II/fe/mapping_q1.h>
 #include <deal.II/fe/fe_update_flags.h>
 #include <deal.II/fe/fe_values.h>
 #include <deal.II/grid/grid_generator.h>
@@ -825,6 +826,60 @@ namespace topd2::models
       options.minimum_conductivity_ratio,
       options.simp_exponent,
       true);
+  }
+
+  std::vector<double> sample_implicit_heat_density_state_2d(
+    const geometry::SampledLevelSet2D &level_set,
+    const ImplicitHeatCircleResult2D &state,
+    const std::vector<dealii::Point<2>> &points)
+  {
+    using namespace dealii;
+    if (state.state_solution.size() != state.degrees_of_freedom)
+      throw std::invalid_argument("cut heat state vector is unavailable");
+    Triangulation<2> triangulation;
+    GridGenerator::subdivided_hyper_rectangle(
+      triangulation,
+      {static_cast<unsigned int>(level_set.cells_x()),
+       static_cast<unsigned int>(level_set.cells_y())},
+      Point<2>(level_set.x_min(), level_set.y_min()),
+      Point<2>(level_set.x_max(), level_set.y_max()));
+    hp::FECollection<2> elements(FE_Q<2>(1), FE_Nothing<2>());
+    DoFHandler<2> dofs(triangulation);
+    for (const auto &cell : dofs.active_cell_iterators())
+      {
+        const std::size_t i = cell->index() % level_set.cells_x();
+        const std::size_t j = cell->index() / level_set.cells_x();
+        cell->set_active_fe_index(
+          level_set.classify_cell(i,j) == geometry::CellLocation2D::outside ?
+            1 : 0);
+      }
+    dofs.distribute_dofs(elements);
+    if (dofs.n_dofs() != state.degrees_of_freedom)
+      throw std::runtime_error("cut heat sampling mesh does not match state");
+    MappingQ1<2> mapping;
+    std::vector<double> values;
+    values.reserve(points.size());
+    for (const auto &point : points)
+      {
+        bool found = false;
+        double value = 0.0;
+        for (const auto &cell : dofs.active_cell_iterators())
+          if (cell->active_fe_index() == 0 && cell->point_inside(point))
+            {
+              const Point<2> unit = mapping.transform_real_to_unit_cell(cell, point);
+              const Quadrature<2> q(unit);
+              FEValues<2> fe_values(elements[0], q, update_values);
+              fe_values.reinit(cell);
+              std::vector<types::global_dof_index> indices(elements[0].n_dofs_per_cell());
+              cell->get_dof_indices(indices);
+              for (unsigned int i = 0; i < indices.size(); ++i)
+                value += fe_values.shape_value(i,0)*state.state_solution[indices[i]];
+              found = true;
+              break;
+            }
+        values.push_back(found ? value : std::numeric_limits<double>::quiet_NaN());
+      }
+    return values;
   }
 
   ImplicitHeatCircleResult2D assemble_implicit_heat_density_system_2d(

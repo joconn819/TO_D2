@@ -2,6 +2,8 @@
 
 #include "../Geometry/SampledLevelSet2D.hpp"
 
+#include <deal.II/base/point.h>
+
 #include <cstddef>
 #include <utility>
 #include <vector>
@@ -123,6 +125,12 @@ namespace topd2::models
     const geometry::SampledLevelSet2D &level_set,
     const std::vector<double> &active_density,
     const ImplicitHeatDensityOptions2D &options = {});
+
+  /** Evaluate a retained cut-domain state at caller supplied points. */
+  std::vector<double> sample_implicit_heat_density_state_2d(
+    const geometry::SampledLevelSet2D &level_set,
+    const ImplicitHeatCircleResult2D &state,
+    const std::vector<dealii::Point<2>> &points);
 
   /** Assemble the cut-domain SAND state operator without solving its state. */
   ImplicitHeatCircleResult2D assemble_implicit_heat_density_system_2d(

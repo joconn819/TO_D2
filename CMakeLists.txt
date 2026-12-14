@@ -25,6 +25,7 @@ add_executable(topd2
   Models/HeatSANDOptimization.cc
   Models/Heat3D.cc
   Models/ImplicitHeat2D.cc
+  Models/ConformalEllipseHeat2D.cc
   Models/ImplicitHeatSAND2D.cc)
 deal_ii_setup_target(topd2)
 
@@ -385,6 +386,13 @@ if(BUILD_TESTING)
   deal_ii_setup_target(test_implicit_heat2d)
   add_test(NAME implicit_heat2d COMMAND test_implicit_heat2d)
   set_tests_properties(implicit_heat2d PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
+  add_executable(test_conformal_ellipse_heat2d
+    tests/test_conformal_ellipse_heat2d.cc
+    Models/ConformalEllipseHeat2D.cc Models/ImplicitHeat2D.cc)
+  deal_ii_setup_target(test_conformal_ellipse_heat2d)
+  add_test(NAME conformal_ellipse_heat2d COMMAND test_conformal_ellipse_heat2d)
+  set_tests_properties(conformal_ellipse_heat2d PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
 
   if(NOT Kokkos_ENABLE_CUDA)
