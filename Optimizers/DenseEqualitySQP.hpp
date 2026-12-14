@@ -645,7 +645,8 @@ namespace topd2::optimizers
       const MatrixFreeKKTOptions &options, const double scale,
       const SparseSchurPreconditionerFactory &schur_factory,
       const LowRankSparseSchurPreconditionerFactory &low_rank_schur_factory = {},
-      const LowRankInverseHessian *low_rank_inverse_hessian = nullptr)
+      const LowRankInverseHessian *low_rank_inverse_hessian = nullptr,
+      SparseSchurSetupDiagnostics *schur_setup_diagnostics = nullptr)
     {
       const std::size_t m = constraints.size(), size = n + m;
       const double rhs_norm = norm_two(rhs);
@@ -670,12 +671,11 @@ namespace topd2::optimizers
             std::max(std::abs(schur_diagonal), 1e-12 * scale);
         }
       SparseSchurSolve solve_schur;
-      SparseSchurSetupDiagnostics schur_setup_diagnostics;
       const auto schur_setup_start = std::chrono::steady_clock::now();
       if (low_rank_schur_factory && low_rank_inverse_hessian)
         solve_schur = low_rank_schur_factory(
           constraints, regularization, *low_rank_inverse_hessian,
-          apply_inverse_hessian, &schur_setup_diagnostics);
+          apply_inverse_hessian, schur_setup_diagnostics);
       else if (schur_factory)
         solve_schur = schur_factory(constraints, hessian_diagonal,
                                     regularization, apply_inverse_hessian);
@@ -690,8 +690,6 @@ namespace topd2::optimizers
         };
       result.schur_setup_seconds = std::chrono::duration<double>(
         std::chrono::steady_clock::now() - schur_setup_start).count();
-      result.schur_low_rank_fallbacks =
-        schur_setup_diagnostics.low_rank_fallback ? 1u : 0u;
       const auto apply_schur = [&](const DenseVector &rhs) {
         const auto start = std::chrono::steady_clock::now();
         auto value = solve_schur(rhs);
@@ -928,6 +926,8 @@ namespace topd2::optimizers
       for (const double retry_scale : retry_scales)
         {
           regularization = retry_scale * matrix_scale;
+          SparseSchurSetupDiagnostics schur_setup_diagnostics;
+          bool fallback_counted = false;
           try
             {
               if (use_matrix_free)
@@ -937,14 +937,15 @@ namespace topd2::optimizers
                     hessian_diagonal,
                     regularization, matrix_free_options, matrix_scale,
                     schur_factory, low_rank_schur_factory,
-                    low_rank_inverse_hessian);
+                    low_rank_inverse_hessian, &schur_setup_diagnostics);
+                  schur_low_rank_fallbacks +=
+                    schur_setup_diagnostics.low_rank_fallback ? 1u : 0u;
+                  fallback_counted = true;
                   total_iterations += iterative_result.iterations;
                   total_restarts += iterative_result.restarts;
                   total_matvecs += iterative_result.matrix_vector_products;
                   total_schur_setup_seconds += iterative_result.schur_setup_seconds;
                   total_schur_apply_seconds += iterative_result.schur_apply_seconds;
-                  schur_low_rank_fallbacks +=
-                    iterative_result.schur_low_rank_fallbacks;
                   final_relative_residual = iterative_result.relative_residual;
                   if (!iterative_result.converged)
                     throw std::runtime_error(
@@ -970,6 +971,9 @@ namespace topd2::optimizers
             }
           catch (const std::runtime_error &error)
             {
+              if (!fallback_counted &&
+                  schur_setup_diagnostics.low_rank_fallback)
+                ++schur_low_rank_fallbacks;
               ++linear_failures;
               last_linear_failure = error.what();
             }
@@ -977,7 +981,9 @@ namespace topd2::optimizers
       if (!solved)
         throw std::runtime_error(
           std::string("dense SQP KKT system failed after regularization retries: ") +
-          last_linear_failure);
+          last_linear_failure +
+          "; low-rank Schur exact-factor fallbacks=" +
+          std::to_string(schur_low_rank_fallbacks));
       QPSolution result;
       result.step.assign(solution.begin(), solution.begin() + n);
       result.multipliers.assign(solution.begin() + n, solution.end());
