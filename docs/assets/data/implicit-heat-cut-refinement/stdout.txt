@@ -1,0 +1,4 @@
+level=0 grid=33x29 active=190 dofs=223 area=0.968981 volume=0.4 compliance=2.78477 residual=5.51052e-14 heat_balance=5.84339e-14 rms_vs_base=0 rms_vs_previous=0
+level=1 grid=65x57 active=686 dofs=747 area=0.968981 volume=0.4 compliance=3.18595 residual=2.68396e-14 heat_balance=5.07573e-14 rms_vs_base=0.160671 rms_vs_previous=0.160671
+level=2 grid=129x113 active=2641 dofs=2761 area=0.968981 volume=0.4 compliance=3.33574 residual=8.20351e-15 heat_balance=1.89853e-13 rms_vs_base=0.203836 rms_vs_previous=0.0445015
+level=3 grid=257x225 active=10333 dofs=10570 area=0.968981 volume=0.4 compliance=3.37573 residual=5.3333e-15 heat_balance=4.34703e-13 rms_vs_base=0.213948 rms_vs_previous=0.0104416
