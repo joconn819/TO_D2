@@ -25,6 +25,7 @@ add_executable(topd2
   Models/HeatSANDOptimization.cc
   Models/Heat3D.cc
   Models/ImplicitHeat2D.cc
+  Models/ImplicitElasticity2D.cc
   Models/ConformalEllipseHeat2D.cc
   Models/ImplicitHeatSAND2D.cc)
 deal_ii_setup_target(topd2)

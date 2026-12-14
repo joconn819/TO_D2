@@ -1,0 +1,15 @@
+{
+  "active_cells": 217,
+  "analysis": "sampled_implicit_elasticity_fixed_density",
+  "background_cells": 896,
+  "case": "implicit-ellipse-elasticity-reference",
+  "degrees_of_freedom": 502,
+  "empty_intersected_cells": 0,
+  "intersected_cells": 62,
+  "l2_displacement_error": 1.828460760128714e-08,
+  "minimum_estimated_intersected_volume_fraction": 0,
+  "relative_algebraic_residual": 2.785079314837297e-16,
+  "relative_force_imbalance": 1.5184388003298162e-05,
+  "relative_traction_error": 0.0016623857206363236,
+  "resolved_case": "/tmp/topd2-sampled-elasticity-reference/implicit-ellipse-elasticity-reference.resolved.json"
+}

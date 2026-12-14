@@ -5,6 +5,7 @@
 #include "../Models/Heat.hpp"
 #include "../Models/HeatSANDOptimization.hpp"
 #include "../Models/ImplicitHeat2D.hpp"
+#include "../Models/ImplicitElasticity2D.hpp"
 #include "../Geometry/CutCellDomain2D.hpp"
 #include "../Models/Material.hpp"
 #include "../Optimizers/OptimizerCapabilities.hpp"
@@ -128,6 +129,99 @@ namespace
     const double default_value)
   {
     return options.count(key) == 0 ? default_value : finite_number(options, key);
+  }
+
+  void run_sampled_elasticity_reference(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    namespace pt = boost::property_tree;
+    const std::filesystem::path case_path = required(options, "--sampled-elasticity-reference");
+    pt::ptree root;
+    std::ifstream case_stream(case_path);
+    if (!case_stream) throw std::invalid_argument("cannot open sampled elasticity case JSON: " + case_path.string());
+    pt::read_json(case_stream, root);
+    if (root.get<std::string>("physics") != "elasticity" || root.get<unsigned int>("dimension") != 2 ||
+        root.get<std::string>("benchmark") != "implicit_elasticity_reference" ||
+        root.get<std::string>("run_mode") != "fixed_density_reference")
+      throw std::invalid_argument("sampled elasticity requires a 2D fixed_density_reference elasticity case");
+    const auto &mesh = root.get_child("mesh");
+    if (mesh.get<std::string>("type") != "sampled_level_set")
+      throw std::invalid_argument("sampled elasticity requires mesh.type=sampled_level_set");
+    const unsigned int nx = mesh.get<unsigned int>("nx"), ny = mesh.get<unsigned int>("ny");
+    if (nx < 2 || ny < 2 || static_cast<std::size_t>(nx) * ny > 10000)
+      throw std::invalid_argument("sampled elasticity grid exceeds its 10000-node limit");
+    const auto &bounds = mesh.get_child("bounds");
+    if (bounds.size() != 4) throw std::invalid_argument("mesh.bounds must contain xmin,xmax,ymin,ymax");
+    auto bound = bounds.begin();
+    const double xmin = bound++->second.get_value<double>(), xmax = bound++->second.get_value<double>();
+    const double ymin = bound++->second.get_value<double>(), ymax = bound->second.get_value<double>();
+    if (!(std::isfinite(xmin) && std::isfinite(xmax) && std::isfinite(ymin) && std::isfinite(ymax) && xmin < xmax && ymin < ymax))
+      throw std::invalid_argument("sampled elasticity bounds must be finite and ordered");
+    const std::filesystem::path samples_path = required(options, "--sampled-level-set");
+    if (!std::filesystem::is_regular_file(samples_path) || std::filesystem::file_size(samples_path) > 1024ULL * 1024)
+      throw std::invalid_argument("sampled elasticity CSV must be a regular file no larger than 1 MiB");
+    std::ifstream samples_stream(samples_path);
+    if (!samples_stream) throw std::invalid_argument("cannot open sampled elasticity CSV: " + samples_path.string());
+    std::vector<double> samples;
+    samples.reserve(static_cast<std::size_t>(nx) * ny);
+    std::string line;
+    unsigned int rows = 0;
+    while (std::getline(samples_stream, line))
+      {
+        if (line.empty() || line.back() == ',') throw std::invalid_argument("sampled elasticity CSV contains a blank row or trailing comma");
+        std::istringstream row(line);
+        std::string token;
+        unsigned int columns = 0;
+        while (std::getline(row, token, ','))
+          {
+            const auto first = token.find_first_not_of(" \t\r"), last = token.find_last_not_of(" \t\r");
+            if (first == std::string::npos) throw std::invalid_argument("sampled elasticity CSV contains an empty value");
+            token = token.substr(first, last - first + 1);
+            std::size_t consumed = 0;
+            const double value = std::stod(token, &consumed);
+            if (consumed != token.size() || !std::isfinite(value)) throw std::invalid_argument("sampled elasticity values must be finite numbers");
+            samples.push_back(value);
+            ++columns;
+          }
+        if (columns != nx || ++rows > ny) throw std::invalid_argument("sampled elasticity CSV dimensions do not match mesh.nx and mesh.ny");
+      }
+    if (rows != ny || samples.size() != static_cast<std::size_t>(nx) * ny)
+      throw std::invalid_argument("sampled elasticity CSV dimensions do not match mesh.nx and mesh.ny");
+    topd2::geometry::SampledLevelSet2D level_set(xmin, xmax, ymin, ymax, nx, ny, std::move(samples));
+    const auto &config = root.get_child("implicit_elasticity_reference");
+    topd2::models::ImplicitElasticityReferenceOptions2D settings;
+    settings.young_modulus = config.get<double>("young_modulus");
+    settings.poisson_ratio = config.get<double>("poisson_ratio");
+    settings.nitsche_penalty = config.get<double>("nitsche_penalty");
+    auto read_vector = [&](const std::string &key, auto &target) {
+      const auto &array = config.get_child(key);
+      if (array.size() != target.size()) throw std::invalid_argument("implicit_elasticity_reference." + key + " has incorrect length");
+      std::size_t i = 0;
+      for (const auto &entry : array) target[i++] = entry.second.get_value<double>();
+    };
+    read_vector("reference_point", settings.reference_point);
+    read_vector("displacement_offset", settings.displacement_offset);
+    const auto &gradient = config.get_child("displacement_gradient");
+    if (gradient.size() != 2) throw std::invalid_argument("displacement_gradient must be a 2x2 array");
+    auto gradient_row = gradient.begin();
+    for (unsigned int i = 0; i < 2; ++i, ++gradient_row)
+      {
+        const auto &row = gradient_row->second;
+        if (row.size() != 2) throw std::invalid_argument("displacement_gradient must be a 2x2 array");
+        auto value = row.begin();
+        for (unsigned int j = 0; j < 2; ++j, ++value) settings.displacement_gradient[2*i+j] = value->second.get_value<double>();
+      }
+    const auto result = topd2::models::solve_implicit_elasticity_sampled_2d(level_set, settings);
+    std::cout << std::setprecision(17)
+      << "{\"analysis\":\"sampled_implicit_elasticity_fixed_density\",\"background_cells\":" << result.background_cells
+      << ",\"active_cells\":" << result.active_cells << ",\"intersected_cells\":" << result.intersected_cells
+      << ",\"empty_intersected_cells\":" << result.empty_intersected_cells
+      << ",\"minimum_estimated_intersected_volume_fraction\":" << result.minimum_estimated_intersected_volume_fraction
+      << ",\"degrees_of_freedom\":" << result.degrees_of_freedom
+      << ",\"l2_displacement_error\":" << result.l2_displacement_error
+      << ",\"relative_algebraic_residual\":" << result.relative_algebraic_residual
+      << ",\"relative_traction_error\":" << result.relative_traction_error
+      << ",\"relative_force_imbalance\":" << result.relative_force_imbalance << "}\n";
   }
 
   void run_sampled_heat_reference(
@@ -2913,6 +3007,11 @@ int main(int argc, char **argv)
       if (options.count("--sampled-heat-reference") != 0)
         {
           run_sampled_heat_reference(options);
+          return EXIT_SUCCESS;
+        }
+      if (options.count("--sampled-elasticity-reference") != 0)
+        {
+          run_sampled_elasticity_reference(options);
           return EXIT_SUCCESS;
         }
       if (options.count("--gmsh-elasticity-reference") != 0)

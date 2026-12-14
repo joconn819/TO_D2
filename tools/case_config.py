@@ -152,6 +152,14 @@ DEFAULTS = {
         "dirichlet_box_boundary_values": {},
         "dirichlet_box_boundary_samples_files": {},
     },
+    "implicit_elasticity_reference": {
+        "young_modulus": 1.0,
+        "poisson_ratio": 0.3,
+        "nitsche_penalty": 40.0,
+        "reference_point": [0.08, -0.06],
+        "displacement_offset": [0.04, -0.02],
+        "displacement_gradient": [[0.03, 0.02], [-0.01, -0.025]],
+    },
     "response": {
         "type": "compliance",
         "region": {
@@ -370,6 +378,70 @@ def _validate_sampled_source(sampled_source, case_path, label, dimension,
         raise CaseConfigError(
             f"{region_label} may not use the reserved name __sampled_grid"
         )
+
+
+def _validate_implicit_elasticity_reference(case, resolved, case_path):
+    """Validate the bounded sampled cut-elasticity patch reference."""
+    if (resolved["physics"] != "elasticity" or resolved["dimension"] != 2 or
+            resolved["benchmark"] != "implicit_elasticity_reference" or
+            resolved["run_mode"] != "fixed_density_reference" or
+            resolved["formulation"] != "NAND" or
+            resolved["mesh"]["type"] != "sampled_level_set"):
+        raise CaseConfigError(
+            "sampled_level_set elasticity requires a 2D implicit_elasticity_reference "
+            "in fixed_density_reference mode with formulation=NAND")
+    if (case.get("constraints", []) or case.get("domain_regions", []) or
+            resolved["realization"]["enabled"]):
+        raise CaseConfigError("sampled elasticity reference does not support constraints, domain_regions, or realization")
+    if resolved["backend"] != "serial" or resolved["outputs"]["density_field"] != "none":
+        raise CaseConfigError("sampled elasticity reference requires backend=serial and outputs.density_field=none")
+    if resolved["optimization"]["iterations"] != 0:
+        raise CaseConfigError("optimization.iterations must be zero in fixed_density_reference mode")
+    mesh = resolved["mesh"]
+    nx, ny = mesh["nx"], mesh["ny"]
+    if type(nx) is not int or type(ny) is not int or nx < 2 or ny < 2 or nx * ny > 10000:
+        raise CaseConfigError("sampled elasticity mesh requires nodal counts >=2 and at most 10000 samples")
+    bounds = mesh["bounds"]
+    if (not isinstance(bounds, list) or len(bounds) != 4 or
+            any(not _finite_number(v) for v in bounds) or
+            not bounds[0] < bounds[1] or not bounds[2] < bounds[3]):
+        raise CaseConfigError("sampled_level_set mesh.bounds must be [x_min,x_max,y_min,y_max] with increasing finite bounds")
+    sample_file = mesh["samples_file"]
+    if not isinstance(sample_file, str) or not sample_file.strip() or Path(sample_file).is_absolute():
+        raise CaseConfigError("sampled_level_set mesh.samples_file must be a case-relative CSV path")
+    try:
+        sample_path = (case_path.parent / sample_file).resolve()
+        if sample_path.stat().st_size > 1024 * 1024:
+            raise CaseConfigError("sampled_level_set mesh.samples_file must be at most 1 MiB")
+        content = sample_path.read_text(encoding="utf-8")
+        if '"' in content:
+            raise CaseConfigError("sampled_level_set mesh.samples_file must not use quoted CSV fields")
+        values = [[float(x) for x in row] for row in csv.reader(content.splitlines())]
+    except CaseConfigError:
+        raise
+    except (OSError, csv.Error, UnicodeError, ValueError) as error:
+        raise CaseConfigError(f"cannot read sampled_level_set mesh.samples_file: {error}") from error
+    if len(values) != ny or any(len(row) != nx for row in values) or any(not math.isfinite(v) for row in values for v in row):
+        raise CaseConfigError("sampled_level_set CSV must have mesh.ny rows, mesh.nx columns, and finite values")
+    if not any(v < 0 for row in values for v in row):
+        raise CaseConfigError("sampled elasticity level set must contain negative interior samples")
+    if (any(v <= 0 for v in values[0] + values[-1]) or
+            any(row[0] <= 0 or row[-1] <= 0 for row in values)):
+        raise CaseConfigError("sampled elasticity domain must lie strictly inside the background box")
+    reference = resolved["implicit_elasticity_reference"]
+    for key in ("young_modulus", "poisson_ratio", "nitsche_penalty"):
+        if not _finite_number(reference[key]):
+            raise CaseConfigError(f"implicit_elasticity_reference.{key} must be finite")
+    if reference["young_modulus"] <= 0 or not -1 < reference["poisson_ratio"] < 0.5 or reference["nitsche_penalty"] <= 0:
+        raise CaseConfigError("sampled elasticity requires E>0, -1<nu<0.5, and positive Nitsche penalty")
+    for key, length in (("reference_point", 2), ("displacement_offset", 2)):
+        if not isinstance(reference[key], list) or len(reference[key]) != length or any(not _finite_number(v) for v in reference[key]):
+            raise CaseConfigError(f"implicit_elasticity_reference.{key} must contain two finite values")
+    gradient = reference["displacement_gradient"]
+    if (not isinstance(gradient, list) or len(gradient) != 2 or
+            any(not isinstance(row, list) or len(row) != 2 or any(not _finite_number(v) for v in row) for row in gradient)):
+        raise CaseConfigError("implicit_elasticity_reference.displacement_gradient must be a 2x2 finite array")
+    return resolved
 
 
 def _validate_implicit_heat_reference(case, resolved, case_path):
@@ -896,7 +968,7 @@ def _resolve_gmsh_domain_regions(regions, mesh_info, refinement_level=0):
 ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
 NESTED_FIELDS = {
     "mesh", "material", "load", "optimization", "response", "outputs",
-    "discretization", "implicit_heat_reference",
+    "discretization", "implicit_heat_reference", "implicit_elasticity_reference",
     "solver_options", "realization",
 }
 
@@ -1011,8 +1083,13 @@ def load_case(path):
         resolved["optimization"]["ramp_parameter_final"] = resolved["optimization"]["ramp_parameter"]
     if resolved["optimization"]["projection_beta_final"] is None:
         resolved["optimization"]["projection_beta_final"] = resolved["optimization"]["projection_beta"]
-    if (resolved["mesh"]["type"] == "sampled_level_set" or
-            resolved["benchmark"] == "implicit_heat_reference"):
+    if resolved["mesh"]["type"] == "sampled_level_set":
+        if resolved["physics"] == "heat" and resolved["benchmark"] == "implicit_heat_reference":
+            return _validate_implicit_heat_reference(case, resolved, case_path)
+        if resolved["physics"] == "elasticity" and resolved["benchmark"] == "implicit_elasticity_reference":
+            return _validate_implicit_elasticity_reference(case, resolved, case_path)
+        raise CaseConfigError("sampled_level_set requires an explicitly supported fixed-density reference benchmark")
+    if resolved["benchmark"] == "implicit_heat_reference":
         return _validate_implicit_heat_reference(case, resolved, case_path)
     supported_benchmarks = (
         {"cantilever", "mbb_half", "mbb_full", "l_bracket"} if resolved["physics"] == "elasticity"
