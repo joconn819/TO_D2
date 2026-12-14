@@ -239,16 +239,16 @@
 <section class="section roadmap-stage" id="stage-7" aria-labelledby="stage-7-title">
   <h2 id="stage-7-title">7. Verify implicit geometry and evolve sharp interfaces</h2>
   <p><span class="tag">In progress</span></p>
-  <p>A geometry-only sampled level-set utility now provides bilinear field/gradient queries, inside/cut/outside classification, approximate cell fractions, and edge crossings. It has focused tests but is not case-selectable and does not yet create cut cells or affect PDE assembly. Fixed-domain heat can start after Stage 4 conformal tagging and Stage 3 reanalysis contracts stabilize. Use those contracts for the conformal comparison; begin interface updates after fixed-domain verification.</p>
+  <p>A new geometry-only cut-cell preview in <code>Geometry/CutCell2D.hpp</code> builds straight interface segments from sampled bilinear level sets, resolves four-edge saddles with a bilinear decider, marks zero-contact and ambiguous cases explicitly, and provides two-point segment quadrature plus a separate midpoint area estimate. It passes a C++17 syntax-only compile check; runtime geometry checks are open. It is not case-selectable, does not choose active cells/DoFs, and is not connected to PDE assembly. Fixed-domain heat still needs tagged boundaries, cut-cell integration, Nitsche enforcement, and small-cut stabilization. Use the conformal tagging and reanalysis contracts for comparisons; begin interface updates after fixed-domain verification.</p>
   <p class="links">
     <a href="https://github.com/joconn819/TO_D2/blob/main/PLAN.md#7-verify-implicit-geometry-then-evolve-sharp-interfaces">Stage 7 requirements</a>
   </p>
   <details class="roadmap-group" id="task-7-a">
     <summary>7.A Verify fixed-domain cut operators</summary>
     <ol class="roadmap-tasks" role="list">
-      <li id="task-7-a-1"><a class="roadmap-task-id" href="#task-7-a-1" aria-label="Link to task 7.A.1">7.A.1</a><div><strong>Build a tagged heat fixture.</strong> Use an analytic signed-distance domain first. Check cut-cell measures, surface quadrature, active DOFs, and boundary tags against geometry with known measures.</div></li>
+      <li id="task-7-a-1"><a class="roadmap-task-id" href="#task-7-a-1" aria-label="Link to task 7.A.1">7.A.1</a><div><strong>Build a tagged heat fixture.</strong> Use an analytic signed-distance domain first. The sampled-level-set geometry preview now exposes cut segments, line quadrature, and approximate area, but has no runtime geometry checks. Validate measures, orientation and saddle cases, then check active DOFs and boundary tags against known geometry.</div></li>
       <li id="task-7-a-2"><a class="roadmap-task-id" href="#task-7-a-2" aria-label="Link to task 7.A.2">7.A.2</a><div><strong>Verify enforcement and conditioning.</strong> Add Nitsche enforcement and small-cut stabilization. Use a manufactured heat solution and compare heat balance and conditioning as cut fractions shrink.</div></li>
-      <li id="task-7-a-3"><a class="roadmap-task-id" href="#task-7-a-3" aria-label="Link to task 7.A.3">7.A.3</a><div><strong>Connect sampled geometry and test elasticity.</strong> The geometry-only sampled field utility is implemented and unit-tested. Case loading, cut-cell integration, comparison with the analytic fixture, and a cut elasticity manufactured-solution/force-balance/conditioning test remain open.</div></li>
+      <li id="task-7-a-3"><a class="roadmap-task-id" href="#task-7-a-3" aria-label="Link to task 7.A.3">7.A.3</a><div><strong>Connect sampled geometry and test elasticity.</strong> The sampled field utility has focused tests; the new cut-cell preview only has a syntax check so far. Case loading, runtime validation, global cut-cell integration, comparison with the analytic fixture, and cut elasticity manufactured-solution/force-balance/conditioning remain open.</div></li>
     </ol>
   </details>
   <details class="roadmap-group" id="task-7-b">
