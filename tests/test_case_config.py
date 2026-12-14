@@ -213,6 +213,60 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "10 must be finite"):
             load_case(self.write_case_in_cases_directory(nonfinite))
 
+    def test_validates_sampled_heat_exterior_temperature_grids(self):
+        base = json.loads(
+            (ROOT / "cases/implicit-ellipse-heat-reference.json").read_text()
+        )
+        reference = base["implicit_heat_reference"]
+        reference["dirichlet_box_boundary_tags"] = [10]
+        reference["dirichlet_box_boundary_values"] = {}
+        grid = self.write_csv_in_cases_directory(
+            "\n".join(
+                ",".join(str(i / 32 - 0.5) for i in range(33))
+                for _ in range(29)
+            ) + "\n"
+        )
+        reference["dirichlet_box_boundary_samples_files"] = {"10": grid.name}
+        resolved = load_case(self.write_case_in_cases_directory(base))
+        self.assertEqual(
+            resolved["implicit_heat_reference"][
+                "dirichlet_box_boundary_samples_files"],
+            {"10": grid.name},
+        )
+
+        overlap = json.loads(json.dumps(base))
+        overlap["implicit_heat_reference"]["dirichlet_box_boundary_values"] = {
+            "10": 1.0
+        }
+        with self.assertRaisesRegex(CaseConfigError, "cannot also appear"):
+            load_case(self.write_case_in_cases_directory(overlap))
+
+        unselected = json.loads(json.dumps(base))
+        unselected["implicit_heat_reference"][
+            "dirichlet_box_boundary_samples_files"] = {"11": grid.name}
+        with self.assertRaisesRegex(CaseConfigError, "also appear in dirichlet_box_boundary_tags"):
+            load_case(self.write_case_in_cases_directory(unselected))
+
+        wrong_shape_file = self.write_csv_in_cases_directory("1,2\n3,4\n")
+        wrong_shape = json.loads(json.dumps(base))
+        wrong_shape["implicit_heat_reference"][
+            "dirichlet_box_boundary_samples_files"] = {
+                "10": wrong_shape_file.name
+            }
+        with self.assertRaisesRegex(CaseConfigError, "tag 10 must have"):
+            load_case(self.write_case_in_cases_directory(wrong_shape))
+
+        nonfinite_file = self.write_csv_in_cases_directory(
+            "\n".join(",".join(["0"] * 32 + ["nan"]) for _ in range(29)) + "\n"
+        )
+        nonfinite = json.loads(json.dumps(base))
+        nonfinite["implicit_heat_reference"][
+            "dirichlet_box_boundary_samples_files"] = {
+                "10": nonfinite_file.name
+            }
+        with self.assertRaisesRegex(CaseConfigError, "tag 10 must be finite"):
+            load_case(self.write_case_in_cases_directory(nonfinite))
+
     def test_accepts_true_notch_gmsh_l_bracket_case(self):
         case_path = ROOT / "cases" / "l-bracket-40x40.json"
         resolved = load_case(case_path)

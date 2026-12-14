@@ -307,8 +307,17 @@ int main(int argc, char **argv)
     topd2::models::solve_implicit_heat_density_2d(
       clipped_circle, clipped_density, clipped_density_options);
   auto clipped_hot_options = clipped_density_options;
-  clipped_hot_options.dirichlet_box_boundary_values = {{
-    topd2::models::implicit_heat_box_x_min_tag_2d, 1.0}};
+  std::vector<double> clipped_temperature_map(clipped_n * clipped_n);
+  for (std::size_t j = 0; j < clipped_n; ++j)
+    {
+      const double y = -clipped_box_half_width +
+        2.0 * clipped_box_half_width * j / (clipped_n - 1);
+      for (std::size_t i = 0; i < clipped_n; ++i)
+        clipped_temperature_map[j * clipped_n + i] = 1.0 + 0.5 * y;
+    }
+  clipped_hot_options.dirichlet_box_boundary_nodal_values = {{
+    topd2::models::implicit_heat_box_x_min_tag_2d,
+    std::move(clipped_temperature_map)}};
   clipped_hot_options.source_nodal_values.resize(clipped_n * clipped_n);
   for (std::size_t j = 0; j < clipped_n; ++j)
     for (std::size_t i = 0; i < clipped_n; ++i)

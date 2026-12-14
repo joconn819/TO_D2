@@ -497,6 +497,21 @@ def _run_sampled_heat_reference(case, case_path, args, parser):
             shutil.copyfile(source_samples_path, source_samples_copy)
         resolved_case["implicit_heat_reference"][
             "source_samples_file"] = source_samples_copy.name
+    boundary_samples_files = case["implicit_heat_reference"][
+        "dirichlet_box_boundary_samples_files"]
+    staged_boundary_samples = {}
+    for tag, boundary_samples_file in sorted(boundary_samples_files.items()):
+        boundary_source = (case_path.parent / boundary_samples_file).resolve()
+        if not boundary_source.is_file():
+            parser.error(
+                f"sampled heat boundary-temperature file for tag {tag} not found: {boundary_source}")
+        boundary_copy = output_directory / (
+            case["name"] + f".boundary-tag-{tag}.csv")
+        if boundary_source != boundary_copy.resolve():
+            shutil.copyfile(boundary_source, boundary_copy)
+        staged_boundary_samples[tag] = boundary_copy.name
+    resolved_case["implicit_heat_reference"][
+        "dirichlet_box_boundary_samples_files"] = staged_boundary_samples
     output_prefix = output_directory / case["name"]
     resolved_path = Path(str(output_prefix) + ".resolved.json")
     resolved_path.write_text(

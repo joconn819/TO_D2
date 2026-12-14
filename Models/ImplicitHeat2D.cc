@@ -81,6 +81,8 @@ namespace topd2::models
       const std::vector<unsigned int> &dirichlet_box_boundary_tags,
       const std::vector<std::pair<unsigned int, double>> &
         dirichlet_box_boundary_values,
+      const std::vector<std::pair<unsigned int, std::vector<double>>> &
+        dirichlet_box_boundary_nodal_values,
       const std::vector<double> *active_density = nullptr,
       const double minimum_density = 0.0,
       const double minimum_conductivity_ratio = 0.0,
@@ -112,26 +114,8 @@ namespace topd2::models
         if (known_box_tags.count(tag) == 0)
           throw std::invalid_argument(
             "unknown exterior box boundary tag");
-      std::map<unsigned int, double> box_boundary_values;
-      for (const auto &[tag, value] : dirichlet_box_boundary_values)
-        if (selected_box_tags.count(tag) == 0 || !std::isfinite(value) ||
-            !box_boundary_values.emplace(tag, value).second)
-          throw std::invalid_argument(
-            "exterior Dirichlet values must be finite, unique, and selected");
-      if (!source_nodal_values.empty())
-        {
-          if (source_nodal_values.size() !=
-              sampled_level_set.nx() * sampled_level_set.ny())
-            throw std::invalid_argument(
-              "sampled heat source map dimensions do not match the level-set grid");
-          for (const double value : source_nodal_values)
-            if (!(std::isfinite(value) && value >= 0.0))
-              throw std::invalid_argument(
-                "sampled heat source values must be finite and nonnegative");
-        }
-      const auto source_at = [&](const Point<2> &point) {
-        if (source_nodal_values.empty())
-          return source_value;
+      const auto interpolate_nodal_field = [&](const std::vector<double> &field,
+                                               const Point<2> &point) {
         const double gx = (point[0] - sampled_level_set.x_min()) *
           sampled_level_set.cells_x() /
           (sampled_level_set.x_max() - sampled_level_set.x_min());
@@ -147,17 +131,57 @@ namespace topd2::models
         const double tx = std::clamp(gx - static_cast<double>(i), 0.0, 1.0);
         const double ty = std::clamp(gy - static_cast<double>(j), 0.0, 1.0);
         const std::size_t nx = sampled_level_set.nx();
-        const double lower = (1.0 - tx) * source_nodal_values[j * nx + i] +
-                             tx * source_nodal_values[j * nx + i + 1];
-        const double upper = (1.0 - tx) * source_nodal_values[(j + 1) * nx + i] +
-                             tx * source_nodal_values[(j + 1) * nx + i + 1];
+        const double lower = (1.0 - tx) * field[j * nx + i] +
+                             tx * field[j * nx + i + 1];
+        const double upper = (1.0 - tx) * field[(j + 1) * nx + i] +
+                             tx * field[(j + 1) * nx + i + 1];
         return (1.0 - ty) * lower + ty * upper;
+      };
+      std::map<unsigned int, double> box_boundary_values;
+      for (const auto &[tag, value] : dirichlet_box_boundary_values)
+        if (selected_box_tags.count(tag) == 0 || !std::isfinite(value) ||
+            !box_boundary_values.emplace(tag, value).second)
+          throw std::invalid_argument(
+            "exterior Dirichlet values must be finite, unique, and selected");
+      std::map<unsigned int, const std::vector<double> *>
+        box_boundary_nodal_values;
+      for (const auto &[tag, values] : dirichlet_box_boundary_nodal_values)
+        {
+          if (selected_box_tags.count(tag) == 0 ||
+              box_boundary_values.count(tag) != 0 ||
+              values.size() != sampled_level_set.nx() * sampled_level_set.ny() ||
+              !box_boundary_nodal_values.emplace(tag, &values).second)
+            throw std::invalid_argument(
+              "exterior temperature maps must be unique, selected, and match the level-set grid");
+          for (const double value : values)
+            if (!std::isfinite(value))
+              throw std::invalid_argument(
+                "exterior temperature map values must be finite");
+        }
+      if (!source_nodal_values.empty())
+        {
+          if (source_nodal_values.size() !=
+              sampled_level_set.nx() * sampled_level_set.ny())
+            throw std::invalid_argument(
+              "sampled heat source map dimensions do not match the level-set grid");
+          for (const double value : source_nodal_values)
+            if (!(std::isfinite(value) && value >= 0.0))
+              throw std::invalid_argument(
+                "sampled heat source values must be finite and nonnegative");
+        }
+      const auto source_at = [&](const Point<2> &point) {
+        if (source_nodal_values.empty())
+          return source_value;
+        return interpolate_nodal_field(source_nodal_values, point);
       };
       const auto exterior_boundary_value = [&](const unsigned int tag,
                                                const Point<2> &point) {
         const auto specified = box_boundary_values.find(tag);
         if (specified != box_boundary_values.end())
           return specified->second;
+        const auto sampled = box_boundary_nodal_values.find(tag);
+        if (sampled != box_boundary_nodal_values.end())
+          return interpolate_nodal_field(*sampled->second, point);
         return homogeneous_dirichlet ? 0.0 :
           exact_constant + solution_offset -
           (point[0] - exact_center.x) * (point[0] - exact_center.x) -
@@ -635,7 +659,16 @@ namespace topd2::models
       Vector<double> adjoint = solution;
       const bool has_nonzero_exterior_data = std::any_of(
         box_boundary_values.begin(), box_boundary_values.end(),
-        [](const auto &entry) { return entry.second != 0.0; });
+        [](const auto &entry) { return entry.second != 0.0; }) ||
+        std::any_of(
+          dirichlet_box_boundary_nodal_values.begin(),
+          dirichlet_box_boundary_nodal_values.end(),
+          [](const auto &entry) {
+            return std::any_of(entry.second.begin(), entry.second.end(),
+                               [](const double value) {
+                                 return value != 0.0;
+                               });
+          });
       if (active_density != nullptr && has_nonzero_exterior_data)
         {
           SolverControl adjoint_control(
@@ -899,7 +932,7 @@ namespace topd2::models
     return solve_implicit_heat_field_2d(
       field, options.nitsche_penalty, options.ghost_penalty,
       options.center, options.radius * options.radius,
-      geometry::implicit_interface_boundary_tag_2d, 0.0, 4.0, {}, {}, {});
+      geometry::implicit_interface_boundary_tag_2d, 0.0, 4.0, {}, {}, {}, {});
   }
 
   ImplicitHeatCircleResult2D solve_implicit_heat_sampled_2d(
@@ -910,7 +943,7 @@ namespace topd2::models
       level_set, options.nitsche_penalty, options.ghost_penalty,
       {0.0, 0.0}, 1.0, options.dirichlet_boundary_tag,
       options.solution_offset, 4.0, {},
-      options.dirichlet_box_boundary_tags, {});
+      options.dirichlet_box_boundary_tags, {}, {});
   }
 
   ImplicitHeatCircleResult2D solve_implicit_heat_density_2d(
@@ -938,6 +971,7 @@ namespace topd2::models
       options.source_nodal_values,
       options.dirichlet_box_boundary_tags,
       options.dirichlet_box_boundary_values,
+      options.dirichlet_box_boundary_nodal_values,
       &active_density,
       options.minimum_density,
       options.minimum_conductivity_ratio,
@@ -1024,6 +1058,7 @@ namespace topd2::models
       options.source_nodal_values,
       options.dirichlet_box_boundary_tags,
       options.dirichlet_box_boundary_values,
+      options.dirichlet_box_boundary_nodal_values,
       &active_density,
       options.minimum_density,
       options.minimum_conductivity_ratio,

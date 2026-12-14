@@ -267,6 +267,58 @@ class CaseRunnerTests(unittest.TestCase):
                 samples.read_text(),
             )
 
+    def test_sampled_heat_boundary_temperature_maps_are_staged(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            case = json.loads(
+                (ROOT / "cases/implicit-clipped-circle-heat-xmin-dirichlet-reference.json")
+                .read_text(encoding="utf-8")
+            )
+            case["name"] = "sampled-temperature-map"
+            level_set_name = case["mesh"]["samples_file"]
+            (temporary / level_set_name).write_bytes(
+                (ROOT / "cases" / level_set_name).read_bytes()
+            )
+            boundary_name = "temperature-map.csv"
+            (temporary / boundary_name).write_text(
+                "\n".join(",".join(str(i / 32) for i in range(33))
+                          for _ in range(33)) + "\n",
+                encoding="utf-8",
+            )
+            case["implicit_heat_reference"][
+                "dirichlet_box_boundary_samples_files"] = {"10": boundary_name}
+            case_path = temporary / "sampled-temperature-map.json"
+            case_path.write_text(json.dumps(case), encoding="utf-8")
+            recorded_arguments = temporary / "arguments.json"
+            executable = temporary / "fake-topd2"
+            executable.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                f"pathlib.Path({str(recorded_arguments)!r}).write_text(json.dumps(sys.argv[1:]))\n"
+                "print('{}')\n",
+                encoding="utf-8",
+            )
+            executable.chmod(0o755)
+            output_directory = temporary / "outputs"
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "run",
+                 str(case_path), "--executable", str(executable),
+                 "--output-dir", str(output_directory)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            forwarded = json.loads(recorded_arguments.read_text())
+            resolved = dict(zip(forwarded[::2], forwarded[1::2]))
+            resolved_path = Path(resolved["--sampled-heat-reference"])
+            saved = json.loads(resolved_path.read_text(encoding="utf-8"))
+            staged_name = saved["implicit_heat_reference"][
+                "dirichlet_box_boundary_samples_files"]["10"]
+            self.assertEqual(staged_name, "sampled-temperature-map.boundary-tag-10.csv")
+            self.assertEqual(
+                (output_directory / staged_name).read_text(encoding="utf-8"),
+                (temporary / boundary_name).read_text(encoding="utf-8"),
+            )
+
     def test_domain_regions_are_canonicalized_archived_and_forwarded(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)

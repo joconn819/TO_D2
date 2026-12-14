@@ -73,6 +73,28 @@ def main():
         hot_case_path.write_text(json.dumps(hot_case_data, indent=2) + "\n",
                                  encoding="utf-8")
         hot_result = run_case(app, hot_case_path, temp / "hot-output")
+        boundary_map_data = json.loads(selected_case.read_text(encoding="utf-8"))
+        boundary_map_data["name"] = (
+            "implicit-clipped-circle-heat-xmin-varying-boundary")
+        boundary_map_data["implicit_heat_reference"][
+            "dirichlet_box_boundary_samples_files"] = {
+                "10": "implicit-clipped-circle-heat-xmin-temperature.csv"
+            }
+        boundary_map_path = temp / f"{boundary_map_data['name']}.json"
+        shutil.copy2(
+            selected_case.parent / boundary_map_data["mesh"]["samples_file"],
+            temp / boundary_map_data["mesh"]["samples_file"],
+        )
+        boundary_map_path.write_text(
+            json.dumps(boundary_map_data, indent=2) + "\n", encoding="utf-8")
+        boundary_map_csv = temp / "implicit-clipped-circle-heat-xmin-temperature.csv"
+        boundary_map_csv.write_text(
+            "\n".join(
+                ",".join(f"{0.5 + 0.5 * (-1.2 + 2.4 * j / 32):.17g}" for _ in range(33))
+                for j in range(33)) + "\n",
+            encoding="utf-8")
+        boundary_map_result = run_case(
+            app, boundary_map_path, temp / "boundary-map-output")
         half_source_data = json.loads(selected_case.read_text(encoding="utf-8"))
         half_source_data["name"] = "implicit-clipped-circle-heat-xmin-half-source"
         half_source_data["implicit_heat_reference"]["source"] = 2.0
@@ -121,6 +143,12 @@ def main():
         assert abs(hot_result["thermal_compliance"] -
                    selected_result["thermal_compliance"]) > 1e-3
         assert hot_result["relative_algebraic_residual"] < 1e-10
+        assert abs(boundary_map_result["exterior_dirichlet_measure"] -
+                   selected_result["exterior_dirichlet_measure"]) < 1e-12
+        assert abs(boundary_map_result["thermal_compliance"] -
+                   hot_result["thermal_compliance"]) > 1e-3
+        assert boundary_map_result["relative_heat_balance"] < 1e-10
+        assert boundary_map_result["relative_algebraic_residual"] < 1e-10
         assert abs(half_source_result["thermal_compliance"] -
                    0.25 * selected_result["thermal_compliance"]) < 1e-10, (
                        half_source_result["thermal_compliance"],
@@ -151,6 +179,16 @@ def main():
                 "thermal_compliance": hot_result["thermal_compliance"],
                 "relative_heat_balance": hot_result["relative_heat_balance"],
                 "relative_algebraic_residual": hot_result[
+                    "relative_algebraic_residual"],
+            },
+            "clipped_xmin_varying_boundary": {
+                "exterior_dirichlet_measure": boundary_map_result[
+                    "exterior_dirichlet_measure"],
+                "thermal_compliance": boundary_map_result[
+                    "thermal_compliance"],
+                "relative_heat_balance": boundary_map_result[
+                    "relative_heat_balance"],
+                "relative_algebraic_residual": boundary_map_result[
                     "relative_algebraic_residual"],
             },
             "clipped_xmin_half_source": {

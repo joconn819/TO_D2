@@ -90,6 +90,9 @@ namespace topd2::models
     // Optional inhomogeneous values keyed by selected exterior box tag.
     // Unspecified selected tags retain homogeneous zero data.
     std::vector<std::pair<unsigned int, double>> dirichlet_box_boundary_values;
+    // Optional nodal temperature maps keyed by selected exterior box tag.
+    std::vector<std::pair<unsigned int, std::vector<double>>>
+      dirichlet_box_boundary_nodal_values;
     double source = 4.0;
     // Optional nonnegative nodal source map on the sampled level-set grid.
     // When provided, bilinear interpolation replaces the constant source.

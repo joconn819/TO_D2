@@ -147,6 +147,7 @@ DEFAULTS = {
         "ghost_penalty": 0.5,
         "dirichlet_box_boundary_tags": [],
         "dirichlet_box_boundary_values": {},
+        "dirichlet_box_boundary_samples_files": {},
     },
     "response": {
         "type": "compliance",
@@ -544,6 +545,62 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
         if not _finite_number(value):
             raise CaseConfigError(
                 f"implicit_heat_reference.dirichlet_box_boundary_values.{tag} must be finite"
+            )
+    boundary_files = reference["dirichlet_box_boundary_samples_files"]
+    if not isinstance(boundary_files, dict):
+        raise CaseConfigError(
+            "implicit_heat_reference.dirichlet_box_boundary_samples_files must be an object keyed by selected box tags"
+        )
+    for tag, boundary_file in boundary_files.items():
+        if tag not in {str(valid_tag) for valid_tag in valid_box_tags}:
+            raise CaseConfigError(
+                "implicit_heat_reference.dirichlet_box_boundary_samples_files keys must be canonical tags 10, 11, 12, or 13"
+            )
+        if int(tag) not in box_tags:
+            raise CaseConfigError(
+                "implicit_heat_reference.dirichlet_box_boundary_samples_files keys must also appear in dirichlet_box_boundary_tags"
+            )
+        if tag in box_values:
+            raise CaseConfigError(
+                "implicit_heat_reference.dirichlet_box_boundary_samples_files keys cannot also appear in dirichlet_box_boundary_values"
+            )
+        if not isinstance(boundary_file, str) or not boundary_file:
+            raise CaseConfigError(
+                f"implicit_heat_reference.dirichlet_box_boundary_samples_files.{tag} must be a case-relative CSV path"
+            )
+        if Path(boundary_file).is_absolute():
+            raise CaseConfigError(
+                f"implicit_heat_reference.dirichlet_box_boundary_samples_files.{tag} must be a case-relative CSV path"
+            )
+        boundary_path = (case_path.parent / boundary_file).resolve()
+        try:
+            if boundary_path.stat().st_size > 256 * 1024:
+                raise CaseConfigError(
+                    f"implicit_heat_reference.dirichlet_box_boundary_samples_files.{tag} must be at most 256 KiB"
+                )
+            boundary_content = boundary_path.read_text(encoding="utf-8")
+            if '"' in boundary_content:
+                raise CaseConfigError(
+                    f"implicit_heat_reference.dirichlet_box_boundary_samples_files.{tag} must not use quoted CSV fields"
+                )
+            boundary_rows = [
+                [float(field) for field in row]
+                for row in csv.reader(boundary_content.splitlines())
+            ]
+        except CaseConfigError:
+            raise
+        except (OSError, csv.Error, UnicodeError, ValueError) as error:
+            raise CaseConfigError(
+                f"cannot read implicit_heat_reference.dirichlet_box_boundary_samples_files.{tag}: {error}"
+            ) from error
+        if len(boundary_rows) != ny or any(len(row) != nx for row in boundary_rows):
+            raise CaseConfigError(
+                f"exterior temperature CSV for tag {tag} must have mesh.ny rows and mesh.nx columns"
+            )
+        if any(not math.isfinite(value)
+               for row in boundary_rows for value in row):
+            raise CaseConfigError(
+                f"exterior temperature CSV values for tag {tag} must be finite"
             )
     if mesh["refinement_level"] != 0:
         raise CaseConfigError(

@@ -335,6 +335,90 @@ namespace
               key->second, value);
           }
       }
+    if (const auto boundary_samples = reference.get_child_optional(
+          "dirichlet_box_boundary_samples_files"))
+      {
+        const std::map<std::string, unsigned int> allowed_keys{
+          {"10", topd2::models::implicit_heat_box_x_min_tag_2d},
+          {"11", topd2::models::implicit_heat_box_x_max_tag_2d},
+          {"12", topd2::models::implicit_heat_box_y_min_tag_2d},
+          {"13", topd2::models::implicit_heat_box_y_max_tag_2d}};
+        const std::set<unsigned int> selected_tags(
+          density_options.dirichlet_box_boundary_tags.begin(),
+          density_options.dirichlet_box_boundary_tags.end());
+        std::set<unsigned int> specified_tags;
+        for (const auto &[tag, value] :
+             density_options.dirichlet_box_boundary_values)
+          {
+            (void)value;
+            specified_tags.insert(tag);
+          }
+        for (const auto &entry : *boundary_samples)
+          {
+            const auto key = allowed_keys.find(entry.first);
+            if (key == allowed_keys.end())
+              throw std::invalid_argument(
+                "implicit_heat_reference.dirichlet_box_boundary_samples_files keys must be canonical box tags 10, 11, 12, or 13");
+            if (selected_tags.count(key->second) == 0)
+              throw std::invalid_argument(
+                "implicit_heat_reference.dirichlet_box_boundary_samples_files may only specify selected tags");
+            if (!specified_tags.insert(key->second).second)
+              throw std::invalid_argument(
+                "a selected boundary tag cannot have both scalar and sampled values");
+            const std::filesystem::path path =
+              case_path.parent_path() / entry.second.get_value<std::string>();
+            if (!std::filesystem::is_regular_file(path) ||
+                std::filesystem::file_size(path) > 16ULL * 1024 * 1024)
+              throw std::invalid_argument(
+                "sampled heat boundary CSV must be a regular file no larger than 16 MiB");
+            std::ifstream stream(path);
+            if (!stream)
+              throw std::invalid_argument(
+                "cannot open sampled heat boundary CSV: " + path.string());
+            std::vector<double> values;
+            values.reserve(static_cast<std::size_t>(nx) * ny);
+            std::string csv_line;
+            unsigned int row_count = 0;
+            while (std::getline(stream, csv_line))
+              {
+                if (csv_line.empty() || csv_line.back() == ',')
+                  throw std::invalid_argument(
+                    "sampled heat boundary CSV contains a blank row or trailing comma");
+                std::istringstream row(csv_line);
+                std::string token;
+                unsigned int column_count = 0;
+                while (std::getline(row, token, ','))
+                  {
+                    const auto first = token.find_first_not_of(" \t\r");
+                    const auto last = token.find_last_not_of(" \t\r");
+                    if (first == std::string::npos)
+                      throw std::invalid_argument(
+                        "sampled heat boundary CSV has an empty value");
+                    token = token.substr(first, last - first + 1);
+                    std::size_t consumed = 0;
+                    const double value = std::stod(token, &consumed);
+                    if (consumed != token.size() || !std::isfinite(value))
+                      throw std::invalid_argument(
+                        "sampled heat boundary values must be finite numbers");
+                    values.push_back(value);
+                    ++column_count;
+                  }
+                if (column_count != nx)
+                  throw std::invalid_argument(
+                    "sampled heat boundary CSV row width does not match mesh.nx");
+                ++row_count;
+                if (row_count > ny)
+                  throw std::invalid_argument(
+                    "sampled heat boundary CSV row count exceeds mesh.ny");
+              }
+            if (row_count != ny ||
+                values.size() != static_cast<std::size_t>(nx) * ny)
+              throw std::invalid_argument(
+                "sampled heat boundary CSV row count does not match mesh.ny");
+            density_options.dirichlet_box_boundary_nodal_values.emplace_back(
+              key->second, std::move(values));
+          }
+      }
     const double source = reference.get<double>("source");
     density_options.source = source;
     if (!std::isfinite(density) || density < density_options.minimum_density ||
