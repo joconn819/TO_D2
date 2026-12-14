@@ -1618,7 +1618,9 @@ namespace
                        << ", \"schur_setup_seconds\": "
                        << entry.schur_setup_seconds
                        << ", \"schur_apply_seconds\": "
-                       << entry.schur_apply_seconds << "}";
+                       << entry.schur_apply_seconds
+                       << ", \"schur_low_rank_fallbacks\": "
+                       << entry.schur_low_rank_fallbacks << "}";
               }
             if (!sqp_diagnostics->qp_linear_trace.empty())
               output << "\n    ";

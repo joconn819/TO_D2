@@ -40,6 +40,10 @@ namespace topd2::optimizers
   using SparseKKTLinearSolver = std::function<DenseVector(
     const DenseMatrix &, const SparseRows &, const DenseVector &, double)>;
   using SparseSchurSolve = std::function<DenseVector(const DenseVector &)>;
+  struct SparseSchurSetupDiagnostics
+  {
+    bool low_rank_fallback = false;
+  };
   using SparseSchurPreconditionerFactory = std::function<SparseSchurSolve(
     const SparseRows &, const DenseVector &, double,
     const std::function<DenseVector(const DenseVector &)> &)>;
@@ -47,7 +51,8 @@ namespace topd2::optimizers
     std::function<SparseSchurSolve(const SparseRows &, double,
                                    const LowRankInverseHessian &,
                                    const std::function<DenseVector(
-                                     const DenseVector &)> &)>;
+                                     const DenseVector &)> &,
+                                   SparseSchurSetupDiagnostics *)>;
 
   struct MatrixFreeKKTOptions
   {
@@ -126,6 +131,7 @@ namespace topd2::optimizers
       double relative_residual = 0.0;
       double schur_setup_seconds = 0.0;
       double schur_apply_seconds = 0.0;
+      unsigned int schur_low_rank_fallbacks = 0;
     };
     struct IterationTrace
     {
@@ -626,6 +632,7 @@ namespace topd2::optimizers
       double relative_residual = std::numeric_limits<double>::infinity();
       double schur_setup_seconds = 0.0;
       double schur_apply_seconds = 0.0;
+      unsigned int schur_low_rank_fallbacks = 0;
       bool converged = false;
     };
 
@@ -662,11 +669,12 @@ namespace topd2::optimizers
             std::max(std::abs(schur_diagonal), 1e-12 * scale);
         }
       SparseSchurSolve solve_schur;
+      SparseSchurSetupDiagnostics schur_setup_diagnostics;
       const auto schur_setup_start = std::chrono::steady_clock::now();
       if (low_rank_schur_factory && low_rank_inverse_hessian)
         solve_schur = low_rank_schur_factory(
           constraints, regularization, *low_rank_inverse_hessian,
-          apply_inverse_hessian);
+          apply_inverse_hessian, &schur_setup_diagnostics);
       else if (schur_factory)
         solve_schur = schur_factory(constraints, hessian_diagonal,
                                     regularization, apply_inverse_hessian);
@@ -681,6 +689,8 @@ namespace topd2::optimizers
         };
       result.schur_setup_seconds = std::chrono::duration<double>(
         std::chrono::steady_clock::now() - schur_setup_start).count();
+      result.schur_low_rank_fallbacks =
+        schur_setup_diagnostics.low_rank_fallback ? 1u : 0u;
       const auto apply_schur = [&](const DenseVector &rhs) {
         const auto start = std::chrono::steady_clock::now();
         auto value = solve_schur(rhs);
@@ -852,6 +862,7 @@ namespace topd2::optimizers
       double relative_linear_residual = 0.0;
       double schur_setup_seconds = 0.0;
       double schur_apply_seconds = 0.0;
+      unsigned int schur_low_rank_fallbacks = 0;
       unsigned int regularization_retries = 0;
       unsigned int linear_failures = 0;
     };
@@ -907,6 +918,7 @@ namespace topd2::optimizers
                                      1e-6, 1e-4, 1e-2};
       bool solved = false;
       unsigned int linear_failures = 0;
+      unsigned int schur_low_rank_fallbacks = 0;
       std::string last_linear_failure;
       GMRESResult iterative_result;
       unsigned int total_iterations = 0, total_restarts = 0, total_matvecs = 0;
@@ -930,6 +942,8 @@ namespace topd2::optimizers
                   total_matvecs += iterative_result.matrix_vector_products;
                   total_schur_setup_seconds += iterative_result.schur_setup_seconds;
                   total_schur_apply_seconds += iterative_result.schur_apply_seconds;
+                  schur_low_rank_fallbacks +=
+                    iterative_result.schur_low_rank_fallbacks;
                   final_relative_residual = iterative_result.relative_residual;
                   if (!iterative_result.converged)
                     throw std::runtime_error(
@@ -974,6 +988,7 @@ namespace topd2::optimizers
       result.linear_failures = linear_failures;
       result.schur_setup_seconds = total_schur_setup_seconds;
       result.schur_apply_seconds = total_schur_apply_seconds;
+      result.schur_low_rank_fallbacks = schur_low_rank_fallbacks;
       result.regularization_retries = linear_failures;
       return result;
     }
@@ -1160,7 +1175,8 @@ namespace topd2::optimizers
                                    result.regularization,
                                    result.relative_linear_residual,
                                    result.schur_setup_seconds,
-                                   result.schur_apply_seconds});
+                                   result.schur_apply_seconds,
+                                   result.schur_low_rank_fallbacks});
       iteration_linear_iterations += result.linear_iterations;
       iteration_linear_restarts += result.linear_restarts;
       iteration_linear_matvecs += result.linear_matvecs;

@@ -329,9 +329,10 @@ namespace topd2
           [](const optimizers::SparseRows &rows, const double delta,
              const optimizers::LowRankInverseHessian &inverse_hessian,
              const std::function<optimizers::DenseVector(
-               const optimizers::DenseVector &)> &apply_inverse_hessian) {
+               const optimizers::DenseVector &)> &apply_inverse_hessian,
+             optimizers::SparseSchurSetupDiagnostics *diagnostics) {
             return optimizers::make_sparse_umfpack_low_rank_schur_preconditioner(
-              rows, delta, inverse_hessian, apply_inverse_hessian);
+              rows, delta, inverse_hessian, apply_inverse_hessian, diagnostics);
           };
       }
     sqp.equality_scales.resize(load_count * dofs, 1.0);

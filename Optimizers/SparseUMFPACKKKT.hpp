@@ -35,7 +35,8 @@ namespace topd2::optimizers
   SparseSchurSolve make_sparse_umfpack_low_rank_schur_preconditioner(
     const SparseRows &constraints, double regularization,
     const LowRankInverseHessian &inverse_hessian,
-    const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian);
+    const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian,
+    SparseSchurSetupDiagnostics *diagnostics = nullptr);
 
   // Assemble [H A^T; A -regularization I] directly into sparse storage.
   // H remains dense because the current SQP uses a full BFGS matrix.

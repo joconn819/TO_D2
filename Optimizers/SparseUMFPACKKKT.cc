@@ -260,8 +260,11 @@ namespace topd2::optimizers
   SparseSchurSolve make_sparse_umfpack_low_rank_schur_preconditioner(
     const SparseRows &constraints, const double regularization,
     const LowRankInverseHessian &inverse_hessian,
-    const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian)
+    const std::function<DenseVector(const DenseVector &)> &apply_inverse_hessian,
+    SparseSchurSetupDiagnostics *diagnostics)
   {
+    if (diagnostics != nullptr)
+      diagnostics->low_rank_fallback = false;
     if (!apply_inverse_hessian)
       throw std::invalid_argument(
         "low-rank Schur fallback requires an inverse Hessian operator");
@@ -392,6 +395,8 @@ namespace topd2::optimizers
       }
     catch (const std::exception &)
       {
+        if (diagnostics != nullptr)
+          diagnostics->low_rank_fallback = true;
         return exact_fallback();
       }
   }
