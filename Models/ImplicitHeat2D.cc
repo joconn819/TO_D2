@@ -1,0 +1,403 @@
+#include "ImplicitHeat2D.hpp"
+
+#include "../Geometry/CutCellDomain2D.hpp"
+
+#include <deal.II/base/function.h>
+#include <deal.II/base/quadrature_lib.h>
+#include <deal.II/base/table.h>
+#include <deal.II/dofs/dof_tools.h>
+#include <deal.II/fe/fe_interface_values.h>
+#include <deal.II/fe/fe_nothing.h>
+#include <deal.II/fe/fe_q.h>
+#include <deal.II/fe/fe_update_flags.h>
+#include <deal.II/fe/fe_values.h>
+#include <deal.II/grid/grid_generator.h>
+#include <deal.II/grid/filtered_iterator.h>
+#include <deal.II/grid/tria.h>
+#include <deal.II/hp/fe_collection.h>
+#include <deal.II/lac/affine_constraints.h>
+#include <deal.II/lac/dynamic_sparsity_pattern.h>
+#include <deal.II/lac/precondition.h>
+#include <deal.II/lac/solver_cg.h>
+#include <deal.II/lac/solver_control.h>
+#include <deal.II/lac/sparse_matrix.h>
+#include <deal.II/lac/sparsity_pattern.h>
+#include <deal.II/lac/vector.h>
+#include <deal.II/non_matching/fe_immersed_values.h>
+#include <deal.II/non_matching/fe_values.h>
+#include <deal.II/non_matching/mesh_classifier.h>
+#include <deal.II/numerics/vector_tools.h>
+
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
+#include <vector>
+
+namespace topd2::models
+{
+  namespace
+  {
+    using namespace dealii;
+
+    class CircleLevelSet final : public Function<2>
+    {
+    public:
+      explicit CircleLevelSet(const ImplicitHeatCircleOptions2D &options)
+        : center(options.center.x, options.center.y)
+        , radius(options.radius)
+      {}
+
+      double value(const Point<2> &point,
+                   const unsigned int component = 0) const override
+      {
+        AssertIndexRange(component, 1);
+        return point.distance(center) - radius;
+      }
+
+    private:
+      Point<2> center;
+      double radius;
+    };
+
+    constexpr unsigned int q1_index = 0;
+    constexpr unsigned int nothing_index = 1;
+    constexpr double source_value = 4.0;
+  }
+
+  ImplicitHeatCircleResult2D solve_implicit_heat_circle_2d(
+    const ImplicitHeatCircleOptions2D &options)
+  {
+    using namespace dealii;
+    if (options.subdivisions < 4 ||
+        !(std::isfinite(options.background_half_width) &&
+          options.background_half_width > 0.0) ||
+        !(std::isfinite(options.center.x) &&
+          std::isfinite(options.center.y)) ||
+        !(std::isfinite(options.radius) && options.radius > 0.0) ||
+        !(std::isfinite(options.nitsche_penalty) &&
+          options.nitsche_penalty > 0.0) ||
+        !(std::isfinite(options.ghost_penalty) &&
+          options.ghost_penalty >= 0.0) ||
+        std::abs(options.center.x) + options.radius >=
+          options.background_half_width ||
+        std::abs(options.center.y) + options.radius >=
+          options.background_half_width)
+      throw std::invalid_argument(
+        "invalid implicit heat circle options or circle exceeds background mesh");
+
+    Triangulation<2> triangulation;
+    GridGenerator::subdivided_hyper_rectangle(
+      triangulation,
+      {options.subdivisions, options.subdivisions},
+      Point<2>(-options.background_half_width,
+               -options.background_half_width),
+      Point<2>(options.background_half_width,
+               options.background_half_width));
+
+    FE_Q<2> level_set_element(1);
+    DoFHandler<2> level_set_dof_handler(triangulation);
+    level_set_dof_handler.distribute_dofs(level_set_element);
+    Vector<double> level_set(level_set_dof_handler.n_dofs());
+    const CircleLevelSet signed_distance(options);
+    VectorTools::interpolate(level_set_dof_handler,
+                             signed_distance,
+                             level_set);
+    NonMatching::MeshClassifier<2> mesh_classifier(
+      level_set_dof_handler, level_set);
+    mesh_classifier.reclassify();
+
+    hp::FECollection<2> finite_elements;
+    finite_elements.push_back(FE_Q<2>(1));
+    finite_elements.push_back(FE_Nothing<2>());
+    DoFHandler<2> dof_handler(triangulation);
+
+    ImplicitHeatCircleResult2D result;
+    result.background_cells = triangulation.n_active_cells();
+    result.implicit_boundary_tag =
+      geometry::implicit_interface_boundary_tag_2d;
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      {
+        const auto location =
+          mesh_classifier.location_to_level_set(cell);
+        if (location == NonMatching::LocationToLevelSet::outside)
+          cell->set_active_fe_index(nothing_index);
+        else
+          {
+            cell->set_active_fe_index(q1_index);
+            ++result.active_cells;
+            if (location == NonMatching::LocationToLevelSet::intersected)
+              ++result.intersected_cells;
+          }
+      }
+
+    // Build the same row-major geometry descriptor used by preflight and
+    // verify that its active-cell count matches deal.II's FE_Nothing map.
+    std::vector<double> sampled_values;
+    sampled_values.reserve(static_cast<std::size_t>(options.subdivisions + 1) *
+                           (options.subdivisions + 1));
+    const double step = 2.0 * options.background_half_width /
+                       options.subdivisions;
+    for (unsigned int j = 0; j <= options.subdivisions; ++j)
+      for (unsigned int i = 0; i <= options.subdivisions; ++i)
+        sampled_values.push_back(signed_distance.value(
+          Point<2>(-options.background_half_width + i * step,
+                   -options.background_half_width + j * step)));
+    const geometry::SampledLevelSet2D sampled_level_set(
+      -options.background_half_width,
+      options.background_half_width,
+      -options.background_half_width,
+      options.background_half_width,
+      options.subdivisions + 1,
+      options.subdivisions + 1,
+      std::move(sampled_values));
+    const auto domain_preview =
+      geometry::make_cut_cell_domain_2d(sampled_level_set, 12);
+    if (domain_preview.active_background_cell_indices.size() !=
+        result.active_cells)
+      throw std::runtime_error(
+        "cut-cell preview and deal.II active-cell classifications disagree");
+    result.interface_components = domain_preview.interface_component_count;
+    result.closed_interface_components =
+      domain_preview.closed_interface_component_count;
+    result.nonmanifold_interface_vertices =
+      domain_preview.nonmanifold_interface_vertex_count;
+
+    dof_handler.distribute_dofs(finite_elements);
+    result.degrees_of_freedom = dof_handler.n_dofs();
+    if (result.degrees_of_freedom == 0)
+      throw std::runtime_error("implicit heat mesh has no active DoFs");
+
+    const auto face_has_ghost_penalty =
+      [&](const Triangulation<2>::active_cell_iterator &cell,
+          const unsigned int face_index) {
+        if (cell->at_boundary(face_index))
+          return false;
+        const auto cell_location =
+          mesh_classifier.location_to_level_set(cell);
+        const auto neighbor_location = mesh_classifier.location_to_level_set(
+          cell->neighbor(face_index));
+        return (cell_location == NonMatching::LocationToLevelSet::intersected &&
+                neighbor_location != NonMatching::LocationToLevelSet::outside) ||
+               (neighbor_location ==
+                  NonMatching::LocationToLevelSet::intersected &&
+                cell_location != NonMatching::LocationToLevelSet::outside);
+      };
+
+    DynamicSparsityPattern dynamic_pattern(result.degrees_of_freedom,
+                                           result.degrees_of_freedom);
+    Table<2, DoFTools::Coupling> cell_coupling(
+      finite_elements.n_components(), finite_elements.n_components());
+    Table<2, DoFTools::Coupling> face_coupling(
+      finite_elements.n_components(), finite_elements.n_components());
+    cell_coupling[0][0] = DoFTools::always;
+    face_coupling[0][0] = DoFTools::always;
+    const AffineConstraints<double> constraints;
+    DoFTools::make_flux_sparsity_pattern(dof_handler,
+                                         dynamic_pattern,
+                                         constraints,
+                                         true,
+                                         cell_coupling,
+                                         face_coupling,
+                                         numbers::invalid_subdomain_id,
+                                         face_has_ghost_penalty);
+    SparsityPattern sparsity_pattern;
+    sparsity_pattern.copy_from(dynamic_pattern);
+    SparseMatrix<double> system_matrix(sparsity_pattern);
+    Vector<double> rhs(result.degrees_of_freedom);
+    Vector<double> solution(result.degrees_of_freedom);
+
+    constexpr unsigned int degree = 1;
+    const QGauss<1> immersed_quadrature(degree + 1);
+    NonMatching::RegionUpdateFlags region_flags;
+    region_flags.inside = update_values | update_gradients |
+                          update_JxW_values | update_quadrature_points;
+    region_flags.surface = update_values | update_gradients |
+                           update_JxW_values | update_quadrature_points |
+                           update_normal_vectors;
+    NonMatching::FEValues<2> nonmatching_values(finite_elements,
+                                                 immersed_quadrature,
+                                                 region_flags,
+                                                 mesh_classifier,
+                                                 level_set_dof_handler,
+                                                 level_set);
+
+    const QGauss<1> face_quadrature(degree + 1);
+    FEInterfaceValues<2> interface_values(
+      finite_elements[q1_index],
+      face_quadrature,
+      update_gradients | update_JxW_values | update_normal_vectors);
+    const unsigned int dofs_per_cell = finite_elements[q1_index].dofs_per_cell;
+    FullMatrix<double> local_matrix(dofs_per_cell, dofs_per_cell);
+    Vector<double> local_rhs(dofs_per_cell);
+    std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
+    const double ghost_penalty = options.ghost_penalty;
+    const double nitsche_penalty = options.nitsche_penalty;
+
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      if (cell->active_fe_index() == q1_index)
+        {
+          local_matrix = 0.0;
+          local_rhs = 0.0;
+          const double h = cell->minimum_vertex_distance();
+          nonmatching_values.reinit(cell);
+          const auto &inside_values =
+            nonmatching_values.get_inside_fe_values();
+          if (inside_values)
+            for (const unsigned int q : inside_values->quadrature_point_indices())
+              for (const unsigned int i : inside_values->dof_indices())
+                {
+                  for (const unsigned int j : inside_values->dof_indices())
+                    local_matrix(i, j) +=
+                      inside_values->shape_grad(i, q) *
+                      inside_values->shape_grad(j, q) *
+                      inside_values->JxW(q);
+                  local_rhs(i) += source_value *
+                                  inside_values->shape_value(i, q) *
+                                  inside_values->JxW(q);
+                }
+
+          const auto &surface_values =
+            nonmatching_values.get_surface_fe_values();
+          if (surface_values)
+            for (const unsigned int q :
+                 surface_values->quadrature_point_indices())
+              {
+                const Tensor<1, 2> normal =
+                  surface_values->normal_vector(q);
+                for (const unsigned int i : surface_values->dof_indices())
+                  for (const unsigned int j : surface_values->dof_indices())
+                    local_matrix(i, j) +=
+                      (-normal * surface_values->shape_grad(j, q) *
+                         surface_values->shape_value(i, q) -
+                       normal * surface_values->shape_grad(i, q) *
+                         surface_values->shape_value(j, q) +
+                       nitsche_penalty / h *
+                         surface_values->shape_value(i, q) *
+                         surface_values->shape_value(j, q)) *
+                      surface_values->JxW(q);
+              }
+
+          cell->get_dof_indices(local_dof_indices);
+          system_matrix.add(local_dof_indices, local_matrix);
+          rhs.add(local_dof_indices, local_rhs);
+
+          for (const unsigned int face : cell->face_indices())
+            if (ghost_penalty > 0.0 &&
+                face_has_ghost_penalty(cell, face))
+              {
+                const unsigned int invalid_subface =
+                  numbers::invalid_unsigned_int;
+                interface_values.reinit(cell,
+                                        face,
+                                        invalid_subface,
+                                        cell->neighbor(face),
+                                        cell->neighbor_of_neighbor(face),
+                                        invalid_subface);
+                const unsigned int interface_dofs =
+                  interface_values.n_current_interface_dofs();
+                FullMatrix<double> local_stabilization(interface_dofs,
+                                                       interface_dofs);
+                for (unsigned int q = 0;
+                     q < interface_values.n_quadrature_points;
+                     ++q)
+                  {
+                    const Tensor<1, 2> normal =
+                      interface_values.normal_vector(q);
+                    for (unsigned int i = 0; i < interface_dofs; ++i)
+                      for (unsigned int j = 0; j < interface_dofs; ++j)
+                        local_stabilization(i, j) +=
+                          0.5 * ghost_penalty * h *
+                          (normal *
+                           interface_values.jump_in_shape_gradients(i, q)) *
+                          (normal *
+                           interface_values.jump_in_shape_gradients(j, q)) *
+                          interface_values.JxW(q);
+                  }
+                system_matrix.add(
+                  interface_values.get_interface_dof_indices(),
+                  local_stabilization);
+              }
+        }
+
+    SolverControl solver_control(
+      std::max<unsigned int>(200, 10 * result.degrees_of_freedom),
+      1e-12 * rhs.l2_norm());
+    SolverCG<Vector<double>> solver(solver_control);
+    PreconditionSSOR<SparseMatrix<double>> preconditioner;
+    preconditioner.initialize(system_matrix, 1.2);
+    solver.solve(system_matrix, solution, rhs, preconditioner);
+    result.cg_iterations = solver_control.last_step();
+
+    Vector<double> residual(result.degrees_of_freedom);
+    system_matrix.vmult(residual, solution);
+    residual -= rhs;
+    result.relative_algebraic_residual =
+      residual.linfty_norm() / std::max(1.0, rhs.linfty_norm());
+
+    double l2_error_squared = 0.0;
+    const double penalty_h = nitsche_penalty;
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      if (cell->active_fe_index() == q1_index)
+        {
+          const double h = cell->minimum_vertex_distance();
+          double cell_inside_area = 0.0;
+          nonmatching_values.reinit(cell);
+          const auto &inside_values =
+            nonmatching_values.get_inside_fe_values();
+          if (inside_values)
+            {
+              std::vector<double> values(inside_values->n_quadrature_points);
+              inside_values->get_function_values(solution, values);
+              for (const unsigned int q : inside_values->quadrature_point_indices())
+                {
+                  const auto &point = inside_values->quadrature_point(q);
+                  const double exact =
+                    options.radius * options.radius -
+                    (point[0] - options.center.x) *
+                      (point[0] - options.center.x) -
+                    (point[1] - options.center.y) *
+                      (point[1] - options.center.y);
+                  l2_error_squared +=
+                    std::pow(values[q] - exact, 2) * inside_values->JxW(q);
+                  cell_inside_area += inside_values->JxW(q);
+                  result.inside_area += inside_values->JxW(q);
+                  result.generated_heat +=
+                    source_value * inside_values->JxW(q);
+                }
+            }
+
+          if (mesh_classifier.location_to_level_set(cell) ==
+              NonMatching::LocationToLevelSet::intersected)
+            {
+              if (cell_inside_area > 0.0)
+                result.minimum_intersected_volume_fraction = std::min(
+                  result.minimum_intersected_volume_fraction,
+                  cell_inside_area / (h * h));
+              else
+                ++result.empty_intersected_cell_count;
+            }
+
+          const auto &surface_values =
+            nonmatching_values.get_surface_fe_values();
+          if (surface_values)
+            {
+              std::vector<double> values(surface_values->n_quadrature_points);
+              std::vector<Tensor<1, 2>> gradients(
+                surface_values->n_quadrature_points);
+              surface_values->get_function_values(solution, values);
+              surface_values->get_function_gradients(solution, gradients);
+              for (const unsigned int q :
+                   surface_values->quadrature_point_indices())
+                result.nitsche_boundary_heat_rate +=
+                  (-gradients[q] * surface_values->normal_vector(q) +
+                   penalty_h / h * values[q]) *
+                  surface_values->JxW(q);
+            }
+        }
+    result.relative_heat_balance =
+      std::abs(result.generated_heat - result.nitsche_boundary_heat_rate) /
+      std::max(1.0, std::abs(result.generated_heat));
+    result.l2_error = std::sqrt(l2_error_squared);
+    return result;
+  }
+}

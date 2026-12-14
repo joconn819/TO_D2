@@ -229,8 +229,8 @@ namespace topd2::geometry
     {
       if (i >= nx_ - 1 || j >= ny_ - 1)
         throw std::out_of_range("sampled level-set cell index is out of range");
-      return {values_[index(i, j)], values_[index(i + 1, j)],
-              values_[index(i, j + 1)], values_[index(i + 1, j + 1)]};
+      return {{values_[index(i, j)], values_[index(i + 1, j)],
+               values_[index(i, j + 1)], values_[index(i + 1, j + 1)]}};
     }
 
     std::pair<std::size_t, std::size_t> query_cell(const Point2D point) const

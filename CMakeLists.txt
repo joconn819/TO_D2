@@ -23,7 +23,8 @@ add_executable(topd2
   Models/Heat.cc
   Models/HeatSAND.cc
   Models/HeatSANDOptimization.cc
-  Models/Heat3D.cc)
+  Models/Heat3D.cc
+  Models/ImplicitHeat2D.cc)
 deal_ii_setup_target(topd2)
 
 include(CTest)
@@ -377,6 +378,12 @@ if(BUILD_TESTING)
   add_executable(test_cut_cell2d tests/test_cut_cell2d.cc)
   add_test(NAME cut_cell2d COMMAND test_cut_cell2d)
   set_tests_properties(cut_cell2d PROPERTIES RUN_SERIAL TRUE)
+  add_executable(test_implicit_heat2d
+    tests/test_implicit_heat2d.cc Models/ImplicitHeat2D.cc)
+  deal_ii_setup_target(test_implicit_heat2d)
+  add_test(NAME implicit_heat2d COMMAND test_implicit_heat2d)
+  set_tests_properties(implicit_heat2d PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
 
   if(NOT Kokkos_ENABLE_CUDA)
     add_executable(test_heat_sand

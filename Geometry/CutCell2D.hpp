@@ -179,7 +179,7 @@ namespace topd2::geometry
             const auto first = edge_corners[edge][0];
             const auto second = edge_corners[edge][1];
             if (canonical_phi[first] == 0.0 && canonical_phi[second] == 0.0)
-              segment_endpoints.push_back({corners[first], corners[second]});
+              segment_endpoints.push_back({{corners[first], corners[second]}});
           }
         if (segment_endpoints.empty())
           {
@@ -275,8 +275,8 @@ namespace topd2::geometry
             for (std::size_t corner = 0; corner < 4; ++corner)
               if ((canonical_phi[corner] < 0.0) != (saddle_value < 0.0))
                 segment_endpoints.push_back(
-                  {*crossing_by_edge[corner_edges[corner][0]],
-                   *crossing_by_edge[corner_edges[corner][1]]});
+                  {{*crossing_by_edge[corner_edges[corner][0]],
+                    *crossing_by_edge[corner_edges[corner][1]]}});
             if (segment_endpoints.size() != 2)
               {
                 result.status = CutCellGeometryStatus2D::ambiguous_topology;
