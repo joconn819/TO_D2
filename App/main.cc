@@ -1978,6 +1978,12 @@ namespace
                << "    \"variables\": " << sand_variables << ",\n"
                << "    \"equalities\": " << sand_equalities << ",\n"
                << "    \"qp_solves\": " << sand_qp_solves << ",\n"
+               << "    \"selected_kkt_snapshot_qp\": "
+               << (sqp_diagnostics == nullptr ? 0 :
+                   sqp_diagnostics->selected_kkt_snapshot_qp) << ",\n"
+               << "    \"selected_kkt_snapshot_path\": \""
+               << json_string(sqp_diagnostics == nullptr ? std::string{} :
+                   sqp_diagnostics->selected_kkt_snapshot_path) << "\",\n"
                << "    \"maximum_kkt_dimension\": "
                << sand_maximum_kkt_dimension << ",\n"
                << "    \"equality_jacobian_seconds\": "

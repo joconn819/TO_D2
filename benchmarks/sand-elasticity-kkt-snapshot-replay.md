@@ -32,7 +32,7 @@ python3 tools/topd2.py run CASE.json \
 build/repo-serial/kkt_snapshot_replay build/qp-500.json
 ```
 
-The replay reports each method’s per-retry GMRES work, true residual, fallback count, Schur setup/application time, and elapsed time. It does not advance the optimization trajectory.
+The optimization result records the requested QP index and the captured path (empty if the run stopped before reaching that index). The replay reports each method’s per-retry GMRES work, true residual, fallback count, Schur setup/application time, and elapsed time. It does not advance the optimization trajectory.
 
 ## Verification and limits
 

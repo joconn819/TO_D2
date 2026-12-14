@@ -100,7 +100,7 @@ namespace topd2
       if (!output)
         {
           std::filesystem::remove(temporary_path);
-          throw std::runtime_error("failed while writing KKT failure snapshot");
+          throw std::runtime_error("failed while writing KKT snapshot");
         }
       std::filesystem::rename(temporary_path, path);
     }

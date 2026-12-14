@@ -239,6 +239,8 @@ namespace topd2::optimizers
     unsigned int variables = 0;
     unsigned int equalities = 0;
     unsigned int qp_solves = 0;
+    unsigned int selected_kkt_snapshot_qp = 0;
+    std::string selected_kkt_snapshot_path;
     unsigned int total_kkt_linear_iterations = 0;
     unsigned int total_kkt_linear_matvecs = 0;
     unsigned int maximum_kkt_linear_restarts = 0;
@@ -1108,6 +1110,7 @@ namespace topd2::optimizers
       throw std::invalid_argument("inequality callback and Jacobian must be paired");
 
     DenseEqualitySQPDiagnostics d;
+    d.selected_kkt_snapshot_qp = options.matrix_free_kkt_snapshot_qp;
     d.hessian_abs_entry_reset_threshold =
       options.maximum_hessian_abs_entry_before_reset;
     d.kkt_linear_solver = options.use_matrix_free_kkt ? "matrix_free_gmres" :
@@ -1255,7 +1258,8 @@ namespace topd2::optimizers
       if (options.matrix_free_kkt_selected_snapshot && use_lbfgs &&
           options.use_matrix_free_kkt &&
           options.matrix_free_kkt_snapshot_qp == d.qp_solves)
-        options.matrix_free_kkt_selected_snapshot(make_snapshot("selected_qp"));
+        d.selected_kkt_snapshot_path =
+          options.matrix_free_kkt_selected_snapshot(make_snapshot("selected_qp"));
       const DenseMatrix hessian = options.use_matrix_free_kkt ? DenseMatrix{} :
         (use_lbfgs ? lbfgs.materialize() : bmat);
       QPSolution result;
