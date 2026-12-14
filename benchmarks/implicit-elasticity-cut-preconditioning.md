@@ -90,6 +90,18 @@ The tuned setting remains 56 iterations across placements, including the p1 cut 
 
 This increment also fixes the sampled elasticity case path to honor `solver_options.maximum_iterations` and `solver_options.relative_tolerance`; previously, the model hard-coded a DoF-scaled limit and `1e−12` tolerance. All archived iterative cases now explicitly request 10,000 iterations and `1e−12`, preserving the measured solve controls. Representative replay after the change reproduces p1’s 4,226 iterations and p0’s tuned 56 iterations. The direct-solver node cap still prevents a UMFPACK reference at this resolution. These fixed-density state solves do not change or qualify the SAND KKT preconditioner. Cases, level sets, repeats, and tuning records are in [`resolution-169x151/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/resolution-169x151/).
 
+## 173×153 near-cap confirmation
+
+The next 26,469-sample grid reaches 11,424–11,440 displacement DoFs, leaving 560 DoFs below the model guard. Its minimum cut fraction is `6.79e−7`; the 169×151 p1 case remains the more severe cut at `2.69e−8`. Five-repeat results are:
+
+| Placement | Minimum cut fraction | DoFs | γ=0, ω=1.8 iterations / median ms | γ=0.5, ω=1.6 iterations / median ms | γ=0.625, ω=1.8 iterations / median ms |
+|---|---:|---:|---:|---:|---:|
+| p0 | 6.76e−6 | 11,440 | 693 / 248.98 | 72 / 26.09 | 57 / 20.58 |
+| p1 | 4.17e−6 | 11,436 | 1,189 / 425.49 | 72 / 26.31 | 57 / 20.69 |
+| p2 | 6.79e−7 | 11,424 | 1,035 / 370.47 | 72 / 26.28 | 58 / 21.28 |
+
+The tuned setting removes 14–15 iterations and improves median solve time by 19.0–21.4% over the previous setting. All 45 runs reproduce their counts, no cut quadrature is empty, and the maximum normalized residual is `4.98e−12`. The iterative case controls are explicitly `maximum_iterations=10000` and `relative_tolerance=1e−12`. Cases and measurements are archived in [`resolution-173x153/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/resolution-173x153/).
+
 At the same severe p1 cut, four affine strain modes check how CG iteration counts change with the right-hand side while the stiffness matrix stays fixed:
 
 | Affine mode | γ=0 iterations | γ=0.5, ω=1.6 iterations / median ms | γ=0.625, ω=1.8 iterations / median ms |
@@ -107,7 +119,7 @@ The direct run's factorization time is reported separately from its solve time. 
 
 ## Reproduction
 
-The archive contains the 18 comparison cases, 90 penalty/SSOR-sweep cases, 129×113 iterative cases, a 72-case SSOR tuning grid, 145×129 and 169×151 resolution confirmations, repeated solver-option-controlled records, and local tuning data, initial results, and cut-fraction checks in [`docs/assets/data/implicit-elasticity-cut-preconditioning/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/).
+The archive contains the 18 comparison cases, 90 penalty/SSOR-sweep cases, 129×113 iterative cases, a 72-case SSOR tuning grid, 145×129, 169×151, and 173×153 resolution confirmations, repeated solver-option-controlled records, and local tuning data, initial results, and cut-fraction checks in [`docs/assets/data/implicit-elasticity-cut-preconditioning/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/).
 
 ```sh
 python3 tools/topd2.py validate docs/assets/data/implicit-elasticity-cut-preconditioning/cases/p0-g0.5-CGSSOR.json
