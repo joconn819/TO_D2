@@ -236,10 +236,15 @@ namespace
     else if (preconditioner_name == "jacobi")
       density_options.preconditioner =
         topd2::models::ImplicitHeatPreconditioner2D::jacobi;
+    else if (preconditioner_name == "chebyshev")
+      density_options.preconditioner =
+        topd2::models::ImplicitHeatPreconditioner2D::chebyshev;
     else
       throw std::invalid_argument(
-        "implicit_heat_reference.preconditioner must be ssor or jacobi");
+        "implicit_heat_reference.preconditioner must be ssor, jacobi, or chebyshev");
     density_options.ssor_omega = reference.get<double>("ssor_omega", 1.4);
+    density_options.chebyshev_degree =
+      reference.get<unsigned int>("chebyshev_degree", 3);
     if (const auto source_samples = reference.get_optional<std::string>(
           "source_samples_file");
         source_samples && !source_samples->empty())
@@ -464,8 +469,13 @@ namespace
               << ",\"preconditioner\":\""
               << (density_options.preconditioner ==
                     topd2::models::ImplicitHeatPreconditioner2D::ssor
-                    ? "ssor" : "jacobi") << "\""
+                    ? "ssor" :
+                  density_options.preconditioner ==
+                    topd2::models::ImplicitHeatPreconditioner2D::jacobi
+                    ? "jacobi" : "chebyshev") << "\""
               << ",\"ssor_omega\":" << density_options.ssor_omega
+              << ",\"chebyshev_degree\":"
+              << density_options.chebyshev_degree
               << ",\"preconditioner_setup_seconds\":"
               << result.preconditioner_setup_seconds
               << ",\"linear_solve_seconds\":"

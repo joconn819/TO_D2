@@ -147,6 +147,7 @@ DEFAULTS = {
         "ghost_penalty": 0.5,
         "preconditioner": "ssor",
         "ssor_omega": 1.4,
+        "chebyshev_degree": 3,
         "dirichlet_box_boundary_tags": [],
         "dirichlet_box_boundary_values": {},
         "dirichlet_box_boundary_samples_files": {},
@@ -524,9 +525,14 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
             "implicit_heat_reference.ssor_omega must be in (0, 2)"
         )
     if (not isinstance(reference["preconditioner"], str) or
-            reference["preconditioner"] not in {"ssor", "jacobi"}):
+            reference["preconditioner"] not in {"ssor", "jacobi", "chebyshev"}):
         raise CaseConfigError(
-            "implicit_heat_reference.preconditioner must be ssor or jacobi"
+            "implicit_heat_reference.preconditioner must be ssor, jacobi, or chebyshev"
+        )
+    degree = reference["chebyshev_degree"]
+    if type(degree) is not int or not 1 <= degree <= 12:
+        raise CaseConfigError(
+            "implicit_heat_reference.chebyshev_degree must be an integer from 1 to 12"
         )
     box_tags = reference["dirichlet_box_boundary_tags"]
     valid_box_tags = {10, 11, 12, 13}

@@ -1,0 +1,40 @@
+{
+  "benchmark": "implicit_heat_reference",
+  "dimension": 2,
+  "formulation": "NAND",
+  "implicit_heat_reference": {
+    "chebyshev_degree": 3,
+    "density": 0.65,
+    "ghost_penalty": 0.5,
+    "minimum_conductivity_ratio": 0.02,
+    "minimum_density": 0.05,
+    "nitsche_penalty": 10.0,
+    "preconditioner": "ssor",
+    "simp_exponent": 3.0,
+    "source": 4.0,
+    "ssor_omega": 1.4
+  },
+  "mesh": {
+    "bounds": [
+      -1.2,
+      1.2,
+      -1.2,
+      1.2
+    ],
+    "nx": 193,
+    "ny": 193,
+    "refinement_level": 0,
+    "samples_file": "samples/ellipse-192x192-center-0.037-0.037.level-set.csv",
+    "type": "sampled_level_set"
+  },
+  "name": "ellipse-192x192-center-0.037-0.037-ssor",
+  "optimization": {
+    "iterations": 0
+  },
+  "outputs": {
+    "density_field": "none",
+    "directory": "results"
+  },
+  "physics": "heat",
+  "run_mode": "fixed_density_reference"
+}

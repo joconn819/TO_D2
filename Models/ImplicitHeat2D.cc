@@ -92,7 +92,8 @@ namespace topd2::models
       const bool solve_state = true,
       const ImplicitHeatPreconditioner2D preconditioner_kind =
         ImplicitHeatPreconditioner2D::ssor,
-      const double ssor_omega = 1.4)
+      const double ssor_omega = 1.4,
+      const unsigned int chebyshev_degree = 3)
     {
       using namespace dealii;
       if (!(std::isfinite(nitsche_penalty) && nitsche_penalty > 0.0) ||
@@ -711,6 +712,25 @@ namespace topd2::models
                 PreconditionJacobi<SparseMatrix<double>>::AdditionalData(1.0));
             });
         }
+      else if (preconditioner_kind == ImplicitHeatPreconditioner2D::chebyshev)
+        {
+          if (chebyshev_degree == 0 || chebyshev_degree > 12)
+            throw std::invalid_argument(
+              "Chebyshev degree must be between 1 and 12");
+          PreconditionChebyshev<SparseMatrix<double>, Vector<double>>
+            preconditioner;
+          solve_with_preconditioner(
+            preconditioner,
+            [&](auto &value) {
+              using Chebyshev =
+                PreconditionChebyshev<SparseMatrix<double>, Vector<double>>;
+              typename Chebyshev::AdditionalData data;
+              data.degree = chebyshev_degree;
+              data.smoothing_range = 15.0;
+              data.eig_cg_n_iterations = 8;
+              value.initialize(system_matrix, data);
+            });
+        }
       else
         throw std::invalid_argument("unknown sampled heat preconditioner");
       result.state_solution.resize(result.degrees_of_freedom);
@@ -1016,7 +1036,8 @@ namespace topd2::models
       true,
       true,
       options.preconditioner,
-      options.ssor_omega);
+      options.ssor_omega,
+      options.chebyshev_degree);
   }
 
   std::vector<double> sample_implicit_heat_density_state_2d(

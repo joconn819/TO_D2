@@ -13,7 +13,8 @@ namespace topd2::models
   enum class ImplicitHeatPreconditioner2D
   {
     ssor,
-    jacobi
+    jacobi,
+    chebyshev
   };
 
   inline constexpr unsigned int implicit_heat_box_x_min_tag_2d = 10;
@@ -111,6 +112,7 @@ namespace topd2::models
     ImplicitHeatPreconditioner2D preconditioner =
       ImplicitHeatPreconditioner2D::ssor;
     double ssor_omega = 1.4;
+    unsigned int chebyshev_degree = 3;
   };
 
   /** Solve a manufactured Poisson/heat problem on a sampled implicit disk.
