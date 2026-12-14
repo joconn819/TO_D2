@@ -145,6 +145,7 @@ DEFAULTS = {
         "source_samples_file": "",
         "nitsche_penalty": 10.0,
         "ghost_penalty": 0.5,
+        "preconditioner": "ssor",
         "ssor_omega": 1.4,
         "dirichlet_box_boundary_tags": [],
         "dirichlet_box_boundary_values": {},
@@ -521,6 +522,11 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
     if not 0.0 < reference["ssor_omega"] < 2.0:
         raise CaseConfigError(
             "implicit_heat_reference.ssor_omega must be in (0, 2)"
+        )
+    if (not isinstance(reference["preconditioner"], str) or
+            reference["preconditioner"] not in {"ssor", "jacobi"}):
+        raise CaseConfigError(
+            "implicit_heat_reference.preconditioner must be ssor or jacobi"
         )
     box_tags = reference["dirichlet_box_boundary_tags"]
     valid_box_tags = {10, 11, 12, 13}

@@ -29,7 +29,8 @@
     "source": 4.0,
     "nitsche_penalty": 10.0,
     "ghost_penalty": 0.5,
-    "ssor_omega": 1.0
+    "ssor_omega": 1.0,
+    "preconditioner": "ssor"
   },
   "outputs": {
     "directory": "results",

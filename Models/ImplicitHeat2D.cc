@@ -30,6 +30,7 @@
 #include <deal.II/numerics/vector_tools.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <limits>
 #include <map>
@@ -89,6 +90,8 @@ namespace topd2::models
       const double simp_exponent = 0.0,
       const bool homogeneous_dirichlet = false,
       const bool solve_state = true,
+      const ImplicitHeatPreconditioner2D preconditioner_kind =
+        ImplicitHeatPreconditioner2D::ssor,
       const double ssor_omega = 1.4)
     {
       using namespace dealii;
@@ -653,10 +656,6 @@ namespace topd2::models
         std::max<unsigned int>(200, 10 * result.degrees_of_freedom),
         1e-12 * rhs.l2_norm());
       SolverCG<Vector<double>> solver(solver_control);
-      PreconditionSSOR<SparseMatrix<double>> preconditioner;
-      preconditioner.initialize(system_matrix, ssor_omega);
-      solver.solve(system_matrix, solution, rhs, preconditioner);
-      result.cg_iterations = solver_control.last_step();
       Vector<double> adjoint = solution;
       const bool has_nonzero_exterior_data = std::any_of(
         box_boundary_values.begin(), box_boundary_values.end(),
@@ -670,15 +669,50 @@ namespace topd2::models
                                  return value != 0.0;
                                });
           });
-      if (active_density != nullptr && has_nonzero_exterior_data)
+      const auto solve_with_preconditioner = [&](auto &preconditioner,
+                                                 const auto &initialize) {
+        const auto setup_begin = std::chrono::steady_clock::now();
+        initialize(preconditioner);
+        result.preconditioner_setup_seconds =
+          std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                        setup_begin).count();
+        const auto solve_begin = std::chrono::steady_clock::now();
+        solver.solve(system_matrix, solution, rhs, preconditioner);
+        result.cg_iterations = solver_control.last_step();
+        adjoint = solution;
+        if (active_density != nullptr && has_nonzero_exterior_data)
+          {
+            SolverControl adjoint_control(
+              std::max<unsigned int>(200, 10 * result.degrees_of_freedom),
+              1e-12 * objective_rhs.l2_norm());
+            SolverCG<Vector<double>> adjoint_solver(adjoint_control);
+            adjoint_solver.solve(system_matrix, adjoint, objective_rhs,
+                                 preconditioner);
+          }
+        result.linear_solve_seconds =
+          std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                        solve_begin).count();
+      };
+      if (preconditioner_kind == ImplicitHeatPreconditioner2D::ssor)
         {
-          SolverControl adjoint_control(
-            std::max<unsigned int>(200, 10 * result.degrees_of_freedom),
-            1e-12 * objective_rhs.l2_norm());
-          SolverCG<Vector<double>> adjoint_solver(adjoint_control);
-          adjoint_solver.solve(system_matrix, adjoint, objective_rhs,
-                               preconditioner);
+          PreconditionSSOR<SparseMatrix<double>> preconditioner;
+          solve_with_preconditioner(
+            preconditioner,
+            [&](auto &value) { value.initialize(system_matrix, ssor_omega); });
         }
+      else if (preconditioner_kind == ImplicitHeatPreconditioner2D::jacobi)
+        {
+          PreconditionJacobi<SparseMatrix<double>> preconditioner;
+          solve_with_preconditioner(
+            preconditioner,
+            [&](auto &value) {
+              value.initialize(
+                system_matrix,
+                PreconditionJacobi<SparseMatrix<double>>::AdditionalData(1.0));
+            });
+        }
+      else
+        throw std::invalid_argument("unknown sampled heat preconditioner");
       result.state_solution.resize(result.degrees_of_freedom);
       for (types::global_dof_index i = 0; i < result.degrees_of_freedom; ++i)
         result.state_solution[i] = solution[i];
@@ -981,6 +1015,7 @@ namespace topd2::models
       options.simp_exponent,
       true,
       true,
+      options.preconditioner,
       options.ssor_omega);
   }
 
@@ -1070,6 +1105,7 @@ namespace topd2::models
       options.simp_exponent,
       true,
       false,
+      options.preconditioner,
       options.ssor_omega);
   }
 }

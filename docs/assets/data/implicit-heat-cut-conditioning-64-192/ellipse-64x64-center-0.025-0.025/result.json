@@ -17,5 +17,6 @@
   "relative_heat_balance": 3.278802457783788e-14,
   "resolved_case": "ellipse-64x64-center-0.025-0.025.resolved.json",
   "thermal_compliance": 1.8241735816563043,
-  "ssor_omega": 1.2
+  "ssor_omega": 1.2,
+  "preconditioner": "ssor"
 }

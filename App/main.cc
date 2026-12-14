@@ -228,6 +228,17 @@ namespace
     density_options.simp_exponent = reference.get<double>("simp_exponent");
     density_options.nitsche_penalty = reference.get<double>("nitsche_penalty");
     density_options.ghost_penalty = reference.get<double>("ghost_penalty");
+    const std::string preconditioner_name =
+      reference.get<std::string>("preconditioner", "ssor");
+    if (preconditioner_name == "ssor")
+      density_options.preconditioner =
+        topd2::models::ImplicitHeatPreconditioner2D::ssor;
+    else if (preconditioner_name == "jacobi")
+      density_options.preconditioner =
+        topd2::models::ImplicitHeatPreconditioner2D::jacobi;
+    else
+      throw std::invalid_argument(
+        "implicit_heat_reference.preconditioner must be ssor or jacobi");
     density_options.ssor_omega = reference.get<double>("ssor_omega", 1.4);
     if (const auto source_samples = reference.get_optional<std::string>(
           "source_samples_file");
@@ -450,7 +461,15 @@ namespace
               << ",\"intersected_cells\":" << result.intersected_cells
               << ",\"degrees_of_freedom\":" << result.degrees_of_freedom
               << ",\"cg_iterations\":" << result.cg_iterations
+              << ",\"preconditioner\":\""
+              << (density_options.preconditioner ==
+                    topd2::models::ImplicitHeatPreconditioner2D::ssor
+                    ? "ssor" : "jacobi") << "\""
               << ",\"ssor_omega\":" << density_options.ssor_omega
+              << ",\"preconditioner_setup_seconds\":"
+              << result.preconditioner_setup_seconds
+              << ",\"linear_solve_seconds\":"
+              << result.linear_solve_seconds
               << ",\"minimum_intersected_volume_fraction\":"
               << result.minimum_intersected_volume_fraction
               << ",\"empty_intersected_cells\":"

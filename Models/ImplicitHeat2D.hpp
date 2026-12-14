@@ -10,6 +10,12 @@
 
 namespace topd2::models
 {
+  enum class ImplicitHeatPreconditioner2D
+  {
+    ssor,
+    jacobi
+  };
+
   inline constexpr unsigned int implicit_heat_box_x_min_tag_2d = 10;
   inline constexpr unsigned int implicit_heat_box_x_max_tag_2d = 11;
   inline constexpr unsigned int implicit_heat_box_y_min_tag_2d = 12;
@@ -38,6 +44,8 @@ namespace topd2::models
     unsigned int intersected_cells = 0;
     unsigned int degrees_of_freedom = 0;
     unsigned int cg_iterations = 0;
+    double preconditioner_setup_seconds = 0.0;
+    double linear_solve_seconds = 0.0;
     unsigned int empty_intersected_cell_count = 0;
     unsigned int implicit_boundary_tag = 0;
     std::size_t interface_components = 0;
@@ -100,6 +108,8 @@ namespace topd2::models
     double minimum_density = 1e-3;
     double minimum_conductivity_ratio = 1e-3;
     double simp_exponent = 3.0;
+    ImplicitHeatPreconditioner2D preconditioner =
+      ImplicitHeatPreconditioner2D::ssor;
     double ssor_omega = 1.4;
   };
 

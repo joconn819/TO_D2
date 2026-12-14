@@ -21,7 +21,8 @@
     "simp_exponent": 3.0,
     "source": 4.0,
     "source_samples_file": "",
-    "ssor_omega": 1.2
+    "ssor_omega": 1.2,
+    "preconditioner": "ssor"
   },
   "linear_solver": "SparseDirectUMFPACK",
   "load": {

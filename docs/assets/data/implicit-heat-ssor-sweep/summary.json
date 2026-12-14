@@ -35,7 +35,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.8317928630012406,
       "case_file": "ellipse-128x128-center-0.000-0.000-ssor-0.8.json",
-      "elapsed_seconds": 0.32172796901431866
+      "elapsed_seconds": 0.32172796901431866,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2880,
@@ -57,7 +58,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.8317928630012417,
       "case_file": "ellipse-128x128-center-0.000-0.000-ssor-1.0.json",
-      "elapsed_seconds": 0.3220774579967838
+      "elapsed_seconds": 0.3220774579967838,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2880,
@@ -79,7 +81,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.8317928630012437,
       "case_file": "ellipse-128x128-center-0.000-0.000-ssor-1.2.json",
-      "elapsed_seconds": 0.3220446260238532
+      "elapsed_seconds": 0.3220446260238532,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2880,
@@ -101,7 +104,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.8317928630012406,
       "case_file": "ellipse-128x128-center-0.000-0.000-ssor-1.4.json",
-      "elapsed_seconds": 0.31782495899824426
+      "elapsed_seconds": 0.31782495899824426,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2880,
@@ -123,7 +127,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.8317928630012468,
       "case_file": "ellipse-128x128-center-0.000-0.000-ssor-1.6.json",
-      "elapsed_seconds": 0.3164746430120431
+      "elapsed_seconds": 0.3164746430120431,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2894,
@@ -145,7 +150,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.8318161027638378,
       "case_file": "ellipse-128x128-center-0.025-0.025-ssor-0.8.json",
-      "elapsed_seconds": 0.3363690560217947
+      "elapsed_seconds": 0.3363690560217947,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2894,
@@ -167,7 +173,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.8318161027638369,
       "case_file": "ellipse-128x128-center-0.025-0.025-ssor-1.0.json",
-      "elapsed_seconds": 0.33280001700040884
+      "elapsed_seconds": 0.33280001700040884,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2894,
@@ -189,7 +196,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.8318161027638418,
       "case_file": "ellipse-128x128-center-0.025-0.025-ssor-1.2.json",
-      "elapsed_seconds": 0.32550097300554626
+      "elapsed_seconds": 0.32550097300554626,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2894,
@@ -211,7 +219,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.8318161027638415,
       "case_file": "ellipse-128x128-center-0.025-0.025-ssor-1.4.json",
-      "elapsed_seconds": 0.31708206798066385
+      "elapsed_seconds": 0.31708206798066385,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2894,
@@ -233,7 +242,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.8318161027638404,
       "case_file": "ellipse-128x128-center-0.025-0.025-ssor-1.6.json",
-      "elapsed_seconds": 0.3213030170009006
+      "elapsed_seconds": 0.3213030170009006,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2881,
@@ -255,7 +265,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.83179372574046,
       "case_file": "ellipse-128x128-center-0.037-0.037-ssor-0.8.json",
-      "elapsed_seconds": 0.32445630300207995
+      "elapsed_seconds": 0.32445630300207995,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2881,
@@ -277,7 +288,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.8317937257404584,
       "case_file": "ellipse-128x128-center-0.037-0.037-ssor-1.0.json",
-      "elapsed_seconds": 0.32589181000366807
+      "elapsed_seconds": 0.32589181000366807,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2881,
@@ -299,7 +311,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.8317937257404608,
       "case_file": "ellipse-128x128-center-0.037-0.037-ssor-1.2.json",
-      "elapsed_seconds": 0.32337547501083463
+      "elapsed_seconds": 0.32337547501083463,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2881,
@@ -321,7 +334,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.8317937257404606,
       "case_file": "ellipse-128x128-center-0.037-0.037-ssor-1.4.json",
-      "elapsed_seconds": 0.3205322140129283
+      "elapsed_seconds": 0.3205322140129283,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 2881,
@@ -343,7 +357,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.8317937257404573,
       "case_file": "ellipse-128x128-center-0.037-0.037-ssor-1.6.json",
-      "elapsed_seconds": 0.3186563369818032
+      "elapsed_seconds": 0.3186563369818032,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6412,
@@ -365,7 +380,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.8330289217937497,
       "case_file": "ellipse-192x192-center-0.000-0.000-ssor-0.8.json",
-      "elapsed_seconds": 0.40229793402249925
+      "elapsed_seconds": 0.40229793402249925,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6412,
@@ -387,7 +403,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.8330289217937445,
       "case_file": "ellipse-192x192-center-0.000-0.000-ssor-1.0.json",
-      "elapsed_seconds": 0.4056455260142684
+      "elapsed_seconds": 0.4056455260142684,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6412,
@@ -409,7 +426,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.8330289217937452,
       "case_file": "ellipse-192x192-center-0.000-0.000-ssor-1.2.json",
-      "elapsed_seconds": 0.40208923001773655
+      "elapsed_seconds": 0.40208923001773655,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6412,
@@ -431,7 +449,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.8330289217937465,
       "case_file": "ellipse-192x192-center-0.000-0.000-ssor-1.4.json",
-      "elapsed_seconds": 0.4035649719880894
+      "elapsed_seconds": 0.4035649719880894,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6412,
@@ -453,7 +472,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.8330289217937465,
       "case_file": "ellipse-192x192-center-0.000-0.000-ssor-1.6.json",
-      "elapsed_seconds": 0.3987039669882506
+      "elapsed_seconds": 0.3987039669882506,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6412,
@@ -475,7 +495,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.8330289217937448,
       "case_file": "ellipse-192x192-center-0.025-0.025-ssor-0.8.json",
-      "elapsed_seconds": 0.4096073859836906
+      "elapsed_seconds": 0.4096073859836906,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6412,
@@ -497,7 +518,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.8330289217937443,
       "case_file": "ellipse-192x192-center-0.025-0.025-ssor-1.0.json",
-      "elapsed_seconds": 0.4096202499931678
+      "elapsed_seconds": 0.4096202499931678,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6412,
@@ -519,7 +541,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.833028921793744,
       "case_file": "ellipse-192x192-center-0.025-0.025-ssor-1.2.json",
-      "elapsed_seconds": 0.4080047550087329
+      "elapsed_seconds": 0.4080047550087329,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6412,
@@ -541,7 +564,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.8330289217937465,
       "case_file": "ellipse-192x192-center-0.025-0.025-ssor-1.4.json",
-      "elapsed_seconds": 0.39793490699958056
+      "elapsed_seconds": 0.39793490699958056,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6412,
@@ -563,7 +587,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.833028921793745,
       "case_file": "ellipse-192x192-center-0.025-0.025-ssor-1.6.json",
-      "elapsed_seconds": 0.3953494809975382
+      "elapsed_seconds": 0.3953494809975382,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6416,
@@ -585,7 +610,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.8330300559041168,
       "case_file": "ellipse-192x192-center-0.037-0.037-ssor-0.8.json",
-      "elapsed_seconds": 0.4132909119944088
+      "elapsed_seconds": 0.4132909119944088,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6416,
@@ -607,7 +633,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.8330300559041162,
       "case_file": "ellipse-192x192-center-0.037-0.037-ssor-1.0.json",
-      "elapsed_seconds": 0.41298485500738025
+      "elapsed_seconds": 0.41298485500738025,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6416,
@@ -629,7 +656,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.8330300559041177,
       "case_file": "ellipse-192x192-center-0.037-0.037-ssor-1.2.json",
-      "elapsed_seconds": 0.40282121099880897
+      "elapsed_seconds": 0.40282121099880897,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6416,
@@ -651,7 +679,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.833030055904118,
       "case_file": "ellipse-192x192-center-0.037-0.037-ssor-1.4.json",
-      "elapsed_seconds": 0.40617008501430973
+      "elapsed_seconds": 0.40617008501430973,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 6416,
@@ -673,7 +702,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.8330300559041137,
       "case_file": "ellipse-192x192-center-0.037-0.037-ssor-1.6.json",
-      "elapsed_seconds": 0.39596888999221846
+      "elapsed_seconds": 0.39596888999221846,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 756,
@@ -695,7 +725,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.8242023775593894,
       "case_file": "ellipse-64x64-center-0.000-0.000-ssor-0.8.json",
-      "elapsed_seconds": 0.2736422070011031
+      "elapsed_seconds": 0.2736422070011031,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 756,
@@ -717,7 +748,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.8242023775593885,
       "case_file": "ellipse-64x64-center-0.000-0.000-ssor-1.0.json",
-      "elapsed_seconds": 0.27327206899644807
+      "elapsed_seconds": 0.27327206899644807,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 756,
@@ -739,7 +771,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.8242023775593903,
       "case_file": "ellipse-64x64-center-0.000-0.000-ssor-1.2.json",
-      "elapsed_seconds": 0.27820885699475184
+      "elapsed_seconds": 0.27820885699475184,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 756,
@@ -761,7 +794,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.8242023775593896,
       "case_file": "ellipse-64x64-center-0.000-0.000-ssor-1.4.json",
-      "elapsed_seconds": 0.2690643440000713
+      "elapsed_seconds": 0.2690643440000713,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 756,
@@ -783,7 +817,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.8242023775593899,
       "case_file": "ellipse-64x64-center-0.000-0.000-ssor-1.6.json",
-      "elapsed_seconds": 0.26934082599473186
+      "elapsed_seconds": 0.26934082599473186,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 752,
@@ -805,7 +840,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.8241735816562987,
       "case_file": "ellipse-64x64-center-0.025-0.025-ssor-0.8.json",
-      "elapsed_seconds": 0.2738293699803762
+      "elapsed_seconds": 0.2738293699803762,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 752,
@@ -827,7 +863,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.8241735816562996,
       "case_file": "ellipse-64x64-center-0.025-0.025-ssor-1.0.json",
-      "elapsed_seconds": 0.27529086597496644
+      "elapsed_seconds": 0.27529086597496644,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 752,
@@ -849,7 +886,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.8241735816563043,
       "case_file": "ellipse-64x64-center-0.025-0.025-ssor-1.2.json",
-      "elapsed_seconds": 0.27934577100677416
+      "elapsed_seconds": 0.27934577100677416,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 752,
@@ -871,7 +909,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.8241735816563034,
       "case_file": "ellipse-64x64-center-0.025-0.025-ssor-1.4.json",
-      "elapsed_seconds": 0.2705023659800645
+      "elapsed_seconds": 0.2705023659800645,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 752,
@@ -893,7 +932,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.8241735816563014,
       "case_file": "ellipse-64x64-center-0.025-0.025-ssor-1.6.json",
-      "elapsed_seconds": 0.2712579409999307
+      "elapsed_seconds": 0.2712579409999307,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 757,
@@ -915,7 +955,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.8242569359482157,
       "case_file": "ellipse-64x64-center-0.037-0.037-ssor-0.8.json",
-      "elapsed_seconds": 0.2687262570252642
+      "elapsed_seconds": 0.2687262570252642,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 757,
@@ -937,7 +978,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.8242569359482155,
       "case_file": "ellipse-64x64-center-0.037-0.037-ssor-1.0.json",
-      "elapsed_seconds": 0.2700082649826072
+      "elapsed_seconds": 0.2700082649826072,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 757,
@@ -959,7 +1001,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.8242569359482175,
       "case_file": "ellipse-64x64-center-0.037-0.037-ssor-1.2.json",
-      "elapsed_seconds": 0.27263516798848286
+      "elapsed_seconds": 0.27263516798848286,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 757,
@@ -981,7 +1024,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.824256935948215,
       "case_file": "ellipse-64x64-center-0.037-0.037-ssor-1.4.json",
-      "elapsed_seconds": 0.2773932499985676
+      "elapsed_seconds": 0.2773932499985676,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 757,
@@ -1003,7 +1047,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.8242569359482161,
       "case_file": "ellipse-64x64-center-0.037-0.037-ssor-1.6.json",
-      "elapsed_seconds": 0.2705537629954051
+      "elapsed_seconds": 0.2705537629954051,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1652,
@@ -1025,7 +1070,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.8299862503475153,
       "case_file": "ellipse-96x96-center-0.000-0.000-ssor-0.8.json",
-      "elapsed_seconds": 0.30146621199673973
+      "elapsed_seconds": 0.30146621199673973,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1652,
@@ -1047,7 +1093,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.829986250347517,
       "case_file": "ellipse-96x96-center-0.000-0.000-ssor-1.0.json",
-      "elapsed_seconds": 0.2953337890212424
+      "elapsed_seconds": 0.2953337890212424,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1652,
@@ -1069,7 +1116,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.8299862503475188,
       "case_file": "ellipse-96x96-center-0.000-0.000-ssor-1.2.json",
-      "elapsed_seconds": 0.2915502149844542
+      "elapsed_seconds": 0.2915502149844542,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1652,
@@ -1091,7 +1139,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.8299862503475175,
       "case_file": "ellipse-96x96-center-0.000-0.000-ssor-1.4.json",
-      "elapsed_seconds": 0.290347867005039
+      "elapsed_seconds": 0.290347867005039,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1652,
@@ -1113,7 +1162,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.8299862503475182,
       "case_file": "ellipse-96x96-center-0.000-0.000-ssor-1.6.json",
-      "elapsed_seconds": 0.3030456510023214
+      "elapsed_seconds": 0.3030456510023214,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1652,
@@ -1135,7 +1185,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.8299862503475157,
       "case_file": "ellipse-96x96-center-0.025-0.025-ssor-0.8.json",
-      "elapsed_seconds": 0.2980385289993137
+      "elapsed_seconds": 0.2980385289993137,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1652,
@@ -1157,7 +1208,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.8299862503475144,
       "case_file": "ellipse-96x96-center-0.025-0.025-ssor-1.0.json",
-      "elapsed_seconds": 0.29389369301497936
+      "elapsed_seconds": 0.29389369301497936,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1652,
@@ -1179,7 +1231,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.8299862503475186,
       "case_file": "ellipse-96x96-center-0.025-0.025-ssor-1.2.json",
-      "elapsed_seconds": 0.29678576698643155
+      "elapsed_seconds": 0.29678576698643155,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1652,
@@ -1201,7 +1254,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.8299862503475166,
       "case_file": "ellipse-96x96-center-0.025-0.025-ssor-1.4.json",
-      "elapsed_seconds": 0.29587952798465267
+      "elapsed_seconds": 0.29587952798465267,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1652,
@@ -1223,7 +1277,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.8299862503475155,
       "case_file": "ellipse-96x96-center-0.025-0.025-ssor-1.6.json",
-      "elapsed_seconds": 0.2899514199816622
+      "elapsed_seconds": 0.2899514199816622,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1651,
@@ -1245,7 +1300,8 @@
       "ssor_omega": 0.8,
       "thermal_compliance": 1.829977153036799,
       "case_file": "ellipse-96x96-center-0.037-0.037-ssor-0.8.json",
-      "elapsed_seconds": 0.2928358289937023
+      "elapsed_seconds": 0.2928358289937023,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1651,
@@ -1267,7 +1323,8 @@
       "ssor_omega": 1,
       "thermal_compliance": 1.8299771530367972,
       "case_file": "ellipse-96x96-center-0.037-0.037-ssor-1.0.json",
-      "elapsed_seconds": 0.2952888540166896
+      "elapsed_seconds": 0.2952888540166896,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1651,
@@ -1289,7 +1346,8 @@
       "ssor_omega": 1.2,
       "thermal_compliance": 1.8299771530368,
       "case_file": "ellipse-96x96-center-0.037-0.037-ssor-1.2.json",
-      "elapsed_seconds": 0.2974388890143018
+      "elapsed_seconds": 0.2974388890143018,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1651,
@@ -1311,7 +1369,8 @@
       "ssor_omega": 1.4,
       "thermal_compliance": 1.8299771530368003,
       "case_file": "ellipse-96x96-center-0.037-0.037-ssor-1.4.json",
-      "elapsed_seconds": 0.2989895819919184
+      "elapsed_seconds": 0.2989895819919184,
+      "preconditioner": "ssor"
     },
     {
       "active_cells": 1651,
@@ -1333,7 +1392,8 @@
       "ssor_omega": 1.6,
       "thermal_compliance": 1.8299771530367992,
       "case_file": "ellipse-96x96-center-0.037-0.037-ssor-1.6.json",
-      "elapsed_seconds": 0.2903676750138402
+      "elapsed_seconds": 0.2903676750138402,
+      "preconditioner": "ssor"
     }
   ]
 }
