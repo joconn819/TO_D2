@@ -5,6 +5,7 @@
 #include "../Models/Heat.hpp"
 #include "../Models/HeatSANDOptimization.hpp"
 #include "../Models/ImplicitHeat2D.hpp"
+#include "../Models/ImplicitHeatNested2D.hpp"
 #include "../Models/ImplicitElasticity2D.hpp"
 #include "../Geometry/CutCellDomain2D.hpp"
 #include "../Models/Material.hpp"
@@ -61,6 +62,8 @@ namespace
                          "[--formulation NAND|SAND] "
                          "[--operator-representation assembled|matrix_free|matrix_free_cpu] "
                          "[--fixed-density-reference true] "
+                         "[--sampled-heat-nested-optimization CASE.json "
+                         "--sampled-level-set GRID.csv --output-prefix PATH] "
                          "[--kkt-failure-snapshot PATH] "
                          "[--density-output final|none] "
                          "[--report-maximum-von-mises-stress true|false] "
@@ -616,6 +619,317 @@ namespace
               << result.exterior_dirichlet_measure
               << ",\"design_volume_fraction\":" << result.design_volume_fraction
               << ",\"reference_density\":" << density << "}\n";
+  }
+
+  std::string json_string(const std::string &value)
+  {
+    std::ostringstream escaped;
+    for (const unsigned char character : value)
+      switch (character)
+        {
+          case '"': escaped << "\\\""; break;
+          case '\\': escaped << "\\\\"; break;
+          case '\b': escaped << "\\b"; break;
+          case '\f': escaped << "\\f"; break;
+          case '\n': escaped << "\\n"; break;
+          case '\r': escaped << "\\r"; break;
+          case '\t': escaped << "\\t"; break;
+          default:
+            if (character < 0x20)
+              escaped << "\\u00" << std::hex << std::setw(2)
+                      << std::setfill('0') << static_cast<unsigned int>(character)
+                      << std::dec << std::setfill(' ');
+            else
+              escaped << static_cast<char>(character);
+        }
+    return escaped.str();
+  }
+
+  void run_sampled_heat_nested_optimization(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    namespace pt = boost::property_tree;
+    if (options.size() != 3 || options.count("--sampled-heat-nested-optimization") == 0 ||
+        options.count("--sampled-level-set") == 0 ||
+        options.count("--output-prefix") == 0)
+      throw std::invalid_argument(
+        "sampled heat nested optimization accepts only --sampled-heat-nested-optimization, --sampled-level-set, and --output-prefix");
+
+    pt::ptree root;
+    const std::filesystem::path case_path =
+      required(options, "--sampled-heat-nested-optimization");
+    std::ifstream case_stream(case_path);
+    if (!case_stream)
+      throw std::invalid_argument("cannot open sampled heat case JSON: " +
+                                  case_path.string());
+    pt::read_json(case_stream, root);
+    if (root.get<std::string>("physics") != "heat" ||
+        root.get<unsigned int>("dimension") != 2 ||
+        root.get<std::string>("benchmark") !=
+          "implicit_heat_nested_optimization" ||
+        root.get<std::string>("run_mode") != "nested_density_optimization" ||
+        root.get<std::string>("formulation") != "NAND" ||
+        root.get<std::string>("optimizer") != "MMA" ||
+        root.get<std::string>("backend", "serial") != "serial")
+      throw std::invalid_argument(
+        "sampled nested heat requires a serial 2D NAND MMA nested_density_optimization case");
+    if (root.get<bool>("realization.enabled", false) ||
+        !root.get_child("constraints").empty() ||
+        !root.get_child("domain_regions").empty())
+      throw std::invalid_argument(
+        "sampled nested heat does not support realization, extra constraints, or domain regions");
+    const auto &mesh = root.get_child("mesh");
+    if (mesh.get<std::string>("type") != "sampled_level_set")
+      throw std::invalid_argument(
+        "sampled nested heat requires mesh.type=sampled_level_set");
+    const unsigned int nx = mesh.get<unsigned int>("nx");
+    const unsigned int ny = mesh.get<unsigned int>("ny");
+    if (nx < 2 || ny < 2 || nx > 2048 || ny > 2048 ||
+        static_cast<std::size_t>(nx) * ny > 40000)
+      throw std::invalid_argument(
+        "sampled level-set grid dimensions are invalid or exceed 40000 nodes");
+    const auto &bounds = mesh.get_child("bounds");
+    if (bounds.size() != 4)
+      throw std::invalid_argument("mesh.bounds must contain xmin,xmax,ymin,ymax");
+    auto bound = bounds.begin();
+    const double x_min = bound++->second.get_value<double>();
+    const double x_max = bound++->second.get_value<double>();
+    const double y_min = bound++->second.get_value<double>();
+    const double y_max = bound->second.get_value<double>();
+    if (!std::isfinite(x_min) || !std::isfinite(x_max) ||
+        !std::isfinite(y_min) || !std::isfinite(y_max) ||
+        !(x_min < x_max) || !(y_min < y_max))
+      throw std::invalid_argument("sampled heat bounds must be finite and ordered");
+
+    const std::filesystem::path samples_path =
+      required(options, "--sampled-level-set");
+    if (!std::filesystem::is_regular_file(samples_path) ||
+        std::filesystem::file_size(samples_path) > 16ULL * 1024 * 1024)
+      throw std::invalid_argument(
+        "sampled level-set CSV must be a regular file no larger than 16 MiB");
+    std::ifstream samples_stream(samples_path);
+    if (!samples_stream)
+      throw std::invalid_argument("cannot open sampled level-set CSV: " +
+                                  samples_path.string());
+    std::vector<double> samples;
+    samples.reserve(static_cast<std::size_t>(nx) * ny);
+    std::string line;
+    unsigned int rows = 0;
+    while (std::getline(samples_stream, line))
+      {
+        if (line.empty() || line.back() == ',')
+          throw std::invalid_argument(
+            "sampled level-set CSV contains a blank row or trailing comma");
+        std::istringstream row(line);
+        std::string token;
+        unsigned int columns = 0;
+        while (std::getline(row, token, ','))
+          {
+            const auto first = token.find_first_not_of(" \t\r");
+            const auto last = token.find_last_not_of(" \t\r");
+            if (first == std::string::npos)
+              throw std::invalid_argument("sampled level-set CSV has an empty value");
+            token = token.substr(first, last - first + 1);
+            std::size_t consumed = 0;
+            const double value = std::stod(token, &consumed);
+            if (consumed != token.size() || !std::isfinite(value))
+              throw std::invalid_argument(
+                "sampled level-set values must be finite numbers");
+            samples.push_back(value);
+            ++columns;
+          }
+        if (columns != nx)
+          throw std::invalid_argument(
+            "sampled level-set CSV row width does not match mesh.nx");
+        if (++rows > ny)
+          throw std::invalid_argument(
+            "sampled level-set CSV has more rows than mesh.ny");
+      }
+    if (rows != ny || samples.size() != static_cast<std::size_t>(nx) * ny)
+      throw std::invalid_argument(
+        "sampled level-set CSV row count does not match mesh.ny");
+    topd2::geometry::SampledLevelSet2D level_set(
+      x_min, x_max, y_min, y_max, nx, ny, std::move(samples));
+
+    const auto &reference = root.get_child("implicit_heat_reference");
+    if (reference.get<std::string>("source_samples_file", "") != "" ||
+        !reference.get_child("dirichlet_box_boundary_tags").empty() ||
+        !reference.get_child("dirichlet_box_boundary_values").empty() ||
+        !reference.get_child("dirichlet_box_boundary_samples_files").empty())
+      throw std::invalid_argument(
+        "nested cut heat currently supports a scalar source and no exterior box Dirichlet maps");
+
+    const auto &optimization = root.get_child("optimization");
+    const auto &nested = root.get_child("implicit_heat_nested_optimization");
+    topd2::models::ImplicitHeatNestedOptions2D nested_options;
+    const unsigned int maximum_active_cells =
+      nested.get<unsigned int>("maximum_active_cells", 512);
+    if (maximum_active_cells == 0 || maximum_active_cells > 512)
+      throw std::invalid_argument(
+        "implicit_heat_nested_optimization.maximum_active_cells must be in [1,512]");
+    const auto cut_domain = topd2::geometry::make_cut_cell_domain_2d(
+      level_set, 12);
+    if (cut_domain.active_background_cell_indices.size() > maximum_active_cells)
+      throw std::invalid_argument(
+        "sampled cut domain exceeds implicit_heat_nested_optimization.maximum_active_cells");
+    nested_options.maximum_iterations =
+      optimization.get<unsigned int>("iterations");
+    if (nested_options.maximum_iterations == 0 ||
+        nested_options.maximum_iterations > 1000)
+      throw std::invalid_argument(
+        "nested heat optimization.iterations must be between 1 and 1000");
+    nested_options.maximum_volume_fraction =
+      optimization.get<double>("volume_fraction");
+    nested_options.density_filter_radius =
+      optimization.get<double>("filter_radius");
+    nested_options.move_limit = optimization.get<double>("move_limit");
+    nested_options.design_change_tolerance =
+      optimization.get<double>("change_tolerance");
+    nested_options.stable_updates = nested.get<unsigned int>("stable_updates", 5);
+    if (nested_options.stable_updates == 0 || nested_options.stable_updates > 100)
+      throw std::invalid_argument(
+        "implicit_heat_nested_optimization.stable_updates must be between 1 and 100");
+    auto &density = nested_options.density;
+    density.minimum_density = optimization.get<double>("minimum_density");
+    if (std::abs(density.minimum_density -
+                 reference.get<double>("minimum_density")) > 1e-14)
+      throw std::invalid_argument(
+        "optimization.minimum_density must match implicit_heat_reference.minimum_density");
+    density.minimum_conductivity_ratio =
+      reference.get<double>("minimum_conductivity_ratio");
+    density.simp_exponent = reference.get<double>("simp_exponent");
+    density.source = reference.get<double>("source");
+    density.nitsche_penalty = reference.get<double>("nitsche_penalty");
+    density.ghost_penalty = reference.get<double>("ghost_penalty");
+    const std::string preconditioner =
+      reference.get<std::string>("preconditioner", "ssor");
+    if (preconditioner == "ssor")
+      density.preconditioner =
+        topd2::models::ImplicitHeatPreconditioner2D::ssor;
+    else if (preconditioner == "jacobi")
+      density.preconditioner =
+        topd2::models::ImplicitHeatPreconditioner2D::jacobi;
+    else if (preconditioner == "chebyshev")
+      density.preconditioner =
+        topd2::models::ImplicitHeatPreconditioner2D::chebyshev;
+    else
+      throw std::invalid_argument(
+        "implicit_heat_reference.preconditioner must be ssor, jacobi, or chebyshev");
+    density.ssor_omega = reference.get<double>("ssor_omega", 1.4);
+    density.chebyshev_degree = reference.get<unsigned int>("chebyshev_degree", 3);
+
+    const auto result = topd2::models::optimize_implicit_heat_nested_2d(
+      level_set, nested_options);
+    const std::filesystem::path output_prefix =
+      required(options, "--output-prefix");
+    if (!output_prefix.parent_path().empty())
+      std::filesystem::create_directories(output_prefix.parent_path());
+    const std::filesystem::path history_path = output_prefix.string() + ".csv";
+    const std::filesystem::path design_path = output_prefix.string() + ".design.csv";
+    const std::filesystem::path physical_path =
+      output_prefix.string() + ".physical-density.csv";
+    const std::filesystem::path optimization_path =
+      output_prefix.string() + ".optimization.json";
+
+    const auto write_history = [&]() {
+      std::ofstream output(history_path);
+      if (!output)
+        throw std::runtime_error("cannot write nested heat history: " +
+                                 history_path.string());
+      output << std::setprecision(17)
+             << "iteration,compliance,volume_fraction,max_design_change,CG_iterations,relative_residual,relative_heat_balance\n";
+      for (const auto &row : result.history)
+        output << row.iteration << ',' << row.compliance << ','
+               << row.volume_fraction << ',' << row.maximum_design_change << ','
+               << row.cg_iterations << ',' << row.relative_residual << ','
+               << row.relative_heat_balance << '\n';
+      if (!output)
+        throw std::runtime_error("failed writing nested heat history");
+    };
+    write_history();
+    const auto write_density = [&](const std::filesystem::path &path,
+                                   const std::vector<double> &values,
+                                   const bool physical) {
+      if (values.size() != result.final_analysis.active_background_cell_indices.size() ||
+          result.final_analysis.cell_inside_areas.size() != values.size())
+        throw std::runtime_error("nested heat density output size mismatch");
+      std::ofstream output(path);
+      if (!output)
+        throw std::runtime_error("cannot write nested heat density: " + path.string());
+      output << std::setprecision(17)
+             << (physical ?
+                 "active_index,background_cell,inside_area,physical_density\n" :
+                 "active_index,background_cell,inside_area,design_density\n");
+      for (std::size_t i = 0; i < values.size(); ++i)
+        output << i << ',' << result.final_analysis.active_background_cell_indices[i]
+               << ',' << result.final_analysis.cell_inside_areas[i] << ','
+               << values[i] << '\n';
+      if (!output)
+        throw std::runtime_error("failed writing nested heat density");
+    };
+    write_density(design_path, result.final_design_density, false);
+    write_density(physical_path, result.final_physical_density, true);
+
+    const double initial_compliance =
+      result.initial_analysis.thermal_compliance;
+    const double final_compliance = result.final_analysis.thermal_compliance;
+    const double final_volume = result.final_analysis.design_volume_fraction;
+    const unsigned int active_cells = result.final_analysis.active_cells;
+    const unsigned int dofs = result.final_analysis.degrees_of_freedom;
+    {
+      std::ofstream output(optimization_path);
+      if (!output)
+        throw std::runtime_error("cannot write nested heat optimization summary: " +
+                                 optimization_path.string());
+      output << std::setprecision(17)
+             << "{\"analysis\":\"sampled_implicit_heat_nested_optimization\","
+             << "\"formulation\":\"NAND\",\"optimizer\":\"MMA\","
+             << "\"stop_reason\":\"" << json_string(result.stop_reason) << "\","
+             << "\"iterations\":" << result.history.size() << ','
+             << "\"stable_update_count\":" << result.stable_update_count << ','
+             << "\"initial_compliance\":" << initial_compliance << ','
+             << "\"final_compliance\":" << final_compliance << ','
+             << "\"volume_fraction\":" << final_volume << ','
+             << "\"active_cells\":" << active_cells << ','
+             << "\"degrees_of_freedom\":" << dofs << ','
+             << "\"relative_residual\":"
+             << result.final_analysis.relative_algebraic_residual << ','
+             << "\"relative_heat_balance\":"
+             << result.final_analysis.relative_heat_balance << ','
+             << "\"maximum_volume_fraction\":"
+             << nested_options.maximum_volume_fraction << ','
+             << "\"filter_radius\":" << nested_options.density_filter_radius << ','
+             << "\"move_limit\":" << nested_options.move_limit << ','
+             << "\"design_change_tolerance\":"
+             << nested_options.design_change_tolerance << ','
+             << "\"history_file\":\"" << json_string(history_path.string()) << "\","
+             << "\"design_file\":\"" << json_string(design_path.string()) << "\","
+             << "\"physical_density_file\":\""
+             << json_string(physical_path.string()) << "\"}\n";
+      if (!output)
+        throw std::runtime_error("failed writing nested heat optimization summary");
+    }
+    std::cout << std::setprecision(17)
+              << "{\"analysis\":\"sampled_implicit_heat_nested_optimization\","
+              << "\"formulation\":\"NAND\",\"optimizer\":\"MMA\","
+              << "\"stop_reason\":\"" << json_string(result.stop_reason) << "\","
+              << "\"iterations\":" << result.history.size() << ','
+              << "\"stable_update_count\":" << result.stable_update_count << ','
+              << "\"initial_compliance\":" << initial_compliance << ','
+              << "\"final_compliance\":" << final_compliance << ','
+              << "\"volume_fraction\":" << final_volume << ','
+              << "\"active_cells\":" << active_cells << ','
+              << "\"degrees_of_freedom\":" << dofs << ','
+              << "\"relative_residual\":"
+              << result.final_analysis.relative_algebraic_residual << ','
+              << "\"relative_heat_balance\":"
+              << result.final_analysis.relative_heat_balance << ','
+              << "\"history_file\":\"" << json_string(history_path.string()) << "\","
+              << "\"design_file\":\"" << json_string(design_path.string()) << "\","
+              << "\"physical_density_file\":\""
+              << json_string(physical_path.string()) << "\","
+              << "\"optimization_file\":\""
+              << json_string(optimization_path.string()) << "\"}\n";
   }
 
   topd2::HeatSourceRegions heat_source_regions(
@@ -3031,6 +3345,15 @@ int main(int argc, char **argv)
   try
     {
       const auto options = parse_arguments(argc, argv);
+      if (options.count("--sampled-heat-nested-optimization") != 0)
+        {
+          Kokkos::initialize();
+          kokkos_initialized = true;
+          run_sampled_heat_nested_optimization(options);
+          Kokkos::finalize();
+          kokkos_initialized = false;
+          return EXIT_SUCCESS;
+        }
       if (options.count("--sampled-heat-reference") != 0)
         {
           run_sampled_heat_reference(options);

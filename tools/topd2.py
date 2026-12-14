@@ -547,6 +547,104 @@ def _run_sampled_heat_reference(case, case_path, args, parser):
     return 0
 
 
+def _run_sampled_heat_nested_optimization(case, case_path, args, parser):
+    """Run nested NAND/MMA on a sampled cut-heat domain through the app."""
+    if args.backend not in (None, "serial"):
+        parser.error("nested sampled cut-heat optimization requires the serial backend")
+    if args.checkpoint_file or args.resume_from:
+        parser.error("nested sampled cut-heat optimization does not support checkpoints")
+    if args.kkt_failure_snapshot:
+        parser.error("--kkt-failure-snapshot is only supported by elasticity SAND")
+    if args.no_realization:
+        # The nested cut-cell output has no corresponding structured VTU field.
+        pass
+    executable = Path(args.executable)
+    if not executable.is_file():
+        parser.error(f"application executable not found: {executable}")
+    case_path = Path(case_path).resolve()
+    resolved_case = deepcopy(case)
+    resolved_case["backend"] = "serial"
+    output_directory = Path(args.output_dir or case["outputs"]["directory"])
+    output_directory.mkdir(parents=True, exist_ok=True)
+    resolved_case["outputs"]["directory"] = str(output_directory)
+
+    sample_source = (case_path.parent / case["mesh"]["samples_file"]).resolve()
+    if not sample_source.is_file():
+        parser.error(f"sampled level-set file not found: {sample_source}")
+    sample_copy = output_directory / (case["name"] + ".level-set.csv")
+    if sample_source != sample_copy.resolve():
+        shutil.copyfile(sample_source, sample_copy)
+    resolved_case["mesh"]["samples_file"] = sample_copy.name
+
+    reference = resolved_case["implicit_heat_reference"]
+    source_file = reference["source_samples_file"]
+    if source_file:
+        source_path = (case_path.parent / source_file).resolve()
+        if not source_path.is_file():
+            parser.error(f"sampled heat source file not found: {source_path}")
+        source_copy = output_directory / (case["name"] + ".source.csv")
+        if source_path != source_copy.resolve():
+            shutil.copyfile(source_path, source_copy)
+        reference["source_samples_file"] = source_copy.name
+
+    staged_boundary_samples = {}
+    for tag, filename in sorted(
+            reference["dirichlet_box_boundary_samples_files"].items()):
+        source_path = (case_path.parent / filename).resolve()
+        if not source_path.is_file():
+            parser.error(
+                f"sampled heat boundary-temperature file for tag {tag} not found: {source_path}")
+        staged_path = output_directory / (
+            case["name"] + f".boundary-tag-{tag}.csv")
+        if source_path != staged_path.resolve():
+            shutil.copyfile(source_path, staged_path)
+        staged_boundary_samples[tag] = staged_path.name
+    reference["dirichlet_box_boundary_samples_files"] = staged_boundary_samples
+
+    output_prefix = output_directory / case["name"]
+    resolved_path = Path(str(output_prefix) + ".resolved.json")
+    resolved_path.write_text(
+        json.dumps(resolved_case, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    command = [
+        str(executable),
+        "--sampled-heat-nested-optimization", str(resolved_path),
+        "--sampled-level-set", str(sample_copy),
+        "--output-prefix", str(output_prefix),
+    ]
+    if bool(args.gnu_time) != bool(args.gnu_time_log):
+        parser.error("--gnu-time and --gnu-time-log must be provided together")
+    timed_command = ([args.gnu_time, "-v", "-o", args.gnu_time_log, *command]
+                     if args.gnu_time else command)
+    completed = subprocess.run(timed_command, check=False, text=True,
+                               capture_output=True)
+    if completed.returncode != 0:
+        sys.stderr.write(completed.stderr)
+        return completed.returncode
+    try:
+        payload = json.loads(completed.stdout)
+    except json.JSONDecodeError as error:
+        parser.error(
+            f"compiled nested sampled heat optimizer returned invalid JSON: {error}")
+    for output_key in (
+            "optimization_file", "history_file", "design_file",
+            "physical_density_file"):
+        output_file = payload.get(output_key)
+        if not isinstance(output_file, str) or not Path(output_file).is_file():
+            parser.error(
+                f"compiled nested sampled heat optimizer did not create {output_key}")
+    payload["case"] = case["name"]
+    payload["resolved_case"] = str(resolved_path)
+    result_path = Path(str(output_prefix) + ".result.json")
+    result_path.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    print(json.dumps(payload, indent=2, sort_keys=True))
+    return 0
+
+
 def _run_sampled_elasticity_reference(case, case_path, args, parser):
     """Run the bounded fixed-density sampled cut-elasticity reference."""
     if args.backend not in (None, "serial"):
@@ -965,6 +1063,9 @@ def main():
 
     if args.command == "run" and case["mesh"]["type"] == "sampled_level_set":
         if case["physics"] == "heat":
+            if case["run_mode"] == "nested_density_optimization":
+                return _run_sampled_heat_nested_optimization(
+                    case, args.case, args, parser)
             return _run_sampled_heat_reference(case, args.case, args, parser)
         return _run_sampled_elasticity_reference(case, args.case, args, parser)
 

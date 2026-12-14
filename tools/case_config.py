@@ -152,6 +152,10 @@ DEFAULTS = {
         "dirichlet_box_boundary_values": {},
         "dirichlet_box_boundary_samples_files": {},
     },
+    "implicit_heat_nested_optimization": {
+        "stable_updates": 5,
+        "maximum_active_cells": 512,
+    },
     "implicit_elasticity_reference": {
         "young_modulus": 1.0,
         "poisson_ratio": 0.3,
@@ -460,37 +464,68 @@ def _validate_implicit_elasticity_reference(case, resolved, case_path):
 
 
 def _validate_implicit_heat_reference(case, resolved, case_path):
-    """Validate the narrow sampled-geometry fixed-density heat case."""
+    """Validate sampled cut-heat reference or nested-density cases."""
+    nested_optimization = (
+        resolved["benchmark"] == "implicit_heat_nested_optimization"
+    )
+    expected_mode = (
+        "nested_density_optimization" if nested_optimization
+        else "fixed_density_reference"
+    )
     if (resolved["physics"] != "heat" or resolved["dimension"] != 2 or
-            resolved["benchmark"] != "implicit_heat_reference" or
-            resolved["run_mode"] != "fixed_density_reference" or
+            resolved["benchmark"] not in {
+                "implicit_heat_reference", "implicit_heat_nested_optimization"
+            } or
+            resolved["run_mode"] != expected_mode or
             resolved["formulation"] != "NAND" or
             resolved["mesh"]["type"] != "sampled_level_set"):
         raise CaseConfigError(
-            "sampled_level_set currently requires a 2D heat "
-            "implicit_heat_reference in fixed_density_reference mode with "
-            "formulation=NAND"
+            "sampled_level_set heat requires a 2D NAND "
+            "implicit_heat_reference/fixed_density_reference or "
+            "implicit_heat_nested_optimization/nested_density_optimization case"
         )
+    if nested_optimization and resolved["optimizer"] != "MMA":
+        raise CaseConfigError(
+            "sampled nested cut-heat optimization currently requires optimizer=MMA"
+        )
+    if nested_optimization:
+        nested = resolved["implicit_heat_nested_optimization"]
+        if (type(nested["stable_updates"]) is not int or
+                not 1 <= nested["stable_updates"] <= 100):
+            raise CaseConfigError(
+                "implicit_heat_nested_optimization.stable_updates must be an integer from 1 to 100"
+            )
+        if (type(nested["maximum_active_cells"]) is not int or
+                not 1 <= nested["maximum_active_cells"] <= 512):
+            raise CaseConfigError(
+                "implicit_heat_nested_optimization.maximum_active_cells must be an integer from 1 to 512"
+            )
     if case.get("constraints", []) or case.get("domain_regions", []):
         raise CaseConfigError(
-            "sampled implicit heat reference does not support constraints or domain_regions"
+            "sampled cut-heat cases do not support constraints or domain_regions"
         )
     if resolved["realization"]["enabled"]:
         raise CaseConfigError(
-            "sampled implicit heat reference does not support realization"
+            "sampled cut-heat cases do not support realization"
         )
     if resolved["backend"] != "serial":
         raise CaseConfigError(
-            "sampled implicit heat reference currently requires backend=serial"
+            "sampled cut-heat cases currently require backend=serial"
         )
-    if resolved["outputs"]["density_field"] != "none":
-        raise CaseConfigError(
-            "sampled implicit heat reference does not write a density field; set outputs.density_field=none"
-        )
-    if resolved["optimization"]["iterations"] != 0:
-        raise CaseConfigError(
-            "optimization.iterations must be zero in fixed_density_reference mode"
-        )
+    if nested_optimization:
+        if resolved["outputs"]["density_field"] not in {"final", "none"}:
+            raise CaseConfigError(
+                "sampled nested cut-heat optimization outputs.density_field must be final or none"
+            )
+    else:
+        if resolved["outputs"]["density_field"] != "none":
+            raise CaseConfigError(
+                "sampled implicit heat reference does not write a density field; set outputs.density_field=none"
+            )
+        if resolved["optimization"]["iterations"] != 0:
+            raise CaseConfigError(
+                "optimization.iterations must be zero in fixed_density_reference mode"
+            )
     mesh = resolved["mesh"]
     nx, ny = mesh["nx"], mesh["ny"]
     if type(nx) is not int or nx < 2 or type(ny) is not int or ny < 2:
@@ -542,7 +577,121 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
             "sampled_level_set CSV values must all be finite signed level-set values"
         )
 
+    if nested_optimization:
+        # Conservatively count every cell that is not provably outside using
+        # the four bilinear-interpolant corner values. The compiled app checks
+        # the exact active cut-cell map before starting the optimizer.
+        potential_active_cells = 0
+        for j in range(ny - 1):
+            for i in range(nx - 1):
+                corners = (values[j][i], values[j][i + 1],
+                           values[j + 1][i + 1], values[j + 1][i])
+                scale = max(1.0, *(abs(value) for value in corners))
+                tolerance = 32.0 * 2.220446049250313e-16 * scale
+                if not all(value > tolerance for value in corners):
+                    potential_active_cells += 1
+        active_cell_cap = resolved[
+            "implicit_heat_nested_optimization"]["maximum_active_cells"]
+        if potential_active_cells > active_cell_cap:
+            raise CaseConfigError(
+                "sampled nested cut-heat geometry may exceed "
+                "implicit_heat_nested_optimization.maximum_active_cells "
+                f"({potential_active_cells} potential cells > {active_cell_cap})"
+            )
+
     reference = resolved["implicit_heat_reference"]
+    if nested_optimization:
+        # This first case-runner path supports a scalar source and homogeneous
+        # exterior conditions only. The nested model's cut-cell map is capped
+        # at 512 active cells; the app repeats the exact active-map check.
+        nested = resolved["implicit_heat_nested_optimization"]
+        active_cell_cap = nested["maximum_active_cells"]
+        if reference["source_samples_file"]:
+            raise CaseConfigError(
+                "sampled nested cut-heat optimization currently supports only a scalar source"
+            )
+        if (reference["dirichlet_box_boundary_tags"] or
+                reference["dirichlet_box_boundary_values"] or
+                reference["dirichlet_box_boundary_samples_files"]):
+            raise CaseConfigError(
+                "sampled nested cut-heat optimization currently does not support exterior box Dirichlet data"
+            )
+
+        # The model has one minimum density, conductivity floor, and SIMP
+        # exponent. Keep the conventional optimization settings and shared
+        # heat-material settings in agreement, accepting either field as the
+        # source when the other was omitted.
+        case_optimization = case.get("optimization", {})
+        case_heat = case.get("implicit_heat_reference", {})
+        setting_pairs = (
+            ("minimum_density", "minimum_density"),
+            ("minimum_conductivity_ratio", "minimum_conductivity_ratio"),
+            ("penalty", "simp_exponent"),
+        )
+        for optimization_key, heat_key in setting_pairs:
+            optimization_value = resolved["optimization"][optimization_key]
+            heat_value = reference[heat_key]
+            optimization_given = (
+                isinstance(case_optimization, dict) and
+                optimization_key in case_optimization
+            )
+            heat_given = (
+                isinstance(case_heat, dict) and heat_key in case_heat
+            )
+            if optimization_given and heat_given and (
+                    not _finite_number(optimization_value) or
+                    not _finite_number(heat_value) or
+                    optimization_value != heat_value):
+                raise CaseConfigError(
+                    f"optimization.{optimization_key} must equal "
+                    f"implicit_heat_reference.{heat_key}"
+                )
+            if optimization_given:
+                reference[heat_key] = optimization_value
+            else:
+                resolved["optimization"][optimization_key] = heat_value
+
+        if resolved["optimization"]["material_interpolation"] != "SIMP":
+            raise CaseConfigError(
+                "sampled nested cut-heat optimization currently requires "
+                "optimization.material_interpolation=SIMP"
+            )
+        if (not _finite_number(reference["density"]) or
+                not reference["minimum_density"] <=
+                reference["density"] <= 1.0):
+            raise CaseConfigError(
+                "implicit_heat_reference.density must be in [minimum_density, 1]"
+            )
+
+        optimization = resolved["optimization"]
+        if (type(optimization["iterations"]) is not int or
+                not 1 <= optimization["iterations"] <= 1000):
+            raise CaseConfigError(
+                "optimization.iterations must be an integer from 1 to 1000 in nested_density_optimization mode"
+            )
+        if not _finite_number(optimization["volume_fraction"]) or not (
+                reference["minimum_density"] < optimization["volume_fraction"] <= 1.0):
+            raise CaseConfigError(
+                "optimization.volume_fraction must be above minimum_density and at most 1"
+            )
+        if not _finite_number(optimization["filter_radius"]) or optimization[
+                "filter_radius"] < 0.0:
+            raise CaseConfigError(
+                "optimization.filter_radius must be finite and nonnegative"
+            )
+        if not _finite_number(optimization["move_limit"]) or not (
+                0.0 < optimization["move_limit"] <= 1.0):
+            raise CaseConfigError(
+                "optimization.move_limit must be in (0, 1]"
+            )
+        if not _finite_number(optimization["change_tolerance"]) or not (
+                0.0 <= optimization["change_tolerance"] < 1.0):
+            raise CaseConfigError(
+                "optimization.change_tolerance must be in [0, 1)"
+            )
+        if (not isinstance(resolved["outputs"]["directory"], str) or
+                not resolved["outputs"]["directory"].strip()):
+            raise CaseConfigError("outputs.directory must be a non-empty string")
     source_samples_file = reference["source_samples_file"]
     if not isinstance(source_samples_file, str):
         raise CaseConfigError(
@@ -983,7 +1132,8 @@ def _resolve_gmsh_domain_regions(regions, mesh_info, refinement_level=0):
 ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
 NESTED_FIELDS = {
     "mesh", "material", "load", "optimization", "response", "outputs",
-    "discretization", "implicit_heat_reference", "implicit_elasticity_reference",
+    "discretization", "implicit_heat_reference",
+    "implicit_heat_nested_optimization", "implicit_elasticity_reference",
     "solver_options", "realization",
 }
 
@@ -1099,11 +1249,15 @@ def load_case(path):
     if resolved["optimization"]["projection_beta_final"] is None:
         resolved["optimization"]["projection_beta_final"] = resolved["optimization"]["projection_beta"]
     if resolved["mesh"]["type"] == "sampled_level_set":
-        if resolved["physics"] == "heat" and resolved["benchmark"] == "implicit_heat_reference":
+        if (resolved["physics"] == "heat" and resolved["benchmark"] in {
+                "implicit_heat_reference", "implicit_heat_nested_optimization"
+        }):
             return _validate_implicit_heat_reference(case, resolved, case_path)
         if resolved["physics"] == "elasticity" and resolved["benchmark"] == "implicit_elasticity_reference":
             return _validate_implicit_elasticity_reference(case, resolved, case_path)
-        raise CaseConfigError("sampled_level_set requires an explicitly supported fixed-density reference benchmark")
+        raise CaseConfigError(
+            "sampled_level_set requires an explicitly supported heat or elasticity reference/optimization benchmark"
+        )
     if resolved["benchmark"] == "implicit_heat_reference":
         return _validate_implicit_heat_reference(case, resolved, case_path)
     supported_benchmarks = (

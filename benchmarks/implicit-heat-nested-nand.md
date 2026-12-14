@@ -36,7 +36,7 @@ The conformal response continues to shift: the common-point state RMS change fro
 
 ## Status and reproduction
 
-This establishes a bounded nested NAND pilot and validates the mapped derivatives at an interior cell and a very small boundary cut. It does not establish optimizer stationarity beyond the stated design-change stop, start robustness, mesh convergence, or cut/conformal equivalence. The optimizer is a C++ API with a dedicated benchmark executable; it is not connected to the JSON case runner. The API also caps the active design at 512 cut cells. The conformal density-transfer and flux discrepancies need resolution before using this pilot as a reference for cut-domain optimization.
+This establishes a bounded nested NAND pilot and validates the mapped derivatives at an interior cell and a very small boundary cut. It does not establish optimizer stationarity beyond the stated design-change stop, start robustness, mesh convergence, or cut/conformal equivalence. The API is now connected to a dedicated sampled-heat case mode (`cases/implicit-ellipse-heat-nested-nand.json`), with case validation, staged inputs, and CSV/JSON output. `topd2` compiles with the new CLI path. The case-file optimizer was not run after the user stopped the attempted solve, so no CLI-run result is claimed. The model and case cap the active design at 512 cut cells. The conformal density-transfer and flux discrepancies need resolution before using this pilot as a reference for cut-domain optimization.
 
 Build serially and run:
 
