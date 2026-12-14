@@ -385,6 +385,10 @@ if(BUILD_TESTING)
   add_test(NAME levelset_reinitialization2d
     COMMAND test_levelset_reinitialization2d)
   set_tests_properties(levelset_reinitialization2d PROPERTIES RUN_SERIAL TRUE)
+  add_executable(test_levelset_evolution2d
+    tests/test_levelset_evolution2d.cc)
+  add_test(NAME levelset_evolution2d COMMAND test_levelset_evolution2d)
+  set_tests_properties(levelset_evolution2d PROPERTIES RUN_SERIAL TRUE)
   add_executable(test_implicit_heat2d
     tests/test_implicit_heat2d.cc Models/ImplicitHeat2D.cc
     Models/ImplicitHeatSAND2D.cc Optimizers/SparseUMFPACKKKT.cc)
