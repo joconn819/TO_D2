@@ -154,9 +154,9 @@ namespace
     const unsigned int nx = mesh.get<unsigned int>("nx");
     const unsigned int ny = mesh.get<unsigned int>("ny");
     if (nx < 2 || ny < 2 || nx > 2048 || ny > 2048 ||
-        static_cast<std::size_t>(nx) * ny > 20000)
+        static_cast<std::size_t>(nx) * ny > 40000)
       throw std::invalid_argument(
-        "sampled level-set grid dimensions are invalid or exceed 20000 nodes");
+        "sampled level-set grid dimensions are invalid or exceed 40000 nodes");
     const auto &bounds = mesh.get_child("bounds");
     if (bounds.size() != 4)
       throw std::invalid_argument("mesh.bounds must contain xmin,xmax,ymin,ymax");

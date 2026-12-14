@@ -407,9 +407,9 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
         raise CaseConfigError(
             "sampled_level_set mesh.nx and mesh.ny must be nodal counts >= 2"
         )
-    if nx * ny > 20000:
+    if nx * ny > 40000:
         raise CaseConfigError(
-            "sampled_level_set mesh may contain at most 20000 nodal samples"
+            "sampled_level_set mesh may contain at most 40000 nodal samples"
         )
     bounds = mesh["bounds"]
     if (not isinstance(bounds, list) or len(bounds) != 4 or
@@ -426,9 +426,9 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
         )
     sample_path = (case_path.parent / sample_file).resolve()
     try:
-        if sample_path.stat().st_size > 512 * 1024:
+        if sample_path.stat().st_size > 1024 * 1024:
             raise CaseConfigError(
-                "sampled_level_set mesh.samples_file must be at most 512 KiB"
+                "sampled_level_set mesh.samples_file must be at most 1 MiB"
             )
         content = sample_path.read_text(encoding="utf-8")
         if '"' in content:
@@ -465,9 +465,9 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
             )
         source_samples_path = (case_path.parent / source_samples_file).resolve()
         try:
-            if source_samples_path.stat().st_size > 512 * 1024:
+            if source_samples_path.stat().st_size > 1024 * 1024:
                 raise CaseConfigError(
-                    "implicit_heat_reference.source_samples_file must be at most 512 KiB"
+                    "implicit_heat_reference.source_samples_file must be at most 1 MiB"
                 )
             source_content = source_samples_path.read_text(encoding="utf-8")
             if '"' in source_content:
@@ -574,9 +574,9 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
             )
         boundary_path = (case_path.parent / boundary_file).resolve()
         try:
-            if boundary_path.stat().st_size > 512 * 1024:
+            if boundary_path.stat().st_size > 1024 * 1024:
                 raise CaseConfigError(
-                    f"implicit_heat_reference.dirichlet_box_boundary_samples_files.{tag} must be at most 512 KiB"
+                    f"implicit_heat_reference.dirichlet_box_boundary_samples_files.{tag} must be at most 1 MiB"
                 )
             boundary_content = boundary_path.read_text(encoding="utf-8")
             if '"' in boundary_content:

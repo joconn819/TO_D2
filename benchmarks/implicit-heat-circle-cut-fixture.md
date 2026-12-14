@@ -52,9 +52,9 @@ Twelve sampled ellipse solves combine four square background grids with three su
 
 The most severe represented cut is not monotone with mesh spacing because each grid samples a different interface placement. The CG count rises with mesh size while all twelve small systems converge cleanly; this is a targeted robustness screen, not a uniform conditioning bound or a large-mesh preconditioner qualification.
 
-## Extended fixed-density screen at 64×64, 96×96, and 128×128
+## Extended fixed-density screen at 64×64 through 192×192
 
-To extend the mesh ladder through the sampled-case entry point, its nodal-grid limit now supports up to 20,000 values and sampled heat CSV inputs are capped at 512 KiB. Nine Serial fixed-density ellipse cases use the same geometry, density, source, Nitsche penalty, and ghost penalty as the earlier screen. Their responses now also report CG count, smallest nonempty intersected-cell volume fraction, and empty intersected-cell count.
+To extend the mesh ladder through the sampled-case entry point, its nodal-grid limit now supports up to 40,000 values and sampled heat CSV inputs are capped at 1 MiB. Twelve Serial fixed-density ellipse cases use the same geometry, density, source, Nitsche penalty, and ghost penalty as the earlier screen. Their responses report CG count, smallest nonempty intersected-cell volume fraction, and empty intersected-cell count.
 
 | Background grid | Center | DoFs | Intersected cells | Minimum cut fraction | CG iterations | Relative residual | Heat-balance error | Compliance |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -67,8 +67,11 @@ To extend the mesh ladder through the sampled-case entry point, its nodal-grid l
 | 128×128 | (0, 0) | 3,005 | 244 | 7.45494e−4 | 58 | 6.49e−15 | 1.07e−13 | 1.8317929 |
 | 128×128 | (0.025, 0.025) | 3,020 | 246 | 1.09450e−5 | 58 | 1.09e−14 | 1.12e−13 | 1.8318161 |
 | 128×128 | (0.037, 0.037) | 3,006 | 244 | 3.64623e−5 | 58 | 8.19e−15 | 1.08e−13 | 1.8317937 |
+| 192×192 | (0, 0) | 6,599 | 368 | 1.27540e−4 | 83 | 5.24e−15 | 2.60e−13 | 1.8330289 |
+| 192×192 | (0.025, 0.025) | 6,599 | 368 | 1.27540e−4 | 83 | 5.25e−15 | 2.59e−13 | 1.8330289 |
+| 192×192 | (0.037, 0.037) | 6,603 | 368 | 5.48124e−6 | 84 | 4.39e−15 | 2.63e−13 | 1.8330301 |
 
-All nine cases have zero empty intersected cells. The most severe cut fraction changes with placement and is not monotone across the mesh ladder; the 128×128 minimum is 1.09e−5. CG rises from 34–35 iterations at 64×64 to 46–47 at 96×96 and 58 at 128×128, while all systems meet their algebraic residual and heat-balance checks. Placement compliance spans less than 0.005% within each mesh; the 96×96 to 128×128 response shift is about 0.10%. This extends fixed-density cut-operator evidence, but does not establish a uniform conditioning bound, asymptotic convergence, or a preconditioner result. The archive is [`docs/assets/data/implicit-heat-cut-conditioning-64-128/`](../docs/assets/data/implicit-heat-cut-conditioning-64-128/).
+All twelve cases have zero empty intersected cells. The most severe cut fraction changes with placement and is not monotone across the mesh ladder; the 192×192 minimum is 5.48e−6. With SSOR(ω=1.2), the maximum CG count rises from 35 at 64×64 to 47 at 96×96, 58 at 128×128, and 84 at 192×192. Residuals remain below 1.1e−14 and heat-balance errors below 2.7e−13. Placement compliance spans less than 0.005% within each mesh; the 128×128 to 192×192 response shift is about 0.067%. These fixed-density runs show the current SSOR path remains reliable, but do not establish a uniform conditioning bound, asymptotic convergence, or improvement over another preconditioner. The archive is [`docs/assets/data/implicit-heat-cut-conditioning-64-192/`](../docs/assets/data/implicit-heat-cut-conditioning-64-192/).
 
 ## Fixed-domain SIMP derivative and cut-volume check
 
@@ -142,4 +145,4 @@ ctest --test-dir build/repo-serial --output-on-failure \
 
 ## Remaining work
 
-The validation solver handles one embedded tag and selected exterior box-face tags. Fixed-density case loading supports scalar and nodal temperatures on selected exterior tags. Multiple immersed conditions, arbitrary boundary-condition types, mesh/placement screens beyond 128×128, sampled-domain heat optimization, and cut elasticity remain open. The local cut-cell geometry descriptor remains a preflight/diagnostic layer; PDE quadrature comes from deal.II's nonmatching FE machinery.
+The validation solver handles one embedded tag and selected exterior box-face tags. Fixed-density case loading supports scalar and nodal temperatures on selected exterior tags. Multiple immersed conditions, arbitrary boundary-condition types, mesh/placement screens beyond 192×192, sampled-domain heat optimization, and cut elasticity remain open. The local cut-cell geometry descriptor remains a preflight/diagnostic layer; PDE quadrature comes from deal.II's nonmatching FE machinery.
