@@ -1,0 +1,54 @@
+{
+  "name": "elasticity-ssor-p1-g0-w1.6",
+  "run_mode": "fixed_density_reference",
+  "physics": "elasticity",
+  "benchmark": "implicit_elasticity_reference",
+  "formulation": "NAND",
+  "dimension": 2,
+  "mesh": {
+    "type": "sampled_level_set",
+    "nx": 65,
+    "ny": 57,
+    "bounds": [
+      -1.2,
+      1.2,
+      -1.1,
+      1.1
+    ],
+    "samples_file": "../../levelsets/p1.csv",
+    "refinement_level": 0
+  },
+  "optimization": {
+    "iterations": 0
+  },
+  "implicit_elasticity_reference": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3,
+    "nitsche_penalty": 40.0,
+    "reference_point": [
+      0.08,
+      -0.06
+    ],
+    "displacement_offset": [
+      0.04,
+      -0.02
+    ],
+    "displacement_gradient": [
+      [
+        0.03,
+        0.02
+      ],
+      [
+        -0.01,
+        -0.025
+      ]
+    ],
+    "ghost_penalty": 0.0,
+    "ssor_omega": 1.6
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "none"
+  },
+  "linear_solver": "CGSSOR"
+}

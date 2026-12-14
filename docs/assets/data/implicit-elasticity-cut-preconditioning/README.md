@@ -5,5 +5,8 @@
 - `comparison-results.json`: the 18 direct/iterative result records.
 - `iterative-repeats.json`: five repeated records per iterative setting (60 rows).
 - `quadrature-fractions.json`: direct reference records for the minimum nonmatching quadrature cut fractions.
+- `ssor-sweep/cases/`: 90 fixed-density SSOR cases over six penalty values, five relaxation values, and three placements.
+- `ssor-sweep/iteration-sweep.json`: the complete penalty/relaxation sweep results.
+- `ssor-sweep/optimal-setting-repeats.json`: five repeated solves for `γ=0.5, ω=1.6` at each placement.
 
 See the [comparison report](../../../../benchmarks/implicit-elasticity-cut-preconditioning.md) for the measured summary and reproduction commands. Each case file points to the matching relative level-set CSV.
