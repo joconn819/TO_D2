@@ -1,0 +1,6 @@
+Command: python3 tools/topd2.py run case.json --executable build/repo-serial/topd2 --output-dir <fresh-dir> --no-realization
+User CPU: 57.60 s
+System CPU: 2.73 s
+Wall: 59.20 s
+Peak RSS: 253,448 KiB
+Exit status: 0
