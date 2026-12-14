@@ -142,9 +142,9 @@ namespace topd2::models
     const auto descriptor =
       topd2::geometry::make_cut_cell_domain_2d(level_set, 12);
     const std::size_t cells = descriptor.active_background_cell_indices.size();
-    if (cells == 0 || cells > 512)
+    if (cells == 0 || cells > 16384)
       throw std::invalid_argument(
-        "nested cut heat supports between 1 and 512 active cells");
+        "nested cut heat supports between 1 and 16384 active cells");
     const std::vector<double> initial_design(
       cells, options.maximum_volume_fraction);
     result.initial_analysis = solve_implicit_heat_density_2d(

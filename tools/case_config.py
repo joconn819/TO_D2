@@ -496,9 +496,9 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
                 "implicit_heat_nested_optimization.stable_updates must be an integer from 1 to 100"
             )
         if (type(nested["maximum_active_cells"]) is not int or
-                not 1 <= nested["maximum_active_cells"] <= 512):
+                not 1 <= nested["maximum_active_cells"] <= 16384):
             raise CaseConfigError(
-                "implicit_heat_nested_optimization.maximum_active_cells must be an integer from 1 to 512"
+                "implicit_heat_nested_optimization.maximum_active_cells must be an integer from 1 to 16384"
             )
     if case.get("constraints", []) or case.get("domain_regions", []):
         raise CaseConfigError(
@@ -532,9 +532,11 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
         raise CaseConfigError(
             "sampled_level_set mesh.nx and mesh.ny must be nodal counts >= 2"
         )
-    if nx * ny > 40000:
+    sampled_heat_node_limit = 100000 if nested_optimization else 40000
+    if nx * ny > sampled_heat_node_limit:
         raise CaseConfigError(
-            "sampled_level_set mesh may contain at most 40000 nodal samples"
+            "sampled_level_set mesh may contain at most "
+            f"{sampled_heat_node_limit} nodal samples"
         )
     bounds = mesh["bounds"]
     if (not isinstance(bounds, list) or len(bounds) != 4 or
@@ -551,9 +553,11 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
         )
     sample_path = (case_path.parent / sample_file).resolve()
     try:
-        if sample_path.stat().st_size > 1024 * 1024:
+        sample_file_limit = 16 * 1024 * 1024 if nested_optimization else 1024 * 1024
+        if sample_path.stat().st_size > sample_file_limit:
             raise CaseConfigError(
-                "sampled_level_set mesh.samples_file must be at most 1 MiB"
+                "sampled_level_set mesh.samples_file must be at most "
+                f"{sample_file_limit // (1024 * 1024)} MiB"
             )
         content = sample_path.read_text(encoding="utf-8")
         if '"' in content:
@@ -603,7 +607,7 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
     if nested_optimization:
         # This first case-runner path supports a scalar source and homogeneous
         # exterior conditions only. The nested model's cut-cell map is capped
-        # at 512 active cells; the app repeats the exact active-map check.
+        # at 16384 active cells; the app repeats the exact active-map check.
         nested = resolved["implicit_heat_nested_optimization"]
         active_cell_cap = nested["maximum_active_cells"]
         if reference["source_samples_file"]:

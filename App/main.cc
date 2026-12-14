@@ -685,9 +685,9 @@ namespace
     const unsigned int nx = mesh.get<unsigned int>("nx");
     const unsigned int ny = mesh.get<unsigned int>("ny");
     if (nx < 2 || ny < 2 || nx > 2048 || ny > 2048 ||
-        static_cast<std::size_t>(nx) * ny > 40000)
+        static_cast<std::size_t>(nx) * ny > 100000)
       throw std::invalid_argument(
-        "sampled level-set grid dimensions are invalid or exceed 40000 nodes");
+        "sampled level-set grid dimensions are invalid or exceed 100000 nodes");
     const auto &bounds = mesh.get_child("bounds");
     if (bounds.size() != 4)
       throw std::invalid_argument("mesh.bounds must contain xmin,xmax,ymin,ymax");
@@ -764,9 +764,9 @@ namespace
     topd2::models::ImplicitHeatNestedOptions2D nested_options;
     const unsigned int maximum_active_cells =
       nested.get<unsigned int>("maximum_active_cells", 512);
-    if (maximum_active_cells == 0 || maximum_active_cells > 512)
+    if (maximum_active_cells == 0 || maximum_active_cells > 16384)
       throw std::invalid_argument(
-        "implicit_heat_nested_optimization.maximum_active_cells must be in [1,512]");
+        "implicit_heat_nested_optimization.maximum_active_cells must be in [1,16384]");
     const auto cut_domain = topd2::geometry::make_cut_cell_domain_2d(
       level_set, 12);
     if (cut_domain.active_background_cell_indices.size() > maximum_active_cells)

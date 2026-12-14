@@ -1,0 +1,23 @@
+	Command being timed: "build/repo-serial/topd2 --sampled-heat-nested-optimization docs/assets/data/implicit-heat-nand-refinement-257x225/implicit-ellipse-heat-nested-nand-257x225.resolved.json --sampled-level-set docs/assets/data/implicit-heat-nand-refinement-257x225/implicit-ellipse-heat-nested-nand-257x225.level-set.csv --output-prefix docs/assets/data/implicit-heat-nand-refinement-257x225/implicit-ellipse-heat-nested-nand-257x225"
+	User time (seconds): 239.13
+	System time (seconds): 239.07
+	Percent of CPU this job got: 441%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:48.31
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 283876
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 92484
+	Voluntary context switches: 3712091
+	Involuntary context switches: 13868676
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 2184
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

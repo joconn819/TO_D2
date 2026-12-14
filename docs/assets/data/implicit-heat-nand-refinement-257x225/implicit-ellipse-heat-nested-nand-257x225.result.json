@@ -1,0 +1,21 @@
+{
+  "active_cells": 10333,
+  "analysis": "sampled_implicit_heat_nested_optimization",
+  "case": "implicit-ellipse-heat-nested-nand-257x225",
+  "degrees_of_freedom": 10570,
+  "design_file": "docs/assets/data/implicit-heat-nand-refinement-257x225/implicit-ellipse-heat-nested-nand-257x225.design.csv",
+  "final_compliance": 3.1016460092336082,
+  "formulation": "NAND",
+  "history_file": "docs/assets/data/implicit-heat-nand-refinement-257x225/implicit-ellipse-heat-nested-nand-257x225.csv",
+  "initial_compliance": 6.364569921613413,
+  "iterations": 493,
+  "optimization_file": "docs/assets/data/implicit-heat-nand-refinement-257x225/implicit-ellipse-heat-nested-nand-257x225.optimization.json",
+  "optimizer": "MMA",
+  "physical_density_file": "docs/assets/data/implicit-heat-nand-refinement-257x225/implicit-ellipse-heat-nested-nand-257x225.physical-density.csv",
+  "relative_heat_balance": 4.281718216320627e-13,
+  "relative_residual": 4.8833550050919605e-15,
+  "resolved_case": "docs/assets/data/implicit-heat-nand-refinement-257x225/implicit-ellipse-heat-nested-nand-257x225.resolved.json",
+  "stable_update_count": 5,
+  "stop_reason": "design_change_tolerance",
+  "volume_fraction": 0.39999999999999253
+}

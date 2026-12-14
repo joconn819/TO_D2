@@ -1,0 +1,56 @@
+{
+  "name": "implicit-ellipse-heat-nested-nand-65x57",
+  "run_mode": "nested_density_optimization",
+  "physics": "heat",
+  "benchmark": "implicit_heat_nested_optimization",
+  "formulation": "NAND",
+  "optimizer": "MMA",
+  "dimension": 2,
+  "mesh": {
+    "type": "sampled_level_set",
+    "nx": 65,
+    "ny": 57,
+    "bounds": [
+      -1.2,
+      1.3,
+      -1.1,
+      1.1
+    ],
+    "samples_file": "implicit-ellipse-heat-levelset-65x57.csv",
+    "refinement_level": 0
+  },
+  "optimization": {
+    "iterations": 500,
+    "volume_fraction": 0.4,
+    "filter_radius": 0.16,
+    "move_limit": 0.15,
+    "minimum_density": 0.05,
+    "minimum_conductivity_ratio": 0.02,
+    "penalty": 3.0,
+    "change_tolerance": 0.001
+  },
+  "implicit_heat_reference": {
+    "density": 0.4,
+    "minimum_density": 0.05,
+    "minimum_conductivity_ratio": 0.02,
+    "simp_exponent": 3.0,
+    "source": 4.0,
+    "source_samples_file": "",
+    "nitsche_penalty": 10.0,
+    "ghost_penalty": 0.5,
+    "preconditioner": "ssor",
+    "ssor_omega": 1.4,
+    "chebyshev_degree": 3,
+    "dirichlet_box_boundary_tags": [],
+    "dirichlet_box_boundary_values": {},
+    "dirichlet_box_boundary_samples_files": {}
+  },
+  "implicit_heat_nested_optimization": {
+    "stable_updates": 5,
+    "maximum_active_cells": 1024
+  },
+  "outputs": {
+    "directory": "docs/assets/data/implicit-heat-nand-refinement-65x57",
+    "density_field": "final"
+  }
+}
