@@ -87,6 +87,9 @@ namespace topd2::models
     double ghost_penalty = 0.5;
     unsigned int dirichlet_boundary_tag = 1;
     std::vector<unsigned int> dirichlet_box_boundary_tags;
+    // Optional inhomogeneous values keyed by selected exterior box tag.
+    // Unspecified selected tags retain homogeneous zero data.
+    std::vector<std::pair<unsigned int, double>> dirichlet_box_boundary_values;
     double minimum_density = 1e-3;
     double minimum_conductivity_ratio = 1e-3;
     double simp_exponent = 3.0;
@@ -115,11 +118,12 @@ namespace topd2::models
   /** Fixed-domain density analysis on retained background cells.
    *
    * `active_density` is ordered by the solver's retained row-major cells.
-   * It uses SIMP conductivity, homogeneous Dirichlet data on selected
-   * embedded/exterior tags, and volumetric heat source 4. The reported
-   * compliance and its density derivative include cut-volume integration and
-   * density-scaled Nitsche terms. Ghost stabilization is density-independent
-   * in this validation slice.
+   * It uses SIMP conductivity, homogeneous embedded-interface data, optional
+   * prescribed values on selected exterior box tags, and volumetric heat
+   * source 4. The reported compliance and its density derivative include
+   * cut-volume integration and density-scaled Nitsche terms. A compliance
+   * adjoint is solved when any exterior value is nonzero. Ghost stabilization
+   * is density-independent in this validation slice.
    */
   ImplicitHeatCircleResult2D solve_implicit_heat_density_2d(
     const geometry::SampledLevelSet2D &level_set,

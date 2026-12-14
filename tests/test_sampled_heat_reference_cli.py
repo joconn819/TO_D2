@@ -2,6 +2,7 @@
 """Exercise the case runner and compiled sampled-heat reference mode."""
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -60,10 +61,27 @@ def main():
             app, natural_case, temp / "natural-output")
         selected_result = run_case(
             app, selected_case, temp / "selected-output")
+        hot_case_data = json.loads(selected_case.read_text(encoding="utf-8"))
+        hot_case_data["name"] = "implicit-clipped-circle-heat-xmin-hot-reference"
+        hot_case_data["implicit_heat_reference"][
+            "dirichlet_box_boundary_values"] = {"10": 1.0}
+        hot_case_path = temp / f"{hot_case_data['name']}.json"
+        shutil.copy2(
+            selected_case.parent / hot_case_data["mesh"]["samples_file"],
+            temp / hot_case_data["mesh"]["samples_file"],
+        )
+        hot_case_path.write_text(json.dumps(hot_case_data, indent=2) + "\n",
+                                 encoding="utf-8")
+        hot_result = run_case(app, hot_case_path, temp / "hot-output")
         assert natural_result["exterior_dirichlet_measure"] == 0.0
         assert 0.8 < selected_result["exterior_dirichlet_measure"] < 1.2
+        assert abs(hot_result["exterior_dirichlet_measure"] -
+                   selected_result["exterior_dirichlet_measure"]) < 1e-12
         assert abs(selected_result["thermal_compliance"] -
                    natural_result["thermal_compliance"]) > 1e-3
+        assert abs(hot_result["thermal_compliance"] -
+                   selected_result["thermal_compliance"]) > 1e-3
+        assert hot_result["relative_algebraic_residual"] < 1e-10
         print(json.dumps({
             "reference": result,
             "clipped_natural": {
@@ -75,6 +93,14 @@ def main():
                 "exterior_dirichlet_measure": selected_result[
                     "exterior_dirichlet_measure"],
                 "thermal_compliance": selected_result["thermal_compliance"],
+            },
+            "clipped_xmin_hot": {
+                "exterior_dirichlet_measure": hot_result[
+                    "exterior_dirichlet_measure"],
+                "thermal_compliance": hot_result["thermal_compliance"],
+                "relative_heat_balance": hot_result["relative_heat_balance"],
+                "relative_algebraic_residual": hot_result[
+                    "relative_algebraic_residual"],
             },
         }, indent=2, sort_keys=True))
 

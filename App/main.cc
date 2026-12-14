@@ -247,6 +247,38 @@ namespace
             density_options.dirichlet_box_boundary_tags.push_back(tag);
           }
       }
+    if (const auto boundary_values = reference.get_child_optional(
+          "dirichlet_box_boundary_values"))
+      {
+        const std::map<std::string, unsigned int> allowed_keys{
+          {"10", topd2::models::implicit_heat_box_x_min_tag_2d},
+          {"11", topd2::models::implicit_heat_box_x_max_tag_2d},
+          {"12", topd2::models::implicit_heat_box_y_min_tag_2d},
+          {"13", topd2::models::implicit_heat_box_y_max_tag_2d}};
+        const std::set<unsigned int> selected_tags(
+          density_options.dirichlet_box_boundary_tags.begin(),
+          density_options.dirichlet_box_boundary_tags.end());
+        std::set<unsigned int> seen_tags;
+        for (const auto &entry : *boundary_values)
+          {
+            const auto key = allowed_keys.find(entry.first);
+            if (key == allowed_keys.end())
+              throw std::invalid_argument(
+                "implicit_heat_reference.dirichlet_box_boundary_values keys must be canonical box tags 10, 11, 12, or 13");
+            if (selected_tags.count(key->second) == 0)
+              throw std::invalid_argument(
+                "implicit_heat_reference.dirichlet_box_boundary_values may only specify tags selected in dirichlet_box_boundary_tags");
+            if (!seen_tags.insert(key->second).second)
+              throw std::invalid_argument(
+                "implicit_heat_reference.dirichlet_box_boundary_values must not repeat a box tag");
+            const double value = entry.second.get_value<double>();
+            if (!std::isfinite(value))
+              throw std::invalid_argument(
+                "implicit_heat_reference.dirichlet_box_boundary_values values must be finite numbers");
+            density_options.dirichlet_box_boundary_values.emplace_back(
+              key->second, value);
+          }
+      }
     const double source = reference.get<double>("source");
     if (!std::isfinite(density) || density < density_options.minimum_density ||
         density > 1.0 || !std::isfinite(density_options.minimum_density) ||

@@ -132,6 +132,42 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "canonical tags"):
             load_case(self.write_case_in_cases_directory(invalid))
 
+    def test_validates_sampled_heat_reference_box_boundary_values(self):
+        base = json.loads(
+            (ROOT / "cases/implicit-ellipse-heat-reference.json").read_text()
+        )
+        selected = json.loads(json.dumps(base))
+        selected["implicit_heat_reference"]["dirichlet_box_boundary_tags"] = [10, 13]
+        selected["implicit_heat_reference"]["dirichlet_box_boundary_values"] = {
+            "10": 1.25, "13": -0.5
+        }
+        resolved = load_case(self.write_case_in_cases_directory(selected))
+        self.assertEqual(
+            resolved["implicit_heat_reference"]["dirichlet_box_boundary_values"],
+            {"10": 1.25, "13": -0.5},
+        )
+
+        unselected = json.loads(json.dumps(selected))
+        unselected["implicit_heat_reference"]["dirichlet_box_boundary_values"] = {
+            "11": 1.0
+        }
+        with self.assertRaisesRegex(CaseConfigError, "also appear in dirichlet_box_boundary_tags"):
+            load_case(self.write_case_in_cases_directory(unselected))
+
+        noncanonical = json.loads(json.dumps(selected))
+        noncanonical["implicit_heat_reference"]["dirichlet_box_boundary_values"] = {
+            "010": 1.0
+        }
+        with self.assertRaisesRegex(CaseConfigError, "canonical tags"):
+            load_case(self.write_case_in_cases_directory(noncanonical))
+
+        nonfinite = json.loads(json.dumps(selected))
+        nonfinite["implicit_heat_reference"]["dirichlet_box_boundary_values"] = {
+            "10": float("nan")
+        }
+        with self.assertRaisesRegex(CaseConfigError, "10 must be finite"):
+            load_case(self.write_case_in_cases_directory(nonfinite))
+
     def test_accepts_true_notch_gmsh_l_bracket_case(self):
         case_path = ROOT / "cases" / "l-bracket-40x40.json"
         resolved = load_case(case_path)

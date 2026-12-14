@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <set>
 #include <stdexcept>
 #include <vector>
@@ -77,6 +78,8 @@ namespace topd2::models
       const unsigned int dirichlet_boundary_tag,
       const double solution_offset,
       const std::vector<unsigned int> &dirichlet_box_boundary_tags,
+      const std::vector<std::pair<unsigned int, double>> &
+        dirichlet_box_boundary_values,
       const std::vector<double> *active_density = nullptr,
       const double minimum_density = 0.0,
       const double minimum_conductivity_ratio = 0.0,
@@ -107,6 +110,22 @@ namespace topd2::models
         if (known_box_tags.count(tag) == 0)
           throw std::invalid_argument(
             "unknown exterior box boundary tag");
+      std::map<unsigned int, double> box_boundary_values;
+      for (const auto &[tag, value] : dirichlet_box_boundary_values)
+        if (selected_box_tags.count(tag) == 0 || !std::isfinite(value) ||
+            !box_boundary_values.emplace(tag, value).second)
+          throw std::invalid_argument(
+            "exterior Dirichlet values must be finite, unique, and selected");
+      const auto exterior_boundary_value = [&](const unsigned int tag,
+                                               const Point<2> &point) {
+        const auto specified = box_boundary_values.find(tag);
+        if (specified != box_boundary_values.end())
+          return specified->second;
+        return homogeneous_dirichlet ? 0.0 :
+          exact_constant + solution_offset -
+          (point[0] - exact_center.x) * (point[0] - exact_center.x) -
+          (point[1] - exact_center.y) * (point[1] - exact_center.y);
+      };
       if (sampled_level_set.cells_x() >
             std::numeric_limits<unsigned int>::max() ||
           sampled_level_set.cells_y() >
@@ -304,6 +323,7 @@ namespace topd2::models
       sparsity_pattern.copy_from(dynamic_pattern);
       SparseMatrix<double> system_matrix(sparsity_pattern);
       Vector<double> rhs(result.degrees_of_freedom);
+      Vector<double> objective_rhs(result.degrees_of_freedom);
       Vector<double> solution(result.degrees_of_freedom);
 
       constexpr unsigned int degree = 1;
@@ -340,6 +360,7 @@ namespace topd2::models
       const unsigned int dofs_per_cell = finite_elements[q1_index].dofs_per_cell;
       FullMatrix<double> local_matrix(dofs_per_cell, dofs_per_cell);
       Vector<double> local_rhs(dofs_per_cell);
+      Vector<double> local_objective_rhs(dofs_per_cell);
       std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
       const double ghost_penalty_value = ghost_penalty;
       const double nitsche_penalty_value = nitsche_penalty;
@@ -354,6 +375,7 @@ namespace topd2::models
           {
             local_matrix = 0.0;
             local_rhs = 0.0;
+            local_objective_rhs = 0.0;
             const double h = cell->minimum_vertex_distance();
             const std::size_t design_index = active_index(cell);
             if (design_index >= active_cell_count)
@@ -383,6 +405,9 @@ namespace topd2::models
                     local_rhs(i) += source_value *
                                     inside_values->shape_value(i, q) *
                                     inside_values->JxW(q);
+                    local_objective_rhs(i) += source_value *
+                      inside_values->shape_value(i, q) *
+                      inside_values->JxW(q);
                   }
 
             const auto &surface_values =
@@ -444,13 +469,8 @@ namespace topd2::models
                           face_values.normal_vector(q);
                         const auto &point =
                           face_values.quadrature_point(q);
-                        const double boundary_value =
-                          (homogeneous_dirichlet ? 0.0 :
-                           exact_constant + solution_offset -
-                          (point[0] - exact_center.x) *
-                            (point[0] - exact_center.x) -
-                          (point[1] - exact_center.y) *
-                            (point[1] - exact_center.y));
+                        const double boundary_value = exterior_boundary_value(
+                          cell->face(face)->boundary_id(), point);
                         for (unsigned int i = 0; i < dofs_per_cell; ++i)
                           {
                             local_rhs(i) +=
@@ -499,6 +519,7 @@ namespace topd2::models
               }
             system_matrix.add(local_dof_indices, local_matrix);
             rhs.add(local_dof_indices, local_rhs);
+            objective_rhs.add(local_dof_indices, local_objective_rhs);
 
             for (const unsigned int face : cell->face_indices())
               if (ghost_penalty_value > 0.0 &&
@@ -572,6 +593,19 @@ namespace topd2::models
       preconditioner.initialize(system_matrix, 1.2);
       solver.solve(system_matrix, solution, rhs, preconditioner);
       result.cg_iterations = solver_control.last_step();
+      Vector<double> adjoint = solution;
+      const bool has_nonzero_exterior_data = std::any_of(
+        box_boundary_values.begin(), box_boundary_values.end(),
+        [](const auto &entry) { return entry.second != 0.0; });
+      if (active_density != nullptr && has_nonzero_exterior_data)
+        {
+          SolverControl adjoint_control(
+            std::max<unsigned int>(200, 10 * result.degrees_of_freedom),
+            1e-12 * objective_rhs.l2_norm());
+          SolverCG<Vector<double>> adjoint_solver(adjoint_control);
+          adjoint_solver.solve(system_matrix, adjoint, objective_rhs,
+                               preconditioner);
+        }
       result.state_solution.resize(result.degrees_of_freedom);
       for (types::global_dof_index i = 0; i < result.degrees_of_freedom; ++i)
         result.state_solution[i] = solution[i];
@@ -602,8 +636,13 @@ namespace topd2::models
                 std::vector<double> values(inside_values->n_quadrature_points);
                 std::vector<Tensor<1, 2>> gradients(
                   inside_values->n_quadrature_points);
+                std::vector<Tensor<1, 2>> adjoint_gradients(
+                  inside_values->n_quadrature_points);
                 inside_values->get_function_values(solution, values);
                 inside_values->get_function_gradients(solution, gradients);
+                if (active_density != nullptr)
+                  inside_values->get_function_gradients(adjoint,
+                                                        adjoint_gradients);
                 for (const unsigned int q : inside_values->quadrature_point_indices())
                   {
                     const auto &point = inside_values->quadrature_point(q);
@@ -624,7 +663,8 @@ namespace topd2::models
                     if (active_density != nullptr)
                       result.compliance_density_gradient[design_index] -=
                         local_conductivity_derivative *
-                        gradients[q].norm_square() * inside_values->JxW(q);
+                        (adjoint_gradients[q] * gradients[q]) *
+                        inside_values->JxW(q);
                   }
               }
 
@@ -646,8 +686,19 @@ namespace topd2::models
                 std::vector<double> values(surface_values->n_quadrature_points);
                 std::vector<Tensor<1, 2>> gradients(
                   surface_values->n_quadrature_points);
+                std::vector<double> adjoint_values(
+                  surface_values->n_quadrature_points, 0.0);
+                std::vector<Tensor<1, 2>> adjoint_gradients(
+                  surface_values->n_quadrature_points);
                 surface_values->get_function_values(solution, values);
                 surface_values->get_function_gradients(solution, gradients);
+                if (active_density != nullptr)
+                  {
+                    surface_values->get_function_values(adjoint,
+                                                        adjoint_values);
+                    surface_values->get_function_gradients(adjoint,
+                                                           adjoint_gradients);
+                  }
                 for (const unsigned int q :
                      surface_values->quadrature_point_indices())
                   {
@@ -667,10 +718,17 @@ namespace topd2::models
                       {
                         const double normal_gradient =
                           gradients[q] * surface_values->normal_vector(q);
+                        const double adjoint_normal_gradient =
+                          adjoint_gradients[q] *
+                          surface_values->normal_vector(q);
                         result.compliance_density_gradient[design_index] +=
                           local_conductivity_derivative *
-                          (2.0 * normal_gradient * values[q] -
-                           penalty_h / h * values[q] * values[q]) *
+                          (normal_gradient * adjoint_values[q] +
+                           adjoint_normal_gradient * values[q] -
+                           penalty_h / h * adjoint_values[q] * values[q] -
+                           adjoint_normal_gradient * boundary_value +
+                           penalty_h / h * adjoint_values[q] *
+                             boundary_value) *
                           surface_values->JxW(q);
                       }
                   }
@@ -702,19 +760,26 @@ namespace topd2::models
                         face_values.n_quadrature_points);
                       std::vector<Tensor<1, 2>> gradients(
                         face_values.n_quadrature_points);
+                      std::vector<double> adjoint_values(
+                        face_values.n_quadrature_points, 0.0);
+                      std::vector<Tensor<1, 2>> adjoint_gradients(
+                        face_values.n_quadrature_points);
                       face_values.get_function_values(solution, values);
                       face_values.get_function_gradients(solution, gradients);
+                      if (active_density != nullptr)
+                        {
+                          face_values.get_function_values(adjoint,
+                                                          adjoint_values);
+                          face_values.get_function_gradients(adjoint,
+                                                             adjoint_gradients);
+                        }
                       for (const unsigned int q :
                            face_values.quadrature_point_indices())
                         {
                           const auto &point =
                             face_values.quadrature_point(q);
-                          const double boundary_value = homogeneous_dirichlet ? 0.0 :
-                            exact_constant + solution_offset -
-                            (point[0] - exact_center.x) *
-                              (point[0] - exact_center.x) -
-                            (point[1] - exact_center.y) *
-                              (point[1] - exact_center.y);
+                          const double boundary_value = exterior_boundary_value(
+                            boundary_cell->face(face)->boundary_id(), point);
                           result.nitsche_boundary_heat_rate +=
                             local_conductivity *
                             (-gradients[q] *
@@ -725,10 +790,17 @@ namespace topd2::models
                             {
                               const double normal_gradient =
                                 gradients[q] * face_values.normal_vector(q);
+                              const double adjoint_normal_gradient =
+                                adjoint_gradients[q] *
+                                face_values.normal_vector(q);
                               result.compliance_density_gradient[design_index] +=
                                 local_conductivity_derivative *
-                                (2.0 * normal_gradient * values[q] -
-                                 penalty_h / h * values[q] * values[q]) *
+                                (normal_gradient * adjoint_values[q] +
+                                 adjoint_normal_gradient * values[q] -
+                                 penalty_h / h * adjoint_values[q] * values[q] -
+                                 adjoint_normal_gradient * boundary_value +
+                                 penalty_h / h * adjoint_values[q] *
+                                   boundary_value) *
                                 face_values.JxW(q);
                             }
                           result.exterior_dirichlet_measure +=
@@ -786,7 +858,7 @@ namespace topd2::models
     return solve_implicit_heat_field_2d(
       field, options.nitsche_penalty, options.ghost_penalty,
       options.center, options.radius * options.radius,
-      geometry::implicit_interface_boundary_tag_2d, 0.0, {});
+      geometry::implicit_interface_boundary_tag_2d, 0.0, {}, {});
   }
 
   ImplicitHeatCircleResult2D solve_implicit_heat_sampled_2d(
@@ -796,7 +868,7 @@ namespace topd2::models
     return solve_implicit_heat_field_2d(
       level_set, options.nitsche_penalty, options.ghost_penalty,
       {0.0, 0.0}, 1.0, options.dirichlet_boundary_tag,
-      options.solution_offset, options.dirichlet_box_boundary_tags);
+      options.solution_offset, options.dirichlet_box_boundary_tags, {});
   }
 
   ImplicitHeatCircleResult2D solve_implicit_heat_density_2d(
@@ -821,6 +893,7 @@ namespace topd2::models
       options.dirichlet_boundary_tag,
       0.0,
       options.dirichlet_box_boundary_tags,
+      options.dirichlet_box_boundary_values,
       &active_density,
       options.minimum_density,
       options.minimum_conductivity_ratio,
@@ -904,6 +977,7 @@ namespace topd2::models
       options.dirichlet_boundary_tag,
       0.0,
       options.dirichlet_box_boundary_tags,
+      options.dirichlet_box_boundary_values,
       &active_density,
       options.minimum_density,
       options.minimum_conductivity_ratio,

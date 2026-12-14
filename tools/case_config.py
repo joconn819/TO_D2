@@ -145,6 +145,7 @@ DEFAULTS = {
         "nitsche_penalty": 10.0,
         "ghost_penalty": 0.5,
         "dirichlet_box_boundary_tags": [],
+        "dirichlet_box_boundary_values": {},
     },
     "response": {
         "type": "compliance",
@@ -485,6 +486,24 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
         raise CaseConfigError(
             "implicit_heat_reference.dirichlet_box_boundary_tags must not contain duplicates"
         )
+    box_values = reference["dirichlet_box_boundary_values"]
+    if not isinstance(box_values, dict):
+        raise CaseConfigError(
+            "implicit_heat_reference.dirichlet_box_boundary_values must be an object keyed by selected box tags"
+        )
+    for tag, value in box_values.items():
+        if tag not in {str(valid_tag) for valid_tag in valid_box_tags}:
+            raise CaseConfigError(
+                "implicit_heat_reference.dirichlet_box_boundary_values keys must be canonical tags 10, 11, 12, or 13"
+            )
+        if int(tag) not in box_tags:
+            raise CaseConfigError(
+                "implicit_heat_reference.dirichlet_box_boundary_values keys must also appear in dirichlet_box_boundary_tags"
+            )
+        if not _finite_number(value):
+            raise CaseConfigError(
+                f"implicit_heat_reference.dirichlet_box_boundary_values.{tag} must be finite"
+            )
     if mesh["refinement_level"] != 0:
         raise CaseConfigError(
             "sampled_level_set currently uses its supplied nodal grid without mesh refinement"

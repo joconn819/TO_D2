@@ -17,11 +17,11 @@ This entry point supports only 2D heat, fixed uniform density, source 4, and the
 
 ## Case-selectable exterior tags
 
-The same fixed-density case schema accepts a unique list of canonical exterior box tags (10=`x_min`, 11=`x_max`, 12=`y_min`, 13=`y_max`) in `implicit_heat_reference.dirichlet_box_boundary_tags`. Only the selected clipped portions receive homogeneous Dirichlet Nitsche treatment; unselected portions use natural zero flux. Two checked-in cases use the same 33×33 sampled circle (center −0.437, radius 0.91) on bounds [-1.2,1.2]²:
+The fixed-density case schema accepts a unique list of canonical exterior box tags (10=`x_min`, 11=`x_max`, 12=`y_min`, 13=`y_max`) in `implicit_heat_reference.dirichlet_box_boundary_tags`. Selected clipped portions receive Dirichlet Nitsche treatment; unselected portions use natural zero flux. Optional `implicit_heat_reference.dirichlet_box_boundary_values` maps selected tag strings to finite prescribed temperatures. A selected tag without an explicit value retains homogeneous zero data. Two checked-in cases use the same 33×33 sampled circle (center −0.437, radius 0.91) on bounds [-1.2,1.2]²:
 
 | Case | Selected exterior measure | Compliance | Relative heat balance | Algebraic residual |
 |---|---:|---:|---:|---:|
 | `implicit-clipped-circle-heat-natural-reference` | 0 | 18.0360781 | 5.17e−14 | 8.47e−14 |
 | `implicit-clipped-circle-heat-xmin-dirichlet-reference` | 0.9898915 | 13.5106041 | 1.24e−15 | 4.95e−14 |
 
-The distinct compliance confirms that selecting tag 10 changes the boundary-value problem. Run both with `tools/topd2.py run` and the compiled executable as in the ellipse example above, using separate output directories. The contract currently selects homogeneous Dirichlet treatment by canonical exterior tag; arbitrary per-tag data and multiple embedded-interface tags remain open.
+The distinct compliance confirms that selecting tag 10 changes the boundary-value problem. The CLI regression also creates a temporary case with tag 10 set to temperature 1.0: compliance rises from 13.5106041 to 15.3945293 while selected boundary measure stays 0.9898915, heat-balance error is 1.51e−13, and algebraic residual is 7.42e−13. A centered density finite difference on an exterior cut cell agrees with the returned compliance derivative within 2e−4; for nonzero boundary data the solver computes the compliance adjoint rather than assuming the state is its own adjoint. Run the cases with `tools/topd2.py run` and the compiled executable as in the ellipse example above, using separate output directories. General spatial boundary maps, multiple embedded-interface tags, sampled heat optimization, and elasticity case loading remain open.

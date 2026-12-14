@@ -296,6 +296,55 @@ int main(int argc, char **argv)
   const auto natural_clipped =
     topd2::models::solve_implicit_heat_sampled_2d(
       clipped_circle, natural_clipped_options);
+  topd2::models::ImplicitHeatDensityOptions2D clipped_density_options;
+  clipped_density_options.minimum_density = 0.05;
+  clipped_density_options.minimum_conductivity_ratio = 0.02;
+  clipped_density_options.simp_exponent = 3.0;
+  clipped_density_options.dirichlet_box_boundary_tags = {
+    topd2::models::implicit_heat_box_x_min_tag_2d};
+  std::vector<double> clipped_density(clipped.active_cells, 0.65);
+  const auto clipped_cold =
+    topd2::models::solve_implicit_heat_density_2d(
+      clipped_circle, clipped_density, clipped_density_options);
+  auto clipped_hot_options = clipped_density_options;
+  clipped_hot_options.dirichlet_box_boundary_values = {{
+    topd2::models::implicit_heat_box_x_min_tag_2d, 1.0}};
+  const auto clipped_hot =
+    topd2::models::solve_implicit_heat_density_2d(
+      clipped_circle, clipped_density, clipped_hot_options);
+  std::size_t clipped_boundary_design_index = clipped_density.size();
+  for (std::size_t active = 0;
+       active < clipped_cold.active_background_cell_indices.size(); ++active)
+    if (clipped_cold.active_background_cell_indices[active] %
+          clipped_circle.cells_x() == 0)
+      {
+        clipped_boundary_design_index = active;
+        break;
+      }
+  double hot_boundary_gradient_error = 1.0;
+  double hot_boundary_gradient_analytic = 0.0;
+  double hot_boundary_gradient_fd = 0.0;
+  if (clipped_boundary_design_index < clipped_density.size())
+    {
+      constexpr double step = 1e-5;
+      auto plus = clipped_density;
+      auto minus = clipped_density;
+      plus[clipped_boundary_design_index] += step;
+      minus[clipped_boundary_design_index] -= step;
+      const auto plus_state = topd2::models::solve_implicit_heat_density_2d(
+        clipped_circle, plus, clipped_hot_options);
+      const auto minus_state = topd2::models::solve_implicit_heat_density_2d(
+        clipped_circle, minus, clipped_hot_options);
+      const double finite_difference =
+        (plus_state.thermal_compliance - minus_state.thermal_compliance) /
+        (2.0 * step);
+      hot_boundary_gradient_analytic = clipped_hot.compliance_density_gradient[
+        clipped_boundary_design_index];
+      hot_boundary_gradient_fd = finite_difference;
+      hot_boundary_gradient_error = std::abs(
+        hot_boundary_gradient_analytic - finite_difference) /
+        std::max(1.0, std::abs(finite_difference));
+    }
 
   constexpr std::array<unsigned int, 4> sweep_subdivisions{{16, 24, 32, 48}};
   constexpr std::array<topd2::geometry::Point2D, 3> ellipse_centers{{
@@ -444,9 +493,23 @@ int main(int argc, char **argv)
       clipped.relative_algebraic_residual > 1e-9 ||
       clipped.relative_heat_balance > 1e-8 ||
       natural_clipped.exterior_dirichlet_measure != 0.0 ||
-      std::abs(natural_clipped.l2_error - clipped.l2_error) < 1e-4)
+      std::abs(natural_clipped.l2_error - clipped.l2_error) < 1e-4 ||
+      clipped_boundary_design_index == clipped_density.size() ||
+      std::abs(clipped_hot.thermal_compliance -
+               clipped_cold.thermal_compliance) < 1e-3 ||
+      std::abs(clipped_hot.exterior_dirichlet_measure -
+               clipped_cold.exterior_dirichlet_measure) > 1e-12 ||
+      clipped_hot.relative_algebraic_residual > 1e-10 ||
+      hot_boundary_gradient_error > 2e-4)
     {
-      std::cerr << "clipped box-face Dirichlet assembly or heat balance failed\n";
+      std::cerr << "clipped box-face Dirichlet assembly or heat balance failed: "
+                << "measure=" << clipped_hot.exterior_dirichlet_measure
+                << " cold_compliance=" << clipped_cold.thermal_compliance
+                << " hot_compliance=" << clipped_hot.thermal_compliance
+                << " hot_residual=" << clipped_hot.relative_algebraic_residual
+                << " gradient_analytic=" << hot_boundary_gradient_analytic
+                << " gradient_fd=" << hot_boundary_gradient_fd
+                << " gradient_error=" << hot_boundary_gradient_error << '\n';
       return 1;
     }
 
