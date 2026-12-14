@@ -57,6 +57,11 @@ add_executable(implicit_heat_density_transfer
   Models/ImplicitHeat2D.cc Models/ConformalEllipseHeat2D.cc)
 deal_ii_setup_target(implicit_heat_density_transfer)
 
+add_executable(implicit_heat_sampled_conformal_comparison
+  benchmarks/implicit_heat_sampled_conformal_comparison.cc
+  Models/ImplicitHeat2D.cc Models/ConformalSampledHeat2D.cc)
+deal_ii_setup_target(implicit_heat_sampled_conformal_comparison)
+
 add_executable(implicit_heat_cut_refinement
   benchmarks/implicit_heat_cut_refinement.cc Models/ImplicitHeat2D.cc)
 deal_ii_setup_target(implicit_heat_cut_refinement)
