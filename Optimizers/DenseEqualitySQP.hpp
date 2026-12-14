@@ -135,6 +135,7 @@ namespace topd2::optimizers
       double hessian_max_abs_entry = 0.0;
       unsigned int kkt_linear_iterations = 0;
       unsigned int kkt_linear_restarts = 0;
+      unsigned int kkt_linear_matvecs = 0;
       double kkt_relative_residual = 0.0;
       bool hessian_magnitude_reset = false;
       double qp_step_norm = 0.0;
@@ -1062,6 +1063,7 @@ namespace topd2::optimizers
     DenseVector grad = gradient(cb, x);
     unsigned int iteration_linear_iterations = 0;
     unsigned int iteration_linear_restarts = 0;
+    unsigned int iteration_linear_matvecs = 0;
     double iteration_kkt_residual = 0.0;
     auto measured_qp_step = [&](const DenseVector &objective_gradient,
                                 const SparseRows &constraints,
@@ -1107,8 +1109,8 @@ namespace topd2::optimizers
         d.maximum_kkt_linear_restarts, result.linear_restarts);
       d.kkt_linear_failures_recovered += result.linear_failures;
       iteration_linear_iterations += result.linear_iterations;
-      iteration_linear_restarts = std::max(
-        iteration_linear_restarts, result.linear_restarts);
+      iteration_linear_restarts += result.linear_restarts;
+      iteration_linear_matvecs += result.linear_matvecs;
       iteration_kkt_residual = std::max(
         iteration_kkt_residual, result.relative_linear_residual);
       if (options.use_matrix_free_kkt)
@@ -1123,6 +1125,7 @@ namespace topd2::optimizers
       {
         iteration_linear_iterations = 0;
         iteration_linear_restarts = 0;
+        iteration_linear_matvecs = 0;
         iteration_kkt_residual = 0.0;
         DenseEqualitySQPDiagnostics::IterationTrace trace;
         trace.iteration = iteration;
@@ -1413,6 +1416,7 @@ namespace topd2::optimizers
         trace.kkt_regularization = iteration_max_kkt_regularization;
         trace.kkt_linear_iterations = iteration_linear_iterations;
         trace.kkt_linear_restarts = iteration_linear_restarts;
+        trace.kkt_linear_matvecs = iteration_linear_matvecs;
         trace.kkt_relative_residual = options.use_matrix_free_kkt ?
           iteration_kkt_residual : 0.0;
         trace.scaled_feasibility_l1 = scaled_feasibility_l1(c, g);

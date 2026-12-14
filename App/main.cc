@@ -1222,6 +1222,14 @@ namespace
                        << ", \"active_bounds\": " << entry.active_bounds
                        << ", \"kkt_regularization\": "
                        << entry.kkt_regularization
+                       << ", \"kkt_linear_iterations\": "
+                       << entry.kkt_linear_iterations
+                       << ", \"kkt_linear_restarts\": "
+                       << entry.kkt_linear_restarts
+                       << ", \"kkt_linear_matvecs\": "
+                       << entry.kkt_linear_matvecs
+                       << ", \"kkt_relative_residual\": "
+                       << entry.kkt_relative_residual
                        << ", \"hessian_max_abs_entry\": "
                        << entry.hessian_max_abs_entry
                        << ", \"hessian_magnitude_reset\": "
