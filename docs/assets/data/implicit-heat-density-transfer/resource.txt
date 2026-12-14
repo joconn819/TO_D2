@@ -1,0 +1,11 @@
+Command: build/repo-serial/implicit_heat_density_transfer docs/assets/data/implicit-heat-nand-pilot docs/assets/data/implicit-heat-density-transfer/fine-comparison.csv fine-only
+Virtual memory limit: 4,194,304 KiB
+User time: 43.66 s
+System time: 0.41 s
+Wall time: 43.92 s
+Maximum resident set size: 366,720 KiB
+Exit status: 0
+
+Per-call solve_seconds (single run at 128x1024):
+nearest_active_center: 41.817445074 s
+containing_background_cell: 1.908402891 s

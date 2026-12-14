@@ -7,6 +7,12 @@
 
 namespace topd2::models
 {
+  enum class ConformalDensityTransfer2D
+  {
+    nearest_active_center,
+    containing_background_cell
+  };
+
   struct ConformalEllipseHeatResult2D
   {
     unsigned int radial_cells = 0;
@@ -30,9 +36,12 @@ namespace topd2::models
 
   /** Reanalyze a cut-grid cellwise density on an independent conformal mesh.
    *
-   * Each conformal quadrature point receives the density of its nearest active
-   * background-cell center. The domain boundary remains the same analytic
-   * ellipse, with homogeneous Dirichlet data on its full perimeter.
+   * Each conformal quadrature point receives a cut-grid density. The legacy
+   * nearest-center transfer is retained for comparison; the cellwise transfer
+   * uses the density of the containing active background cell and the minimum
+   * density for points in cells outside the sampled cut domain. The domain
+   * boundary remains the same analytic ellipse, with homogeneous Dirichlet
+   * data on its full perimeter.
    */
   ConformalEllipseHeatResult2D solve_conformal_ellipse_heat_2d(
     unsigned int radial_cells,
@@ -41,5 +50,8 @@ namespace topd2::models
     const geometry::SampledLevelSet2D &density_grid,
     const std::vector<double> &active_density,
     double minimum_conductivity_ratio,
-    double simp_exponent);
+    double simp_exponent,
+    double minimum_density,
+    ConformalDensityTransfer2D transfer =
+      ConformalDensityTransfer2D::containing_background_cell);
 }

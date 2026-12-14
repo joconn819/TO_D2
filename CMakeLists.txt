@@ -52,6 +52,11 @@ add_executable(implicit_heat_nested_nand
   Models/ConformalEllipseHeat2D.cc)
 deal_ii_setup_target(implicit_heat_nested_nand)
 
+add_executable(implicit_heat_density_transfer
+  benchmarks/implicit_heat_density_transfer.cc
+  Models/ImplicitHeat2D.cc Models/ConformalEllipseHeat2D.cc)
+deal_ii_setup_target(implicit_heat_density_transfer)
+
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)

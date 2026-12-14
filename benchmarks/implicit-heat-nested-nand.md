@@ -25,18 +25,18 @@ The full 64-step history, final design/physical densities, sampled field, gradie
 
 The final cut-cell physical density is transferred to an independent conformal P1 mesh by assigning each conformal quadrature point the value from its nearest active cut-cell center. Both methods use the same analytic ellipse boundary, homogeneous Dirichlet data, source, SIMP law, and density map. This transfer is explicit and remains one source of discrepancy.
 
-| Conformal radial×angular cells | DoFs | Compliance | Projected volume | State RMS vs cut samples | Compliance difference vs cut | Heat-balance error |
+| Conformal radial×angular cells | DoFs | Compliance | Projected volume | State RMS vs cut samples | Symmetric relative compliance gap | Heat-balance error |
 |---|---:|---:|---:|---:|---:|---:|
 | 16×128 | 2,049 | 3.25743018 | 0.399563 | 0.1817 | 14.5% | 2.58% |
 | 32×256 | 8,193 | 3.34147597 | 0.399630 | 0.2015 | 16.7% | 2.03% |
 | 64×512 | 32,769 | 3.37990800 | 0.399685 | 0.2121 | 17.6% | 1.18% |
 | 128×1024 | 131,073 | 3.39953222 | 0.399665 | 0.2174 | 18.1% | 0.624% |
 
-The conformal response continues to shift: the common-point state RMS change from 64×512 to 128×1024 is `9.00e−3`. The finest conformal response therefore does not match the coarse cut result, and this comparison is not yet a parity or convergence pass. The conformal heat-balance error falls with refinement but remains 0.624%, too large to qualify the independent flux calculation.
+The conformal response continues to shift: the common-point state RMS change from 64×512 to 128×1024 is `9.00e−3`. The finest response has an 18.08% symmetric relative compliance gap, equivalent to 22.08% relative to the cut response. It does not match the coarse cut result, and this comparison is not yet a parity or convergence pass. The conformal heat-balance error falls with refinement but remains 0.624%, too large to qualify the independent flux calculation.
 
 ## Status and reproduction
 
-This establishes a bounded nested NAND pilot and validates the mapped derivatives at an interior cell and a very small boundary cut. It does not establish optimizer stationarity beyond the stated design-change stop, start robustness, mesh convergence, or cut/conformal equivalence. The API is now connected to a dedicated sampled-heat case mode (`cases/implicit-ellipse-heat-nested-nand.json`), with case validation, staged inputs, and CSV/JSON output. `topd2` compiles with the new CLI path. The case-file optimizer has not been run, so the archived API pilot remains the only optimization result. The model and case cap the active design at 512 cut cells. The conformal density-transfer and flux discrepancies need resolution before using this pilot as a reference for cut-domain optimization.
+This establishes a bounded nested NAND pilot and validates the mapped derivatives at an interior cell and a very small boundary cut. It does not establish optimizer stationarity beyond the stated design-change stop, start robustness, mesh convergence, or cut/conformal equivalence. The API is now connected to a dedicated sampled-heat case mode (`cases/implicit-ellipse-heat-nested-nand.json`), with case validation, staged inputs, and CSV/JSON output. `topd2` compiles with the new CLI path. The case-file optimizer has not been run, so the archived API pilot remains the only optimization result. The model and case cap the active design at 512 cut cells. A matched transfer study shows that an O(1) containing-background-cell lookup exactly reproduces the prior nearest-center field at all tested conformal points, while reducing the 128×1024 reanalysis from 41.82 s to 1.91 s. The response mismatch remains, so geometry and flux quadrature still need resolution before using this pilot as a cut-domain reference.
 
 Build serially and run:
 

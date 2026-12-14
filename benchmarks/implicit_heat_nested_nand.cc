@@ -238,7 +238,8 @@ int main(const int argc, char **argv)
               radial_cells, angular_cells, sample_points, level_set,
               result.final_physical_density,
               options.density.minimum_conductivity_ratio,
-              options.density.simp_exponent);
+              options.density.simp_exponent,
+              options.density.minimum_density);
           double state_difference2 = 0.0;
           double state_difference_max = 0.0;
           double refinement_difference2 = 0.0;

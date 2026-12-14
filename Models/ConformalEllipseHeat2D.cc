@@ -213,13 +213,17 @@ namespace topd2::models
     const geometry::SampledLevelSet2D &density_grid,
     const std::vector<double> &active_density,
     const double minimum_conductivity_ratio,
-    const double simp_exponent)
+    const double simp_exponent,
+    const double minimum_density,
+    const ConformalDensityTransfer2D transfer)
   {
     if (active_density.empty() ||
         !(std::isfinite(minimum_conductivity_ratio) &&
           minimum_conductivity_ratio > 0.0 &&
           minimum_conductivity_ratio < 1.0 &&
-          std::isfinite(simp_exponent) && simp_exponent > 0.0))
+          std::isfinite(simp_exponent) && simp_exponent > 0.0 &&
+          std::isfinite(minimum_density) && minimum_density >= 0.0 &&
+          minimum_density <= 1.0))
       throw std::invalid_argument("invalid conformal density reanalysis data");
     const auto descriptor = topd2::geometry::make_cut_cell_domain_2d(
       density_grid, 12);
@@ -256,8 +260,7 @@ namespace topd2::models
                              (static_cast<double>(j) + 0.5) * dy},
                          rho});
       }
-    const auto nearest_density = [cells = std::move(cells)](
-                                   const Point<2> &point) {
+    const auto nearest_density = [cells](const Point<2> &point) {
       const ActiveCell *nearest = nullptr;
       double minimum_distance = std::numeric_limits<double>::infinity();
       for (const auto &cell : cells)
@@ -272,12 +275,40 @@ namespace topd2::models
         }
       return nearest->density;
     };
+    const auto cellwise_density = [active_index =
+                                     descriptor.active_index_by_background_cell,
+                                   active_density,
+                                   x_min = density_grid.x_min(),
+                                   y_min = density_grid.y_min(), dx, dy,
+                                   cells_x = density_grid.cells_x(),
+                                   cells_y = density_grid.cells_y(),
+                                   minimum_density](
+                                    const Point<2> &point) {
+      const double x_coordinate = (point[0] - x_min) / dx;
+      const double y_coordinate = (point[1] - y_min) / dy;
+      if (!(x_coordinate >= 0.0 && y_coordinate >= 0.0 &&
+            x_coordinate < static_cast<double>(cells_x) &&
+            y_coordinate < static_cast<double>(cells_y)))
+        return minimum_density;
+      const std::size_t i = static_cast<std::size_t>(x_coordinate);
+      const std::size_t j = static_cast<std::size_t>(y_coordinate);
+      const std::size_t active = active_index[j * cells_x + i];
+      if (active == std::numeric_limits<std::size_t>::max())
+        return minimum_density;
+      return active_density[active];
+    };
+    const auto density_at = [nearest_density, cellwise_density, transfer](
+                              const Point<2> &point) {
+      return transfer ==
+               ConformalDensityTransfer2D::containing_background_cell ?
+               cellwise_density(point) : nearest_density(point);
+    };
     const auto conductivity = [=](const Point<2> &point) {
       return minimum_conductivity_ratio +
              (1.0 - minimum_conductivity_ratio) *
-               std::pow(nearest_density(point), simp_exponent);
+               std::pow(density_at(point), simp_exponent);
     };
     return solve_conformal_ellipse_heat_impl(
-      nr, nt, points, conductivity, nearest_density, 4);
+      nr, nt, points, conductivity, density_at, 4);
   }
 }
