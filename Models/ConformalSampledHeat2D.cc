@@ -137,6 +137,67 @@ namespace topd2::models
       found = l1 >= -1e-11 && l2 >= -1e-11 && l1 + l2 <= 1.0 + 1e-11;
       return (1.0 - l1 - l2) * u[0] + l1 * u[1] + l2 * u[2];
     }
+
+    std::vector<Point<2>> clip_half_plane(
+      const std::vector<Point<2>> &polygon, const unsigned int axis,
+      const double bound, const bool keep_greater)
+    {
+      std::vector<Point<2>> clipped;
+      if (polygon.empty())
+        return clipped;
+      const auto inside = [&](const Point<2> &point) {
+        return keep_greater ? point[axis] >= bound : point[axis] <= bound;
+      };
+      Point<2> previous = polygon.back();
+      bool previous_inside = inside(previous);
+      for (const auto &current : polygon)
+        {
+          const bool current_inside = inside(current);
+          if (current_inside != previous_inside)
+            {
+              const double fraction =
+                (bound - previous[axis]) / (current[axis] - previous[axis]);
+              Point<2> intersection = previous + fraction * (current - previous);
+              intersection[axis] = bound;
+              clipped.push_back(intersection);
+            }
+          if (current_inside)
+            clipped.push_back(current);
+          previous = current;
+          previous_inside = current_inside;
+        }
+      return clipped;
+    }
+
+    std::vector<Point<2>> clip_to_rectangle(
+      const std::array<Point<2>, 3> &triangle,
+      const double x_min, const double x_max,
+      const double y_min, const double y_max)
+    {
+      std::vector<Point<2>> polygon{triangle[0], triangle[1], triangle[2]};
+      polygon = clip_half_plane(polygon, 0, x_min, true);
+      polygon = clip_half_plane(polygon, 0, x_max, false);
+      polygon = clip_half_plane(polygon, 1, y_min, true);
+      polygon = clip_half_plane(polygon, 1, y_max, false);
+      return polygon;
+    }
+
+    std::array<double, 3> shape_values_at(
+      const Point<2> &point, const std::array<Point<2>, 3> &triangle)
+    {
+      std::array<double, 3> values{};
+      for (unsigned int i = 0; i < 3; ++i)
+        {
+          std::array<double, 3> basis{};
+          basis[i] = 1.0;
+          bool inside = false;
+          values[i] = interpolate_triangle(point, triangle, basis, inside);
+          if (!inside)
+            throw std::logic_error(
+              "material-piece centroid lies outside its conformal element");
+        }
+      return values;
+    }
   }
 
   ConformalSampledHeatResult2D solve_conformal_sampled_heat_2d(
@@ -201,25 +262,71 @@ namespace topd2::models
                       static_cast<double>(level_set.cells_x());
     const double dy = (level_set.y_max() - level_set.y_min()) /
                       static_cast<double>(level_set.cells_y());
-    const auto conductivity_at = [&](const Point<2> &point) {
-      const double x = (point[0] - level_set.x_min()) / dx;
-      const double y = (point[1] - level_set.y_min()) / dy;
-      double density = minimum_density;
-      if (x >= 0.0 && y >= 0.0 &&
-          x < static_cast<double>(level_set.cells_x()) &&
-          y < static_cast<double>(level_set.cells_y()))
-        {
-          const std::size_t i = static_cast<std::size_t>(x);
-          const std::size_t j = static_cast<std::size_t>(y);
-          const std::size_t active = domain.active_index_by_background_cell[
-            j * domain.cells_x + i];
-          if (active != std::numeric_limits<std::size_t>::max())
-            density = active_density[active];
-        }
-      return std::pair<double, double>{
-        minimum_conductivity_ratio +
-          (1.0 - minimum_conductivity_ratio) *
-            std::pow(density, simp_exponent), density};
+    const auto density_at_background_cell = [&](const std::size_t i,
+                                                 const std::size_t j) {
+      const std::size_t active = domain.active_index_by_background_cell[
+        j * domain.cells_x + i];
+      return active == std::numeric_limits<std::size_t>::max() ?
+        minimum_density : active_density[active];
+    };
+    const auto conductivity_from_density = [&](const double density) {
+      return minimum_conductivity_ratio +
+        (1.0 - minimum_conductivity_ratio) * std::pow(density, simp_exponent);
+    };
+    const auto for_each_material_piece = [&](
+      const std::array<Point<2>, 3> &triangle, const auto &visitor) {
+      const double x_low = std::min({triangle[0][0], triangle[1][0],
+                                     triangle[2][0]});
+      const double x_high = std::max({triangle[0][0], triangle[1][0],
+                                      triangle[2][0]});
+      const double y_low = std::min({triangle[0][1], triangle[1][1],
+                                     triangle[2][1]});
+      const double y_high = std::max({triangle[0][1], triangle[1][1],
+                                      triangle[2][1]});
+      const auto cell_index = [](const double coordinate, const double minimum,
+                                 const double spacing,
+                                 const std::size_t count) {
+        const double scaled = (coordinate - minimum) / spacing;
+        const long long raw = static_cast<long long>(std::floor(scaled));
+        return static_cast<std::size_t>(std::clamp<long long>(
+          raw, 0, static_cast<long long>(count) - 1));
+      };
+      const std::size_t i_min = cell_index(
+        x_low, level_set.x_min(), dx, level_set.cells_x());
+      const std::size_t i_max = cell_index(
+        x_high, level_set.x_min(), dx, level_set.cells_x());
+      const std::size_t j_min = cell_index(
+        y_low, level_set.y_min(), dy, level_set.cells_y());
+      const std::size_t j_max = cell_index(
+        y_high, level_set.y_min(), dy, level_set.cells_y());
+      for (std::size_t j = j_min; j <= j_max; ++j)
+        for (std::size_t i = i_min; i <= i_max; ++i)
+          {
+            const auto clipped = clip_to_rectangle(
+              triangle, level_set.x_min() + static_cast<double>(i) * dx,
+              level_set.x_min() + static_cast<double>(i + 1) * dx,
+              level_set.y_min() + static_cast<double>(j) * dy,
+              level_set.y_min() + static_cast<double>(j + 1) * dy);
+            if (clipped.size() < 3)
+              continue;
+            const double density = density_at_background_cell(i, j);
+            const double conductivity = conductivity_from_density(density);
+            for (std::size_t vertex = 1; vertex + 1 < clipped.size(); ++vertex)
+              {
+                const Point<2> &a = clipped[0];
+                const Point<2> &b = clipped[vertex];
+                const Point<2> &c = clipped[vertex + 1];
+                const double twice_area =
+                  (b[0] - a[0]) * (c[1] - a[1]) -
+                  (b[1] - a[1]) * (c[0] - a[0]);
+                const double area = 0.5 * std::abs(twice_area);
+                if (area <= 128.0 * std::numeric_limits<double>::epsilon() *
+                              dx * dy)
+                  continue;
+                const Point<2> centroid = (a + b + c) / 3.0;
+                visitor(area, centroid, density, conductivity);
+              }
+          }
     };
 
     FE_SimplexP<2> fe(1);
@@ -234,30 +341,29 @@ namespace topd2::models
     sparsity.copy_from(dynamic_pattern);
     SparseMatrix<double> matrix(sparsity);
     Vector<double> rhs(dofs.n_dofs()), state(dofs.n_dofs());
-    QGaussSimplex<2> quadrature(4);
-    FEValues<2> values(fe, quadrature,
-      update_values | update_gradients | update_quadrature_points |
-      update_JxW_values);
+    QGaussSimplex<2> gradient_quadrature(1);
+    FEValues<2> values(fe, gradient_quadrature, update_gradients);
     std::vector<types::global_dof_index> dof_indices(fe.n_dofs_per_cell());
     for (const auto &cell : dofs.active_cell_iterators())
       {
         values.reinit(cell);
         FullMatrix<double> local_matrix(fe.n_dofs_per_cell(), fe.n_dofs_per_cell());
         Vector<double> local_rhs(fe.n_dofs_per_cell());
-        for (unsigned int q = 0; q < quadrature.size(); ++q)
-          {
-            const double conductivity = conductivity_at(
-              values.quadrature_point(q)).first;
+        std::array<Point<2>, 3> triangle;
+        for (unsigned int i = 0; i < 3; ++i)
+          triangle[i] = cell->vertex(i);
+        for_each_material_piece(triangle,
+          [&](const double area, const Point<2> &centroid,
+              const double, const double conductivity) {
+            const auto shape = shape_values_at(centroid, triangle);
             for (unsigned int i = 0; i < fe.n_dofs_per_cell(); ++i)
               {
-                local_rhs[i] += source * values.shape_value(i, q) *
-                                values.JxW(q);
+                local_rhs[i] += source * shape[i] * area;
                 for (unsigned int j = 0; j < fe.n_dofs_per_cell(); ++j)
-                  local_matrix(i, j) += conductivity *
-                    (values.shape_grad(i, q) * values.shape_grad(j, q)) *
-                    values.JxW(q);
+                  local_matrix(i, j) += conductivity * area *
+                    (values.shape_grad(i, 0) * values.shape_grad(j, 0));
               }
-          }
+          });
         cell->get_dof_indices(dof_indices);
         constraints.distribute_local_to_global(
           local_matrix, local_rhs, dof_indices, matrix, rhs);
@@ -285,41 +391,98 @@ namespace topd2::models
       {
         values.reinit(cell);
         cell->get_dof_indices(dof_indices);
-        for (unsigned int q = 0; q < quadrature.size(); ++q)
-          {
-            const auto [conductivity, density] = conductivity_at(
-              values.quadrature_point(q));
+        std::array<Point<2>, 3> triangle;
+        for (unsigned int i = 0; i < 3; ++i)
+          triangle[i] = cell->vertex(i);
+        for_each_material_piece(triangle,
+          [&](const double area, const Point<2> &centroid,
+              const double density, const double) {
+            const auto shape = shape_values_at(centroid, triangle);
             double temperature = 0.0;
             for (unsigned int i = 0; i < fe.n_dofs_per_cell(); ++i)
-              temperature += values.shape_value(i, q) * state[dof_indices[i]];
-            result.mesh_area += values.JxW(q);
-            result.generated_heat += source * values.JxW(q);
-            result.density_volume_fraction += density * values.JxW(q);
-            result.compliance += source * temperature * values.JxW(q);
-            (void)conductivity;
-          }
+              temperature += shape[i] * state[dof_indices[i]];
+            result.mesh_area += area;
+            result.generated_heat += source * area;
+            result.density_volume_fraction += density * area;
+            result.compliance += source * temperature * area;
+          });
       }
-    QGauss<1> face_quadrature(4);
+    QGauss<1> face_quadrature(1);
     FEFaceValues<2> face_values(fe, face_quadrature,
-      update_gradients | update_quadrature_points | update_normal_vectors |
-      update_JxW_values);
+      update_gradients | update_normal_vectors);
     for (const auto &cell : dofs.active_cell_iterators())
       for (unsigned int face = 0; face < cell->n_faces(); ++face)
         if (cell->face(face)->at_boundary())
           {
             face_values.reinit(cell, face);
             cell->get_dof_indices(dof_indices);
-            for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+            const Point<2> endpoint0 = cell->face(face)->vertex(0);
+            const Point<2> endpoint1 = cell->face(face)->vertex(1);
+            const double face_length = endpoint0.distance(endpoint1);
+            double normal_gradient = 0.0;
+            for (unsigned int i = 0; i < fe.n_dofs_per_cell(); ++i)
+              normal_gradient += state[dof_indices[i]] *
+                (face_values.shape_grad(i, 0) * face_values.normal_vector(0));
+            std::vector<double> breakpoints{0.0, 1.0};
+            const auto add_grid_intersections = [&](
+              const unsigned int axis, const double minimum,
+              const double spacing, const std::size_t count) {
+              const double delta = endpoint1[axis] - endpoint0[axis];
+              if (std::abs(delta) <= 32.0 *
+                  std::numeric_limits<double>::epsilon())
+                return;
+              const double low = std::min(endpoint0[axis], endpoint1[axis]);
+              const double high = std::max(endpoint0[axis], endpoint1[axis]);
+              const long long first = static_cast<long long>(std::ceil(
+                (low - minimum) / spacing));
+              const long long last = static_cast<long long>(std::floor(
+                (high - minimum) / spacing));
+              for (long long line = std::max(1LL, first);
+                   line <= std::min(static_cast<long long>(count) - 1, last);
+                   ++line)
+                {
+                  const double coordinate = minimum +
+                    static_cast<double>(line) * spacing;
+                  const double fraction =
+                    (coordinate - endpoint0[axis]) / delta;
+                  if (fraction > 1e-12 && fraction < 1.0 - 1e-12)
+                    breakpoints.push_back(fraction);
+                }
+            };
+            add_grid_intersections(0, level_set.x_min(), dx,
+                                   level_set.cells_x());
+            add_grid_intersections(1, level_set.y_min(), dy,
+                                   level_set.cells_y());
+            std::sort(breakpoints.begin(), breakpoints.end());
+            breakpoints.erase(std::unique(breakpoints.begin(), breakpoints.end(),
+              [](const double a, const double b) {
+                return std::abs(a - b) <= 1e-12;
+              }), breakpoints.end());
+            for (std::size_t interval = 0;
+                 interval + 1 < breakpoints.size(); ++interval)
               {
-                double normal_gradient = 0.0;
-                const double conductivity = conductivity_at(
-                  face_values.quadrature_point(q)).first;
-                for (unsigned int i = 0; i < fe.n_dofs_per_cell(); ++i)
-                  normal_gradient += state[dof_indices[i]] *
-                    (face_values.shape_grad(i, q) *
-                     face_values.normal_vector(q));
-                result.boundary_heat_rate += -conductivity * normal_gradient *
-                                             face_values.JxW(q);
+                const double begin = breakpoints[interval];
+                const double end = breakpoints[interval + 1];
+                const double midpoint = 0.5 * (begin + end);
+                const Point<2> point = endpoint0 +
+                  midpoint * (endpoint1 - endpoint0);
+                const auto cell_index = [](const double coordinate,
+                                           const double minimum,
+                                           const double spacing,
+                                           const std::size_t count) {
+                  const long long raw = static_cast<long long>(
+                    std::floor((coordinate - minimum) / spacing));
+                  return static_cast<std::size_t>(std::clamp<long long>(
+                    raw, 0, static_cast<long long>(count) - 1));
+                };
+                const std::size_t i = cell_index(
+                  point[0], level_set.x_min(), dx, level_set.cells_x());
+                const std::size_t j = cell_index(
+                  point[1], level_set.y_min(), dy, level_set.cells_y());
+                const double density = density_at_background_cell(i, j);
+                result.boundary_heat_rate +=
+                  -conductivity_from_density(density) * normal_gradient *
+                  face_length * (end - begin);
               }
           }
     if (!(result.mesh_area > 0.0 && result.generated_heat > 0.0))

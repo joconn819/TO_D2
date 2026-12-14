@@ -8,8 +8,11 @@ The fields are the independently optimized uniform-start field and the
 65×57-transferred-start field. The conformal boundary is the same ordered
 straight-segment polygon for both fields and all refinement levels. A globally
 refined fan triangulation preserves that polygon exactly, and both fields use
-the same P1 simplex discretization and order-four simplex quadrature at each
-level. No design optimization is run.
+the same P1 simplex discretization. Each conformal triangle is clipped against
+background-cell rectangles, so piecewise-constant conductivity is integrated
+exactly for P1 stiffness, source, and density volume. Boundary flux segments
+are split at background-grid crossings and integrated with their constant
+material values. No design optimization is run.
 
 The cut reference is recomputed with the production sampled cut solver using
 the same physical-density field. It integrates the bilinear level-set domain
@@ -28,15 +31,15 @@ area agrees with the polygon area to roundoff.
 
 | Field | Level | DoFs | Compliance, conformal | Compliance, cut | Relative response gap | State RMS vs cut | State RMS vs prior rung | Heat-balance error |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Uniform | 4 | 31,825 | 3.03212691 | 3.04844136 | 0.535% | 0.01604 | 0.03969 | 2.97% |
-| Uniform | 5 | 123,553 | 3.05839129 | 3.04844136 | 0.325% | 0.00516 | 0.01184 | 1.70% |
-| Transferred | 4 | 31,825 | 3.06621547 | 3.07994612 | 0.446% | 0.01810 | 0.04473 | 3.33% |
-| Transferred | 5 | 123,553 | 3.09383546 | 3.07994612 | 0.449% | 0.00662 | 0.01363 | 1.83% |
+| Uniform | 4 | 31,825 | 3.03197343 | 3.04844136 | 0.535% | 0.01584 | 0.04029 | 2.97% |
+| Uniform | 5 | 123,553 | 3.05827005 | 3.04844136 | 0.321% | 0.00518 | 0.01164 | 1.71% |
+| Transferred | 4 | 31,825 | 3.06609393 | 3.07994612 | 0.449% | 0.01812 | 0.04489 | 3.31% |
+| Transferred | 5 | 123,553 | 3.09375179 | 3.07994612 | 0.446% | 0.00657 | 0.01368 | 1.83% |
 
 At level 5, both conformal density-volume fractions are 0.399996 to the shown
-precision. Relative algebraic residuals are 9.41e−12 (uniform) and 6.67e−12
+precision. Relative algebraic residuals are 5.98e−12 (uniform) and 7.97e−12
 (transferred). On the common sample points, the uniform and transferred
-conformal states differ by RMS 0.35870, reflecting their distinct physical
+conformal states differ by RMS 0.35868, reflecting their distinct physical
 density fields rather than a mesh difference.
 
 The sampled-state and response differences decrease from level 4 to level 5,
@@ -49,8 +52,8 @@ strong-Dirichlet/Nitsche operator difference, or provide a general error bound.
 The complete six-level ladder, both field comparisons, command output, and
 resource record are in
 [`docs/assets/data/implicit-heat-conformal-sampled-contour/`](../docs/assets/data/implicit-heat-conformal-sampled-contour/).
-The finest solve used 312,992 KiB peak RSS; the complete two-field comparison
-took 3.53 s under the repository's 4 GiB virtual-memory cap.
+The finest solve used 312,792 KiB peak RSS; the complete two-field comparison
+took 3.93 s under the repository's 4 GiB virtual-memory cap.
 
 ## Reproduction
 
