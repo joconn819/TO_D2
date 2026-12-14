@@ -402,8 +402,9 @@ def _validate_implicit_elasticity_reference(case, resolved, case_path):
         raise CaseConfigError("optimization.iterations must be zero in fixed_density_reference mode")
     mesh = resolved["mesh"]
     nx, ny = mesh["nx"], mesh["ny"]
-    if type(nx) is not int or type(ny) is not int or nx < 2 or ny < 2 or nx * ny > 10000:
-        raise CaseConfigError("sampled elasticity mesh requires nodal counts >=2 and at most 10000 samples")
+    sample_limit = 10000 if resolved["linear_solver"] == "SparseDirectUMFPACK" else 40000
+    if type(nx) is not int or type(ny) is not int or nx < 2 or ny < 2 or nx * ny > sample_limit:
+        raise CaseConfigError(f"sampled elasticity mesh requires nodal counts >=2 and at most {sample_limit} samples for this linear solver")
     bounds = mesh["bounds"]
     if (not isinstance(bounds, list) or len(bounds) != 4 or
             any(not _finite_number(v) for v in bounds) or

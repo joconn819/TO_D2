@@ -148,8 +148,13 @@ namespace
     if (mesh.get<std::string>("type") != "sampled_level_set")
       throw std::invalid_argument("sampled elasticity requires mesh.type=sampled_level_set");
     const unsigned int nx = mesh.get<unsigned int>("nx"), ny = mesh.get<unsigned int>("ny");
-    if (nx < 2 || ny < 2 || static_cast<std::size_t>(nx) * ny > 10000)
-      throw std::invalid_argument("sampled elasticity grid exceeds its 10000-node limit");
+    const std::string linear_solver = root.get<std::string>(
+      "linear_solver", "SparseDirectUMFPACK");
+    const std::size_t sample_limit =
+      linear_solver == "SparseDirectUMFPACK" ? 10000 : 40000;
+    if (nx < 2 || ny < 2 || static_cast<std::size_t>(nx) * ny > sample_limit)
+      throw std::invalid_argument(
+        "sampled elasticity grid exceeds its nodal limit for the selected solver");
     const auto &bounds = mesh.get_child("bounds");
     if (bounds.size() != 4) throw std::invalid_argument("mesh.bounds must contain xmin,xmax,ymin,ymax");
     auto bound = bounds.begin();
@@ -195,8 +200,7 @@ namespace
     settings.nitsche_penalty = config.get<double>("nitsche_penalty");
     settings.ghost_penalty = config.get<double>("ghost_penalty", 0.0);
     settings.ssor_omega = config.get<double>("ssor_omega", 1.2);
-    settings.linear_solver = root.get<std::string>("linear_solver",
-                                                   "SparseDirectUMFPACK");
+    settings.linear_solver = linear_solver;
     auto read_vector = [&](const std::string &key, auto &target) {
       const auto &array = config.get_child(key);
       if (array.size() != target.size()) throw std::invalid_argument("implicit_elasticity_reference." + key + " has incorrect length");
