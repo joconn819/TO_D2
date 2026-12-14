@@ -387,6 +387,12 @@ if(BUILD_TESTING)
   add_test(NAME implicit_heat2d COMMAND test_implicit_heat2d)
   set_tests_properties(implicit_heat2d PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
+  add_test(NAME sampled_heat_reference_cli
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/test_sampled_heat_reference_cli.py"
+      "$<TARGET_FILE:topd2>")
+  set_tests_properties(sampled_heat_reference_cli PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
   add_executable(test_conformal_ellipse_heat2d
     tests/test_conformal_ellipse_heat2d.cc
     Models/ConformalEllipseHeat2D.cc Models/ImplicitHeat2D.cc)

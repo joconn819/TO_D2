@@ -41,6 +41,8 @@ DEFAULTS = {
     "mesh": {
         "type": "generated_rectangle",
         "file": "",
+        "samples_file": "",
+        "bounds": [],
         "clamp_group": "",
         "load_group": "",
         "physical_boundary_ids": {},
@@ -133,6 +135,15 @@ DEFAULTS = {
         "beso_candidate_reanalysis_cg_iterations": 40,
         "beso_initialization": "full",
         "beso_initial_seed": 0,
+    },
+    "implicit_heat_reference": {
+        "density": 0.65,
+        "minimum_density": 0.05,
+        "minimum_conductivity_ratio": 0.02,
+        "simp_exponent": 3.0,
+        "source": 4.0,
+        "nitsche_penalty": 10.0,
+        "ghost_penalty": 0.5,
     },
     "response": {
         "type": "compliance",
@@ -352,6 +363,125 @@ def _validate_sampled_source(sampled_source, case_path, label, dimension,
         raise CaseConfigError(
             f"{region_label} may not use the reserved name __sampled_grid"
         )
+
+
+def _validate_implicit_heat_reference(case, resolved, case_path):
+    """Validate the narrow sampled-geometry fixed-density heat case."""
+    if (resolved["physics"] != "heat" or resolved["dimension"] != 2 or
+            resolved["benchmark"] != "implicit_heat_reference" or
+            resolved["run_mode"] != "fixed_density_reference" or
+            resolved["formulation"] != "NAND" or
+            resolved["mesh"]["type"] != "sampled_level_set"):
+        raise CaseConfigError(
+            "sampled_level_set currently requires a 2D heat "
+            "implicit_heat_reference in fixed_density_reference mode with "
+            "formulation=NAND"
+        )
+    if case.get("constraints", []) or case.get("domain_regions", []):
+        raise CaseConfigError(
+            "sampled implicit heat reference does not support constraints or domain_regions"
+        )
+    if resolved["realization"]["enabled"]:
+        raise CaseConfigError(
+            "sampled implicit heat reference does not support realization"
+        )
+    if resolved["backend"] != "serial":
+        raise CaseConfigError(
+            "sampled implicit heat reference currently requires backend=serial"
+        )
+    if resolved["outputs"]["density_field"] != "none":
+        raise CaseConfigError(
+            "sampled implicit heat reference does not write a density field; set outputs.density_field=none"
+        )
+    if resolved["optimization"]["iterations"] != 0:
+        raise CaseConfigError(
+            "optimization.iterations must be zero in fixed_density_reference mode"
+        )
+    mesh = resolved["mesh"]
+    nx, ny = mesh["nx"], mesh["ny"]
+    if type(nx) is not int or nx < 2 or type(ny) is not int or ny < 2:
+        raise CaseConfigError(
+            "sampled_level_set mesh.nx and mesh.ny must be nodal counts >= 2"
+        )
+    if nx * ny > 4096:
+        raise CaseConfigError(
+            "sampled_level_set mesh may contain at most 4096 nodal samples"
+        )
+    bounds = mesh["bounds"]
+    if (not isinstance(bounds, list) or len(bounds) != 4 or
+            any(not _finite_number(value) for value in bounds) or
+            not bounds[0] < bounds[1] or not bounds[2] < bounds[3]):
+        raise CaseConfigError(
+            "sampled_level_set mesh.bounds must be [x_min,x_max,y_min,y_max] with increasing finite bounds"
+        )
+    sample_file = mesh["samples_file"]
+    if (not isinstance(sample_file, str) or not sample_file.strip() or
+            Path(sample_file).is_absolute()):
+        raise CaseConfigError(
+            "sampled_level_set mesh.samples_file must be a case-relative CSV path"
+        )
+    sample_path = (case_path.parent / sample_file).resolve()
+    try:
+        if sample_path.stat().st_size > 256 * 1024:
+            raise CaseConfigError(
+                "sampled_level_set mesh.samples_file must be at most 256 KiB"
+            )
+        content = sample_path.read_text(encoding="utf-8")
+        if '"' in content:
+            raise CaseConfigError(
+                "sampled_level_set mesh.samples_file must not use quoted CSV fields"
+            )
+        rows = list(csv.reader(content.splitlines()))
+        values = [[float(field) for field in row] for row in rows]
+    except CaseConfigError:
+        raise
+    except (OSError, csv.Error, UnicodeError, ValueError) as error:
+        raise CaseConfigError(
+            f"cannot read sampled_level_set mesh.samples_file: {error}"
+        ) from error
+    if len(values) != ny or any(len(row) != nx for row in values):
+        raise CaseConfigError(
+            "sampled_level_set CSV must have mesh.ny rows and mesh.nx columns"
+        )
+    if any(not math.isfinite(value) for row in values for value in row):
+        raise CaseConfigError(
+            "sampled_level_set CSV values must all be finite signed level-set values"
+        )
+
+    reference = resolved["implicit_heat_reference"]
+    for key in ("density", "minimum_density", "minimum_conductivity_ratio",
+                "simp_exponent", "source", "nitsche_penalty", "ghost_penalty"):
+        if not _finite_number(reference[key]):
+            raise CaseConfigError(f"implicit_heat_reference.{key} must be finite")
+    if (not 0.0 < reference["minimum_density"] <= 1.0 or
+            not reference["minimum_density"] <= reference["density"] <= 1.0):
+        raise CaseConfigError(
+            "implicit_heat_reference.density must be in [minimum_density, 1]"
+        )
+    if not 0.0 < reference["minimum_conductivity_ratio"] <= 1.0:
+        raise CaseConfigError(
+            "implicit_heat_reference.minimum_conductivity_ratio must be in (0, 1]"
+        )
+    if reference["simp_exponent"] <= 0.0:
+        raise CaseConfigError("implicit_heat_reference.simp_exponent must be positive")
+    if reference["source"] != 4.0:
+        raise CaseConfigError(
+            "implicit_heat_reference.source currently supports only 4"
+        )
+    if reference["nitsche_penalty"] <= 0.0 or reference["ghost_penalty"] < 0.0:
+        raise CaseConfigError(
+            "implicit_heat_reference penalties must be positive (ghost penalty may be zero)"
+        )
+    if mesh["refinement_level"] != 0:
+        raise CaseConfigError(
+            "sampled_level_set currently uses its supplied nodal grid without mesh refinement"
+        )
+    mesh["origin"] = [bounds[0], bounds[2]]
+    mesh["width"] = bounds[1] - bounds[0]
+    mesh["height"] = bounds[3] - bounds[2]
+    mesh["effective_subdivisions"] = [nx - 1, ny - 1]
+    mesh["active_cell_count"] = (nx - 1) * (ny - 1)
+    return resolved
 
 
 def _resolve_domain_regions(regions, physics, benchmark, formulation,
@@ -618,7 +748,7 @@ def _resolve_gmsh_domain_regions(regions, mesh_info, refinement_level=0):
 ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
 NESTED_FIELDS = {
     "mesh", "material", "load", "optimization", "response", "outputs",
-    "discretization",
+    "discretization", "implicit_heat_reference",
     "solver_options", "realization",
 }
 
@@ -733,6 +863,9 @@ def load_case(path):
         resolved["optimization"]["ramp_parameter_final"] = resolved["optimization"]["ramp_parameter"]
     if resolved["optimization"]["projection_beta_final"] is None:
         resolved["optimization"]["projection_beta_final"] = resolved["optimization"]["projection_beta"]
+    if (resolved["mesh"]["type"] == "sampled_level_set" or
+            resolved["benchmark"] == "implicit_heat_reference"):
+        return _validate_implicit_heat_reference(case, resolved, case_path)
     supported_benchmarks = (
         {"cantilever", "mbb_half", "mbb_full", "l_bracket"} if resolved["physics"] == "elasticity"
         else {"volume_to_sink", "uniform_square_center_sink"}

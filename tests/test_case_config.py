@@ -49,6 +49,67 @@ class CaseConfigTests(unittest.TestCase):
         self.addCleanup(path.unlink, missing_ok=True)
         return path
 
+    def write_csv_in_cases_directory(self, content):
+        handle = tempfile.NamedTemporaryFile(
+            mode="w", suffix=".csv", dir=ROOT / "cases", delete=False
+        )
+        handle.write(content)
+        handle.close()
+        path = Path(handle.name)
+        self.addCleanup(path.unlink, missing_ok=True)
+        return path
+
+    def test_accepts_sampled_implicit_heat_reference_case(self):
+        case = load_case(ROOT / "cases/implicit-ellipse-heat-reference.json")
+        self.assertEqual(case["run_mode"], "fixed_density_reference")
+        self.assertEqual(case["physics"], "heat")
+        self.assertEqual(case["benchmark"], "implicit_heat_reference")
+        self.assertEqual(case["mesh"]["effective_subdivisions"], [32, 28])
+        self.assertEqual(case["mesh"]["active_cell_count"], 896)
+        self.assertEqual(case["mesh"]["origin"], [-1.2, -1.1])
+        self.assertAlmostEqual(case["mesh"]["width"], 2.5)
+        self.assertEqual(case["implicit_heat_reference"]["density"], 0.65)
+
+    def test_rejects_sampled_implicit_heat_reference_bad_sample_inputs(self):
+        base = json.loads(
+            (ROOT / "cases/implicit-ellipse-heat-reference.json").read_text()
+        )
+        bad_dimensions = json.loads(json.dumps(base))
+        bad_dimensions["mesh"]["nx"] -= 1
+        with self.assertRaisesRegex(CaseConfigError, "must have mesh.ny rows"):
+            load_case(self.write_case_in_cases_directory(bad_dimensions))
+
+        missing_file = json.loads(json.dumps(base))
+        missing_file["mesh"]["samples_file"] = "missing-levelset.csv"
+        with self.assertRaisesRegex(CaseConfigError, "cannot read sampled_level_set"):
+            load_case(self.write_case_in_cases_directory(missing_file))
+
+        nonfinite = self.write_csv_in_cases_directory(
+            "0,nan\n0,1\n"
+        )
+        bad_values = json.loads(json.dumps(base))
+        bad_values["mesh"].update({
+            "nx": 2, "ny": 2,
+            "bounds": [-1.0, 1.0, -1.0, 1.0],
+            "samples_file": nonfinite.name,
+        })
+        with self.assertRaisesRegex(CaseConfigError, "values must all be finite"):
+            load_case(self.write_case_in_cases_directory(bad_values))
+
+    def test_rejects_unsupported_sampled_implicit_heat_reference_modes(self):
+        base = json.loads(
+            (ROOT / "cases/implicit-ellipse-heat-reference.json").read_text()
+        )
+        cuda = json.loads(json.dumps(base))
+        cuda["backend"] = "cuda"
+        with self.assertRaisesRegex(CaseConfigError, "requires backend=serial"):
+            load_case(self.write_case_in_cases_directory(cuda))
+
+        density_output = json.loads(json.dumps(base))
+        density_output["outputs"]["density_field"] = "final"
+        with self.assertRaisesRegex(CaseConfigError, "does not write a density field"):
+            load_case(self.write_case_in_cases_directory(density_output))
+
     def test_accepts_true_notch_gmsh_l_bracket_case(self):
         case_path = ROOT / "cases" / "l-bracket-40x40.json"
         resolved = load_case(case_path)
@@ -2405,7 +2466,6 @@ class CaseConfigTests(unittest.TestCase):
             "patch": {"center_y": 0.5, "width_y": 0.24},
         })
         self.assertEqual(load_case(self.write_case(multi))["mesh"]["effective_subdivisions"], [16, 8])
-            load_case(self.write_case(multi))
 
     def test_rejects_sand_sqp_unsupported_cases_before_mesh_use(self):
         base = {
@@ -2447,7 +2507,7 @@ class CaseConfigTests(unittest.TestCase):
             ]}},
              "default single heat source"),
             ({"optimization": {"design_filter": "two_field_density"}},
-             "requires identity density mapping"),
+             "supports identity mapping, or two_field_density for elasticity"),
             ({"optimization": {"material_interpolation": "RAMP"}},
              "supports SIMP only"),
             ({"optimization": {"regularization_type": "gradient",

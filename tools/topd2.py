@@ -457,6 +457,68 @@ def _run_gmsh_l_bracket_case(case, args, parser):
     print(json.dumps(payload, indent=2, sort_keys=True))
     return 0
 
+def _run_sampled_heat_reference(case, case_path, args, parser):
+    """Run a fixed-density sampled-domain heat reference through the app."""
+    if args.backend not in (None, "serial"):
+        parser.error("sampled_level_set heat reference currently requires the serial backend")
+    if args.checkpoint_file or args.resume_from:
+        parser.error("sampled_level_set references do not support optimization checkpoints")
+    if args.density_output not in (None, "none"):
+        parser.error("sampled_level_set references do not write a density field")
+    if args.no_realization:
+        # This run mode has no design field to realize; accept the shared flag.
+        pass
+    executable = Path(args.executable)
+    if not executable.is_file():
+        parser.error(f"application executable not found: {executable}")
+    case_path = Path(case_path).resolve()
+    resolved_case = deepcopy(case)
+    resolved_case["backend"] = "serial"
+    output_directory = Path(args.output_dir or case["outputs"]["directory"])
+    output_directory.mkdir(parents=True, exist_ok=True)
+    resolved_case["outputs"]["directory"] = str(output_directory)
+    sample_source = (case_path.parent / case["mesh"]["samples_file"]).resolve()
+    if not sample_source.is_file():
+        parser.error(f"sampled level-set file not found: {sample_source}")
+    sample_copy = output_directory / (case["name"] + ".level-set.csv")
+    if sample_source != sample_copy.resolve():
+        shutil.copyfile(sample_source, sample_copy)
+    resolved_case["mesh"]["samples_file"] = sample_copy.name
+    output_prefix = output_directory / case["name"]
+    resolved_path = Path(str(output_prefix) + ".resolved.json")
+    resolved_path.write_text(
+        json.dumps(resolved_case, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    command = [
+        str(executable),
+        "--sampled-heat-reference", str(resolved_path),
+        "--sampled-level-set", str(sample_copy),
+    ]
+    if bool(args.gnu_time) != bool(args.gnu_time_log):
+        parser.error("--gnu-time and --gnu-time-log must be provided together")
+    if args.gnu_time:
+        timed_command = [args.gnu_time, "-v", "-o", args.gnu_time_log, *command]
+    else:
+        timed_command = command
+    completed = subprocess.run(timed_command, check=False, text=True,
+                               capture_output=True)
+    if completed.returncode != 0:
+        sys.stderr.write(completed.stderr)
+        return completed.returncode
+    try:
+        payload = json.loads(completed.stdout)
+    except json.JSONDecodeError as error:
+        parser.error(f"compiled sampled heat reference returned invalid JSON: {error}")
+    payload["case"] = case["name"]
+    payload["resolved_case"] = str(resolved_path)
+    result_path = Path(str(output_prefix) + ".result.json")
+    result_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n",
+                           encoding="utf-8")
+    print(json.dumps(payload, indent=2, sort_keys=True))
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(prog="topd2")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -819,6 +881,9 @@ def main():
             parser.error(f"realization failed: {error}")
         print(f"Realization exported from {density_field} to {output_prefix}")
         return 0
+
+    if args.command == "run" and case["mesh"]["type"] == "sampled_level_set":
+        return _run_sampled_heat_reference(case, args.case, args, parser)
 
     if (args.command == "run" and case["mesh"]["type"] == "gmsh" and
             case["physics"] == "elasticity" and

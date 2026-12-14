@@ -4,6 +4,8 @@
 #include "../Models/DesignMetrics.hpp"
 #include "../Models/Heat.hpp"
 #include "../Models/HeatSANDOptimization.hpp"
+#include "../Models/ImplicitHeat2D.hpp"
+#include "../Geometry/CutCellDomain2D.hpp"
 #include "../Models/Material.hpp"
 #include "../Optimizers/OptimizerCapabilities.hpp"
 #include "../Optimizers/DenseEqualitySQP.hpp"
@@ -125,6 +127,143 @@ namespace
     const double default_value)
   {
     return options.count(key) == 0 ? default_value : finite_number(options, key);
+  }
+
+  void run_sampled_heat_reference(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    namespace pt = boost::property_tree;
+    pt::ptree root;
+    const std::filesystem::path case_path =
+      required(options, "--sampled-heat-reference");
+    std::ifstream case_stream(case_path);
+    if (!case_stream)
+      throw std::invalid_argument("cannot open sampled heat case JSON: " +
+                                  case_path.string());
+    pt::read_json(case_stream, root);
+    if (root.get<std::string>("physics") != "heat" ||
+        root.get<unsigned int>("dimension") != 2 ||
+        root.get<std::string>("benchmark") != "implicit_heat_reference" ||
+        root.get<std::string>("run_mode") != "fixed_density_reference")
+      throw std::invalid_argument(
+        "sampled heat reference requires a 2D fixed_density_reference heat case");
+    const auto &mesh = root.get_child("mesh");
+    if (mesh.get<std::string>("type") != "sampled_level_set")
+      throw std::invalid_argument(
+        "sampled heat reference requires mesh.type=sampled_level_set");
+    const unsigned int nx = mesh.get<unsigned int>("nx");
+    const unsigned int ny = mesh.get<unsigned int>("ny");
+    if (nx < 2 || ny < 2 || nx > 2048 || ny > 2048 ||
+        static_cast<std::size_t>(nx) * ny > 1000000)
+      throw std::invalid_argument(
+        "sampled level-set grid dimensions are invalid or too large");
+    const auto &bounds = mesh.get_child("bounds");
+    if (bounds.size() != 4)
+      throw std::invalid_argument("mesh.bounds must contain xmin,xmax,ymin,ymax");
+    auto bound = bounds.begin();
+    const double x_min = bound++->second.get_value<double>();
+    const double x_max = bound++->second.get_value<double>();
+    const double y_min = bound++->second.get_value<double>();
+    const double y_max = bound->second.get_value<double>();
+    if (!std::isfinite(x_min) || !std::isfinite(x_max) ||
+        !std::isfinite(y_min) || !std::isfinite(y_max) ||
+        !(x_min < x_max) || !(y_min < y_max))
+      throw std::invalid_argument("sampled heat bounds must be finite and ordered");
+    const std::filesystem::path samples_path =
+      required(options, "--sampled-level-set");
+    if (!std::filesystem::is_regular_file(samples_path) ||
+        std::filesystem::file_size(samples_path) > 16ULL * 1024 * 1024)
+      throw std::invalid_argument(
+        "sampled level-set CSV must be a regular file no larger than 16 MiB");
+    std::ifstream samples_stream(samples_path);
+    if (!samples_stream)
+      throw std::invalid_argument("cannot open sampled level-set CSV: " +
+                                  samples_path.string());
+    std::vector<double> samples;
+    samples.reserve(static_cast<std::size_t>(nx) * ny);
+    std::string line;
+    unsigned int rows = 0;
+    while (std::getline(samples_stream, line))
+      {
+        if (line.empty() || line.back() == ',')
+          throw std::invalid_argument(
+            "sampled level-set CSV contains a blank row or trailing comma");
+        std::istringstream row(line);
+        std::string token;
+        unsigned int columns = 0;
+        while (std::getline(row, token, ','))
+          {
+            const auto first = token.find_first_not_of(" \t\r");
+            const auto last = token.find_last_not_of(" \t\r");
+            if (first == std::string::npos)
+              throw std::invalid_argument("sampled level-set CSV has an empty value");
+            token = token.substr(first, last - first + 1);
+            std::size_t consumed = 0;
+            const double value = std::stod(token, &consumed);
+            if (consumed != token.size() || !std::isfinite(value))
+              throw std::invalid_argument(
+                "sampled level-set values must be finite numbers");
+            samples.push_back(value);
+            ++columns;
+          }
+        if (columns != nx)
+          throw std::invalid_argument(
+            "sampled level-set CSV row width does not match mesh.nx");
+        ++rows;
+        if (rows > ny)
+          throw std::invalid_argument(
+            "sampled level-set CSV has more rows than mesh.ny");
+      }
+    if (rows != ny || samples.size() != static_cast<std::size_t>(nx) * ny)
+      throw std::invalid_argument(
+        "sampled level-set CSV row count does not match mesh.ny");
+    topd2::geometry::SampledLevelSet2D level_set(
+      x_min,x_max,y_min,y_max,nx,ny,std::move(samples));
+    const auto &reference = root.get_child("implicit_heat_reference");
+    topd2::models::ImplicitHeatDensityOptions2D density_options;
+    const double density = reference.get<double>("density");
+    density_options.minimum_density = reference.get<double>("minimum_density");
+    density_options.minimum_conductivity_ratio =
+      reference.get<double>("minimum_conductivity_ratio");
+    density_options.simp_exponent = reference.get<double>("simp_exponent");
+    density_options.nitsche_penalty = reference.get<double>("nitsche_penalty");
+    density_options.ghost_penalty = reference.get<double>("ghost_penalty");
+    const double source = reference.get<double>("source");
+    if (!std::isfinite(density) || density < density_options.minimum_density ||
+        density > 1.0 || !std::isfinite(density_options.minimum_density) ||
+        density_options.minimum_density <= 0.0 ||
+        density_options.minimum_density > 1.0 ||
+        !std::isfinite(density_options.minimum_conductivity_ratio) ||
+        density_options.minimum_conductivity_ratio <= 0.0 ||
+        density_options.minimum_conductivity_ratio > 1.0 ||
+        !std::isfinite(density_options.simp_exponent) ||
+        density_options.simp_exponent <= 0.0 ||
+        !std::isfinite(density_options.nitsche_penalty) ||
+        density_options.nitsche_penalty <= 0.0 ||
+        !std::isfinite(density_options.ghost_penalty) ||
+        density_options.ghost_penalty < 0.0 ||
+        !std::isfinite(source) || std::abs(source-4.0) > 1e-14)
+      throw std::invalid_argument(
+        "unsupported sampled heat reference material/source settings");
+    const auto domain = topd2::geometry::make_cut_cell_domain_2d(level_set,12);
+    std::vector<double> active_density(
+      domain.active_background_cell_indices.size(),density);
+    const auto result = topd2::models::solve_implicit_heat_density_2d(
+      level_set,active_density,density_options);
+    std::cout << std::setprecision(17)
+              << "{\"analysis\":\"sampled_implicit_heat_fixed_density\""
+              << ",\"background_cells\":" << result.background_cells
+              << ",\"active_cells\":" << result.active_cells
+              << ",\"intersected_cells\":" << result.intersected_cells
+              << ",\"degrees_of_freedom\":" << result.degrees_of_freedom
+              << ",\"inside_area\":" << result.inside_area
+              << ",\"thermal_compliance\":" << result.thermal_compliance
+              << ",\"generated_heat\":" << result.generated_heat
+              << ",\"relative_heat_balance\":" << result.relative_heat_balance
+              << ",\"relative_algebraic_residual\":"
+              << result.relative_algebraic_residual
+              << ",\"design_volume_fraction\":" << result.design_volume_fraction
+              << ",\"reference_density\":" << density << "}\n";
   }
 
   topd2::HeatSourceRegions heat_source_regions(
@@ -2510,6 +2649,11 @@ int main(int argc, char **argv)
   try
     {
       const auto options = parse_arguments(argc, argv);
+      if (options.count("--sampled-heat-reference") != 0)
+        {
+          run_sampled_heat_reference(options);
+          return EXIT_SUCCESS;
+        }
       if (options.count("--gmsh-elasticity-reference") != 0)
         {
           topd2::ElasticityGmshReferenceProblem problem;
