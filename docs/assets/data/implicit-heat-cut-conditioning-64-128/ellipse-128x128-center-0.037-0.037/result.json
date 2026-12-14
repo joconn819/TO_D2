@@ -1,0 +1,20 @@
+{
+  "active_cells": 2881,
+  "analysis": "sampled_implicit_heat_fixed_density",
+  "background_cells": 16384,
+  "case": "ellipse-128x128-center-0.037-0.037",
+  "cg_iterations": 58,
+  "degrees_of_freedom": 3006,
+  "design_volume_fraction": 0.6499999999999397,
+  "empty_intersected_cells": 0,
+  "exterior_dirichlet_measure": 0,
+  "generated_heat": 3.8897116730092907,
+  "inside_area": 0.9724279182523227,
+  "intersected_cells": 244,
+  "minimum_intersected_volume_fraction": 3.646225061459846e-05,
+  "reference_density": 0.65,
+  "relative_algebraic_residual": 8.189629530086506e-15,
+  "relative_heat_balance": 1.0766251077027035e-13,
+  "resolved_case": "ellipse-128x128-center-0.037-0.037.resolved.json",
+  "thermal_compliance": 1.8317937257404608
+}
