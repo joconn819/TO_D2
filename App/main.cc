@@ -228,6 +228,7 @@ namespace
     density_options.simp_exponent = reference.get<double>("simp_exponent");
     density_options.nitsche_penalty = reference.get<double>("nitsche_penalty");
     density_options.ghost_penalty = reference.get<double>("ghost_penalty");
+    density_options.ssor_omega = reference.get<double>("ssor_omega", 1.4);
     if (const auto source_samples = reference.get_optional<std::string>(
           "source_samples_file");
         source_samples && !source_samples->empty())
@@ -449,6 +450,7 @@ namespace
               << ",\"intersected_cells\":" << result.intersected_cells
               << ",\"degrees_of_freedom\":" << result.degrees_of_freedom
               << ",\"cg_iterations\":" << result.cg_iterations
+              << ",\"ssor_omega\":" << density_options.ssor_omega
               << ",\"minimum_intersected_volume_fraction\":"
               << result.minimum_intersected_volume_fraction
               << ",\"empty_intersected_cells\":"

@@ -25,7 +25,8 @@
       "relative_algebraic_residual": 6.488950002325744e-15,
       "relative_heat_balance": 1.0686331938052538e-13,
       "resolved_case": "ellipse-128x128-center-0.000-0.000/ellipse-128x128-center-0.000-0.000.resolved.json",
-      "thermal_compliance": 1.8317928630012437
+      "thermal_compliance": 1.8317928630012437,
+      "ssor_omega": 1.2
     },
     {
       "active_cells": 2894,
@@ -45,7 +46,8 @@
       "relative_algebraic_residual": 1.0892545546092869e-14,
       "relative_heat_balance": 1.1165845647124954e-13,
       "resolved_case": "ellipse-128x128-center-0.025-0.025/ellipse-128x128-center-0.025-0.025.resolved.json",
-      "thermal_compliance": 1.8318161027638418
+      "thermal_compliance": 1.8318161027638418,
+      "ssor_omega": 1.2
     },
     {
       "active_cells": 2881,
@@ -65,7 +67,8 @@
       "relative_algebraic_residual": 8.189629530086506e-15,
       "relative_heat_balance": 1.0766251077027035e-13,
       "resolved_case": "ellipse-128x128-center-0.037-0.037/ellipse-128x128-center-0.037-0.037.resolved.json",
-      "thermal_compliance": 1.8317937257404608
+      "thermal_compliance": 1.8317937257404608,
+      "ssor_omega": 1.2
     },
     {
       "active_cells": 756,
@@ -85,7 +88,8 @@
       "relative_algebraic_residual": 1.6162418625675912e-14,
       "relative_heat_balance": 3.9414127771094724e-14,
       "resolved_case": "ellipse-64x64-center-0.000-0.000/ellipse-64x64-center-0.000-0.000.resolved.json",
-      "thermal_compliance": 1.8242023775593903
+      "thermal_compliance": 1.8242023775593903,
+      "ssor_omega": 1.2
     },
     {
       "active_cells": 752,
@@ -105,7 +109,8 @@
       "relative_algebraic_residual": 1.2528172943504501e-14,
       "relative_heat_balance": 3.278802457783788e-14,
       "resolved_case": "ellipse-64x64-center-0.025-0.025/ellipse-64x64-center-0.025-0.025.resolved.json",
-      "thermal_compliance": 1.8241735816563043
+      "thermal_compliance": 1.8241735816563043,
+      "ssor_omega": 1.2
     },
     {
       "active_cells": 757,
@@ -125,7 +130,8 @@
       "relative_algebraic_residual": 1.662038562333379e-14,
       "relative_heat_balance": 4.03280786897275e-14,
       "resolved_case": "ellipse-64x64-center-0.037-0.037/ellipse-64x64-center-0.037-0.037.resolved.json",
-      "thermal_compliance": 1.8242569359482175
+      "thermal_compliance": 1.8242569359482175,
+      "ssor_omega": 1.2
     },
     {
       "active_cells": 1652,
@@ -145,7 +151,8 @@
       "relative_algebraic_residual": 5.496471333632513e-15,
       "relative_heat_balance": 4.510477292425932e-14,
       "resolved_case": "ellipse-96x96-center-0.000-0.000/ellipse-96x96-center-0.000-0.000.resolved.json",
-      "thermal_compliance": 1.8299862503475188
+      "thermal_compliance": 1.8299862503475188,
+      "ssor_omega": 1.2
     },
     {
       "active_cells": 1652,
@@ -165,7 +172,8 @@
       "relative_algebraic_residual": 5.581472783955377e-15,
       "relative_heat_balance": 4.373450134175014e-14,
       "resolved_case": "ellipse-96x96-center-0.025-0.025/ellipse-96x96-center-0.025-0.025.resolved.json",
-      "thermal_compliance": 1.8299862503475186
+      "thermal_compliance": 1.8299862503475186,
+      "ssor_omega": 1.2
     },
     {
       "active_cells": 1651,
@@ -185,7 +193,8 @@
       "relative_algebraic_residual": 1.3530409431750101e-14,
       "relative_heat_balance": 7.068318703269399e-14,
       "resolved_case": "ellipse-96x96-center-0.037-0.037/ellipse-96x96-center-0.037-0.037.resolved.json",
-      "thermal_compliance": 1.8299771530368
+      "thermal_compliance": 1.8299771530368,
+      "ssor_omega": 1.2
     },
     {
       "active_cells": 6412,
@@ -205,7 +214,8 @@
       "relative_algebraic_residual": 5.240816461360431e-15,
       "relative_heat_balance": 2.5959202844253837e-13,
       "resolved_case": "ellipse-192x192-center-0.000-0.000.resolved.json",
-      "thermal_compliance": 1.8330289217937452
+      "thermal_compliance": 1.8330289217937452,
+      "ssor_omega": 1.2
     },
     {
       "active_cells": 6412,
@@ -225,7 +235,8 @@
       "relative_algebraic_residual": 5.249273238305818e-15,
       "relative_heat_balance": 2.5913540218318456e-13,
       "resolved_case": "ellipse-192x192-center-0.025-0.025.resolved.json",
-      "thermal_compliance": 1.833028921793744
+      "thermal_compliance": 1.833028921793744,
+      "ssor_omega": 1.2
     },
     {
       "active_cells": 6416,
@@ -245,7 +256,8 @@
       "relative_algebraic_residual": 4.388091452700582e-15,
       "relative_heat_balance": 2.6290256894398046e-13,
       "resolved_case": "ellipse-192x192-center-0.037-0.037.resolved.json",
-      "thermal_compliance": 1.8330300559041177
+      "thermal_compliance": 1.8330300559041177,
+      "ssor_omega": 1.2
     }
   ],
   "density": 0.65,

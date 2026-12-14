@@ -1,0 +1,38 @@
+{
+  "name": "ellipse-96x96-center-0.000-0.000-ssor-1.6",
+  "run_mode": "fixed_density_reference",
+  "physics": "heat",
+  "benchmark": "implicit_heat_reference",
+  "formulation": "NAND",
+  "dimension": 2,
+  "mesh": {
+    "type": "sampled_level_set",
+    "nx": 97,
+    "ny": 97,
+    "bounds": [
+      -1.2,
+      1.2,
+      -1.2,
+      1.2
+    ],
+    "samples_file": "../implicit-heat-cut-conditioning-64-192/ellipse-96x96-center-0.000-0.000/ellipse-96x96-center-0.000-0.000.csv",
+    "refinement_level": 0
+  },
+  "optimization": {
+    "iterations": 0
+  },
+  "implicit_heat_reference": {
+    "density": 0.65,
+    "minimum_density": 0.05,
+    "minimum_conductivity_ratio": 0.02,
+    "simp_exponent": 3.0,
+    "source": 4.0,
+    "nitsche_penalty": 10.0,
+    "ghost_penalty": 0.5,
+    "ssor_omega": 1.6
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "none"
+  }
+}

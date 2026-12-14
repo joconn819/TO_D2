@@ -16,5 +16,6 @@
   "relative_algebraic_residual": 5.496471333632513e-15,
   "relative_heat_balance": 4.510477292425932e-14,
   "resolved_case": "ellipse-96x96-center-0.000-0.000.resolved.json",
-  "thermal_compliance": 1.8299862503475188
+  "thermal_compliance": 1.8299862503475188,
+  "ssor_omega": 1.2
 }

@@ -145,6 +145,7 @@ DEFAULTS = {
         "source_samples_file": "",
         "nitsche_penalty": 10.0,
         "ghost_penalty": 0.5,
+        "ssor_omega": 1.4,
         "dirichlet_box_boundary_tags": [],
         "dirichlet_box_boundary_values": {},
         "dirichlet_box_boundary_samples_files": {},
@@ -494,7 +495,8 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
                 "sampled heat source CSV values must be finite and nonnegative"
             )
     for key in ("density", "minimum_density", "minimum_conductivity_ratio",
-                "simp_exponent", "source", "nitsche_penalty", "ghost_penalty"):
+                "simp_exponent", "source", "nitsche_penalty", "ghost_penalty",
+                "ssor_omega"):
         if not _finite_number(reference[key]):
             raise CaseConfigError(f"implicit_heat_reference.{key} must be finite")
     if (not 0.0 < reference["minimum_density"] <= 1.0 or
@@ -515,6 +517,10 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
     if reference["nitsche_penalty"] <= 0.0 or reference["ghost_penalty"] < 0.0:
         raise CaseConfigError(
             "implicit_heat_reference penalties must be positive (ghost penalty may be zero)"
+        )
+    if not 0.0 < reference["ssor_omega"] < 2.0:
+        raise CaseConfigError(
+            "implicit_heat_reference.ssor_omega must be in (0, 2)"
         )
     box_tags = reference["dirichlet_box_boundary_tags"]
     valid_box_tags = {10, 11, 12, 13}

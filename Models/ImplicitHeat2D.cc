@@ -88,7 +88,8 @@ namespace topd2::models
       const double minimum_conductivity_ratio = 0.0,
       const double simp_exponent = 0.0,
       const bool homogeneous_dirichlet = false,
-      const bool solve_state = true)
+      const bool solve_state = true,
+      const double ssor_omega = 1.4)
     {
       using namespace dealii;
       if (!(std::isfinite(nitsche_penalty) && nitsche_penalty > 0.0) ||
@@ -653,7 +654,7 @@ namespace topd2::models
         1e-12 * rhs.l2_norm());
       SolverCG<Vector<double>> solver(solver_control);
       PreconditionSSOR<SparseMatrix<double>> preconditioner;
-      preconditioner.initialize(system_matrix, 1.2);
+      preconditioner.initialize(system_matrix, ssor_omega);
       solver.solve(system_matrix, solution, rhs, preconditioner);
       result.cg_iterations = solver_control.last_step();
       Vector<double> adjoint = solution;
@@ -957,7 +958,9 @@ namespace topd2::models
           options.minimum_conductivity_ratio > 0.0 &&
           options.minimum_conductivity_ratio < 1.0) ||
         !(std::isfinite(options.simp_exponent) &&
-          options.simp_exponent > 0.0))
+          options.simp_exponent > 0.0) ||
+        !(std::isfinite(options.ssor_omega) &&
+          options.ssor_omega > 0.0 && options.ssor_omega < 2.0))
       throw std::invalid_argument("invalid cut-domain SIMP options");
     return solve_implicit_heat_field_2d(
       level_set,
@@ -976,7 +979,9 @@ namespace topd2::models
       options.minimum_density,
       options.minimum_conductivity_ratio,
       options.simp_exponent,
-      true);
+      true,
+      true,
+      options.ssor_omega);
   }
 
   std::vector<double> sample_implicit_heat_density_state_2d(
@@ -1064,6 +1069,7 @@ namespace topd2::models
       options.minimum_conductivity_ratio,
       options.simp_exponent,
       true,
-      false);
+      false,
+      options.ssor_omega);
   }
 }

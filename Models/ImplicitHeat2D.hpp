@@ -100,6 +100,7 @@ namespace topd2::models
     double minimum_density = 1e-3;
     double minimum_conductivity_ratio = 1e-3;
     double simp_exponent = 3.0;
+    double ssor_omega = 1.4;
   };
 
   /** Solve a manufactured Poisson/heat problem on a sampled implicit disk.

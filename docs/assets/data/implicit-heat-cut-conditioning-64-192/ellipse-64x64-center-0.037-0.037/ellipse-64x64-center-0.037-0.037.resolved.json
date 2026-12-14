@@ -20,7 +20,8 @@
     "nitsche_penalty": 10.0,
     "simp_exponent": 3.0,
     "source": 4.0,
-    "source_samples_file": ""
+    "source_samples_file": "",
+    "ssor_omega": 1.2
   },
   "linear_solver": "SparseDirectUMFPACK",
   "load": {
