@@ -128,7 +128,11 @@ namespace topd2::models
     out.radial_cells = nr;
     out.angular_cells = nt;
     out.degrees_of_freedom = dofs.n_dofs();
-    out.generated_heat = 4.0 * pi * a * b;
+    // Balance the boundary flux against the same polygonal domain used by
+    // this mesh. The analytic ellipse area differs from the straight-sided
+    // radial mesh area and would make this a geometry-error diagnostic rather
+    // than a discrete heat-balance check.
+    out.generated_heat = 0.0;
     double density_volume = 0.0;
     for (const auto &cell : dofs.active_cell_iterators())
       {
@@ -136,6 +140,7 @@ namespace topd2::models
         for (unsigned int q = 0; q < quad.size(); ++q)
           {
             out.area += fe_values.JxW(q);
+            out.generated_heat += 4.0 * fe_values.JxW(q);
             density_volume += density_at(fe_values.quadrature_point(q)) *
                               fe_values.JxW(q);
             cell->get_dof_indices(indices);
