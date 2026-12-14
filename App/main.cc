@@ -154,9 +154,9 @@ namespace
     const unsigned int nx = mesh.get<unsigned int>("nx");
     const unsigned int ny = mesh.get<unsigned int>("ny");
     if (nx < 2 || ny < 2 || nx > 2048 || ny > 2048 ||
-        static_cast<std::size_t>(nx) * ny > 1000000)
+        static_cast<std::size_t>(nx) * ny > 10000)
       throw std::invalid_argument(
-        "sampled level-set grid dimensions are invalid or too large");
+        "sampled level-set grid dimensions are invalid or exceed 10000 nodes");
     const auto &bounds = mesh.get_child("bounds");
     if (bounds.size() != 4)
       throw std::invalid_argument("mesh.bounds must contain xmin,xmax,ymin,ymax");
@@ -448,6 +448,11 @@ namespace
               << ",\"active_cells\":" << result.active_cells
               << ",\"intersected_cells\":" << result.intersected_cells
               << ",\"degrees_of_freedom\":" << result.degrees_of_freedom
+              << ",\"cg_iterations\":" << result.cg_iterations
+              << ",\"minimum_intersected_volume_fraction\":"
+              << result.minimum_intersected_volume_fraction
+              << ",\"empty_intersected_cells\":"
+              << result.empty_intersected_cell_count
               << ",\"inside_area\":" << result.inside_area
               << ",\"thermal_compliance\":" << result.thermal_compliance
               << ",\"generated_heat\":" << result.generated_heat

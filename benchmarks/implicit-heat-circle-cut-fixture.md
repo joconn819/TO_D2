@@ -52,6 +52,21 @@ Twelve sampled ellipse solves combine four square background grids with three su
 
 The most severe represented cut is not monotone with mesh spacing because each grid samples a different interface placement. The CG count rises with mesh size while all twelve small systems converge cleanly; this is a targeted robustness screen, not a uniform conditioning bound or a large-mesh preconditioner qualification.
 
+## Extended fixed-density screen at 64×64 and 96×96
+
+To extend the mesh ladder through the sampled-case entry point, its nodal-grid limit was raised from 4,096 to 10,000 values; CSV inputs remain capped at 256 KiB. Six Serial fixed-density ellipse cases use the same geometry, density, source, Nitsche penalty, and ghost penalty as the earlier screen. Their responses now also report CG count, smallest nonempty intersected-cell volume fraction, and empty intersected-cell count.
+
+| Background grid | Center | DoFs | Intersected cells | Minimum cut fraction | CG iterations | Relative residual | Heat-balance error | Compliance |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 64×64 | (0, 0) | 821 | 124 | 1.42405e−2 | 34 | 1.62e−14 | 3.94e−14 | 1.8242024 |
+| 64×64 | (0.025, 0.025) | 816 | 122 | 5.08362e−5 | 35 | 1.25e−14 | 3.28e−14 | 1.8241736 |
+| 64×64 | (0.037, 0.037) | 822 | 124 | 1.75222e−4 | 34 | 1.66e−14 | 4.03e−14 | 1.8242569 |
+| 96×96 | (0, 0) | 1,747 | 184 | 1.20270e−4 | 47 | 5.50e−15 | 4.51e−14 | 1.8299863 |
+| 96×96 | (0.025, 0.025) | 1,747 | 184 | 1.20270e−4 | 47 | 5.58e−15 | 4.37e−14 | 1.8299863 |
+| 96×96 | (0.037, 0.037) | 1,746 | 184 | 9.99899e−5 | 46 | 1.35e−14 | 7.07e−14 | 1.8299772 |
+
+All six cases have zero empty intersected cells. The most severe cut fraction changes with placement and is not monotone between these two mesh sizes. CG rises from 34–35 iterations to 46–47 as the mesh is refined; the systems still meet their algebraic residual and heat-balance checks. The three placement compliances span less than 0.005% within each mesh and shift by about 0.32% from 64×64 to 96×96. This extends fixed-density cut-operator evidence, but does not establish a uniform conditioning bound, asymptotic convergence, or a preconditioner result. The archive is [`docs/assets/data/implicit-heat-cut-conditioning-64-96/`](../docs/assets/data/implicit-heat-cut-conditioning-64-96/).
+
 ## Fixed-domain SIMP derivative and cut-volume check
 
 The same sampled ellipse is analyzed with one density per retained background cell (190 design cells), SIMP exponent 3, minimum density 0.05, and minimum conductivity ratio 0.02. Homogeneous Dirichlet data are applied on the embedded tag; ghost-penalty stabilization is independent of density in this first derivative slice. The thermal-compliance response is 1.78235. The analytic derivative includes the cut-volume stiffness and density-scaled Nitsche matrix terms. Centered re-solves with step `1e−5` check one fully inside cell and one boundary-adjacent cut cell:
@@ -99,13 +114,13 @@ density-optimization comparison and matched conformal patch are still open.
 
 A sampled radius-0.91 circle centered at `(-0.437,0)` is clipped by the `x_min` side of a 32×32 background grid on `[-1.2,1.2]²`. The embedded arc uses tag 1; the physical `x_min` face uses exterior tag 10 and receives the manufactured polynomial’s inhomogeneous Nitsche data. Nonmatching face quadrature integrates only the part of the box face inside the sampled domain. The selected face measure is 0.989891, L2 error is 2.23415e−3, algebraic residual is below 1e−9, and total embedded-plus-exterior heat-balance error is 1.62289e−12. Running with tag 10 unselected gives zero exterior Dirichlet measure and L2 error 0.388426, confirming that tag selection changes the solution. Unknown exterior tags are rejected.
 
-All four sides have distinct exterior IDs and may be independently selected for the manufactured Dirichlet condition. This fixture does not yet support case-file boundary maps, arbitrary per-side values or condition types, or density optimization.
+All four sides have distinct exterior IDs and may be independently selected for the manufactured Dirichlet condition. The separate fixed-density case path supports scalar and nodal prescribed temperatures on selected exterior tags. This manufactured fixture does not exercise arbitrary condition types or density optimization.
 
 ## Clipped exterior-face tag check
 
 A sampled radius-0.91 circle centered at `(-0.437,0)` is clipped by the `x_min` side of a 32×32 background grid on `[-1.2,1.2]²`. The embedded arc uses tag 1; the physical `x_min` face uses exterior tag 10 and receives the same manufactured polynomial’s inhomogeneous Nitsche data. Nonmatching face quadrature integrates only the part of the box face inside the sampled domain. The selected face measure is 0.989891, L2 error is 2.23415e−3, algebraic residual is below 1e−9, and total embedded-plus-exterior heat-balance error is 1.62289e−12. Running with tag 10 unselected gives zero exterior Dirichlet measure and L2 error 0.388426, confirming that the selected face condition changes the solution. Unknown exterior tags are rejected.
 
-All four sides have distinct exterior IDs; each may independently be selected for the manufactured Dirichlet condition. This fixture does not yet support case-file boundary maps, arbitrary per-side values or condition types, or density optimization.
+All four sides have distinct exterior IDs; each may independently be selected for the manufactured Dirichlet condition. The separate fixed-density case path supports a scalar or nodal temperature map on each selected exterior tag. This manufactured fixture does not exercise arbitrary condition types or density optimization.
 
 ## Reproduction
 
@@ -124,4 +139,4 @@ ctest --test-dir build/repo-serial --output-on-failure \
 
 ## Remaining work
 
-The validation solver handles one embedded tag, selected exterior box-face tags, and one manufactured Dirichlet field. It does not provide case-file boundary contracts, multiple immersed conditions, arbitrary per-tag values, broader mesh and cut-fraction studies, heat optimization, or cut elasticity. The local cut-cell geometry descriptor remains a preflight/diagnostic layer; PDE quadrature comes from deal.II's nonmatching FE machinery.
+The validation solver handles one embedded tag and selected exterior box-face tags. Fixed-density case loading supports scalar and nodal temperatures on selected exterior tags. Multiple immersed conditions, arbitrary boundary-condition types, mesh/placement screens beyond 96×96, sampled-domain heat optimization, and cut elasticity remain open. The local cut-cell geometry descriptor remains a preflight/diagnostic layer; PDE quadrature comes from deal.II's nonmatching FE machinery.

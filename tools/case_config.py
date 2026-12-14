@@ -407,9 +407,9 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
         raise CaseConfigError(
             "sampled_level_set mesh.nx and mesh.ny must be nodal counts >= 2"
         )
-    if nx * ny > 4096:
+    if nx * ny > 10000:
         raise CaseConfigError(
-            "sampled_level_set mesh may contain at most 4096 nodal samples"
+            "sampled_level_set mesh may contain at most 10000 nodal samples"
         )
     bounds = mesh["bounds"]
     if (not isinstance(bounds, list) or len(bounds) != 4 or
