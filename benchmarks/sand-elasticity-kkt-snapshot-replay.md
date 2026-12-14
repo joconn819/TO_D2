@@ -32,13 +32,13 @@ python3 tools/topd2.py run CASE.json \
 build/repo-serial/kkt_snapshot_replay build/qp-500.json
 ```
 
-The optimization result records the requested QP index and the captured path (empty if the run stopped before reaching that index). The replay reports each method’s per-retry GMRES work, true residual, fallback count, Schur setup/application time, and elapsed time. It does not advance the optimization trajectory.
+The optimization result records the requested QP index and the captured path (empty if the run stopped before reaching that index). New snapshots also record the configured source revision, tracked-tree dirty flag, compiler ID/version, and build type; replay output carries those fields through. Older snapshots remain readable and report unknown build identity. This is configure-time provenance, not a binary hash. The replay reports each method’s per-retry GMRES work, true residual, fallback count, Schur setup/application time, and elapsed time. It does not advance the optimization trajectory.
 
 ## Verification and limits
 
-The serialized repository build succeeds. Two-variable synthetic KKT snapshots with zero and one L-BFGS secant pair exercised the reader and all three paths; each method converged in two GMRES iterations, with true relative residuals at or below 2.22e−16. This checks the replay plumbing only and provides no production preconditioner evidence.
+The serialized app and replay-tool builds succeed. Two-variable synthetic KKT snapshots with zero and one L-BFGS secant pair exercised the reader and all three paths; each method converged in two GMRES iterations, with true relative residuals at or below 2.22e−16. A separate 1×1 schema-v2 replay round-tripped the build metadata and all three methods converged in two iterations. These checks validate replay plumbing and metadata only; they provide no production preconditioner evidence.
 
-No production snapshot has been captured and no optimizer was restarted. The current sparse-base plus bounded-rank Woodbury Schur remains the best measured SAND preconditioner. A selected-QP capture is now available for a future bounded diagnostic; it still requires such a run before alternatives can be judged.
+No production snapshot has been captured and no optimizer was restarted. New captures will retain configure-time build provenance, but not a cryptographic executable fingerprint. The current sparse-base plus bounded-rank Woodbury Schur remains the best measured SAND preconditioner. A selected-QP capture is now available for a future bounded diagnostic; it still requires such a run before alternatives can be judged.
 
 ## Stopped-run archive audit · 2026-12-14
 

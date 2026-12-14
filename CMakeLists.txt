@@ -3,6 +3,42 @@ include("${CMAKE_CURRENT_LIST_DIR}/cmake/TO_D2Cuda.cmake")
 
 project(TO_D2 LANGUAGES CXX)
 
+# Keep the build identity with captured SAND KKT snapshots so later replay
+# results can be tied to the source and compiler that produced the QP.
+set(TOPD2_GIT_REVISION "unknown")
+set(TOPD2_TRACKED_SOURCE_CHANGES "unknown")
+find_package(Git QUIET)
+if(GIT_FOUND)
+  execute_process(
+    COMMAND "${GIT_EXECUTABLE}" rev-parse --verify HEAD
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    OUTPUT_VARIABLE TOPD2_GIT_REVISION
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    RESULT_VARIABLE TOPD2_GIT_REVISION_RESULT
+    ERROR_QUIET)
+  if(NOT TOPD2_GIT_REVISION_RESULT EQUAL 0)
+    set(TOPD2_GIT_REVISION "unknown")
+  endif()
+  execute_process(
+    COMMAND "${GIT_EXECUTABLE}" diff --quiet HEAD --
+    WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    RESULT_VARIABLE TOPD2_GIT_DIFF_RESULT
+    ERROR_QUIET)
+  if(TOPD2_GIT_DIFF_RESULT EQUAL 0)
+    set(TOPD2_TRACKED_SOURCE_CHANGES "false")
+  elseif(TOPD2_GIT_DIFF_RESULT EQUAL 1)
+    set(TOPD2_TRACKED_SOURCE_CHANGES "true")
+  endif()
+endif()
+if(CMAKE_BUILD_TYPE)
+  set(TOPD2_BUILD_TYPE "${CMAKE_BUILD_TYPE}")
+else()
+  set(TOPD2_BUILD_TYPE "unspecified")
+endif()
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
+configure_file(cmake/TO_D2BuildInfo.hpp.in
+  "${CMAKE_CURRENT_BINARY_DIR}/generated/TO_D2BuildInfo.hpp" @ONLY)
+
 find_package(deal.II 9.9.0 REQUIRED
   HINTS "${DEAL_II_DIR}" "$ENV{DEAL_II_DIR}")
 find_package(Kokkos CONFIG REQUIRED)
@@ -29,6 +65,7 @@ add_executable(topd2
   Models/ImplicitElasticity2D.cc
   Models/ConformalEllipseHeat2D.cc
   Models/ImplicitHeatSAND2D.cc)
+target_include_directories(topd2 PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 deal_ii_setup_target(topd2)
 
 add_executable(kkt_snapshot_replay

@@ -44,6 +44,17 @@ namespace
     snapshot.qp_solve_index = root.get<unsigned int>("qp_solve_index", 0);
     snapshot.capture_reason = root.get<std::string>("capture_reason",
                                                      "terminal_failure");
+    if (const auto build = root.get_child_optional("build"))
+      {
+        snapshot.source_revision = build->get<std::string>(
+          "source_revision", "unknown");
+        snapshot.tracked_source_changes = build->get<std::string>(
+          "tracked_source_changes", "unknown");
+        snapshot.compiler_id = build->get<std::string>("compiler_id", "unknown");
+        snapshot.compiler_version = build->get<std::string>(
+          "compiler_version", "unknown");
+        snapshot.build_type = build->get<std::string>("build_type", "unknown");
+      }
     snapshot.primal_dimension = root.get<std::size_t>("primal_dimension");
     snapshot.matrix_scale = root.get<double>("matrix_scale");
     snapshot.hessian_diagonal = read_vector(root.get_child("hessian_diagonal"));
@@ -312,6 +323,14 @@ int main(const int argc, char **argv)
       std::cout << std::setprecision(17)
                 << "{\"schema\":\"topd2_matrix_free_kkt_replay_v1\","
                 << "\"sqp_iteration\":" << snapshot.sqp_iteration
+                << ",\"build\":{\"source_revision\":\""
+                << snapshot.source_revision
+                << "\",\"tracked_source_changes\":\""
+                << snapshot.tracked_source_changes
+                << "\",\"compiler_id\":\"" << snapshot.compiler_id
+                << "\",\"compiler_version\":\""
+                << snapshot.compiler_version << "\",\"build_type\":\""
+                << snapshot.build_type << "\"}"
                 << ",\"primal_dimension\":" << snapshot.primal_dimension
                 << ",\"constraint_rows\":" << snapshot.constraints.size()
                 << ",\"methods\":[";

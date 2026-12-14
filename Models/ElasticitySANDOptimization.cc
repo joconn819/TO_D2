@@ -1,6 +1,7 @@
 #include "ElasticitySANDOptimization.hpp"
 #include "ElasticitySANDOptimizationCallbacks.hpp"
 #include "../Optimizers/SparseUMFPACKKKT.hpp"
+#include "TO_D2BuildInfo.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -42,6 +43,14 @@ namespace topd2
              << "\n  \"sqp_iteration\": " << snapshot.sqp_iteration
              << ",\n  \"qp_solve_index\": " << snapshot.qp_solve_index
              << ",\n  \"capture_reason\": \"" << snapshot.capture_reason << "\""
+             << ",\n  \"build\": {\"source_revision\": \""
+             << build_info::source_revision
+             << "\", \"tracked_source_changes\": \""
+             << build_info::tracked_source_changes
+             << "\", \"compiler_id\": \"" << build_info::compiler_id
+             << "\", \"compiler_version\": \""
+             << build_info::compiler_version << "\", \"build_type\": \""
+             << build_info::build_type << "\"}"
              << ",\n  \"primal_dimension\": " << snapshot.primal_dimension
              << ",\n  \"constraint_rows\": " << snapshot.constraints.size()
              << ",\n  \"coordinates\": \"optimizer-scaled\","

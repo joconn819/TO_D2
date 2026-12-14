@@ -78,6 +78,11 @@ namespace topd2::optimizers
     std::vector<std::pair<DenseVector, DenseVector>> lbfgs_pairs;
     std::vector<double> regularization_scale_factors;
     MatrixFreeKKTOptions gmres_options;
+    std::string source_revision = "unknown";
+    std::string tracked_source_changes = "unknown";
+    std::string compiler_id = "unknown";
+    std::string compiler_version = "unknown";
+    std::string build_type = "unknown";
   };
 
   struct DenseEqualitySQPCallbacks

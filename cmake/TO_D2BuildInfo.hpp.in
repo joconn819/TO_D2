@@ -1,0 +1,11 @@
+#pragma once
+
+namespace topd2::build_info
+{
+  inline constexpr char source_revision[] = "@TOPD2_GIT_REVISION@";
+  inline constexpr char tracked_source_changes[] =
+    "@TOPD2_TRACKED_SOURCE_CHANGES@";
+  inline constexpr char compiler_id[] = "@CMAKE_CXX_COMPILER_ID@";
+  inline constexpr char compiler_version[] = "@CMAKE_CXX_COMPILER_VERSION@";
+  inline constexpr char build_type[] = "@TOPD2_BUILD_TYPE@";
+}
