@@ -15,6 +15,7 @@
 #include <functional>
 #include <limits>
 #include <stdexcept>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -979,11 +980,21 @@ namespace topd2::optimizers
             }
         }
       if (!solved)
-        throw std::runtime_error(
-          std::string("dense SQP KKT system failed after regularization retries: ") +
-          last_linear_failure +
-          "; low-rank Schur exact-factor fallbacks=" +
-          std::to_string(schur_low_rank_fallbacks));
+        {
+          std::ostringstream failure;
+          failure << "dense SQP KKT system failed after regularization retries: "
+                  << last_linear_failure
+                  << "; retries=" << linear_failures
+                  << "; GMRES iterations=" << total_iterations
+                  << "; restarts=" << total_restarts
+                  << "; matvecs=" << total_matvecs
+                  << "; last true relative residual=" << final_relative_residual
+                  << "; Schur setup seconds=" << total_schur_setup_seconds
+                  << "; Schur apply seconds=" << total_schur_apply_seconds
+                  << "; low-rank Schur exact-factor fallbacks="
+                  << schur_low_rank_fallbacks;
+          throw std::runtime_error(failure.str());
+        }
       QPSolution result;
       result.step.assign(solution.begin(), solution.begin() + n);
       result.multipliers.assign(solution.begin() + n, solution.end());

@@ -293,3 +293,8 @@ required before making a broader scale claim.
 - [Sparse converged run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-1000/)
 - [Dense warm-start run](../docs/assets/data/sand-elasticity-trust-radius/16x8-two-load-warmstart/)
 - [Sparse warm-start run](../docs/assets/data/sand-elasticity-kkt-factorization/16x8-two-load-sparse-warmstart/)
+
+
+## Terminal failure diagnostics
+
+A failed matrix-free QP now includes cumulative GMRES iterations, restarts, matrix-vector products, the last true relative residual, Schur setup/apply seconds, and low-rank Schur exact-factor fallbacks across all regularization retries. This retains evidence when an exception prevents per-QP trace output. It does not change the KKT operator, preconditioner, or retry behavior, and no optimizer was restarted for this instrumentation. The existing preconditioner remains the best measured option; a bounded replay with a complete QP snapshot is still needed to compare alternatives.
