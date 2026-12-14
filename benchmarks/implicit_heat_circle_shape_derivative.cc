@@ -1,0 +1,145 @@
+#include "../Geometry/SampledLevelSet2D.hpp"
+#include "../Models/ImplicitHeat2D.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <iostream>
+#include <numeric>
+#include <string>
+#include <utility>
+#include <vector>
+
+int main(const int argc, char **argv)
+{
+  using namespace dealii;
+  using namespace topd2::models;
+  constexpr double pi = 3.14159265358979323846;
+  constexpr double cx = 0.037, cy = -0.023, radius = 0.57;
+  constexpr double source = 4.0, density_value = 0.65;
+  constexpr double minimum_conductivity_ratio = 0.02;
+  const unsigned int nx = argc > 1 ? std::stoul(argv[1]) : 129;
+  const unsigned int ny = nx;
+  constexpr double x_min = -1.0, x_max = 1.0;
+  constexpr double y_min = -1.0, y_max = 1.0;
+  const double hx = (x_max - x_min) / (nx - 1);
+  const double hy = (y_max - y_min) / (ny - 1);
+
+  const auto make_samples = [&](const double r) {
+    std::vector<double> samples;
+    samples.reserve(nx * ny);
+    for (unsigned int j = 0; j < ny; ++j)
+      for (unsigned int i = 0; i < nx; ++i)
+        {
+          const double x = x_min + hx * i;
+          const double y = y_min + hy * j;
+          samples.push_back(std::hypot(x - cx, y - cy) - r);
+        }
+    return samples;
+  };
+  const auto solve_samples = [&](const std::vector<double> &samples) {
+    topd2::geometry::SampledLevelSet2D level_set(
+      x_min, x_max, y_min, y_max, nx, ny, samples);
+    const auto preview = solve_implicit_heat_sampled_2d(level_set);
+    std::vector<double> density(preview.active_cells, density_value);
+    ImplicitHeatDensityOptions2D options;
+    options.source = source;
+    options.minimum_density = 0.05;
+    options.minimum_conductivity_ratio = minimum_conductivity_ratio;
+    options.simp_exponent = 3.0;
+    const auto result = solve_implicit_heat_density_2d(
+      level_set, density, options);
+    return result;
+  };
+
+  const double conductivity = minimum_conductivity_ratio +
+    (1.0 - minimum_conductivity_ratio) *
+      std::pow(density_value, 3.0);
+  const double exact_compliance =
+    source * source * pi * std::pow(radius, 4.0) /
+    (8.0 * conductivity);
+  const double exact_derivative =
+    source * source * pi * std::pow(radius, 3.0) /
+    (2.0 * conductivity);
+  const auto base_samples = make_samples(radius);
+  const auto base = solve_samples(base_samples);
+  std::vector<double> nodal_speed(nx * ny);
+  for (unsigned int j = 0; j < ny; ++j)
+    for (unsigned int i = 0; i < nx; ++i)
+      {
+        const double x = x_min + hx * i;
+        const double y = y_min + hy * j;
+        const double theta = std::atan2(y - cy, x - cx);
+        nodal_speed[j * nx + i] = 1.0 + 0.3 * std::cos(theta);
+      }
+  double nodal_prediction = 0.0;
+  for (std::size_t i = 0; i < nodal_speed.size(); ++i)
+    if (i < base.compliance_hadamard_nodal_weights.size())
+      nodal_prediction +=
+        base.compliance_hadamard_nodal_weights[i] * nodal_speed[i];
+  std::cout << std::setprecision(12)
+            << "circle radius=" << radius << " nodes=" << nx << 'x' << ny
+            << " dofs=" << base.degrees_of_freedom
+            << " cut_area=" << base.inside_area
+            << " exact_area=" << pi * radius * radius
+            << " compliance=" << base.thermal_compliance
+            << " exact_compliance=" << exact_compliance
+            << " flux_shape_derivative_estimate="
+            << base.compliance_hadamard_derivative_estimate
+            << " exact_shape_derivative=" << exact_derivative
+            << " flux_relative_error="
+            << std::abs(base.compliance_hadamard_derivative_estimate -
+                        exact_derivative) / exact_derivative
+            << " nodal_gradient_sum="
+            << std::accumulate(base.compliance_hadamard_nodal_weights.begin(),
+                               base.compliance_hadamard_nodal_weights.end(),
+                               0.0)
+            << " nonuniform_prediction=" << nodal_prediction
+            << " heat_balance=" << base.relative_heat_balance
+            << " residual=" << base.relative_algebraic_residual << '\n';
+
+  for (const double multiple : {0.5, 1.0, 2.0, 4.0})
+    {
+      const double epsilon = multiple * hx;
+      const auto plus = solve_samples(make_samples(radius + epsilon));
+      const auto minus = solve_samples(make_samples(radius - epsilon));
+      const double finite_difference =
+        (plus.thermal_compliance - minus.thermal_compliance) /
+        (2.0 * epsilon);
+      std::cout << "epsilon_over_h=" << multiple
+                << " fd_derivative=" << finite_difference
+                << " exact_derivative=" << exact_derivative
+                << " relative_error="
+                << std::abs(finite_difference - exact_derivative) /
+                     exact_derivative
+                << " plus_residual=" << plus.relative_algebraic_residual
+                << " minus_residual=" << minus.relative_algebraic_residual
+                << " plus_heat_balance=" << plus.relative_heat_balance
+                << " minus_heat_balance=" << minus.relative_heat_balance
+                << '\n';
+    }
+
+  const double epsilon = 0.5 * hx;
+  std::vector<double> plus_samples(base_samples.size());
+  std::vector<double> minus_samples(base_samples.size());
+  for (std::size_t i = 0; i < base_samples.size(); ++i)
+    {
+      plus_samples[i] = base_samples[i] - epsilon * nodal_speed[i];
+      minus_samples[i] = base_samples[i] + epsilon * nodal_speed[i];
+    }
+  const auto plus = solve_samples(plus_samples);
+  const auto minus = solve_samples(minus_samples);
+  const double finite_difference =
+    (plus.thermal_compliance - minus.thermal_compliance) / (2.0 * epsilon);
+  std::cout << "nonuniform_epsilon_over_h=0.5 fd_derivative="
+            << finite_difference
+            << " nodal_prediction=" << nodal_prediction
+            << " exact_derivative=" << exact_derivative
+            << " relative_error="
+            << std::abs(finite_difference - nodal_prediction) /
+                 std::max(std::abs(nodal_prediction), 1e-30)
+            << " residual_max="
+            << std::max(plus.relative_algebraic_residual,
+                        minus.relative_algebraic_residual)
+            << '\n';
+}

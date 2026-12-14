@@ -30,6 +30,7 @@
 #include <deal.II/numerics/vector_tools.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <limits>
@@ -847,6 +848,53 @@ namespace topd2::models
                       {
                         const double normal_gradient =
                           gradients[q] * surface_values->normal_vector(q);
+                        if (homogeneous_dirichlet)
+                          {
+                            const double contribution = local_conductivity *
+                              normal_gradient * normal_gradient *
+                              surface_values->JxW(q);
+                            result.compliance_hadamard_derivative_estimate +=
+                              contribution;
+                            const std::size_t cells_x =
+                              sampled_level_set.cells_x();
+                            const std::size_t background_index = cell->index();
+                            const std::size_t i = background_index % cells_x;
+                            const std::size_t j = background_index / cells_x;
+                            const double dx =
+                              (sampled_level_set.x_max() -
+                               sampled_level_set.x_min()) /
+                              static_cast<double>(sampled_level_set.cells_x());
+                            const double dy =
+                              (sampled_level_set.y_max() -
+                               sampled_level_set.y_min()) /
+                              static_cast<double>(sampled_level_set.cells_y());
+                            const double tx = std::clamp(
+                              (point[0] -
+                               (sampled_level_set.x_min() + i * dx)) / dx,
+                              0.0, 1.0);
+                            const double ty = std::clamp(
+                              (point[1] -
+                               (sampled_level_set.y_min() + j * dy)) / dy,
+                              0.0, 1.0);
+                            const std::array<std::size_t, 4> nodes{{
+                              j * sampled_level_set.nx() + i,
+                              j * sampled_level_set.nx() + i + 1,
+                              (j + 1) * sampled_level_set.nx() + i + 1,
+                              (j + 1) * sampled_level_set.nx() + i}};
+                            const std::array<double, 4> basis{{
+                              (1.0 - tx) * (1.0 - ty),
+                              tx * (1.0 - ty),
+                              tx * ty,
+                              (1.0 - tx) * ty}};
+                            if (result.compliance_hadamard_nodal_weights.empty())
+                              result.compliance_hadamard_nodal_weights.assign(
+                                sampled_level_set.nx() *
+                                  sampled_level_set.ny(),
+                                0.0);
+                            for (unsigned int corner = 0; corner < 4; ++corner)
+                              result.compliance_hadamard_nodal_weights[
+                                nodes[corner]] += contribution * basis[corner];
+                          }
                         const double adjoint_normal_gradient =
                           adjoint_gradients[q] *
                           surface_values->normal_vector(q);
