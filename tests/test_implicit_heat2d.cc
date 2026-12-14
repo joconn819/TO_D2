@@ -309,6 +309,11 @@ int main(int argc, char **argv)
   auto clipped_hot_options = clipped_density_options;
   clipped_hot_options.dirichlet_box_boundary_values = {{
     topd2::models::implicit_heat_box_x_min_tag_2d, 1.0}};
+  clipped_hot_options.source_nodal_values.resize(clipped_n * clipped_n);
+  for (std::size_t j = 0; j < clipped_n; ++j)
+    for (std::size_t i = 0; i < clipped_n; ++i)
+      clipped_hot_options.source_nodal_values[j * clipped_n + i] =
+        i < clipped_n / 2 ? 0.25 : 4.0;
   const auto clipped_hot =
     topd2::models::solve_implicit_heat_density_2d(
       clipped_circle, clipped_density, clipped_hot_options);
