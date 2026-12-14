@@ -374,6 +374,9 @@ if(BUILD_TESTING)
     tests/test_sampled_level_set2d.cc)
   add_test(NAME sampled_level_set2d COMMAND test_sampled_level_set2d)
   set_tests_properties(sampled_level_set2d PROPERTIES RUN_SERIAL TRUE)
+  add_executable(test_cut_cell2d tests/test_cut_cell2d.cc)
+  add_test(NAME cut_cell2d COMMAND test_cut_cell2d)
+  set_tests_properties(cut_cell2d PROPERTIES RUN_SERIAL TRUE)
 
   if(NOT Kokkos_ENABLE_CUDA)
     add_executable(test_heat_sand
