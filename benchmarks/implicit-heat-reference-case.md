@@ -1,6 +1,6 @@
 # Sampled implicit heat reference case
 
-The fixed-density sampled ellipse now runs through the standard case-file entry point. `cases/implicit-ellipse-heat-reference.json` names the sampled level-set CSV, nodal dimensions and physical bounds, plus the uniform density and SIMP/Nitsche controls. The CSV stores signed level-set values in row-major order with `mesh.nx` columns and `mesh.ny` rows. Validation resolves the supplied nodal grid without changing its sampling.
+The fixed-density sampled ellipse now runs through the standard case-file entry point. `cases/implicit-ellipse-heat-reference.json` names the sampled level-set CSV, nodal dimensions and physical bounds, plus the uniform density, a positive constant volumetric heat source, and SIMP/Nitsche controls. The CSV stores signed level-set values in row-major order with `mesh.nx` columns and `mesh.ny` rows. Validation resolves the supplied nodal grid without changing its sampling.
 
 Run from the repository root after building the application:
 
@@ -13,7 +13,7 @@ python3 tools/topd2.py run cases/implicit-ellipse-heat-reference.json \
 
 The case uses a 33×29 nodal grid (32×28 background cells), ellipse semi-axes 0.72 and 0.43, source 4, density 0.65, SIMP exponent 3, and minimum conductivity ratio 0.02. The compiled run reports 190 active cells, 60 intersected cells, 223 DoFs, area 0.9689810306298503, thermal compliance 1.782350837600794, generated heat 3.875924122519401, relative heat-balance error 4.93e−15, and algebraic residual 3.56e−14. It writes a resolved JSON case, a staged copy of the level-set CSV, and a result JSON under the output directory.
 
-This entry point supports only 2D heat, fixed uniform density, source 4, and the sampled-level-set representation on the Serial backend. It is a reference analysis, not an optimization case. Sampled-domain design optimization, general sampled source and boundary maps, elasticity case loading, and arbitrary implicit geometries in the shared optimizer pipeline remain open.
+This entry point supports only 2D heat, fixed uniform density, a positive constant source, and the sampled-level-set representation on the Serial backend. It is a reference analysis, not an optimization case. Sampled-domain design optimization, general sampled source and boundary maps, elasticity case loading, and arbitrary implicit geometries in the shared optimizer pipeline remain open.
 
 ## Case-selectable exterior tags
 
@@ -23,5 +23,6 @@ The fixed-density case schema accepts a unique list of canonical exterior box ta
 |---|---:|---:|---:|---:|
 | `implicit-clipped-circle-heat-natural-reference` | 0 | 18.0360781 | 5.17e−14 | 8.47e−14 |
 | `implicit-clipped-circle-heat-xmin-dirichlet-reference` | 0.9898915 | 13.5106041 | 1.24e−15 | 4.95e−14 |
+| temporary tag-10 case, source 2.0 | 0.9898915 | 3.3776510 | 1.24e−15 | 2.48e−14 |
 
-The distinct compliance confirms that selecting tag 10 changes the boundary-value problem. The CLI regression also creates a temporary case with tag 10 set to temperature 1.0: compliance rises from 13.5106041 to 15.3945293 while selected boundary measure stays 0.9898915, heat-balance error is 1.51e−13, and algebraic residual is 7.42e−13. A centered density finite difference on an exterior cut cell agrees with the returned compliance derivative within 2e−4; for nonzero boundary data the solver computes the compliance adjoint rather than assuming the state is its own adjoint. Run the cases with `tools/topd2.py run` and the compiled executable as in the ellipse example above, using separate output directories. General spatial boundary maps, multiple embedded-interface tags, sampled heat optimization, and elasticity case loading remain open.
+The distinct compliance confirms that selecting tag 10 changes the boundary-value problem. The CLI regression also creates a temporary case with tag 10 set to temperature 1.0: compliance rises from 13.5106041 to 15.3945293 while selected boundary measure stays 0.9898915, heat-balance error is 1.51e−13, and algebraic residual is 7.42e−13. Halving the source to 2.0 with the same homogeneous tag-10 boundary reduces compliance by a factor of four, as expected for a linear PDE with the load-scaled compliance. A centered density finite difference on an exterior cut cell agrees with the returned compliance derivative within 2e−4; for nonzero boundary data the solver computes the compliance adjoint rather than assuming the state is its own adjoint. Run the cases with `tools/topd2.py run` and the compiled executable as in the ellipse example above, using separate output directories. General spatial boundary maps, multiple embedded-interface tags, sampled heat optimization, and elasticity case loading remain open.

@@ -132,6 +132,19 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "canonical tags"):
             load_case(self.write_case_in_cases_directory(invalid))
 
+    def test_accepts_positive_sampled_heat_reference_source(self):
+        base = json.loads(
+            (ROOT / "cases/implicit-ellipse-heat-reference.json").read_text()
+        )
+        base["implicit_heat_reference"]["source"] = 2.0
+        resolved = load_case(self.write_case_in_cases_directory(base))
+        self.assertEqual(resolved["implicit_heat_reference"]["source"], 2.0)
+
+        invalid = json.loads(json.dumps(base))
+        invalid["implicit_heat_reference"]["source"] = 0.0
+        with self.assertRaisesRegex(CaseConfigError, "source must be positive"):
+            load_case(self.write_case_in_cases_directory(invalid))
+
     def test_validates_sampled_heat_reference_box_boundary_values(self):
         base = json.loads(
             (ROOT / "cases/implicit-ellipse-heat-reference.json").read_text()

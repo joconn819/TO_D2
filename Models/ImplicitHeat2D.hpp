@@ -90,6 +90,7 @@ namespace topd2::models
     // Optional inhomogeneous values keyed by selected exterior box tag.
     // Unspecified selected tags retain homogeneous zero data.
     std::vector<std::pair<unsigned int, double>> dirichlet_box_boundary_values;
+    double source = 4.0;
     double minimum_density = 1e-3;
     double minimum_conductivity_ratio = 1e-3;
     double simp_exponent = 3.0;
@@ -119,11 +120,11 @@ namespace topd2::models
    *
    * `active_density` is ordered by the solver's retained row-major cells.
    * It uses SIMP conductivity, homogeneous embedded-interface data, optional
-   * prescribed values on selected exterior box tags, and volumetric heat
-   * source 4. The reported compliance and its density derivative include
-   * cut-volume integration and density-scaled Nitsche terms. A compliance
-   * adjoint is solved when any exterior value is nonzero. Ghost stabilization
-   * is density-independent in this validation slice.
+   * prescribed values on selected exterior box tags, and a positive constant
+   * volumetric heat source. The reported compliance and its density derivative
+   * include cut-volume integration and density-scaled Nitsche terms. A
+   * compliance adjoint is solved when any exterior value is nonzero. Ghost
+   * stabilization is density-independent in this validation slice.
    */
   ImplicitHeatCircleResult2D solve_implicit_heat_density_2d(
     const geometry::SampledLevelSet2D &level_set,

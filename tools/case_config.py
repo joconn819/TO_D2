@@ -466,9 +466,9 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
         )
     if reference["simp_exponent"] <= 0.0:
         raise CaseConfigError("implicit_heat_reference.simp_exponent must be positive")
-    if reference["source"] != 4.0:
+    if reference["source"] <= 0.0:
         raise CaseConfigError(
-            "implicit_heat_reference.source currently supports only 4"
+            "implicit_heat_reference.source must be positive"
         )
     if reference["nitsche_penalty"] <= 0.0 or reference["ghost_penalty"] < 0.0:
         raise CaseConfigError(

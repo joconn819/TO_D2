@@ -64,7 +64,6 @@ namespace topd2::models
 
     constexpr unsigned int q1_index = 0;
     constexpr unsigned int nothing_index = 1;
-    constexpr double source_value = 4.0;
   }
 
   namespace
@@ -77,6 +76,7 @@ namespace topd2::models
       const double exact_constant,
       const unsigned int dirichlet_boundary_tag,
       const double solution_offset,
+      const double source_value,
       const std::vector<unsigned int> &dirichlet_box_boundary_tags,
       const std::vector<std::pair<unsigned int, double>> &
         dirichlet_box_boundary_values,
@@ -92,6 +92,7 @@ namespace topd2::models
           !(std::isfinite(ghost_penalty) && ghost_penalty >= 0.0) ||
           !std::isfinite(exact_center.x) || !std::isfinite(exact_center.y) ||
           !std::isfinite(exact_constant) || !std::isfinite(solution_offset) ||
+          !(std::isfinite(source_value) && source_value > 0.0) ||
           dirichlet_boundary_tag !=
             geometry::implicit_interface_boundary_tag_2d)
         throw std::invalid_argument("invalid sampled implicit heat options");
@@ -858,7 +859,7 @@ namespace topd2::models
     return solve_implicit_heat_field_2d(
       field, options.nitsche_penalty, options.ghost_penalty,
       options.center, options.radius * options.radius,
-      geometry::implicit_interface_boundary_tag_2d, 0.0, {}, {});
+      geometry::implicit_interface_boundary_tag_2d, 0.0, 4.0, {}, {});
   }
 
   ImplicitHeatCircleResult2D solve_implicit_heat_sampled_2d(
@@ -868,7 +869,7 @@ namespace topd2::models
     return solve_implicit_heat_field_2d(
       level_set, options.nitsche_penalty, options.ghost_penalty,
       {0.0, 0.0}, 1.0, options.dirichlet_boundary_tag,
-      options.solution_offset, options.dirichlet_box_boundary_tags, {});
+      options.solution_offset, 4.0, options.dirichlet_box_boundary_tags, {});
   }
 
   ImplicitHeatCircleResult2D solve_implicit_heat_density_2d(
@@ -892,6 +893,7 @@ namespace topd2::models
       0.0,
       options.dirichlet_boundary_tag,
       0.0,
+      options.source,
       options.dirichlet_box_boundary_tags,
       options.dirichlet_box_boundary_values,
       &active_density,
@@ -976,6 +978,7 @@ namespace topd2::models
       0.0,
       options.dirichlet_boundary_tag,
       0.0,
+      options.source,
       options.dirichlet_box_boundary_tags,
       options.dirichlet_box_boundary_values,
       &active_density,

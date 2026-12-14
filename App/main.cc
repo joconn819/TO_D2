@@ -280,6 +280,7 @@ namespace
           }
       }
     const double source = reference.get<double>("source");
+    density_options.source = source;
     if (!std::isfinite(density) || density < density_options.minimum_density ||
         density > 1.0 || !std::isfinite(density_options.minimum_density) ||
         density_options.minimum_density <= 0.0 ||
@@ -293,7 +294,7 @@ namespace
         density_options.nitsche_penalty <= 0.0 ||
         !std::isfinite(density_options.ghost_penalty) ||
         density_options.ghost_penalty < 0.0 ||
-        !std::isfinite(source) || std::abs(source-4.0) > 1e-14)
+        !std::isfinite(source) || source <= 0.0)
       throw std::invalid_argument(
         "unsupported sampled heat reference material/source settings");
     const auto domain = topd2::geometry::make_cut_cell_domain_2d(level_set,12);

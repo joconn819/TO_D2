@@ -73,6 +73,14 @@ def main():
         hot_case_path.write_text(json.dumps(hot_case_data, indent=2) + "\n",
                                  encoding="utf-8")
         hot_result = run_case(app, hot_case_path, temp / "hot-output")
+        half_source_data = json.loads(selected_case.read_text(encoding="utf-8"))
+        half_source_data["name"] = "implicit-clipped-circle-heat-xmin-half-source"
+        half_source_data["implicit_heat_reference"]["source"] = 2.0
+        half_source_path = temp / f"{half_source_data['name']}.json"
+        half_source_path.write_text(
+            json.dumps(half_source_data, indent=2) + "\n", encoding="utf-8")
+        half_source_result = run_case(
+            app, half_source_path, temp / "half-source-output")
         assert natural_result["exterior_dirichlet_measure"] == 0.0
         assert 0.8 < selected_result["exterior_dirichlet_measure"] < 1.2
         assert abs(hot_result["exterior_dirichlet_measure"] -
@@ -82,6 +90,11 @@ def main():
         assert abs(hot_result["thermal_compliance"] -
                    selected_result["thermal_compliance"]) > 1e-3
         assert hot_result["relative_algebraic_residual"] < 1e-10
+        assert abs(half_source_result["thermal_compliance"] -
+                   0.25 * selected_result["thermal_compliance"]) < 1e-10, (
+                       half_source_result["thermal_compliance"],
+                       selected_result["thermal_compliance"])
+        assert half_source_result["relative_algebraic_residual"] < 1e-10
         print(json.dumps({
             "reference": result,
             "clipped_natural": {
@@ -100,6 +113,13 @@ def main():
                 "thermal_compliance": hot_result["thermal_compliance"],
                 "relative_heat_balance": hot_result["relative_heat_balance"],
                 "relative_algebraic_residual": hot_result[
+                    "relative_algebraic_residual"],
+            },
+            "clipped_xmin_half_source": {
+                "thermal_compliance": half_source_result["thermal_compliance"],
+                "relative_heat_balance": half_source_result[
+                    "relative_heat_balance"],
+                "relative_algebraic_residual": half_source_result[
                     "relative_algebraic_residual"],
             },
         }, indent=2, sort_keys=True))
