@@ -1,5 +1,7 @@
 #include "../Models/ImplicitHeat2D.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -57,6 +59,60 @@ int main()
   const auto ellipse =
     topd2::models::solve_implicit_heat_sampled_2d(ellipse_level_set,
                                                    sampled_options);
+
+  constexpr std::array<unsigned int, 4> sweep_subdivisions{{16, 24, 32, 48}};
+  constexpr std::array<topd2::geometry::Point2D, 3> ellipse_centers{{
+    {0.0, 0.0}, {0.025, 0.025}, {0.037, 0.037}}};
+  std::size_t sampled_sweep_cases = 0;
+  double smallest_sampled_cut_fraction = 1.0;
+  unsigned int largest_sampled_cg_count = 0;
+  for (const unsigned int subdivisions : sweep_subdivisions)
+    for (const auto center : ellipse_centers)
+      {
+        const std::size_t nx = subdivisions + 1;
+        const std::size_t ny = subdivisions + 1;
+        std::vector<double> values;
+        values.reserve(nx * ny);
+        for (std::size_t j = 0; j < ny; ++j)
+          for (std::size_t i = 0; i < nx; ++i)
+            {
+              const double x = -1.2 + 2.4 * i / subdivisions;
+              const double y = -1.2 + 2.4 * j / subdivisions;
+              const double dx = (x - center.x) / ellipse_a;
+              const double dy = (y - center.y) / ellipse_b;
+              values.push_back(std::hypot(dx, dy) - 1.0);
+            }
+        const topd2::geometry::SampledLevelSet2D sampled_ellipse(
+          -1.2, 1.2, -1.2, 1.2, nx, ny, std::move(values));
+        const auto sweep_result =
+          topd2::models::solve_implicit_heat_sampled_2d(sampled_ellipse,
+                                                         sampled_options);
+        smallest_sampled_cut_fraction = std::min(
+          smallest_sampled_cut_fraction,
+          sweep_result.minimum_intersected_volume_fraction);
+        largest_sampled_cg_count =
+          std::max(largest_sampled_cg_count, sweep_result.cg_iterations);
+        ++sampled_sweep_cases;
+        std::cout << "sampled ellipse sweep: " << subdivisions << "x"
+                  << subdivisions << " center=" << center.x << ","
+                  << center.y << " DoFs=" << sweep_result.degrees_of_freedom
+                  << " min_cut="
+                  << sweep_result.minimum_intersected_volume_fraction
+                  << " CG=" << sweep_result.cg_iterations
+                  << " residual=" << sweep_result.relative_algebraic_residual
+                  << " balance=" << sweep_result.relative_heat_balance << '\n';
+        if (sweep_result.empty_intersected_cell_count != 0 ||
+            !(sweep_result.minimum_intersected_volume_fraction > 0.0) ||
+            sweep_result.relative_algebraic_residual > 1e-9 ||
+            sweep_result.relative_heat_balance > 1e-8 ||
+            sweep_result.cg_iterations > 50)
+          {
+            std::cerr << "sampled ellipse cut-fraction/mesh sweep failed at "
+                      << subdivisions << " subdivisions and center ("
+                      << center.x << ", " << center.y << ")\n";
+            return 1;
+          }
+      }
 
   const double analytic_area =
     std::acos(-1.0) * coarse_options.radius * coarse_options.radius;
@@ -174,6 +230,9 @@ int main()
             << ", heat balance " << coarse.relative_heat_balance << "/"
             << fine.relative_heat_balance << ", sampled ellipse DoFs "
             << ellipse.degrees_of_freedom << ", L2 " << ellipse.l2_error
-            << ", balance " << ellipse.relative_heat_balance << '\n';
+            << ", balance " << ellipse.relative_heat_balance
+            << ", sampled sweep cases/min cut/max CG "
+            << sampled_sweep_cases << "/" << smallest_sampled_cut_fraction
+            << "/" << largest_sampled_cg_count << '\n';
   return 0;
 }

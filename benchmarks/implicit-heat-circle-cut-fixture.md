@@ -39,6 +39,19 @@ A 32×28-cell background grid on `[-1.2,1.3] × [-1.1,1.1]` supplies samples of 
 
 This check validates arbitrary sampled input for one closed embedded interface and explicit selection of its metadata tag. The tag is not a deal.II exterior-face boundary ID; multiple physical tags and clipped outer-box boundary conditions remain future work.
 
+## Sampled-ellipse cut-fraction and mesh screen
+
+Twelve sampled ellipse solves combine four square background grids with three subcell placements (centers `(0,0)`, `(0.025,0.025)`, and `(0.037,0.037)`). The ellipse semiaxes remain 0.72 and 0.43, the box is `[-1.2,1.2]²`, and each solve uses the same Q1, Nitsche, ghost-penalty, CG, and SSOR settings as the manufactured check. Every case has nonempty cut-cell quadrature, relative algebraic residual below 1.1e−12, and relative heat-balance error below 1.4e−12.
+
+| Background grid | Active DoFs across placements | Smallest cut fraction | Largest CG iterations | Maximum residual | Maximum heat-balance error |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 16×16 | 73–81 | 5.08849e−4 | 16 | 1.08e−12 | 9.81e−13 |
+| 24×24 | 145–155 | 5.79958e−6 | 17 | 3.95e−13 | 4.81e−13 |
+| 32×32 | 233–248 | 1.11275e−5 | 19 | 1.09e−12 | 8.53e−13 |
+| 48×48 | 480–489 | 2.72807e−5 | 25 | 1.01e−12 | 1.40e−12 |
+
+The most severe represented cut is not monotone with mesh spacing because each grid samples a different interface placement. The CG count rises with mesh size while all twelve small systems converge cleanly; this is a targeted robustness screen, not a uniform conditioning bound or a large-mesh preconditioner qualification.
+
 ## Reproduction
 
 ```bash
