@@ -10,6 +10,6 @@
 - `ssor-sweep/optimal-setting-repeats.json`: five repeated solves for `γ=0.5, ω=1.6` at each placement.
 - `resolution-129x113/`: 18 iterative cases and five repeated matched SSOR settings per placement. Its `ssor-tuning/` subdirectory archives a 72-case penalty/relaxation grid and five-repeat confirmation of the selected setting.
 - `resolution-145x129/`: three ellipse samples, nine replay cases, and five repeated runs for each penalty/preconditioner comparison.
-- `resolution-169x151/`: 25,519-sample cases near the model DoF cap, 45 repeated comparisons, and a 36-case local SSOR tuning sweep. Iterative cases explicitly store the solver limits used for replay.
+- `resolution-169x151/`: 25,519-sample cases near the model DoF cap, 45 repeated comparisons, and a 36-case local SSOR tuning sweep. Iterative cases explicitly store the solver limits used for replay; its `load-orientation-check/` subdirectory checks four affine strain orientations on the severe p1 cut.
 
 See the [comparison report](../../../../benchmarks/implicit-elasticity-cut-preconditioning.md) for the measured summary and reproduction commands. Each case file points to the matching relative level-set CSV.

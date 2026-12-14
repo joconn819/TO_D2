@@ -17,8 +17,9 @@ The severe p1 cut takes 4,226 iterations without stabilization and 56 with the t
 - `results.json`: median and worst-case summaries.
 - `five-repeat-results.json`: all 45 measured runs.
 - `tuning/`: the 36-case local penalty/relaxation sweep and its README.
+- `load-orientation-check/`: four affine right-hand-sides on the severe p1 cut with five repeated stabilized solves each.
 
-This confirms the fixed-density state-solver improvement on a third grid, including a cut fraction smaller than those observed in the earlier grids. It does not qualify optimization or the SAND KKT preconditioner.
+This confirms the fixed-density state-solver improvement on a third grid, including a cut fraction smaller than those observed in the earlier grids. Four affine strain orientations on p1 also retain the tuned iteration advantage; see [`load-orientation-check/README.md`](load-orientation-check/README.md). It does not qualify optimization or the SAND KKT preconditioner.
 
 Replay from the repository root:
 

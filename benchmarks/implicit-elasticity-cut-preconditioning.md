@@ -90,6 +90,17 @@ The tuned setting remains 56 iterations across placements, including the p1 cut 
 
 This increment also fixes the sampled elasticity case path to honor `solver_options.maximum_iterations` and `solver_options.relative_tolerance`; previously, the model hard-coded a DoF-scaled limit and `1e−12` tolerance. All archived iterative cases now explicitly request 10,000 iterations and `1e−12`, preserving the measured solve controls. Representative replay after the change reproduces p1’s 4,226 iterations and p0’s tuned 56 iterations. The direct-solver node cap still prevents a UMFPACK reference at this resolution. These fixed-density state solves do not change or qualify the SAND KKT preconditioner. Cases, level sets, repeats, and tuning records are in [`resolution-169x151/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/resolution-169x151/).
 
+At the same severe p1 cut, four affine strain modes check how CG iteration counts change with the right-hand side while the stiffness matrix stays fixed:
+
+| Affine mode | γ=0 iterations | γ=0.5, ω=1.6 iterations / median ms | γ=0.625, ω=1.8 iterations / median ms |
+|---|---:|---:|---:|
+| x extension | 3,637 | 71 / 24.75 | 57 / 19.83 |
+| y compression | 3,547 | 69 / 24.06 | 57 / 20.57 |
+| symmetric shear | 4,452 | 71 / 24.58 | 57 / 20.25 |
+| mixed strain | 3,793 | 71 / 24.72 | 57 / 20.15 |
+
+Five repeats reproduce the stabilized counts. The tuned setting lowers solve medians by 14.5–19.9% over the previous setting across the four right-hand-sides. No cut quadrature is empty and the maximum residual in stabilized repeats is `1.61e−12`. The no-penalty result is one solve per mode; its maximum residual is `8.92e−12`. This extends the measured RHS scope for the fixed-density state solver, but it is not geometry-independent or optimization-level qualification. Inputs and records are in [`resolution-169x151/load-orientation-check/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/resolution-169x151/load-orientation-check/).
+
 Across all 18 direct/iterative configurations, every solve completed. The maximum iterative algebraic residual normalized by `max(1, ||b||∞)` was `1.79e−12`; direct residuals under the same normalization were below `4.0e−16`. The affine target L2 deviation remained below `2.0e−9`. At this resolution, γ=0.5 cut SSOR iterations by 39–67% and Jacobi iterations by 33–60%; SSOR also had lower iteration counts and solve medians than Jacobi in every matched configuration. The five-run median SSOR solve time was 1.6–3.0× lower with the penalty. These are small fixed-density state solves on this mesh and machine; they do not establish optimization-level or asymptotic performance.
 
 The direct run's factorization time is reported separately from its solve time. The CG timings exclude assembly and preconditioner setup (reported separately) and should not be read as full-process speedups. The penalty changes the operator but preserves the affine manufactured field; direct reference errors remain at the same small scale. No density optimization or SAND KKT preconditioner is covered. The penalty and SSOR sweeps apply only to these fixed-density sampled state solves. The production optimizer remains stopped.
