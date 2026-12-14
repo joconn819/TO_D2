@@ -81,6 +81,37 @@ def main():
             json.dumps(half_source_data, indent=2) + "\n", encoding="utf-8")
         half_source_result = run_case(
             app, half_source_path, temp / "half-source-output")
+        source_map_data = json.loads(selected_case.read_text(encoding="utf-8"))
+        source_map_data["name"] = "implicit-clipped-circle-heat-xmin-source-map"
+        source_map_data["implicit_heat_reference"]["source_samples_file"] = (
+            "implicit-clipped-circle-heat-source.csv")
+        source_map_path = temp / f"{source_map_data['name']}.json"
+        source_map_path.write_text(
+            json.dumps(source_map_data, indent=2) + "\n", encoding="utf-8")
+        source_csv = temp / source_map_data["implicit_heat_reference"][
+            "source_samples_file"]
+        source_csv.write_text(
+            "\n".join(",".join(["2.0"] * 33) for _ in range(33)) + "\n",
+            encoding="utf-8")
+        source_map_result = run_case(
+            app, source_map_path, temp / "source-map-output")
+        varying_source_data = json.loads(json.dumps(source_map_data))
+        varying_source_data["name"] = (
+            "implicit-clipped-circle-heat-xmin-varying-source-map")
+        varying_source_data["implicit_heat_reference"][
+            "source_samples_file"] = "implicit-clipped-circle-heat-varying-source.csv"
+        varying_source_path = temp / f"{varying_source_data['name']}.json"
+        varying_source_path.write_text(
+            json.dumps(varying_source_data, indent=2) + "\n", encoding="utf-8")
+        varying_source_csv = temp / varying_source_data["implicit_heat_reference"][
+            "source_samples_file"]
+        varying_source_csv.write_text(
+            "\n".join(
+                ",".join("0.25" if i < 16 else "4.0" for i in range(33))
+                for _ in range(33)) + "\n",
+            encoding="utf-8")
+        varying_source_result = run_case(
+            app, varying_source_path, temp / "varying-source-output")
         assert natural_result["exterior_dirichlet_measure"] == 0.0
         assert 0.8 < selected_result["exterior_dirichlet_measure"] < 1.2
         assert abs(hot_result["exterior_dirichlet_measure"] -
@@ -95,6 +126,13 @@ def main():
                        half_source_result["thermal_compliance"],
                        selected_result["thermal_compliance"])
         assert half_source_result["relative_algebraic_residual"] < 1e-10
+        assert abs(source_map_result["thermal_compliance"] -
+                   half_source_result["thermal_compliance"]) < 1e-10
+        assert source_map_result["relative_algebraic_residual"] < 1e-10
+        assert abs(varying_source_result["thermal_compliance"] -
+                   source_map_result["thermal_compliance"]) > 1e-3
+        assert varying_source_result["generated_heat"] > 0.0
+        assert varying_source_result["relative_algebraic_residual"] < 1e-10
         print(json.dumps({
             "reference": result,
             "clipped_natural": {
@@ -120,6 +158,22 @@ def main():
                 "relative_heat_balance": half_source_result[
                     "relative_heat_balance"],
                 "relative_algebraic_residual": half_source_result[
+                    "relative_algebraic_residual"],
+            },
+            "clipped_xmin_source_map": {
+                "thermal_compliance": source_map_result["thermal_compliance"],
+                "relative_heat_balance": source_map_result[
+                    "relative_heat_balance"],
+                "relative_algebraic_residual": source_map_result[
+                    "relative_algebraic_residual"],
+            },
+            "clipped_xmin_varying_source_map": {
+                "thermal_compliance": varying_source_result[
+                    "thermal_compliance"],
+                "generated_heat": varying_source_result["generated_heat"],
+                "relative_heat_balance": varying_source_result[
+                    "relative_heat_balance"],
+                "relative_algebraic_residual": varying_source_result[
                     "relative_algebraic_residual"],
             },
         }, indent=2, sort_keys=True))

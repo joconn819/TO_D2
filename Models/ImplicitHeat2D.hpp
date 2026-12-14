@@ -91,6 +91,9 @@ namespace topd2::models
     // Unspecified selected tags retain homogeneous zero data.
     std::vector<std::pair<unsigned int, double>> dirichlet_box_boundary_values;
     double source = 4.0;
+    // Optional nonnegative nodal source map on the sampled level-set grid.
+    // When provided, bilinear interpolation replaces the constant source.
+    std::vector<double> source_nodal_values;
     double minimum_density = 1e-3;
     double minimum_conductivity_ratio = 1e-3;
     double simp_exponent = 3.0;

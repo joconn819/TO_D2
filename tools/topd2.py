@@ -484,6 +484,19 @@ def _run_sampled_heat_reference(case, case_path, args, parser):
     if sample_source != sample_copy.resolve():
         shutil.copyfile(sample_source, sample_copy)
     resolved_case["mesh"]["samples_file"] = sample_copy.name
+    source_samples_file = case["implicit_heat_reference"][
+        "source_samples_file"]
+    if source_samples_file:
+        source_samples_path = (case_path.parent / source_samples_file).resolve()
+        if not source_samples_path.is_file():
+            parser.error(
+                f"sampled heat source file not found: {source_samples_path}")
+        source_samples_copy = output_directory / (
+            case["name"] + ".source.csv")
+        if source_samples_path != source_samples_copy.resolve():
+            shutil.copyfile(source_samples_path, source_samples_copy)
+        resolved_case["implicit_heat_reference"][
+            "source_samples_file"] = source_samples_copy.name
     output_prefix = output_directory / case["name"]
     resolved_path = Path(str(output_prefix) + ".resolved.json")
     resolved_path.write_text(

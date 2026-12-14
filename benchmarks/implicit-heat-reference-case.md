@@ -13,7 +13,13 @@ python3 tools/topd2.py run cases/implicit-ellipse-heat-reference.json \
 
 The case uses a 33×29 nodal grid (32×28 background cells), ellipse semi-axes 0.72 and 0.43, source 4, density 0.65, SIMP exponent 3, and minimum conductivity ratio 0.02. The compiled run reports 190 active cells, 60 intersected cells, 223 DoFs, area 0.9689810306298503, thermal compliance 1.782350837600794, generated heat 3.875924122519401, relative heat-balance error 4.93e−15, and algebraic residual 3.56e−14. It writes a resolved JSON case, a staged copy of the level-set CSV, and a result JSON under the output directory.
 
-This entry point supports only 2D heat, fixed uniform density, a positive constant source, and the sampled-level-set representation on the Serial backend. It is a reference analysis, not an optimization case. Sampled-domain design optimization, general sampled source and boundary maps, elasticity case loading, and arbitrary implicit geometries in the shared optimizer pipeline remain open.
+This entry point supports only 2D heat, fixed uniform density, a positive constant source, and the sampled-level-set representation on the Serial backend. It is a reference analysis, not an optimization case. Sampled-domain design optimization, spatially varying source maps, general spatial boundary maps, elasticity case loading, and arbitrary implicit geometries in the shared optimizer pipeline remain open.
+
+## Nodal source map
+
+An optional `implicit_heat_reference.source_samples_file` supplies a nonnegative source value at every node of the same `mesh.nx` by `mesh.ny` grid and bounds as the signed level-set samples. Values are stored row-major, validated, staged by the case runner, and bilinearly interpolated at cut-cell quadrature points. When the file is absent, the positive scalar `source` remains in effect.
+
+A constant-2 nodal field reproduces the scalar-source-2 case (compliance 3.3776510). A varying field with nodal source 0.25 on the left half and 4.0 on the right half gives generated heat 2.8636261, compliance 1.2224915, relative heat balance 1.09e−15, and algebraic residual 4.21e−14 on the clipped circle with tag-10 homogeneous data. This verifies source interpolation and file staging for fixed-density analysis; design optimization and broader spatial boundary maps remain open.
 
 ## Case-selectable exterior tags
 

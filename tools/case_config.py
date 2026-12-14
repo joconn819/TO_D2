@@ -142,6 +142,7 @@ DEFAULTS = {
         "minimum_conductivity_ratio": 0.02,
         "simp_exponent": 3.0,
         "source": 4.0,
+        "source_samples_file": "",
         "nitsche_penalty": 10.0,
         "ghost_penalty": 0.5,
         "dirichlet_box_boundary_tags": [],
@@ -451,6 +452,46 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
         )
 
     reference = resolved["implicit_heat_reference"]
+    source_samples_file = reference["source_samples_file"]
+    if not isinstance(source_samples_file, str):
+        raise CaseConfigError(
+            "implicit_heat_reference.source_samples_file must be a case-relative CSV path"
+        )
+    if source_samples_file:
+        if Path(source_samples_file).is_absolute():
+            raise CaseConfigError(
+                "implicit_heat_reference.source_samples_file must be a case-relative CSV path"
+            )
+        source_samples_path = (case_path.parent / source_samples_file).resolve()
+        try:
+            if source_samples_path.stat().st_size > 256 * 1024:
+                raise CaseConfigError(
+                    "implicit_heat_reference.source_samples_file must be at most 256 KiB"
+                )
+            source_content = source_samples_path.read_text(encoding="utf-8")
+            if '"' in source_content:
+                raise CaseConfigError(
+                    "implicit_heat_reference.source_samples_file must not use quoted CSV fields"
+                )
+            source_rows = [
+                [float(field) for field in row]
+                for row in csv.reader(source_content.splitlines())
+            ]
+        except CaseConfigError:
+            raise
+        except (OSError, csv.Error, UnicodeError, ValueError) as error:
+            raise CaseConfigError(
+                f"cannot read implicit_heat_reference.source_samples_file: {error}"
+            ) from error
+        if len(source_rows) != ny or any(len(row) != nx for row in source_rows):
+            raise CaseConfigError(
+                "sampled heat source CSV must have mesh.ny rows and mesh.nx columns"
+            )
+        if any(not math.isfinite(value) or value < 0.0
+               for row in source_rows for value in row):
+            raise CaseConfigError(
+                "sampled heat source CSV values must be finite and nonnegative"
+            )
     for key in ("density", "minimum_density", "minimum_conductivity_ratio",
                 "simp_exponent", "source", "nitsche_penalty", "ghost_penalty"):
         if not _finite_number(reference[key]):

@@ -228,6 +228,62 @@ namespace
     density_options.simp_exponent = reference.get<double>("simp_exponent");
     density_options.nitsche_penalty = reference.get<double>("nitsche_penalty");
     density_options.ghost_penalty = reference.get<double>("ghost_penalty");
+    if (const auto source_samples = reference.get_optional<std::string>(
+          "source_samples_file");
+        source_samples && !source_samples->empty())
+      {
+        const std::filesystem::path source_path =
+          case_path.parent_path() / *source_samples;
+        if (!std::filesystem::is_regular_file(source_path) ||
+            std::filesystem::file_size(source_path) > 16ULL * 1024 * 1024)
+          throw std::invalid_argument(
+            "sampled heat source CSV must be a regular file no larger than 16 MiB");
+        std::ifstream source_stream(source_path);
+        if (!source_stream)
+          throw std::invalid_argument(
+            "cannot open sampled heat source CSV: " + source_path.string());
+        auto &source_values = density_options.source_nodal_values;
+        source_values.reserve(static_cast<std::size_t>(nx) * ny);
+        std::string source_line;
+        unsigned int source_rows = 0;
+        while (std::getline(source_stream, source_line))
+          {
+            if (source_line.empty() || source_line.back() == ',')
+              throw std::invalid_argument(
+                "sampled heat source CSV contains a blank row or trailing comma");
+            std::istringstream source_row(source_line);
+            std::string token;
+            unsigned int columns = 0;
+            while (std::getline(source_row, token, ','))
+              {
+                const auto first = token.find_first_not_of(" \t\r");
+                const auto last = token.find_last_not_of(" \t\r");
+                if (first == std::string::npos)
+                  throw std::invalid_argument(
+                    "sampled heat source CSV has an empty value");
+                token = token.substr(first, last - first + 1);
+                std::size_t consumed = 0;
+                const double value = std::stod(token, &consumed);
+                if (consumed != token.size() || !std::isfinite(value) ||
+                    value < 0.0)
+                  throw std::invalid_argument(
+                    "sampled heat source values must be finite and nonnegative");
+                source_values.push_back(value);
+                ++columns;
+              }
+            if (columns != nx)
+              throw std::invalid_argument(
+                "sampled heat source CSV row width does not match mesh.nx");
+            ++source_rows;
+            if (source_rows > ny)
+              throw std::invalid_argument(
+                "sampled heat source CSV has more rows than mesh.ny");
+          }
+        if (source_rows != ny ||
+            source_values.size() != static_cast<std::size_t>(nx) * ny)
+          throw std::invalid_argument(
+            "sampled heat source CSV row count does not match mesh.ny");
+      }
     if (const auto tags = reference.get_child_optional(
           "dirichlet_box_boundary_tags"))
       {

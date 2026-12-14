@@ -145,6 +145,38 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "source must be positive"):
             load_case(self.write_case_in_cases_directory(invalid))
 
+    def test_validates_sampled_heat_source_grid(self):
+        base = json.loads(
+            (ROOT / "cases/implicit-ellipse-heat-reference.json").read_text()
+        )
+        source = self.write_csv_in_cases_directory(
+            "\n".join(",".join(["2.0"] * 33) for _ in range(29)) + "\n"
+        )
+        base["implicit_heat_reference"]["source_samples_file"] = source.name
+        resolved = load_case(self.write_case_in_cases_directory(base))
+        self.assertEqual(
+            resolved["implicit_heat_reference"]["source_samples_file"],
+            source.name,
+        )
+
+        bad_shape_file = self.write_csv_in_cases_directory("1,1\n1,1\n")
+        bad_shape = json.loads(json.dumps(base))
+        bad_shape["implicit_heat_reference"]["source_samples_file"] = (
+            bad_shape_file.name
+        )
+        with self.assertRaisesRegex(CaseConfigError, "source CSV must have"):
+            load_case(self.write_case_in_cases_directory(bad_shape))
+
+        negative_file = self.write_csv_in_cases_directory(
+            "\n".join(",".join(["0"] * 32 + ["-1"]) for _ in range(29)) + "\n"
+        )
+        negative = json.loads(json.dumps(base))
+        negative["implicit_heat_reference"]["source_samples_file"] = (
+            negative_file.name
+        )
+        with self.assertRaisesRegex(CaseConfigError, "finite and nonnegative"):
+            load_case(self.write_case_in_cases_directory(negative))
+
     def test_validates_sampled_heat_reference_box_boundary_values(self):
         base = json.loads(
             (ROOT / "cases/implicit-ellipse-heat-reference.json").read_text()
