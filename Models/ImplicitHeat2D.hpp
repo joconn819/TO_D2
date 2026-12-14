@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../Geometry/ImplicitCircle2D.hpp"
+#include "../Geometry/SampledLevelSet2D.hpp"
 
 #include <cstddef>
 
@@ -37,6 +37,16 @@ namespace topd2::models
     double l2_error = 0.0;
   };
 
+  struct ImplicitHeatSampledOptions2D
+  {
+    double nitsche_penalty = 10.0;
+    double ghost_penalty = 0.5;
+    // Embedded interface metadata tag selecting the manufactured Dirichlet
+    // condition. This is not a deal.II exterior-face boundary id.
+    unsigned int dirichlet_boundary_tag = 1;
+    double solution_offset = 0.0;
+  };
+
   /** Solve a manufactured Poisson/heat problem on a sampled implicit disk.
    *
    * This validation fixture uses Q1 background elements, immersed Nitsche
@@ -45,4 +55,14 @@ namespace topd2::models
    */
   ImplicitHeatCircleResult2D solve_implicit_heat_circle_2d(
     const ImplicitHeatCircleOptions2D &options = {});
+
+  /** Solve a manufactured Poisson problem on a caller-supplied sampled domain.
+   *
+   * The exact field is `1 + solution_offset - x^2 - y^2`, with source 4 and
+   * matching inhomogeneous Nitsche data on the selected embedded-interface
+   * tag. The sampled negative region must be strictly interior to its grid.
+   */
+  ImplicitHeatCircleResult2D solve_implicit_heat_sampled_2d(
+    const geometry::SampledLevelSet2D &level_set,
+    const ImplicitHeatSampledOptions2D &options = {});
 }

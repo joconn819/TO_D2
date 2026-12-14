@@ -2,6 +2,8 @@
 
 #include <cmath>
 #include <iostream>
+#include <stdexcept>
+#include <vector>
 
 int main()
 {
@@ -25,6 +27,36 @@ int main()
   auto fine_options = coarse_options;
   fine_options.subdivisions = 32;
   const auto fine = solve_implicit_heat_circle_2d(fine_options);
+
+  constexpr std::size_t ellipse_nx = 33;
+  constexpr std::size_t ellipse_ny = 29;
+  constexpr double x_min = -1.2;
+  constexpr double x_max = 1.3;
+  constexpr double y_min = -1.1;
+  constexpr double y_max = 1.1;
+  constexpr double ellipse_center_x = 0.12;
+  constexpr double ellipse_center_y = -0.08;
+  constexpr double ellipse_a = 0.72;
+  constexpr double ellipse_b = 0.43;
+  std::vector<double> ellipse_samples;
+  ellipse_samples.reserve(ellipse_nx * ellipse_ny);
+  for (std::size_t j = 0; j < ellipse_ny; ++j)
+    for (std::size_t i = 0; i < ellipse_nx; ++i)
+      {
+        const double x = x_min + (x_max - x_min) * i / (ellipse_nx - 1);
+        const double y = y_min + (y_max - y_min) * j / (ellipse_ny - 1);
+        const double dx = (x - ellipse_center_x) / ellipse_a;
+        const double dy = (y - ellipse_center_y) / ellipse_b;
+        ellipse_samples.push_back(std::hypot(dx, dy) - 1.0);
+      }
+  const topd2::geometry::SampledLevelSet2D ellipse_level_set(
+    x_min, x_max, y_min, y_max, ellipse_nx, ellipse_ny,
+    std::move(ellipse_samples));
+  topd2::models::ImplicitHeatSampledOptions2D sampled_options;
+  sampled_options.solution_offset = 0.2;
+  const auto ellipse =
+    topd2::models::solve_implicit_heat_sampled_2d(ellipse_level_set,
+                                                   sampled_options);
 
   const double analytic_area =
     std::acos(-1.0) * coarse_options.radius * coarse_options.radius;
@@ -53,6 +85,52 @@ int main()
       severe_cut.relative_algebraic_residual > 1e-9)
     {
       std::cerr << "implicit heat algebraic residual or balance failed\n";
+      return 1;
+    }
+
+  if (ellipse.implicit_boundary_tag != sampled_options.dirichlet_boundary_tag ||
+      ellipse.interface_components != 1 ||
+      ellipse.closed_interface_components != 1 ||
+      ellipse.nonmanifold_interface_vertices != 0 ||
+      ellipse.empty_intersected_cell_count != 0 ||
+      ellipse.relative_algebraic_residual > 1e-9 ||
+      ellipse.relative_heat_balance > 1e-8 || ellipse.l2_error > 0.04)
+    {
+      std::cerr << "sampled ellipse heat solve or tagged Nitsche balance failed\n";
+      return 1;
+    }
+
+  bool rejected_unknown_tag = false;
+  try
+    {
+      auto invalid_options = sampled_options;
+      invalid_options.dirichlet_boundary_tag = 7;
+      (void)topd2::models::solve_implicit_heat_sampled_2d(
+        ellipse_level_set, invalid_options);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejected_unknown_tag = true;
+    }
+  bool rejected_box_touch = false;
+  try
+    {
+      auto touching_samples = std::vector<double>(ellipse_nx * ellipse_ny, 1.0);
+      for (std::size_t j = 0; j < ellipse_ny; ++j)
+        touching_samples[j * ellipse_nx] = -1.0;
+      const topd2::geometry::SampledLevelSet2D touching_level_set(
+        x_min, x_max, y_min, y_max, ellipse_nx, ellipse_ny,
+        std::move(touching_samples));
+      (void)topd2::models::solve_implicit_heat_sampled_2d(
+        touching_level_set, sampled_options);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejected_box_touch = true;
+    }
+  if (!rejected_unknown_tag || !rejected_box_touch)
+    {
+      std::cerr << "sampled heat did not reject unsupported boundary setup\n";
       return 1;
     }
 
@@ -94,6 +172,8 @@ int main()
             << severe_cut.cg_iterations << "/" << coarse.cg_iterations
             << ", L2 errors " << coarse.l2_error << "/" << fine.l2_error
             << ", heat balance " << coarse.relative_heat_balance << "/"
-            << fine.relative_heat_balance << '\n';
+            << fine.relative_heat_balance << ", sampled ellipse DoFs "
+            << ellipse.degrees_of_freedom << ", L2 " << ellipse.l2_error
+            << ", balance " << ellipse.relative_heat_balance << '\n';
   return 0;
 }
