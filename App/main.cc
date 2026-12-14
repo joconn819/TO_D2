@@ -228,6 +228,25 @@ namespace
     density_options.simp_exponent = reference.get<double>("simp_exponent");
     density_options.nitsche_penalty = reference.get<double>("nitsche_penalty");
     density_options.ghost_penalty = reference.get<double>("ghost_penalty");
+    if (const auto tags = reference.get_child_optional(
+          "dirichlet_box_boundary_tags"))
+      {
+        const std::set<unsigned int> allowed_tags{
+          topd2::models::implicit_heat_box_x_min_tag_2d,
+          topd2::models::implicit_heat_box_x_max_tag_2d,
+          topd2::models::implicit_heat_box_y_min_tag_2d,
+          topd2::models::implicit_heat_box_y_max_tag_2d};
+        std::set<unsigned int> unique_tags;
+        for (const auto &entry : *tags)
+          {
+            const auto tag = entry.second.get_value<unsigned int>();
+            if (allowed_tags.count(tag) == 0 ||
+                !unique_tags.insert(tag).second)
+              throw std::invalid_argument(
+                "implicit_heat_reference.dirichlet_box_boundary_tags must contain unique box tags 10, 11, 12, or 13");
+            density_options.dirichlet_box_boundary_tags.push_back(tag);
+          }
+      }
     const double source = reference.get<double>("source");
     if (!std::isfinite(density) || density < density_options.minimum_density ||
         density > 1.0 || !std::isfinite(density_options.minimum_density) ||
@@ -262,6 +281,8 @@ namespace
               << ",\"relative_heat_balance\":" << result.relative_heat_balance
               << ",\"relative_algebraic_residual\":"
               << result.relative_algebraic_residual
+              << ",\"exterior_dirichlet_measure\":"
+              << result.exterior_dirichlet_measure
               << ",\"design_volume_fraction\":" << result.design_volume_fraction
               << ",\"reference_density\":" << density << "}\n";
   }

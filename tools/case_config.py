@@ -144,6 +144,7 @@ DEFAULTS = {
         "source": 4.0,
         "nitsche_penalty": 10.0,
         "ghost_penalty": 0.5,
+        "dirichlet_box_boundary_tags": [],
     },
     "response": {
         "type": "compliance",
@@ -471,6 +472,18 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
     if reference["nitsche_penalty"] <= 0.0 or reference["ghost_penalty"] < 0.0:
         raise CaseConfigError(
             "implicit_heat_reference penalties must be positive (ghost penalty may be zero)"
+        )
+    box_tags = reference["dirichlet_box_boundary_tags"]
+    valid_box_tags = {10, 11, 12, 13}
+    if not isinstance(box_tags, list) or any(
+            type(tag) is not int or tag not in valid_box_tags
+            for tag in box_tags):
+        raise CaseConfigError(
+            "implicit_heat_reference.dirichlet_box_boundary_tags must be a list of canonical tags 10, 11, 12, and/or 13"
+        )
+    if len(set(box_tags)) != len(box_tags):
+        raise CaseConfigError(
+            "implicit_heat_reference.dirichlet_box_boundary_tags must not contain duplicates"
         )
     if mesh["refinement_level"] != 0:
         raise CaseConfigError(

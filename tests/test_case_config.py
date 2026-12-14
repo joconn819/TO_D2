@@ -110,6 +110,28 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "does not write a density field"):
             load_case(self.write_case_in_cases_directory(density_output))
 
+    def test_validates_sampled_heat_reference_box_boundary_tags(self):
+        base = json.loads(
+            (ROOT / "cases/implicit-ellipse-heat-reference.json").read_text()
+        )
+        selected = json.loads(json.dumps(base))
+        selected["implicit_heat_reference"]["dirichlet_box_boundary_tags"] = [10, 13]
+        resolved = load_case(self.write_case_in_cases_directory(selected))
+        self.assertEqual(
+            resolved["implicit_heat_reference"]["dirichlet_box_boundary_tags"],
+            [10, 13],
+        )
+
+        duplicate = json.loads(json.dumps(base))
+        duplicate["implicit_heat_reference"]["dirichlet_box_boundary_tags"] = [10, 10]
+        with self.assertRaisesRegex(CaseConfigError, "must not contain duplicates"):
+            load_case(self.write_case_in_cases_directory(duplicate))
+
+        invalid = json.loads(json.dumps(base))
+        invalid["implicit_heat_reference"]["dirichlet_box_boundary_tags"] = [14]
+        with self.assertRaisesRegex(CaseConfigError, "canonical tags"):
+            load_case(self.write_case_in_cases_directory(invalid))
+
     def test_accepts_true_notch_gmsh_l_bracket_case(self):
         case_path = ROOT / "cases" / "l-bracket-40x40.json"
         resolved = load_case(case_path)

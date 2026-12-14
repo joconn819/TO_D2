@@ -11,6 +11,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def run_case(app, case_path, output):
+    command = [
+        sys.executable, str(ROOT / "tools/topd2.py"), "run", str(case_path),
+        "--executable", str(app), "--output-dir", str(output),
+        "--no-realization",
+    ]
+    completed = subprocess.run(command, capture_output=True, text=True)
+    if completed.returncode != 0:
+        raise RuntimeError(
+            f"case runner failed ({completed.returncode}):\n"
+            f"{completed.stderr}\n{completed.stdout}"
+        )
+    name = json.loads(case_path.read_text(encoding="utf-8"))["name"]
+    return json.loads((output / f"{name}.result.json").read_text(encoding="utf-8"))
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit("usage: test_sampled_heat_reference_cli.py APP")
@@ -19,23 +35,12 @@ def main():
         raise SystemExit(f"compiled app does not exist: {app}")
     case = ROOT / "cases/implicit-ellipse-heat-reference.json"
     with tempfile.TemporaryDirectory(prefix="topd2-sampled-heat-") as tmp:
-        output = Path(tmp) / "outputs"
-        command = [
-            sys.executable, str(ROOT / "tools/topd2.py"), "run", str(case),
-            "--executable", str(app), "--output-dir", str(output),
-            "--no-realization",
-        ]
-        completed = subprocess.run(command, capture_output=True, text=True)
-        if completed.returncode != 0:
-            raise RuntimeError(
-                f"case runner failed ({completed.returncode}):\n"
-                f"{completed.stderr}\n{completed.stdout}"
-            )
+        temp = Path(tmp)
+        output = temp / "outputs"
+        result = run_case(app, case, output)
         name = "implicit-ellipse-heat-reference"
-        result_path = output / f"{name}.result.json"
         resolved_path = output / f"{name}.resolved.json"
         sample_path = output / f"{name}.level-set.csv"
-        result = json.loads(result_path.read_text(encoding="utf-8"))
         resolved = json.loads(resolved_path.read_text(encoding="utf-8"))
         assert result["analysis"] == "sampled_implicit_heat_fixed_density"
         assert result["active_cells"] == 190
@@ -43,11 +48,35 @@ def main():
         assert result["degrees_of_freedom"] == 223
         assert abs(result["inside_area"] - 0.9689810306298503) < 1e-12
         assert abs(result["thermal_compliance"] - 1.782350837600794) < 1e-11
+        assert result["exterior_dirichlet_measure"] == 0.0
         assert result["relative_heat_balance"] < 1e-12
         assert result["relative_algebraic_residual"] < 1e-10
         assert resolved["mesh"]["samples_file"] == sample_path.name
         assert sample_path.is_file()
-        print(json.dumps(result, indent=2, sort_keys=True))
+
+        natural_case = ROOT / "cases/implicit-clipped-circle-heat-natural-reference.json"
+        selected_case = ROOT / "cases/implicit-clipped-circle-heat-xmin-dirichlet-reference.json"
+        natural_result = run_case(
+            app, natural_case, temp / "natural-output")
+        selected_result = run_case(
+            app, selected_case, temp / "selected-output")
+        assert natural_result["exterior_dirichlet_measure"] == 0.0
+        assert 0.8 < selected_result["exterior_dirichlet_measure"] < 1.2
+        assert abs(selected_result["thermal_compliance"] -
+                   natural_result["thermal_compliance"]) > 1e-3
+        print(json.dumps({
+            "reference": result,
+            "clipped_natural": {
+                "exterior_dirichlet_measure": natural_result[
+                    "exterior_dirichlet_measure"],
+                "thermal_compliance": natural_result["thermal_compliance"],
+            },
+            "clipped_xmin_dirichlet": {
+                "exterior_dirichlet_measure": selected_result[
+                    "exterior_dirichlet_measure"],
+                "thermal_compliance": selected_result["thermal_compliance"],
+            },
+        }, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":
