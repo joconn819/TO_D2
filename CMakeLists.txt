@@ -394,6 +394,13 @@ if(BUILD_TESTING)
   add_test(NAME conformal_ellipse_heat2d COMMAND test_conformal_ellipse_heat2d)
   set_tests_properties(conformal_ellipse_heat2d PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
+  add_executable(test_implicit_elasticity2d
+    tests/test_implicit_elasticity2d.cc Models/ImplicitElasticity2D.cc
+    Models/ImplicitHeat2D.cc)
+  deal_ii_setup_target(test_implicit_elasticity2d)
+  add_test(NAME implicit_elasticity2d COMMAND test_implicit_elasticity2d)
+  set_tests_properties(implicit_elasticity2d PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
 
   if(NOT Kokkos_ENABLE_CUDA)
     add_executable(test_heat_sand
