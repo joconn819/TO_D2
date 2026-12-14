@@ -82,6 +82,19 @@ other irregular-mesh design paths. This verifies the fixed-domain derivative
 chain; it does not yet connect a filter to a cut-domain optimizer or establish
 agreement with a conformal boundary patch.
 
+## Full-space cut heat SAND pilot
+
+The cut assembler now exposes its sparse state Jacobian, load vector, and
+per-cell stiffness derivative blocks. A full-space SQP uses those blocks with
+the filtered design variables and cut-volume inequality on the same 190-cell,
+223-DoF ellipse. With filter radius 0.16, SIMP exponent 3, conductivity ratio
+0.02, target volume 0.40, and two SQP updates, thermal compliance falls from
+6.13570 to 6.09564. Final volume is 0.40000 and the reassembled PDE residual
+is 7.77e−16. The run stops at its two-update cap, so it verifies assembly,
+constraint, filter-chain, and state-restoration integration rather than
+convergence. This is an initial full-space SAND path; the planned nested
+density-optimization comparison and matched conformal patch are still open.
+
 ## Clipped exterior-face tag check
 
 A sampled radius-0.91 circle centered at `(-0.437,0)` is clipped by the `x_min` side of a 32×32 background grid on `[-1.2,1.2]²`. The embedded arc uses tag 1; the physical `x_min` face uses exterior tag 10 and receives the manufactured polynomial’s inhomogeneous Nitsche data. Nonmatching face quadrature integrates only the part of the box face inside the sampled domain. The selected face measure is 0.989891, L2 error is 2.23415e−3, algebraic residual is below 1e−9, and total embedded-plus-exterior heat-balance error is 1.62289e−12. Running with tag 10 unselected gives zero exterior Dirichlet measure and L2 error 0.388426, confirming that tag selection changes the solution. Unknown exterior tags are rejected.

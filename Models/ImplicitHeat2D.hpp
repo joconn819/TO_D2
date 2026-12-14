@@ -3,6 +3,7 @@
 #include "../Geometry/SampledLevelSet2D.hpp"
 
 #include <cstddef>
+#include <utility>
 #include <vector>
 
 namespace topd2::models
@@ -24,6 +25,12 @@ namespace topd2::models
 
   struct ImplicitHeatCircleResult2D
   {
+    struct CellStiffnessDerivative
+    {
+      std::vector<std::size_t> dof_indices;
+      // Row-major local derivative matrix dK_cell/d(rho_cell).
+      std::vector<double> entries;
+    };
     unsigned int background_cells = 0;
     unsigned int active_cells = 0;
     unsigned int intersected_cells = 0;
@@ -48,6 +55,15 @@ namespace topd2::models
     std::vector<double> cell_inside_areas;
     std::vector<double> cell_volume_gradient;
     std::vector<double> compliance_density_gradient;
+    // Optional operator data retained for full-space cut-domain optimization.
+    // Sparse global rows contain the assembled state Jacobian including the
+    // density-independent ghost penalty; the cell blocks contain its local
+    // density derivatives.
+    std::vector<std::vector<std::pair<std::size_t, double>>>
+      state_jacobian_rows;
+    std::vector<double> load_vector;
+    std::vector<double> state_solution;
+    std::vector<CellStiffnessDerivative> cell_stiffness_derivatives;
   };
 
   struct ImplicitHeatSampledOptions2D
@@ -104,6 +120,12 @@ namespace topd2::models
    * in this validation slice.
    */
   ImplicitHeatCircleResult2D solve_implicit_heat_density_2d(
+    const geometry::SampledLevelSet2D &level_set,
+    const std::vector<double> &active_density,
+    const ImplicitHeatDensityOptions2D &options = {});
+
+  /** Assemble the cut-domain SAND state operator without solving its state. */
+  ImplicitHeatCircleResult2D assemble_implicit_heat_density_system_2d(
     const geometry::SampledLevelSet2D &level_set,
     const std::vector<double> &active_density,
     const ImplicitHeatDensityOptions2D &options = {});

@@ -1,4 +1,5 @@
 #include "../Models/ImplicitHeat2D.hpp"
+#include "../Models/ImplicitHeatSAND2D.hpp"
 #include "../Design/DensityFilterFromPoints.hpp"
 
 #include <Kokkos_Core.hpp>
@@ -130,14 +131,66 @@ int main(int argc, char **argv)
   const auto cut_fd_errors =
     cut_design_index < active_density.size() ?
       density_fd_error(cut_design_index) : std::array<double, 2>{{1.0, 1.0}};
+  const auto sparse_entry = [](const auto &rows,
+                               const std::size_t row,
+                               const std::size_t column) {
+    for (const auto &[candidate, value] : rows[row])
+      if (candidate == column)
+        return value;
+    return 0.0;
+  };
+  constexpr double stiffness_step = 1e-5;
+  auto cut_plus_density = active_density;
+  auto cut_minus_density = active_density;
+  cut_plus_density[cut_design_index] += stiffness_step;
+  cut_minus_density[cut_design_index] -= stiffness_step;
+  const auto cut_plus_system =
+    topd2::models::assemble_implicit_heat_density_system_2d(
+      ellipse_level_set, cut_plus_density, density_options);
+  const auto cut_minus_system =
+    topd2::models::assemble_implicit_heat_density_system_2d(
+      ellipse_level_set, cut_minus_density, density_options);
+  const auto &cut_stiffness_derivative =
+    density_state.cell_stiffness_derivatives[cut_design_index];
+  const std::size_t local_dofs =
+    cut_stiffness_derivative.dof_indices.size();
+  double cut_state_jacobian_fd_error = 0.0;
+  for (std::size_t i = 0; i < local_dofs; ++i)
+    for (std::size_t j = 0; j < local_dofs; ++j)
+      {
+        const std::size_t row = cut_stiffness_derivative.dof_indices[i];
+        const std::size_t column = cut_stiffness_derivative.dof_indices[j];
+        const double finite_difference =
+          (sparse_entry(cut_plus_system.state_jacobian_rows, row, column) -
+           sparse_entry(cut_minus_system.state_jacobian_rows, row, column)) /
+          (2.0 * stiffness_step);
+        const double analytic = cut_stiffness_derivative.entries[
+          i * local_dofs + j];
+        cut_state_jacobian_fd_error = std::max(
+          cut_state_jacobian_fd_error,
+          std::abs(analytic - finite_difference) /
+            std::max(1.0, std::abs(finite_difference)));
+      }
+  double state_residual_error = 0.0;
+  for (std::size_t row = 0; row < density_state.state_solution.size(); ++row)
+    {
+      double value = -density_state.load_vector[row];
+      for (const auto &[column, coefficient] :
+           density_state.state_jacobian_rows[row])
+        value += coefficient * density_state.state_solution[column];
+      state_residual_error = std::max(state_residual_error, std::abs(value));
+    }
   const double volume_gradient_error =
     density_state.cell_volume_gradient.empty() ? 1.0 :
       std::abs(std::accumulate(density_state.cell_volume_gradient.begin(),
                                density_state.cell_volume_gradient.end(), 0.0) -
                1.0);
 
-  using CutFilter = topd2::DensityFilterFromPoints<Kokkos::Serial, 2>;
-  using FilterView = Kokkos::View<double *, Kokkos::HostSpace>;
+  using FilterExecutionSpace = Kokkos::DefaultHostExecutionSpace;
+  using CutFilter =
+    topd2::DensityFilterFromPoints<FilterExecutionSpace, 2>;
+  using FilterView = Kokkos::View<
+    double *, typename FilterExecutionSpace::memory_space>;
   std::vector<CutFilter::Point> active_centers;
   active_centers.reserve(density_state.active_background_cell_indices.size());
   const double cell_dx = (ellipse_level_set.x_max() - ellipse_level_set.x_min()) /
@@ -208,6 +261,13 @@ int main(int argc, char **argv)
   const double filtered_volume_gradient_sum_error = std::abs(
     std::accumulate(volume_design_gradient.begin(),
                     volume_design_gradient.end(), 0.0) - 1.0);
+  topd2::models::ImplicitHeatSANDOptions2D cut_sand_options;
+  cut_sand_options.density = density_options;
+  cut_sand_options.density_filter_radius = 0.16;
+  cut_sand_options.maximum_volume_fraction = 0.4;
+  cut_sand_options.maximum_iterations = 2;
+  const auto cut_sand = topd2::models::optimize_implicit_heat_sand_2d(
+    ellipse_level_set, cut_sand_options);
 
   constexpr std::size_t clipped_n = 33;
   constexpr double clipped_box_half_width = 1.2;
@@ -346,7 +406,20 @@ int main(int argc, char **argv)
       filtered_cut_fd_errors[0] > 2e-4 ||
       filtered_interior_fd_errors[1] > 1e-8 ||
       filtered_cut_fd_errors[1] > 1e-8 ||
-      filtered_volume_gradient_sum_error > 1e-12)
+      filtered_volume_gradient_sum_error > 1e-12 ||
+      cut_state_jacobian_fd_error > 2e-7 || state_residual_error > 1e-9 ||
+      !cut_plus_system.state_solution.empty() ||
+      cut_plus_system.state_jacobian_rows.size() !=
+        density_state.state_jacobian_rows.size() ||
+      cut_sand.final_design_density.size() != active_density.size() ||
+      cut_sand.final_analysis.state_solution.size() !=
+        cut_sand.final_temperature.size() ||
+      cut_sand.final_volume_fraction >
+        cut_sand_options.maximum_volume_fraction + 1e-7 ||
+      cut_sand.final_pde_residual_inf > 1e-8 ||
+      cut_sand.optimizer.qp_solves == 0 ||
+      !(cut_sand.final_analysis.thermal_compliance <
+        cut_sand.initial_analysis.thermal_compliance - 1e-6))
     {
       std::cerr << "cut-domain SIMP compliance or volume derivative failed: "
                 << interior_fd_errors[0] << "/" << cut_fd_errors[0] << "/"
@@ -356,7 +429,12 @@ int main(int argc, char **argv)
                 << filtered_cut_fd_errors[0] << "/"
                 << filtered_interior_fd_errors[1] << "/"
                 << filtered_cut_fd_errors[1] << "/"
-                << filtered_volume_gradient_sum_error << '\n';
+                << filtered_volume_gradient_sum_error << "; matrix "
+                << cut_state_jacobian_fd_error << "/"
+                << state_residual_error << "; SAND "
+                << cut_sand.final_volume_fraction << "/"
+                << cut_sand.final_pde_residual_inf << "/"
+                << cut_sand.optimizer.stop_reason << '\n';
       return 1;
     }
 
@@ -460,6 +538,14 @@ int main(int argc, char **argv)
             << filtered_interior_fd_errors[1] << "/"
             << filtered_cut_fd_errors[1] << ", filtered volume gradient sum "
             << filtered_volume_gradient_sum_error
+            << ", cut stiffness Jacobian FD error "
+            << cut_state_jacobian_fd_error << ", state residual "
+            << state_residual_error << ", cut SAND objective "
+            << cut_sand.initial_analysis.thermal_compliance << "/"
+            << cut_sand.final_analysis.thermal_compliance << ", volume "
+            << cut_sand.final_volume_fraction << ", PDE residual "
+            << cut_sand.final_pde_residual_inf << ", SAND stop "
+            << cut_sand.optimizer.stop_reason
             << ", clipped boundary measure "
             << clipped.exterior_dirichlet_measure << ", clipped balance "
             << clipped.relative_heat_balance << ", clipped L2 "
