@@ -1,9 +1,10 @@
-#include "../Geometry/CutCell2D.hpp"
+#include "../Geometry/CutCellDomain2D.hpp"
 
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -89,6 +90,8 @@ int main()
 {
   using topd2::geometry::CellLocation2D;
   using topd2::geometry::cut_cell_geometry;
+  using topd2::geometry::implicit_interface_boundary_tag_2d;
+  using topd2::geometry::make_cut_cell_domain_2d;
 
   // phi=x+y-0.5 has an exact straight interface and a triangular inside area.
   const auto diagonal = from_ccw({-0.5, 0.5, 1.5, 0.5});
@@ -260,7 +263,101 @@ int main()
   if (!rejected_bad_sample_count || !rejected_bad_cell_index)
     return fail("invalid cut-cell query was not rejected");
 
+  // Assemble a global descriptor for an analytic circle sampled on a
+  // background grid. Its embedded contour should stitch into one closed
+  // component and every retained cut cell should map to one active index.
+  constexpr std::size_t nodes_per_axis = 41;
+  constexpr double radius = 0.31;
+  std::vector<double> circle_samples;
+  circle_samples.reserve(nodes_per_axis * nodes_per_axis);
+  for (std::size_t j = 0; j < nodes_per_axis; ++j)
+    for (std::size_t i = 0; i < nodes_per_axis; ++i)
+      {
+        const double x = static_cast<double>(i) /
+                         static_cast<double>(nodes_per_axis - 1);
+        const double y = static_cast<double>(j) /
+                         static_cast<double>(nodes_per_axis - 1);
+        circle_samples.push_back(std::hypot(x - 0.5, y - 0.5) - radius);
+      }
+  const SampledLevelSet2D sampled_circle(0.0,
+                                         1.0,
+                                         0.0,
+                                         1.0,
+                                         nodes_per_axis,
+                                         nodes_per_axis,
+                                         std::move(circle_samples));
+  const auto domain = make_cut_cell_domain_2d(sampled_circle, 16);
+  const std::size_t background_cells =
+    (nodes_per_axis - 1) * (nodes_per_axis - 1);
+  if (domain.cells.size() != background_cells ||
+      domain.active_index_by_background_cell.size() != background_cells ||
+      domain.active_background_cell_indices.empty() ||
+      domain.active_background_cell_indices.size() >= background_cells ||
+      domain.interface_segments.empty() ||
+      domain.interface_component_count != 1 ||
+      domain.closed_interface_component_count != 1 ||
+      domain.nonmanifold_interface_vertex_count != 0)
+    return fail("sampled circle active cells or interface topology failed");
+
+  double sampled_area = 0.0;
+  std::size_t retained_cells = 0;
+  for (std::size_t background = 0; background < domain.cells.size(); ++background)
+    {
+      const auto active = domain.active_index_by_background_cell[background];
+      const auto &cell = domain.cells[background];
+      if (cell.location == CellLocation2D::outside)
+        {
+          if (active != std::numeric_limits<std::size_t>::max())
+            return fail("outside cell was assigned an active index");
+          continue;
+        }
+      if (active == std::numeric_limits<std::size_t>::max() ||
+          active >= domain.active_background_cell_indices.size() ||
+          domain.active_background_cell_indices[active] != background)
+        return fail("active background-cell mapping is not reversible");
+      sampled_area += cell.estimated_inside_area_fraction /
+                      static_cast<double>(background_cells);
+      ++retained_cells;
+    }
+  if (retained_cells != domain.active_background_cell_indices.size() ||
+      !close(sampled_area, std::acos(-1.0) * radius * radius, 0.01))
+    return fail("sampled circle active-cell area estimate failed");
+
+  double interface_length = 0.0;
+  for (const auto &tagged : domain.interface_segments)
+    {
+      if (tagged.boundary_tag != implicit_interface_boundary_tag_2d ||
+          tagged.active_cell_index !=
+            domain.active_index_by_background_cell[tagged.background_cell_index] ||
+          tagged.component_index != 0)
+        return fail("global implicit-interface tag or cell mapping failed");
+      interface_length += tagged.geometry.length;
+    }
+  if (!close(interface_length, 2.0 * std::acos(-1.0) * radius, 0.02))
+    return fail("sampled circle stitched interface length is inaccurate");
+
+  const auto outside_zero_domain =
+    make_cut_cell_domain_2d(isolated_zero_outside);
+  const auto inside_zero_domain =
+    make_cut_cell_domain_2d(isolated_zero_inside);
+  if (!outside_zero_domain.active_background_cell_indices.empty() ||
+      inside_zero_domain.active_background_cell_indices.size() != 1)
+    return fail("zero-only contacts produced the wrong active-cell selection");
+
+  bool rejected_ambiguous_domain = false;
+  try
+    {
+      (void)make_cut_cell_domain_2d(near_zero_saddle);
+    }
+  catch (const std::invalid_argument &)
+    {
+      rejected_ambiguous_domain = true;
+    }
+  if (!rejected_ambiguous_domain)
+    return fail("ambiguous cut topology was accepted into the domain descriptor");
+
   std::cout << "cut-cell classifications, segments, normals, quadrature, "
-               "zero contacts, saddles, and scale invariance passed\n";
+               "zero contacts, saddles, scale invariance, and global topology "
+               "passed\n";
   return 0;
 }
