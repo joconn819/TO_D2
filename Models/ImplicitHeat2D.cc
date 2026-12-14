@@ -850,10 +850,19 @@ namespace topd2::models
                           gradients[q] * surface_values->normal_vector(q);
                         if (homogeneous_dirichlet)
                           {
+                            const double nitsche_normal_gradient =
+                              normal_gradient - penalty_h / h *
+                                (values[q] - boundary_value);
+                            const double nitsche_contribution =
+                              local_conductivity * nitsche_normal_gradient *
+                              nitsche_normal_gradient *
+                              surface_values->JxW(q);
+                            result.compliance_nitsche_flux_hadamard_estimate +=
+                              nitsche_contribution;
                             const double contribution = local_conductivity *
                               normal_gradient * normal_gradient *
                               surface_values->JxW(q);
-                            result.compliance_hadamard_derivative_estimate +=
+                            result.compliance_raw_flux_hadamard_estimate +=
                               contribution;
                             const std::size_t cells_x =
                               sampled_level_set.cells_x();
@@ -886,14 +895,24 @@ namespace topd2::models
                               tx * (1.0 - ty),
                               tx * ty,
                               (1.0 - tx) * ty}};
-                            if (result.compliance_hadamard_nodal_weights.empty())
-                              result.compliance_hadamard_nodal_weights.assign(
-                                sampled_level_set.nx() *
-                                  sampled_level_set.ny(),
-                                0.0);
+                            if (result.compliance_raw_flux_hadamard_nodal_weights.empty())
+                              {
+                                const std::size_t node_count =
+                                  sampled_level_set.nx() *
+                                  sampled_level_set.ny();
+                                result.compliance_raw_flux_hadamard_nodal_weights.assign(
+                                  node_count, 0.0);
+                                result.compliance_nitsche_flux_hadamard_nodal_weights.assign(
+                                  node_count, 0.0);
+                              }
                             for (unsigned int corner = 0; corner < 4; ++corner)
-                              result.compliance_hadamard_nodal_weights[
-                                nodes[corner]] += contribution * basis[corner];
+                              {
+                                result.compliance_raw_flux_hadamard_nodal_weights[
+                                  nodes[corner]] += contribution * basis[corner];
+                                result.compliance_nitsche_flux_hadamard_nodal_weights[
+                                  nodes[corner]] +=
+                                    nitsche_contribution * basis[corner];
+                              }
                           }
                         const double adjoint_normal_gradient =
                           adjoint_gradients[q] *

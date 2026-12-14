@@ -1,6 +1,7 @@
 {
-  "benchmark": "constant-source compliance shape derivative for an embedded disk",
+  "benchmark": "fixed-density sampled cut-heat compliance shape-gradient estimate",
   "problem": {
+    "geometry": "shifted disk",
     "center": [
       0.037,
       -0.023
@@ -12,36 +13,38 @@
     "minimum_conductivity_ratio": 0.02,
     "conductivity": 0.2891325,
     "embedded_boundary": "homogeneous Dirichlet",
-    "background_bounds": [
-      -1,
-      1,
-      -1,
-      1
-    ],
+    "default_nitsche_penalty": 10.0,
+    "default_ghost_penalty": 0.5,
     "finite_difference_epsilon_over_h": 0.5,
-    "nonuniform_speed": "1+0.3*cos(theta)"
+    "speeds": [
+      "1+0.3*cos(theta)",
+      "1+0.3*cos(4*theta)"
+    ]
   },
   "exact": {
     "compliance": 2.29394171827,
     "unit_outward_compliance_derivative": 16.0978366194
   },
-  "runs": [
+  "resolutions": [
     {
       "nodes": [
         129,
         129
       ],
       "dofs": 4472,
-      "area": 1.02057558678,
-      "compliance": 2.29255371883,
-      "flux_estimate": 15.1726764261,
-      "flux_relative_error": 0.0574710885188,
+      "raw_flux_estimate": 15.1726764261,
+      "raw_flux_relative_error": 0.0574710885188,
+      "nitsche_flux_estimate": 16.0949778237,
+      "nitsche_flux_relative_error": 0.0001775888132,
       "unit_speed_fd": 16.0967610366,
       "unit_speed_fd_relative_error": 6.68153678279e-05,
-      "nonuniform_nodal_prediction": 15.1695331343,
-      "nonuniform_fd": 16.0966388179,
-      "nonuniform_relative_error": 0.0611162964208,
-      "maximum_residual": 8.49363981925e-15,
+      "cos_theta_nodal_prediction": 16.0949625327,
+      "cos_theta_fd": 16.0966388179,
+      "cos_theta_relative_error": 0.0001041388341,
+      "cos_4theta_nodal_prediction": 16.0928251923,
+      "cos_4theta_fd": 16.0938990023,
+      "cos_4theta_relative_error": 6.67215570226e-05,
+      "maximum_residual": 1.05070032536e-14,
       "maximum_heat_balance": 2.02800126263e-14
     },
     {
@@ -50,17 +53,17 @@
         257
       ],
       "dofs": 17302,
-      "area": 1.02067149369,
-      "compliance": 2.29362346556,
-      "flux_estimate": 15.6381555509,
-      "flux_relative_error": 0.0285554562038,
+      "raw_flux_estimate": 15.6381555509,
+      "raw_flux_relative_error": 0.0285554562038,
+      "nitsche_flux_estimate": 16.0971212856,
+      "nitsche_flux_relative_error": 4.44366418241e-05,
       "unit_speed_fd": 16.0975376996,
       "unit_speed_fd_relative_error": 1.85689418255e-05,
-      "nonuniform_nodal_prediction": 15.636793167,
-      "nonuniform_fd": 16.0975763053,
-      "nonuniform_relative_error": 0.0294678795957,
-      "maximum_residual": 3.02291828722e-15,
-      "maximum_heat_balance": 5.03181285236e-15
+      "cos_theta_nodal_prediction": 16.0971206745,
+      "cos_theta_fd": 16.0975763053,
+      "cos_theta_relative_error": 2.83043106214e-05,
+      "maximum_residual": 3.07528525215e-15,
+      "maximum_heat_balance": 9.89248171636e-15
     },
     {
       "nodes": [
@@ -68,22 +71,60 @@
         513
       ],
       "dofs": 68056,
-      "area": 1.02069546371,
-      "compliance": 2.29386596624,
-      "flux_estimate": 15.8698589639,
-      "flux_relative_error": 0.0141620057958,
+      "raw_flux_estimate": 15.8698589639,
+      "raw_flux_relative_error": 0.0141620057958,
+      "nitsche_flux_estimate": 16.097658715,
+      "nitsche_flux_relative_error": 1.1051447732e-05,
       "unit_speed_fd": 16.0977750399,
       "unit_speed_fd_relative_error": 3.8253308733e-06,
-      "nonuniform_nodal_prediction": 15.8697282113,
-      "nonuniform_fd": 16.0977724824,
-      "nonuniform_relative_error": 0.0143697653812,
-      "maximum_residual": 3.59227250059e-14,
-      "maximum_heat_balance": 3.59227250059e-14
+      "cos_theta_nodal_prediction": 16.0976586744,
+      "cos_theta_fd": 16.0977724824,
+      "cos_theta_relative_error": 7.0697980185e-06,
+      "cos_4theta_nodal_prediction": 16.0976219915,
+      "cos_4theta_fd": 16.0976952297,
+      "cos_4theta_relative_error": 4.54960781387e-06,
+      "maximum_residual": 3.34454686168e-15,
+      "maximum_heat_balance": 3.59227295636e-14
+    }
+  ],
+  "parameter_screen_129x129": [
+    {
+      "nitsche_penalty": 5.0,
+      "ghost_penalty": 0.5,
+      "nitsche_flux_estimate": 16.0947230943,
+      "nitsche_nodal_prediction": 16.0947195108,
+      "nonuniform_fd": 16.0966817721,
+      "relative_error": 0.000121919574
+    },
+    {
+      "nitsche_penalty": 20.0,
+      "ghost_penalty": 0.5,
+      "nitsche_flux_estimate": 16.0957312112,
+      "nitsche_nodal_prediction": 16.0956967138,
+      "nonuniform_fd": 16.0966110028,
+      "relative_error": 5.68033194405e-05
+    },
+    {
+      "nitsche_penalty": 10.0,
+      "ghost_penalty": 0.0,
+      "nitsche_flux_estimate": 16.095811957,
+      "nitsche_nodal_prediction": 16.0957973992,
+      "nonuniform_fd": 16.0969749163,
+      "relative_error": 7.31568051191e-05
+    },
+    {
+      "nitsche_penalty": 10.0,
+      "ghost_penalty": 1.0,
+      "nitsche_flux_estimate": 16.0952043204,
+      "nitsche_nodal_prediction": 16.0951810318,
+      "nonuniform_fd": 16.0963545353,
+      "relative_error": 7.29102430818e-05
     }
   ],
   "runtime_513": {
-    "wall_seconds": 17.68,
-    "maximum_resident_set_kib": 313720,
+    "states": 13,
+    "wall_seconds": 20.9,
+    "maximum_resident_set_kib": 408024,
     "memory_limit_gib": 4
   }
 }

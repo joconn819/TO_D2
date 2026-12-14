@@ -20,6 +20,8 @@ int main(const int argc, char **argv)
   constexpr double minimum_conductivity_ratio = 0.02;
   const unsigned int nx = argc > 1 ? std::stoul(argv[1]) : 129;
   const unsigned int ny = nx;
+  const double nitsche_penalty = argc > 2 ? std::stod(argv[2]) : 10.0;
+  const double ghost_penalty = argc > 3 ? std::stod(argv[3]) : 0.5;
   constexpr double x_min = -1.0, x_max = 1.0;
   constexpr double y_min = -1.0, y_max = 1.0;
   const double hx = (x_max - x_min) / (nx - 1);
@@ -43,6 +45,8 @@ int main(const int argc, char **argv)
     const auto preview = solve_implicit_heat_sampled_2d(level_set);
     std::vector<double> density(preview.active_cells, density_value);
     ImplicitHeatDensityOptions2D options;
+    options.nitsche_penalty = nitsche_penalty;
+    options.ghost_penalty = ghost_penalty;
     options.source = source;
     options.minimum_density = 0.05;
     options.minimum_conductivity_ratio = minimum_conductivity_ratio;
@@ -73,26 +77,37 @@ int main(const int argc, char **argv)
         nodal_speed[j * nx + i] = 1.0 + 0.3 * std::cos(theta);
       }
   double nodal_prediction = 0.0;
+  double nitsche_nodal_prediction = 0.0;
   for (std::size_t i = 0; i < nodal_speed.size(); ++i)
-    if (i < base.compliance_hadamard_nodal_weights.size())
+    if (i < base.compliance_raw_flux_hadamard_nodal_weights.size())
       nodal_prediction +=
-        base.compliance_hadamard_nodal_weights[i] * nodal_speed[i];
+        base.compliance_raw_flux_hadamard_nodal_weights[i] * nodal_speed[i];
+  for (std::size_t i = 0;
+       i < base.compliance_nitsche_flux_hadamard_nodal_weights.size(); ++i)
+    nitsche_nodal_prediction +=
+      base.compliance_nitsche_flux_hadamard_nodal_weights[i] * nodal_speed[i];
   std::cout << std::setprecision(12)
             << "circle radius=" << radius << " nodes=" << nx << 'x' << ny
+            << " nitsche_penalty=" << nitsche_penalty
+            << " ghost_penalty=" << ghost_penalty
             << " dofs=" << base.degrees_of_freedom
             << " cut_area=" << base.inside_area
             << " exact_area=" << pi * radius * radius
             << " compliance=" << base.thermal_compliance
             << " exact_compliance=" << exact_compliance
-            << " flux_shape_derivative_estimate="
-            << base.compliance_hadamard_derivative_estimate
+            << " raw_flux_estimate="
+            << base.compliance_raw_flux_hadamard_estimate
+            << " nitsche_flux_estimate="
+            << base.compliance_nitsche_flux_hadamard_estimate
+            << " nitsche_nodal_prediction=" << nitsche_nodal_prediction
             << " exact_shape_derivative=" << exact_derivative
             << " flux_relative_error="
-            << std::abs(base.compliance_hadamard_derivative_estimate -
+            << std::abs(base.compliance_raw_flux_hadamard_estimate -
                         exact_derivative) / exact_derivative
             << " nodal_gradient_sum="
-            << std::accumulate(base.compliance_hadamard_nodal_weights.begin(),
-                               base.compliance_hadamard_nodal_weights.end(),
+            << std::accumulate(
+                 base.compliance_raw_flux_hadamard_nodal_weights.begin(),
+                 base.compliance_raw_flux_hadamard_nodal_weights.end(),
                                0.0)
             << " nonuniform_prediction=" << nodal_prediction
             << " heat_balance=" << base.relative_heat_balance
@@ -134,12 +149,48 @@ int main(const int argc, char **argv)
   std::cout << "nonuniform_epsilon_over_h=0.5 fd_derivative="
             << finite_difference
             << " nodal_prediction=" << nodal_prediction
+            << " nitsche_nodal_prediction=" << nitsche_nodal_prediction
             << " exact_derivative=" << exact_derivative
             << " relative_error="
             << std::abs(finite_difference - nodal_prediction) /
                  std::max(std::abs(nodal_prediction), 1e-30)
+            << " nitsche_relative_error="
+            << std::abs(finite_difference - nitsche_nodal_prediction) /
+                 std::max(std::abs(nitsche_nodal_prediction), 1e-30)
             << " residual_max="
             << std::max(plus.relative_algebraic_residual,
                         minus.relative_algebraic_residual)
+            << '\n';
+
+  std::vector<double> high_frequency_speed(nx * ny);
+  double high_frequency_prediction = 0.0;
+  for (unsigned int j = 0; j < ny; ++j)
+    for (unsigned int i = 0; i < nx; ++i)
+      {
+        const double x = x_min + hx * i;
+        const double y = y_min + hy * j;
+        const double theta = std::atan2(y - cy, x - cx);
+        const std::size_t node = j * nx + i;
+        high_frequency_speed[node] = 1.0 + 0.3 * std::cos(4.0 * theta);
+        high_frequency_prediction +=
+          base.compliance_nitsche_flux_hadamard_nodal_weights[node] *
+          high_frequency_speed[node];
+      }
+  for (std::size_t i = 0; i < base_samples.size(); ++i)
+    {
+      plus_samples[i] = base_samples[i] - epsilon * high_frequency_speed[i];
+      minus_samples[i] = base_samples[i] + epsilon * high_frequency_speed[i];
+    }
+  const auto high_plus = solve_samples(plus_samples);
+  const auto high_minus = solve_samples(minus_samples);
+  const double high_frequency_fd =
+    (high_plus.thermal_compliance - high_minus.thermal_compliance) /
+    (2.0 * epsilon);
+  std::cout << "high_frequency_speed=1+0.3*cos(4theta) fd_derivative="
+            << high_frequency_fd
+            << " nitsche_nodal_prediction=" << high_frequency_prediction
+            << " relative_error="
+            << std::abs(high_frequency_fd - high_frequency_prediction) /
+                 std::max(std::abs(high_frequency_prediction), 1e-30)
             << '\n';
 }

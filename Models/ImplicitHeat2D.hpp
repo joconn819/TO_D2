@@ -62,11 +62,16 @@ namespace topd2::models
     double exterior_dirichlet_measure = 0.0;
     double thermal_compliance = 0.0;
     // Continuum Hadamard flux estimate for homogeneous embedded Dirichlet
-    // compliance, using k*(du/dn)^2 on the embedded boundary.
-    double compliance_hadamard_derivative_estimate = 0.0;
-    // Row-major level-set-node weights whose dot product with a nodal outward
-    // speed approximates that flux estimate.
-    std::vector<double> compliance_hadamard_nodal_weights;
+    // compliance, using the raw finite-element normal gradient.
+    double compliance_raw_flux_hadamard_estimate = 0.0;
+    // Row-major level-set-node weights for the raw normal-gradient estimate.
+    std::vector<double> compliance_raw_flux_hadamard_nodal_weights;
+    // Hadamard estimate formed from the symmetric-Nitsche numerical flux
+    // grad_n(u)-gamma/h*(u-g), which is the preferred flux recovery here.
+    double compliance_nitsche_flux_hadamard_estimate = 0.0;
+    // Row-major level-set-node weights whose dot product with nodal outward
+    // speed approximates the Nitsche-flux Hadamard estimate.
+    std::vector<double> compliance_nitsche_flux_hadamard_nodal_weights;
     double design_volume_fraction = 0.0;
     std::vector<std::size_t> active_background_cell_indices;
     std::vector<double> cell_inside_areas;
