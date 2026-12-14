@@ -1,0 +1,245 @@
+[
+  {
+    "placement": "p0",
+    "ghost_penalty": 0.5,
+    "omega": 1.85,
+    "iterations": 52,
+    "solve_seconds": 0.012044626,
+    "residual": 9.425093543991598e-13,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p0",
+    "ghost_penalty": 0.5,
+    "omega": 1.9,
+    "iterations": 63,
+    "solve_seconds": 0.014567462,
+    "residual": 1.2821330111128232e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p0",
+    "ghost_penalty": 0.5,
+    "omega": 1.95,
+    "iterations": 83,
+    "solve_seconds": 0.01937228,
+    "residual": 1.3134458305261397e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p0",
+    "ghost_penalty": 0.625,
+    "omega": 1.85,
+    "iterations": 51,
+    "solve_seconds": 0.011920833,
+    "residual": 1.0665237431358914e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p0",
+    "ghost_penalty": 0.625,
+    "omega": 1.9,
+    "iterations": 60,
+    "solve_seconds": 0.013946221,
+    "residual": 1.4860894835076682e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p0",
+    "ghost_penalty": 0.625,
+    "omega": 1.95,
+    "iterations": 79,
+    "solve_seconds": 0.018169112,
+    "residual": 2.176403697767144e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p0",
+    "ghost_penalty": 0.75,
+    "omega": 1.85,
+    "iterations": 51,
+    "solve_seconds": 0.011893892,
+    "residual": 8.406938667433865e-13,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p0",
+    "ghost_penalty": 0.75,
+    "omega": 1.9,
+    "iterations": 61,
+    "solve_seconds": 0.014170263,
+    "residual": 1.0361223155558107e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p0",
+    "ghost_penalty": 0.75,
+    "omega": 1.95,
+    "iterations": 80,
+    "solve_seconds": 0.018198607,
+    "residual": 1.3866175748516443e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p1",
+    "ghost_penalty": 0.5,
+    "omega": 1.85,
+    "iterations": 51,
+    "solve_seconds": 0.011736946,
+    "residual": 1.716921126715616e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p1",
+    "ghost_penalty": 0.5,
+    "omega": 1.9,
+    "iterations": 62,
+    "solve_seconds": 0.01406269,
+    "residual": 1.6609030769149137e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p1",
+    "ghost_penalty": 0.5,
+    "omega": 1.95,
+    "iterations": 82,
+    "solve_seconds": 0.018791455,
+    "residual": 2.2559816841130876e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p1",
+    "ghost_penalty": 0.625,
+    "omega": 1.85,
+    "iterations": 51,
+    "solve_seconds": 0.012117283,
+    "residual": 1.0400953448743959e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p1",
+    "ghost_penalty": 0.625,
+    "omega": 1.9,
+    "iterations": 60,
+    "solve_seconds": 0.014537255,
+    "residual": 1.3848623254873572e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p1",
+    "ghost_penalty": 0.625,
+    "omega": 1.95,
+    "iterations": 80,
+    "solve_seconds": 0.019024845,
+    "residual": 1.203425080437889e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p1",
+    "ghost_penalty": 0.75,
+    "omega": 1.85,
+    "iterations": 51,
+    "solve_seconds": 0.011891317,
+    "residual": 1.038515053137438e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p1",
+    "ghost_penalty": 0.75,
+    "omega": 1.9,
+    "iterations": 62,
+    "solve_seconds": 0.014538648,
+    "residual": 1.093891109420001e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p1",
+    "ghost_penalty": 0.75,
+    "omega": 1.95,
+    "iterations": 82,
+    "solve_seconds": 0.019356971,
+    "residual": 1.4284520392317765e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p2",
+    "ghost_penalty": 0.5,
+    "omega": 1.85,
+    "iterations": 52,
+    "solve_seconds": 0.012084842,
+    "residual": 1.0505047330764824e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p2",
+    "ghost_penalty": 0.5,
+    "omega": 1.9,
+    "iterations": 62,
+    "solve_seconds": 0.014113125,
+    "residual": 1.7398965605178595e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p2",
+    "ghost_penalty": 0.5,
+    "omega": 1.95,
+    "iterations": 83,
+    "solve_seconds": 0.019278012,
+    "residual": 1.401931918064492e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p2",
+    "ghost_penalty": 0.625,
+    "omega": 1.85,
+    "iterations": 51,
+    "solve_seconds": 0.011749049,
+    "residual": 7.406225888514857e-13,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p2",
+    "ghost_penalty": 0.625,
+    "omega": 1.9,
+    "iterations": 60,
+    "solve_seconds": 0.013747056,
+    "residual": 1.7545165162115884e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p2",
+    "ghost_penalty": 0.625,
+    "omega": 1.95,
+    "iterations": 80,
+    "solve_seconds": 0.018329464,
+    "residual": 1.7227790290597852e-12,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p2",
+    "ghost_penalty": 0.75,
+    "omega": 1.85,
+    "iterations": 51,
+    "solve_seconds": 0.011520779,
+    "residual": 8.831214695038002e-13,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p2",
+    "ghost_penalty": 0.75,
+    "omega": 1.9,
+    "iterations": 61,
+    "solve_seconds": 0.014024058,
+    "residual": 8.934011258509533e-13,
+    "empty_cells": 0
+  },
+  {
+    "placement": "p2",
+    "ghost_penalty": 0.75,
+    "omega": 1.95,
+    "iterations": 81,
+    "solve_seconds": 0.018455461,
+    "residual": 9.027518058467341e-13,
+    "empty_cells": 0
+  }
+]

@@ -62,20 +62,22 @@ With SSOR `ω=1.6`, the matched 129×113 comparison is:
 
 Five repeated solves had identical iteration counts in every row. All runs had no empty cut quadrature; the maximum normalized algebraic residual was `3.54e−12` without the penalty and `1.03e−12` with it. The affine target L2 deviations were `1.44e−10`–`1.49e−10` without the penalty and `4.29e−11`–`4.76e−11` with it. Relative to the 65×57 study, the penalty keeps iteration growth modest on these two grids, while the no-penalty counts increase sharply for some placements. This is a two-resolution fixed-density check, not an asymptotic conditioning claim.
 
+A 72-case 129×113 SSOR tuning grid then varied `γ={0.25,0.375,0.5,0.625,0.75}` and `ω={1.4,1.6,1.8,1.85,1.9,1.95}`. The best shared count is 49 iterations at `γ=0.625` or `0.75`, `ω=1.8`. Five-repeat comparisons show `γ=0.625, ω=1.8` gives 49 iterations at every placement and median solve times of 11.55, 11.37, and 11.37 ms, versus 57 iterations and 13.23, 13.25, and 13.14 ms at the previous `γ=0.5, ω=1.6`. The tuned setting reduces the repeated solve medians by 12.7–14.2%. The nearby `γ=0.5, ω=1.8` setting needs 49–50 iterations; `γ=0.75` also gives 49, so `γ=0.625` is the lower-penalty choice on this plateau. Raising `ω` to 1.85–1.95 worsens iteration counts and solve time. Across the 72 sweep cases and 45 repeats, no cut quadrature is empty and normalized residuals stay below `2.26e−12`. This is a bounded fixed-density tuning result; it does not justify a universal default or a SAND KKT change. The full archive is in [`resolution-129x113/ssor-tuning/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/resolution-129x113/ssor-tuning/).
+
 Across all 18 direct/iterative configurations, every solve completed. The maximum iterative algebraic residual normalized by `max(1, ||b||∞)` was `1.79e−12`; direct residuals under the same normalization were below `4.0e−16`. The affine target L2 deviation remained below `2.0e−9`. At this resolution, γ=0.5 cut SSOR iterations by 39–67% and Jacobi iterations by 33–60%; SSOR also had lower iteration counts and solve medians than Jacobi in every matched configuration. The five-run median SSOR solve time was 1.6–3.0× lower with the penalty. These are small fixed-density state solves on this mesh and machine; they do not establish optimization-level or asymptotic performance.
 
-The direct run's factorization time is reported separately from its solve time. The CG timings exclude assembly and preconditioner setup (reported separately) and should not be read as full-process speedups. The penalty changes the operator but preserves the affine manufactured field; direct reference errors remain at the same small scale. No density optimization, ghost-penalty parameter sweep, or SAND KKT preconditioner is covered. The production optimizer remains stopped.
+The direct run's factorization time is reported separately from its solve time. The CG timings exclude assembly and preconditioner setup (reported separately) and should not be read as full-process speedups. The penalty changes the operator but preserves the affine manufactured field; direct reference errors remain at the same small scale. No density optimization or SAND KKT preconditioner is covered. The penalty and SSOR sweeps apply only to these fixed-density sampled state solves. The production optimizer remains stopped.
 
 ## Reproduction
 
-The archive contains the 18 comparison cases, 90 penalty/SSOR-sweep cases, 129×113 iterative cases, three nodal fields per resolution, initial results, repeated iterative solves, and cut-fraction checks in [`docs/assets/data/implicit-elasticity-cut-preconditioning/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/).
+The archive contains the 18 comparison cases, 90 penalty/SSOR-sweep cases, 129×113 iterative cases, a 72-case SSOR tuning grid and five-repeat comparisons, three nodal fields per resolution, initial results, and cut-fraction checks in [`docs/assets/data/implicit-elasticity-cut-preconditioning/`](../docs/assets/data/implicit-elasticity-cut-preconditioning/).
 
 ```sh
 python3 tools/topd2.py validate docs/assets/data/implicit-elasticity-cut-preconditioning/cases/p0-g0.5-CGSSOR.json
 python3 tools/topd2.py run docs/assets/data/implicit-elasticity-cut-preconditioning/cases/p0-g0.5-CGSSOR.json \
   --executable build/repo-serial/topd2 --backend serial \
   --output-dir /tmp/topd2-elasticity-cut-p0-g05-ssor
-python3 tools/topd2.py validate docs/assets/data/implicit-elasticity-cut-preconditioning/resolution-129x113/cases/p0-g0.5-CGSSOR-w1.6.json
+python3 tools/topd2.py validate docs/assets/data/implicit-elasticity-cut-preconditioning/resolution-129x113/ssor-tuning/cases/p0-g0.625-w1.8.json
 ```
 
 The serialized app build, case validation, direct references, and fixed-density iterative runs succeeded. No tests or optimizer runs were performed.

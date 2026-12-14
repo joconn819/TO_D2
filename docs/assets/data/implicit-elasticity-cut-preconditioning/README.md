@@ -8,6 +8,6 @@
 - `ssor-sweep/cases/`: 90 fixed-density SSOR cases over six penalty values, five relaxation values, and three placements.
 - `ssor-sweep/iteration-sweep.json`: the complete penalty/relaxation sweep results.
 - `ssor-sweep/optimal-setting-repeats.json`: five repeated solves for `γ=0.5, ω=1.6` at each placement.
-- `resolution-129x113/`: 18 iterative cases on a finer background and five repeated matched SSOR settings per placement.
+- `resolution-129x113/`: 18 iterative cases and five repeated matched SSOR settings per placement on a finer background. Its `ssor-tuning/` subdirectory archives a 72-case penalty/relaxation grid and five-repeat confirmation of the selected setting.
 
 See the [comparison report](../../../../benchmarks/implicit-elasticity-cut-preconditioning.md) for the measured summary and reproduction commands. Each case file points to the matching relative level-set CSV.
