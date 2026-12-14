@@ -16,7 +16,8 @@
     "cut_ghost_penalty": 0.5,
     "cut_preconditioner": "SSOR",
     "cut_relative_tolerance": 1e-12,
-    "sample_points": 128
+    "sample_points": 128,
+    "conformal_heat_input": "integrated over the actual straight-sided mesh using the same simplex quadrature as area and compliance"
   },
   "cut_q1": [
     {
@@ -61,16 +62,40 @@
   ],
   "conformal_p1": [
     {
+      "radial_cells": 4,
+      "angular_cells": 32,
+      "dofs": 129,
+      "area": 0.966399419139,
+      "perimeter": 3.66460668285,
+      "compliance": 1.7865699787,
+      "relative_heat_balance": 0.118766319336,
+      "relative_algebraic_residual": 7.49400541622e-16,
+      "state_rms_vs_previous": null,
+      "state_max_vs_previous": null
+    },
+    {
+      "radial_cells": 8,
+      "angular_cells": 64,
+      "dofs": 513,
+      "area": 0.971075412673,
+      "perimeter": 3.66902618557,
+      "compliance": 1.82184518995,
+      "relative_heat_balance": 0.06107453495,
+      "relative_algebraic_residual": 1.87935604579e-15,
+      "state_rms_vs_previous": 0.00684054106538,
+      "state_max_vs_previous": 0.0140020445639
+    },
+    {
       "radial_cells": 16,
       "angular_cells": 128,
       "dofs": 2049,
       "area": 0.972246526193,
       "perimeter": 3.67013156058,
       "compliance": 1.83086901519,
-      "relative_heat_balance": 0.0312984569968,
+      "relative_heat_balance": 0.0309093216872,
       "relative_algebraic_residual": 4.34843675824e-15,
-      "state_rms_vs_previous": null,
-      "state_max_vs_previous": null
+      "state_rms_vs_previous": 0.00209653018328,
+      "state_max_vs_previous": 0.00355804092733
     },
     {
       "radial_cells": 32,
@@ -79,7 +104,7 @@
       "area": 0.972539436889,
       "perimeter": 3.67040793554,
       "compliance": 1.83313969214,
-      "relative_heat_balance": 0.0156405759738,
+      "relative_heat_balance": 0.015541740515,
       "relative_algebraic_residual": 1.27387453342e-14,
       "state_rms_vs_previous": 0.000436835448564,
       "state_max_vs_previous": 0.000892248451962
@@ -91,16 +116,16 @@
       "area": 0.972612672834,
       "perimeter": 3.67047703124,
       "compliance": 1.83370839216,
-      "relative_heat_balance": 0.00781682489992,
+      "relative_heat_balance": 0.00779192096013,
       "relative_algebraic_residual": 2.11232940861e-14,
       "state_rms_vs_previous": 0.000130063678245,
       "state_max_vs_previous": 0.000223460311239
     }
   ],
   "runtime": {
-    "wall_seconds": 0.58,
-    "maximum_resident_set_kib": 123976,
+    "wall_seconds": 0.68,
+    "maximum_resident_set_kib": 123676,
     "memory_limit_gib": 4
   },
-  "reproduction_commit": "aec3643f7a7c94667cd5cae90242f666e0e3fa4a"
+  "reproduction_commit": "7209ff0b1150a523e4d8a9fba65a8bdc0eb6543b"
 }

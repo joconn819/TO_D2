@@ -1,11 +1,23 @@
-Command: build/repo-serial/implicit_heat_density_transfer docs/assets/data/implicit-heat-nand-pilot docs/assets/data/implicit-heat-density-transfer/fine-comparison.csv fine-only
-Virtual memory limit: 4,194,304 KiB
-User time: 43.66 s
-System time: 0.41 s
-Wall time: 43.92 s
-Maximum resident set size: 366,720 KiB
-Exit status: 0
-
-Per-call solve_seconds (single run at 128x1024):
-nearest_active_center: 41.817445074 s
-containing_background_cell: 1.908402891 s
+	Command being timed: "build/repo-serial/implicit_heat_density_transfer docs/assets/data/implicit-heat-nand-pilot /tmp/conformal-density-transfer-comparison.csv"
+	User time (seconds): 56.63
+	System time (seconds): 0.51
+	Percent of CPU this job got: 100%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:56.89
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 366480
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 146157
+	Voluntary context switches: 2411
+	Involuntary context switches: 23020
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

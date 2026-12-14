@@ -18,16 +18,18 @@ response gap for this ellipse. At 128×1024, both methods give:
   2.78476948211;
 - transferred density volume fraction 0.3996649102, versus cut volume 0.4;
 - sampled-state RMS difference 0.21736335;
-- algebraic residual 8.47e−15 and heat-balance error 0.6241%.
+- algebraic residual 8.47e−15 and heat-balance error 0.6235%. Heat input is
+  integrated over the actual conformal mesh with its volume quadrature.
 
 The symmetric relative compliance difference is 18.08% (the difference divided
 by the larger response); relative to the cut response, conformal compliance is
 22.08% higher. The transfer change does not reduce this mismatch.
 
-A single fine-mesh timing comparison gives 41.817 s for nearest-center lookup
-and 1.908 s for containing-cell lookup (21.9× faster), at identical results.
-The complete fine-only process took 43.92 s and peaked at 366,720 KiB under a
-4 GiB virtual-memory cap. These are single-run timings, not repeat medians.
+A single fine-mesh timing comparison gives 40.926 s for nearest-center lookup
+and 1.898 s for containing-cell lookup (21.6× faster), at identical results.
+The full four-resolution process took 56.89 s and peaked at 366,480 KiB; a
+separate fine-only process took 42.78 s and peaked at 366,604 KiB under a 4 GiB
+virtual-memory cap. These are single-run timings, not repeat medians.
 
 ## Reproduction
 
@@ -42,8 +44,9 @@ build/repo-serial/implicit_heat_density_transfer \
 ```
 
 The full mesh ladder is in [`comparison.csv`](comparison.csv). The separately
-timed 128×1024 pair is in [`fine-comparison.csv`](fine-comparison.csv), and the
-process resource record is in [`resource.txt`](resource.txt). The standalone
+timed 128×1024 pair is in [`fine-comparison.csv`](fine-comparison.csv). Full
+ladder and fine-only process resource records are in [`resource.txt`](resource.txt)
+and [`fine-resource.txt`](fine-resource.txt). The standalone
 source is [`implicit_heat_density_transfer.cc`](../../../../benchmarks/implicit_heat_density_transfer.cc).
 
 This isolates the density lookup on one archived design and one analytic
