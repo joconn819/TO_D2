@@ -1424,6 +1424,32 @@ namespace
             if (!sqp_diagnostics->iteration_trace.empty())
               output << "\n    ";
             output << "]";
+            output << ",\n    \"qp_linear_trace\": [";
+            for (std::size_t i = 0;
+                 i < sqp_diagnostics->qp_linear_trace.size(); ++i)
+              {
+                const auto &entry = sqp_diagnostics->qp_linear_trace[i];
+                output << (i == 0 ? "\n" : ",\n")
+                       << "      {\"iteration\": " << entry.iteration
+                       << ", \"linear_iterations\": "
+                       << entry.linear_iterations
+                       << ", \"linear_restarts\": "
+                       << entry.linear_restarts
+                       << ", \"linear_matvecs\": "
+                       << entry.linear_matvecs
+                       << ", \"regularization_retries\": "
+                       << entry.regularization_retries
+                       << ", \"regularization\": " << entry.regularization
+                       << ", \"relative_true_residual\": "
+                       << entry.relative_residual
+                       << ", \"schur_setup_seconds\": "
+                       << entry.schur_setup_seconds
+                       << ", \"schur_apply_seconds\": "
+                       << entry.schur_apply_seconds << "}";
+              }
+            if (!sqp_diagnostics->qp_linear_trace.empty())
+              output << "\n    ";
+            output << "]";
           }
         output << "\n  }";
       }

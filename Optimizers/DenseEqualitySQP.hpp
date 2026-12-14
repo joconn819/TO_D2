@@ -115,6 +115,18 @@ namespace topd2::optimizers
 
   struct DenseEqualitySQPDiagnostics
   {
+    struct QPLinearTrace
+    {
+      unsigned int iteration = 0;
+      unsigned int linear_iterations = 0;
+      unsigned int linear_restarts = 0;
+      unsigned int linear_matvecs = 0;
+      unsigned int regularization_retries = 0;
+      double regularization = 0.0;
+      double relative_residual = 0.0;
+      double schur_setup_seconds = 0.0;
+      double schur_apply_seconds = 0.0;
+    };
     struct IterationTrace
     {
       unsigned int iteration = 0;
@@ -152,6 +164,7 @@ namespace topd2::optimizers
       double last_trial_feasibility_l1 = 0.0;
     };
     std::vector<IterationTrace> iteration_trace;
+    std::vector<QPLinearTrace> qp_linear_trace;
     unsigned int iterations = 0;
     unsigned int objective_evaluations = 0;
     unsigned int line_search_backtracks = 0;
@@ -611,6 +624,8 @@ namespace topd2::optimizers
       unsigned int restarts = 0;
       unsigned int matrix_vector_products = 0;
       double relative_residual = std::numeric_limits<double>::infinity();
+      double schur_setup_seconds = 0.0;
+      double schur_apply_seconds = 0.0;
       bool converged = false;
     };
 
@@ -647,6 +662,7 @@ namespace topd2::optimizers
             std::max(std::abs(schur_diagonal), 1e-12 * scale);
         }
       SparseSchurSolve solve_schur;
+      const auto schur_setup_start = std::chrono::steady_clock::now();
       if (low_rank_schur_factory && low_rank_inverse_hessian)
         solve_schur = low_rank_schur_factory(
           constraints, regularization, *low_rank_inverse_hessian,
@@ -663,6 +679,15 @@ namespace topd2::optimizers
             result[i] = inverse_schur_diagonal[i] * right_hand_side[i];
           return result;
         };
+      result.schur_setup_seconds = std::chrono::duration<double>(
+        std::chrono::steady_clock::now() - schur_setup_start).count();
+      const auto apply_schur = [&](const DenseVector &rhs) {
+        const auto start = std::chrono::steady_clock::now();
+        auto value = solve_schur(rhs);
+        result.schur_apply_seconds += std::chrono::duration<double>(
+          std::chrono::steady_clock::now() - start).count();
+        return value;
+      };
       const auto apply_kkt = [&](const DenseVector &v) {
         ++result.matrix_vector_products;
         DenseVector primal(v.begin(), v.begin() + n);
@@ -689,7 +714,7 @@ namespace topd2::optimizers
         // UMFPACK factorization across all GMRES iterations for this QP.
         DenseVector scaled(size, 0.0);
         DenseVector dual_rhs(v.begin() + n, v.end());
-        auto schur_solution = solve_schur(dual_rhs);
+        auto schur_solution = apply_schur(dual_rhs);
         if (schur_solution.size() != m)
           throw std::runtime_error("matrix-free Schur solve returned the wrong size");
         DenseVector primal(v.begin(), v.begin() + n);
@@ -720,8 +745,18 @@ namespace topd2::optimizers
           if (result.relative_residual <= options.relative_tolerance)
             {
               result.solution = apply_preconditioner(z);
-              result.converged = true;
-              return result;
+              const auto product = apply_kkt(result.solution);
+              DenseVector true_residual(rhs.size());
+              for (std::size_t i = 0; i < rhs.size(); ++i)
+                true_residual[i] = rhs[i] - product[i];
+              result.relative_residual = norm_two(true_residual) / rhs_norm;
+              result.converged = result.relative_residual <=
+                                 options.relative_tolerance;
+              if (result.converged)
+                return result;
+              if (beta == 0.0)
+                throw std::runtime_error(
+                  "matrix-free KKT GMRES stagnated before true residual tolerance");
             }
           std::vector<DenseVector> basis;
           basis.reserve(restart + 1);
@@ -815,6 +850,9 @@ namespace topd2::optimizers
       unsigned int linear_restarts = 0;
       unsigned int linear_matvecs = 0;
       double relative_linear_residual = 0.0;
+      double schur_setup_seconds = 0.0;
+      double schur_apply_seconds = 0.0;
+      unsigned int regularization_retries = 0;
       unsigned int linear_failures = 0;
     };
 
@@ -872,6 +910,7 @@ namespace topd2::optimizers
       std::string last_linear_failure;
       GMRESResult iterative_result;
       unsigned int total_iterations = 0, total_restarts = 0, total_matvecs = 0;
+      double total_schur_setup_seconds = 0.0, total_schur_apply_seconds = 0.0;
       double final_relative_residual = std::numeric_limits<double>::infinity();
       for (const double retry_scale : retry_scales)
         {
@@ -889,6 +928,8 @@ namespace topd2::optimizers
                   total_iterations += iterative_result.iterations;
                   total_restarts += iterative_result.restarts;
                   total_matvecs += iterative_result.matrix_vector_products;
+                  total_schur_setup_seconds += iterative_result.schur_setup_seconds;
+                  total_schur_apply_seconds += iterative_result.schur_apply_seconds;
                   final_relative_residual = iterative_result.relative_residual;
                   if (!iterative_result.converged)
                     throw std::runtime_error(
@@ -931,6 +972,9 @@ namespace topd2::optimizers
       result.linear_matvecs = total_matvecs;
       result.relative_linear_residual = final_relative_residual;
       result.linear_failures = linear_failures;
+      result.schur_setup_seconds = total_schur_setup_seconds;
+      result.schur_apply_seconds = total_schur_apply_seconds;
+      result.regularization_retries = linear_failures;
       return result;
     }
 
@@ -1108,6 +1152,15 @@ namespace topd2::optimizers
       d.maximum_kkt_linear_restarts = std::max(
         d.maximum_kkt_linear_restarts, result.linear_restarts);
       d.kkt_linear_failures_recovered += result.linear_failures;
+      d.qp_linear_trace.push_back({d.iterations,
+                                   result.linear_iterations,
+                                   result.linear_restarts,
+                                   result.linear_matvecs,
+                                   result.regularization_retries,
+                                   result.regularization,
+                                   result.relative_linear_residual,
+                                   result.schur_setup_seconds,
+                                   result.schur_apply_seconds});
       iteration_linear_iterations += result.linear_iterations;
       iteration_linear_restarts += result.linear_restarts;
       iteration_linear_matvecs += result.linear_matvecs;

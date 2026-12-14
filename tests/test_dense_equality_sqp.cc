@@ -304,6 +304,10 @@ int main()
       !limited_memory_result.diagnostics.hessian_magnitude_is_upper_bound ||
       limited_memory_result.diagnostics.kkt_linear_solver != "matrix_free_gmres" ||
       limited_memory_result.diagnostics.total_kkt_linear_iterations == 0 ||
+      limited_memory_result.diagnostics.qp_linear_trace.empty() ||
+      limited_memory_result.diagnostics.qp_linear_trace.front().linear_iterations == 0 ||
+      limited_memory_result.diagnostics.qp_linear_trace.front().relative_residual >
+        sparse_options.matrix_free_kkt.relative_tolerance ||
       limited_memory_result.diagnostics.maximum_kkt_relative_residual > 1e-11 ||
       std::abs(limited_memory_result.x[0] - result.x[0]) > 2e-6 ||
       std::abs(limited_memory_result.x[1] - result.x[1]) > 2e-6)
