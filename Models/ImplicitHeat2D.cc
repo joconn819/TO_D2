@@ -31,6 +31,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <set>
 #include <stdexcept>
 #include <vector>
 
@@ -38,43 +39,44 @@ namespace topd2::models
 {
   namespace
   {
-      using namespace dealii;
+    using namespace dealii;
 
-      class SampledLevelSetFunction final : public Function<2>
-      {
-      public:
-        explicit SampledLevelSetFunction(
-          const geometry::SampledLevelSet2D &level_set)
-          : level_set(level_set)
-        {}
-
-        double value(const Point<2> &point,
-                     const unsigned int component = 0) const override
-        {
-          AssertIndexRange(component, 1);
-          return level_set.signed_distance({point[0], point[1]});
-        }
-
-      private:
-        const geometry::SampledLevelSet2D &level_set;
-      };
-
-      constexpr unsigned int q1_index = 0;
-      constexpr unsigned int nothing_index = 1;
-      constexpr double source_value = 4.0;
-    }
-
-    namespace
+    class SampledLevelSetFunction final : public Function<2>
     {
-      ImplicitHeatCircleResult2D solve_implicit_heat_field_2d(
-        const geometry::SampledLevelSet2D &sampled_level_set,
-        const double nitsche_penalty,
-        const double ghost_penalty,
-        const geometry::Point2D exact_center,
-        const double exact_constant,
-        const unsigned int dirichlet_boundary_tag,
-        const double solution_offset)
+    public:
+      explicit SampledLevelSetFunction(
+        const geometry::SampledLevelSet2D &level_set)
+        : level_set(level_set)
+      {}
+
+      double value(const Point<2> &point,
+                   const unsigned int component = 0) const override
       {
+        AssertIndexRange(component, 1);
+        return level_set.signed_distance({point[0], point[1]});
+      }
+
+    private:
+      const geometry::SampledLevelSet2D &level_set;
+    };
+
+    constexpr unsigned int q1_index = 0;
+    constexpr unsigned int nothing_index = 1;
+    constexpr double source_value = 4.0;
+  }
+
+  namespace
+  {
+    ImplicitHeatCircleResult2D solve_implicit_heat_field_2d(
+      const geometry::SampledLevelSet2D &sampled_level_set,
+      const double nitsche_penalty,
+      const double ghost_penalty,
+      const geometry::Point2D exact_center,
+      const double exact_constant,
+      const unsigned int dirichlet_boundary_tag,
+      const double solution_offset,
+      const std::vector<unsigned int> &dirichlet_box_boundary_tags)
+    {
       using namespace dealii;
       if (!(std::isfinite(nitsche_penalty) && nitsche_penalty > 0.0) ||
           !(std::isfinite(ghost_penalty) && ghost_penalty >= 0.0) ||
@@ -83,14 +85,21 @@ namespace topd2::models
           dirichlet_boundary_tag !=
             geometry::implicit_interface_boundary_tag_2d)
         throw std::invalid_argument("invalid sampled implicit heat options");
-
-      for (std::size_t j = 0; j < sampled_level_set.ny(); ++j)
-        for (std::size_t i = 0; i < sampled_level_set.nx(); ++i)
-          if ((i == 0 || j == 0 || i + 1 == sampled_level_set.nx() ||
-               j + 1 == sampled_level_set.ny()) &&
-              !(sampled_level_set.sample(i, j) > 0.0))
-            throw std::invalid_argument(
-              "sampled implicit heat domain must be strictly inside its background box");
+      const std::set<unsigned int> known_box_tags{
+        implicit_heat_box_x_min_tag_2d,
+        implicit_heat_box_x_max_tag_2d,
+        implicit_heat_box_y_min_tag_2d,
+        implicit_heat_box_y_max_tag_2d};
+      const std::set<unsigned int> selected_box_tags(
+        dirichlet_box_boundary_tags.begin(),
+        dirichlet_box_boundary_tags.end());
+      if (selected_box_tags.size() != dirichlet_box_boundary_tags.size())
+        throw std::invalid_argument(
+          "duplicate exterior Dirichlet boundary tag");
+      for (const unsigned int tag : selected_box_tags)
+        if (known_box_tags.count(tag) == 0)
+          throw std::invalid_argument(
+            "unknown exterior box boundary tag");
       if (sampled_level_set.cells_x() >
             std::numeric_limits<unsigned int>::max() ||
           sampled_level_set.cells_y() >
@@ -104,6 +113,39 @@ namespace topd2::models
          static_cast<unsigned int>(sampled_level_set.cells_y())},
         Point<2>(sampled_level_set.x_min(), sampled_level_set.y_min()),
         Point<2>(sampled_level_set.x_max(), sampled_level_set.y_max()));
+
+      const double boundary_tolerance =
+        64.0 * std::numeric_limits<double>::epsilon() *
+        std::max({1.0,
+                  std::abs(sampled_level_set.x_min()),
+                  std::abs(sampled_level_set.x_max()),
+                  std::abs(sampled_level_set.y_min()),
+                  std::abs(sampled_level_set.y_max())});
+      for (const auto &cell : triangulation.active_cell_iterators())
+        for (const unsigned int face : cell->face_indices())
+          if (cell->at_boundary(face))
+            {
+              const Point<2> center = cell->face(face)->center();
+              if (std::abs(center[0] - sampled_level_set.x_min()) <=
+                  boundary_tolerance)
+                cell->face(face)->set_boundary_id(
+                  implicit_heat_box_x_min_tag_2d);
+              else if (std::abs(center[0] - sampled_level_set.x_max()) <=
+                       boundary_tolerance)
+                cell->face(face)->set_boundary_id(
+                  implicit_heat_box_x_max_tag_2d);
+              else if (std::abs(center[1] - sampled_level_set.y_min()) <=
+                       boundary_tolerance)
+                cell->face(face)->set_boundary_id(
+                  implicit_heat_box_y_min_tag_2d);
+              else if (std::abs(center[1] - sampled_level_set.y_max()) <=
+                       boundary_tolerance)
+                cell->face(face)->set_boundary_id(
+                  implicit_heat_box_y_max_tag_2d);
+              else
+                throw std::runtime_error(
+                  "could not assign an exterior box boundary tag");
+            }
 
       FE_Q<2> level_set_element(1);
       DoFHandler<2> level_set_dof_handler(triangulation);
@@ -240,6 +282,17 @@ namespace topd2::models
         finite_elements[q1_index],
         face_quadrature,
         update_gradients | update_JxW_values | update_normal_vectors);
+      NonMatching::RegionUpdateFlags boundary_region_flags;
+      boundary_region_flags.inside =
+        update_values | update_gradients | update_JxW_values |
+        update_quadrature_points | update_normal_vectors;
+      NonMatching::FEInterfaceValues<2> exterior_boundary_values(
+        finite_elements,
+        face_quadrature,
+        boundary_region_flags,
+        mesh_classifier,
+        level_set_dof_handler,
+        level_set);
       const unsigned int dofs_per_cell = finite_elements[q1_index].dofs_per_cell;
       FullMatrix<double> local_matrix(dofs_per_cell, dofs_per_cell);
       Vector<double> local_rhs(dofs_per_cell);
@@ -278,17 +331,6 @@ namespace topd2::models
                 {
                   const Tensor<1, 2> normal =
                     surface_values->normal_vector(q);
-                  for (const unsigned int i : surface_values->dof_indices())
-                    for (const unsigned int j : surface_values->dof_indices())
-                      local_matrix(i, j) +=
-                        (-normal * surface_values->shape_grad(j, q) *
-                           surface_values->shape_value(i, q) -
-                         normal * surface_values->shape_grad(i, q) *
-                           surface_values->shape_value(j, q) +
-                           nitsche_penalty_value / h *
-                           surface_values->shape_value(i, q) *
-                           surface_values->shape_value(j, q)) *
-                        surface_values->JxW(q);
                   const auto &point = surface_values->quadrature_point(q);
                   const double boundary_value =
                     exact_constant + solution_offset -
@@ -297,11 +339,77 @@ namespace topd2::models
                     (point[1] - exact_center.y) *
                       (point[1] - exact_center.y);
                   for (const unsigned int i : surface_values->dof_indices())
-                    local_rhs(i) +=
-                      (-normal * surface_values->shape_grad(i, q) +
-                       nitsche_penalty_value / h *
-                         surface_values->shape_value(i, q)) *
-                      boundary_value * surface_values->JxW(q);
+                    {
+                      local_rhs(i) +=
+                        (-normal * surface_values->shape_grad(i, q) +
+                         nitsche_penalty_value / h *
+                           surface_values->shape_value(i, q)) *
+                        boundary_value * surface_values->JxW(q);
+                      for (const unsigned int j :
+                           surface_values->dof_indices())
+                        local_matrix(i, j) +=
+                          (-normal * surface_values->shape_grad(j, q) *
+                             surface_values->shape_value(i, q) -
+                           normal * surface_values->shape_grad(i, q) *
+                             surface_values->shape_value(j, q) +
+                           nitsche_penalty_value / h *
+                             surface_values->shape_value(i, q) *
+                             surface_values->shape_value(j, q)) *
+                          surface_values->JxW(q);
+                    }
+                }
+
+            // Deal.II clips a boundary-face rule to phi < 0, so only the
+            // physical portion of a box face receives its selected condition.
+            for (const unsigned int face : cell->face_indices())
+              if (cell->at_boundary(face) &&
+                  selected_box_tags.count(
+                    cell->face(face)->boundary_id()) != 0)
+                {
+                  exterior_boundary_values.reinit(cell, face);
+                  const auto &inside_face_values =
+                    exterior_boundary_values.get_inside_fe_values();
+                  if (inside_face_values)
+                    {
+                      const auto &face_values =
+                        inside_face_values->get_fe_face_values(0);
+                      for (const unsigned int q :
+                           face_values.quadrature_point_indices())
+                        {
+                        const Tensor<1, 2> normal =
+                          face_values.normal_vector(q);
+                        const auto &point =
+                          face_values.quadrature_point(q);
+                        const double boundary_value =
+                          exact_constant + solution_offset -
+                          (point[0] - exact_center.x) *
+                            (point[0] - exact_center.x) -
+                          (point[1] - exact_center.y) *
+                            (point[1] - exact_center.y);
+                        for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                          {
+                            local_rhs(i) +=
+                              (-normal *
+                                 face_values.shape_grad(i, q) +
+                               nitsche_penalty_value / h *
+                                 face_values.shape_value(i, q)) *
+                              boundary_value *
+                              face_values.JxW(q);
+                            for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                              local_matrix(i, j) +=
+                                (-normal *
+                                   face_values.shape_grad(j, q) *
+                                   face_values.shape_value(i, q) -
+                                 normal *
+                                   face_values.shape_grad(i, q) *
+                                   face_values.shape_value(j, q) +
+                                 nitsche_penalty_value / h *
+                                   face_values.shape_value(i, q) *
+                                   face_values.shape_value(j, q)) *
+                                face_values.JxW(q);
+                          }
+                        }
+                      }
                 }
 
             cell->get_dof_indices(local_dof_indices);
@@ -415,22 +523,71 @@ namespace topd2::models
                 surface_values->get_function_gradients(solution, gradients);
                 for (const unsigned int q :
                      surface_values->quadrature_point_indices())
-                  result.nitsche_boundary_heat_rate +=
-                    (-gradients[q] * surface_values->normal_vector(q) +
-                     penalty_h / h *
-                       (values[q] - exact_constant - solution_offset +
-                        (surface_values->quadrature_point(q)[0] - exact_center.x) *
-                          (surface_values->quadrature_point(q)[0] - exact_center.x) +
-                        (surface_values->quadrature_point(q)[1] - exact_center.y) *
-                          (surface_values->quadrature_point(q)[1] - exact_center.y))) *
-                    surface_values->JxW(q);
+                  {
+                    const auto &point = surface_values->quadrature_point(q);
+                    const double boundary_value =
+                      exact_constant + solution_offset -
+                      (point[0] - exact_center.x) *
+                        (point[0] - exact_center.x) -
+                      (point[1] - exact_center.y) *
+                        (point[1] - exact_center.y);
+                    result.nitsche_boundary_heat_rate +=
+                      (-gradients[q] * surface_values->normal_vector(q) +
+                       penalty_h / h * (values[q] - boundary_value)) *
+                      surface_values->JxW(q);
+                  }
               }
+          }
+
+      for (const auto &boundary_cell : dof_handler.active_cell_iterators())
+        if (boundary_cell->active_fe_index() == q1_index)
+          {
+            const double h = boundary_cell->minimum_vertex_distance();
+            for (const unsigned int face : boundary_cell->face_indices())
+              if (boundary_cell->at_boundary(face) &&
+                  selected_box_tags.count(
+                    boundary_cell->face(face)->boundary_id()) != 0)
+                {
+                  exterior_boundary_values.reinit(boundary_cell, face);
+                  const auto &inside_face_values =
+                    exterior_boundary_values.get_inside_fe_values();
+                  if (inside_face_values)
+                    {
+                      const auto &face_values =
+                        inside_face_values->get_fe_face_values(0);
+                      std::vector<double> values(
+                        face_values.n_quadrature_points);
+                      std::vector<Tensor<1, 2>> gradients(
+                        face_values.n_quadrature_points);
+                      face_values.get_function_values(solution, values);
+                      face_values.get_function_gradients(solution, gradients);
+                      for (const unsigned int q :
+                           face_values.quadrature_point_indices())
+                        {
+                          const auto &point =
+                            face_values.quadrature_point(q);
+                          const double boundary_value =
+                            exact_constant + solution_offset -
+                            (point[0] - exact_center.x) *
+                              (point[0] - exact_center.x) -
+                            (point[1] - exact_center.y) *
+                              (point[1] - exact_center.y);
+                          result.nitsche_boundary_heat_rate +=
+                            (-gradients[q] *
+                               face_values.normal_vector(q) +
+                             penalty_h / h * (values[q] - boundary_value)) *
+                            face_values.JxW(q);
+                          result.exterior_dirichlet_measure +=
+                            face_values.JxW(q);
+                        }
+                    }
+                }
           }
       result.relative_heat_balance =
         std::abs(result.generated_heat - result.nitsche_boundary_heat_rate) /
         std::max(1.0, std::abs(result.generated_heat));
       result.l2_error = std::sqrt(l2_error_squared);
-        return result;
+      return result;
     }
   }
 
@@ -475,7 +632,7 @@ namespace topd2::models
     return solve_implicit_heat_field_2d(
       field, options.nitsche_penalty, options.ghost_penalty,
       options.center, options.radius * options.radius,
-      geometry::implicit_interface_boundary_tag_2d, 0.0);
+      geometry::implicit_interface_boundary_tag_2d, 0.0, {});
   }
 
   ImplicitHeatCircleResult2D solve_implicit_heat_sampled_2d(
@@ -485,6 +642,6 @@ namespace topd2::models
     return solve_implicit_heat_field_2d(
       level_set, options.nitsche_penalty, options.ghost_penalty,
       {0.0, 0.0}, 1.0, options.dirichlet_boundary_tag,
-      options.solution_offset);
+      options.solution_offset, options.dirichlet_box_boundary_tags);
   }
 }

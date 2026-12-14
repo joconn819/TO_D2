@@ -2,7 +2,7 @@
 
 ## Scope
 
-This is a fixed-domain validation fixture for Stage 7.A. The solver now accepts caller-supplied row-major sampled fields on explicit bounds, selects the embedded-interface Dirichlet condition by its geometry tag, and applies inhomogeneous Nitsche data for a manufactured solution. The selected interface is currently the one embedded tag (1); clipped exterior box boundaries, case loading, and density optimization are not implemented.
+This is a fixed-domain validation fixture for Stage 7.A. The solver accepts caller-supplied row-major sampled fields on explicit bounds, selects the embedded-interface Dirichlet condition by its geometry tag, and assigns distinct IDs to all four exterior box sides. Selected box sides receive cut-face Nitsche Dirichlet data; unselected physical portions have the natural zero-flux condition. Case loading and density optimization are not implemented.
 
 The physical domain is a disk of radius 0.71 centered at (0.03, −0.02), represented by an analytic signed-distance field sampled on a uniform square background mesh over [−1.2, 1.2]². The physical region is Ω = { (x,y) : (x−x_c)²+(y−y_c)² < R² }. The manufactured problem is
 
@@ -35,9 +35,9 @@ The minimum cut fraction is computed from the nonmatching inside quadrature divi
 
 ## General sampled-field and tag-selection check
 
-A 32×28-cell background grid on `[-1.2,1.3] × [-1.1,1.1]` supplies samples of an off-center ellipse with semiaxes 0.72 and 0.43. Its negative region stays strictly inside the background box. The manufactured field is `u=1.2−x²−y²`, so the selected embedded interface has nonzero, spatially varying Dirichlet data. The solve uses 223 DoFs, relative algebraic residual below 1e−9, L2 error 1.79083e−3, and relative Nitsche heat-balance error 2.51724e−13. The test also rejects an unknown boundary tag and any sampled negative region touching the background box.
+A 32×28-cell background grid on `[-1.2,1.3] × [-1.1,1.1]` supplies samples of an off-center ellipse with semiaxes 0.72 and 0.43. Its negative region stays strictly inside the background box. The manufactured field is `u=1.2−x²−y²`, so the selected embedded interface has nonzero, spatially varying Dirichlet data. The solve uses 223 DoFs, relative algebraic residual below 1e−9, L2 error 1.79083e−3, and relative Nitsche heat-balance error 2.51724e−13. Unknown embedded or exterior boundary tags are rejected.
 
-This check validates arbitrary sampled input for one closed embedded interface and explicit selection of its metadata tag. The tag is not a deal.II exterior-face boundary ID; multiple physical tags and clipped outer-box boundary conditions remain future work.
+This check validates arbitrary sampled input for one closed embedded interface and explicit selection of its metadata tag. The tag is not a deal.II exterior-face boundary ID.
 
 ## Sampled-ellipse cut-fraction and mesh screen
 
@@ -51,6 +51,18 @@ Twelve sampled ellipse solves combine four square background grids with three su
 | 48×48 | 480–489 | 2.72807e−5 | 25 | 1.01e−12 | 1.40e−12 |
 
 The most severe represented cut is not monotone with mesh spacing because each grid samples a different interface placement. The CG count rises with mesh size while all twelve small systems converge cleanly; this is a targeted robustness screen, not a uniform conditioning bound or a large-mesh preconditioner qualification.
+
+## Clipped exterior-face tag check
+
+A sampled radius-0.91 circle centered at `(-0.437,0)` is clipped by the `x_min` side of a 32×32 background grid on `[-1.2,1.2]²`. The embedded arc uses tag 1; the physical `x_min` face uses exterior tag 10 and receives the manufactured polynomial’s inhomogeneous Nitsche data. Nonmatching face quadrature integrates only the part of the box face inside the sampled domain. The selected face measure is 0.989891, L2 error is 2.23415e−3, algebraic residual is below 1e−9, and total embedded-plus-exterior heat-balance error is 1.62289e−12. Running with tag 10 unselected gives zero exterior Dirichlet measure and L2 error 0.388426, confirming that tag selection changes the solution. Unknown exterior tags are rejected.
+
+All four sides have distinct exterior IDs and may be independently selected for the manufactured Dirichlet condition. This fixture does not yet support case-file boundary maps, arbitrary per-side values or condition types, or density optimization.
+
+## Clipped exterior-face tag check
+
+A sampled radius-0.91 circle centered at `(-0.437,0)` is clipped by the `x_min` side of a 32×32 background grid on `[-1.2,1.2]²`. The embedded arc uses tag 1; the physical `x_min` face uses exterior tag 10 and receives the same manufactured polynomial’s inhomogeneous Nitsche data. Nonmatching face quadrature integrates only the part of the box face inside the sampled domain. The selected face measure is 0.989891, L2 error is 2.23415e−3, algebraic residual is below 1e−9, and total embedded-plus-exterior heat-balance error is 1.62289e−12. Running with tag 10 unselected gives zero exterior Dirichlet measure and L2 error 0.388426, confirming that the selected face condition changes the solution. Unknown exterior tags are rejected.
+
+All four sides have distinct exterior IDs; each may independently be selected for the manufactured Dirichlet condition. This fixture does not yet support case-file boundary maps, arbitrary per-side values or condition types, or density optimization.
 
 ## Reproduction
 
@@ -69,4 +81,4 @@ ctest --test-dir build/repo-serial --output-on-failure \
 
 ## Remaining work
 
-The validation solver handles one embedded tag and requires the negative region to stay inside the sampled grid. It does not provide case-file contracts, multiple immersed conditions, clipped outer-box boundaries, broader mesh and cut-fraction studies, heat optimization, or cut elasticity. The local cut-cell geometry descriptor remains a preflight/diagnostic layer; PDE quadrature comes from deal.II's nonmatching FE machinery.
+The validation solver handles one embedded tag, selected exterior box-face tags, and one manufactured Dirichlet field. It does not provide case-file boundary contracts, multiple immersed conditions, arbitrary per-tag values, broader mesh and cut-fraction studies, heat optimization, or cut elasticity. The local cut-cell geometry descriptor remains a preflight/diagnostic layer; PDE quadrature comes from deal.II's nonmatching FE machinery.

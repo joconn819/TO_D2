@@ -3,9 +3,15 @@
 #include "../Geometry/SampledLevelSet2D.hpp"
 
 #include <cstddef>
+#include <vector>
 
 namespace topd2::models
 {
+  inline constexpr unsigned int implicit_heat_box_x_min_tag_2d = 10;
+  inline constexpr unsigned int implicit_heat_box_x_max_tag_2d = 11;
+  inline constexpr unsigned int implicit_heat_box_y_min_tag_2d = 12;
+  inline constexpr unsigned int implicit_heat_box_y_max_tag_2d = 13;
+
   struct ImplicitHeatCircleOptions2D
   {
     unsigned int subdivisions = 24;
@@ -35,6 +41,7 @@ namespace topd2::models
     double relative_heat_balance = 0.0;
     double relative_algebraic_residual = 0.0;
     double l2_error = 0.0;
+    double exterior_dirichlet_measure = 0.0;
   };
 
   struct ImplicitHeatSampledOptions2D
@@ -45,6 +52,9 @@ namespace topd2::models
     // condition. This is not a deal.II exterior-face boundary id.
     unsigned int dirichlet_boundary_tag = 1;
     double solution_offset = 0.0;
+    // Selected exterior box-face tags receive Dirichlet Nitsche treatment.
+    // Other clipped exterior portions carry the natural zero-flux condition.
+    std::vector<unsigned int> dirichlet_box_boundary_tags;
   };
 
   /** Solve a manufactured Poisson/heat problem on a sampled implicit disk.
@@ -60,7 +70,8 @@ namespace topd2::models
    *
    * The exact field is `1 + solution_offset - x^2 - y^2`, with source 4 and
    * matching inhomogeneous Nitsche data on the selected embedded-interface
-   * tag. The sampled negative region must be strictly interior to its grid.
+   * tag and selected exterior box-face tags. Unselected clipped box portions
+   * use natural zero-flux conditions.
    */
   ImplicitHeatCircleResult2D solve_implicit_heat_sampled_2d(
     const geometry::SampledLevelSet2D &level_set,

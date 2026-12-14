@@ -60,6 +60,34 @@ int main()
     topd2::models::solve_implicit_heat_sampled_2d(ellipse_level_set,
                                                    sampled_options);
 
+  constexpr std::size_t clipped_n = 33;
+  constexpr double clipped_box_half_width = 1.2;
+  std::vector<double> clipped_circle_samples;
+  clipped_circle_samples.reserve(clipped_n * clipped_n);
+  for (std::size_t j = 0; j < clipped_n; ++j)
+    for (std::size_t i = 0; i < clipped_n; ++i)
+      {
+        const double x = -clipped_box_half_width +
+          2.0 * clipped_box_half_width * i / (clipped_n - 1);
+        const double y = -clipped_box_half_width +
+          2.0 * clipped_box_half_width * j / (clipped_n - 1);
+        clipped_circle_samples.push_back(std::hypot(x + 0.437, y) - 0.91);
+      }
+  const topd2::geometry::SampledLevelSet2D clipped_circle(
+    -clipped_box_half_width, clipped_box_half_width,
+    -clipped_box_half_width, clipped_box_half_width,
+    clipped_n, clipped_n, std::move(clipped_circle_samples));
+  auto clipped_options = sampled_options;
+  clipped_options.dirichlet_box_boundary_tags = {
+    topd2::models::implicit_heat_box_x_min_tag_2d};
+  const auto clipped =
+    topd2::models::solve_implicit_heat_sampled_2d(clipped_circle,
+                                                   clipped_options);
+  auto natural_clipped_options = sampled_options;
+  const auto natural_clipped =
+    topd2::models::solve_implicit_heat_sampled_2d(
+      clipped_circle, natural_clipped_options);
+
   constexpr std::array<unsigned int, 4> sweep_subdivisions{{16, 24, 32, 48}};
   constexpr std::array<topd2::geometry::Point2D, 3> ellipse_centers{{
     {0.0, 0.0}, {0.025, 0.025}, {0.037, 0.037}}};
@@ -156,6 +184,18 @@ int main()
       return 1;
     }
 
+  if (!(clipped.exterior_dirichlet_measure > 0.8 &&
+        clipped.exterior_dirichlet_measure < 1.2) ||
+      clipped.empty_intersected_cell_count != 0 ||
+      clipped.relative_algebraic_residual > 1e-9 ||
+      clipped.relative_heat_balance > 1e-8 ||
+      natural_clipped.exterior_dirichlet_measure != 0.0 ||
+      std::abs(natural_clipped.l2_error - clipped.l2_error) < 1e-4)
+    {
+      std::cerr << "clipped box-face Dirichlet assembly or heat balance failed\n";
+      return 1;
+    }
+
   bool rejected_unknown_tag = false;
   try
     {
@@ -168,25 +208,26 @@ int main()
     {
       rejected_unknown_tag = true;
     }
-  bool rejected_box_touch = false;
+  if (!rejected_unknown_tag)
+    {
+      std::cerr << "sampled heat accepted an unknown embedded boundary tag\n";
+      return 1;
+    }
+  bool rejected_unknown_box_tag = false;
   try
     {
-      auto touching_samples = std::vector<double>(ellipse_nx * ellipse_ny, 1.0);
-      for (std::size_t j = 0; j < ellipse_ny; ++j)
-        touching_samples[j * ellipse_nx] = -1.0;
-      const topd2::geometry::SampledLevelSet2D touching_level_set(
-        x_min, x_max, y_min, y_max, ellipse_nx, ellipse_ny,
-        std::move(touching_samples));
+      auto invalid_options = sampled_options;
+      invalid_options.dirichlet_box_boundary_tags = {99};
       (void)topd2::models::solve_implicit_heat_sampled_2d(
-        touching_level_set, sampled_options);
+        ellipse_level_set, invalid_options);
     }
   catch (const std::invalid_argument &)
     {
-      rejected_box_touch = true;
+      rejected_unknown_box_tag = true;
     }
-  if (!rejected_unknown_tag || !rejected_box_touch)
+  if (!rejected_unknown_box_tag)
     {
-      std::cerr << "sampled heat did not reject unsupported boundary setup\n";
+      std::cerr << "sampled heat accepted an unknown exterior boundary tag\n";
       return 1;
     }
 
@@ -231,6 +272,11 @@ int main()
             << fine.relative_heat_balance << ", sampled ellipse DoFs "
             << ellipse.degrees_of_freedom << ", L2 " << ellipse.l2_error
             << ", balance " << ellipse.relative_heat_balance
+            << ", clipped boundary measure "
+            << clipped.exterior_dirichlet_measure << ", clipped balance "
+            << clipped.relative_heat_balance << ", clipped L2 "
+            << clipped.l2_error << ", natural L2 "
+            << natural_clipped.l2_error
             << ", sampled sweep cases/min cut/max CG "
             << sampled_sweep_cases << "/" << smallest_sampled_cut_fraction
             << "/" << largest_sampled_cg_count << '\n';
