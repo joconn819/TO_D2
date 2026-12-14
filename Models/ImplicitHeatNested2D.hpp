@@ -10,6 +10,9 @@ namespace topd2::models
   struct ImplicitHeatNestedOptions2D
   {
     ImplicitHeatDensityOptions2D density;
+    // Optional design densities in active-cell ordering. An empty vector keeps
+    // the uniform maximum-volume start.
+    std::vector<double> initial_design_density;
     double density_filter_radius = 0.0;
     double maximum_volume_fraction = 0.4;
     double move_limit = 0.15;

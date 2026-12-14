@@ -145,20 +145,47 @@ namespace topd2::models
     if (cells == 0 || cells > 16384)
       throw std::invalid_argument(
         "nested cut heat supports between 1 and 16384 active cells");
-    const std::vector<double> initial_design(
-      cells, options.maximum_volume_fraction);
-    result.initial_analysis = solve_implicit_heat_density_2d(
+    std::vector<double> initial_design = options.initial_design_density;
+    if (initial_design.empty())
+      initial_design.assign(cells, options.maximum_volume_fraction);
+    if (initial_design.size() != cells ||
+        std::any_of(initial_design.begin(), initial_design.end(),
+          [&options](const double value) {
+            return !std::isfinite(value) ||
+              value < options.density.minimum_density || value > 1.0;
+          }))
+      throw std::invalid_argument(
+        "nested cut-heat initial design must contain one finite bounded value per active cell");
+
+    const auto geometry_analysis = solve_implicit_heat_density_2d(
       level_set, initial_design, options.density);
-    if (result.initial_analysis.active_background_cell_indices !=
+    if (geometry_analysis.active_background_cell_indices !=
         descriptor.active_background_cell_indices ||
-        result.initial_analysis.cell_inside_areas.size() != cells ||
-        result.initial_analysis.compliance_density_gradient.size() != cells ||
-        result.initial_analysis.cell_volume_gradient.size() != cells)
+        geometry_analysis.cell_inside_areas.size() != cells ||
+        geometry_analysis.compliance_density_gradient.size() != cells ||
+        geometry_analysis.cell_volume_gradient.size() != cells)
       throw std::runtime_error(
         "nested cut-heat seed analysis returned inconsistent cell data");
 
-    const CutPointFilter filter(level_set, result.initial_analysis,
+    const CutPointFilter filter(level_set, geometry_analysis,
                                 options.density_filter_radius);
+    std::vector<double> initial_physical_density = filter.apply(initial_design);
+    for (double &density : initial_physical_density)
+      {
+        if (density < options.density.minimum_density &&
+            options.density.minimum_density - density <= 1e-12)
+          density = options.density.minimum_density;
+        if (density > 1.0 && density - 1.0 <= 1e-12)
+          density = 1.0;
+      }
+    result.initial_analysis = solve_implicit_heat_density_2d(
+      level_set, initial_physical_density, options.density);
+    if (result.initial_analysis.active_background_cell_indices !=
+          descriptor.active_background_cell_indices ||
+        result.initial_analysis.cell_inside_areas !=
+          geometry_analysis.cell_inside_areas)
+      throw std::runtime_error(
+        "nested cut-heat filtered seed analysis changed its active cell map");
     View design("nested_cut_heat_design", cells);
     View objective_gradient("nested_cut_heat_objective_gradient", cells);
     View volume_gradient("nested_cut_heat_volume_gradient", cells);
@@ -180,8 +207,9 @@ namespace topd2::models
             if (density > 1.0 && density - 1.0 <= 1e-12)
               density = 1.0;
           }
-        const auto analysis = solve_implicit_heat_density_2d(
-          level_set, physical_density, options.density);
+        const auto analysis = iteration == 0 ? result.initial_analysis :
+          solve_implicit_heat_density_2d(
+            level_set, physical_density, options.density);
         const std::vector<double> design_gradient =
           filter.apply_transpose(analysis.compliance_density_gradient);
         const std::vector<double> design_volume_gradient =

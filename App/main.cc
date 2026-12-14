@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cctype>
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
@@ -796,6 +797,79 @@ namespace
                  reference.get<double>("minimum_density")) > 1e-14)
       throw std::invalid_argument(
         "optimization.minimum_density must match implicit_heat_reference.minimum_density");
+    const std::string initial_design_file =
+      nested.get<std::string>("initial_design_file", "");
+    if (!initial_design_file.empty())
+      {
+        const std::filesystem::path relative_path(initial_design_file);
+        if (relative_path.is_absolute())
+          throw std::invalid_argument(
+            "nested initial design file must be case-relative");
+        const std::filesystem::path initial_path =
+          case_path.parent_path() / relative_path;
+        if (!std::filesystem::is_regular_file(initial_path) ||
+            std::filesystem::file_size(initial_path) > 16ULL * 1024 * 1024)
+          throw std::invalid_argument(
+            "nested initial design JSON must be a regular file no larger than 16 MiB");
+        pt::ptree initial_root;
+        std::ifstream initial_stream(initial_path);
+        if (!initial_stream)
+          throw std::invalid_argument(
+            "cannot open nested initial design JSON: " + initial_path.string());
+        pt::read_json(initial_stream, initial_root);
+        if (initial_root.get<unsigned int>("schema_version") != 1 ||
+            initial_root.get<std::string>("cell_order") !=
+              "background_cells_row_major_yx")
+          throw std::invalid_argument(
+            "nested initial design schema or cell ordering is unsupported");
+        const auto &grid_nodes = initial_root.get_child("grid_nodes");
+        if (grid_nodes.size() != 2 ||
+            grid_nodes.begin()->second.get_value<unsigned int>() != nx ||
+            std::next(grid_nodes.begin())->second.get_value<unsigned int>() != ny)
+          throw std::invalid_argument(
+            "nested initial design grid does not match the sampled level set");
+        const auto &initial_bounds = initial_root.get_child("bounds");
+        const std::array<double, 4> expected_bounds{{
+          x_min, x_max, y_min, y_max}};
+        if (initial_bounds.size() != expected_bounds.size())
+          throw std::invalid_argument(
+            "nested initial design bounds do not match the sampled level set");
+        auto initial_bound = initial_bounds.begin();
+        for (const double expected : expected_bounds)
+          if (initial_bound++->second.get_value<double>() != expected)
+            throw std::invalid_argument(
+              "nested initial design bounds do not match the sampled level set");
+        const std::string level_set_sha256 =
+          initial_root.get<std::string>("level_set_sha256");
+        if (level_set_sha256.size() != 64 ||
+            !std::all_of(level_set_sha256.begin(), level_set_sha256.end(),
+              [](const unsigned char value) {
+                return std::isxdigit(value) != 0;
+              }))
+          throw std::invalid_argument(
+            "nested initial design must contain a level-set SHA-256 fingerprint");
+        std::vector<double> background_design;
+        background_design.reserve(static_cast<std::size_t>(nx - 1) * (ny - 1));
+        for (const auto &entry : initial_root.get_child("values"))
+          {
+            const double value = entry.second.get_value<double>();
+            if (!std::isfinite(value) || value < density.minimum_density ||
+                value > 1.0)
+              throw std::invalid_argument(
+                "nested initial design values must be finite and within [minimum_density,1]");
+            background_design.push_back(value);
+          }
+        if (background_design.size() !=
+            static_cast<std::size_t>(nx - 1) * (ny - 1))
+          throw std::invalid_argument(
+            "nested initial design must provide one value per background cell");
+        nested_options.initial_design_density.reserve(
+          cut_domain.active_background_cell_indices.size());
+        for (const std::size_t background_index :
+             cut_domain.active_background_cell_indices)
+          nested_options.initial_design_density.push_back(
+            background_design[background_index]);
+      }
     density.minimum_conductivity_ratio =
       reference.get<double>("minimum_conductivity_ratio");
     density.simp_exponent = reference.get<double>("simp_exponent");
@@ -873,6 +947,7 @@ namespace
 
     const double initial_compliance =
       result.initial_analysis.thermal_compliance;
+    const double initial_volume = result.initial_analysis.design_volume_fraction;
     const double final_compliance = result.final_analysis.thermal_compliance;
     const double final_volume = result.final_analysis.design_volume_fraction;
     const unsigned int active_cells = result.final_analysis.active_cells;
@@ -889,6 +964,7 @@ namespace
              << "\"iterations\":" << result.history.size() << ','
              << "\"stable_update_count\":" << result.stable_update_count << ','
              << "\"initial_compliance\":" << initial_compliance << ','
+             << "\"initial_volume_fraction\":" << initial_volume << ','
              << "\"final_compliance\":" << final_compliance << ','
              << "\"volume_fraction\":" << final_volume << ','
              << "\"active_cells\":" << active_cells << ','
@@ -917,6 +993,7 @@ namespace
               << "\"iterations\":" << result.history.size() << ','
               << "\"stable_update_count\":" << result.stable_update_count << ','
               << "\"initial_compliance\":" << initial_compliance << ','
+              << "\"initial_volume_fraction\":" << initial_volume << ','
               << "\"final_compliance\":" << final_compliance << ','
               << "\"volume_fraction\":" << final_volume << ','
               << "\"active_cells\":" << active_cells << ','

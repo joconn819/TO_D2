@@ -155,6 +155,7 @@ DEFAULTS = {
     "implicit_heat_nested_optimization": {
         "stable_updates": 5,
         "maximum_active_cells": 512,
+        "initial_design_file": None,
     },
     "implicit_elasticity_reference": {
         "young_modulus": 1.0,
@@ -602,6 +603,60 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
                 "implicit_heat_nested_optimization.maximum_active_cells "
                 f"({potential_active_cells} potential cells > {active_cell_cap})"
             )
+        initial_design_file = resolved[
+            "implicit_heat_nested_optimization"]["initial_design_file"]
+        if initial_design_file is not None:
+            if (not isinstance(initial_design_file, str) or
+                    not initial_design_file.strip() or
+                    Path(initial_design_file).is_absolute()):
+                raise CaseConfigError(
+                    "implicit_heat_nested_optimization.initial_design_file must be a case-relative JSON path"
+                )
+            initial_path = (case_path.parent / initial_design_file).resolve()
+            try:
+                if initial_path.stat().st_size > 16 * 1024 * 1024:
+                    raise CaseConfigError(
+                        "nested initial design JSON must be at most 16 MiB"
+                    )
+                initial_data = json.loads(
+                    initial_path.read_text(encoding="utf-8"))
+            except CaseConfigError:
+                raise
+            except (OSError, json.JSONDecodeError, UnicodeError) as error:
+                raise CaseConfigError(
+                    f"cannot read nested initial design JSON: {error}") from error
+            required_initial_fields = {
+                "schema_version", "cell_order", "grid_nodes", "bounds",
+                "level_set_sha256", "values",
+            }
+            if (not isinstance(initial_data, dict) or
+                    set(initial_data) != required_initial_fields or
+                    type(initial_data["schema_version"]) is not int or
+                    initial_data["schema_version"] != 1 or
+                    initial_data["cell_order"] !=
+                      "background_cells_row_major_yx" or
+                    initial_data["grid_nodes"] != [nx, ny] or
+                    initial_data["bounds"] != bounds):
+                raise CaseConfigError(
+                    "nested initial design JSON must match this sampled grid, bounds, and cell ordering"
+                )
+            level_set_sha256 = hashlib.sha256(
+                sample_path.read_bytes()).hexdigest()
+            if initial_data["level_set_sha256"] != level_set_sha256:
+                raise CaseConfigError(
+                    "nested initial design level-set fingerprint does not match this case"
+                )
+            initial_values = initial_data["values"]
+            minimum_density = resolved["optimization"]["minimum_density"]
+            if (not isinstance(initial_values, list) or
+                    len(initial_values) != (nx - 1) * (ny - 1) or
+                    not _finite_number(minimum_density) or
+                    any(not _finite_number(value) or
+                        not minimum_density <= value <= 1.0
+                        for value in initial_values)):
+                raise CaseConfigError(
+                    "nested initial design must provide one bounded finite value per background cell"
+                )
 
     reference = resolved["implicit_heat_reference"]
     if nested_optimization:

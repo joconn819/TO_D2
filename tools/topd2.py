@@ -477,6 +477,7 @@ def _run_sampled_heat_reference(case, case_path, args, parser):
     output_directory = Path(args.output_dir or case["outputs"]["directory"])
     output_directory.mkdir(parents=True, exist_ok=True)
     resolved_case["outputs"]["directory"] = str(output_directory)
+
     sample_source = (case_path.parent / case["mesh"]["samples_file"]).resolve()
     if not sample_source.is_file():
         parser.error(f"sampled level-set file not found: {sample_source}")
@@ -569,6 +570,20 @@ def _run_sampled_heat_nested_optimization(case, case_path, args, parser):
     output_directory = Path(args.output_dir or case["outputs"]["directory"])
     output_directory.mkdir(parents=True, exist_ok=True)
     resolved_case["outputs"]["directory"] = str(output_directory)
+    initial_design_source = case["implicit_heat_nested_optimization"][
+        "initial_design_file"]
+    staged_initial_design = None
+    if initial_design_source is not None:
+        initial_design_path = (case_path.parent / initial_design_source).resolve()
+        if not initial_design_path.is_file():
+            parser.error(
+                f"nested initial design file not found: {initial_design_path}")
+        staged_initial_design = output_directory / (
+            case["name"] + ".initial-design-grid.json")
+        if initial_design_path != staged_initial_design.resolve():
+            shutil.copyfile(initial_design_path, staged_initial_design)
+        resolved_case["implicit_heat_nested_optimization"][
+            "initial_design_file"] = staged_initial_design.name
 
     sample_source = (case_path.parent / case["mesh"]["samples_file"]).resolve()
     if not sample_source.is_file():
