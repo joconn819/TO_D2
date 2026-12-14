@@ -65,10 +65,15 @@ python3 tools/topd2.py validate \
 
 The transferred latent field has an estimated unfiltered cut-volume fraction
 of 0.400611 using archived fine-grid cut areas, slightly above the 0.40 target.
-The optimizer summary now reports the actual filtered initial volume when a run
-is made. This is a ready-to-run initializer fixture only: no transferred-start
-optimization has been launched, and its effect on work, feasibility, or final
-design remains unmeasured.
+After filtering, its measured initial volume is 0.40000334. A matched 129×113
+run stops after 137 updates at compliance 3.07994612, with final volume
+0.400000, residual `1.18e−14`, and heat-balance error `2.09e−13`. Against the
+uniform-start case, it uses 73.65% fewer updates and 72.69% less elapsed time
+(8.32 s versus 30.47 s), with peak RSS 94,760 KiB versus 92,796 KiB. Final
+compliance is 1.033% higher than the uniform-start value of 3.04844136. This
+single comparison shows a lower work count but a slightly worse objective; it
+does not establish topology or mesh convergence. See the [transferred-start
+archive](../docs/assets/data/implicit-heat-nand-refinement-129x113-from-65x57/README.md).
 
 ## Reproduction
 
