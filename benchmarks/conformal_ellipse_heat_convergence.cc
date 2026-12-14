@@ -55,11 +55,11 @@ int main()
 
   std::cout << std::setprecision(12);
 
-  constexpr unsigned int radial[] = {16, 32, 64};
-  constexpr unsigned int angular[] = {128, 256, 512};
+  constexpr unsigned int radial[] = {4, 8, 16, 32, 64};
+  constexpr unsigned int angular[] = {32, 64, 128, 256, 512};
   std::vector<double> previous;
   ConformalEllipseHeatResult2D finest_conformal;
-  for (unsigned int level = 0; level < 3; ++level)
+  for (unsigned int level = 0; level < 5; ++level)
     {
       const auto result = solve_conformal_ellipse_heat_2d(
         radial[level], angular[level], points);
@@ -85,7 +85,7 @@ int main()
         }
       std::cout << '\n';
       previous = result.sampled_state;
-      if (level + 1 == 3)
+      if (level + 1 == 5)
         finest_conformal = result;
     }
 
