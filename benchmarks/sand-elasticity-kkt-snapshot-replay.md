@@ -29,3 +29,13 @@ The replay reports each method’s per-retry GMRES work, true residual, fallback
 The serialized repository build succeeds. Two-variable synthetic KKT snapshots with zero and one L-BFGS secant pair exercised the reader and all three paths; each method converged in two GMRES iterations, with true relative residuals at or below 2.22e−16. This checks the replay plumbing only and provides no production preconditioner evidence.
 
 No production snapshot has been captured and no optimizer was restarted. The current sparse-base plus bounded-rank Woodbury Schur remains the best measured SAND preconditioner. Capture an actual failing QP in a separately bounded run before considering another replacement.
+
+## Stopped-run archive audit · 2026-12-14
+
+The archived 32×16 filtered failure was checked for replay inputs. Its directory
+contains only the case, resolved settings, resource log, terminal error, and
+README; it has no per-QP KKT matrix data. The reported 10,000 GMRES iterations
+and relative residual of 1.02e−4 are therefore not enough to compare Schur
+choices on that failed system. No solve was restarted for this review, and no
+preconditioner was changed. A production replay remains open until a real QP
+snapshot exists.
