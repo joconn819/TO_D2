@@ -33,6 +33,9 @@ namespace topd2
     double stationarity_tolerance = 1e-6;
     // Optional terminal QP snapshot for a later fixed-system KKT replay.
     std::string matrix_free_kkt_failure_snapshot_path;
+    // Optional one-based QP solve index to capture before solving it.
+    unsigned int matrix_free_kkt_snapshot_qp = 0;
+    std::string matrix_free_kkt_snapshot_path;
   };
 
   struct ElasticitySANDOptimizationResult2D

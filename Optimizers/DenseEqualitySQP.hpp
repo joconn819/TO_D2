@@ -67,6 +67,8 @@ namespace topd2::optimizers
   struct KKTFailureSnapshot
   {
     unsigned int sqp_iteration = 0;
+    unsigned int qp_solve_index = 0;
+    std::string capture_reason = "terminal_failure";
     std::size_t primal_dimension = 0;
     SparseRows constraints;
     DenseVector right_hand_side;
@@ -135,6 +137,10 @@ namespace topd2::optimizers
       low_rank_sparse_schur_preconditioner_factory;
     std::function<std::string(const KKTFailureSnapshot &)>
       matrix_free_kkt_failure_snapshot;
+    // Optional one-based QP solve index to capture before that QP is solved.
+    unsigned int matrix_free_kkt_snapshot_qp = 0;
+    std::function<std::string(const KKTFailureSnapshot &)>
+      matrix_free_kkt_selected_snapshot;
   };
 
   struct DenseEqualitySQPDiagnostics
@@ -1214,6 +1220,42 @@ namespace topd2::optimizers
           for (std::size_t i = 0; i < n; ++i) diagonal[i] = bmat[i][i];
           return diagonal;
         }();
+      const auto make_snapshot = [&](const std::string &capture_reason) {
+        KKTFailureSnapshot snapshot;
+        snapshot.sqp_iteration = d.iterations;
+        snapshot.qp_solve_index = d.qp_solves;
+        snapshot.capture_reason = capture_reason;
+        snapshot.primal_dimension = n;
+        snapshot.constraints = constraints;
+        snapshot.right_hand_side.assign(n + constraints.size(), 0.0);
+        for (std::size_t i = 0; i < n; ++i)
+          snapshot.right_hand_side[i] = -objective_gradient[i];
+        for (std::size_t row = 0; row < constraints.size(); ++row)
+          snapshot.right_hand_side[n + row] = constraint_rhs[row];
+        snapshot.hessian_diagonal = hessian_diagonal;
+        snapshot.matrix_scale = 1.0;
+        for (const double value : hessian_diagonal)
+          snapshot.matrix_scale = std::max(snapshot.matrix_scale,
+                                           std::abs(value));
+        for (const auto &row : constraints)
+          for (const auto &[column, value] : row)
+            {
+              (void)column;
+              snapshot.matrix_scale = std::max(snapshot.matrix_scale,
+                                               std::abs(value));
+            }
+        snapshot.lbfgs_initial_scale = lbfgs.initial_scale();
+        for (const auto &pair : lbfgs.pairs())
+          snapshot.lbfgs_pairs.push_back(pair);
+        for (const double retry_scale : kkt_regularization_retry_scales)
+          snapshot.regularization_scale_factors.push_back(retry_scale);
+        snapshot.gmres_options = options.matrix_free_kkt;
+        return snapshot;
+      };
+      if (options.matrix_free_kkt_selected_snapshot && use_lbfgs &&
+          options.use_matrix_free_kkt &&
+          options.matrix_free_kkt_snapshot_qp == d.qp_solves)
+        options.matrix_free_kkt_selected_snapshot(make_snapshot("selected_qp"));
       const DenseMatrix hessian = options.use_matrix_free_kkt ? DenseMatrix{} :
         (use_lbfgs ? lbfgs.materialize() : bmat);
       QPSolution result;
@@ -1239,34 +1281,8 @@ namespace topd2::optimizers
               failure.compare(0, retry_failure_prefix.size(),
                               retry_failure_prefix) == 0)
             {
-              KKTFailureSnapshot snapshot;
-              snapshot.sqp_iteration = d.iterations;
-              snapshot.primal_dimension = n;
-              snapshot.constraints = constraints;
-              snapshot.right_hand_side.assign(n + constraints.size(), 0.0);
-              for (std::size_t i = 0; i < n; ++i)
-                snapshot.right_hand_side[i] = -objective_gradient[i];
-              for (std::size_t row = 0; row < constraints.size(); ++row)
-                snapshot.right_hand_side[n + row] = constraint_rhs[row];
-              snapshot.hessian_diagonal = hessian_diagonal;
-              snapshot.matrix_scale = 1.0;
-              for (const double value : hessian_diagonal)
-                snapshot.matrix_scale = std::max(
-                  snapshot.matrix_scale, std::abs(value));
-              for (const auto &row : constraints)
-                for (const auto &[column, value] : row)
-                  {
-                    (void)column;
-                    snapshot.matrix_scale = std::max(
-                      snapshot.matrix_scale, std::abs(value));
-                  }
-              snapshot.lbfgs_initial_scale = lbfgs.initial_scale();
-              for (const auto &pair : lbfgs.pairs())
-                snapshot.lbfgs_pairs.push_back(pair);
-              for (const double retry_scale :
-                   kkt_regularization_retry_scales)
-                snapshot.regularization_scale_factors.push_back(retry_scale);
-              snapshot.gmres_options = options.matrix_free_kkt;
+              const KKTFailureSnapshot snapshot =
+                make_snapshot("terminal_failure");
               std::string snapshot_path;
               try
                 {

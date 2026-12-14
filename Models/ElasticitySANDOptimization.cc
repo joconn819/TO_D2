@@ -20,26 +20,28 @@ namespace topd2
     using DenseMatrix = optimizers::DenseMatrix;
     using DenseVector = optimizers::DenseVector;
 
-    void write_kkt_failure_snapshot(
+    void write_kkt_snapshot(
       const std::filesystem::path &path,
       const optimizers::KKTFailureSnapshot &snapshot)
     {
       if (path.empty())
-        throw std::invalid_argument("KKT failure snapshot path is empty");
+        throw std::invalid_argument("KKT snapshot path is empty");
       if (std::filesystem::exists(path))
         throw std::runtime_error(
-          "KKT failure snapshot already exists: " + path.string());
+          "KKT snapshot already exists: " + path.string());
       if (!path.parent_path().empty())
         std::filesystem::create_directories(path.parent_path());
       const std::filesystem::path temporary_path = path.string() + ".tmp";
       std::ofstream output(temporary_path, std::ios::trunc);
       if (!output)
         throw std::runtime_error(
-          "cannot create KKT failure snapshot: " + temporary_path.string());
+          "cannot create KKT snapshot: " + temporary_path.string());
       output << std::setprecision(17)
-             << "{\n  \"schema\": \"topd2_matrix_free_kkt_failure_v1\","
+             << "{\n  \"schema\": \"topd2_matrix_free_kkt_v2\","
              << "\n  \"problem\": \"elasticity_sand\","
              << "\n  \"sqp_iteration\": " << snapshot.sqp_iteration
+             << ",\n  \"qp_solve_index\": " << snapshot.qp_solve_index
+             << ",\n  \"capture_reason\": \"" << snapshot.capture_reason << "\""
              << ",\n  \"primal_dimension\": " << snapshot.primal_dimension
              << ",\n  \"constraint_rows\": " << snapshot.constraints.size()
              << ",\n  \"coordinates\": \"optimizer-scaled\","
@@ -431,7 +433,26 @@ namespace topd2
           options.matrix_free_kkt_failure_snapshot_path;
         sqp.matrix_free_kkt_failure_snapshot =
           [snapshot_path](const optimizers::KKTFailureSnapshot &snapshot) {
-            write_kkt_failure_snapshot(snapshot_path, snapshot);
+            write_kkt_snapshot(snapshot_path, snapshot);
+            return snapshot_path.string();
+          };
+      }
+    if (options.matrix_free_kkt_snapshot_qp != 0 ||
+        !options.matrix_free_kkt_snapshot_path.empty())
+      {
+        if (!sqp.use_matrix_free_kkt || sqp.lbfgs_memory == 0 ||
+            options.matrix_free_kkt_snapshot_qp == 0 ||
+            options.matrix_free_kkt_snapshot_path.empty())
+          throw std::invalid_argument(
+            "selected KKT snapshots require a positive QP index, path, and "
+            "matrix-free L-BFGS path");
+        const std::filesystem::path snapshot_path =
+          options.matrix_free_kkt_snapshot_path;
+        sqp.matrix_free_kkt_snapshot_qp =
+          options.matrix_free_kkt_snapshot_qp;
+        sqp.matrix_free_kkt_selected_snapshot =
+          [snapshot_path](const optimizers::KKTFailureSnapshot &snapshot) {
+            write_kkt_snapshot(snapshot_path, snapshot);
             return snapshot_path.string();
           };
       }

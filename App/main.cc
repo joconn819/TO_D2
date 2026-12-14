@@ -65,6 +65,7 @@ namespace
                          "[--sampled-heat-nested-optimization CASE.json "
                          "--sampled-level-set GRID.csv --output-prefix PATH] "
                          "[--kkt-failure-snapshot PATH] "
+                         "[--kkt-snapshot-qp N --kkt-snapshot PATH] "
                          "[--density-output final|none] "
                          "[--report-maximum-von-mises-stress true|false] "
                          "--output-prefix PATH\n";
@@ -3890,6 +3891,22 @@ int main(int argc, char **argv)
            formulation != topd2::OptimizationFormulation::sand))
         throw std::invalid_argument(
           "--kkt-failure-snapshot requires elasticity SAND_SQP");
+      if ((options.count("--kkt-snapshot-qp") != 0 ||
+           options.count("--kkt-snapshot") != 0) &&
+          (physics != "elasticity" ||
+           optimizer != topd2::OptimizerType::sand_sqp ||
+           formulation != topd2::OptimizationFormulation::sand))
+        throw std::invalid_argument(
+          "--kkt-snapshot-qp/--kkt-snapshot require elasticity SAND_SQP");
+      if (options.count("--kkt-failure-snapshot") != 0 &&
+          (options.count("--kkt-snapshot-qp") != 0 ||
+           options.count("--kkt-snapshot") != 0))
+        throw std::invalid_argument(
+          "failure and selected-QP KKT snapshots cannot be requested together");
+      if ((options.count("--kkt-snapshot-qp") != 0) !=
+          (options.count("--kkt-snapshot") != 0))
+        throw std::invalid_argument(
+          "--kkt-snapshot-qp and --kkt-snapshot must be provided together");
       if (topd2::is_beso_optimizer(optimizer) &&
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
         throw std::invalid_argument(
@@ -4093,6 +4110,16 @@ int main(int argc, char **argv)
                   if (sand_options.matrix_free_kkt_failure_snapshot_path.empty())
                     throw std::invalid_argument(
                       "--kkt-failure-snapshot path cannot be empty");
+                }
+              if (options.count("--kkt-snapshot-qp") != 0)
+                {
+                  sand_options.matrix_free_kkt_snapshot_qp =
+                    positive_integer(options, "--kkt-snapshot-qp");
+                  sand_options.matrix_free_kkt_snapshot_path =
+                    required(options, "--kkt-snapshot");
+                  if (sand_options.matrix_free_kkt_snapshot_path.empty())
+                    throw std::invalid_argument(
+                      "--kkt-snapshot path cannot be empty");
                 }
               sand_options.maximum_volume_fraction = volume_fraction;
               sand_options.density_filter_radius =

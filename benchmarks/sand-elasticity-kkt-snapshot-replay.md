@@ -4,7 +4,7 @@
 
 The archived 32×16 filtered SAND failure contains no per-QP matrix data, so it cannot identify why the late QP reached 10,000 GMRES iterations. A fixed-system comparison needs the exact scaled active rows, right-hand side, Hessian action, regularization schedule, and solver options from one production QP.
 
-An opt-in terminal-failure capture now writes those inputs only after every matrix-free KKT regularization retry fails. The snapshot stores the assembled KKT right-hand side, sparse active constraints in optimizer-scaled coordinates, the Hessian diagonal and matrix scale, the L-BFGS initial scale and ordered secant pairs, the complete retry schedule with effective regularizations, and the GMRES settings. Successful QPs do not materialize or write a snapshot.
+The failure-only capture writes those inputs after every matrix-free KKT regularization retry fails. A separate opt-in selector now captures one chosen QP before its solve, so a slow or difficult QP can be replayed without waiting for terminal failure. `--kkt-snapshot-qp` is a one-based QP solve index; `--kkt-snapshot` supplies its output path. The snapshot records its QP index and capture reason. Both paths store the assembled KKT right-hand side, sparse active constraints in optimizer-scaled coordinates, the Hessian diagonal and matrix scale, the L-BFGS initial scale and ordered secant pairs, the complete retry schedule with effective regularizations, and the GMRES settings. The selected capture does not alter the KKT solve.
 
 ## Capture and replay
 
@@ -22,13 +22,23 @@ If a QP exhausts all retries, the optimizer reports the snapshot path. Replay th
 build/repo-serial/kkt_snapshot_replay build/failed-qp.json
 ```
 
+For a future bounded trajectory, choose a QP solve index and a fresh output path:
+
+```sh
+python3 tools/topd2.py run CASE.json \
+  --executable build/repo-serial/topd2 \
+  --kkt-snapshot-qp 500 \
+  --kkt-snapshot build/qp-500.json
+build/repo-serial/kkt_snapshot_replay build/qp-500.json
+```
+
 The replay reports each method’s per-retry GMRES work, true residual, fallback count, Schur setup/application time, and elapsed time. It does not advance the optimization trajectory.
 
 ## Verification and limits
 
 The serialized repository build succeeds. Two-variable synthetic KKT snapshots with zero and one L-BFGS secant pair exercised the reader and all three paths; each method converged in two GMRES iterations, with true relative residuals at or below 2.22e−16. This checks the replay plumbing only and provides no production preconditioner evidence.
 
-No production snapshot has been captured and no optimizer was restarted. The current sparse-base plus bounded-rank Woodbury Schur remains the best measured SAND preconditioner. Capture an actual failing QP in a separately bounded run before considering another replacement.
+No production snapshot has been captured and no optimizer was restarted. The current sparse-base plus bounded-rank Woodbury Schur remains the best measured SAND preconditioner. A selected-QP capture is now available for a future bounded diagnostic; it still requires such a run before alternatives can be judged.
 
 ## Stopped-run archive audit · 2026-12-14
 

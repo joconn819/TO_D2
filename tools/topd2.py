@@ -555,6 +555,8 @@ def _run_sampled_heat_nested_optimization(case, case_path, args, parser):
         parser.error("nested sampled cut-heat optimization does not support checkpoints")
     if args.kkt_failure_snapshot:
         parser.error("--kkt-failure-snapshot is only supported by elasticity SAND")
+    if args.kkt_snapshot_qp or args.kkt_snapshot:
+        parser.error("--kkt-snapshot-qp/--kkt-snapshot are only supported by elasticity SAND")
     if args.no_realization:
         # The nested cut-cell output has no corresponding structured VTU field.
         pass
@@ -719,6 +721,14 @@ def main():
     run.add_argument(
         "--kkt-failure-snapshot",
         help="write an exact matrix-free SAND QP snapshot if all GMRES retries fail",
+    )
+    run.add_argument(
+        "--kkt-snapshot-qp", type=int,
+        help="capture this one-based matrix-free SAND QP solve before solving it",
+    )
+    run.add_argument(
+        "--kkt-snapshot",
+        help="path for the selected-QP KKT replay snapshot",
     )
     run.add_argument("--checkpoint-every", type=int, default=1,
                      help="write a checkpoint every N completed outer updates")
@@ -1305,6 +1315,21 @@ def main():
             )
         command.extend([
             "--kkt-failure-snapshot", str(args.kkt_failure_snapshot)
+        ])
+    if (args.kkt_snapshot_qp is None) != (args.kkt_snapshot is None):
+        parser.error("--kkt-snapshot-qp and --kkt-snapshot must be provided together")
+    if args.kkt_snapshot_qp is not None:
+        if args.kkt_snapshot_qp <= 0:
+            parser.error("--kkt-snapshot-qp must be a positive integer")
+        if args.kkt_failure_snapshot:
+            parser.error("failure and selected-QP KKT snapshots cannot be requested together")
+        if not (case["physics"] == "elasticity" and
+                case["formulation"] == "SAND" and
+                case["optimizer"] == "SAND_SQP"):
+            parser.error("--kkt-snapshot-qp requires an elasticity SAND_SQP case")
+        command.extend([
+            "--kkt-snapshot-qp", str(args.kkt_snapshot_qp),
+            "--kkt-snapshot", str(args.kkt_snapshot),
         ])
     if initial_design_values_path is not None:
         command.extend(["--initial-design-csv", str(initial_design_values_path)])

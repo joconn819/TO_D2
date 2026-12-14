@@ -33,13 +33,17 @@ namespace
   {
     boost::property_tree::ptree root;
     boost::property_tree::read_json(path, root);
-    if (root.get<std::string>("schema") !=
-        "topd2_matrix_free_kkt_failure_v1")
+    const std::string schema = root.get<std::string>("schema");
+    if (schema != "topd2_matrix_free_kkt_failure_v1" &&
+        schema != "topd2_matrix_free_kkt_v2")
       throw std::invalid_argument("unsupported KKT snapshot schema");
     if (root.get<std::string>("coordinates") != "optimizer-scaled")
       throw std::invalid_argument("KKT snapshot coordinates are unsupported");
     KKTFailureSnapshot snapshot;
     snapshot.sqp_iteration = root.get<unsigned int>("sqp_iteration");
+    snapshot.qp_solve_index = root.get<unsigned int>("qp_solve_index", 0);
+    snapshot.capture_reason = root.get<std::string>("capture_reason",
+                                                     "terminal_failure");
     snapshot.primal_dimension = root.get<std::size_t>("primal_dimension");
     snapshot.matrix_scale = root.get<double>("matrix_scale");
     snapshot.hessian_diagonal = read_vector(root.get_child("hessian_diagonal"));
