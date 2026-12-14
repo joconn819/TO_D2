@@ -136,9 +136,13 @@ namespace topd2::models
       if (options.linear_solver != "SparseDirectUMFPACK" &&
           options.linear_solver != "CG" &&
           options.linear_solver != "CGJacobi" &&
-          options.linear_solver != "CGSSOR")
+          options.linear_solver != "CGSSOR" &&
+          options.linear_solver != "CGChebyshev")
         throw std::invalid_argument(
-          "sampled elasticity linear_solver must be SparseDirectUMFPACK, CG, CGJacobi, or CGSSOR");
+          "sampled elasticity linear_solver must be SparseDirectUMFPACK, CG, CGJacobi, CGSSOR, or CGChebyshev");
+      if (options.chebyshev_degree == 0 || options.chebyshev_degree > 12)
+        throw std::invalid_argument(
+          "sampled elasticity Chebyshev degree must be between 1 and 12");
       for (const double value : options.reference_point)
         if (!std::isfinite(value))
           throw std::invalid_argument(
@@ -537,6 +541,27 @@ namespace topd2::models
               std::chrono::duration<double>(std::chrono::steady_clock::now() -
                                             solve_begin).count();
             result.preconditioner = "SSOR";
+          }
+        else if (options.linear_solver == "CGChebyshev")
+          {
+            using Chebyshev =
+              PreconditionChebyshev<SparseMatrix<double>, Vector<double>>;
+            Chebyshev preconditioner;
+            typename Chebyshev::AdditionalData data;
+            data.degree = options.chebyshev_degree;
+            data.smoothing_range = 15.0;
+            data.eig_cg_n_iterations = 8;
+            const auto setup_begin = std::chrono::steady_clock::now();
+            preconditioner.initialize(matrix, data);
+            result.preconditioner_setup_seconds =
+              std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                            setup_begin).count();
+            const auto solve_begin = std::chrono::steady_clock::now();
+            solver.solve(matrix, solution, rhs, preconditioner);
+            result.linear_solve_seconds =
+              std::chrono::duration<double>(std::chrono::steady_clock::now() -
+                                            solve_begin).count();
+            result.preconditioner = "Chebyshev";
           }
         else
           {

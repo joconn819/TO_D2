@@ -158,6 +158,7 @@ DEFAULTS = {
         "nitsche_penalty": 40.0,
         "ghost_penalty": 0.0,
         "ssor_omega": 1.2,
+        "chebyshev_degree": 4,
         "reference_point": [0.08, -0.06],
         "displacement_offset": [0.04, -0.02],
         "displacement_gradient": [[0.03, 0.02], [-0.01, -0.025]],
@@ -438,8 +439,11 @@ def _validate_implicit_elasticity_reference(case, resolved, case_path):
     if (not _finite_number(reference["ghost_penalty"]) or reference["ghost_penalty"] < 0 or
             not _finite_number(reference["ssor_omega"]) or not 0 < reference["ssor_omega"] < 2):
         raise CaseConfigError("sampled elasticity ghost_penalty must be nonnegative and ssor_omega must be in (0,2)")
-    if resolved["linear_solver"] not in {"SparseDirectUMFPACK", "CG", "CGJacobi", "CGSSOR"}:
-        raise CaseConfigError("sampled elasticity linear_solver must be SparseDirectUMFPACK, CG, CGJacobi, or CGSSOR")
+    if (type(reference["chebyshev_degree"]) is not int or
+            not 1 <= reference["chebyshev_degree"] <= 12):
+        raise CaseConfigError("sampled elasticity chebyshev_degree must be an integer from 1 through 12")
+    if resolved["linear_solver"] not in {"SparseDirectUMFPACK", "CG", "CGJacobi", "CGSSOR", "CGChebyshev"}:
+        raise CaseConfigError("sampled elasticity linear_solver must be SparseDirectUMFPACK, CG, CGJacobi, CGSSOR, or CGChebyshev")
     for key, length in (("reference_point", 2), ("displacement_offset", 2)):
         if not isinstance(reference[key], list) or len(reference[key]) != length or any(not _finite_number(v) for v in reference[key]):
             raise CaseConfigError(f"implicit_elasticity_reference.{key} must contain two finite values")

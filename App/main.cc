@@ -200,6 +200,7 @@ namespace
     settings.nitsche_penalty = config.get<double>("nitsche_penalty");
     settings.ghost_penalty = config.get<double>("ghost_penalty", 0.0);
     settings.ssor_omega = config.get<double>("ssor_omega", 1.2);
+    settings.chebyshev_degree = config.get<unsigned int>("chebyshev_degree", 4);
     settings.linear_solver = linear_solver;
     settings.maximum_iterations =
       root.get<unsigned int>("solver_options.maximum_iterations", 1000);

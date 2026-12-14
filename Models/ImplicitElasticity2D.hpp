@@ -38,6 +38,7 @@ namespace topd2::models
     double ghost_penalty = 0.0;
     std::string linear_solver = "SparseDirectUMFPACK";
     double ssor_omega = 1.2;
+    unsigned int chebyshev_degree = 4;
     unsigned int maximum_iterations = 1000;
     double relative_tolerance = 1e-10;
     std::array<double, 2> reference_point{{0.08, -0.06}};
