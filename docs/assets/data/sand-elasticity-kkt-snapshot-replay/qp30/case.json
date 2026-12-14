@@ -1,0 +1,72 @@
+{
+  "name": "sand-sqp-elasticity-32x16-bounded-kkt-capture-20",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "SAND",
+  "dimension": 2,
+  "optimizer": "SAND_SQP",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 32,
+    "ny": 16,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "discretization": {
+    "polynomial_degree": 1,
+    "kinematics": "plane_strain"
+  },
+  "load": {
+    "cases": [
+      {
+        "name": "upper-edge",
+        "weight": 0.5,
+        "vertical_traction": -1.0,
+        "patch": {
+          "center_y": 0.75,
+          "width_y": 0.2
+        }
+      },
+      {
+        "name": "lower-edge",
+        "weight": 0.5,
+        "vertical_traction": -1.0,
+        "patch": {
+          "center_y": 0.25,
+          "width_y": 0.2
+        }
+      }
+    ]
+  },
+  "response": {
+    "type": "compliance"
+  },
+  "optimization": {
+    "design_filter": "two_field_density",
+    "volume_fraction": 0.4,
+    "iterations": 20,
+    "filter_radius": 0.1875,
+    "move_limit": 0.05,
+    "material_interpolation": "SIMP",
+    "penalty": 3.0,
+    "penalty_final": 3.0,
+    "minimum_density": 0.001,
+    "minimum_stiffness_ratio": 1e-06,
+    "change_tolerance": 0.0,
+    "regularization_type": "none"
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "/home/justin/TO_D2/build/kkt-preconditioner-diagnostic/case-output",
+    "density_field": "final"
+  }
+}

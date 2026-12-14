@@ -1,0 +1,1 @@
+{"initial_compliance":22.2454,"final_compliance":20.8782,"volume_fraction":0.39999,"gray_fraction":1,"material_interpolation":"SIMP","material_parameter":3,"iterations":19}

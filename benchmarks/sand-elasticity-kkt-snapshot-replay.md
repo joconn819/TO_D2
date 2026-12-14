@@ -38,7 +38,32 @@ The optimization result records the requested QP index and the captured path (em
 
 The serialized app and replay-tool builds succeed. Two-variable synthetic KKT snapshots with zero and one L-BFGS secant pair exercised the reader and all three paths; each method converged in two GMRES iterations, with true relative residuals at or below 2.22e−16. A separate 1×1 schema-v2 replay round-tripped the build metadata and all three methods converged in two iterations. These checks validate replay plumbing and metadata only; they provide no production preconditioner evidence.
 
-No production snapshot has been captured and no optimizer was restarted. New captures will retain configure-time build provenance, but not a cryptographic executable fingerprint. The current sparse-base plus bounded-rank Woodbury Schur remains the best measured SAND preconditioner. A selected-QP capture is now available for a future bounded diagnostic; it still requires such a run before alternatives can be judged.
+A production QP snapshot is now available from a fresh, isolated 20-update-cap
+32×16 uniform-start run. QP solve 30 (SQP iteration 17) contains 2,756 primal
+variables and 2,244 constraint rows. The run reached its cap after 33 QPs; it
+did not resume the stopped 2,400-update attempt. Its build metadata records
+source revision `a459a0e7b6bf664967dcfec9ebf1c4363466fb19`, a clean tracked tree,
+GNU 15.2.0, and Release configuration.
+
+| Method | GMRES iterations | Retry result | True relative residual | Schur setup | Schur apply | Total replay |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Woodbury exact Schur | 2 | δ=0 converged | 1.581e−8 | 0.943 s | 0.038 s | 0.985 s |
+| Explicit exact Schur | 2 | δ=0 converged | 1.581e−8 | 3.469 s | 0.142 s | 3.628 s |
+| Diagonal Schur | 11,093 total | δ=0 hit 10,000 cap; δ=4.953e−9 converged in 1,093 | 9.970e−8 | 0 s | 0.012 s | 11.585 s |
+
+Woodbury and explicit exact Schur give the same two-iteration solve; Woodbury
+is about 3.7× faster on this QP. Diagonal Schur needs regularization and 11,093
+iterations across retries. The captured QP therefore supports retaining the
+current Woodbury method and rejects diagonal Schur for this system. It does not
+locate or explain the late-state 2,400-update failure: this is an early-to-middle
+QP from a new trajectory, not a snapshot of the failed QP. The snapshot, replay,
+case, optimizer summary, and resource logs are archived in
+[`docs/assets/data/sand-elasticity-kkt-snapshot-replay/qp30/`](../docs/assets/data/sand-elasticity-kkt-snapshot-replay/qp30/).
+New captures record configure-time provenance, but not a cryptographic
+executable fingerprint.
+
+Reproduce the bounded run and replay with the commands in the
+[QP30 archive README](../docs/assets/data/sand-elasticity-kkt-snapshot-replay/qp30/README.md).
 
 ## Stopped-run archive audit · 2026-12-14
 
@@ -46,10 +71,10 @@ The archived 32×16 filtered failure was checked for replay inputs. Its director
 contains only the case, resolved settings, resource log, terminal error, and
 README; it has no per-QP KKT matrix data. The reported 10,000 GMRES iterations
 and relative residual of 1.02e−4 are therefore not enough to compare Schur
-choices on that failed system. No solve was restarted for this review, and no
+choices on that failed system. The long failed solve was not restarted for this review, and no
 preconditioner was changed. The archive commit (814bdb5) is a descendant of the low-rank exact-Schur
 implementation commit (51e6905), and its source tree wires that Woodbury path.
 The archive does not record a binary hash or build revision, so the exact
 executable provenance cannot be proven. This is evidence that the failure was
 intended to exercise the Woodbury path, not a controlled replay of a known QP.
-A production replay remains open until a real QP snapshot exists.
+A replay of the specific failed late-state QP remains open; QP 30 above is a separate bounded capture and cannot substitute for that missing system.
