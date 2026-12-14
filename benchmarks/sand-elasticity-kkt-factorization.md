@@ -268,6 +268,8 @@ evidence.
 
 Archives: [uniform radius 0.25, 12 pairs](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-uniform-line-search-failure-2133/README.md) · [x-striped radius 0.25](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-xstripe-line-search-failure-2268/README.md) · [uniform 24-pair tuning run](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter025-uniform-lbfgs24-line-search-failure-2893/README.md) · [radius 0.1875 stalled step](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter01875-uniform-stalled-step-806/README.md) · [radius 0.1875 line-search failure](../docs/assets/data/sand-elasticity-matrix-free/16x8-two-load-filter01875-uniform-line-search-failure-532/README.md).
 
+The archived 2,400-update warm-start optimizer trace was reviewed alongside the aggregate KKT totals. Mean active bounds rise from 10.9 during updates 0–99 to 137.8 during updates 1900–1999 and 138.2 during the final 100 updates. The saved trace records nonzero KKT regularization at only updates 2000 and 2300, and 48 Hessian magnitude resets overall. It does not contain per-QP GMRES counts, so these correlations cannot identify what drives the 11.3-iteration mean or the two recovered failures. The new per-QP summary fields can resolve this on a future bounded trajectory. No preconditioner change is justified by this archive alone.
+
 ## Limits and archived runs
 
 The optimizer API stays independent of deal.II, while production UMFPACK code
