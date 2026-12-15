@@ -85,8 +85,9 @@ namespace topd2::optimizers
 
     struct SparseSchurFactorization
     {
+      template <typename Rows>
       explicit SparseSchurFactorization(
-        const std::vector<std::map<std::size_t, double>> &entries,
+        const Rows &entries,
         const std::size_t dimension)
         : dimension(dimension)
       {
@@ -317,21 +318,44 @@ namespace topd2::optimizers
           }
 
         // B = alpha A A^T + delta I remains sparse because A is sparse.
-        std::vector<std::map<std::size_t, double>> base_entries(m);
-        for (const auto &column_entries : by_column)
-          for (std::size_t i = 0; i < column_entries.size(); ++i)
-            for (std::size_t j = i; j < column_entries.size(); ++j)
-              {
-                const auto [row_i, value_i] = column_entries[i];
-                const auto [row_j, value_j] = column_entries[j];
-                const double contribution = inverse_hessian.alpha *
-                                            value_i * value_j;
-                base_entries[row_i][row_j] += contribution;
-                if (row_i != row_j)
-                  base_entries[row_j][row_i] += contribution;
-              }
+        SparseRows base_entries(m);
+        DenseVector sums(m, 0.0);
+        std::vector<std::size_t> last_row(m, m), touched;
+        std::vector<std::size_t> offsets(n, 0);
         for (std::size_t row = 0; row < m; ++row)
-          base_entries[row][row] += regularization;
+          {
+            touched.clear();
+            touched.push_back(row);
+            last_row[row] = row;
+            for (const auto &[column, value] : constraints[row])
+              if (value != 0.0)
+                {
+                  const auto &entries = by_column[column];
+                  const double scaled = inverse_hessian.alpha * value;
+                  for (std::size_t index = offsets[column]++; index < entries.size(); ++index)
+                    {
+                      const auto &[other, coefficient] = entries[index];
+                      if (last_row[other] != row)
+                        {
+                          last_row[other] = row;
+                          touched.push_back(other);
+                        }
+                      sums[other] += scaled * coefficient;
+                    }
+                }
+            sums[row] += regularization;
+            std::sort(touched.begin(), touched.end());
+            for (const auto other : touched)
+              {
+                if (sums[other] != 0.0)
+                  {
+                    base_entries[row].emplace_back(other, sums[other]);
+                    if (other != row)
+                      base_entries[other].emplace_back(row, sums[other]);
+                  }
+                sums[other] = 0.0;
+              }
+          }
         auto base = std::make_shared<SparseSchurFactorization>(base_entries, m);
 
         // V = A U. Store rows by constraint, with one entry per low-rank

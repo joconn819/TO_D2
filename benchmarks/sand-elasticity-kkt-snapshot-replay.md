@@ -1,5 +1,24 @@
 # Capturing and replaying a failed elasticity SAND QP
 
+## Woodbury setup comparison
+
+On the archived [32×16 QP30](../docs/assets/data/sand-elasticity-kkt-snapshot-replay/qp30/qp-30.json), median Schur setup fell from 0.908 to 0.461 seconds (49%), and median Woodbury method time from 0.952 to 0.505 seconds (47%). All six solves took two GMRES iterations, with relative residual 1.5807108255796673e−8, zero regularization and no low-rank fallback.
+
+The baseline used ordered maps for both halves of every column outer product. The revised assembly walks sorted constraint rows, accumulates the upper triangle in reusable workspace, and mirrors each completed nonzero once. Each column cursor skips exactly the earlier rows containing that column. This preserves summation order for each entry and needs only linear scratch storage in addition to the sparse rows and column index.
+
+Release build, GNU 15.2, one thread, 4 GiB address-space cap. Run the replay command below with the archived snapshot on the parent revision (`9a4844b`) and the revised code. Rows are in execution order; timings are seconds from `woodbury_exact`, excluding snapshot parsing and the two other methods. The replay JSON build field describes the snapshot producer.
+
+| Assembly | Setup | Apply | Method total |
+| --- | ---: | ---: | ---: |
+| Map | 0.928155 | 0.039660 | 0.971684 |
+| Row | 0.462792 | 0.039822 | 0.506290 |
+| Row | 0.460933 | 0.039837 | 0.504764 |
+| Map | 0.885510 | 0.041246 | 0.930449 |
+| Map | 0.907511 | 0.039878 | 0.951568 |
+| Row | 0.457691 | 0.038833 | 0.500391 |
+
+This measures setup cost on a fixed system. It does not measure optimizer speedup or explain the late GMRES failure. The next useful sample is a QP with elevated iteration count and its original L-BFGS history.
+
 ## Purpose
 
 The archived 32×16 filtered SAND failure contains no per-QP matrix data, so it cannot identify why the late QP reached 10,000 GMRES iterations. A fixed-system comparison needs the exact scaled active rows, right-hand side, Hessian action, regularization schedule, and solver options from one production QP.
