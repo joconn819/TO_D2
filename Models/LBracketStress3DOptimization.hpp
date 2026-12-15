@@ -1,0 +1,45 @@
+#pragma once
+
+#include "LBracketStress3D.hpp"
+
+#include <string>
+#include <vector>
+
+namespace topd2
+{
+  struct LBracketStress3DOptions
+  {
+    unsigned int subdivisions = 20;
+    unsigned int depth_subdivisions = 2;
+    unsigned int maximum_iterations = 20;
+    double volume_fraction = .4;
+    double filter_radius = .075;
+    double move_limit = .05;
+    double stress_upper_bound = 0;
+    double stress_scale = 1;
+    double ks_parameter = 2;
+  };
+
+  struct LBracketStress3DIteration
+  {
+    unsigned int iteration = 0;
+    double compliance = 0;
+    double volume = 0;
+    double ks_stress = 0;
+    double residual = 0;
+    double maximum_change = 0;
+  };
+
+  struct LBracketStress3DOptimizationResult
+  {
+    LBracketStress3DResult final;
+    std::vector<double> design;
+    std::vector<double> density;
+    std::vector<LBracketStress3DIteration> history;
+    std::string stop_reason = "iteration_limit";
+  };
+
+  // Bounded CPU Serial MMA pilot on the true-notch 3D bracket.
+  LBracketStress3DOptimizationResult optimize_l_bracket_stress_3d(
+    const LBracketStress3DOptions &options);
+}

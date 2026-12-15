@@ -54,6 +54,8 @@ add_executable(topd2
   Models/ElasticitySANDOptimizationCallbacks.cc
   Models/ElasticitySANDOptimization.cc
   Models/ElasticityGmshOptimization.cc
+  Models/LBracketStress3D.cc
+  Models/LBracketStress3DOptimization.cc
   Models/ElasticityGmshSolidReanalysis.cc
   Models/Elasticity3D.cc
   Models/Heat.cc
@@ -145,6 +147,31 @@ if(BUILD_TESTING)
     set_tests_properties(gmsh_l_bracket_stress_case PROPERTIES RUN_SERIAL TRUE
       ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   endif()
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME l_bracket_stress_3d_pilot
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_l_bracket_stress_3d_pilot.py"
+        --executable "$<TARGET_FILE:topd2>")
+    set_tests_properties(l_bracket_stress_3d_pilot PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  endif()
+  add_executable(test_l_bracket_stress_3d_optimization
+    tests/test_l_bracket_stress_3d_optimization.cc Models/LBracketStress3D.cc
+    Models/LBracketStress3DOptimization.cc)
+  deal_ii_setup_target(test_l_bracket_stress_3d_optimization)
+  target_link_libraries(test_l_bracket_stress_3d_optimization Kokkos::kokkos)
+  add_test(NAME l_bracket_stress_3d_optimization
+    COMMAND test_l_bracket_stress_3d_optimization)
+  set_tests_properties(l_bracket_stress_3d_optimization PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  add_executable(test_l_bracket_stress_3d
+    tests/test_l_bracket_stress_3d.cc Models/LBracketStress3D.cc)
+  deal_ii_setup_target(test_l_bracket_stress_3d)
+  add_test(NAME l_bracket_stress_3d COMMAND test_l_bracket_stress_3d)
+  add_test(NAME l_bracket_stress_3d_refined
+    COMMAND test_l_bracket_stress_3d --refined)
+  set_tests_properties(l_bracket_stress_3d l_bracket_stress_3d_refined PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
   add_executable(test_gmsh_l_bracket_stress
     tests/test_gmsh_l_bracket_stress.cc Models/ElasticityGmshOptimization.cc)
   deal_ii_setup_target(test_gmsh_l_bracket_stress)

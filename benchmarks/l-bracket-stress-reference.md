@@ -96,5 +96,42 @@ remain open.
 
 [Native history and density](../docs/assets/data/l-bracket-native-stress/)
 are archived with the case output. The focused tests are
-`gmsh_l_bracket_stress` and `gmsh_l_bracket_stress_case`. The 3D
-optimization remains an independent reference pilot.
+`gmsh_l_bracket_stress` and `gmsh_l_bracket_stress_case`. The native 3D pilot is described below.
+
+## Native 3D pilot
+
+The application also exposes a bounded CPU Serial pilot for the extruded
+true-notch geometry. Its unit modulus, unit resultant, thickness, sampling
+region and density law match the independent reference. The native
+aggregate is conservative over the sampled points. The native evaluator
+checks 20×20×2 and 40×40×4 envelope grids against the independent assembly.
+Stress directional errors are 3.05e−7 and 1.44e−7, respectively. The
+40×40×4 check uses 279,372 KiB peak RSS under the 4 GiB cap.
+
+The 20×20×2 constrained MMA pilot uses a 0.02 move limit and checks the
+actual stress and volume before accepting a trial. It halves an infeasible
+step up to 20 times and resets MMA history after a shortened step. It
+requires a feasible uniform start. An earlier 0.05 unguarded trial failed
+at update 26, so that setting is unqualified.
+
+After 100 updates, compliance falls from 8335.10 to 3467.23, volume is
+0.399500, and KS is 178.3218 against a bound of 178.3361. The normalized
+stress residual is −9.81e−5 and the free-system residual is 1.96e−13.
+The run reaches the update cap with maximum design change 0.02.
+The archived physical density and stress response match the independent
+SciPy reanalysis. This pilot has a dedicated CLI and fixed geometry and
+material settings. General case-file integration, convergence, mesh
+qualification, and realized-solid stress checks remain open.
+
+```bash
+ulimit -v 4194304
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 DEAL_II_NUM_THREADS=1 KOKKOS_NUM_THREADS=1
+build/repo-serial/topd2 --l-bracket-stress-3d-pilot /tmp/lbr3d/pilot \
+  --nx 20 --nz 2 --iterations 100 --move-limit 0.02 \
+  --stress-upper-bound 178.3360513522775 --stress-scale 145.1995745762679
+```
+
+[Native 3D history, density and resource record](../docs/assets/data/l-bracket-native-stress-3d/)
+are accompanied by focused tests `l_bracket_stress_3d`,
+`l_bracket_stress_3d_refined`, `l_bracket_stress_3d_optimization` and
+`l_bracket_stress_3d_pilot`.

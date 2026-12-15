@@ -73,6 +73,22 @@ class LBracketStressTest(unittest.TestCase):
                     fd = (plus[key] - minus[key]) / (2 * step)
                     np.testing.assert_allclose((mapping.T @ gradient) @ direction, fd, rtol=3e-5)
 
+    def test_native_3d_optimized_density_reference(self):
+        import json
+        data = Path(__file__).resolve().parents[1] / 'docs/assets/data/l-bracket-native-stress-3d'
+        model = LBracket(20, 2)
+        centers, mapping = density_filter(model, 20, 2)
+        field = np.loadtxt(data / 'pilot.density.csv', delimiter=',', skiprows=1)
+        np.testing.assert_allclose(field[:, :3], centers, atol=1e-14)
+        rho = mapping @ field[:, 3]
+        np.testing.assert_allclose(rho, field[:, 4], atol=1e-14)
+        metrics, _, _ = model.evaluate(rho)
+        saved = json.loads((data / 'optimization.json').read_text())
+        self.assertAlmostEqual(metrics['compliance'], saved['final_compliance'], places=6)
+        conservative_ks = metrics['ks'] + np.log(metrics['sample_count']) / 2
+        self.assertAlmostEqual(conservative_ks, saved['final_ks_von_mises_stress'], places=7)
+        self.assertLessEqual(saved['normalized_stress_residual'], 1e-6)
+
 
 if __name__ == '__main__':
     unittest.main()

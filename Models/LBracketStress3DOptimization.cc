@@ -1,0 +1,138 @@
+#include "LBracketStress3DOptimization.hpp"
+
+#include "../Design/DensityFilterFromPoints.hpp"
+#include "../Optimizers/ConstrainedMovingAsymptotes.hpp"
+
+#include <Kokkos_Core.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <numeric>
+#include <stdexcept>
+
+namespace topd2
+{
+  LBracketStress3DOptimizationResult optimize_l_bracket_stress_3d(
+    const LBracketStress3DOptions &options)
+  {
+    if (!Kokkos::is_initialized() || options.subdivisions < 20 ||
+        options.subdivisions > 40 || options.subdivisions % 20 ||
+        options.maximum_iterations > 200 ||
+        options.depth_subdivisions == 0 || options.depth_subdivisions > 4 ||
+        !(std::isfinite(options.volume_fraction) && options.volume_fraction > .001 &&
+          options.volume_fraction < 1 && std::isfinite(options.filter_radius) &&
+          options.filter_radius >= 0 && std::isfinite(options.move_limit) &&
+          options.move_limit > 0 && options.move_limit <= 1 &&
+          std::isfinite(options.stress_upper_bound) && options.stress_upper_bound > 0 &&
+          std::isfinite(options.stress_scale) && options.stress_scale > 0 &&
+          std::isfinite(options.ks_parameter) && options.ks_parameter > 0))
+      throw std::invalid_argument("invalid 3D L-bracket optimization options");
+    const std::size_t count = static_cast<std::size_t>(options.subdivisions) *
+      options.subdivisions * options.depth_subdivisions * 16 / 25;
+    LBracketStress3DOptimizationResult result;
+    result.design.assign(count, options.volume_fraction);
+    result.density = result.design;
+    result.final = evaluate_l_bracket_stress_3d(
+      options.subdivisions, options.depth_subdivisions, result.density,
+      options.ks_parameter);
+    if (result.final.ks_maximum_stress >
+        options.stress_upper_bound + 1e-6 * options.stress_scale)
+      throw std::invalid_argument("uniform 3D L-bracket start violates stress bound");
+    const double objective_scale = result.final.compliance;
+    std::vector<double> measures(count, .128 / count);
+    using Filter = DensityFilterFromPoints<Kokkos::Serial, 3>;
+    Filter filter(result.final.centers, measures, options.filter_radius);
+    using View = Kokkos::View<double *, Kokkos::HostSpace>;
+    using MMA = ConstrainedMovingAsymptotes<Kokkos::Serial>;
+    View design("l_bracket_3d_design", count), density("l_bracket_3d_density", count),
+         trial("l_bracket_3d_trial", count),
+         physical("l_bracket_3d_physical_gradient", count),
+         objective("l_bracket_3d_objective_gradient", count),
+         temporary("l_bracket_3d_temporary", count),
+         volume("l_bracket_3d_volume_gradient", count),
+         updated("l_bracket_3d_updated", count);
+    typename MMA::ConstraintGradientView gradients("l_bracket_3d_constraints", 2, count);
+    for (std::size_t i = 0; i < count; ++i)
+      {
+        design(i) = result.design[i];
+        physical(i) = 1. / count;
+      }
+    filter.apply_transpose(physical, volume);
+    MMA mma;
+    auto record = [&](unsigned int iteration, double change) {
+      result.history.push_back({iteration, result.final.compliance,
+        result.final.volume_fraction, result.final.ks_maximum_stress,
+        result.final.relative_residual, change});
+    };
+    record(0, 0);
+    for (unsigned int iteration = 0; iteration < options.maximum_iterations; ++iteration)
+      {
+        for (std::size_t i = 0; i < count; ++i)
+          physical(i) = result.final.compliance_density_gradient[i] / objective_scale;
+        filter.apply_transpose(physical, objective);
+        for (std::size_t i = 0; i < count; ++i)
+          physical(i) = result.final.stress_density_gradient[i] / options.stress_scale;
+        filter.apply_transpose(physical, temporary);
+        for (std::size_t i = 0; i < count; ++i)
+          {
+            gradients(0,i) = volume(i);
+            gradients(1,i) = temporary(i);
+          }
+        try
+          {
+            mma.update(design, objective, gradients,
+              {result.final.volume_fraction - options.volume_fraction,
+               (result.final.ks_maximum_stress - options.stress_upper_bound) /
+                 options.stress_scale}, updated, options.move_limit, .001, 1.);
+          }
+        catch (const std::runtime_error &error)
+          {
+            throw std::runtime_error("3D L-bracket MMA update " +
+              std::to_string(iteration+1) + ": " + error.what());
+          }
+        double step = 1., change = 0.;
+        bool accepted = false;
+        LBracketStress3DResult candidate;
+        std::vector<double> candidate_density(count);
+        for (unsigned int backtrack = 0; backtrack < 20; ++backtrack)
+          {
+            change = 0.;
+            for (std::size_t i = 0; i < count; ++i)
+              {
+                trial(i) = design(i) + step * (updated(i)-design(i));
+                change = std::max(change, std::abs(trial(i)-design(i)));
+              }
+            filter.apply_density(trial, density, .001, 1.);
+            for (std::size_t i = 0; i < count; ++i)
+              candidate_density[i] = density(i);
+            candidate = evaluate_l_bracket_stress_3d(
+              options.subdivisions, options.depth_subdivisions, candidate_density,
+              options.ks_parameter);
+            if (candidate.volume_fraction <= options.volume_fraction + 1e-9 &&
+                candidate.ks_maximum_stress <= options.stress_upper_bound +
+                                                1e-6 * options.stress_scale)
+              {
+                accepted = true;
+                break;
+              }
+            step *= .5;
+          }
+        if (!accepted)
+          {
+            result.stop_reason = "feasible_step_not_found";
+            break;
+          }
+        if (step < 1.)
+          mma = MMA{};
+        for (std::size_t i = 0; i < count; ++i)
+          {
+            design(i) = trial(i);
+            result.design[i] = design(i);
+          }
+        result.density = std::move(candidate_density);
+        result.final = std::move(candidate);
+        record(iteration+1, change);
+      }
+    return result;
+  }
+}

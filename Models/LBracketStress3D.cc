@@ -1,0 +1,259 @@
+#include "LBracketStress3D.hpp"
+#include "../Responses/ElasticityStress.hpp"
+#include "../Solvers/LinearSolver.hpp"
+
+#include <deal.II/base/function_lib.h>
+#include <deal.II/base/quadrature_lib.h>
+#include <deal.II/dofs/dof_handler.h>
+#include <deal.II/dofs/dof_tools.h>
+#include <deal.II/fe/fe_q.h>
+#include <deal.II/fe/fe_system.h>
+#include <deal.II/fe/fe_values.h>
+#include <deal.II/grid/grid_generator.h>
+#include <deal.II/lac/affine_constraints.h>
+#include <deal.II/lac/dynamic_sparsity_pattern.h>
+#include <deal.II/lac/sparse_matrix.h>
+#include <deal.II/lac/vector.h>
+#include <deal.II/numerics/vector_tools.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <limits>
+#include <set>
+#include <stdexcept>
+#include <utility>
+
+namespace topd2
+{
+  LBracketStress3DResult evaluate_l_bracket_stress_3d(
+    const unsigned int n, const unsigned int nz,
+    const std::vector<double> &density, const double ks_parameter)
+  {
+    using namespace dealii;
+    if (n < 20 || n > 100 || n % 20 || nz == 0 || nz > 10000 ||
+        static_cast<unsigned long long>(n) * n * nz > 10000 ||
+        density.size() != static_cast<std::size_t>(n) * n * nz * 16 / 25 ||
+        !(std::isfinite(ks_parameter) && ks_parameter > 0))
+      throw std::invalid_argument("invalid 3D L-bracket grid or KS parameter");
+    for (const double r : density)
+      if (!(std::isfinite(r) && r > 0 && r <= 1))
+        throw std::invalid_argument("invalid 3D L-bracket density");
+
+    Triangulation<3> box, mesh;
+    GridGenerator::subdivided_hyper_rectangle(
+      box, std::vector<unsigned int>{n, n, nz}, Point<3>(0, 0, 0),
+      Point<3>(1, 1, .2));
+    std::set<Triangulation<3>::active_cell_iterator> removed;
+    for (const auto &cell : box.active_cell_iterators())
+      if (cell->center()[0] > .4 && cell->center()[1] > .4)
+        removed.insert(cell);
+    GridGenerator::create_triangulation_with_removed_cells(box, removed, mesh);
+    for (const auto &cell : mesh.active_cell_iterators())
+      for (const auto &face : cell->face_iterators())
+        if (face->at_boundary())
+          {
+            const auto c = face->center();
+            if (std::abs(c[1] - 1) < 1e-10)
+              face->set_boundary_id(1);
+            else if (std::abs(c[1] - .4) < 1e-10 && c[0] > .95)
+              face->set_boundary_id(2);
+          }
+
+    const FE_Q<3> scalar(1);
+    const FESystem<3> element(scalar, 3);
+    DoFHandler<3> dofs(mesh);
+    dofs.distribute_dofs(element);
+    AffineConstraints<double> constraints;
+    DoFTools::make_hanging_node_constraints(dofs, constraints);
+    VectorTools::interpolate_boundary_values(
+      dofs, 1, Functions::ZeroFunction<3>(3), constraints);
+    constraints.close();
+    DynamicSparsityPattern dynamic(dofs.n_dofs());
+    DoFTools::make_sparsity_pattern(dofs, dynamic, constraints, false);
+    SparsityPattern pattern;
+    pattern.copy_from(dynamic);
+    SparseMatrix<double> matrix(pattern);
+    Vector<double> rhs(dofs.n_dofs()), solution(dofs.n_dofs()),
+                   residual(dofs.n_dofs()), adjoint_rhs(dofs.n_dofs()),
+                   adjoint(dofs.n_dofs());
+    const QGauss<3> quadrature(2);
+    const QGauss<2> face_quadrature(2);
+    FEValues<3> fe(element, quadrature, update_gradients |
+                  update_JxW_values | update_quadrature_points);
+    FEFaceValues<3> face_fe(element, face_quadrature, update_values |
+                            update_JxW_values);
+    const FEValuesExtractors::Vector displacement(0);
+    const unsigned int nd = element.n_dofs_per_cell();
+    FullMatrix<double> local(nd, nd);
+    Vector<double> load(nd);
+    std::vector<types::global_dof_index> indices(nd);
+
+    // Sort physical cell coordinates independently of deal.II's cell order.
+    std::vector<std::pair<unsigned int, unsigned int>> order;
+    for (const auto &cell : dofs.active_cell_iterators())
+      {
+        const auto c = cell->center();
+        const unsigned int i = std::min(n-1, unsigned(c[0]*n));
+        const unsigned int j = std::min(n-1, unsigned(c[1]*n));
+        const unsigned int k = std::min(nz-1, unsigned(c[2]*nz/.2));
+        order.emplace_back((k*n+j)*n+i, cell->active_cell_index());
+      }
+    std::sort(order.begin(), order.end());
+    std::vector<unsigned int> index(mesh.n_active_cells());
+    LBracketStress3DResult result;
+    result.centers.resize(order.size());
+    result.dofs = dofs.n_dofs();
+    for (unsigned int i = 0; i < order.size(); ++i)
+      index[order[i].second] = i;
+    const double nu = .25, mu = 1/(2*(1+nu));
+    const double lambda = nu/((1+nu)*(1-2*nu));
+    double load_area = 0;
+    for (const auto &cell : dofs.active_cell_iterators())
+      {
+        const unsigned int c = index[cell->active_cell_index()];
+        const auto center = cell->center();
+        result.centers[c] = {{center[0], center[1], center[2]}};
+        const double r = density[c], modulus = .001 + .999*r*r*r;
+        result.volume_fraction += r / order.size();
+        local = 0.;
+        load = 0.;
+        fe.reinit(cell);
+        for (unsigned int q = 0; q < quadrature.size(); ++q)
+          for (unsigned int i = 0; i < nd; ++i)
+            for (unsigned int j = 0; j < nd; ++j)
+              {
+                const auto a = fe[displacement].symmetric_gradient(i, q);
+                const auto b = fe[displacement].symmetric_gradient(j, q);
+                local(i,j) += modulus * (2*mu*scalar_product(a,b) +
+                                          lambda*trace(a)*trace(b))*fe.JxW(q);
+              }
+        for (const auto &face : cell->face_iterators())
+          if (face->at_boundary() && face->boundary_id() == 2)
+            {
+              face_fe.reinit(cell, face);
+              for (unsigned int q = 0; q < face_quadrature.size(); ++q)
+                {
+                  load_area += face_fe.JxW(q);
+                  for (unsigned int i = 0; i < nd; ++i)
+                    load(i) -= 100 * face_fe[displacement].value(i,q)[1] *
+                               face_fe.JxW(q);
+                }
+            }
+        cell->get_dof_indices(indices);
+        constraints.distribute_local_to_global(local, load, indices, matrix, rhs);
+      }
+    if (std::abs(load_area - .01) > 1e-12)
+      throw std::runtime_error("3D L-bracket load area mismatch");
+    result.load_resultant = -100 * load_area;
+    const auto solve = solve_linear_system(matrix, rhs, solution,
+      LinearSolverType::sparse_direct, LinearSolverOptions{});
+    result.relative_residual = solve.relative_residual;
+    result.compliance = rhs * solution;
+    constraints.distribute(solution);
+
+    struct Sample
+    {
+      unsigned int cell;
+      unsigned int quadrature;
+      double value;
+      SymmetricTensor<2,3> deviator;
+    };
+    std::vector<Sample> samples;
+    for (const auto &cell : dofs.active_cell_iterators())
+      {
+        const unsigned int c = index[cell->active_cell_index()];
+        const double r = density[c], modulus = .001 + .999*r*r*r;
+        cell->get_dof_indices(indices);
+        fe.reinit(cell);
+        for (unsigned int q = 0; q < quadrature.size(); ++q)
+          {
+            const auto p = fe.quadrature_point(q);
+            if (p[1] >= .9 || std::hypot(p[0]-.4,p[1]-.4) < .1 ||
+                std::hypot(p[0]-.975,p[1]-.4) < .1)
+              continue;
+            SymmetricTensor<2,3> strain;
+            for (unsigned int i = 0; i < nd; ++i)
+              strain += solution(indices[i]) *
+                        fe[displacement].symmetric_gradient(i,q);
+            SymmetricTensor<2,3> stress = 2*mu*modulus*strain;
+            const double pressure = lambda*modulus*trace(strain);
+            for (unsigned int a = 0; a < 3; ++a)
+              stress[a][a] += pressure;
+            const auto stress_deviator = dealii::deviator(stress);
+            const double vm = std::sqrt(1.5*scalar_product(stress_deviator,stress_deviator));
+            samples.push_back({c, q, vm, stress_deviator});
+            result.sampled_maximum_stress =
+              std::max(result.sampled_maximum_stress, vm);
+          }
+      }
+    if (samples.empty())
+      throw std::invalid_argument("empty 3D stress sampling region");
+    result.sample_count = samples.size();
+    double sum = 0;
+    for (const auto &s : samples)
+      sum += std::exp(ks_parameter*(s.value-result.sampled_maximum_stress));
+    result.ks_maximum_stress = result.sampled_maximum_stress + std::log(sum)/ks_parameter;
+    std::vector<double> weights(samples.size());
+    for (unsigned int i = 0; i < samples.size(); ++i)
+      weights[i] = std::exp(ks_parameter*(samples[i].value-result.sampled_maximum_stress))/sum;
+    // Accumulate response state partials in the original cell order.
+    std::size_t sample_index = 0;
+    for (const auto &cell : dofs.active_cell_iterators())
+      {
+        const unsigned int c = index[cell->active_cell_index()];
+        const double r = density[c], modulus = .001 + .999*r*r*r;
+        cell->get_dof_indices(indices);
+        fe.reinit(cell);
+        load = 0.;
+        while (sample_index < samples.size() && samples[sample_index].cell == c)
+          {
+            const auto &s = samples[sample_index];
+            if (s.value > 0)
+              for (unsigned int i = 0; i < nd; ++i)
+                load(i) += weights[sample_index] * (3*mu*modulus/s.value) *
+                  scalar_product(s.deviator,
+                    fe[displacement].symmetric_gradient(i,s.quadrature));
+            ++sample_index;
+          }
+        constraints.distribute_local_to_global(load, indices, adjoint_rhs);
+      }
+    solve_linear_system(matrix, adjoint_rhs, adjoint,
+                        LinearSolverType::sparse_direct, LinearSolverOptions{});
+    constraints.distribute(adjoint);
+    result.stress_density_gradient.assign(order.size(), 0.);
+    result.compliance_density_gradient.assign(order.size(), 0.);
+    for (const auto &cell : dofs.active_cell_iterators())
+      {
+        const unsigned int c = index[cell->active_cell_index()];
+        const double r = density[c], derivative = 3*.999*r*r;
+        cell->get_dof_indices(indices);
+        fe.reinit(cell);
+        double energy = 0, cross_energy = 0;
+        for (unsigned int q = 0; q < quadrature.size(); ++q)
+          {
+            SymmetricTensor<2,3> strain, adjoint_strain;
+            for (unsigned int i = 0; i < nd; ++i)
+              {
+                const auto shape = fe[displacement].symmetric_gradient(i,q);
+                strain += solution(indices[i])*shape;
+                adjoint_strain += adjoint(indices[i])*shape;
+              }
+            energy += (2*mu*scalar_product(strain,strain) +
+                       lambda*trace(strain)*trace(strain))*fe.JxW(q);
+            cross_energy += (2*mu*scalar_product(strain,adjoint_strain) +
+              lambda*trace(strain)*trace(adjoint_strain))*fe.JxW(q);
+          }
+        result.compliance_density_gradient[c] = -derivative*energy;
+        result.stress_density_gradient[c] = -derivative*cross_energy;
+      }
+    for (unsigned int s = 0; s < samples.size(); ++s)
+      {
+        const unsigned int c = samples[s].cell;
+        const double r = density[c], modulus = .001 + .999*r*r*r;
+        result.stress_density_gradient[c] +=
+          weights[s]*samples[s].value/modulus*(3*.999*r*r);
+      }
+    return result;
+  }
+}

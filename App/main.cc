@@ -1,4 +1,5 @@
 #include "../Models/Elasticity.hpp"
+#include "../Models/LBracketStress3DOptimization.hpp"
 #include "../Models/ElasticitySANDOptimization.hpp"
 #include "../Models/ElasticityGmshSolidReanalysis.hpp"
 #include "../Models/DesignMetrics.hpp"
@@ -106,6 +107,8 @@ namespace
                          "[--optimizer OC|MMA|GCMMA|ESO|BESO|BESO_CONNECTED|SAND_SQP] "
                          "[--formulation NAND|SAND] "
                          "[--operator-representation assembled|matrix_free|matrix_free_cpu] "
+                         "[--l-bracket-stress-3d-pilot OUTPUT_PREFIX "
+                         "--stress-upper-bound S --stress-scale S] "
                          "[--fixed-density-reference true] "
                          "[--sampled-heat-nested-optimization CASE.json "
                          "--sampled-level-set GRID.csv --output-prefix PATH] "
@@ -3467,6 +3470,64 @@ namespace
       throw std::runtime_error("failed writing 2D heat reanalysis output: " +
                                output_path.string());
   }
+  void run_l_bracket_stress_3d_pilot(
+    const std::unordered_map<std::string, std::string> &arguments)
+  {
+    topd2::LBracketStress3DOptions options;
+    options.subdivisions = nonnegative_integer(arguments, "--nx", 20);
+    options.depth_subdivisions = nonnegative_integer(arguments, "--nz", 2);
+    options.maximum_iterations = nonnegative_integer(arguments, "--iterations", 20);
+    options.volume_fraction = optional_finite_number(
+      arguments, "--volume-fraction", options.volume_fraction);
+    options.filter_radius = optional_finite_number(
+      arguments, "--filter-radius", options.filter_radius);
+    options.move_limit = optional_finite_number(
+      arguments, "--move-limit", options.move_limit);
+    options.stress_upper_bound = finite_number(arguments, "--stress-upper-bound");
+    options.stress_scale = finite_number(arguments, "--stress-scale");
+    options.ks_parameter = optional_finite_number(
+      arguments, "--ks-parameter", options.ks_parameter);
+    const std::filesystem::path prefix = required(arguments, "--l-bracket-stress-3d-pilot");
+    if (!prefix.parent_path().empty())
+      std::filesystem::create_directories(prefix.parent_path());
+    const auto result = topd2::optimize_l_bracket_stress_3d(options);
+    std::ofstream history(prefix.string() + ".history.csv");
+    std::ofstream density(prefix.string() + ".density.csv");
+    if (!history || !density)
+      throw std::runtime_error("could not open 3D L-bracket pilot outputs");
+    history << std::setprecision(17)
+            << "iteration,compliance,volume_fraction,ks_von_mises_stress,relative_residual,max_design_change\n";
+    for (const auto &row : result.history)
+      history << row.iteration << ',' << row.compliance << ',' << row.volume << ','
+              << row.ks_stress << ',' << row.residual << ',' << row.maximum_change << '\n';
+    density << std::setprecision(17) << "x,y,z,design,density\n";
+    for (std::size_t i = 0; i < result.density.size(); ++i)
+      density << result.final.centers[i][0] << ',' << result.final.centers[i][1]
+              << ',' << result.final.centers[i][2] << ',' << result.design[i]
+              << ',' << result.density[i] << '\n';
+    history.close();
+    density.close();
+    if (!history || !density)
+      throw std::runtime_error("failed writing 3D L-bracket pilot outputs");
+    const auto &first = result.history.front();
+    const auto &last = result.history.back();
+    std::cout << std::setprecision(17)
+      << "{\"initial_compliance\":" << first.compliance
+      << ",\"final_compliance\":" << last.compliance
+      << ",\"initial_ks_von_mises_stress\":" << first.ks_stress
+      << ",\"final_ks_von_mises_stress\":" << last.ks_stress
+      << ",\"stress_upper_bound\":" << options.stress_upper_bound
+      << ",\"stress_scale\":" << options.stress_scale
+      << ",\"normalized_stress_residual\":"
+      << (last.ks_stress-options.stress_upper_bound)/options.stress_scale
+      << ",\"volume_fraction\":" << last.volume
+      << ",\"relative_residual\":" << last.residual
+      << ",\"maximum_design_change\":" << last.maximum_change
+      << ",\"sample_count\":" << result.final.sample_count
+      << ",\"dofs\":" << result.final.dofs
+      << ",\"iterations\":" << last.iteration
+      << ",\"stop_reason\":\"" << result.stop_reason << "\"}\n";
+  }
 }
 
 int main(int argc, char **argv)
@@ -3477,6 +3538,15 @@ int main(int argc, char **argv)
   try
     {
       const auto options = parse_arguments(argc, argv);
+      if (options.count("--l-bracket-stress-3d-pilot"))
+        {
+          Kokkos::initialize();
+          kokkos_initialized = true;
+          run_l_bracket_stress_3d_pilot(options);
+          Kokkos::finalize();
+          kokkos_initialized = false;
+          return EXIT_SUCCESS;
+        }
       if (options.count("--sampled-heat-nested-optimization") != 0)
         {
           Kokkos::initialize();
