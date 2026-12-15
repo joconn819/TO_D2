@@ -81,3 +81,12 @@ The [convergence runner](../tools/c3_run_convergence.py) runs separate
 fresh-process and repeat cases with a 3,600 s limit and a 4 GiB cap per
 process. Stress cases start near final RAMP and projection parameters.
 A fresh process does not flush the operating system's file cache.
+
+## Large convergence runs
+
+The first 512×256 default-stack fresh/repeat runs both stopped at the
+150-update cap with maximum design change 0.1. Their histories match byte
+for byte. The high-cost fresh run also reached 150 with change 0.1, and
+its density VTU parsed successfully. These are capped results, and the
+requested 0.01 change tolerance was not met. The [convergence archive](../docs/assets/data/c3-convergence-20261215/summary.json)
+records completed attempts and comparisons as they become available.

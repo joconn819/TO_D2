@@ -61,6 +61,12 @@ watertight solids and balanced independent reanalyses without density VTU.
 The default and high-cost fresh/repeat convergence runs are underway.
 Record their stop reasons and resource limits before closing 2.C.3.
 
+The [convergence archive](docs/assets/data/c3-convergence-20261215/summary.json)
+now records the first 512×256 default-stack repeat and high-cost fresh run.
+Both stacks reached 150 updates with maximum change 0.1, above the 0.01
+tolerance. The default histories match byte for byte. The high-cost repeat
+and remaining grids are running within the one-hour per-run limit.
+
 The dated notes below are history;
 the [eight-stage roadmap](#work-order-and-parallel-work) defines the broader
 release gates. Finishing a ticket does not close a stage.
