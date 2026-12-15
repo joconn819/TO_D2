@@ -2,9 +2,20 @@
 
 ## Start here: next work session
 
-**Active task: none in the 6.B.4 A–D queue.** A–C are verified. D is
-conditionally skipped until a qualifying snapshot exists. See the stage
-dependencies below for broader release work.
+**Active task: 2.C.3, remaining large-grid switch coverage.** The 6.B.4
+A–D queue is accounted for below. Follow the stage dependencies in order.
+The regularization screen is complete; next screen the remaining density
+mapping and projection settings, then audit solver, output, and option
+coverage and the large-tier convergence gates.
+
+The [regularization probes](docs/assets/data/c3-regularization-20261214/README.md)
+cover none, gradient and double-well on all four large grids, alongside the
+existing phase-field screen. All 12 completed four updates at volume 0.4.
+Two 2D elasticity first attempts exceeded the 1e−8 true-residual gate;
+the 5e−9 requested-tolerance retries pass. The runs used a serialized 4 GiB
+process cap and one thread. See [the report](benchmarks/c3-regularization.md)
+for commands and measurements. These are switch probes, and convergence
+remains open.
 The dated notes below are history;
 the [eight-stage roadmap](#work-order-and-parallel-work) defines the broader
 release gates. Finishing a ticket does not close a stage.
