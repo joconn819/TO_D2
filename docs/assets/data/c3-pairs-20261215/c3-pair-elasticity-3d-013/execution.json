@@ -1,0 +1,24 @@
+{
+  "case": "c3-pair-elasticity-3d-013.json",
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 75.46369343198603,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/scale_runner.py",
+    "run",
+    "cases/c3-pairs/c3-pair-elasticity-3d-013.json",
+    "--executable",
+    "/home/justin/TO_D2/build/repo-serial/topd2",
+    "--run-id",
+    "c3-pair-elasticity-3d-013",
+    "--tier",
+    "large_cpu",
+    "--output-dir",
+    "/tmp/to_d2_c3_pair_runs_20261215",
+    "--output-cadence",
+    "optimization_only",
+    "--manifest-output",
+    "/tmp/to_d2_c3_pair_runs_20261215/c3-pair-elasticity-3d-013/scale-manifest.json"
+  ]
+}
