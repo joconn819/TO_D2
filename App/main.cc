@@ -3806,6 +3806,10 @@ int main(int argc, char **argv)
         "final" : required(options, "--density-output");
       if (density_output != "final" && density_output != "none")
         throw std::invalid_argument("--density-output must be final or none");
+      const std::string design_output = options.count("--design-output") == 0 ?
+        "final" : required(options, "--design-output");
+      if (design_output != "final" && design_output != "none")
+        throw std::invalid_argument("--design-output must be final or none");
       const std::string density_memory = options.count("--density-memory") == 0 ?
         "false" : required(options, "--density-memory");
       if (density_memory != "true" && density_memory != "false")
@@ -5078,7 +5082,7 @@ int main(int argc, char **argv)
           const auto output_start = Clock::now();
           topd2::write_heat_optimization_history_csv(
             result, output_prefix.string() + ".csv");
-          if (!result.final_design.empty())
+          if (design_output == "final" && !result.final_design.empty())
             write_heat_design_csv(
               result.final_design, output_prefix.string() + ".design.csv");
           if (!result.linear_solve_history.empty())

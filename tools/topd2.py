@@ -755,6 +755,8 @@ def main():
     run.add_argument("--backend", choices=("serial", "cuda"), help="override case backend")
     run.add_argument("--density-output", choices=("final", "none"),
                      help="override final density-field output selection")
+    run.add_argument("--design-output", choices=("final", "none"), default="final",
+                     help="write or omit the final heat design field")
     run.add_argument("--no-realization", action="store_true",
                      help="skip case-configured geometry export and any supported solid reanalysis")
     run.add_argument("--gnu-time", help="GNU time executable used to measure the app process")
@@ -1337,6 +1339,7 @@ def main():
         str(case["solver_options"]["maximum_iterations"]),
         "--backend", resolved_case["backend"],
         "--density-output", resolved_case["outputs"]["density_field"],
+        "--design-output", args.design_output,
         "--report-maximum-von-mises-stress",
         str(resolved_case["outputs"][
             "report_maximum_von_mises_stress"
@@ -1545,7 +1548,8 @@ def main():
     else:
         application_result = subprocess.run(timed_command, check=False)
     design_csv_path = Path(str(output_prefix) + ".design.csv")
-    if application_result.returncode == 0 and design_csv_path.is_file():
+    if (application_result.returncode == 0 and args.design_output == "final" and
+            design_csv_path.is_file()):
         with design_csv_path.open(newline="", encoding="utf-8") as stream:
             rows = list(csv.DictReader(stream))
         design_values = []

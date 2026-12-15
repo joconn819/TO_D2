@@ -1,0 +1,24 @@
+{
+  "case": "c3-pair-heat-3d-001.json",
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 4.323756324010901,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/scale_runner.py",
+    "run",
+    "/tmp/to_d2_c3_pair_schedule_v2_20261215/c3-pair-heat-3d-001.json",
+    "--executable",
+    "/home/justin/TO_D2/build/repo-serial/topd2",
+    "--run-id",
+    "c3-pair-heat-3d-001",
+    "--tier",
+    "large_cpu",
+    "--output-dir",
+    "/tmp/to_d2_c3_pair_runs_20261215",
+    "--output-cadence",
+    "optimization_only",
+    "--manifest-output",
+    "/tmp/to_d2_c3_pair_runs_20261215/c3-pair-heat-3d-001/scale-manifest.json"
+  ]
+}

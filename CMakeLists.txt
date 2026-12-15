@@ -849,6 +849,12 @@ if(BUILD_TESTING)
   set_tests_properties(checkpoint_realization PROPERTIES
     RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
+  add_test(NAME heat_design_output
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_heat_design_output.py" "$<TARGET_FILE:topd2>")
+  set_tests_properties(heat_design_output PROPERTIES
+    RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
   add_test(NAME optimization_restart_checkpoint
     COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_SOURCE_DIR}/tests/test_restart_checkpoint.py"

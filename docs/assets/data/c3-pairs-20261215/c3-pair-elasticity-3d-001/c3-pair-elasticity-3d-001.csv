@@ -1,0 +1,4 @@
+iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,beso_local_volume_max_local_fraction,displacement_projection,displacement_constraint_residual
+0,0.16257852447633278,0.40000000000038516,0,SIMP,1,0,1,0,0,0,0,0
+1,0.1435288390797396,0.40000000000000002,0.099999999999999978,SIMP,1,0,1,0,0,0,0,0
+2,0.14868328098222638,0.40000000000000002,0.10000000000000003,SIMP,1,0,1,0,0,0,0,0

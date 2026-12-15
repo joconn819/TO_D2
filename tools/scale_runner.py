@@ -770,6 +770,7 @@ def create_manifest(case_path, run_id, tier, output_cadence="normal",
                 "optimization_history": "each_outer_iteration",
                 "linear_solve_history": "each_state_and_optional_adjoint_solve_for_supported_elasticity_and_heat_cases",
                 "density_field": density_output,
+                "heat_design_field": "none" if output_cadence == "optimization_only" else "final",
                 "timing_summary": "optimization_summary_and_timing_json_after_output",
                 "realization": "case_controlled_after_optimization",
             },
@@ -1185,7 +1186,8 @@ def execute_scale_run(case_path, executable, run_id, tier, output_dir,
     if use_gnu_time:
         command.extend(["--gnu-time", str(time_executable), "--gnu-time-log", str(time_log)])
     if output_cadence == "optimization_only":
-        command.extend(["--no-realization", "--density-output", "none"])
+        command.extend(["--no-realization", "--density-output", "none",
+                        "--design-output", "none"])
     if checkpoint_enabled:
         command.extend(["--checkpoint-file", str(Path(checkpoint_file).resolve()),
                         "--checkpoint-every", str(checkpoint_every)])

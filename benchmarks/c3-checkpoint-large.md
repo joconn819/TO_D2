@@ -61,3 +61,22 @@ records timeouts and skips previously recorded attempts. Failed or
 unqualified probes require diagnosis and a 20-update promotion after repair.
 The original 2D heat probe uses CG-Jacobi. Subsequent 2D heat probes use
 geometric multigrid.
+
+## Scheduled probe progress
+
+The [pair archive](../docs/assets/data/c3-pairs-20261215/summary.json) records
+the completed attempts and their gate results. Its [coverage snapshot](../docs/assets/data/c3-pairs-20261215/coverage.json)
+includes the earlier archives. The first 32 probes passed residual and volume
+checks. The remaining probes and convergence runs are pending.
+
+Optimization-only scale runs now omit the optional heat design CSV and JSON
+as well as the density VTU. The final design is still retained in the model
+result for diagnostics and constrained optimization. The earlier probes
+written before this change retain their numerical histories in the archive.
+Heat design export can be selected independently with
+`tools/topd2.py run ... --design-output final|none`.
+
+The [convergence runner](../tools/c3_run_convergence.py) runs separate
+fresh-process and repeat cases with a 3,600 s limit and a 4 GiB cap per
+process. Stress cases start near final RAMP and projection parameters.
+A fresh process does not flush the operating system's file cache.
