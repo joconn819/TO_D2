@@ -4,6 +4,7 @@
 #include "DesignMetrics.hpp"
 #include "Material.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
+#include "../Solvers/ElasticityMatrixFreeQ1.hpp"
 
 #include <Kokkos_Core.hpp>
 
@@ -164,6 +165,13 @@ namespace topd2
             dof_handler_.get_triangulation().n_active_cells())
           throw std::invalid_argument(
             "3D elasticity modulus field does not match mesh");
+        if (dof_handler_.get_fe().degree == 1 && quadrature_.size() == 8)
+          {
+            q1_ = std::make_unique<ElasticityMatrixFreeQ1<3>>(
+              dof_handler_, constraints_, quadrature_, cell_young_modulus_, poisson_ratio);
+            diagonal_ = q1_->diagonal();
+            return;
+          }
         for (types::global_dof_index i = 0; i < dof_handler_.n_dofs(); ++i)
           if (constraints_.is_constrained(i))
             {
@@ -202,6 +210,11 @@ namespace topd2
       void vmult(Vector<double> &destination,
                  const Vector<double> &source) const
       {
+        if (q1_)
+          {
+            q1_->vmult(destination, source);
+            return;
+          }
         if (destination.size() != dof_handler_.n_dofs() ||
             source.size() != dof_handler_.n_dofs())
           throw std::invalid_argument(
@@ -263,6 +276,7 @@ namespace topd2
       double lambda_unit_;
       double mu_unit_;
       Vector<double> diagonal_;
+      std::unique_ptr<ElasticityMatrixFreeQ1<3>> q1_;
     };
 
     DensityElasticityEvaluation3D evaluate_cantilever_3d(

@@ -4,8 +4,9 @@
 
 **Active task: 2.C.3, remaining large-grid switch coverage.** The 6.B.4
 A–D queue is accounted for below. Follow the stage dependencies in order.
-Regularization and density mapping screens are complete. Next audit solver,
-output and option coverage and the large-tier convergence gates.
+Regularization, density mapping and iterative solver screens are complete.
+Next audit output and checkpoint coverage and the large-tier convergence
+gates. Plain 2D elasticity CG remains unqualified at 20 updates.
 
 The [regularization probes](docs/assets/data/c3-regularization-20261214/README.md)
 cover none, gradient and double-well on all four large grids, alongside the
@@ -21,6 +22,17 @@ cover identity, sensitivity, density and fixed/continued single projection
 on all four grids. All 20 passed the volume and true-residual gates at four
 updates. The [report](benchmarks/c3-mapping.md) records measurements and
 reproduction. Existing robust projection probes cover the remaining mode.
+
+The [solver screen](docs/assets/data/c3-solvers-20261215/README.md)
+enumerates valid iterative operator/preconditioner pairs. Generic Q1
+elasticity now uses deal.II matrix-free evaluation with cellwise modulus.
+Small 2D/3D assembled parity tests and the Q2 reference tests pass.
+The optimized two-update Q1 probes match assembled objectives within
+1e−10 relative. Both CG-Jacobi 20-update cases and the 3D plain-CG retry
+pass; 2D plain CG failed at 6,000 and 30,000 iterations. The latter took
+1,809.64 s and ended with residual 2.54e−10 absolute. Use CG-Jacobi for
+that case. Failed and time-censored attempts are archived with the
+[report](benchmarks/c3-solvers.md).
 The dated notes below are history;
 the [eight-stage roadmap](#work-order-and-parallel-work) defines the broader
 release gates. Finishing a ticket does not close a stage.

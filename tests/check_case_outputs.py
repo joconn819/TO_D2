@@ -34,8 +34,9 @@ def main(output_prefix):
             ",beso_local_volume_multiplier_before_update"
             ",beso_local_volume_ks_violation"
             ",beso_local_volume_max_local_fraction"
+            ",displacement_projection,displacement_constraint_residual"
         )
-        expected_history_columns = 11
+        expected_history_columns = 13
     assert rows[0] == expected_history_header
     completed_iterations = int(rows[-1].split(",", maxsplit=1)[0])
     maximum_iterations = resolved["optimization"]["iterations"]

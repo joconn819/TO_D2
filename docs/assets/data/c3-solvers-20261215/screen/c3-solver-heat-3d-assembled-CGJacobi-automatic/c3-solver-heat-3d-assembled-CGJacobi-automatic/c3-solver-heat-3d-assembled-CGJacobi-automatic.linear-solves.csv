@@ -1,0 +1,4 @@
+evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual,preconditioner_setup_seconds,preconditioner_apply_seconds
+0,0,initial_design,state_for_response,40,3.996837778020998e-13,4.8189999999999999e-06,0.008315750000000002
+1,1,updated_design,state_for_response,93,3.8842380723805229e-09,5.5210000000000002e-06,0.018863814
+2,2,updated_design,state_for_response,93,2.8559386738218011e-09,4.9590000000000003e-06,0.020412761999999991
