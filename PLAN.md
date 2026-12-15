@@ -1,5 +1,29 @@
 # TO_D2 development plan
 
+## Paused checkpoint, December 15
+
+The user paused the goal. All owned scale-run process groups were stopped.
+Do not restart until the user resumes the goal.
+
+The 3D elasticity multigrid pilot and both 20-update large probes passed.
+The full serial build, 263 CTests and 365 Python tests passed, with 14 Python
+skips. The published implementation is commit `249fde3`.
+
+Three runs were interrupted without final execution records.
+
+- The old 3D elasticity default repeat in `/tmp/to_d2_c3_extended_20261215`.
+  Its fresh run and the two 2D elasticity fresh runs have execution records.
+- The updated 2D heat stress run in `/tmp/to_d2_heat_reuse_20261215`.
+- The 3D MG default fresh run in `/tmp/to_d2_mg3d_convergence_20261215`.
+
+Partial directories contain logs and resolved inputs. The scheduler refuses
+unrecorded output directories. Preserve them and use a new output directory
+when resuming. Keep the original executable hashes and 3,600-second per-case
+caps. The old baseline is `build/repo-serial/topd2`, the heat executable is
+`/tmp/to_d2_transfer_topd2_20261215`, and the MG executable is
+`/tmp/to_d2_mg3d_topd2_20261215`. Check their hashes before running.
+The remaining 2.C.3 convergence gates are open.
+
 ## Start here: next work session
 
 **Current checkpoint, December 15.** Task 2.C.3 remains active. The
