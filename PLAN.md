@@ -64,8 +64,9 @@ Record their stop reasons and resource limits before closing 2.C.3.
 The [convergence archive](docs/assets/data/c3-convergence-20261215/summary.json)
 now records the first 512×256 default-stack repeat and high-cost fresh run.
 Both stacks reached 150 updates with maximum change 0.1, above the 0.01
-tolerance. The default histories match byte for byte. The high-cost repeat
-and remaining grids are running within the one-hour per-run limit.
+tolerance. The default histories match byte for byte. The 2D high-cost repeat and 3D default repeat match their fresh histories.
+The 3D high-cost fresh run hit the one-hour limit, and its repeat was skipped.
+Heat convergence runs remain underway.
 
 The dated notes below are history;
 the [eight-stage roadmap](#work-order-and-parallel-work) defines the broader

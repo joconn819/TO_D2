@@ -90,3 +90,9 @@ for byte. The high-cost fresh run also reached 150 with change 0.1, and
 its density VTU parsed successfully. These are capped results, and the
 requested 0.01 change tolerance was not met. The [convergence archive](../docs/assets/data/c3-convergence-20261215/summary.json)
 records completed attempts and comparisons as they become available.
+
+The 64×32×32 default fresh/repeat runs also reached the 150-update cap.
+The high-cost 3D elasticity fresh run exceeded 3,600 s and was terminated.
+Its repeat was skipped because no completed response was available. The
+2D high-cost repeat matched the fresh history. Remaining heat runs are
+recorded in the same archive as they finish.
