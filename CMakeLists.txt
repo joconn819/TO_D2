@@ -572,6 +572,8 @@ if(BUILD_TESTING)
     Models/ElasticitySAND.cc
     Models/ElasticitySANDOptimization.cc
     Models/ElasticitySANDOptimizationCallbacks.cc)
+  target_include_directories(test_elasticity_sand_optimization_callbacks PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}/generated")
   deal_ii_setup_target(test_elasticity_sand_optimization_callbacks)
   add_test(NAME elasticity_sand_optimization_callbacks
     COMMAND test_elasticity_sand_optimization_callbacks)

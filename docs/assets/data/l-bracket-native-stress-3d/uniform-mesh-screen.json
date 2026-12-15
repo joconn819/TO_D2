@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "density": 0.4,
+  "ks_parameter": 2.0,
+  "executable_sha256": "6815fe120e6589e37592213d04ee095a2a700455f27e41683ecc7bd68423fa29",
+  "records": [
+    {
+      "nx": 20,
+      "ny": 20,
+      "nz": 2,
+      "dofs": 2673,
+      "sample_count": 3616,
+      "compliance": 8335.098798547948,
+      "ks_maximum_stress": 149.29613643712108,
+      "log_mean_exp_stress": 145.19957457636505,
+      "relative_residual": 4.3286779914563137e-13,
+      "volume_fraction": 0.4000000000000036,
+      "elapsed_seconds": 0.2780076119815931,
+      "peak_rss_kib": 82404
+    },
+    {
+      "nx": 20,
+      "ny": 20,
+      "nz": 4,
+      "dofs": 4455,
+      "sample_count": 7232,
+      "compliance": 8346.343565958052,
+      "ks_maximum_stress": 150.0775058858315,
+      "log_mean_exp_stress": 145.6343704347955,
+      "relative_residual": 4.993371002952338e-13,
+      "volume_fraction": 0.39999999999999397,
+      "elapsed_seconds": 0.4339079320197925,
+      "peak_rss_kib": 104180
+    },
+    {
+      "nx": 40,
+      "ny": 40,
+      "nz": 2,
+      "dofs": 9945,
+      "sample_count": 14464,
+      "compliance": 8473.55413048601,
+      "ks_maximum_stress": 154.0750093447499,
+      "log_mean_exp_stress": 149.28530030343393,
+      "relative_residual": 1.0332262496848532e-12,
+      "volume_fraction": 0.39999999999998564,
+      "elapsed_seconds": 0.6766138650127687,
+      "peak_rss_kib": 145360
+    },
+    {
+      "nx": 40,
+      "ny": 40,
+      "nz": 4,
+      "dofs": 16575,
+      "sample_count": 28928,
+      "compliance": 8485.25743919946,
+      "ks_maximum_stress": 154.8664696049277,
+      "log_mean_exp_stress": 149.73018697333174,
+      "relative_residual": 1.1112533682190699e-12,
+      "volume_fraction": 0.40000000000002406,
+      "elapsed_seconds": 2.0772175369784236,
+      "peak_rss_kib": 269568
+    }
+  ]
+}

@@ -299,6 +299,10 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
     """Run the fixed-geometry 3D stress pilot using a validated case."""
     if args.checkpoint_file or args.resume_from:
         parser.error("3D L-bracket stress pilot does not support checkpoints")
+    if any(getattr(args, key) is not None for key in (
+            "kkt_failure_snapshot", "kkt_snapshot_qp", "kkt_snapshot_min_iterations",
+            "kkt_snapshot")):
+        parser.error("3D L-bracket stress pilot does not support KKT snapshots")
     if args.backend not in (None, "serial"):
         parser.error("3D L-bracket stress pilot requires the serial backend")
     executable = Path(args.executable)

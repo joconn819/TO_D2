@@ -118,6 +118,26 @@ other materials and general 3D response selection remain unsupported.
 The `l_bracket_stress_3d_case` test compares the case outputs against
 the native pilot command and checks density-output suppression.
 
+### Uniform-density mesh screen
+
+The [fixed-density measurements](../docs/assets/data/l-bracket-native-stress-3d/uniform-mesh-screen.json)
+cover 20×20×2, 20×20×4, 40×40×2 and 40×40×4 at density 0.4.
+Compliance ranges from 8335.10 to 8485.26. The maximum relative
+system residual is 1.12e−12 and peak RSS is at most 269,568 KiB.
+The unnormalized KS increases from 149.30 to 154.87 as the sample count
+increases from 3,616 to 28,928. Its value depends on the number of
+samples. The corresponding log-mean-exp values are 145.20 and 149.73.
+The existing bound is tied to the 20×20×2 sampling rule. A common
+physical stress limit needs a mesh-consistent aggregation study before
+optimized designs can be compared across grids.
+
+```bash
+python3 benchmarks/l_bracket_stress_mesh.py \
+  --executable build/repo-serial/verified-bin/topd2 --output /tmp/l-bracket-mesh.json
+```
+
+The screen uses zero optimization updates and a 4 GiB process limit.
+
 The application also exposes a bounded CPU Serial pilot for the extruded
 true-notch geometry. Its unit modulus, unit resultant, thickness, sampling
 region and density law match the independent reference. The native
