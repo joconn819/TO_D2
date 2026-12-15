@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "initial_objective": 0.91603195474022292,
+  "final_objective": 0.43929010345977543,
+  "volume_fraction": 0.4000000000000003,
+  "optimization_dofs": 675,
+  "filter_neighbor_count": 0,
+  "filter_storage": "on_the_fly",
+  "iterations": 4,
+  "stop_reason": "iteration_limit",
+  "load_case_aggregation": "weighted_sum",
+  "load_case_responses": [
+    {"name": "default", "weight": 1, "initial_compliance": 0.91603195474022292, "final_compliance": 0.43929010345977543}
+  ]
+}

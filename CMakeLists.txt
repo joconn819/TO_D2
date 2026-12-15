@@ -192,6 +192,17 @@ if(BUILD_TESTING)
   add_test(NAME gmsh_l_bracket_stress COMMAND test_gmsh_l_bracket_stress)
   set_tests_properties(gmsh_l_bracket_stress PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  add_executable(test_elasticity_multigrid_3d tests/test_elasticity_multigrid_3d.cc)
+  deal_ii_setup_target(test_elasticity_multigrid_3d)
+  add_test(NAME elasticity_multigrid_3d COMMAND test_elasticity_multigrid_3d)
+  set_tests_properties(elasticity_multigrid_3d PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
+  add_test(NAME elasticity_multigrid_3d_case
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_elasticity_multigrid_3d.py"
+      "$<TARGET_FILE:topd2>")
+  set_tests_properties(elasticity_multigrid_3d_case PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   add_executable(test_local_heat_transfer
     tests/test_local_heat_transfer.cc Models/LocalHeatTransfer.cc)
   deal_ii_setup_target(test_local_heat_transfer)

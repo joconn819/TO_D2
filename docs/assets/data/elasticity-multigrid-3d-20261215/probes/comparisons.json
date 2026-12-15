@@ -1,0 +1,8 @@
+{
+  "c3-mg3d-elasticity-default-probe": {
+    "repeat_skipped": "exploratory extension"
+  },
+  "c3-mg3d-elasticity-stress-probe": {
+    "repeat_skipped": "exploratory extension"
+  }
+}

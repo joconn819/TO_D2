@@ -5,6 +5,7 @@
 #include "Material.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
 #include "../Solvers/ElasticityMatrixFreeQ1.hpp"
+#include "../Solvers/ElasticityGeometricMultigrid3D.hpp"
 
 #include <Kokkos_Core.hpp>
 
@@ -331,13 +332,25 @@ namespace topd2
       constexpr double height = 1.0;
       constexpr double depth = 1.0;
       constexpr double tolerance = 1e-12;
+      const bool use_mg = operator_representation ==
+        LinearOperatorRepresentation::matrix_free_cpu && solver == LinearSolverType::cg_mg;
+      if (use_mg && (ny < 2 || (ny & (ny - 1)) || nx != 2 * ny || nz != ny))
+        throw std::invalid_argument(
+          "3D CGMG requires nx=2*ny, nz=ny and power-of-two ny >= 2");
       Triangulation<3> triangulation;
-      GridGenerator::subdivided_hyper_rectangle(
-        triangulation,
-        {nx, ny, nz},
-        Point<3>(0.0, 0.0, 0.0),
-        Point<3>(width, height, depth));
-      for (const auto &cell : triangulation.active_cell_iterators())
+      if (use_mg)
+        {
+          GridGenerator::subdivided_hyper_rectangle(
+            triangulation, {2, 1, 1}, Point<3>(0, 0, 0), Point<3>(width, height, depth));
+          unsigned int levels = 0;
+          for (unsigned int n = ny; n > 1; n /= 2)
+            ++levels;
+          triangulation.refine_global(levels);
+        }
+      else
+        GridGenerator::subdivided_hyper_rectangle(
+          triangulation, {nx, ny, nz}, Point<3>(0, 0, 0), Point<3>(width, height, depth));
+      for (const auto &cell : triangulation.cell_iterators())
         for (const auto &face : cell->face_iterators())
           if (face->at_boundary())
             {
@@ -350,6 +363,8 @@ namespace topd2
       FESystem<3> finite_element(FE_Q<3>(polynomial_degree), 3);
       DoFHandler<3> dof_handler(triangulation);
       dof_handler.distribute_dofs(finite_element);
+      if (use_mg)
+        dof_handler.distribute_mg_dofs();
       AffineConstraints<double> constraints;
       DoFTools::make_hanging_node_constraints(dof_handler, constraints);
       VectorTools::interpolate_boundary_values(
@@ -369,9 +384,13 @@ namespace topd2
           sparsity->copy_from(dynamic_sparsity);
           system_matrix = std::make_unique<SparseMatrix<double>>(*sparsity);
         }
-      else if (operator_representation !=
-               LinearOperatorRepresentation::matrix_free)
+      else if (operator_representation != LinearOperatorRepresentation::matrix_free &&
+               operator_representation != LinearOperatorRepresentation::matrix_free_cpu)
         throw std::invalid_argument("unsupported 3D elasticity operator representation");
+      if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
+          solver != LinearSolverType::cg && solver != LinearSolverType::cg_jacobi &&
+          solver != LinearSolverType::cg_mg)
+        throw std::invalid_argument("3D CPU MatrixFree requires CG, CG-Jacobi or CGMG");
       if (operator_representation == LinearOperatorRepresentation::matrix_free &&
           (solver == LinearSolverType::sparse_direct ||
            solver == LinearSolverType::cg_ssor))
@@ -402,33 +421,39 @@ namespace topd2
       const double patch_z_max = load_patch.center_z + 0.5 * load_patch.width_z;
       double integrated_patch_area = 0.0;
 
+      // The generated grid has congruent axis-aligned cells. Reuse its
+      // unit-modulus element matrix for assembly and sensitivity evaluation.
+      fe_values.reinit(dof_handler.begin_active());
+      for (const unsigned int i : fe_values.dof_indices())
+        for (const unsigned int j : fe_values.dof_indices())
+          for (const unsigned int q : fe_values.quadrature_point_indices())
+            {
+              const auto strain_i = fe_values[displacement].symmetric_gradient(i, q);
+              const auto strain_j = fe_values[displacement].symmetric_gradient(j, q);
+              unit_cell_matrix(i, j) += young_modulus *
+                (2.0 * mu_unit * scalar_product(strain_i, strain_j) +
+                 lambda_unit * trace(strain_i) * trace(strain_j)) * fe_values.JxW(q);
+            }
+      std::vector<unsigned int> design_index_by_active(n_cells);
       for (const auto &cell : dof_handler.active_cell_iterators())
         {
-          fe_values.reinit(cell);
-          unit_cell_matrix = 0.0;
+          const auto c = cell->center();
+          const unsigned int x = std::min(nx-1, unsigned(c[0] * nx / width));
+          const unsigned int y = std::min(ny-1, unsigned(c[1] * ny / height));
+          const unsigned int z = std::min(nz-1, unsigned(c[2] * nz / depth));
+          design_index_by_active[cell->active_cell_index()] = use_mg ?
+            (z * ny + y) * nx + x : cell->active_cell_index();
+        }
+      for (const auto &cell : dof_handler.active_cell_iterators())
+        {
           cell_matrix = 0.0;
           cell_rhs = 0.0;
-          const double rho = density[cell->active_cell_index()];
+          const double rho = density[design_index_by_active[cell->active_cell_index()]];
           const double material = material_stiffness(
             rho, young_modulus, young_modulus * void_fraction, penalty,
             ramp_parameter, material_interpolation);
           if (system_matrix)
-            {
-              for (const unsigned int i : fe_values.dof_indices())
-                for (const unsigned int j : fe_values.dof_indices())
-                  for (const unsigned int q : fe_values.quadrature_point_indices())
-                    {
-                      const auto strain_i =
-                        fe_values[displacement].symmetric_gradient(i, q);
-                      const auto strain_j =
-                        fe_values[displacement].symmetric_gradient(j, q);
-                      unit_cell_matrix(i, j) += young_modulus *
-                        (2.0 * mu_unit * scalar_product(strain_i, strain_j) +
-                         lambda_unit * trace(strain_i) * trace(strain_j)) *
-                        fe_values.JxW(q);
-                    }
-              cell_matrix.equ(material / young_modulus, unit_cell_matrix);
-            }
+            cell_matrix.equ(material / young_modulus, unit_cell_matrix);
           for (const auto &face : cell->face_iterators())
             if (face->at_boundary() && face->boundary_id() == 2)
               integrated_patch_area += add_clipped_vertical_traction_3d(
@@ -466,17 +491,30 @@ namespace topd2
       else
         {
           std::vector<double> cell_young_modulus(n_cells);
-          for (std::size_t i = 0; i < n_cells; ++i)
-            cell_young_modulus[i] = material_stiffness(
-              density[i], young_modulus, young_modulus * void_fraction, penalty,
-              ramp_parameter, material_interpolation);
+          for (const auto &cell : dof_handler.active_cell_iterators())
+            {
+              const auto active = cell->active_cell_index();
+              cell_young_modulus[active] = material_stiffness(
+                density[design_index_by_active[active]], young_modulus,
+                young_modulus * void_fraction, penalty, ramp_parameter,
+                material_interpolation);
+            }
           ElasticityMatrixFreeOperator3D matrix_free_operator(
             dof_handler,
             constraints,
             volume_quadrature,
             cell_young_modulus,
             poisson_ratio);
-          if (solver == LinearSolverType::cg)
+          if (use_mg)
+            {
+              mg3d::ElasticityGeometricMGPreconditioner3D preconditioner(
+                dof_handler, volume_quadrature, poisson_ratio, cell_young_modulus);
+              MatrixFreeCGSolver<ElasticityMatrixFreeOperator3D, Vector<double>,
+                                 mg3d::ElasticityGeometricMGPreconditioner3D>
+                linear_solver(matrix_free_operator, preconditioner, solver_options);
+              evaluation.state_solve = linear_solver.solve(system_rhs, solution);
+            }
+          else if (solver == LinearSolverType::cg)
             {
               IdentityPreconditioner<Vector<double>> preconditioner;
               MatrixFreeCGSolver<ElasticityMatrixFreeOperator3D,
@@ -507,25 +545,11 @@ namespace topd2
           cell->get_dof_indices(dof_indices);
           for (const unsigned int i : fe_values.dof_indices())
             local_solution(i) = solution(dof_indices[i]);
-          fe_values.reinit(cell);
-          unit_cell_matrix = 0.0;
-          for (const unsigned int i : fe_values.dof_indices())
-            for (const unsigned int j : fe_values.dof_indices())
-              for (const unsigned int q : fe_values.quadrature_point_indices())
-                {
-                  const auto strain_i =
-                    fe_values[displacement].symmetric_gradient(i, q);
-                  const auto strain_j =
-                    fe_values[displacement].symmetric_gradient(j, q);
-                  unit_cell_matrix(i, j) += young_modulus *
-                    (2.0 * mu_unit * scalar_product(strain_i, strain_j) +
-                     lambda_unit * trace(strain_i) * trace(strain_j)) *
-                    fe_values.JxW(q);
-                }
           unit_cell_matrix.vmult(local_product, local_solution);
           const double unit_energy = local_solution * local_product;
-          const double rho = density[cell->active_cell_index()];
-          evaluation.sensitivities[cell->active_cell_index()] =
+          const auto design_index = design_index_by_active[cell->active_cell_index()];
+          const double rho = density[design_index];
+          evaluation.sensitivities[design_index] =
             -material_stiffness_derivative(
               rho, young_modulus, young_modulus * void_fraction, penalty,
               ramp_parameter, material_interpolation) / young_modulus *

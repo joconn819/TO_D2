@@ -1953,12 +1953,12 @@ def load_case(path):
     if resolved["operator_representation"] == "matrix_free_cpu":
         native_matrix_free_supported = (
             resolved["physics"] == "elasticity"
-            and resolved["dimension"] == 2
+            and resolved["dimension"] in (2, 3)
             and resolved["benchmark"] == "cantilever"
         )
         if not native_matrix_free_supported:
             raise CaseConfigError(
-                "matrix_free_cpu is supported for 2D elasticity cantilever only"
+                "matrix_free_cpu is supported for elasticity cantilevers only"
             )
         if resolved["linear_solver"] not in {"CG", "CGJacobi", "CGMG"}:
             raise CaseConfigError(
@@ -1969,9 +1969,12 @@ def load_case(path):
         if resolved["linear_solver"] == "CGMG":
             nx = resolved["mesh"]["nx"]
             ny = resolved["mesh"]["ny"]
-            if nx != 2 * ny or ny < 2 or ny & (ny - 1):
+            nz = resolved["mesh"]["nz"]
+            if (nx != 2 * ny or ny < 2 or ny & (ny - 1) or
+                    (resolved["dimension"] == 3 and nz != ny)):
                 raise CaseConfigError(
-                    "CGMG requires matrix_free_cpu with nx=2*ny and power-of-two ny >= 2"
+                    "CGMG requires matrix_free_cpu with nx=2*ny, power-of-two ny >= 2, "
+                    "and nz=ny in 3D"
                 )
     elif resolved["linear_solver"] == "CGMG":
         raise CaseConfigError("CGMG requires the matrix_free_cpu operator representation")

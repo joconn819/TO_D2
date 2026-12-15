@@ -69,18 +69,19 @@ work.
 
 The C++ solver adapter in `Solvers/LinearSolver.hpp` provides sparse direct,
 unpreconditioned CG, CG-Jacobi, and CG-SSOR methods with residual diagnostics
-and reusable setup for multiple right-hand sides. The native 2D CPU
-MatrixFree elasticity path also supports CGMG. Cases can select the solver and tolerances. For
+and reusable setup for multiple right-hand sides. The native CPU
+MatrixFree elasticity path supports CGMG in 2D and 3D. Cases can select the solver and tolerances. For
 iterative heat solves, `operator_representation: matrix_free` applies the Q1
 cell operator during each multiply and uses a diagonal preconditioner; the
 current matrix-free path supports homogeneous Dirichlet conditions on the
 generated uniform mesh.
-For 2D elasticity cantilevers, `operator_representation: matrix_free_cpu`
-selects the native deal.II `MatrixFree`/`FEEvaluation` operator with a CPU
-CG-Jacobi solve. It is currently restricted to the Serial backend and generated
-2D cantilever meshes; finite-element work remains on the host. A small-mesh
-assembled CG-Jacobi parity case is included to keep its response history and
-final density field checked against the assembled reference.
+For elasticity cantilevers, `operator_representation: matrix_free_cpu`
+selects the native deal.II `MatrixFree`/`FEEvaluation` operator on the
+Serial backend. CG, CG-Jacobi and CGMG are available for Q1. CGMG requires
+`nx=2*ny` and a power-of-two `ny >= 2`, with `nz=ny` in 3D.
+The 3D multigrid pilot checks response parity and solver work against
+CG-Jacobi. See [the report](benchmarks/elasticity-multigrid-3d.md) for
+measured limits and scale results.
 Generated structured cases can select `mesh.refinement_level` (0 through 6).
 Each level doubles the subdivision count on every active axis while preserving
 physical extents and physical filter radius. Resolved cases report both the

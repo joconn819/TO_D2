@@ -72,6 +72,18 @@ MMA 0.03 reached 350 with change 0.03. None qualified. The baseline
 `/tmp/to_d2_transfer_topd2_20261215`. All runs retain the 3,600-second
 per-case cap. Check process state before resuming.
 
+The [3D elasticity multigrid pilot](benchmarks/elasticity-multigrid-3d.md)
+now passes fixed-operator and optimization parity checks. On 8×4×4, CGMG
+uses 9–12 iterations per solve versus 54–59 for CG-Jacobi. Uniform element
+matrices are reused for 3D sensitivity evaluation. Both 20-update large
+probes passed residual and volume gates. The default probe matches the
+earlier Jacobi history within 4.85e−10 relative. The convergence scheduler
+runs `cases/c3-mg3d-convergence` with the immutable executable
+`/tmp/to_d2_mg3d_topd2_20261215` into
+`/tmp/to_d2_mg3d_convergence_20261215`. Inspect the execution records before
+resuming. It repeats only converged cases. The serial build, all 263 CTests
+and 365 Python tests passed, with 14 Python skips.
+
 **Active task: 2.C.3, remaining large-grid switch coverage.** The 6.B.4
 A–D queue is accounted for below. Follow the stage dependencies in order.
 Regularization, density mapping and iterative solver screens are complete.

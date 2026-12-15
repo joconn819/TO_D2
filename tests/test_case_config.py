@@ -2881,6 +2881,22 @@ class CaseConfigTests(unittest.TestCase):
                 with self.assertRaisesRegex(CaseConfigError, "CGMG"):
                     load_case(self.write_case(data))
 
+    def test_native_cpu_matrix_free_3d_mg_hierarchy(self):
+        base = {
+            "name": "native-matrix-free-elasticity-3d-mg",
+            "physics": "elasticity", "benchmark": "cantilever", "dimension": 3,
+            "backend": "serial", "linear_solver": "CGMG",
+            "operator_representation": "matrix_free_cpu",
+            "mesh": {"type": "generated_box", "nx": 8, "ny": 4, "nz": 4,
+                     "width": 2.0, "height": 1.0, "depth": 1.0},
+        }
+        self.assertEqual(load_case(self.write_case(base))["linear_solver"], "CGMG")
+        for mesh in ({"nx": 8, "ny": 4, "nz": 2}, {"nx": 6, "ny": 3, "nz": 3}):
+            data = {**base, "mesh": {**base["mesh"], **mesh}}
+            with self.subTest(mesh=mesh):
+                with self.assertRaisesRegex(CaseConfigError, "CGMG"):
+                    load_case(self.write_case(data))
+
     def test_rejects_native_cpu_matrix_free_outside_supported_path(self):
         base = {
             "name": "unsupported-native-matrix-free",
@@ -2895,7 +2911,6 @@ class CaseConfigTests(unittest.TestCase):
         }
         for overrides in (
             {"physics": "heat", "benchmark": "volume_to_sink"},
-            {"dimension": 3},
             {"backend": "cuda"},
             {"linear_solver": "SparseDirectUMFPACK"},
         ):

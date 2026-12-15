@@ -1,0 +1,43 @@
+{
+  "case": "c3-mg3d-elasticity-stress-probe.json",
+  "mode": "fresh",
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 263.0718643810251,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/scale_runner.py",
+    "run",
+    "/tmp/to_d2_mg3d_probe_cases_20261215/c3-mg3d-elasticity-stress-probe.json",
+    "--executable",
+    "/tmp/to_d2_mg3d_topd2_20261215",
+    "--run-id",
+    "c3-mg3d-elasticity-stress-probe-fresh",
+    "--tier",
+    "large_cpu",
+    "--output-dir",
+    "/tmp/to_d2_mg3d_probes_20261215",
+    "--output-cadence",
+    "optimization_only",
+    "--manifest-output",
+    "/tmp/to_d2_mg3d_probes_20261215/c3-mg3d-elasticity-stress-probe-fresh/scale-manifest.json"
+  ],
+  "qualified_residual_volume": true,
+  "measurements": {
+    "outer_iterations": 20,
+    "stop_reason": "iteration_limit",
+    "final_objective": 0.26436780200626564,
+    "final_volume_fraction": 0.4000000000000002,
+    "peak_host_rss_bytes": 243171328,
+    "elapsed_wall_seconds": 262.81,
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_compliance": {
+        "maximum": 4.383226218853841e-09,
+        "mean": 1.6621925063171715e-09,
+        "minimum": 5.251713898962849e-10,
+        "solve_count": 23
+      }
+    }
+  }
+}
