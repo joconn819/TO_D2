@@ -26,7 +26,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--nx", type=int, default=128)
+    parser.add_argument("--ny", type=int, default=64)
+    parser.add_argument("--iterations", type=int, default=350)
+    parser.add_argument("--moves", type=float, nargs="+", default=[.1, .05, .03, .02])
     args = parser.parse_args()
+    if min(args.nx, args.ny, args.iterations) < 1 or any(
+            not 0 < move <= 1 for move in args.moves):
+        parser.error("mesh sizes, iterations, and move limits must be positive")
+    if len(set(args.moves)) != len(args.moves):
+        parser.error("move limits must be unique")
     executable = args.executable.resolve()
     executable_hash = hashlib.sha256(executable.read_bytes()).hexdigest()
     output = args.output.resolve()
@@ -34,14 +43,14 @@ def main():
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
                DEAL_II_NUM_THREADS="1", KOKKOS_NUM_THREADS="1")
     records = []
-    for move in (.1, .05, .03, .02):
+    for move in args.moves:
         if hashlib.sha256(executable.read_bytes()).hexdigest() != executable_hash:
             raise RuntimeError("executable changed during the screen")
         case = json.loads(BASE.read_text())
         name = f"oc-screen-{str(move).replace('.', 'p')}"
         case["name"] = name
-        case["mesh"].update(nx=128, ny=64)
-        case["optimization"].update(iterations=350, move_limit=move)
+        case["mesh"].update(nx=args.nx, ny=args.ny)
+        case["optimization"].update(iterations=args.iterations, move_limit=move)
         case["outputs"]["density_field"] = "none"
         case_path = output / f"{name}.json"
         case_path.write_text(json.dumps(case, indent=2) + "\n")
@@ -56,24 +65,34 @@ def main():
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
             process.communicate()
-            raise RuntimeError(f"{name} exceeded the 3600-second budget")
+            records.append({"move_limit": move, "stop_reason": "time_limit",
+                            "elapsed_seconds": time.monotonic() - start})
+            continue
         if process.returncode:
-            raise RuntimeError(f"{name} failed: {error}")
+            records.append({"move_limit": move, "stop_reason": "execution_failed",
+                            "return_code": process.returncode, "error": error,
+                            "elapsed_seconds": time.monotonic() - start})
+            continue
         if hashlib.sha256(executable.read_bytes()).hexdigest() != executable_hash:
             raise RuntimeError("executable changed during the screen")
         prefix = output / "runs" / name
         summary = json.loads(Path(str(prefix) + ".optimization.json").read_text())
         with Path(str(prefix) + ".csv").open(newline="") as stream:
             last = list(csv.DictReader(stream))[-1]
+        with Path(str(prefix) + ".linear-solves.csv").open(newline="") as stream:
+            maximum_residual = max(float(row["relative_true_residual"])
+                                   for row in csv.DictReader(stream))
         records.append({
             "move_limit": move, "iterations": summary["iterations"],
             "stop_reason": summary["stop_reason"], "objective": summary["final_objective"],
             "volume_fraction": summary["volume_fraction"],
             "maximum_design_change": float(last["max_design_change"]),
+            "maximum_true_residual": maximum_residual,
             "elapsed_seconds": time.monotonic() - start,
         })
     (output / "summary.json").write_text(json.dumps({
         "schema_version": 1, "executable_sha256": executable_hash,
+        "mesh": [args.nx, args.ny], "iteration_cap": args.iterations,
         "records": records,
     }, indent=2) + "\n")
 

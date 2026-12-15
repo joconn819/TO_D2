@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "baseline_sha256": "025b7d3a7f6c351712d59ddcec986cbb9bb472b5a4a64f29303961222c41e42d",
+  "updated_sha256": "c2b5a3ea6b630644fc2074a97cba4f524a2542f6e48454dce9f41ce66f65c63a",
+  "records": [
+    {
+      "fixture": "c3-optimizer-oc-heat-2dFalse",
+      "old_state_solves": 9,
+      "new_state_solves": 5,
+      "maximum_absolute_difference": {
+        "objective": 0.0,
+        "volume_fraction": 0.0,
+        "max_design_change": 0.0
+      }
+    },
+    {
+      "fixture": "c3-optimizer-oc-heat-2dTrue",
+      "old_state_solves": 9,
+      "new_state_solves": 7,
+      "maximum_absolute_difference": {
+        "objective": 0.0,
+        "volume_fraction": 0.0,
+        "max_design_change": 0.0
+      }
+    },
+    {
+      "fixture": "c3-optimizer-oc-heat-3dFalse",
+      "old_state_solves": 9,
+      "new_state_solves": 5,
+      "maximum_absolute_difference": {
+        "objective": 0.0,
+        "volume_fraction": 0.0,
+        "max_design_change": 0.0
+      }
+    },
+    {
+      "fixture": "c3-optimizer-oc-heat-3dTrue",
+      "old_state_solves": 9,
+      "new_state_solves": 7,
+      "maximum_absolute_difference": {
+        "objective": 0.0,
+        "volume_fraction": 0.0,
+        "max_design_change": 0.0
+      }
+    }
+  ]
+}

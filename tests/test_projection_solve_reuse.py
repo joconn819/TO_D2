@@ -1,4 +1,4 @@
-"""Check that projected elasticity solves are repeated only when beta changes."""
+"""Check that projected state solves are repeated only when beta changes."""
 import csv
 import json
 import os
@@ -18,6 +18,8 @@ def main():
         directory = Path(directory)
         for source in ("projection-elasticity-2d.json",
                        "c3-optimizer-oc-elasticity-3d.json",
+                       "c3-optimizer-oc-heat-2d.json",
+                       "c3-optimizer-oc-heat-3d.json",
                        "mbb-full-center-load-refined-60x20.json"):
             for continuation in (False, True):
                 case = json.loads((ROOT / "cases" / source).read_text())
@@ -41,8 +43,10 @@ def main():
                                env=environment, stdout=subprocess.DEVNULL)
                 with (directory / f"{name}.linear-solves.csv").open() as stream:
                     rows = list(csv.DictReader(stream))
+                state_role = ("state_for_response" if case["physics"] == "heat"
+                              else "state_for_compliance")
                 phases = [(int(row["optimization_iteration"]), row["phase"])
-                          for row in rows if row["solve_role"] == "state_for_compliance"]
+                          for row in rows if row["solve_role"] == state_role]
                 assert [i for i, phase in phases if phase == "pre_update_projected_design"] == (
                     [1, 2] if continuation else []), (name, phases)
                 assert [i for i, phase in phases if phase == "updated_design"] == [1, 2, 3, 4], (

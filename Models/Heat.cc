@@ -1356,12 +1356,16 @@ namespace topd2
         {
           if (projection.enabled)
             {
+              const double previous_beta = current_projection_beta;
               current_projection_beta = projection_continuation_beta(
                 projection.beta, projection.beta_final,
                 projection.continuation_iterations, iteration + 1);
-              linear_solve_optimization_iteration = iteration + 1;
-              linear_solve_phase = "pre_update_projected_design";
-              current = evaluate_timed_design();
+              if (current_projection_beta != previous_beta)
+                {
+                  linear_solve_optimization_iteration = iteration + 1;
+                  linear_solve_phase = "pre_update_projected_design";
+                  current = evaluate_timed_design();
+                }
             }
           update_volume_gradient();
           double optimizer_target_volume = projection.enabled ?
