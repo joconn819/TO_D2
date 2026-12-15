@@ -18,10 +18,29 @@ identical small-fixture histories and reduced solve counts. The focused
 regression passed. The full serial rebuild and all 254 CTests passed after
 linking finished. The same reuse is now implemented for heat, with exact
 small-fixture history parity. The second full CTest run passed all 254 tests.
-The updated 2D high-cost convergence
-candidate is running separately in `/tmp/to_d2_c3_reuse_20261215` using the
-immutable executable `/tmp/to_d2_reuse_topd2_20261215`. Its scientific
-settings match the baseline and the run cap remains 3,600 seconds.
+The updated 2D high-cost run used the immutable executable
+`/tmp/to_d2_reuse_topd2_20261215` and finished in
+`/tmp/to_d2_c3_reuse_20261215`.
+
+The updated 512×256 high-cost run completed at 350 updates with change 0.1.
+Its history is byte-identical to the baseline, while state solves fell from
+701 to 353. The [large comparison](benchmarks/c3-projection-reuse-convergence.md)
+records the residuals and resources. The baseline finished within its cap.
+An exploratory 256×128 MMA move screen ran to 550, beyond the original
+350-update cap. Its values at update 350 all miss tolerance. The 0.03
+large-grid candidate now runs in `/tmp/to_d2_mma_large_20261215` with the
+original 350-update cap. The large OC screen continues separately.
+
+Independent work on 2.D.4 now includes a case-runner path for rectangular
+2D heat with separate design and analysis grids. The checkpoint replay crosses
+the coarse-to-local transition and matches the uninterrupted output byte for
+byte. The [local heat report](benchmarks/local-heat-case.md) documents its
+fixed sink, source and refinement-region limits. For 2.D.5, the 8×8 selected
+hp comparison evaluates one frozen uniform-policy design across five meshes
+and compares separately realized solids. The hp response differs from uniform
+Q1 by 2.22% using 193 versus 289 DoFs. All five thresholded masks match after
+four sink attachment cells are added. Broader policies and physics remain open.
+The serial build, all 255 CTests, and 364 Python tests pass with 14 skips.
 
 **Active task: 2.C.3, remaining large-grid switch coverage.** The 6.B.4
 A–D queue is accounted for below. Follow the stage dependencies in order.
@@ -132,13 +151,15 @@ cap per case. Inspect its summary after completion before selecting a setting.
 A [local heat transfer reference](benchmarks/local-heat-transfer-reference.md)
 now verifies a distinct design grid, inherited roles, physical filter radius,
 hanging-node assembly, and checkpoint replay at a local refinement boundary.
-A deal.II model and focused CTest now match the independent responses and
-verify the filtered derivative and checkpoint replay. Case-file integration,
-general local policies remain open under 2.D.4. A selected hp policy now
+A deal.II model and focused CTest match the independent responses and
+verify the filtered derivative and checkpoint replay. The bounded case-file
+integration now passes as described above. General local policies remain
+open. A selected hp policy
 uses Q2 on four locally refined cells and passes a filtered gradient check.
 The 57-DoF response is 3.22037 versus 3.27368 for uniform Q1 refinement
 at 81 DoFs. Global Q2 matches an independent assembly. Estimator-driven
-selection and realized-geometry comparisons remain open under 2.D.5.
+selection remains open under 2.D.5. The bounded realized-geometry comparison
+is recorded above.
 
 The dated notes below are history;
 the [eight-stage roadmap](#work-order-and-parallel-work) defines the broader

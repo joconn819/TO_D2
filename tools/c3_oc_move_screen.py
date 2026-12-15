@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Screen OC move limits on a smaller fixed-radius cantilever."""
+"""Screen move limits on a fixed-radius case."""
 import argparse
 import csv
 import hashlib
@@ -26,6 +26,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--base-case", type=Path, default=BASE)
     parser.add_argument("--nx", type=int, default=128)
     parser.add_argument("--ny", type=int, default=64)
     parser.add_argument("--iterations", type=int, default=350)
@@ -42,12 +43,14 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
                DEAL_II_NUM_THREADS="1", KOKKOS_NUM_THREADS="1")
+    base_case = json.loads(args.base_case.read_text())
     records = []
     for move in args.moves:
         if hashlib.sha256(executable.read_bytes()).hexdigest() != executable_hash:
             raise RuntimeError("executable changed during the screen")
-        case = json.loads(BASE.read_text())
-        name = f"oc-screen-{str(move).replace('.', 'p')}"
+        case = json.loads(json.dumps(base_case))
+        optimizer = case["optimizer"].lower()
+        name = f"{optimizer}-screen-{str(move).replace('.', 'p')}"
         case["name"] = name
         case["mesh"].update(nx=args.nx, ny=args.ny)
         case["optimization"].update(iterations=args.iterations, move_limit=move)
@@ -92,6 +95,7 @@ def main():
         })
     (output / "summary.json").write_text(json.dumps({
         "schema_version": 1, "executable_sha256": executable_hash,
+        "base_case": str(args.base_case.resolve()),
         "mesh": [args.nx, args.ny], "iteration_cap": args.iterations,
         "records": records,
     }, indent=2) + "\n")

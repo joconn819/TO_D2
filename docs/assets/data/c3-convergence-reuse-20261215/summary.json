@@ -1,0 +1,67 @@
+{
+  "comparisons": {},
+  "runs": {
+    "c3-convergence-extended-elasticity-2d-stress-fresh": {
+      "case": "c3-convergence-extended-elasticity-2d-stress.json",
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/scale_runner.py",
+        "run",
+        "/tmp/to_d2_c3_reuse_cases_20261215/c3-convergence-extended-elasticity-2d-stress.json",
+        "--executable",
+        "/tmp/to_d2_reuse_topd2_20261215",
+        "--run-id",
+        "c3-convergence-extended-elasticity-2d-stress-fresh",
+        "--tier",
+        "large_cpu",
+        "--output-dir",
+        "/tmp/to_d2_c3_reuse_20261215",
+        "--output-cadence",
+        "normal",
+        "--manifest-output",
+        "/tmp/to_d2_c3_reuse_20261215/c3-convergence-extended-elasticity-2d-stress-fresh/scale-manifest.json"
+      ],
+      "density_vtu_valid_xml": true,
+      "elapsed_seconds": 2240.5015865599853,
+      "last_history_row": {
+        "beso_local_volume_ks_violation": "0",
+        "beso_local_volume_max_local_fraction": "0",
+        "beso_local_volume_multiplier_before_update": "0",
+        "compliance": "3.2255653611829325",
+        "displacement_constraint_residual": "0",
+        "displacement_projection": "0",
+        "gray_fraction": "0.023284912109375",
+        "iteration": "350",
+        "material_interpolation": "RAMP",
+        "material_parameter": "2.3999999999999999",
+        "max_design_change": "0.099999999999999978",
+        "projection_beta": "8",
+        "volume_fraction": "0.40000000000000013"
+      },
+      "measurements": {
+        "elapsed_wall_seconds": 2240.27,
+        "final_objective": 3.2255653611829325,
+        "final_volume_fraction": 0.40000000000000013,
+        "outer_iterations": 350,
+        "peak_host_rss_bytes": 293818368,
+        "stop_reason": "iteration_limit",
+        "true_linear_residuals": {
+          "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+          "state_for_compliance": {
+            "maximum": 4.9890329003694e-09,
+            "mean": 3.0289463214313295e-09,
+            "minimum": 4.722715760916573e-10,
+            "solve_count": 353
+          }
+        }
+      },
+      "mode": "fresh",
+      "qualified_residual_volume": true,
+      "return_code": 0,
+      "timed_out": false,
+      "uncompressed_sha256": {
+        "c3-convergence-extended-elasticity-2d-stress.vtu": "0a824ebd21dddfde079030886d19cb58ff00c0ecb32c4c82b1d9acb34c7c261e"
+      }
+    }
+  }
+}

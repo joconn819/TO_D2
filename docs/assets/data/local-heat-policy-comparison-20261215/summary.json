@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "threshold": 0.5,
+  "units": "model_length",
+  "policies": {
+    "coarse": {
+      "schema_version": 1,
+      "physics": "heat",
+      "iterations": 40,
+      "stop_reason": "iteration_limit",
+      "final_objective": 1.9279852206498436,
+      "volume_fraction": 0.4000000000000001,
+      "final_policy": "coarse",
+      "free_residual": 5.288966475414152e-15,
+      "analysis_cells": 64,
+      "degrees_of_freedom": 81,
+      "elapsed_seconds": 7.62987109599635,
+      "realization": {
+        "valid": true,
+        "area": 0.40625,
+        "attachment_added_cells": 4
+      }
+    },
+    "local": {
+      "schema_version": 1,
+      "physics": "heat",
+      "iterations": 40,
+      "stop_reason": "iteration_limit",
+      "final_objective": 1.9528260703997375,
+      "volume_fraction": 0.40000000000000024,
+      "final_policy": "local",
+      "free_residual": 6.1350173421716786e-15,
+      "analysis_cells": 112,
+      "degrees_of_freedom": 137,
+      "elapsed_seconds": 7.6846854540053755,
+      "realization": {
+        "valid": true,
+        "area": 0.40625,
+        "attachment_added_cells": 4
+      }
+    },
+    "hp": {
+      "schema_version": 1,
+      "physics": "heat",
+      "iterations": 40,
+      "stop_reason": "iteration_limit",
+      "final_objective": 1.9559828522361191,
+      "volume_fraction": 0.39999999999999986,
+      "final_policy": "hp",
+      "free_residual": 8.115041522737517e-15,
+      "analysis_cells": 112,
+      "degrees_of_freedom": 193,
+      "elapsed_seconds": 7.680163077020552,
+      "realization": {
+        "valid": true,
+        "area": 0.40625,
+        "attachment_added_cells": 4
+      }
+    },
+    "uniform": {
+      "schema_version": 1,
+      "physics": "heat",
+      "iterations": 40,
+      "stop_reason": "iteration_limit",
+      "final_objective": 2.008488168563849,
+      "volume_fraction": 0.39999999999999963,
+      "final_policy": "uniform",
+      "free_residual": 1.8582667137429605e-14,
+      "analysis_cells": 256,
+      "degrees_of_freedom": 289,
+      "elapsed_seconds": 7.730070864025038,
+      "realization": {
+        "valid": true,
+        "area": 0.40625,
+        "attachment_added_cells": 4
+      }
+    },
+    "p": {
+      "schema_version": 1,
+      "physics": "heat",
+      "iterations": 40,
+      "stop_reason": "iteration_limit",
+      "final_objective": 2.033935027881089,
+      "volume_fraction": 0.4000000000000001,
+      "final_policy": "p",
+      "free_residual": 2.6474018089785995e-14,
+      "analysis_cells": 64,
+      "degrees_of_freedom": 289,
+      "elapsed_seconds": 7.681050329993013,
+      "realization": {
+        "valid": true,
+        "area": 0.40625,
+        "attachment_added_cells": 4
+      }
+    }
+  },
+  "frozen_uniform_design": {
+    "coarse": {
+      "compliance": 1.93725872520053,
+      "free_residual": 3.938527342505686e-15,
+      "degrees_of_freedom": 81,
+      "relative_difference_from_uniform": 0.03546420859140579
+    },
+    "local": {
+      "compliance": 1.9601462498980942,
+      "free_residual": 5.288291233609352e-15,
+      "degrees_of_freedom": 137,
+      "relative_difference_from_uniform": 0.0240688092777371
+    },
+    "hp": {
+      "compliance": 1.9639880535258813,
+      "free_residual": 5.620532145966494e-15,
+      "degrees_of_freedom": 193,
+      "relative_difference_from_uniform": 0.02215602547949634
+    },
+    "uniform": {
+      "compliance": 2.008488168563849,
+      "free_residual": 1.8582667137429605e-14,
+      "degrees_of_freedom": 289,
+      "relative_difference_from_uniform": 0.0
+    },
+    "p": {
+      "compliance": 2.0322134624490635,
+      "free_residual": 2.8381005402555752e-14,
+      "degrees_of_freedom": 289,
+      "relative_difference_from_uniform": 0.011812513639141403
+    }
+  },
+  "realized_cell_overlap_with_uniform": {
+    "coarse": 1.0,
+    "local": 1.0,
+    "hp": 1.0,
+    "uniform": 1.0,
+    "p": 1.0
+  },
+  "executable_sha256": "590749f28454373ca10e60b2620ba918556baa0d33f551f1c009763d57bbdeb6",
+  "case_sha256": "1cc80beeeafa4d4832d82a77e4033acee5389e97e6e4648e447cae845b2411c3"
+}

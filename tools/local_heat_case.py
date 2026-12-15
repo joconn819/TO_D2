@@ -1,0 +1,223 @@
+"""Case validation and execution for 2D heat with a separate analysis mesh."""
+import csv
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import xml.etree.ElementTree as ET
+
+
+def validate_local_heat_case(case):
+    fields = {"schema_version", "name", "physics", "benchmark", "mesh",
+              "material", "load", "optimization", "analysis_refinement", "outputs"}
+    if set(case) != fields or case["schema_version"] != 1 or case["physics"] != "heat":
+        raise ValueError("invalid local heat case fields")
+    if not isinstance(case["name"], str) or not re.fullmatch(r"[A-Za-z0-9_-]+", case["name"]):
+        raise ValueError("invalid local heat case name")
+    mesh, material, load = case["mesh"], case["material"], case["load"]
+    opt, refinement, outputs = case["optimization"], case["analysis_refinement"], case["outputs"]
+    for value, keys in ((mesh, {"nx", "ny", "width", "height", "roles"}),
+                        (material, {"conductivity", "void_conductivity"}),
+                        (load, {"source", "sink"}),
+                        (opt, {"iterations", "volume_fraction", "filter_radius", "move_limit"}),
+                        (refinement, {"schedule"}), (outputs, {"directory"})):
+        if not isinstance(value, dict) or set(value) != keys:
+            raise ValueError("invalid local heat case section")
+    number = lambda x: type(x) in (int, float) and math.isfinite(x)
+    if any(type(mesh[k]) is not int or mesh[k] < 1 for k in ("nx", "ny")):
+        raise ValueError("invalid local heat grid")
+    count = mesh["nx"] * mesh["ny"]
+    if count > 100000 or not isinstance(mesh["roles"], list) or len(mesh["roles"]) != count:
+        raise ValueError("invalid local heat role count")
+    if any(type(r) is not int or r not in (-1, 0, 1) for r in mesh["roles"]) or 0 not in mesh["roles"]:
+        raise ValueError("local heat roles must contain design cells")
+    if any(not number(v) or v <= 0 for v in
+           (mesh["width"], mesh["height"], material["conductivity"],
+            material["void_conductivity"], opt["filter_radius"], opt["move_limit"])):
+        raise ValueError("invalid local heat dimensions or parameters")
+    if material["conductivity"] <= material["void_conductivity"] or opt["move_limit"] > 1:
+        raise ValueError("invalid conductivity or move limit")
+    if load["sink"] != "left" or not number(load["source"]) or load["source"] == 0:
+        raise ValueError("local heat requires a left sink and nonzero source")
+    if type(opt["iterations"]) is not int or opt["iterations"] < 1 or not (
+            number(opt["volume_fraction"]) and .001 <= opt["volume_fraction"] <= 1):
+        raise ValueError("invalid local heat optimization settings")
+    schedule = refinement["schedule"]
+    if not isinstance(schedule, list) or not schedule:
+        raise ValueError("local heat refinement requires a schedule")
+    previous = -1
+    for entry in schedule:
+        if (not isinstance(entry, dict) or set(entry) != {"iteration", "policy"} or
+                type(entry["iteration"]) is not int or not previous < entry["iteration"] < opt["iterations"] or
+                entry["policy"] not in ("coarse", "local", "uniform", "p", "hp")):
+            raise ValueError("invalid local heat refinement schedule")
+        previous = entry["iteration"]
+    if schedule[0]["iteration"] != 0:
+        raise ValueError("local heat refinement must start at iteration zero")
+    if not isinstance(outputs["directory"], str) or not outputs["directory"]:
+        raise ValueError("invalid local heat output directory")
+    return case
+
+
+def policy_at(schedule, iteration):
+    return next(item["policy"] for item in reversed(schedule) if item["iteration"] <= iteration)
+
+
+def projected_step(design, gradient, volume_gradient, target, move):
+    scale = max(map(abs, gradient))
+    if scale == 0:
+        return design[:]
+    trial = [x - move * g / scale for x, g in zip(design, gradient)]
+    lower = [max(.001, x - move) for x in design]
+    upper = [min(1., x + move) for x in design]
+
+    def candidate(multiplier):
+        return [min(hi, max(lo, x - multiplier * g))
+                for x, g, lo, hi in zip(trial, volume_gradient, lower, upper)]
+
+    def volume(values):
+        return sum(x * g for x, g in zip(values, volume_gradient))
+
+    lo, hi = -1., 1.
+    for _ in range(100):
+        if volume(candidate(lo)) >= target and volume(candidate(hi)) <= target:
+            break
+        lo *= 2
+        hi *= 2
+    else:
+        raise ValueError("local heat volume target is unreachable within move bounds")
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if volume(candidate(mid)) > target:
+            lo = mid
+        else:
+            hi = mid
+    return candidate(hi)
+
+
+def write_density_vtu(path, mesh, density):
+    nx, ny = mesh["nx"], mesh["ny"]
+    root = ET.Element("VTKFile", type="UnstructuredGrid", version="0.1", byte_order="LittleEndian")
+    piece = ET.SubElement(ET.SubElement(root, "UnstructuredGrid"), "Piece",
+                          NumberOfPoints=str((nx+1)*(ny+1)), NumberOfCells=str(nx*ny))
+
+    def array(parent, name, kind, values, components=1):
+        attrs = {"type": kind, "format": "ascii", "NumberOfComponents": str(components)}
+        if name:
+            attrs["Name"] = name
+        ET.SubElement(parent, "DataArray", attrs).text = " ".join(map(str, values))
+
+    points = ET.SubElement(piece, "Points")
+    array(points, None, "Float64",
+          (v for j in range(ny+1) for i in range(nx+1)
+           for v in (i*mesh["width"]/nx, j*mesh["height"]/ny, 0)), 3)
+    cells = ET.SubElement(piece, "Cells")
+    connectivity = []
+    for j in range(ny):
+        for i in range(nx):
+            p = j*(nx+1)+i
+            connectivity.extend((p, p+1, p+nx+2, p+nx+1))
+    array(cells, "connectivity", "Int64", connectivity)
+    array(cells, "offsets", "Int64", range(4, 4*nx*ny+1, 4))
+    array(cells, "types", "UInt8", [9]*(nx*ny))
+    array(ET.SubElement(piece, "CellData"), "density", "Float64", density)
+    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+
+
+def run_local_heat_case(case, args):
+    if args.backend not in (None, "serial"):
+        raise ValueError("local heat transfer requires the serial backend")
+    mesh, mat, load, opt = (case[k] for k in ("mesh", "material", "load", "optimization"))
+    schedule = case["analysis_refinement"]["schedule"]
+    identity = hashlib.sha256(json.dumps(case, sort_keys=True).encode()).hexdigest()
+    design = [opt["volume_fraction"]] * mesh["roles"].count(0)
+    history, start = [], 0
+    if args.resume_from:
+        checkpoint = json.loads(Path(args.resume_from).read_text())
+        if checkpoint.get("identity") != identity or checkpoint.get("version") != 1:
+            raise ValueError("local heat checkpoint identity mismatch")
+        design, history, start = checkpoint["design"], checkpoint["history"], checkpoint["iteration"]
+        if len(design) != mesh["roles"].count(0) or len(history) != start:
+            raise ValueError("invalid local heat checkpoint")
+    stop = (opt["iterations"] if args.stop_after_iteration is None
+            else args.stop_after_iteration)
+    if not 0 <= start <= stop <= opt["iterations"]:
+        raise ValueError("invalid local heat stop iteration")
+    output = Path(args.output_dir or case["outputs"]["directory"]).resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    prefix = output / case["name"]
+    executable = str(Path(args.executable).resolve())
+
+    def evaluate(policy):
+        request = dict(mesh, **mat, source=load["source"], policy=policy, design=design,
+                       filter_radius=opt["filter_radius"])
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as stream:
+            json.dump(request, stream)
+            stream.flush()
+            result = subprocess.run([executable, "--local-heat-transfer", stream.name],
+                                    capture_output=True, text=True, check=False)
+        if result.returncode:
+            raise ValueError(f"local heat solve failed: {result.stderr.strip()}")
+        values = json.loads(result.stdout)
+        if not math.isfinite(values["free_residual"]) or values["free_residual"] > 1e-8:
+            raise ValueError("local heat solve residual exceeds tolerance")
+        if (any(not math.isfinite(values[key]) for key in ("compliance", "volume")) or
+                any(not math.isfinite(v) for key in ("gradient", "volume_gradient", "physical_density")
+                    for v in values[key])):
+            raise ValueError("nonfinite local heat response")
+        return values
+
+    def record(iteration, policy, values, change):
+        return dict(iteration=iteration, policy=policy, compliance=values["compliance"],
+                    volume=values["volume"], max_design_change=change,
+                    free_residual=values["free_residual"], analysis_cells=values["analysis_cells"],
+                    design_cells=values["design_cells"], degrees_of_freedom=values["degrees_of_freedom"])
+
+    def checkpoint_write(iteration):
+        if args.checkpoint_file:
+            path = Path(args.checkpoint_file)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = path.with_name(path.name + ".tmp")
+            temporary.write_text(json.dumps(dict(version=1, identity=identity, iteration=iteration,
+                                                 design=design, history=history), indent=2) + "\n")
+            os.replace(temporary, path)
+
+    change = 0. if not history else history[-1]["next_change"]
+    for iteration in range(start, stop):
+        policy = policy_at(schedule, iteration)
+        values = evaluate(policy)
+        row = record(iteration, policy, values, change)
+        updated = projected_step(design, values["gradient"], values["volume_gradient"],
+                                 opt["volume_fraction"], opt["move_limit"])
+        change = max(abs(a-b) for a, b in zip(design, updated))
+        row["next_change"] = change
+        history.append(row)
+        design = updated
+        checkpoint_write(iteration + 1)
+    policy = policy_at(schedule, stop)
+    values = evaluate(policy)
+    history.append(record(stop, policy, values, change))
+    Path(str(prefix) + ".resolved.json").write_text(json.dumps(case, indent=2) + "\n")
+    with Path(str(prefix) + ".csv").open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=[k for k in history[0] if k != "next_change"],
+                                extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(history)
+    if args.design_output == "final":
+        with Path(str(prefix) + ".design.csv").open("w", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(("active_design_index", "design_value"))
+            writer.writerows(enumerate(design))
+    if args.density_output != "none":
+        write_density_vtu(Path(str(prefix) + ".vtu"), mesh, values["physical_density"])
+    summary = dict(schema_version=1, physics="heat", iterations=stop,
+                   stop_reason="iteration_limit" if stop == opt["iterations"] else "checkpoint",
+                   final_objective=values["compliance"], volume_fraction=values["volume"],
+                   final_policy=policy, free_residual=values["free_residual"])
+    Path(str(prefix) + ".optimization.json").write_text(json.dumps(summary, indent=2) + "\n")
+    print(json.dumps(summary))
+    return 0

@@ -48,6 +48,7 @@ to_d2_remove_duplicate_cuda_optimization_flags()
 
 add_executable(topd2
   App/main.cc
+  App/LocalHeatTransferCLI.cc
   Optimizers/SparseUMFPACKKKT.cc
   Models/Elasticity.cc
   Models/ElasticitySAND.cc
@@ -59,6 +60,7 @@ add_executable(topd2
   Models/ElasticityGmshSolidReanalysis.cc
   Models/Elasticity3D.cc
   Models/Heat.cc
+  Models/LocalHeatTransfer.cc
   Models/HeatSAND.cc
   Models/HeatSANDOptimization.cc
   Models/Heat3D.cc
@@ -193,6 +195,12 @@ if(BUILD_TESTING)
   add_test(NAME local_heat_transfer COMMAND test_local_heat_transfer)
   set_tests_properties(local_heat_transfer PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
+  add_test(NAME local_heat_case
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_local_heat_case.py"
+      "$<TARGET_FILE:topd2>")
+  set_tests_properties(local_heat_case PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   add_executable(test_heat_optimization
     tests/test_heat_optimization.cc Models/Heat.cc)
   deal_ii_setup_target(test_heat_optimization)

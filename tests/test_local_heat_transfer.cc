@@ -111,6 +111,42 @@ int main()
         hp_analytic += hp.gradient[i] * direction[i];
       require(std::abs(hp_fd - hp_analytic) / std::abs(hp_fd) < 1e-5,
               "hp filtered gradient mismatch");
+      topd2::LocalHeatTransferProblem rectangle;
+      rectangle.nx = 6;
+      rectangle.ny = 4;
+      rectangle.width = 2;
+      rectangle.height = 1;
+      rectangle.filter_radius = .45;
+      rectangle.conductivity = 2;
+      rectangle.source = .7;
+      rectangle.roles.assign(24, 0);
+      rectangle.roles[0] = 1;
+      rectangle.roles[5] = -1;
+      std::vector<double> rx(22), rp(22), rm(22);
+      for (unsigned int i = 0; i < rx.size(); ++i)
+        {
+          rx[i] = .4 + .02 * std::sin(i * .3);
+          rp[i] = rx[i] + h * std::cos(i * .3);
+          rm[i] = rx[i] - h * std::cos(i * .3);
+        }
+      const auto rectangular = topd2::evaluate_local_heat_transfer(rectangle, "hp", rx);
+      const auto rectangular_plus = topd2::evaluate_local_heat_transfer(rectangle, "hp", rp);
+      const auto rectangular_minus = topd2::evaluate_local_heat_transfer(rectangle, "hp", rm);
+      double rectangular_derivative = 0, volume_derivative = 0;
+      for (unsigned int i = 0; i < rx.size(); ++i)
+        {
+          rectangular_derivative += rectangular.gradient[i] * std::cos(i * .3);
+          volume_derivative += rectangular.volume_gradient[i] * std::cos(i * .3);
+        }
+      const double rectangular_fd =
+        (rectangular_plus.compliance - rectangular_minus.compliance) / (2*h);
+      const double volume_fd = (rectangular_plus.volume - rectangular_minus.volume) / (2*h);
+      require(rectangular.design_cells == 22 && rectangular.free_residual < 1e-9 &&
+              std::abs(rectangular.sink_length - 1) < 1e-12 &&
+              std::abs(rectangular_fd - rectangular_derivative) <
+                1e-5 * std::abs(rectangular_fd) &&
+              std::abs(volume_fd - volume_derivative) < 1e-8,
+              "rectangular local heat transfer mismatch");
       const auto first = step("coarse", x);
       std::stringstream checkpoint;
       checkpoint << "1 coarse local 13 " << std::setprecision(17);

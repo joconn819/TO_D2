@@ -837,6 +837,8 @@ def main():
     run.add_argument("--gnu-time-log", help="path for GNU time -v output")
     run.add_argument("--checkpoint-file", help="write a versioned optimization checkpoint")
     run.add_argument("--resume-from", help="resume from a compatible checkpoint")
+    run.add_argument("--stop-after-iteration", type=int,
+                     help="stop the local heat transfer case at a checkpoint")
     run.add_argument(
         "--kkt-failure-snapshot",
         help="write an exact matrix-free SAND QP snapshot if all GMRES retries fail",
@@ -1130,6 +1132,19 @@ def main():
         case = load_case(args.case)
     except CaseConfigError as error:
         parser.error(str(error))
+    if case["benchmark"] == "local_heat_transfer":
+        if args.command == "validate":
+            print(json.dumps(case, indent=2, sort_keys=True))
+            return 0
+        if args.command == "run":
+            from local_heat_case import run_local_heat_case
+            try:
+                return run_local_heat_case(case, args)
+            except (ValueError, OSError, KeyError, json.JSONDecodeError) as error:
+                parser.error(str(error))
+        parser.error("local heat transfer supports validate and run")
+    if args.command == "run" and args.stop_after_iteration is not None:
+        parser.error("--stop-after-iteration is supported only for local heat transfer")
     if args.command == "validate":
         if args.explain:
             capabilities = optimizer_capabilities(case["optimizer"])

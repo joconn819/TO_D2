@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "history_byte_identical": true,
+  "runs": [
+    {
+      "executable_sha256": "8fa3693b7c6be8b029cab2093b4af8bde2a180e9a56940f8dfd6ea378234981f",
+      "history_sha256": "24e52465a4a210bed1ae29b0a65b2c91f797c94ce57a8da717cd9149bc5e6ded",
+      "history_rows": 351,
+      "state_solves": 701,
+      "last_change": 0.09999999999999998,
+      "stop_reason": "iteration_limit",
+      "elapsed_seconds": 3552.864606293966,
+      "peak_host_rss_bytes": 291823616,
+      "maximum_true_residual": 4.9890329003694e-09
+    },
+    {
+      "executable_sha256": "025b7d3a7f6c351712d59ddcec986cbb9bb472b5a4a64f29303961222c41e42d",
+      "history_sha256": "24e52465a4a210bed1ae29b0a65b2c91f797c94ce57a8da717cd9149bc5e6ded",
+      "history_rows": 351,
+      "state_solves": 353,
+      "last_change": 0.09999999999999998,
+      "stop_reason": "iteration_limit",
+      "elapsed_seconds": 2240.5015865599853,
+      "peak_host_rss_bytes": 293818368,
+      "maximum_true_residual": 4.9890329003694e-09
+    }
+  ]
+}

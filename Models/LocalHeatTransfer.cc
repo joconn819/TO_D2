@@ -18,62 +18,108 @@
 #include <deal.II/numerics/vector_tools.h>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <stdexcept>
+#include <utility>
 
 namespace topd2
 {
   LocalHeatTransferResult evaluate_local_heat_transfer(
     const std::string &policy, const std::vector<double> &design)
   {
+    LocalHeatTransferProblem problem;
+    problem.roles.assign(16, 0);
+    problem.roles[4] = problem.roles[8] = 1;
+    problem.roles[15] = -1;
+    return evaluate_local_heat_transfer(problem, policy, design);
+  }
+
+  LocalHeatTransferResult evaluate_local_heat_transfer(
+    const LocalHeatTransferProblem &problem, const std::string &policy,
+    const std::vector<double> &design)
+  {
     using namespace dealii;
     if (policy != "coarse" && policy != "local" && policy != "uniform" &&
         policy != "p" && policy != "hp")
       throw std::invalid_argument("unknown local heat refinement policy");
-    std::array<int, 16> active_index;
-    active_index.fill(-1);
+    if (problem.nx == 0 || problem.ny == 0 ||
+        static_cast<unsigned long long>(problem.nx) * problem.ny > 100000 ||
+        !std::isfinite(problem.width) || problem.width <= 0 ||
+        !std::isfinite(problem.height) || problem.height <= 0 ||
+        !std::isfinite(problem.filter_radius) || problem.filter_radius <= 0 ||
+        !std::isfinite(problem.conductivity) ||
+        !std::isfinite(problem.void_conductivity) ||
+        problem.void_conductivity <= 0 ||
+        problem.conductivity <= problem.void_conductivity ||
+        !std::isfinite(problem.source) || problem.source == 0)
+      throw std::invalid_argument("invalid local heat problem");
+    const unsigned int cells = problem.nx * problem.ny;
+    if (problem.roles.size() != cells)
+      throw std::invalid_argument("local heat role count mismatch");
+    std::vector<int> active_index(cells, -1);
+    std::vector<unsigned int> parents;
     unsigned int active_count = 0;
-    for (unsigned int j = 0; j < 4; ++j)
-      for (unsigned int i = 0; i < 4; ++i)
-        if (!((i == 0 && (j == 1 || j == 2)) || (i == 3 && j == 3)))
-          active_index[j * 4 + i] = active_count++;
+    for (unsigned int p = 0; p < cells; ++p)
+      {
+        if (problem.roles[p] < -1 || problem.roles[p] > 1)
+          throw std::invalid_argument("invalid local heat role");
+        if (problem.roles[p] == 0)
+          {
+            active_index[p] = active_count++;
+            parents.push_back(p);
+          }
+      }
+    if (!active_count)
+      throw std::invalid_argument("local heat problem needs design cells");
     if (design.size() != active_count)
       throw std::invalid_argument("local heat design size mismatch");
     for (const double x : design)
       if (!std::isfinite(x) || x < .001 || x > 1)
         throw std::invalid_argument("local heat design outside bounds");
 
-    std::array<std::array<double, 13>, 13> filter{};
-    std::array<unsigned int, 13> parents{};
-    for (unsigned int p = 0; p < 16; ++p)
-      if (active_index[p] >= 0)
-        parents[active_index[p]] = p;
+    using Weight = std::pair<unsigned int, double>;
+    std::vector<std::vector<Weight>> filter(active_count);
+    const double dx_cell = problem.width / problem.nx;
+    const double dy_cell = problem.height / problem.ny;
+    std::vector<double> rho(active_count, 0.), physical_gradient(active_count, 0.);
     for (unsigned int i = 0; i < active_count; ++i)
       {
         double sum = 0;
-        for (unsigned int j = 0; j < active_count; ++j)
+        const int x = parents[i] % problem.nx, y = parents[i] / problem.nx;
+        const int rx = static_cast<int>(std::min<double>(problem.nx,
+          std::ceil(problem.filter_radius / dx_cell)));
+        const int ry = static_cast<int>(std::min<double>(problem.ny,
+          std::ceil(problem.filter_radius / dy_cell)));
+        for (int yy = std::max(0, y - ry); yy <= std::min(int(problem.ny)-1, y+ry); ++yy)
+          for (int xx = std::max(0, x - rx); xx <= std::min(int(problem.nx)-1, x+rx); ++xx)
           {
-            const double dx = (int(parents[i] % 4) - int(parents[j] % 4)) / 4.;
-            const double dy = (int(parents[i] / 4) - int(parents[j] / 4)) / 4.;
-            sum += filter[i][j] = std::max(0., .38 - std::hypot(dx, dy));
+            const int j = active_index[yy * problem.nx + xx];
+            const double weight = problem.filter_radius -
+              std::hypot((xx-x)*dx_cell, (yy-y)*dy_cell);
+            if (j >= 0 && weight > 0)
+              {
+                filter[i].emplace_back(j, weight);
+                sum += weight;
+              }
           }
-        for (double &weight : filter[i])
-          weight /= sum;
+        for (auto &entry : filter[i])
+          {
+            entry.second /= sum;
+            rho[i] += entry.second * design[entry.first];
+          }
       }
-    std::array<double, 13> rho{}, physical_gradient{};
-    for (unsigned int i = 0; i < active_count; ++i)
-      for (unsigned int j = 0; j < active_count; ++j)
-        rho[i] += filter[i][j] * design[j];
 
     Triangulation<2> triangulation;
-    GridGenerator::subdivided_hyper_cube(triangulation, 4, 0., 1.);
+    GridGenerator::subdivided_hyper_rectangle(
+      triangulation, {problem.nx, problem.ny}, Point<2>(0, 0),
+      Point<2>(problem.width, problem.height));
     if (policy == "uniform")
       triangulation.refine_global(1);
     else if (policy == "local" || policy == "hp")
       {
         for (const auto &cell : triangulation.active_cell_iterators())
-          if (cell->center()[0] > .5 && cell->center()[1] > .5)
+          if (cell->center()[0] > .5 * problem.width &&
+              cell->center()[1] > .5 * problem.height)
             cell->set_refine_flag();
         triangulation.execute_coarsening_and_refinement();
       }
@@ -89,8 +135,8 @@ namespace topd2
     unsigned int q2_cells = 0;
     for (const auto &cell : dofs.active_cell_iterators())
       if (policy == "p" ||
-          (policy == "hp" && cell->center()[0] > .75 &&
-           cell->center()[1] > .75))
+          (policy == "hp" && cell->center()[0] > .75 * problem.width &&
+           cell->center()[1] > .75 * problem.height))
         {
           cell->set_active_fe_index(1);
           ++q2_cells;
@@ -113,12 +159,16 @@ namespace topd2
     quadratures.push_back(QGauss<2>(3));
     hp::FEValues<2> hp_fe(elements, quadratures,
                          update_values | update_gradients | update_JxW_values);
-    const auto parent = [](const auto &cell) {
+    const auto parent = [&](const auto &cell) {
       const auto c = cell->center();
-      return std::min(3u, unsigned(c[1] * 4)) * 4 +
-             std::min(3u, unsigned(c[0] * 4));
+      return std::min(problem.ny - 1, unsigned(c[1] / dy_cell)) * problem.nx +
+             std::min(problem.nx - 1, unsigned(c[0] / dx_cell));
     };
     LocalHeatTransferResult result;
+    result.physical_density.resize(cells);
+    for (unsigned int p = 0; p < cells; ++p)
+      result.physical_density[p] = active_index[p] >= 0 ?
+        rho[active_index[p]] : (problem.roles[p] == 1 ? 1. : 0.);
     result.analysis_cells = triangulation.n_active_cells();
     result.design_cells = active_count;
     result.hanging_nodes = hanging;
@@ -128,11 +178,11 @@ namespace topd2
       {
         const unsigned int p = parent(cell);
         const int index = active_index[p];
-        const double r = index >= 0 ? rho[index] :
-          ((p == 4 || p == 8) ? 1. : 0.);
-        const double conductivity = .001 + .999 * r * r * r;
+        const double r = index >= 0 ? rho[index] : (problem.roles[p] == 1 ? 1. : 0.);
+        const double conductivity = problem.void_conductivity +
+          (problem.conductivity - problem.void_conductivity) * r * r * r;
         if (index >= 0)
-          result.volume += cell->measure() * r / (active_count / 16.);
+          result.volume += cell->measure() * r / (active_count * dx_cell * dy_cell);
         for (const auto &face : cell->face_iterators())
           if (face->at_boundary() && face->boundary_id() == 1)
             result.sink_length += face->measure();
@@ -145,7 +195,7 @@ namespace topd2
         for (unsigned int q = 0; q < fe.n_quadrature_points; ++q)
           for (unsigned int i = 0; i < nd; ++i)
             {
-              load(i) += fe.shape_value(i, q) * fe.JxW(q);
+              load(i) += problem.source * fe.shape_value(i, q) * fe.JxW(q);
               for (unsigned int j = 0; j < nd; ++j)
                 local(i, j) += conductivity *
                   (fe.shape_grad(i, q) * fe.shape_grad(j, q)) * fe.JxW(q);
@@ -179,12 +229,18 @@ namespace topd2
               gradient += solution(indices[i]) * fe.shape_grad(i, q);
             energy += (gradient * gradient) * fe.JxW(q);
           }
-        physical_gradient[index] -= 3 * .999 * rho[index] * rho[index] * energy;
+        physical_gradient[index] -= 3 *
+          (problem.conductivity - problem.void_conductivity) *
+          rho[index] * rho[index] * energy;
       }
     result.gradient.assign(active_count, 0.);
+    result.volume_gradient.assign(active_count, 0.);
     for (unsigned int i = 0; i < active_count; ++i)
-      for (unsigned int j = 0; j < active_count; ++j)
-        result.gradient[j] += filter[i][j] * physical_gradient[i];
+      for (const auto &entry : filter[i])
+        {
+          result.gradient[entry.first] += entry.second * physical_gradient[i];
+          result.volume_gradient[entry.first] += entry.second / active_count;
+        }
     return result;
   }
 }

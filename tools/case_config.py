@@ -1281,6 +1281,12 @@ def load_case(path):
 
     if not isinstance(case, dict):
         raise CaseConfigError("case must be a JSON object")
+    if case.get("benchmark") == "local_heat_transfer":
+        from local_heat_case import validate_local_heat_case
+        try:
+            return validate_local_heat_case(case)
+        except ValueError as error:
+            raise CaseConfigError(str(error)) from error
     unknown_fields = set(case) - ALLOWED_FIELDS
     if unknown_fields:
         raise CaseConfigError(f"unknown field(s): {', '.join(sorted(unknown_fields))}")
