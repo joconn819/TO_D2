@@ -68,14 +68,15 @@ tolerance. The default histories match byte for byte. The 2D high-cost repeat an
 The 3D high-cost fresh run hit the one-hour limit, and its repeat was skipped.
 Heat 2D also reached 150 with change 0.1. Both 3D heat stacks reached
 the tolerance at update 11. All completed repeats match. The [20-update 3D stress screen](benchmarks/c3-stress-screen.md)
-passed residual and volume checks. Longer bounded runs for capped cases were paused by the user. The
-completed 2D default extension reached its 750-update cap. The 2D high-cost
-extension was stopped before completion and has no qualifying result.
-Partial files remain in `/tmp/to_d2_c3_extended_20261215`. Resume the
-schedule only when the goal is explicitly resumed. The original scale
+passed residual and volume checks. The bounded extension schedule has resumed
+under the 4 GiB cap. The completed 2D default extension reached its
+750-update cap. The earlier interrupted 2D high-cost attempt is preserved
+in `/tmp/to_d2_c3_interrupted_20261215`. Completed and current runs are in
+`/tmp/to_d2_c3_extended_20261215`. The scheduler skips recorded executions.
+The original scale
 executable remains at `build/repo-serial/topd2` with SHA-256
 `8fa3693b7c6be8b029cab2093b4af8bde2a180e9a56940f8dfd6ea378234981f`.
-Remove the interrupted run's incomplete output directory and log before
+If interrupted again, preserve the unrecorded run separately before
 resuming the existing schedule. The newer verified application is in
 `build/repo-serial/verified-bin/topd2`. The CMake runtime output directory
 is configured to `verified-bin` to preserve the scale executable.
@@ -87,8 +88,10 @@ the independent-cell design reached its iteration limit. Native 2D plane-stress
 constraints now pass an adjoint and case-runner test. The 100-update native
 pilot reaches its cap with a 2.28e−4 normalized stress violation. Native
 3D stress constraints now have a bounded native true-notch pilot with a
-feasibility line search and independently checked density. General case-file
-integration, convergence and mesh qualification remain open.
+feasibility line search and independently checked density. The [3D case-file pilot](cases/l-bracket-3d-ks-stress-pilot.json) now exposes
+the bounded fixed-geometry Serial run and checks parity with the native
+command. General 3D stress responses, convergence and mesh qualification
+remain open.
 
 A [local heat transfer reference](benchmarks/local-heat-transfer-reference.md)
 now verifies a distinct design grid, inherited roles, physical filter radius,

@@ -18,28 +18,24 @@ def cuda_root_from_cache(cache_path):
         if separator:
             cache[key.split(":", 1)[0]] = value
 
+    # Prefer the configured toolkit even when a different nvcc is on PATH.
     candidates = [
         cache.get("CUDAToolkit_ROOT", ""),
         cache.get("CUDA_TOOLKIT_ROOT_DIR", ""),
-        os.environ.get("CUDA_ROOT", ""),
+    ]
+    for key in ("CUDAToolkit_NVCC_EXECUTABLE", "CMAKE_CUDA_COMPILER"):
+        nvcc = cache.get(key, "")
+        if nvcc:
+            candidates.append(str(Path(nvcc).resolve().parent.parent))
+    candidates.append(os.environ.get("CUDA_ROOT", ""))
+    path_nvcc = shutil.which("nvcc")
+    if path_nvcc:
+        candidates.append(str(Path(path_nvcc).resolve().parent.parent))
+    candidates.extend([
         str(Path.home() / ".local" / "cuda-13.3"),
         str(Path(__file__).resolve().parents[1] / "build" / "cuda13-local"
             / "usr" / "local" / "cuda-13.3"),
-    ]
-    nvcc_candidates = [
-        cache.get("CUDAToolkit_NVCC_EXECUTABLE", ""),
-        cache.get("CMAKE_CUDA_COMPILER", ""),
-    ]
-    for nvcc in nvcc_candidates:
-        if not nvcc:
-            continue
-        # Resolve symlinks before deriving the toolkit root. System packages
-        # commonly expose nvcc through /usr/bin, while nvcc_wrapper needs the
-        # real toolkit prefix for its headers and runtime libraries.
-        candidates.insert(0, str(Path(nvcc).resolve().parent.parent))
-    path_nvcc = shutil.which("nvcc")
-    if path_nvcc:
-        candidates.insert(0, str(Path(path_nvcc).resolve().parent.parent))
+    ])
 
     for candidate in candidates:
         if candidate and (Path(candidate) / "bin" / "nvcc").is_file():

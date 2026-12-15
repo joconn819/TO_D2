@@ -100,6 +100,24 @@ are archived with the case output. The focused tests are
 
 ## Native 3D pilot
 
+The fixed-geometry pilot is available through the case runner:
+
+```bash
+python3 tools/topd2.py validate cases/l-bracket-3d-ks-stress-pilot.json
+python3 tools/topd2.py run cases/l-bracket-3d-ks-stress-pilot.json \
+  --executable build/repo-serial/verified-bin/topd2 --output-dir /tmp/l-bracket-3d
+```
+
+The case accepts 20×20 or 40×40 envelope grids with one to four depth
+cells, subject to the cell cap. Geometry, unit downward resultant, unit
+modulus, Poisson ratio 0.25, Q1, SIMP and Serial execution are fixed.
+The stress bound, scale, KS parameter, filter radius, volume, move limit
+and update budget are selectable. The runner writes a history, a summary
+and an optional density CSV with cell centers. Checkpoints, realization,
+other materials and general 3D response selection remain unsupported.
+The `l_bracket_stress_3d_case` test compares the case outputs against
+the native pilot command and checks density-output suppression.
+
 The application also exposes a bounded CPU Serial pilot for the extruded
 true-notch geometry. Its unit modulus, unit resultant, thickness, sampling
 region and density law match the independent reference. The native

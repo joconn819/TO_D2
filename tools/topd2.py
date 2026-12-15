@@ -8,6 +8,7 @@ import math
 import shutil
 import subprocess
 import sys
+import tempfile
 from copy import deepcopy
 from pathlib import Path
 
@@ -292,6 +293,63 @@ def _stage_initial_design(case, case_path, output_directory):
         writer.writerow(("active_design_index", "design_value"))
         writer.writerows(enumerate(document["values"]))
     return staged_json, values_csv
+
+
+def _run_l_bracket_stress_3d_pilot(case, args, parser):
+    """Run the fixed-geometry 3D stress pilot using a validated case."""
+    if args.checkpoint_file or args.resume_from:
+        parser.error("3D L-bracket stress pilot does not support checkpoints")
+    if args.backend not in (None, "serial"):
+        parser.error("3D L-bracket stress pilot requires the serial backend")
+    executable = Path(args.executable)
+    if not executable.is_file():
+        parser.error(f"application executable not found: {executable}")
+    directory = Path(args.output_dir or case["outputs"]["directory"])
+    directory.mkdir(parents=True, exist_ok=True)
+    prefix = directory / case["name"]
+    write_density = (args.density_output or case["outputs"]["density_field"]) != "none"
+    resolved = deepcopy(case)
+    resolved["outputs"]["directory"] = str(directory)
+    resolved["outputs"]["density_field"] = "final" if write_density else "none"
+    Path(str(prefix) + ".resolved.json").write_text(
+        json.dumps(resolved, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    mesh, opt, stress = case["mesh"], case["optimization"], case["constraints"][0]
+    with tempfile.TemporaryDirectory() as temporary:
+        native = Path(temporary) / "pilot"
+        command = [
+            str(executable), "--l-bracket-stress-3d-pilot", str(native),
+            "--nx", str(mesh["nx"]), "--nz", str(mesh["nz"]),
+            "--iterations", str(opt["iterations"]),
+            "--volume-fraction", str(opt["volume_fraction"]),
+            "--filter-radius", str(opt["filter_radius"]),
+            "--move-limit", str(opt["move_limit"]),
+            "--stress-upper-bound", str(stress["upper_bound"]),
+            "--stress-scale", str(stress["scale"]),
+            "--ks-parameter", str(stress["ks_parameter"]),
+        ]
+        if bool(args.gnu_time) != bool(args.gnu_time_log):
+            parser.error("--gnu-time and --gnu-time-log must be provided together")
+        if args.gnu_time:
+            command = [args.gnu_time, "-v", "-o", args.gnu_time_log, *command]
+        completed = subprocess.run(command, text=True, capture_output=True)
+        if completed.returncode:
+            sys.stderr.write(completed.stderr)
+            return completed.returncode
+        try:
+            result = json.loads(completed.stdout)
+        except json.JSONDecodeError as error:
+            parser.error(f"compiled optimizer returned invalid JSON: {error}")
+        history_path = Path(str(prefix) + ".history.csv")
+        shutil.copyfile(str(native) + ".history.csv", history_path)
+        result["history_csv"] = str(history_path)
+        if write_density:
+            density_path = Path(str(prefix) + ".density.csv")
+            shutil.copyfile(str(native) + ".density.csv", density_path)
+            result["density_csv"] = str(density_path)
+    Path(str(prefix) + ".optimization.json").write_text(
+        json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps(result, sort_keys=True))
+    return 0
 
 
 def _run_gmsh_l_bracket_case(case, args, parser):
@@ -1137,6 +1195,10 @@ def main():
                     case, args.case, args, parser)
             return _run_sampled_heat_reference(case, args.case, args, parser)
         return _run_sampled_elasticity_reference(case, args.case, args, parser)
+
+    if (args.command == "run" and
+            case["benchmark"] == "l_bracket_stress_3d_pilot"):
+        return _run_l_bracket_stress_3d_pilot(case, args, parser)
 
     if (args.command == "run" and case["mesh"]["type"] == "gmsh" and
             case["physics"] == "elasticity" and

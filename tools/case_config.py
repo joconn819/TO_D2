@@ -1197,6 +1197,80 @@ NESTED_FIELDS = {
 }
 
 
+def _validate_l_bracket_stress_3d_pilot(case, resolved):
+    """Validate the deliberately narrow, fixed-geometry 3D stress pilot."""
+    allowed = {
+        "mesh": {"type", "nx", "ny", "nz", "origin", "width", "height", "depth"},
+        "material": {"young_modulus", "poisson_ratio"},
+        "load": {"vertical_resultant"},
+        "discretization": {"polynomial_degree"},
+        "optimization": {"volume_fraction", "iterations", "filter_radius",
+                         "move_limit", "design_filter", "material_interpolation",
+                         "penalty", "minimum_density", "minimum_stiffness_ratio"},
+        "response": {"type"},
+        "realization": {"enabled"},
+        "outputs": {"directory", "density_field"},
+    }
+    top = {"name", "schema_version", "physics", "benchmark", "formulation",
+           "dimension", "optimizer", "linear_solver", "operator_representation",
+           "backend", "constraints"} | set(allowed)
+    if set(case) - top:
+        raise CaseConfigError("unsupported 3D L-bracket pilot settings: " +
+                              ", ".join(sorted(set(case) - top)))
+    for section, fields in allowed.items():
+        if set(case.get(section, {})) - fields:
+            raise CaseConfigError(f"unsupported 3D L-bracket pilot {section} settings")
+    fixed = {
+        "physics": "elasticity", "dimension": 3, "formulation": "NAND",
+        "optimizer": "MMA", "linear_solver": "SparseDirectUMFPACK",
+        "operator_representation": "assembled", "backend": "serial",
+    }
+    for key, value in fixed.items():
+        if resolved[key] != value:
+            raise CaseConfigError(f"3D L-bracket pilot requires {key}={value}")
+    mesh = resolved["mesh"]
+    n, nz = mesh["nx"], mesh["nz"]
+    if (mesh["type"] != "generated_box" or type(n) is not int or n not in (20, 40)
+            or mesh["ny"] != n or type(nz) is not int or not 1 <= nz <= 4
+            or [mesh[k] for k in ("width", "height", "depth")] != [1., 1., .2]
+            or mesh["origin"] not in ([0., 0.], [0., 0., 0.])
+            or n*n*nz > 10000):
+        raise CaseConfigError("3D L-bracket pilot requires a 1×1×0.2 box, "
+                              "nx=ny=20 or 40 and 1–4 depth cells")
+    opt = resolved["optimization"]
+    if (resolved["material"]["young_modulus"] != 1. or
+            resolved["material"]["poisson_ratio"] != .25 or
+            resolved["load"]["vertical_resultant"] != -1. or
+            resolved["discretization"]["polynomial_degree"] != 1 or
+            resolved["response"]["type"] != "compliance" or
+            opt["design_filter"] != "two_field_density" or
+            opt["material_interpolation"] != "SIMP" or opt["penalty"] != 3. or
+            opt["minimum_density"] != .001 or opt["minimum_stiffness_ratio"] != .001
+            or resolved["realization"]["enabled"] is not False):
+        raise CaseConfigError("3D L-bracket pilot requires unit modulus, nu=0.25, "
+                              "unit downward resultant, Q1, compliance, fixed SIMP "
+                              "and no realization")
+    if (type(opt["iterations"]) is not int or not 1 <= opt["iterations"] <= 200
+            or not _finite_number(opt["volume_fraction"]) or not .001 < opt["volume_fraction"] < 1
+            or not _finite_number(opt["filter_radius"]) or opt["filter_radius"] < 0
+            or not _finite_number(opt["move_limit"]) or not 0 < opt["move_limit"] <= 1):
+        raise CaseConfigError("invalid 3D L-bracket pilot optimization settings")
+    limits = resolved["constraints"]
+    if (not isinstance(limits, list) or len(limits) != 1 or
+            not isinstance(limits[0], dict) or
+            set(limits[0]) != {"type", "upper_bound", "scale", "ks_parameter"} or
+            limits[0]["type"] != "ks_maximum_von_mises_stress" or
+            any(not _finite_number(limits[0][key]) or limits[0][key] <= 0
+                for key in ("upper_bound", "scale", "ks_parameter"))):
+        raise CaseConfigError("3D L-bracket pilot requires one positive KS stress bound")
+    if resolved["outputs"]["density_field"] not in ("final", "none"):
+        raise CaseConfigError("3D L-bracket pilot density_field must be final or none")
+    if not isinstance(resolved["outputs"]["directory"], str) or not resolved["outputs"]["directory"]:
+        raise CaseConfigError("outputs.directory must be a nonempty string")
+    resolved["mesh"]["effective_subdivisions"] = [n, n, nz]
+    return resolved
+
+
 def load_case(path):
     """Return a validated case with defaults resolved into its values."""
     case_path = Path(path).resolve()
@@ -1297,6 +1371,8 @@ def load_case(path):
         raise CaseConfigError("name may contain only letters, numbers, dot, underscore, and dash")
     if resolved["schema_version"] != 1:
         raise CaseConfigError("schema_version must be 1")
+    if resolved["benchmark"] == "l_bracket_stress_3d_pilot":
+        return _validate_l_bracket_stress_3d_pilot(case, resolved)
     if resolved["physics"] not in {"elasticity", "heat"}:
         raise CaseConfigError("physics must be elasticity or heat")
     if resolved["physics"] == "heat" and "benchmark" not in case:

@@ -17,10 +17,15 @@ class CaseOutputCheckerTests(unittest.TestCase):
                 "name": prefix.name,
                 "physics": "elasticity",
                 "dimension": 2,
+                "mesh": {"effective_subdivisions": [40, 20]},
+                "discretization": {"polynomial_degree": 1},
                 "optimization": {
                     "iterations": 1,
                     "change_tolerance": 0.0,
                     "design_filter": "two_field_density",
+                    "filter_storage": "csr",
+                    "filter_radius": 0.15,
+                    "projection_mode": "single",
                     "material_interpolation": "SIMP",
                     "penalty": 3.0,
                     "penalty_final": 3.0,
@@ -37,19 +42,26 @@ class CaseOutputCheckerTests(unittest.TestCase):
             )
             Path(str(prefix) + ".csv").write_text(
                 "iteration,compliance,volume_fraction,max_design_change,"
-                "material_interpolation,material_parameter,projection_beta,gray_fraction\n"
-                "0,10,0.4,0,SIMP,3,0,0.5\n"
-                "1,8,0.4,0.1,SIMP,3,0,0.4\n",
+                "material_interpolation,material_parameter,projection_beta,gray_fraction,"
+                "beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,"
+                "beso_local_volume_max_local_fraction,displacement_projection,"
+                "displacement_constraint_residual\n"
+                "0,10,0.4,0,SIMP,3,0,0.5,0,0,0,0,0\n"
+                "1,8,0.4,0.1,SIMP,3,0,0.4,0,0,0,0,0\n",
                 encoding="utf-8",
             )
             Path(str(prefix) + ".timing.json").write_text(
                 json.dumps({
-                    "schema_version": 1,
+                    "schema_version": 2,
                     "seconds": {
                         "application_initialization": 0.1,
                         "optimization_call": 1.0,
                         "optimization_loop": 0.8,
                         "output_files": 0.01,
+                        "model_setup": 0.1,
+                        "projection_volume_correction": 0.0,
+                        "gradient_evaluation": 0.1,
+                        "optimizer_update": 0.1,
                     },
                 }), encoding="utf-8",
             )
@@ -57,6 +69,9 @@ class CaseOutputCheckerTests(unittest.TestCase):
                 json.dumps({
                     "schema_version": 1,
                     "physics": "elasticity",
+                    "filter_storage": "csr",
+                    "optimization_dofs": 1722,
+                    "filter_neighbor_count": 1,
                     "final_objective": 8.0,
                     "volume_fraction": 0.4,
                     "iterations": 1,

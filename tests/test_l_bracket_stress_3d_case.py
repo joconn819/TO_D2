@@ -1,0 +1,51 @@
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from case_config import CaseConfigError, load_case
+
+
+class LBracketStress3DCaseTests(unittest.TestCase):
+    def setUp(self):
+        self.case = json.loads(
+            (ROOT / "cases/l-bracket-3d-ks-stress-pilot.json").read_text())
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.path = Path(self.directory.name) / "case.json"
+
+    def load(self):
+        self.path.write_text(json.dumps(self.case))
+        return load_case(self.path)
+
+    def test_valid_pilot(self):
+        self.assertEqual(self.load()["mesh"]["effective_subdivisions"], [20, 20, 2])
+
+    def test_reject_unsupported_settings(self):
+        for section, key, value in [
+            ("mesh", "depth", .3), ("mesh", "nx", 30),
+            ("material", "poisson_ratio", .3),
+            ("load", "vertical_resultant", -2),
+            ("optimization", "penalty", 2),
+            ("optimization", "iterations", 201),
+            ("realization", "enabled", True),
+            ("outputs", "density_field", "invalid"),
+        ]:
+            with self.subTest(section=section, key=key):
+                original = self.case.get(section, {}).copy()
+                self.case.setdefault(section, {})[key] = value
+                with self.assertRaises(CaseConfigError):
+                    self.load()
+                self.case[section] = original
+
+    def test_reject_invalid_stress(self):
+        self.case["constraints"][0]["ks_parameter"] = 0
+        with self.assertRaises(CaseConfigError):
+            self.load()
+
+
+if __name__ == "__main__":
+    unittest.main()

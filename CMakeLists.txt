@@ -154,6 +154,12 @@ if(BUILD_TESTING)
         --executable "$<TARGET_FILE:topd2>")
     set_tests_properties(l_bracket_stress_3d_pilot PROPERTIES RUN_SERIAL TRUE
       ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+    add_test(NAME l_bracket_stress_3d_case
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_l_bracket_stress_3d_case.py"
+        --executable "$<TARGET_FILE:topd2>")
+    set_tests_properties(l_bracket_stress_3d_case PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   endif()
   add_executable(test_l_bracket_stress_3d_optimization
     tests/test_l_bracket_stress_3d_optimization.cc Models/LBracketStress3D.cc
