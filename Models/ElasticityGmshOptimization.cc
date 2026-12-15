@@ -459,6 +459,14 @@ namespace topd2
       result.applied_vertical_resultant = applied_vertical_resultant;
       result.filter_neighbor_count = filter.neighbor_count();
       auto current = evaluate();
+      const bool feasible_line_search = problem.stress_constraint &&
+        problem.stress_constraint->feasible_line_search;
+      if (feasible_line_search &&
+          (current.volume > maximum_volume + 1e-9 * active_domain_measure ||
+           current.stress > problem.stress_constraint->upper_bound +
+                            1e-6 * problem.stress_constraint->scale))
+        throw std::invalid_argument(
+          "L-bracket stress line search requires a feasible initial design");
       result.initial_compliance = current.compliance;
       result.initial_ks_von_mises_stress = current.stress;
       auto host_physical_gradient = Kokkos::create_mirror_view(
@@ -548,11 +556,62 @@ namespace topd2
           const auto host_updated = Kokkos::create_mirror_view_and_copy(
             Kokkos::HostSpace(), updated);
           double maximum_change = 0.0;
-          for (unsigned int i = 0; i < n_cells; ++i)
-            maximum_change = std::max(maximum_change,
-              std::abs(host_updated(i) - host_old(i)));
-          Kokkos::deep_copy(design, updated);
-          current = evaluate();
+          if (feasible_line_search)
+            {
+              // Preserve the old values because host mirrors may alias Serial
+              // views. Evaluate the actual filtered constraints at each step.
+              std::vector<double> old_values(n_cells), proposed(n_cells);
+              for (unsigned int i = 0; i < n_cells; ++i)
+                {
+                  old_values[i] = host_old(i);
+                  proposed[i] = host_updated(i);
+                }
+              auto trial = Kokkos::create_mirror_view(design);
+              double step = 1.0;
+              bool accepted = false;
+              for (unsigned int attempt = 0; attempt < 20; ++attempt)
+                {
+                  maximum_change = 0.0;
+                  for (unsigned int i = 0; i < n_cells; ++i)
+                    {
+                      trial(i) = std::clamp(
+                        old_values[i] + step * (proposed[i] - old_values[i]),
+                        problem.minimum_density, 1.0);
+                      maximum_change = std::max(maximum_change,
+                        std::abs(trial(i) - old_values[i]));
+                    }
+                  Kokkos::deep_copy(design, trial);
+                  auto candidate = evaluate();
+                  if (candidate.volume <= maximum_volume + 1e-9 * active_domain_measure &&
+                      candidate.stress <= problem.stress_constraint->upper_bound +
+                                          1e-6 * problem.stress_constraint->scale)
+                    {
+                      current = std::move(candidate);
+                      accepted = true;
+                      break;
+                    }
+                  step *= .5;
+                }
+              if (!accepted)
+                {
+                  for (unsigned int i = 0; i < n_cells; ++i)
+                    trial(i) = old_values[i];
+                  Kokkos::deep_copy(design, trial);
+                  current = evaluate();
+                  result.stop_reason = "feasible_step_not_found";
+                  break;
+                }
+              if (step < 1.0)
+                constrained_mma = ConstrainedMovingAsymptotes<ExecutionSpace>{};
+            }
+          else
+            {
+              for (unsigned int i = 0; i < n_cells; ++i)
+                maximum_change = std::max(maximum_change,
+                  std::abs(host_updated(i) - host_old(i)));
+              Kokkos::deep_copy(design, updated);
+              current = evaluate();
+            }
           record(iteration + 1, maximum_change, current);
           result.iterations = iteration + 1;
           if (problem.change_tolerance > 0.0 &&

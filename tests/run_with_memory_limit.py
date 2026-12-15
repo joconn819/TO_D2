@@ -18,6 +18,9 @@ def main():
     if args.memory_mib <= 0 or not command:
         parser.error("a positive memory limit and a command are required")
     limit = args.memory_mib * 1024 * 1024
+    _, inherited_hard = resource.getrlimit(resource.RLIMIT_AS)
+    if inherited_hard != resource.RLIM_INFINITY:
+        limit = min(limit, inherited_hard)
     resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
     os.execvpe(command[0], command, os.environ.copy())
 

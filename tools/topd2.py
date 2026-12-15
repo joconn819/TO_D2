@@ -418,6 +418,8 @@ def _run_gmsh_l_bracket_case(case, args, parser):
             "--ks-stress-scale", str(stress["scale"]),
             "--ks-stress-parameter", str(stress["ks_parameter"]),
         ])
+        if stress.get("feasible_line_search"):
+            command.extend(["--ks-stress-feasible-line-search", "true"])
     if bool(args.gnu_time) != bool(args.gnu_time_log):
         parser.error("--gnu-time and --gnu-time-log must be provided together")
     timed = ([args.gnu_time, "-v", "-o", args.gnu_time_log, *command]

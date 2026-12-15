@@ -58,6 +58,17 @@ int main(int argc, char **argv)
             1.001 * problem.stress_constraint->upper_bound ||
           optimized.final_compliance >= optimized.initial_compliance)
         throw std::runtime_error("stress optimization smoke failed");
+      problem.stress_constraint->feasible_line_search = true;
+      problem.maximum_iterations = 30;
+      const auto feasible = topd2::optimize_elasticity_gmsh_l_bracket(problem, false);
+      if (feasible.history.size() < 2 ||
+          feasible.final_compliance >= feasible.initial_compliance)
+        throw std::runtime_error("feasible stress optimization made no progress");
+      for (const auto &row : feasible.history)
+        if (row.active_volume_fraction > .400000001 ||
+            row.ks_von_mises_stress > problem.stress_constraint->upper_bound +
+                                     1e-6 * problem.stress_constraint->scale)
+          throw std::runtime_error("stress line search accepted an infeasible step");
       std::cout << std::setprecision(12) << "stress "
                 << base.initial_ks_von_mises_stress << ", gradient error "
                 << error << ", optimized stress " << optimized.final_ks_von_mises_stress

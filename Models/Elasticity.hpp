@@ -59,6 +59,7 @@ namespace topd2
     double upper_bound = 0.0;
     double scale = 1.0;
     double ks_parameter = 1.0;
+    bool feasible_line_search = false;
   };
 
   // Center and width are fractions of the 3D cantilever's end-face height and

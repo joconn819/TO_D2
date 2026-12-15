@@ -90,8 +90,20 @@ pilot reaches its cap with a 2.28e−4 normalized stress violation. Native
 3D stress constraints now have a bounded native true-notch pilot with a
 feasibility line search and independently checked density. The [3D case-file pilot](cases/l-bracket-3d-ks-stress-pilot.json) now exposes
 the bounded fixed-geometry Serial run and checks parity with the native
-command. General 3D stress responses, convergence and mesh qualification
-remain open.
+command. A separate [2D feasibility-search case](cases/l-bracket-20x20-ks-stress-feasible.json)
+keeps every accepted update within the sampled stress and volume tolerances.
+At 100 updates its normalized stress residual is −3.21e−5 and compliance
+is 413.07. It remains iteration-limited. The [mesh screen](docs/assets/data/l-bracket-native-stress-3d/uniform-mesh-screen.json)
+shows the 3D KS bound depends on sample count. General stress responses,
+convergence and mesh qualification remain open.
+
+The serialized full build and Python suite pass. Full CTest exposed stale
+output expectations, an inherited memory-limit handling error, and nonfinite
+SAND residuals written as invalid JSON. These were corrected, with the
+full CTest rerun underway. The default large-grid OC history still has
+changes of 0.05–0.07 near update 750 despite a nearly flat objective.
+A smaller fixed-radius move-limit screen is checking this behavior.
+
 
 A [local heat transfer reference](benchmarks/local-heat-transfer-reference.md)
 now verifies a distinct design grid, inherited roles, physical filter radius,

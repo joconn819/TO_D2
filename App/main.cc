@@ -2222,9 +2222,12 @@ namespace
                        << ", \"regularization_retries\": "
                        << entry.regularization_retries
                        << ", \"regularization\": " << entry.regularization
-                       << ", \"relative_true_residual\": "
-                       << entry.relative_residual
-                       << ", \"schur_setup_seconds\": "
+                       << ", \"relative_true_residual\": ";
+                if (std::isfinite(entry.relative_residual))
+                  output << entry.relative_residual;
+                else
+                  output << "null"; // No finite residual was obtained for this QP.
+                output << ", \"schur_setup_seconds\": "
                        << entry.schur_setup_seconds
                        << ", \"schur_apply_seconds\": "
                        << entry.schur_apply_seconds
@@ -3715,10 +3718,19 @@ int main(int argc, char **argv)
               "--kinematics must be plane_strain or plane_stress");
           problem.plane_stress = kinematics == "plane_stress";
           if (options.count("--ks-stress-upper-bound"))
-            problem.stress_constraint = topd2::ElasticityKsMaximumStressConstraint2D{
-              finite_number(options, "--ks-stress-upper-bound"),
-              finite_number(options, "--ks-stress-scale"),
-              finite_number(options, "--ks-stress-parameter")};
+            {
+              problem.stress_constraint = topd2::ElasticityKsMaximumStressConstraint2D{
+                finite_number(options, "--ks-stress-upper-bound"),
+                finite_number(options, "--ks-stress-scale"),
+                finite_number(options, "--ks-stress-parameter")};
+              if (options.count("--ks-stress-feasible-line-search"))
+                {
+                  const auto value = required(options, "--ks-stress-feasible-line-search");
+                  if (value != "true" && value != "false")
+                    throw std::invalid_argument("stress line search must be true or false");
+                  problem.stress_constraint->feasible_line_search = value == "true";
+                }
+            }
           const std::string backend = options.count("--backend") ?
             required(options, "--backend") : "serial";
           if (backend != "serial" && backend != "cuda")

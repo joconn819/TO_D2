@@ -33,12 +33,11 @@ def main(prefix):
     trace = diagnostics["iteration_trace"]
     assert len(trace) == summary["iterations"] + 1
     assert max(row["active_inequalities"] for row in trace) <= 2
-    assert summary["stop_reason"] == "iteration_limit"
-    assert summary["iterations"] == 1999
-    assert diagnostics["kkt_converged"] is False
-    assert trace[-1]["accepted"] is True
-    assert diagnostics["projected_stationarity"] < 1e-2
-    assert trace[-1]["line_search_trials"] > 0
+    assert summary["stop_reason"] == "feasible_and_stationary"
+    assert 0 < summary["iterations"] < resolved["optimization"]["iterations"]
+    assert diagnostics["kkt_converged"] is True
+    assert diagnostics["projected_stationarity"] < 1e-6
+    assert any(row["accepted"] and row["line_search_trials"] > 0 for row in trace)
     assert any(row["active_bounds"] > 0 for row in trace)
     assert all(
         math.isfinite(row[key])

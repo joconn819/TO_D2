@@ -226,7 +226,7 @@ def main(output_prefix):
         )
         if (resolved["physics"] == "heat" and
                 resolved.get("response", {}).get("type") == "mean_temperature"):
-            expected_roles.add("adjoint_for_mean_temperature")
+            expected_roles.add("adjoint_for_temperature_response")
         previous_evaluation = -1
         group = {}
         groups = []

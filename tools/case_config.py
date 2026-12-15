@@ -2267,6 +2267,12 @@ def load_case(path):
             expected_fields = {
                 "type", "upper_bound", "scale", "ks_parameter"
             }
+            if "feasible_line_search" in constraint:
+                if (not gmsh_stress or type(constraint["feasible_line_search"]) is not bool):
+                    raise CaseConfigError(
+                        f"{label}.feasible_line_search requires a Gmsh L-bracket and a boolean"
+                    )
+                expected_fields.add("feasible_line_search")
         elif constraint_type == "ks_maximum_temperature":
             expected_fields = {
                 "type", "upper_bound", "scale", "region", "ks_parameter"

@@ -98,6 +98,26 @@ remain open.
 are archived with the case output. The focused tests are
 `gmsh_l_bracket_stress` and `gmsh_l_bracket_stress_case`. The native 3D pilot is described below.
 
+The optional `feasible_line_search` setting on the Gmsh stress constraint
+checks the actual filtered volume and stress before accepting each MMA
+step. It requires a feasible initial design, halves rejected steps up to
+20 times, and resets MMA after a shortened step. A failed search stops
+with `feasible_step_not_found`. The stress tolerance is 1e−6 times the
+declared scale.
+
+The [feasibility-search case](../cases/l-bracket-20x20-ks-stress-feasible.json)
+reaches 413.065 compliance and 0.399891 volume after 100 updates.
+Its final normalized stress residual is −3.21e−5. Every recorded step
+meets the stress tolerance and volume bound within floating-point
+precision. The maximum design change remains 0.05 at the iteration cap.
+[History and density](../docs/assets/data/l-bracket-native-stress-feasible/)
+are available for inspection. Reproduce with
+
+```bash
+python3 tools/topd2.py run cases/l-bracket-20x20-ks-stress-feasible.json \
+  --executable build/repo-serial/verified-bin/topd2 --output-dir /tmp/l-bracket-feasible
+```
+
 ## Native 3D pilot
 
 The fixed-geometry pilot is available through the case runner:

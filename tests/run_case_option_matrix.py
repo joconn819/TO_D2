@@ -31,7 +31,10 @@ APPLICATION_SOURCE_PATHS = (
 
 def memory_limit_preexec(limit_bytes):
     def apply_limit():
-        resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
+        _, inherited_hard = resource.getrlimit(resource.RLIMIT_AS)
+        limit = (min(limit_bytes, inherited_hard)
+                 if inherited_hard != resource.RLIM_INFINITY else limit_bytes)
+        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
 
     return apply_limit
 
