@@ -1,0 +1,217 @@
+[
+  {
+    "threshold": 0.5,
+    "policies": {
+      "coarse": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "local": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "hp": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "uniform": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "p": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      }
+    },
+    "overlap_with_uniform": {}
+  },
+  {
+    "threshold": 0.45,
+    "policies": {
+      "coarse": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "local": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "hp": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "uniform": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "p": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      }
+    },
+    "overlap_with_uniform": {}
+  },
+  {
+    "threshold": 0.4,
+    "policies": {
+      "coarse": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "local": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "hp": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "uniform": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "p": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      }
+    },
+    "overlap_with_uniform": {}
+  },
+  {
+    "threshold": 0.35,
+    "policies": {
+      "coarse": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "local": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "hp": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "uniform": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      },
+      "p": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      }
+    },
+    "overlap_with_uniform": {}
+  },
+  {
+    "threshold": 0.3,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "area": 1.71875,
+        "attachment_added_cells": 4
+      },
+      "local": {
+        "valid": true,
+        "area": 1.75,
+        "attachment_added_cells": 4
+      },
+      "hp": {
+        "valid": true,
+        "area": 1.75,
+        "attachment_added_cells": 4
+      },
+      "uniform": {
+        "valid": true,
+        "area": 1.71875,
+        "attachment_added_cells": 4
+      },
+      "p": {
+        "valid": true,
+        "area": 1.71875,
+        "attachment_added_cells": 4
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 0.9298245614035088,
+      "local": 0.9473684210526315,
+      "hp": 0.9473684210526315,
+      "uniform": 1.0,
+      "p": 1.0
+    }
+  },
+  {
+    "threshold": 0.25,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "area": 1.9375,
+        "attachment_added_cells": 2
+      },
+      "local": {
+        "valid": true,
+        "area": 1.9375,
+        "attachment_added_cells": 2
+      },
+      "hp": {
+        "valid": true,
+        "area": 1.9375,
+        "attachment_added_cells": 2
+      },
+      "uniform": {
+        "valid": true,
+        "area": 1.9375,
+        "attachment_added_cells": 2
+      },
+      "p": {
+        "valid": true,
+        "area": 1.9375,
+        "attachment_added_cells": 2
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 1.0,
+      "local": 1.0,
+      "hp": 1.0,
+      "uniform": 1.0,
+      "p": 1.0
+    }
+  },
+  {
+    "threshold": 0.2,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "area": 1.96875,
+        "attachment_added_cells": 1
+      },
+      "local": {
+        "valid": true,
+        "area": 1.96875,
+        "attachment_added_cells": 0
+      },
+      "hp": {
+        "valid": true,
+        "area": 1.96875,
+        "attachment_added_cells": 0
+      },
+      "uniform": {
+        "valid": true,
+        "area": 1.96875,
+        "attachment_added_cells": 0
+      },
+      "p": {
+        "valid": true,
+        "area": 1.96875,
+        "attachment_added_cells": 0
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 1.0,
+      "local": 1.0,
+      "hp": 1.0,
+      "uniform": 1.0,
+      "p": 1.0
+    }
+  }
+]

@@ -110,6 +110,10 @@ namespace topd2
     result.hanging_nodes = hanging;
     result.degrees_of_freedom = dofs.n_dofs();
     result.q2_cells = q2_cells;
+    result.physical_density.resize(problem.roles.size());
+    for (unsigned int p = 0; p < problem.roles.size(); ++p)
+      result.physical_density[p] = transfer.active_index[p] >= 0 ?
+        rho[transfer.active_index[p]] : (problem.roles[p] == 1 ? 1. : 0.);
     for (const double value : rho)
       result.volume += value / rho.size();
     for (const auto &cell : dofs.active_cell_iterators())

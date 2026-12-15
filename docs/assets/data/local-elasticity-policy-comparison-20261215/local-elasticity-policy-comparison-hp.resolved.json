@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "name": "local-elasticity-policy-comparison-hp",
+  "physics": "elasticity",
+  "benchmark": "local_elasticity_transfer",
+  "mesh": {
+    "nx": 8,
+    "ny": 8,
+    "width": 2.0,
+    "height": 1.0,
+    "roles": [
+      0,
+      -1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "void_modulus": 0.001,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0,
+    "clamp": "left",
+    "loaded": "right"
+  },
+  "optimization": {
+    "iterations": 40,
+    "volume_fraction": 0.4,
+    "filter_radius": 0.35,
+    "move_limit": 0.05
+  },
+  "analysis_refinement": {
+    "schedule": [
+      {
+        "iteration": 0,
+        "policy": "hp"
+      }
+    ]
+  },
+  "outputs": {
+    "directory": "results"
+  }
+}

@@ -17,8 +17,10 @@ namespace topd2
     double loaded_length = 0, vertical_resultant = 0;
     unsigned int analysis_cells = 0, design_cells = 0, hanging_nodes = 0;
     unsigned int degrees_of_freedom = 0, q2_cells = 0;
-    std::vector<double> gradient, volume_gradient;
+    std::vector<double> gradient, volume_gradient, physical_density;
   };
+
+  void run_local_elasticity_transfer_cli(const std::string &input_path);
 
   LocalElasticityTransferResult evaluate_local_elasticity_transfer(
     const LocalElasticityTransferProblem &problem, const std::string &policy,

@@ -1,0 +1,41 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "right_load"
+    ],
+    "supports": [
+      "left_clamp"
+    ]
+  },
+  "geometry": {
+    "area": 1.75,
+    "enclosed_volume": 0.08749999999999997,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      8,
+      8
+    ],
+    "spacing": [
+      0.25,
+      0.125
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "local-elasticity-policy-comparison-local",
+  "threshold": 0.3,
+  "units": "model_length",
+  "validation": {
+    "attachment_added_area": 0.125,
+    "attachment_added_cells": 4,
+    "boundary_loop_count": 2,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.875,
+    "retained_density_cells": 52,
+    "triangle_count": 324,
+    "volume_relative_error": 4.758098676964956e-16,
+    "watertight": true
+  }
+}

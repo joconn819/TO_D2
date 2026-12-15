@@ -1,4 +1,4 @@
-"""Case validation and execution for 2D heat with a separate analysis mesh."""
+"""Case validation and execution for 2D problems with a separate analysis mesh."""
 import csv
 import hashlib
 import json
@@ -11,18 +11,22 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 
-def validate_local_heat_case(case):
+def validate_local_transfer_case(case):
     fields = {"schema_version", "name", "physics", "benchmark", "mesh",
               "material", "load", "optimization", "analysis_refinement", "outputs"}
-    if set(case) != fields or case["schema_version"] != 1 or case["physics"] != "heat":
-        raise ValueError("invalid local heat case fields")
+    heat = case.get("benchmark") == "local_heat_transfer"
+    if (set(case) != fields or case["schema_version"] != 1 or
+            case["physics"] != ("heat" if heat else "elasticity")):
+        raise ValueError("invalid local transfer case fields")
     if not isinstance(case["name"], str) or not re.fullmatch(r"[A-Za-z0-9_-]+", case["name"]):
         raise ValueError("invalid local heat case name")
     mesh, material, load = case["mesh"], case["material"], case["load"]
     opt, refinement, outputs = case["optimization"], case["analysis_refinement"], case["outputs"]
     for value, keys in ((mesh, {"nx", "ny", "width", "height", "roles"}),
-                        (material, {"conductivity", "void_conductivity"}),
-                        (load, {"source", "sink"}),
+                        (material, {"conductivity", "void_conductivity"} if heat else
+                         {"young_modulus", "void_modulus", "poisson_ratio"}),
+                        (load, {"source", "sink"} if heat else
+                         {"vertical_traction", "clamp", "loaded"}),
                         (opt, {"iterations", "volume_fraction", "filter_radius", "move_limit"}),
                         (refinement, {"schedule"}), (outputs, {"directory"})):
         if not isinstance(value, dict) or set(value) != keys:
@@ -35,14 +39,20 @@ def validate_local_heat_case(case):
         raise ValueError("invalid local heat role count")
     if any(type(r) is not int or r not in (-1, 0, 1) for r in mesh["roles"]) or 0 not in mesh["roles"]:
         raise ValueError("local heat roles must contain design cells")
+    modulus = material["conductivity"] if heat else material["young_modulus"]
+    floor = material["void_conductivity"] if heat else material["void_modulus"]
     if any(not number(v) or v <= 0 for v in
-           (mesh["width"], mesh["height"], material["conductivity"],
-            material["void_conductivity"], opt["filter_radius"], opt["move_limit"])):
-        raise ValueError("invalid local heat dimensions or parameters")
-    if material["conductivity"] <= material["void_conductivity"] or opt["move_limit"] > 1:
-        raise ValueError("invalid conductivity or move limit")
-    if load["sink"] != "left" or not number(load["source"]) or load["source"] == 0:
-        raise ValueError("local heat requires a left sink and nonzero source")
+           (mesh["width"], mesh["height"], modulus, floor, opt["filter_radius"], opt["move_limit"])):
+        raise ValueError("invalid local transfer dimensions or parameters")
+    if modulus <= floor or opt["move_limit"] > 1:
+        raise ValueError("invalid material or move limit")
+    if heat:
+        if load["sink"] != "left" or not number(load["source"]) or load["source"] == 0:
+            raise ValueError("local heat requires a left sink and nonzero source")
+    elif (load["clamp"] != "left" or load["loaded"] != "right" or
+          not number(load["vertical_traction"]) or load["vertical_traction"] == 0 or
+          not number(material["poisson_ratio"]) or not -1 < material["poisson_ratio"] < .5):
+        raise ValueError("invalid local elasticity material or boundary conditions")
     if type(opt["iterations"]) is not int or opt["iterations"] < 1 or not (
             number(opt["volume_fraction"]) and .001 <= opt["volume_fraction"] <= 1):
         raise ValueError("invalid local heat optimization settings")
@@ -128,9 +138,9 @@ def write_density_vtu(path, mesh, density):
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 
-def run_local_heat_case(case, args):
+def run_local_transfer_case(case, args):
     if args.backend not in (None, "serial"):
-        raise ValueError("local heat transfer requires the serial backend")
+        raise ValueError("local transfer requires the serial backend")
     mesh, mat, load, opt = (case[k] for k in ("mesh", "material", "load", "optimization"))
     schedule = case["analysis_refinement"]["schedule"]
     identity = hashlib.sha256(json.dumps(case, sort_keys=True).encode()).hexdigest()
@@ -153,15 +163,18 @@ def run_local_heat_case(case, args):
     executable = str(Path(args.executable).resolve())
 
     def evaluate(policy):
-        request = dict(mesh, **mat, source=load["source"], policy=policy, design=design,
+        physical_load = ({"source": load["source"]} if case["physics"] == "heat" else
+                         {"vertical_traction": load["vertical_traction"]})
+        request = dict(mesh, **mat, **physical_load, policy=policy, design=design,
                        filter_radius=opt["filter_radius"])
         with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as stream:
             json.dump(request, stream)
             stream.flush()
-            result = subprocess.run([executable, "--local-heat-transfer", stream.name],
+            option = "--local-" + case["physics"] + "-transfer"
+            result = subprocess.run([executable, option, stream.name],
                                     capture_output=True, text=True, check=False)
         if result.returncode:
-            raise ValueError(f"local heat solve failed: {result.stderr.strip()}")
+            raise ValueError(f"local transfer solve failed: {result.stderr.strip()}")
         values = json.loads(result.stdout)
         if not math.isfinite(values["free_residual"]) or values["free_residual"] > 1e-8:
             raise ValueError("local heat solve residual exceeds tolerance")
@@ -214,7 +227,7 @@ def run_local_heat_case(case, args):
             writer.writerows(enumerate(design))
     if args.density_output != "none":
         write_density_vtu(Path(str(prefix) + ".vtu"), mesh, values["physical_density"])
-    summary = dict(schema_version=1, physics="heat", iterations=stop,
+    summary = dict(schema_version=1, physics=case["physics"], iterations=stop,
                    stop_reason="iteration_limit" if stop == opt["iterations"] else "checkpoint",
                    final_objective=values["compliance"], volume_fraction=values["volume"],
                    final_policy=policy, free_residual=values["free_residual"])

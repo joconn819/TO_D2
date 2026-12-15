@@ -47,8 +47,24 @@ using the shared physical design filter. Its hp gradient and load checks
 pass. On the fixed 6×4 design, hp uses 162 DoFs versus 234 for uniform Q1,
 but compliance differs by 8.74%. See the
 [elasticity transfer report](benchmarks/local-elasticity-transfer.md).
-The full 256-test CTest run passes. Case integration, geometry
-comparisons and 3D policies remain open.
+The full 256-test CTest run passed. Case integration and geometry comparisons
+for the 2D elasticity path are recorded below.
+
+The 2D elasticity case path now passes checkpoint replay and the 257-test
+suite. The [policy comparison](benchmarks/local-elasticity-transfer.md)
+evaluates a frozen uniform design and reoptimizes each policy. Hp differs
+from uniform Q1 by 4.00% at 386 versus 578 DoFs. All threshold-0.5 solids
+fail connectivity. At 0.3 the solids are valid after attachments, but their
+area is far above the target. The threshold sweep preserves these failures.
+Three-dimensional local policies remain open.
+
+The large MMA 0.03 screen completed at 350 updates with change 0.03, still
+above tolerance. The OC 0.05 screen also reached 750 updates with change
+0.05. The OC 0.03 screen and the baseline 3D elasticity extension remain
+running. A separate updated 2D heat high-cost run is in
+`/tmp/to_d2_heat_reuse_20261215`, using
+`/tmp/to_d2_transfer_topd2_20261215`. All runs retain the 3,600-second
+per-case cap. Check process state before resuming.
 
 **Active task: 2.C.3, remaining large-grid switch coverage.** The 6.B.4
 A–D queue is accounted for below. Follow the stage dependencies in order.

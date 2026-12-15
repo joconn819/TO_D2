@@ -1,0 +1,88 @@
+#include "../Models/LocalHeatTransfer.hpp"
+#include "../Models/LocalElasticityTransfer.hpp"
+
+#include <boost/property_tree/json_parser.hpp>
+#include <boost/property_tree/ptree.hpp>
+
+#include <iomanip>
+#include <iostream>
+
+namespace topd2
+{
+  namespace
+  {
+    void read_grid(const boost::property_tree::ptree &input, LocalDesignGrid2D &problem)
+    {
+      problem.nx = input.get<unsigned int>("nx");
+      problem.ny = input.get<unsigned int>("ny");
+      problem.width = input.get<double>("width");
+      problem.height = input.get<double>("height");
+      problem.filter_radius = input.get<double>("filter_radius");
+      for (const auto &item : input.get_child("roles"))
+        problem.roles.push_back(item.second.get_value<int>());
+    }
+
+    std::vector<double> read_design(const boost::property_tree::ptree &input)
+    {
+      std::vector<double> design;
+      for (const auto &item : input.get_child("design"))
+        design.push_back(item.second.get_value<double>());
+      return design;
+    }
+
+    void write_array(const std::vector<double> &values)
+    {
+      std::cout << '[';
+      for (std::size_t i = 0; i < values.size(); ++i)
+        std::cout << (i ? "," : "") << values[i];
+      std::cout << ']';
+    }
+
+    template <typename Result>
+    void write_result(const Result &result)
+    {
+      std::cout << std::setprecision(17)
+                << "{\"compliance\":" << result.compliance
+                << ",\"volume\":" << result.volume
+                << ",\"free_residual\":" << result.free_residual
+                << ",\"analysis_cells\":" << result.analysis_cells
+                << ",\"design_cells\":" << result.design_cells
+                << ",\"hanging_nodes\":" << result.hanging_nodes
+                << ",\"degrees_of_freedom\":" << result.degrees_of_freedom
+                << ",\"q2_cells\":" << result.q2_cells << ",\"gradient\":";
+      write_array(result.gradient);
+      std::cout << ",\"volume_gradient\":";
+      write_array(result.volume_gradient);
+      std::cout << ",\"physical_density\":";
+      write_array(result.physical_density);
+      std::cout << "}\n";
+    }
+  }
+
+  void run_local_heat_transfer_cli(const std::string &input_path)
+  {
+    boost::property_tree::ptree input;
+    boost::property_tree::read_json(input_path, input);
+    LocalHeatTransferProblem problem;
+    read_grid(input, problem);
+    problem.conductivity = input.get<double>("conductivity");
+    problem.void_conductivity = input.get<double>("void_conductivity");
+    problem.source = input.get<double>("source");
+    write_result(evaluate_local_heat_transfer(problem, input.get<std::string>("policy"),
+                                               read_design(input)));
+  }
+
+  void run_local_elasticity_transfer_cli(const std::string &input_path)
+  {
+    boost::property_tree::ptree input;
+    boost::property_tree::read_json(input_path, input);
+    LocalElasticityTransferProblem problem;
+    read_grid(input, problem);
+    problem.young_modulus = input.get<double>("young_modulus");
+    problem.void_modulus = input.get<double>("void_modulus");
+    problem.poisson_ratio = input.get<double>("poisson_ratio");
+    problem.vertical_traction = input.get<double>("vertical_traction");
+    write_result(evaluate_local_elasticity_transfer(problem, input.get<std::string>("policy"),
+                                                     read_design(input)));
+  }
+}

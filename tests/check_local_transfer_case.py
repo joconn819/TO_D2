@@ -13,7 +13,10 @@ from density_input import read_vtu_density  # noqa: E402
 
 def main():
     executable = str(Path(sys.argv[1]).resolve())
-    case = ROOT / "cases/local-heat-transfer.json"
+    case = (Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else
+            ROOT / "cases/local-heat-transfer.json")
+    config = json.loads(case.read_text())
+    name = config["name"]
     command = [sys.executable, str(ROOT / "tools/topd2.py")]
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
@@ -28,17 +31,19 @@ def main():
         run("partial", "--checkpoint-file", checkpoint, "--stop-after-iteration", 2)
         run("resumed", "--resume-from", checkpoint)
         for suffix in (".csv", ".design.csv", ".optimization.json", ".vtu"):
-            name = "local-heat-transfer" + suffix
-            assert (root / "full" / name).read_bytes() == (root / "resumed" / name).read_bytes()
-        with (root / "full/local-heat-transfer.csv").open() as stream:
+            artifact = name + suffix
+            assert (root / "full" / artifact).read_bytes() == (root / "resumed" / artifact).read_bytes()
+        with (root / "full" / (name + ".csv")).open() as stream:
             history = list(csv.DictReader(stream))
         assert [row["policy"] for row in history] == [
             "coarse", "coarse", "local", "local", "hp", "hp", "hp"]
         assert all(abs(float(row["volume"]) - .4) < 1e-10 for row in history)
         assert all(float(row["free_residual"]) < 1e-8 for row in history)
-        grid = read_vtu_density(root / "full/local-heat-transfer.vtu")
-        assert (grid.nx, grid.ny) == (4, 4)
-        assert grid.density[1][0] == 1 and grid.density[3][3] == 0
+        grid = read_vtu_density(root / "full" / (name + ".vtu"))
+        assert (grid.nx, grid.ny) == (config["mesh"]["nx"], config["mesh"]["ny"])
+        for index, role in enumerate(config["mesh"]["roles"]):
+            if role:
+                assert grid.density[index // grid.nx][index % grid.nx] == (1 if role == 1 else 0)
         invalid = json.loads(case.read_text())
         invalid["analysis_refinement"]["schedule"][1]["iteration"] = 0
         invalid_case = root / "invalid.json"

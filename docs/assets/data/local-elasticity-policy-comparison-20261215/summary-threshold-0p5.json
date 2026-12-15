@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "threshold": 0.5,
+  "units": "model_length",
+  "policies": {
+    "coarse": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "iterations": 40,
+      "stop_reason": "iteration_limit",
+      "final_objective": 329.03469513525715,
+      "volume_fraction": 0.4000000000000002,
+      "final_policy": "coarse",
+      "free_residual": 1.1207041173862519e-13,
+      "analysis_cells": 64,
+      "degrees_of_freedom": 162,
+      "elapsed_seconds": 7.732680728950072,
+      "realization": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      }
+    },
+    "local": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "iterations": 40,
+      "stop_reason": "iteration_limit",
+      "final_objective": 331.48740155617224,
+      "volume_fraction": 0.39999999999999997,
+      "final_policy": "local",
+      "free_residual": 1.74777020926064e-13,
+      "analysis_cells": 112,
+      "degrees_of_freedom": 274,
+      "elapsed_seconds": 7.782378313946538,
+      "realization": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      }
+    },
+    "hp": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "iterations": 40,
+      "stop_reason": "iteration_limit",
+      "final_objective": 332.17841762020635,
+      "volume_fraction": 0.40000000000000013,
+      "final_policy": "hp",
+      "free_residual": 2.0913805624072864e-13,
+      "analysis_cells": 112,
+      "degrees_of_freedom": 386,
+      "elapsed_seconds": 7.8813271899707615,
+      "realization": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      }
+    },
+    "uniform": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "iterations": 40,
+      "stop_reason": "iteration_limit",
+      "final_objective": 346.84952621400873,
+      "volume_fraction": 0.4000000000000001,
+      "final_policy": "uniform",
+      "free_residual": 2.806728944604013e-13,
+      "analysis_cells": 256,
+      "degrees_of_freedom": 578,
+      "elapsed_seconds": 7.832037164014764,
+      "realization": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      }
+    },
+    "p": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "iterations": 40,
+      "stop_reason": "iteration_limit",
+      "final_objective": 352.9440423606125,
+      "volume_fraction": 0.40000000000000013,
+      "final_policy": "p",
+      "free_residual": 5.457408520378932e-13,
+      "analysis_cells": 64,
+      "degrees_of_freedom": 578,
+      "elapsed_seconds": 7.880912457010709,
+      "realization": {
+        "valid": false,
+        "reason": "occupancy must be one edge-connected component; found 2"
+      }
+    }
+  },
+  "frozen_uniform_design": {
+    "coarse": {
+      "compliance": 330.1013709676261,
+      "free_residual": 1.0174988744584907e-13,
+      "degrees_of_freedom": 162,
+      "relative_difference_from_uniform": 0.04828651614201395
+    },
+    "local": {
+      "compliance": 332.2516626905399,
+      "free_residual": 1.5236065227140562e-13,
+      "degrees_of_freedom": 274,
+      "relative_difference_from_uniform": 0.04208702166270758
+    },
+    "hp": {
+      "compliance": 332.9679173619338,
+      "free_residual": 2.625301098911162e-13,
+      "degrees_of_freedom": 386,
+      "relative_difference_from_uniform": 0.0400219916792098
+    },
+    "uniform": {
+      "compliance": 346.84952621400873,
+      "free_residual": 2.806728944604013e-13,
+      "degrees_of_freedom": 578,
+      "relative_difference_from_uniform": 0.0
+    },
+    "p": {
+      "compliance": 352.87882155498187,
+      "free_residual": 5.564357601090206e-13,
+      "degrees_of_freedom": 578,
+      "relative_difference_from_uniform": 0.017383028908198695
+    }
+  },
+  "realized_cell_overlap_with_uniform": {},
+  "executable_sha256": "b0b57c280adfb6e6fff9a6b7e3da8c30beb748d15a5519fe1064d8764e2106ac",
+  "case_sha256": "e3623047c6d0f42abbd2a2ea373f29775b679a325fd401abf0d76cf20c5ef775"
+}

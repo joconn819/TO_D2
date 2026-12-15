@@ -52,5 +52,5 @@ contains the histories, density fields, profiles, and STLs. Reproduce it with
 
 ```sh
 ulimit -v 4194304
-python3 tools/compare_local_heat_policies.py --case cases/local-heat-policy-comparison.json --executable build/repo-serial/verified-bin/topd2 --output /tmp/local-heat-comparison
+python3 tools/compare_local_policies.py --case cases/local-heat-policy-comparison.json --executable build/repo-serial/verified-bin/topd2 --output /tmp/local-heat-comparison
 ```

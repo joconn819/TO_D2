@@ -20,5 +20,31 @@ python3 tools/cmake_build.py build/repo-serial --parallel 1 --target test_local_
 ctest --test-dir build/repo-serial -R '^local_elasticity_transfer$' --output-on-failure --parallel 1
 ```
 
-The fixture uses fixed geometric regions and a direct solve. Case integration,
-reoptimized geometry comparisons and 3D policies remain open.
+## Case and geometry comparison
+
+The case runner now supports the 2D plane-strain path with a left clamp and
+right traction. The checkpoint test crosses a refinement transition and
+reproduces the uninterrupted artifacts. The update uses the same bounded
+projected-gradient procedure as the local heat case.
+
+On the 8×8 case, evaluating the uniform policy's final design on each mesh
+gives 332.968 for hp and 346.850 for uniform Q1. The difference is 4.00%
+with 386 versus 578 DoFs. The separately optimized designs all fail
+connectivity at threshold 0.5. At 0.3 all five produce valid solids after
+four attachment cells are added. The hp and uniform masks have intersection
+over union 0.947. Their areas are 1.75 and 1.71875 on a domain of area 2,
+so this threshold does not meet the 0.4 density-volume target.
+
+The [comparison](../docs/assets/data/local-elasticity-policy-comparison-20261215/summary.json)
+and [threshold sweep](../docs/assets/data/local-elasticity-policy-comparison-20261215/threshold-sweep.json)
+retain the failures and successful geometry checks. Reproduce them with
+
+```sh
+ulimit -v 4194304
+python3 tools/compare_local_policies.py --case cases/local-elasticity-policy-comparison.json --executable build/repo-serial/verified-bin/topd2 --output /tmp/local-elasticity
+python3 tools/sweep_local_realizations.py --case cases/local-elasticity-policy-comparison.json --results /tmp/local-elasticity --thresholds .5 .45 .4 .35 .3 .25 .2
+python3 tools/compare_local_policies.py --case cases/local-elasticity-policy-comparison.json --executable build/repo-serial/verified-bin/topd2 --output /tmp/local-elasticity --reuse-results --threshold .3
+```
+
+The fixed geometric regions and direct solves remain limited to the
+supported rectangular cases. The 3D policies remain open.
