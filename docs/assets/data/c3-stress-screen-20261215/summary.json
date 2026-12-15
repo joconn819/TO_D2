@@ -1,0 +1,67 @@
+{
+  "comparisons": {},
+  "runs": {
+    "c3-screen-elasticity-3d-stress-fresh": {
+      "case": "c3-screen-elasticity-3d-stress.json",
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/scale_runner.py",
+        "run",
+        "cases/c3-stress-screen/c3-screen-elasticity-3d-stress.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/topd2",
+        "--run-id",
+        "c3-screen-elasticity-3d-stress-fresh",
+        "--tier",
+        "large_cpu",
+        "--output-dir",
+        "/tmp/to_d2_c3_stress_screen_20261215",
+        "--output-cadence",
+        "normal",
+        "--manifest-output",
+        "/tmp/to_d2_c3_stress_screen_20261215/c3-screen-elasticity-3d-stress-fresh/scale-manifest.json"
+      ],
+      "density_vtu_valid_xml": true,
+      "elapsed_seconds": 571.1984881430399,
+      "last_history_row": {
+        "beso_local_volume_ks_violation": "0",
+        "beso_local_volume_max_local_fraction": "0",
+        "beso_local_volume_multiplier_before_update": "0",
+        "compliance": "0.26436780200271703",
+        "displacement_constraint_residual": "0",
+        "displacement_projection": "0",
+        "gray_fraction": "0.23809814453125",
+        "iteration": "20",
+        "material_interpolation": "RAMP",
+        "material_parameter": "2.3999999999999999",
+        "max_design_change": "0.099999999999999978",
+        "projection_beta": "8",
+        "volume_fraction": "0.39999999999999719"
+      },
+      "measurements": {
+        "elapsed_wall_seconds": 570.98,
+        "final_objective": 0.26436780200271703,
+        "final_volume_fraction": 0.3999999999999972,
+        "outer_iterations": 20,
+        "peak_host_rss_bytes": 190308352,
+        "stop_reason": "iteration_limit",
+        "true_linear_residuals": {
+          "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+          "state_for_compliance": {
+            "maximum": 4.89518077673438e-09,
+            "mean": 4.626637204122362e-09,
+            "minimum": 4.352987136487865e-09,
+            "solve_count": 41
+          }
+        }
+      },
+      "mode": "fresh",
+      "qualified_residual_volume": true,
+      "return_code": 0,
+      "timed_out": false,
+      "uncompressed_sha256": {
+        "c3-screen-elasticity-3d-stress.vtu": "787b2ca403f7cf75ac062cb6de558284ac7ea825bd30272f21d4fb33d14cf4b2"
+      }
+    }
+  }
+}

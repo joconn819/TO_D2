@@ -1,0 +1,77 @@
+# L-bracket stress reference in 2D and 3D
+
+The L-bracket is a useful stress test because its reentrant corner concentrates
+stress. The independent NumPy/SciPy Q1 reference implements plane stress in
+2D and full isotropic elasticity in 3D. The 3D geometry is the same true
+notch extruded 0.2 units through the thickness. Both use a unit square outer
+envelope, 0.4-wide legs, a fixed top edge/face and a unit downward resultant
+distributed uniformly over the last 0.05 of the inner horizontal edge or
+its extruded face. Young's modulus is 1 and Poisson's ratio is 0.25. The 2D
+model uses unit thickness. There are no elements in the notch.
+
+## Stress definition
+
+Stress is computed from the interpolated cell modulus and the Q1 strain at
+2×2 or 2×2×2 Gauss points. The modulus is `0.001 + 0.999 rho³`.
+The sampling region excludes points with y ≥ 0.9 and points within 0.1 of
+the reentrant corner (0.4, 0.4) or the load center (0.975, 0.4). The same
+physical exclusions extend through the 3D thickness. They avoid reporting
+a mesh-dependent sharp-corner or boundary peak as a converged stress.
+
+The response is the volume-normalized log-mean-exp of sampled von Mises
+stress, with parameter 2 in the stated unit system. Equal Gauss weights
+apply on these uniform grids. This response can be below the sampled
+maximum and does not guarantee a maximum-stress bound. The reference
+computes the explicit stress derivative and solves the transposed
+equilibrium system for the total density derivative. The compliance
+derivative uses the symmetric fixed-load state.
+
+## Verification and optimization
+
+| Dimension | Grid | Stress directional error | Free residual |
+|---|---|---:|---:|
+| 2D | 20×20 | 1.25e−6 | 5.96e−13 |
+| 2D | 40×40 | 1.15e−6 | 1.58e−12 |
+| 3D | 20×20×2 envelope | 2.02e−7 | 8.82e−13 |
+| 3D | 40×40×4 envelope | 3.28e−7 | 3.37e−12 |
+
+The all-solid 20×20 plane-stress compliance, scaled to the existing
+70 GPa and 200 kN case, is 62.2654672176. It matches the independent
+deal.II/Gmsh result. The reference checks also verify vertical force balance,
+von Mises identities, compliance gradients, and filter-transposed gradients.
+
+A bounded SLSQP pilot minimizes compliance with volume ≤ 0.4 and the KS
+response limited to its uniform-density initial value. A radial density
+filter with physical radius 0.075 is applied over active cells. The 3D
+successful run shares design variables through the thickness while solving
+the full 3D state.
+
+| Case | Updates | Initial → final compliance | Final volume | Normalized stress residual | Status |
+|---|---:|---:|---:|---:|---|
+| 2D 20×20 | 376 | 1678.03 → 480.69 | 0.400000 | 9.50e−9 | SLSQP success |
+| 3D 20×20×2, shared design | 400 | 8335.10 → 2284.86 | 0.400000 | 6.23e−9 | SLSQP success |
+| 3D 20×20×2, independent cells | 800 | 8335.10 → 2249.17 | 0.400000 | 1.38e−6 | Iteration limit |
+
+The independent-cell 3D result remains unconverged. The successful runs are
+coarse reference pilots. They do not establish mesh independence, a bound
+on the excluded stresses, or native application support for 3D stress
+constraints. The application currently supports the separate 2D generated
+plane-strain KS constraint. Integrating true-notch plane-stress and 3D
+constraints into its response catalog remains open.
+
+## Reproduce
+
+Install the NumPy/SciPy dependencies in `benchmarks/reference-requirements.txt`.
+Set `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1` and keep processes under
+4 GiB. Run the following from the repository root.
+
+```bash
+python3 tests/test_l_bracket_stress_reference.py
+python3 benchmarks/l_bracket_stress_reference.py --n 40 --nz 4
+python3 benchmarks/l_bracket_stress_optimization.py --n 20 --iterations 800 --output /tmp/l-2d.json --density-output /tmp/l-2d.csv
+python3 benchmarks/l_bracket_stress_optimization.py --n 20 --nz 2 --extruded-design --iterations 800 --output /tmp/l-3d.json --density-output /tmp/l-3d.csv
+```
+
+[Recorded metrics, histories and cell densities](../docs/assets/data/l-bracket-stress/)
+include the independent-cell 3D attempt. Omit `--extruded-design` to
+reproduce that attempt.

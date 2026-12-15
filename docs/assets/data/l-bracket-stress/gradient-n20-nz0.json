@@ -1,0 +1,18 @@
+{
+  "ks": 29.19139544687634,
+  "sampled_maximum": 31.923540182830248,
+  "compliance": 1670.1083537646207,
+  "active_cells": 256,
+  "sample_count": 904,
+  "dofs": 594,
+  "free_residual": 5.962320602781518e-13,
+  "vertical_force_balance": 1.4876988529977098e-12,
+  "dimension": 2,
+  "subdivisions": 20,
+  "depth_subdivisions": 0,
+  "ks_parameter": 2.0,
+  "difference_step": 1e-06,
+  "directional_finite_difference": -2.5886515366835283,
+  "directional_adjoint": -2.5886547638373525,
+  "directional_relative_error": 1.2466528442697058e-06
+}
