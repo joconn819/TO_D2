@@ -46,9 +46,10 @@ uninterrupted run byte for byte, with 21 matching solver rows after timing
 fields are excluded. A routine resumed run also exports a solid without a VTU.
 The manifest inventory identified missing scientific pairs. The preflighted
 129-case schedule in `cases/c3-pairs/` is running sequential two-update
-probes under 4 GiB and 360 s per run. The first 69 passed the residual and volume gates.
+probes under 4 GiB and 360 s per run. All 129 passed the residual and volume gates.
 The [partial archive](docs/assets/data/c3-pairs-20261215/summary.json)
-records their measurements. Optimization-only runs now skip heat design
+records their measurements and covers all 128 defined scientific pairs per grid.
+Optimization-only runs now skip heat design
 file writes as well. Record failures and promote repaired
 combinations to 20 updates. Default and high-cost convergence cases are
 preflighted in `cases/c3-convergence/`; run and repeat them after the

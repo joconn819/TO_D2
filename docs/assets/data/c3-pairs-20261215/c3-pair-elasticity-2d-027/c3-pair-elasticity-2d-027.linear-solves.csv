@@ -1,0 +1,6 @@
+evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual,preconditioner_setup_seconds,preconditioner_apply_seconds
+0,0,initial_design,state_for_compliance,9,1.9817855316846825e-09,0.30097350099999998,0.58363896299999996
+1,1,pre_update_projected_design,state_for_compliance,9,1.9817855316846825e-09,0.28129446699999999,0.58170858199999986
+2,1,updated_design,state_for_compliance,13,1.5324276602466361e-09,0.27835329199999997,0.78463474099999986
+3,2,pre_update_projected_design,state_for_compliance,13,1.5324276602466361e-09,0.27691577099999998,0.78379238400000006
+4,2,updated_design,state_for_compliance,14,4.2570953079465184e-09,0.28366650900000001,0.84736876199999978

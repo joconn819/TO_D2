@@ -66,8 +66,9 @@ geometric multigrid.
 
 The [pair archive](../docs/assets/data/c3-pairs-20261215/summary.json) records
 the completed attempts and their gate results. Its [coverage snapshot](../docs/assets/data/c3-pairs-20261215/coverage.json)
-includes the earlier archives. The first 69 probes passed residual and volume
-checks. The remaining probes and convergence runs are pending.
+includes the earlier archives. All 129 probes passed residual and volume
+checks. The inventory now covers 128 of 128 defined scientific pairs on each
+of the four large grids. Convergence runs remain pending.
 
 Optimization-only scale runs now omit the optional heat design CSV and JSON
 as well as the density VTU. The final design is still retained in the model
