@@ -14,6 +14,26 @@
       "byte_identical": true,
       "matching": true,
       "maximum_absolute_difference": 0.0
+    },
+    "c3-convergence-heat-2d-default": {
+      "byte_identical": true,
+      "matching": true,
+      "maximum_absolute_difference": 0.0
+    },
+    "c3-convergence-heat-2d-stress": {
+      "byte_identical": true,
+      "matching": true,
+      "maximum_absolute_difference": 0.0
+    },
+    "c3-convergence-heat-3d-default": {
+      "byte_identical": true,
+      "matching": true,
+      "maximum_absolute_difference": 0.0
+    },
+    "c3-convergence-heat-3d-stress": {
+      "byte_identical": true,
+      "matching": true,
+      "maximum_absolute_difference": 0.0
     }
   },
   "runs": {
@@ -403,6 +423,450 @@
       "return_code": -9,
       "timed_out": true,
       "uncompressed_sha256": {}
+    },
+    "c3-convergence-heat-2d-default-fresh": {
+      "case": "c3-convergence-heat-2d-default.json",
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/scale_runner.py",
+        "run",
+        "cases/c3-convergence/c3-convergence-heat-2d-default.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/topd2",
+        "--run-id",
+        "c3-convergence-heat-2d-default-fresh",
+        "--tier",
+        "large_cpu",
+        "--output-dir",
+        "/tmp/to_d2_c3_convergence_20261215",
+        "--output-cadence",
+        "optimization_only",
+        "--manifest-output",
+        "/tmp/to_d2_c3_convergence_20261215/c3-convergence-heat-2d-default-fresh/scale-manifest.json"
+      ],
+      "elapsed_seconds": 262.4355311249965,
+      "last_history_row": {
+        "gray_fraction": "0.323974609375",
+        "iteration": "150",
+        "material_interpolation": "SIMP",
+        "material_parameter": "3",
+        "max_design_change": "0.099999999999999978",
+        "objective": "1.6973437401441922",
+        "projection_beta": "0",
+        "volume_fraction": "0.40000000000031333"
+      },
+      "measurements": {
+        "elapsed_wall_seconds": 262.18,
+        "final_objective": 1.6973437401441922,
+        "final_volume_fraction": 0.4000000000003133,
+        "outer_iterations": 150,
+        "peak_host_rss_bytes": 212418560,
+        "stop_reason": "iteration_limit",
+        "true_linear_residuals": {
+          "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+          "state_for_response": {
+            "maximum": 4.960727381175872e-09,
+            "mean": 2.398275470218015e-09,
+            "minimum": 4.6381164460181796e-10,
+            "solve_count": 151
+          }
+        }
+      },
+      "mode": "fresh",
+      "qualified_residual_volume": true,
+      "return_code": 0,
+      "timed_out": false,
+      "uncompressed_sha256": {}
+    },
+    "c3-convergence-heat-2d-default-repeat": {
+      "case": "c3-convergence-heat-2d-default.json",
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/scale_runner.py",
+        "run",
+        "cases/c3-convergence/c3-convergence-heat-2d-default.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/topd2",
+        "--run-id",
+        "c3-convergence-heat-2d-default-repeat",
+        "--tier",
+        "large_cpu",
+        "--output-dir",
+        "/tmp/to_d2_c3_convergence_20261215",
+        "--output-cadence",
+        "optimization_only",
+        "--manifest-output",
+        "/tmp/to_d2_c3_convergence_20261215/c3-convergence-heat-2d-default-repeat/scale-manifest.json"
+      ],
+      "elapsed_seconds": 262.48458651901456,
+      "last_history_row": {
+        "gray_fraction": "0.323974609375",
+        "iteration": "150",
+        "material_interpolation": "SIMP",
+        "material_parameter": "3",
+        "max_design_change": "0.099999999999999978",
+        "objective": "1.6973437401441922",
+        "projection_beta": "0",
+        "volume_fraction": "0.40000000000031333"
+      },
+      "measurements": {
+        "elapsed_wall_seconds": 262.21,
+        "final_objective": 1.6973437401441922,
+        "final_volume_fraction": 0.4000000000003133,
+        "outer_iterations": 150,
+        "peak_host_rss_bytes": 216821760,
+        "stop_reason": "iteration_limit",
+        "true_linear_residuals": {
+          "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+          "state_for_response": {
+            "maximum": 4.960727381175872e-09,
+            "mean": 2.398275470218015e-09,
+            "minimum": 4.6381164460181796e-10,
+            "solve_count": 151
+          }
+        }
+      },
+      "mode": "repeat",
+      "qualified_residual_volume": true,
+      "return_code": 0,
+      "timed_out": false,
+      "uncompressed_sha256": {}
+    },
+    "c3-convergence-heat-2d-stress-fresh": {
+      "case": "c3-convergence-heat-2d-stress.json",
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/scale_runner.py",
+        "run",
+        "cases/c3-convergence/c3-convergence-heat-2d-stress.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/topd2",
+        "--run-id",
+        "c3-convergence-heat-2d-stress-fresh",
+        "--tier",
+        "large_cpu",
+        "--output-dir",
+        "/tmp/to_d2_c3_convergence_20261215",
+        "--output-cadence",
+        "normal",
+        "--manifest-output",
+        "/tmp/to_d2_c3_convergence_20261215/c3-convergence-heat-2d-stress-fresh/scale-manifest.json"
+      ],
+      "density_vtu_valid_xml": true,
+      "elapsed_seconds": 880.2393008669605,
+      "last_history_row": {
+        "gray_fraction": "0.13410186767578125",
+        "iteration": "150",
+        "material_interpolation": "RAMP",
+        "material_parameter": "2.3999999999999999",
+        "max_design_change": "0.10000000000000003",
+        "objective": "1.9376194676672811",
+        "projection_beta": "8",
+        "volume_fraction": "0.40000000000000369"
+      },
+      "measurements": {
+        "elapsed_wall_seconds": 879.79,
+        "final_objective": 1.937619467667281,
+        "final_volume_fraction": 0.4000000000000037,
+        "outer_iterations": 150,
+        "peak_host_rss_bytes": 253882368,
+        "stop_reason": "iteration_limit",
+        "true_linear_residuals": {
+          "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+          "state_for_response": {
+            "maximum": 4.8567883664994355e-09,
+            "mean": 1.907461360993277e-09,
+            "minimum": 4.046691765678774e-10,
+            "solve_count": 301
+          }
+        }
+      },
+      "mode": "fresh",
+      "qualified_residual_volume": true,
+      "return_code": 0,
+      "timed_out": false,
+      "uncompressed_sha256": {
+        "c3-convergence-heat-2d-stress.vtu": "b3139a3d85876027b0fe79a9a26b02370a5443246d0b32569eedf91c687e5817"
+      }
+    },
+    "c3-convergence-heat-2d-stress-repeat": {
+      "case": "c3-convergence-heat-2d-stress.json",
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/scale_runner.py",
+        "run",
+        "cases/c3-convergence/c3-convergence-heat-2d-stress.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/topd2",
+        "--run-id",
+        "c3-convergence-heat-2d-stress-repeat",
+        "--tier",
+        "large_cpu",
+        "--output-dir",
+        "/tmp/to_d2_c3_convergence_20261215",
+        "--output-cadence",
+        "normal",
+        "--manifest-output",
+        "/tmp/to_d2_c3_convergence_20261215/c3-convergence-heat-2d-stress-repeat/scale-manifest.json"
+      ],
+      "density_vtu_valid_xml": true,
+      "elapsed_seconds": 884.5470306370407,
+      "last_history_row": {
+        "gray_fraction": "0.13410186767578125",
+        "iteration": "150",
+        "material_interpolation": "RAMP",
+        "material_parameter": "2.3999999999999999",
+        "max_design_change": "0.10000000000000003",
+        "objective": "1.9376194676672811",
+        "projection_beta": "8",
+        "volume_fraction": "0.40000000000000369"
+      },
+      "measurements": {
+        "elapsed_wall_seconds": 884.1,
+        "final_objective": 1.937619467667281,
+        "final_volume_fraction": 0.4000000000000037,
+        "outer_iterations": 150,
+        "peak_host_rss_bytes": 253337600,
+        "stop_reason": "iteration_limit",
+        "true_linear_residuals": {
+          "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+          "state_for_response": {
+            "maximum": 4.8567883664994355e-09,
+            "mean": 1.907461360993277e-09,
+            "minimum": 4.046691765678774e-10,
+            "solve_count": 301
+          }
+        }
+      },
+      "mode": "repeat",
+      "qualified_residual_volume": true,
+      "return_code": 0,
+      "timed_out": false,
+      "uncompressed_sha256": {
+        "c3-convergence-heat-2d-stress.vtu": "74405893de0db60559564381a76efbed5421c4e79846abdd1051eb54330c3f53"
+      }
+    },
+    "c3-convergence-heat-3d-default-fresh": {
+      "case": "c3-convergence-heat-3d-default.json",
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/scale_runner.py",
+        "run",
+        "cases/c3-convergence/c3-convergence-heat-3d-default.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/topd2",
+        "--run-id",
+        "c3-convergence-heat-3d-default-fresh",
+        "--tier",
+        "large_cpu",
+        "--output-dir",
+        "/tmp/to_d2_c3_convergence_20261215",
+        "--output-cadence",
+        "optimization_only",
+        "--manifest-output",
+        "/tmp/to_d2_c3_convergence_20261215/c3-convergence-heat-3d-default-fresh/scale-manifest.json"
+      ],
+      "elapsed_seconds": 38.85705937596504,
+      "last_history_row": {
+        "gray_fraction": "0.94999999999999996",
+        "iteration": "11",
+        "material_interpolation": "SIMP",
+        "material_parameter": "3",
+        "max_design_change": "0.0088842786604788615",
+        "objective": "3.0002244672191303",
+        "projection_beta": "0",
+        "volume_fraction": "0.39999999999999869"
+      },
+      "measurements": {
+        "elapsed_wall_seconds": 38.6,
+        "final_objective": 3.0002244672191303,
+        "final_volume_fraction": 0.3999999999999987,
+        "outer_iterations": 11,
+        "peak_host_rss_bytes": 126779392,
+        "stop_reason": "change_tolerance",
+        "true_linear_residuals": {
+          "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+          "state_for_response": {
+            "maximum": 4.985185614870687e-09,
+            "mean": 3.985211093995105e-09,
+            "minimum": 3.3493658832339997e-13,
+            "solve_count": 12
+          }
+        }
+      },
+      "mode": "fresh",
+      "qualified_residual_volume": true,
+      "return_code": 0,
+      "timed_out": false,
+      "uncompressed_sha256": {}
+    },
+    "c3-convergence-heat-3d-default-repeat": {
+      "case": "c3-convergence-heat-3d-default.json",
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/scale_runner.py",
+        "run",
+        "cases/c3-convergence/c3-convergence-heat-3d-default.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/topd2",
+        "--run-id",
+        "c3-convergence-heat-3d-default-repeat",
+        "--tier",
+        "large_cpu",
+        "--output-dir",
+        "/tmp/to_d2_c3_convergence_20261215",
+        "--output-cadence",
+        "optimization_only",
+        "--manifest-output",
+        "/tmp/to_d2_c3_convergence_20261215/c3-convergence-heat-3d-default-repeat/scale-manifest.json"
+      ],
+      "elapsed_seconds": 38.80149374098983,
+      "last_history_row": {
+        "gray_fraction": "0.94999999999999996",
+        "iteration": "11",
+        "material_interpolation": "SIMP",
+        "material_parameter": "3",
+        "max_design_change": "0.0088842786604788615",
+        "objective": "3.0002244672191303",
+        "projection_beta": "0",
+        "volume_fraction": "0.39999999999999869"
+      },
+      "measurements": {
+        "elapsed_wall_seconds": 38.57,
+        "final_objective": 3.0002244672191303,
+        "final_volume_fraction": 0.3999999999999987,
+        "outer_iterations": 11,
+        "peak_host_rss_bytes": 124502016,
+        "stop_reason": "change_tolerance",
+        "true_linear_residuals": {
+          "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+          "state_for_response": {
+            "maximum": 4.985185614870687e-09,
+            "mean": 3.985211093995105e-09,
+            "minimum": 3.3493658832339997e-13,
+            "solve_count": 12
+          }
+        }
+      },
+      "mode": "repeat",
+      "qualified_residual_volume": true,
+      "return_code": 0,
+      "timed_out": false,
+      "uncompressed_sha256": {}
+    },
+    "c3-convergence-heat-3d-stress-fresh": {
+      "case": "c3-convergence-heat-3d-stress.json",
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/scale_runner.py",
+        "run",
+        "cases/c3-convergence/c3-convergence-heat-3d-stress.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/topd2",
+        "--run-id",
+        "c3-convergence-heat-3d-stress-fresh",
+        "--tier",
+        "large_cpu",
+        "--output-dir",
+        "/tmp/to_d2_c3_convergence_20261215",
+        "--output-cadence",
+        "normal",
+        "--manifest-output",
+        "/tmp/to_d2_c3_convergence_20261215/c3-convergence-heat-3d-stress-fresh/scale-manifest.json"
+      ],
+      "density_vtu_valid_xml": true,
+      "elapsed_seconds": 251.88915052404627,
+      "last_history_row": {
+        "gray_fraction": "0.75",
+        "iteration": "11",
+        "material_interpolation": "RAMP",
+        "material_parameter": "2.3999999999999999",
+        "max_design_change": "0.0079905741333305969",
+        "objective": "5.0996452762483298",
+        "projection_beta": "8",
+        "volume_fraction": "0.39999999999999158"
+      },
+      "measurements": {
+        "elapsed_wall_seconds": 251.57,
+        "final_objective": 5.09964527624833,
+        "final_volume_fraction": 0.3999999999999916,
+        "outer_iterations": 11,
+        "peak_host_rss_bytes": 162574336,
+        "stop_reason": "change_tolerance",
+        "true_linear_residuals": {
+          "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+          "state_for_response": {
+            "maximum": 4.928947842517221e-09,
+            "mean": 4.051426916795011e-09,
+            "minimum": 3.798249252918835e-13,
+            "solve_count": 23
+          }
+        }
+      },
+      "mode": "fresh",
+      "qualified_residual_volume": true,
+      "return_code": 0,
+      "timed_out": false,
+      "uncompressed_sha256": {
+        "c3-convergence-heat-3d-stress.vtu": "36a9aa1630e20fcd09c2fcb1639f1bef79c50f75160093043b82532676d41ea4"
+      }
+    },
+    "c3-convergence-heat-3d-stress-repeat": {
+      "case": "c3-convergence-heat-3d-stress.json",
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/scale_runner.py",
+        "run",
+        "cases/c3-convergence/c3-convergence-heat-3d-stress.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/topd2",
+        "--run-id",
+        "c3-convergence-heat-3d-stress-repeat",
+        "--tier",
+        "large_cpu",
+        "--output-dir",
+        "/tmp/to_d2_c3_convergence_20261215",
+        "--output-cadence",
+        "normal",
+        "--manifest-output",
+        "/tmp/to_d2_c3_convergence_20261215/c3-convergence-heat-3d-stress-repeat/scale-manifest.json"
+      ],
+      "density_vtu_valid_xml": true,
+      "elapsed_seconds": 251.2380483369925,
+      "last_history_row": {
+        "gray_fraction": "0.75",
+        "iteration": "11",
+        "material_interpolation": "RAMP",
+        "material_parameter": "2.3999999999999999",
+        "max_design_change": "0.0079905741333305969",
+        "objective": "5.0996452762483298",
+        "projection_beta": "8",
+        "volume_fraction": "0.39999999999999158"
+      },
+      "measurements": {
+        "elapsed_wall_seconds": 250.87,
+        "final_objective": 5.09964527624833,
+        "final_volume_fraction": 0.3999999999999916,
+        "outer_iterations": 11,
+        "peak_host_rss_bytes": 162689024,
+        "stop_reason": "change_tolerance",
+        "true_linear_residuals": {
+          "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+          "state_for_response": {
+            "maximum": 4.928947842517221e-09,
+            "mean": 4.051426916795011e-09,
+            "minimum": 3.798249252918835e-13,
+            "solve_count": 23
+          }
+        }
+      },
+      "mode": "repeat",
+      "qualified_residual_volume": true,
+      "return_code": 0,
+      "timed_out": false,
+      "uncompressed_sha256": {
+        "c3-convergence-heat-3d-stress.vtu": "dbc08885ae3bbc32aa9bb2a573f1b26cd8e8027a60f0f11e7b0c88e5b02970e3"
+      }
     }
   }
 }

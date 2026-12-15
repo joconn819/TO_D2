@@ -94,5 +94,11 @@ records completed attempts and comparisons as they become available.
 The 64×32×32 default fresh/repeat runs also reached the 150-update cap.
 The high-cost 3D elasticity fresh run exceeded 3,600 s and was terminated.
 Its repeat was skipped because no completed response was available. The
-2D high-cost repeat matched the fresh history. Remaining heat runs are
-recorded in the same archive as they finish.
+2D high-cost repeat matched the fresh history. The heat 2D runs also reached 150 updates with change 0.1. Both 3D heat
+stacks reached the 0.01 change tolerance at update 11. All six completed
+fresh/repeat pairs matched byte for byte.
+
+The 3D elasticity stress case is being screened at 20 updates after its
+150-update attempt exceeded the time limit. Longer exploratory cases retain
+the original move limits and scientific settings. Their iteration caps are
+chosen from the measured runtimes to stay within the one-hour budget.

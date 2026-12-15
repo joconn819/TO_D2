@@ -1,0 +1,44 @@
+{
+  "case": "c3-convergence-heat-3d-stress.json",
+  "mode": "repeat",
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 251.2380483369925,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/scale_runner.py",
+    "run",
+    "cases/c3-convergence/c3-convergence-heat-3d-stress.json",
+    "--executable",
+    "/home/justin/TO_D2/build/repo-serial/topd2",
+    "--run-id",
+    "c3-convergence-heat-3d-stress-repeat",
+    "--tier",
+    "large_cpu",
+    "--output-dir",
+    "/tmp/to_d2_c3_convergence_20261215",
+    "--output-cadence",
+    "normal",
+    "--manifest-output",
+    "/tmp/to_d2_c3_convergence_20261215/c3-convergence-heat-3d-stress-repeat/scale-manifest.json"
+  ],
+  "qualified_residual_volume": true,
+  "measurements": {
+    "outer_iterations": 11,
+    "stop_reason": "change_tolerance",
+    "final_objective": 5.09964527624833,
+    "final_volume_fraction": 0.3999999999999916,
+    "peak_host_rss_bytes": 162689024,
+    "elapsed_wall_seconds": 250.87,
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_response": {
+        "maximum": 4.928947842517221e-09,
+        "mean": 4.051426916795011e-09,
+        "minimum": 3.798249252918835e-13,
+        "solve_count": 23
+      }
+    }
+  },
+  "density_vtu_valid_xml": true
+}

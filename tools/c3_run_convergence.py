@@ -75,6 +75,10 @@ def main():
     parser.add_argument("cases", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--executable", type=Path, required=True)
+    parser.add_argument("--fresh-only", action="store_true",
+                        help="run exploratory extensions without timing repeats")
+    parser.add_argument("--repeat-converged", action="store_true",
+                        help="repeat only runs that reach the change tolerance")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
@@ -84,6 +88,13 @@ def main():
         cold = run_case(case, "fresh", args.output, args.executable.resolve(), env)
         if not cold["qualified_residual_volume"]:
             comparisons[case.stem] = {"repeat_skipped": "fresh run did not qualify"}
+            continue
+        if args.fresh_only:
+            comparisons[case.stem] = {"repeat_skipped": "exploratory extension"}
+            continue
+        if (args.repeat_converged and
+                cold.get("measurements", {}).get("stop_reason") != "change_tolerance"):
+            comparisons[case.stem] = {"repeat_skipped": "change tolerance not reached"}
             continue
         repeat = run_case(case, "repeat", args.output, args.executable.resolve(), env)
         if not repeat["qualified_residual_volume"]:

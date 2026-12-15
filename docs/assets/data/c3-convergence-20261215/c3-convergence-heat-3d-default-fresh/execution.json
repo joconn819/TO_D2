@@ -1,0 +1,43 @@
+{
+  "case": "c3-convergence-heat-3d-default.json",
+  "mode": "fresh",
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 38.85705937596504,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/scale_runner.py",
+    "run",
+    "cases/c3-convergence/c3-convergence-heat-3d-default.json",
+    "--executable",
+    "/home/justin/TO_D2/build/repo-serial/topd2",
+    "--run-id",
+    "c3-convergence-heat-3d-default-fresh",
+    "--tier",
+    "large_cpu",
+    "--output-dir",
+    "/tmp/to_d2_c3_convergence_20261215",
+    "--output-cadence",
+    "optimization_only",
+    "--manifest-output",
+    "/tmp/to_d2_c3_convergence_20261215/c3-convergence-heat-3d-default-fresh/scale-manifest.json"
+  ],
+  "qualified_residual_volume": true,
+  "measurements": {
+    "outer_iterations": 11,
+    "stop_reason": "change_tolerance",
+    "final_objective": 3.0002244672191303,
+    "final_volume_fraction": 0.3999999999999987,
+    "peak_host_rss_bytes": 126779392,
+    "elapsed_wall_seconds": 38.6,
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_response": {
+        "maximum": 4.985185614870687e-09,
+        "mean": 3.985211093995105e-09,
+        "minimum": 3.3493658832339997e-13,
+        "solve_count": 12
+      }
+    }
+  }
+}
