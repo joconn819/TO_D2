@@ -137,6 +137,12 @@ if(BUILD_TESTING)
     COMMAND test_linear_solver_warm_start)
   set_tests_properties(linear_solver_warm_start PROPERTIES RUN_SERIAL TRUE)
 
+  add_executable(test_local_heat_transfer
+    tests/test_local_heat_transfer.cc Models/LocalHeatTransfer.cc)
+  deal_ii_setup_target(test_local_heat_transfer)
+  add_test(NAME local_heat_transfer COMMAND test_local_heat_transfer)
+  set_tests_properties(local_heat_transfer PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
   add_executable(test_heat_optimization
     tests/test_heat_optimization.cc Models/Heat.cc)
   deal_ii_setup_target(test_heat_optimization)

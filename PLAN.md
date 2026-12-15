@@ -80,8 +80,9 @@ stress constraints and mesh qualification remain open.
 A [local heat transfer reference](benchmarks/local-heat-transfer-reference.md)
 now verifies a distinct design grid, inherited roles, physical filter radius,
 hanging-node assembly, and checkpoint replay at a local refinement boundary.
-This is an independent fixture. Application integration and hp policies remain
-open under 2.D.4–2.D.5.
+A deal.II model and focused CTest now match the independent responses and
+verify the filtered derivative and checkpoint replay. Case-file integration,
+general local policies, and hp policies remain open under 2.D.4–2.D.5.
 
 The dated notes below are history;
 the [eight-stage roadmap](#work-order-and-parallel-work) defines the broader

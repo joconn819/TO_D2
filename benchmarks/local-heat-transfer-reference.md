@@ -25,17 +25,21 @@ differences to 2.3e−9 relative. A serialized checkpoint at the coarse-to-local
 transition reproduces two subsequent projected-gradient steps exactly.
 The checkpoint records source and target mesh identities.
 
-This is a standalone reference fixture. Its projected-gradient update and
-checkpoint format are independent of the application’s MMA checkpoint.
-It verifies transfer and hanging-node assembly for one heat case. Native
-application integration, general local policies, hp refinement, and
-realized geometry comparisons remain open.
+The deal.II fixture in `Models/LocalHeatTransfer.cc` independently reproduces
+the three responses and verifies the filtered derivative and serialized
+checkpoint replay. Its focused CTest is `local_heat_transfer`. The model
+uses a bounded local policy and the test uses a projected-gradient update
+and a checkpoint format separate from the application's MMA checkpoint.
+Case-file integration, general local policies, hp refinement, and realized
+geometry comparisons remain open.
 
 Run with NumPy and SciPy from `benchmarks/reference-requirements.txt`.
 
 ```bash
 OPENBLAS_NUM_THREADS=1 python3 benchmarks/local_heat_transfer_reference.py
 OPENBLAS_NUM_THREADS=1 python3 tests/test_local_heat_transfer_reference.py
+python3 tools/cmake_build.py build/repo-serial --parallel 1 --target test_local_heat_transfer
+ctest --test-dir build/repo-serial -R '^local_heat_transfer$' --output-on-failure
 ```
 
 [Recorded results and checkpoint](../docs/assets/data/local-heat-transfer/reference.json)
