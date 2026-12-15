@@ -17,6 +17,7 @@ class LocalHeatTransferTest(unittest.TestCase):
         self.assertEqual(result['checkpoint_replay_max_error'], 0)
         self.assertLess(result['directional_relative_error'], 1e-5)
         self.assertEqual(result['local']['hanging_nodes'], 4)
+        self.assertGreaterEqual(result['quadratic']['compliance'], result['coarse']['compliance'])
         for rung in ('coarse', 'local', 'uniform'):
             values = result[rung]
             self.assertEqual(values['role_area'], {'design': 13/16, 'solid': 2/16, 'void': 1/16})

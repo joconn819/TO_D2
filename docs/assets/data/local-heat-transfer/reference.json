@@ -44,6 +44,10 @@
     "hanging_nodes": 0,
     "sink_length": 1.0
   },
+  "quadratic": {
+    "compliance": 3.3584599571572014,
+    "dofs": 81
+  },
   "directional_finite_difference": -1.2450049653445205,
   "directional_adjoint": -1.2450049644225656,
   "directional_relative_error": 7.405231163618499e-10,

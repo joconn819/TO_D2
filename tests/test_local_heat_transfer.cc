@@ -77,14 +77,22 @@ int main()
       const auto coarse = topd2::evaluate_local_heat_transfer("coarse", x);
       const auto local = topd2::evaluate_local_heat_transfer("local", x);
       const auto uniform = topd2::evaluate_local_heat_transfer("uniform", x);
+      const auto p = topd2::evaluate_local_heat_transfer("p", x);
+      const auto hp = topd2::evaluate_local_heat_transfer("hp", x);
       require(coarse.analysis_cells == 16 && local.analysis_cells == 28 &&
               uniform.analysis_cells == 64 && local.hanging_nodes == 4,
               "unexpected refinement counts");
+      require(p.q2_cells == 16 && hp.q2_cells == 4 &&
+              hp.degrees_of_freedom < p.degrees_of_freedom &&
+              hp.compliance >= local.compliance - 1e-10 &&
+              p.compliance >= coarse.compliance - 1e-10 &&
+              std::abs(p.compliance - 3.3584599571572014) < 1e-10,
+              "unexpected hp refinement results");
       require(std::abs(coarse.compliance - 3.021413230922972) < 1e-10 &&
               std::abs(local.compliance - 3.171623050069593) < 1e-10 &&
               std::abs(uniform.compliance - 3.2736769609284564) < 1e-10,
               "independent Q1 response mismatch");
-      for (const auto *r : {&coarse, &local, &uniform})
+      for (const auto *r : {&coarse, &local, &uniform, &p, &hp})
         require(r->free_residual < 1e-9 &&
                 std::abs(r->sink_length - 1) < 1e-12 &&
                 std::abs(r->volume - coarse.volume) < 1e-12 &&
@@ -96,6 +104,13 @@ int main()
         analytic += local.gradient[i] * direction[i];
       require(std::abs(fd - analytic) / std::abs(fd) < 1e-5,
               "local filtered gradient mismatch");
+      const double hp_fd = (topd2::evaluate_local_heat_transfer("hp", plus).compliance -
+                            topd2::evaluate_local_heat_transfer("hp", minus).compliance) / (2*h);
+      double hp_analytic = 0;
+      for (unsigned int i = 0; i < 13; ++i)
+        hp_analytic += hp.gradient[i] * direction[i];
+      require(std::abs(hp_fd - hp_analytic) / std::abs(hp_fd) < 1e-5,
+              "hp filtered gradient mismatch");
       const auto first = step("coarse", x);
       std::stringstream checkpoint;
       checkpoint << "1 coarse local 13 " << std::setprecision(17);
@@ -113,8 +128,19 @@ int main()
       const auto uninterrupted = step("local", step("local", first));
       const auto replay = step("local", step("local", restored));
       require(uninterrupted == replay, "checkpoint replay mismatch");
-      std::cout << "local heat transfer: compliance " << local.compliance
-                << ", gradient error " << std::abs(fd-analytic)/std::abs(fd) << '\n';
+      std::cout << std::setprecision(12)
+                << "local heat transfer: compliance " << local.compliance
+                << ", gradient error " << std::abs(fd-analytic)/std::abs(fd)
+                << ", hp compliance " << hp.compliance
+                << ", hp DoFs " << hp.degrees_of_freedom
+                << ", p compliance " << p.compliance
+                << ", p DoFs " << p.degrees_of_freedom
+                << ", local DoFs " << local.degrees_of_freedom
+                << ", uniform compliance " << uniform.compliance
+                << ", uniform DoFs " << uniform.degrees_of_freedom
+                << ", hp residual " << hp.free_residual
+                << ", hp gradient error " << std::abs(hp_fd-hp_analytic)/std::abs(hp_fd)
+                << '\n';
     }
   catch (const std::exception &e)
     {

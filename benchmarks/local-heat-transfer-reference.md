@@ -43,3 +43,26 @@ ctest --test-dir build/repo-serial -R '^local_heat_transfer$' --output-on-failur
 ```
 
 [Recorded results and checkpoint](../docs/assets/data/local-heat-transfer/reference.json)
+
+## Selected hp policy
+
+The deal.II fixture also supports global Q2 on the 4×4 grid and an hp
+policy that first refines the upper-right quadrant and then uses Q2 on
+the four children of the upper-right parent. The other cells use Q1.
+The design grid and physical filter remain unchanged.
+
+| Policy | Global DoFs | Compliance |
+|---|---:|---:|
+| Coarse Q1 | 25 | 3.02141 |
+| Local Q1 | 41 | 3.17162 |
+| Selected hp | 57 | 3.22037 |
+| Uniform Q1 refinement | 81 | 3.27368 |
+| Global Q2 | 81 | 3.35846 |
+
+The global Q2 result matches an independent tensor-product assembly to
+less than 1e−10. The hp filtered-gradient relative error is 1.30e−10
+and the free residual is 1.88e−15. The design and passive-role geometry
+are unchanged across policies. The selected region is fixed by geometry;
+an error estimator and reoptimized or realized-solid comparisons remain
+open. DoF counts describe the size of the systems and do not establish
+a runtime advantage.

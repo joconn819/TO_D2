@@ -137,6 +137,48 @@ class Fixture:
         return np.clip(trial - hi * volume_gradient, .001, 1.)
 
 
+def quadratic_reference(design):
+    """Independent tensor-product Q2 solve on the 4x4 analysis grid."""
+    fixture = Fixture('coarse')
+    rho = fixture.filter @ design
+    points, weights = np.polynomial.legendre.leggauss(3)
+    points, weights = (points + 1)/2, weights/2
+    stiffness = np.zeros((9, 9))
+    load = np.zeros(9)
+
+    def basis(t):
+        return (np.array([2*(t-.5)*(t-1), 4*t*(1-t), 2*t*(t-.5)]),
+                np.array([4*t-3, 4-8*t, 4*t-1]))
+
+    for x, wx in zip(points, weights):
+        for y, wy in zip(points, weights):
+            bx, dx = basis(x)
+            by, dy = basis(y)
+            shape = np.kron(by, bx)
+            gradient = np.stack((4*np.kron(by, dx), 4*np.kron(dy, bx)), axis=1)
+            weight = wx*wy/16
+            stiffness += gradient @ gradient.T * weight
+            load += shape * weight
+    rows, cols, values = [], [], []
+    rhs = np.zeros(81)
+    for j in range(4):
+        for i in range(4):
+            parent = j*4+i
+            role = fixture.roles[parent]
+            r = (rho[fixture.active_lookup[parent]] if role == 'design'
+                 else 1. if role == 'solid' else 0.)
+            ids = [(2*j+b)*9+2*i+a for b in range(3) for a in range(3)]
+            rows.extend(np.repeat(ids, 9))
+            cols.extend(np.tile(ids, 9))
+            values.extend(((.001+.999*r**3)*stiffness).ravel())
+            np.add.at(rhs, ids, load)
+    matrix = coo_matrix((values, (rows, cols)), shape=(81, 81)).tocsr()
+    free = np.array([i for i in range(81) if i % 9 != 0])
+    temperature = np.zeros(81)
+    temperature[free] = spsolve(matrix[free][:, free], rhs[free])
+    return float(rhs @ temperature)
+
+
 def run():
     coarse, local, uniform = (Fixture(p) for p in ('coarse', 'local', 'uniform'))
     x = .4 + .03 * np.sin(np.arange(len(coarse.active)) * .7)
@@ -159,6 +201,7 @@ def run():
     uninterrupted = local.step(local.step(first))
     replayed = local.step(local.step(np.array(restored['design'])))
     return {'coarse': before, 'local': after, 'uniform': fine,
+            'quadratic': {'compliance': quadratic_reference(x), 'dofs': 81},
             'directional_finite_difference': fd, 'directional_adjoint': analytic,
             'directional_relative_error': abs(fd-analytic) / max(abs(fd), abs(analytic), 1e-12),
             'checkpoint_replay_max_error': float(np.max(np.abs(uninterrupted-replayed))),

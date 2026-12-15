@@ -7,6 +7,9 @@
 #include <deal.II/fe/fe_q.h>
 #include <deal.II/fe/fe_values.h>
 #include <deal.II/grid/grid_generator.h>
+#include <deal.II/hp/fe_collection.h>
+#include <deal.II/hp/fe_values.h>
+#include <deal.II/hp/q_collection.h>
 #include <deal.II/lac/affine_constraints.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
 #include <deal.II/lac/sparse_direct.h>
@@ -25,7 +28,8 @@ namespace topd2
     const std::string &policy, const std::vector<double> &design)
   {
     using namespace dealii;
-    if (policy != "coarse" && policy != "local" && policy != "uniform")
+    if (policy != "coarse" && policy != "local" && policy != "uniform" &&
+        policy != "p" && policy != "hp")
       throw std::invalid_argument("unknown local heat refinement policy");
     std::array<int, 16> active_index;
     active_index.fill(-1);
@@ -66,7 +70,7 @@ namespace topd2
     GridGenerator::subdivided_hyper_cube(triangulation, 4, 0., 1.);
     if (policy == "uniform")
       triangulation.refine_global(1);
-    else if (policy == "local")
+    else if (policy == "local" || policy == "hp")
       {
         for (const auto &cell : triangulation.active_cell_iterators())
           if (cell->center()[0] > .5 && cell->center()[1] > .5)
@@ -78,9 +82,20 @@ namespace topd2
         if (face->at_boundary() && std::abs(face->center()[0]) < 1e-12)
           face->set_boundary_id(1);
 
-    FE_Q<2> element(1);
+    hp::FECollection<2> elements;
+    elements.push_back(FE_Q<2>(1));
+    elements.push_back(FE_Q<2>(2));
     DoFHandler<2> dofs(triangulation);
-    dofs.distribute_dofs(element);
+    unsigned int q2_cells = 0;
+    for (const auto &cell : dofs.active_cell_iterators())
+      if (policy == "p" ||
+          (policy == "hp" && cell->center()[0] > .75 &&
+           cell->center()[1] > .75))
+        {
+          cell->set_active_fe_index(1);
+          ++q2_cells;
+        }
+    dofs.distribute_dofs(elements);
     AffineConstraints<double> constraints;
     DoFTools::make_hanging_node_constraints(dofs, constraints);
     const auto hanging = constraints.n_constraints();
@@ -93,13 +108,11 @@ namespace topd2
     pattern.copy_from(dynamic);
     SparseMatrix<double> matrix(pattern);
     Vector<double> rhs(dofs.n_dofs()), solution(dofs.n_dofs()), residual(dofs.n_dofs());
-    const QGauss<2> quadrature(2);
-    FEValues<2> fe(element, quadrature,
-                   update_values | update_gradients | update_JxW_values);
-    const unsigned int nd = element.n_dofs_per_cell();
-    FullMatrix<double> local(nd, nd);
-    Vector<double> load(nd);
-    std::vector<types::global_dof_index> indices(nd);
+    hp::QCollection<2> quadratures;
+    quadratures.push_back(QGauss<2>(2));
+    quadratures.push_back(QGauss<2>(3));
+    hp::FEValues<2> hp_fe(elements, quadratures,
+                         update_values | update_gradients | update_JxW_values);
     const auto parent = [](const auto &cell) {
       const auto c = cell->center();
       return std::min(3u, unsigned(c[1] * 4)) * 4 +
@@ -109,6 +122,8 @@ namespace topd2
     result.analysis_cells = triangulation.n_active_cells();
     result.design_cells = active_count;
     result.hanging_nodes = hanging;
+    result.degrees_of_freedom = dofs.n_dofs();
+    result.q2_cells = q2_cells;
     for (const auto &cell : dofs.active_cell_iterators())
       {
         const unsigned int p = parent(cell);
@@ -121,10 +136,13 @@ namespace topd2
         for (const auto &face : cell->face_iterators())
           if (face->at_boundary() && face->boundary_id() == 1)
             result.sink_length += face->measure();
-        local = 0;
-        load = 0;
-        fe.reinit(cell);
-        for (unsigned int q = 0; q < quadrature.size(); ++q)
+        hp_fe.reinit(cell);
+        const auto &fe = hp_fe.get_present_fe_values();
+        const unsigned int nd = cell->get_fe().n_dofs_per_cell();
+        FullMatrix<double> local(nd, nd);
+        Vector<double> load(nd);
+        std::vector<types::global_dof_index> indices(nd);
+        for (unsigned int q = 0; q < fe.n_quadrature_points; ++q)
           for (unsigned int i = 0; i < nd; ++i)
             {
               load(i) += fe.shape_value(i, q) * fe.JxW(q);
@@ -148,10 +166,13 @@ namespace topd2
         const int index = active_index[parent(cell)];
         if (index < 0)
           continue;
+        const unsigned int nd = cell->get_fe().n_dofs_per_cell();
+        std::vector<types::global_dof_index> indices(nd);
         cell->get_dof_indices(indices);
-        fe.reinit(cell);
+        hp_fe.reinit(cell);
+        const auto &fe = hp_fe.get_present_fe_values();
         double energy = 0;
-        for (unsigned int q = 0; q < quadrature.size(); ++q)
+        for (unsigned int q = 0; q < fe.n_quadrature_points; ++q)
           {
             Tensor<1, 2> gradient;
             for (unsigned int i = 0; i < nd; ++i)

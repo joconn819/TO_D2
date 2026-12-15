@@ -82,7 +82,11 @@ now verifies a distinct design grid, inherited roles, physical filter radius,
 hanging-node assembly, and checkpoint replay at a local refinement boundary.
 A deal.II model and focused CTest now match the independent responses and
 verify the filtered derivative and checkpoint replay. Case-file integration,
-general local policies, and hp policies remain open under 2.D.4–2.D.5.
+general local policies remain open under 2.D.4. A selected hp policy now
+uses Q2 on four locally refined cells and passes a filtered gradient check.
+The 57-DoF response is 3.22037 versus 3.27368 for uniform Q1 refinement
+at 81 DoFs. Global Q2 matches an independent assembly. Estimator-driven
+selection and realized-geometry comparisons remain open under 2.D.5.
 
 The dated notes below are history;
 the [eight-stage roadmap](#work-order-and-parallel-work) defines the broader
