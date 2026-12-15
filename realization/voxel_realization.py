@@ -266,7 +266,8 @@ def realize_vtu_to_voxel_solid(
     retained in the record. This exports geometry only; it does not perform a
     solid finite-element reanalysis.
     """
-    input_path = Path(density_vtu).resolve()
+    input_path = (None if isinstance(density_vtu, DensityGrid3D)
+                  else Path(density_vtu).resolve())
     stl_destination = Path(stl_path).resolve()
     record_destination = Path(record_path).resolve()
     mask_destination = None if mask_path is None else Path(mask_path).resolve()
@@ -279,7 +280,7 @@ def realize_vtu_to_voxel_solid(
     run_id = _nonempty_text(source_run_id, "source_run_id")
     declared_units = _nonempty_text(units, "units")
 
-    grid = read_vtu_density_3d(input_path)
+    grid = density_vtu if input_path is None else read_vtu_density_3d(input_path)
     mask = threshold_mask(grid, threshold)
     threshold_retained_voxels = sum(
         value for plane in mask for row in plane for value in row

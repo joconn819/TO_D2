@@ -19,6 +19,8 @@ REALIZATION_PATH = Path(__file__).resolve().parents[1] / "realization"
 sys.path.insert(0, str(REALIZATION_PATH))
 from boundary_attachments import BoundaryAttachment  # noqa: E402
 from boundary_attachments_3d import BoundaryAttachment3D  # noqa: E402
+from density_input import DensityGrid2D  # noqa: E402
+from density_grid_3d import DensityGrid3D  # noqa: E402
 from realization_pipeline import (  # noqa: E402
     realize_gmsh_active_density_to_solid,
     realize_vtu_to_mbb_full_solid,
@@ -68,7 +70,7 @@ def _case_voxel_attachments_3d(case):
 
 
 def _realize_density_field(case, density_field, output_prefix, source_run_id=None):
-    """Extract and validate the configured solid from an existing density VTU."""
+    """Extract the configured solid from a density grid or saved VTU."""
     source_run_id = source_run_id or case["name"]
     output_prefix = Path(output_prefix)
     if case["dimension"] == 3:
@@ -125,6 +127,31 @@ def _realize_density_field(case, density_field, output_prefix, source_run_id=Non
         attachments=_case_realization_attachments(case),
         physics=case["physics"],
     )
+
+
+def _density_grid_from_memory(case, values):
+    """Convert x-fast physical densities into the realization grid convention."""
+    mesh = case["mesh"]
+    dimension = case["dimension"]
+    counts = tuple(mesh["effective_subdivisions"][:dimension])
+    dimensions = tuple(mesh[key] for key in ("width", "height", "depth")[:dimension])
+    origin = tuple(mesh["origin"])
+    if (not isinstance(values, list) or len(values) != math.prod(counts) or
+            any(not isinstance(value, (int, float)) or not math.isfinite(value) or
+                not 0.0 <= value <= 1.0 for value in values)):
+        raise ValueError("compiled optimizer returned invalid physical densities")
+    spacing = tuple(length / count for length, count in zip(dimensions, counts))
+    nx, ny = counts[:2]
+    rows = tuple(tuple(values[y * nx:(y + 1) * nx])
+                 for y in range(ny))
+    if dimension == 2:
+        return DensityGrid2D(nx, ny, origin, spacing, dimensions, rows)
+    planes = tuple(
+        tuple(tuple(values[(z * ny + y) * nx:(z * ny + y + 1) * nx])
+              for y in range(ny))
+        for z in range(counts[2])
+    )
+    return DensityGrid3D(nx, ny, counts[2], origin, spacing, dimensions, planes)
 
 
 def _domain_role_map(case):
@@ -1120,12 +1147,10 @@ def main():
     )
     if args.no_realization:
         resolved_case["realization"]["enabled"] = False
-    if (resolved_case["outputs"]["density_field"] == "none" and
-            resolved_case["realization"]["enabled"]):
-        parser.error(
-            "density output cannot be disabled while realization is enabled; "
-            "use --no-realization to run optimization only"
-        )
+    realize_in_memory = (
+        resolved_case["outputs"]["density_field"] == "none" and
+        resolved_case["realization"]["enabled"]
+    )
     resolved_case["outputs"]["directory"] = str(output_directory)
     output_prefix = output_directory / case["name"]
     staged_initial_design_path, initial_design_values_path = _stage_initial_design(
@@ -1318,6 +1343,8 @@ def main():
         ]).lower(),
         "--output-prefix", str(output_prefix),
     ]
+    if realize_in_memory:
+        command.extend(["--density-memory", "true"])
     if checkpoint_requested:
         command.extend([
             "--checkpoint-file", str(args.checkpoint_file),
@@ -1494,11 +1521,29 @@ def main():
                 )
     if bool(args.gnu_time) != bool(args.gnu_time_log):
         parser.error("--gnu-time and --gnu-time-log must be provided together")
-    if args.gnu_time:
-        timed_command = [args.gnu_time, "-v", "-o", args.gnu_time_log, *command]
-        application_result = subprocess.run(timed_command, check=False)
+    timed_command = ([args.gnu_time, "-v", "-o", args.gnu_time_log, *command]
+                     if args.gnu_time else command)
+    memory_grid = None
+    if realize_in_memory:
+        application_result = subprocess.run(
+            timed_command, check=False, text=True, stdout=subprocess.PIPE)
+        marker = "TO_D2_DENSITY_JSON "
+        density_lines = []
+        for line in application_result.stdout.splitlines():
+            if line.startswith(marker):
+                density_lines.append(line[len(marker):])
+            else:
+                print(line)
+        if application_result.returncode == 0:
+            if len(density_lines) != 1:
+                parser.error("compiled optimizer did not return one physical density field")
+            try:
+                memory_grid = _density_grid_from_memory(
+                    case, json.loads(density_lines[0]))
+            except (ValueError, TypeError) as error:
+                parser.error(f"invalid in-memory density field: {error}")
     else:
-        application_result = subprocess.run(command, check=False)
+        application_result = subprocess.run(timed_command, check=False)
     design_csv_path = Path(str(output_prefix) + ".design.csv")
     if application_result.returncode == 0 and design_csv_path.is_file():
         with design_csv_path.open(newline="", encoding="utf-8") as stream:
@@ -1533,7 +1578,8 @@ def main():
         record_path = Path(str(output_prefix) + ".realization.json")
         try:
             _realize_density_field(
-                case, Path(str(output_prefix) + ".vtu"), output_prefix
+                case, memory_grid if realize_in_memory else
+                Path(str(output_prefix) + ".vtu"), output_prefix
             )
         except (OSError, ValueError, RuntimeError) as error:
             print(f"3D voxel realization failed: {error}", file=sys.stderr)
@@ -1585,7 +1631,8 @@ def main():
 
     try:
         _realize_density_field(
-            case, Path(str(output_prefix) + ".vtu"), output_prefix
+            case, memory_grid if realize_in_memory else
+            Path(str(output_prefix) + ".vtu"), output_prefix
         )
     except (OSError, ValueError, RuntimeError) as error:
         print(f"realization failed: {error}", file=sys.stderr)

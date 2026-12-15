@@ -106,7 +106,8 @@ def realize_vtu_to_solid(
     attachments preserve support and load cells. All geometry and record
     values are validated before artifacts are written.
     """
-    input_path = Path(density_vtu).resolve()
+    input_path = (None if isinstance(density_vtu, DensityGrid2D)
+                  else Path(density_vtu).resolve())
     output_paths = [Path(profile_path).resolve(), Path(stl_path).resolve(),
                     Path(record_path).resolve()]
     if len(set(output_paths)) != len(output_paths) or input_path in output_paths:
@@ -116,7 +117,8 @@ def realize_vtu_to_solid(
 
     if physics not in {"elasticity", "heat"}:
         raise ValueError("realization physics must be elasticity or heat")
-    density_profile = profile_from_vtu(input_path, threshold)
+    density_profile = (extract_profile(density_vtu, threshold) if input_path is None
+                       else profile_from_vtu(input_path, threshold))
     attached = add_boundary_attachments(density_profile, attachments)
     if physics == "heat":
         if (not attached.sink_tags or attached.support_tags or attached.load_tags):
@@ -407,7 +409,8 @@ def realize_vtu_to_mbb_solid(
     point_force: float = -1.0,
 ) -> MBBRealizationResult:
     """Create a connected half-MBB planar profile, STL, and tagged BC record."""
-    input_path = Path(density_vtu).resolve()
+    input_path = (None if isinstance(density_vtu, DensityGrid2D)
+                  else Path(density_vtu).resolve())
     output_paths = [Path(profile_path).resolve(), Path(stl_path).resolve(),
                     Path(record_path).resolve()]
     if len(set(output_paths)) != len(output_paths) or input_path in output_paths:
@@ -417,7 +420,7 @@ def realize_vtu_to_mbb_solid(
             not math.isfinite(point_force) or point_force >= 0.0):
         raise ValueError("invalid half-MBB threshold, thickness, or point force")
 
-    grid = read_vtu_density(input_path)
+    grid = density_vtu if input_path is None else read_vtu_density(input_path)
     (mask, threshold_cells, added_corner_cells, removed_island_cells,
      added_manifold_cells) = _mbb_connected_mask(grid, threshold)
     binary_grid = DensityGrid2D(
@@ -590,7 +593,8 @@ def realize_vtu_to_mbb_full_solid(
     point_force: float = -1.0,
 ) -> MBBRealizationResult:
     """Create a whole-cell STL for the full-domain MBB-style adaptation."""
-    input_path = Path(density_vtu).resolve()
+    input_path = (None if isinstance(density_vtu, DensityGrid2D)
+                  else Path(density_vtu).resolve())
     output_paths = [Path(profile_path).resolve(), Path(stl_path).resolve(),
                     Path(record_path).resolve()]
     if len(set(output_paths)) != len(output_paths) or input_path in output_paths:
@@ -600,7 +604,7 @@ def realize_vtu_to_mbb_full_solid(
             not math.isfinite(point_force) or point_force >= 0.0):
         raise ValueError("invalid full-domain MBB threshold, thickness, or point force")
 
-    grid = read_vtu_density(input_path)
+    grid = density_vtu if input_path is None else read_vtu_density(input_path)
     (mask, threshold_cells, added_attachment_cells, removed_island_cells,
      added_manifold_cells) = _mbb_full_connected_mask(grid, threshold)
     binary_grid = DensityGrid2D(

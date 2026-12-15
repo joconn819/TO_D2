@@ -8,6 +8,13 @@ Regularization, density mapping and iterative solver screens are complete.
 Next audit output and checkpoint coverage and the large-tier convergence
 gates. Plain 2D elasticity CG remains unqualified at 20 updates.
 
+The [in-memory realization test](benchmarks/density-memory-realization.md)
+now covers saved-field and no-density-output paths for both physics and
+dimensions and both MBB variants. Cellwise densities agree within VTU Float32
+precision. Geometry and reanalysis artifacts match byte for byte. The
+structured transfer allocates a temporary triangulation and density buffers
+only when requested. Large-tier output and checkpoint coverage remains open.
+
 The [regularization probes](docs/assets/data/c3-regularization-20261214/README.md)
 cover none, gradient and double-well on all four large grids, alongside the
 existing phase-field screen. All 12 completed four updates at volume 0.4.

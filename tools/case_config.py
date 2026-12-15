@@ -511,7 +511,7 @@ def _validate_implicit_heat_reference(case, resolved, case_path):
         )
     if resolved["backend"] != "serial":
         raise CaseConfigError(
-            "sampled cut-heat cases currently require backend=serial"
+            "sampled cut-heat reference currently requires backend=serial"
         )
     if nested_optimization:
         if resolved["outputs"]["density_field"] not in {"final", "none"}:

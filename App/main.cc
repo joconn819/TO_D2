@@ -13,6 +13,8 @@
 #include "../Optimizers/DenseEqualitySQP.hpp"
 
 #include <Kokkos_Core.hpp>
+#include <deal.II/grid/grid_generator.h>
+#include <deal.II/grid/tria.h>
 
 #include <boost/property_tree/json_parser.hpp>
 #include <boost/property_tree/ptree.hpp>
@@ -41,6 +43,48 @@
 
 namespace
 {
+  template <int dim>
+  void
+  write_density_memory(const std::array<unsigned int, dim> &counts,
+                       const std::vector<double> &density)
+  {
+    std::vector<unsigned int> subdivisions(counts.begin(), counts.end());
+    dealii::Triangulation<dim> triangulation;
+    dealii::Point<dim> upper;
+    for (unsigned int axis = 0; axis < dim; ++axis)
+      upper[axis] = 1.0;
+    dealii::GridGenerator::subdivided_hyper_rectangle(
+      triangulation, subdivisions, dealii::Point<dim>(), upper);
+    if (triangulation.n_active_cells() != density.size())
+      throw std::invalid_argument("density memory grid size mismatch");
+    std::vector<double> ordered(density.size());
+    for (const auto &cell : triangulation.active_cell_iterators())
+      {
+        const auto center = cell->center();
+        std::size_t index = 0;
+        std::size_t stride = 1;
+        for (unsigned int axis = 0; axis < dim; ++axis)
+          {
+            const auto coordinate = std::min(
+              counts[axis] - 1,
+              static_cast<unsigned int>(center[axis] * counts[axis]));
+            index += stride * coordinate;
+            stride *= counts[axis];
+          }
+        ordered[index] = density[cell->active_cell_index()];
+      }
+    std::cout << "\nTO_D2_DENSITY_JSON [" << std::setprecision(17);
+    for (std::size_t i = 0; i < ordered.size(); ++i)
+      {
+        if (!std::isfinite(ordered[i]) || ordered[i] < 0.0 || ordered[i] > 1.0)
+          throw std::invalid_argument("physical density must be in [0, 1]");
+        if (i != 0)
+          std::cout << ',';
+        std::cout << ordered[i];
+      }
+    std::cout << "]\n";
+  }
+
   std::unordered_map<std::string, std::string> parse_arguments(const int argc,
                                                                char **argv)
   {
@@ -3762,6 +3806,10 @@ int main(int argc, char **argv)
         "final" : required(options, "--density-output");
       if (density_output != "final" && density_output != "none")
         throw std::invalid_argument("--density-output must be final or none");
+      const std::string density_memory = options.count("--density-memory") == 0 ?
+        "false" : required(options, "--density-memory");
+      if (density_memory != "true" && density_memory != "false")
+        throw std::invalid_argument("--density-memory must be true or false");
       const auto stress_metric_option =
         options.find("--report-maximum-von-mises-stress");
       const bool report_maximum_von_mises_stress =
@@ -4504,6 +4552,16 @@ int main(int argc, char **argv)
                   output_prefix.string() + ".vtu",
                   geometry_2d);
             }
+          if (density_memory == "true")
+            {
+              if (dimension == 3)
+                write_density_memory<3>(
+                  {{subdivisions_x, subdivisions_y, subdivisions_z}},
+                  result.final_density);
+              else
+                write_density_memory<2>(
+                  {{subdivisions_x, subdivisions_y}}, result.final_density);
+            }
           write_optimization_summary_json(
             output_prefix, "elasticity", result.initial_compliance,
             result.final_compliance, result.final_volume_fraction,
@@ -5042,6 +5100,16 @@ int main(int argc, char **argv)
                   subdivisions_z,
                   result.final_density,
                   output_prefix.string() + ".vtu");
+            }
+          if (density_memory == "true")
+            {
+              if (dimension == 3)
+                write_density_memory<3>(
+                  {{subdivisions_x, subdivisions_y, subdivisions_z}},
+                  result.final_density);
+              else
+                write_density_memory<2>(
+                  {{subdivisions_x, subdivisions_y}}, result.final_density);
             }
           write_optimization_summary_json(
             output_prefix, "heat", result.initial_objective,
