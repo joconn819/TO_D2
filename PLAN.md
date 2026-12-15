@@ -4,9 +4,8 @@
 
 **Active task: 2.C.3, remaining large-grid switch coverage.** The 6.B.4
 A–D queue is accounted for below. Follow the stage dependencies in order.
-The regularization screen is complete; next screen the remaining density
-mapping and projection settings, then audit solver, output, and option
-coverage and the large-tier convergence gates.
+Regularization and density mapping screens are complete. Next audit solver,
+output and option coverage and the large-tier convergence gates.
 
 The [regularization probes](docs/assets/data/c3-regularization-20261214/README.md)
 cover none, gradient and double-well on all four large grids, alongside the
@@ -16,6 +15,12 @@ the 5e−9 requested-tolerance retries pass. The runs used a serialized 4 GiB
 process cap and one thread. See [the report](benchmarks/c3-regularization.md)
 for commands and measurements. These are switch probes, and convergence
 remains open.
+
+The [mapping probes](docs/assets/data/c3-mapping-20261214/README.md)
+cover identity, sensitivity, density and fixed/continued single projection
+on all four grids. All 20 passed the volume and true-residual gates at four
+updates. The [report](benchmarks/c3-mapping.md) records measurements and
+reproduction. Existing robust projection probes cover the remaining mode.
 The dated notes below are history;
 the [eight-stage roadmap](#work-order-and-parallel-work) defines the broader
 release gates. Finishing a ticket does not close a stage.
