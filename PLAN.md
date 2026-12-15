@@ -42,6 +42,14 @@ Q1 by 2.22% using 193 versus 289 DoFs. All five thresholded masks match after
 four sink attachment cells are added. Broader policies and physics remain open.
 The serial build, all 255 CTests, and 364 Python tests pass with 14 skips.
 
+The next 2.D.5 increment adds a 2D plane-strain elasticity transfer fixture
+using the shared physical design filter. Its hp gradient and load checks
+pass. On the fixed 6×4 design, hp uses 162 DoFs versus 234 for uniform Q1,
+but compliance differs by 8.74%. See the
+[elasticity transfer report](benchmarks/local-elasticity-transfer.md).
+The full 256-test CTest run passes. Case integration, geometry
+comparisons and 3D policies remain open.
+
 **Active task: 2.C.3, remaining large-grid switch coverage.** The 6.B.4
 A–D queue is accounted for below. Follow the stage dependencies in order.
 Regularization, density mapping and iterative solver screens are complete.

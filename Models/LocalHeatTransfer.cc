@@ -42,72 +42,19 @@ namespace topd2
     if (policy != "coarse" && policy != "local" && policy != "uniform" &&
         policy != "p" && policy != "hp")
       throw std::invalid_argument("unknown local heat refinement policy");
-    if (problem.nx == 0 || problem.ny == 0 ||
-        static_cast<unsigned long long>(problem.nx) * problem.ny > 100000 ||
-        !std::isfinite(problem.width) || problem.width <= 0 ||
-        !std::isfinite(problem.height) || problem.height <= 0 ||
-        !std::isfinite(problem.filter_radius) || problem.filter_radius <= 0 ||
-        !std::isfinite(problem.conductivity) ||
+    if (!std::isfinite(problem.conductivity) ||
         !std::isfinite(problem.void_conductivity) ||
         problem.void_conductivity <= 0 ||
         problem.conductivity <= problem.void_conductivity ||
         !std::isfinite(problem.source) || problem.source == 0)
       throw std::invalid_argument("invalid local heat problem");
+    const auto transfer = make_local_design_transfer(problem, design);
+    const auto &active_index = transfer.active_index;
+    const auto &rho = transfer.density;
     const unsigned int cells = problem.nx * problem.ny;
-    if (problem.roles.size() != cells)
-      throw std::invalid_argument("local heat role count mismatch");
-    std::vector<int> active_index(cells, -1);
-    std::vector<unsigned int> parents;
-    unsigned int active_count = 0;
-    for (unsigned int p = 0; p < cells; ++p)
-      {
-        if (problem.roles[p] < -1 || problem.roles[p] > 1)
-          throw std::invalid_argument("invalid local heat role");
-        if (problem.roles[p] == 0)
-          {
-            active_index[p] = active_count++;
-            parents.push_back(p);
-          }
-      }
-    if (!active_count)
-      throw std::invalid_argument("local heat problem needs design cells");
-    if (design.size() != active_count)
-      throw std::invalid_argument("local heat design size mismatch");
-    for (const double x : design)
-      if (!std::isfinite(x) || x < .001 || x > 1)
-        throw std::invalid_argument("local heat design outside bounds");
-
-    using Weight = std::pair<unsigned int, double>;
-    std::vector<std::vector<Weight>> filter(active_count);
-    const double dx_cell = problem.width / problem.nx;
-    const double dy_cell = problem.height / problem.ny;
-    std::vector<double> rho(active_count, 0.), physical_gradient(active_count, 0.);
-    for (unsigned int i = 0; i < active_count; ++i)
-      {
-        double sum = 0;
-        const int x = parents[i] % problem.nx, y = parents[i] / problem.nx;
-        const int rx = static_cast<int>(std::min<double>(problem.nx,
-          std::ceil(problem.filter_radius / dx_cell)));
-        const int ry = static_cast<int>(std::min<double>(problem.ny,
-          std::ceil(problem.filter_radius / dy_cell)));
-        for (int yy = std::max(0, y - ry); yy <= std::min(int(problem.ny)-1, y+ry); ++yy)
-          for (int xx = std::max(0, x - rx); xx <= std::min(int(problem.nx)-1, x+rx); ++xx)
-          {
-            const int j = active_index[yy * problem.nx + xx];
-            const double weight = problem.filter_radius -
-              std::hypot((xx-x)*dx_cell, (yy-y)*dy_cell);
-            if (j >= 0 && weight > 0)
-              {
-                filter[i].emplace_back(j, weight);
-                sum += weight;
-              }
-          }
-        for (auto &entry : filter[i])
-          {
-            entry.second /= sum;
-            rho[i] += entry.second * design[entry.first];
-          }
-      }
+    const unsigned int active_count = rho.size();
+    const double dx_cell = transfer.dx, dy_cell = transfer.dy;
+    std::vector<double> physical_gradient(active_count, 0.);
 
     Triangulation<2> triangulation;
     GridGenerator::subdivided_hyper_rectangle(
@@ -233,14 +180,8 @@ namespace topd2
           (problem.conductivity - problem.void_conductivity) *
           rho[index] * rho[index] * energy;
       }
-    result.gradient.assign(active_count, 0.);
-    result.volume_gradient.assign(active_count, 0.);
-    for (unsigned int i = 0; i < active_count; ++i)
-      for (const auto &entry : filter[i])
-        {
-          result.gradient[entry.first] += entry.second * physical_gradient[i];
-          result.volume_gradient[entry.first] += entry.second / active_count;
-        }
+    result.gradient = transfer.transpose(physical_gradient);
+    result.volume_gradient = transfer.volume_gradient;
     return result;
   }
 }

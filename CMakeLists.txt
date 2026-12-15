@@ -201,6 +201,12 @@ if(BUILD_TESTING)
   set_tests_properties(local_heat_case PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
     ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  add_executable(test_local_elasticity_transfer
+    tests/test_local_elasticity_transfer.cc Models/LocalElasticityTransfer.cc)
+  deal_ii_setup_target(test_local_elasticity_transfer)
+  add_test(NAME local_elasticity_transfer COMMAND test_local_elasticity_transfer)
+  set_tests_properties(local_elasticity_transfer PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
   add_executable(test_heat_optimization
     tests/test_heat_optimization.cc Models/Heat.cc)
   deal_ii_setup_target(test_heat_optimization)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "LocalDesignTransfer.hpp"
 #include <string>
 #include <vector>
 
@@ -21,13 +22,9 @@ namespace topd2
     std::vector<double> physical_density;
   };
 
-  struct LocalHeatTransferProblem
+  struct LocalHeatTransferProblem : LocalDesignGrid2D
   {
-    unsigned int nx = 4, ny = 4;
-    double width = 1, height = 1, filter_radius = .38;
     double conductivity = 1, void_conductivity = .001, source = 1;
-    // Row-major parents, increasing x first. -1 is void, 0 design, 1 solid.
-    std::vector<int> roles;
   };
 
   LocalHeatTransferResult evaluate_local_heat_transfer(
