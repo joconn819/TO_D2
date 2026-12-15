@@ -1,7 +1,9 @@
 #include "Elasticity.hpp"
 
 #include "Material.hpp"
+#include "../Responses/ElasticityStress.hpp"
 #include "../Design/DensityFilterFromPoints.hpp"
+#include "../Optimizers/ConstrainedMovingAsymptotes.hpp"
 #include "../Optimizers/MovingAsymptotes.hpp"
 #include "../Solvers/LinearSolver.hpp"
 
@@ -40,6 +42,7 @@ namespace topd2
       std::vector<types::global_dof_index> dofs;
       std::vector<double> unit_stiffness;
       std::vector<double> load;
+      std::vector<std::vector<std::array<double, 3>>> stress_strain_shapes;
       double measure = 0.0;
     };
 
@@ -79,6 +82,15 @@ namespace topd2
             problem.change_tolerance < 1.0))
         throw std::invalid_argument(
           "invalid L-bracket optimization settings");
+      if (problem.stress_constraint &&
+          (!problem.plane_stress ||
+           !(std::isfinite(problem.stress_constraint->upper_bound) &&
+             problem.stress_constraint->upper_bound > 0 &&
+             std::isfinite(problem.stress_constraint->scale) &&
+             problem.stress_constraint->scale > 0 &&
+             std::isfinite(problem.stress_constraint->ks_parameter) &&
+             problem.stress_constraint->ks_parameter > 0)))
+        throw std::invalid_argument("invalid L-bracket stress constraint");
       if (!Kokkos::is_initialized())
         throw std::logic_error("Kokkos must be initialized before optimization");
 
@@ -119,7 +131,8 @@ namespace topd2
       const QGauss<2> quadrature(2);
       const QGauss<1> face_quadrature(2);
       FEValues<2> fe_values(finite_element, quadrature,
-                            update_gradients | update_JxW_values);
+                            update_gradients | update_JxW_values |
+                            update_quadrature_points);
       FEFaceValues<2> face_values(finite_element, face_quadrature,
                                   update_values | update_JxW_values);
       const FEValuesExtractors::Vector displacement(0);
@@ -161,6 +174,23 @@ namespace topd2
           cell->get_dof_indices(cells[cell_index].dofs);
           unit_matrix = 0.0;
           fe_values.reinit(cell);
+          if (problem.stress_constraint)
+            for (unsigned int q = 0; q < quadrature.size(); ++q)
+              {
+                const auto point = fe_values.quadrature_point(q);
+                const double x = point[0], y = point[1];
+                if (y >= .9 || std::hypot(x-.4, y-.4) < .1 ||
+                    std::hypot(x-.975, y-.4) < .1)
+                  continue;
+                std::vector<std::array<double, 3>> shapes(dofs_per_cell);
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  {
+                    const auto strain =
+                      fe_values[displacement].symmetric_gradient(i, q);
+                    shapes[i] = {{strain[0][0], strain[1][1], strain[0][1]}};
+                  }
+                cells[cell_index].stress_strain_shapes.push_back(shapes);
+              }
           for (unsigned int i = 0; i < dofs_per_cell; ++i)
             for (unsigned int j = 0; j < dofs_per_cell; ++j)
               for (unsigned int q = 0; q < quadrature.size(); ++q)
@@ -271,13 +301,16 @@ namespace topd2
                                      n_cells);
       Kokkos::deep_copy(host_initial_volume_gradient, design_gradient);
       MovingAsymptotes<ExecutionSpace> mma;
+      ConstrainedMovingAsymptotes<ExecutionSpace> constrained_mma;
 
       struct Evaluation
       {
         double compliance = 0.0;
         double volume = 0.0;
         double residual = 0.0;
+        double stress = 0.0;
         std::vector<double> physical_gradient;
+        std::vector<double> stress_gradient;
       };
       const double maximum_volume =
         problem.volume_fraction * active_domain_measure;
@@ -338,6 +371,83 @@ namespace topd2
             evaluation.physical_gradient[cell_index] =
               -derivative * unit_energy;
           }
+        if (problem.stress_constraint)
+          {
+            std::vector<VonMisesEvaluation> samples;
+            for (unsigned int c = 0; c < n_cells; ++c)
+              {
+                const double modulus = problem.young_modulus * material_stiffness(
+                  host_density(c), 1., stiffness_floor, problem.simp_penalty,
+                  0., MaterialInterpolation::simp);
+                for (const auto &shapes : cells[c].stress_strain_shapes)
+                  {
+                    std::array<double, 3> strain{};
+                    for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                      for (unsigned int a = 0; a < 3; ++a)
+                        strain[a] += solution(cells[c].dofs[i]) * shapes[i][a];
+                    samples.push_back(evaluate_plane_stress_von_mises(
+                      strain[0], strain[1], strain[2], modulus,
+                      problem.poisson_ratio));
+                  }
+              }
+            if (samples.empty())
+              throw std::invalid_argument("L-bracket stress sampling region is empty");
+            std::vector<double> values;
+            values.reserve(samples.size());
+            for (const auto &sample : samples)
+              values.push_back(sample.value);
+            const double parameter = problem.stress_constraint->ks_parameter;
+            const auto ks = evaluate_ks_maximum_stress(values, parameter);
+            // The unnormalized KS bounds the largest sampled stress.
+            evaluation.stress = ks.value;
+            Vector<double> response_rhs(dof_handler.n_dofs());
+            Vector<double> adjoint(dof_handler.n_dofs());
+            std::size_t sample_index = 0;
+            for (unsigned int c = 0; c < n_cells; ++c)
+              {
+                local_rhs = 0.;
+                for (const auto &shapes : cells[c].stress_strain_shapes)
+                  {
+                    const auto &sample = samples[sample_index];
+                    const double weight = ks.sample_partials[sample_index++];
+                    for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                      for (unsigned int a = 0; a < 3; ++a)
+                        local_rhs(i) += weight * sample.strain_gradient[a] *
+                                        shapes[i][a];
+                  }
+                constraints.distribute_local_to_global(
+                  local_rhs, cells[c].dofs, response_rhs);
+              }
+            auto adjoint_options = problem.solver_options;
+            adjoint_options.use_initial_guess = false;
+            solve_linear_system(system_matrix, response_rhs, adjoint,
+                                problem.solver, adjoint_options);
+            constraints.distribute(adjoint);
+            evaluation.stress_gradient.assign(n_cells, 0.);
+            sample_index = 0;
+            for (unsigned int c = 0; c < n_cells; ++c)
+              {
+                const double derivative = material_stiffness_derivative(
+                  host_density(c), 1., stiffness_floor, problem.simp_penalty,
+                  0., MaterialInterpolation::simp);
+                double direct = 0.;
+                for (std::size_t q = 0; q < cells[c].stress_strain_shapes.size(); ++q)
+                  {
+                    direct += ks.sample_partials[sample_index] *
+                              samples[sample_index].young_modulus_gradient *
+                              problem.young_modulus * derivative;
+                    ++sample_index;
+                  }
+                double contraction = 0.;
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                    contraction += adjoint(cells[c].dofs[i]) *
+                      cells[c].unit_stiffness[
+                        static_cast<std::size_t>(i) * dofs_per_cell + j] *
+                      solution(cells[c].dofs[j]);
+                evaluation.stress_gradient[c] = direct - derivative * contraction;
+              }
+          }
         return evaluation;
       };
 
@@ -350,6 +460,7 @@ namespace topd2
       result.filter_neighbor_count = filter.neighbor_count();
       auto current = evaluate();
       result.initial_compliance = current.compliance;
+      result.initial_ks_von_mises_stress = current.stress;
       auto host_physical_gradient = Kokkos::create_mirror_view(
         physical_gradient);
       for (unsigned int i = 0; i < n_cells; ++i)
@@ -368,12 +479,24 @@ namespace topd2
           result.initial_design_volume_gradient[i] =
             host_initial_volume_gradient(i);
         }
+      if (problem.stress_constraint)
+        {
+          for (unsigned int i = 0; i < n_cells; ++i)
+            host_physical_gradient(i) = current.stress_gradient[i];
+          Kokkos::deep_copy(physical_gradient, host_physical_gradient);
+          filter.apply_transpose(physical_gradient, design_gradient);
+          const auto gradient = Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), design_gradient);
+          result.initial_design_stress_gradient.resize(n_cells);
+          for (unsigned int i = 0; i < n_cells; ++i)
+            result.initial_design_stress_gradient[i] = gradient(i);
+        }
       auto record = [&](const unsigned int iteration,
                         const double change,
                         const Evaluation &evaluation) {
         result.history.push_back({iteration, evaluation.compliance,
           evaluation.volume / active_domain_measure, change,
-          evaluation.residual});
+          evaluation.residual, evaluation.stress});
       };
       record(0, 0.0, current);
       for (unsigned int iteration = 0;
@@ -385,9 +508,41 @@ namespace topd2
             host_physical_gradient(i) = current.physical_gradient[i];
           Kokkos::deep_copy(physical_gradient, host_physical_gradient);
           filter.apply_transpose(physical_gradient, design_gradient);
-          mma.update(design, design_gradient, volume_gradient, updated,
-                     maximum_volume, problem.move_limit,
-                     problem.minimum_density, 1.0);
+          if (problem.stress_constraint)
+            {
+              View objective_gradient("gmsh_l_objective_gradient", n_cells);
+              Kokkos::deep_copy(objective_gradient, design_gradient);
+              for (unsigned int i = 0; i < n_cells; ++i)
+                host_physical_gradient(i) = current.stress_gradient[i] /
+                  problem.stress_constraint->scale;
+              Kokkos::deep_copy(physical_gradient, host_physical_gradient);
+              filter.apply_transpose(physical_gradient, design_gradient);
+              using GradientView = typename
+                ConstrainedMovingAsymptotes<ExecutionSpace>::ConstraintGradientView;
+              GradientView gradients("gmsh_l_constraint_gradients", 2, n_cells);
+              auto host_gradients = Kokkos::create_mirror_view(gradients);
+              const auto volume = Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), volume_gradient);
+              const auto stress = Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design_gradient);
+              for (unsigned int i = 0; i < n_cells; ++i)
+                {
+                  host_gradients(0, i) = volume(i);
+                  host_gradients(1, i) = stress(i);
+                }
+              Kokkos::deep_copy(gradients, host_gradients);
+              const std::vector<double> values{
+                current.volume - maximum_volume,
+                (current.stress - problem.stress_constraint->upper_bound) /
+                  problem.stress_constraint->scale};
+              constrained_mma.update(design, objective_gradient, gradients,
+                                     values, updated, problem.move_limit,
+                                     problem.minimum_density, 1.);
+            }
+          else
+            mma.update(design, design_gradient, volume_gradient, updated,
+                       maximum_volume, problem.move_limit,
+                       problem.minimum_density, 1.0);
           const auto host_old = Kokkos::create_mirror_view_and_copy(
             Kokkos::HostSpace(), design);
           const auto host_updated = Kokkos::create_mirror_view_and_copy(
@@ -408,6 +563,7 @@ namespace topd2
             }
         }
       result.final_compliance = current.compliance;
+      result.final_ks_von_mises_stress = current.stress;
       result.final_active_volume_fraction =
         current.volume / active_domain_measure;
       result.relative_solve_residual = current.residual;

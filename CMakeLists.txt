@@ -137,6 +137,23 @@ if(BUILD_TESTING)
     COMMAND test_linear_solver_warm_start)
   set_tests_properties(linear_solver_warm_start PROPERTIES RUN_SERIAL TRUE)
 
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME gmsh_l_bracket_stress_case
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_SOURCE_DIR}/tests/check_gmsh_l_bracket_stress.py"
+        --executable "$<TARGET_FILE:topd2>")
+    set_tests_properties(gmsh_l_bracket_stress_case PROPERTIES RUN_SERIAL TRUE
+      ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  endif()
+  add_executable(test_gmsh_l_bracket_stress
+    tests/test_gmsh_l_bracket_stress.cc Models/ElasticityGmshOptimization.cc)
+  deal_ii_setup_target(test_gmsh_l_bracket_stress)
+  target_link_libraries(test_gmsh_l_bracket_stress Kokkos::kokkos)
+  target_compile_definitions(test_gmsh_l_bracket_stress PRIVATE
+    TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
+  add_test(NAME gmsh_l_bracket_stress COMMAND test_gmsh_l_bracket_stress)
+  set_tests_properties(gmsh_l_bracket_stress PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   add_executable(test_local_heat_transfer
     tests/test_local_heat_transfer.cc Models/LocalHeatTransfer.cc)
   deal_ii_setup_target(test_local_heat_transfer)

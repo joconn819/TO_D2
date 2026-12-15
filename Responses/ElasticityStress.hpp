@@ -8,7 +8,7 @@
 
 namespace topd2
 {
-  struct PlaneStrainVonMisesEvaluation
+  struct VonMisesEvaluation
   {
     double value = 0.0;
     // Derivatives with respect to (epsilon_xx, epsilon_yy, epsilon_xy).
@@ -19,10 +19,36 @@ namespace topd2
     double young_modulus_gradient = 0.0;
   };
 
+  // The shear component is tensor strain, as in the plane-strain helper.
+  inline VonMisesEvaluation evaluate_plane_stress_von_mises(
+    const double xx, const double yy, const double xy,
+    const double young, const double nu)
+  {
+    if (!(std::isfinite(xx) && std::isfinite(yy) && std::isfinite(xy) &&
+          std::isfinite(young) && young > 0 && std::isfinite(nu) &&
+          nu > -1 && nu < .5))
+      throw std::invalid_argument("invalid plane-stress von Mises inputs");
+    const double a = young / (1 - nu*nu);
+    const double sx = a * (xx + nu*yy);
+    const double sy = a * (yy + nu*xx);
+    const double shear = young / (1 + nu) * xy;
+    VonMisesEvaluation result;
+    result.value = std::sqrt(std::max(0., sx*sx - sx*sy + sy*sy +
+                                            3*shear*shear));
+    if (result.value == 0)
+      return result;
+    const double dx = (sx - .5*sy) / result.value;
+    const double dy = (sy - .5*sx) / result.value;
+    result.strain_gradient = {{a*(dx + nu*dy), a*(dy + nu*dx),
+                                young/(1+nu)*3*shear/result.value}};
+    result.young_modulus_gradient = result.value / young;
+    return result;
+  }
+
   // Evaluate plane-strain von Mises stress and its local constitutive
   // derivatives. A zero-stress state uses the zero subgradient. This helper
   // does not include the elasticity state adjoint or design-field mapping.
-  inline PlaneStrainVonMisesEvaluation evaluate_plane_strain_von_mises(
+  inline VonMisesEvaluation evaluate_plane_strain_von_mises(
     const double strain_xx,
     const double strain_yy,
     const double strain_xy,
@@ -47,7 +73,7 @@ namespace topd2
     const double sigma_zz = young_modulus * lambda * strain_trace;
     const double sigma_xy = young_modulus * 2.0 * mu * strain_xy;
 
-    PlaneStrainVonMisesEvaluation result;
+    VonMisesEvaluation result;
     result.value = std::sqrt(
       0.5 * ((sigma_xx - sigma_yy) * (sigma_xx - sigma_yy) +
              (sigma_yy - sigma_zz) * (sigma_yy - sigma_zz) +

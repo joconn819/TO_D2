@@ -119,6 +119,8 @@ namespace topd2
     double poisson_ratio = 0.25;
     double vertical_resultant = -200e3;
     bool plane_stress = true;
+    // Optional fixed-region KS maximum stress for the true-notch bracket.
+    std::optional<ElasticityKsMaximumStressConstraint2D> stress_constraint;
     double volume_fraction = 0.4;
     double filter_radius = 0.036;
     double simp_penalty = 3.0;
@@ -142,6 +144,7 @@ namespace topd2
     double active_volume_fraction = 0.0;
     double maximum_design_change = 0.0;
     double relative_solve_residual = 0.0;
+    double ks_von_mises_stress = 0.0;
   };
 
   struct ElasticityGmshOptimizationResult
@@ -155,7 +158,10 @@ namespace topd2
     double final_compliance = 0.0;
     double final_active_volume_fraction = 0.0;
     double relative_solve_residual = 0.0;
+    double initial_ks_von_mises_stress = 0.0;
+    double final_ks_von_mises_stress = 0.0;
     std::vector<double> initial_design_objective_gradient;
+    std::vector<double> initial_design_stress_gradient;
     std::vector<double> initial_design_volume_gradient;
     std::size_t filter_neighbor_count = 0;
     unsigned int iterations = 0;

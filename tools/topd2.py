@@ -349,6 +349,13 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         "--solver-max-iterations",
         str(case["solver_options"]["maximum_iterations"]),
     ]
+    if case["constraints"]:
+        stress = case["constraints"][0]
+        command.extend([
+            "--ks-stress-upper-bound", str(stress["upper_bound"]),
+            "--ks-stress-scale", str(stress["scale"]),
+            "--ks-stress-parameter", str(stress["ks_parameter"]),
+        ])
     if bool(args.gnu_time) != bool(args.gnu_time_log):
         parser.error("--gnu-time and --gnu-time-log must be provided together")
     timed = ([args.gnu_time, "-v", "-o", args.gnu_time_log, *command]
@@ -387,9 +394,12 @@ def _run_gmsh_l_bracket_case(case, args, parser):
                 for index, center in enumerate(centers)
             )
     with history_path.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=(
+        fields = [
             "iteration", "compliance", "volume_fraction",
-            "max_design_change", "relative_solve_residual"),
+            "max_design_change", "relative_solve_residual"]
+        if case["constraints"]:
+            fields.append("ks_von_mises_stress")
+        writer = csv.DictWriter(stream, fieldnames=fields,
             lineterminator="\n")
         writer.writeheader()
         writer.writerows(history)

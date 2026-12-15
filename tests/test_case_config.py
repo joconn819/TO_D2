@@ -284,6 +284,19 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(mesh["bounding_grid_subdivisions"], [40, 40])
         self.assertEqual(mesh["effective_subdivisions"], [40, 40])
 
+    def test_gmsh_l_bracket_stress_constraint(self):
+        data = json.loads((ROOT / "cases" / "l-bracket-20x20-ks-stress.json").read_text())
+        resolved = load_case(self.write_case_in_cases_directory(data))
+        self.assertEqual(resolved["constraints"][0]["type"],
+                         "ks_maximum_von_mises_stress")
+        data["discretization"]["kinematics"] = "plane_strain"
+        with self.assertRaises(CaseConfigError):
+            load_case(self.write_case_in_cases_directory(data))
+        data["discretization"]["kinematics"] = "plane_stress"
+        data["constraints"][0]["upper_bound"] = 0
+        with self.assertRaisesRegex(CaseConfigError, "upper_bound must be positive"):
+            load_case(self.write_case_in_cases_directory(data))
+
     def test_accepts_gmsh_l_bracket_realization_from_named_boundary_groups(self):
         data = json.loads((ROOT / "cases" / "l-bracket-40x40.json").read_text())
         data["realization"]["enabled"] = True

@@ -75,3 +75,26 @@ python3 benchmarks/l_bracket_stress_optimization.py --n 20 --nz 2 --extruded-des
 [Recorded metrics, histories and cell densities](../docs/assets/data/l-bracket-stress/)
 include the independent-cell 3D attempt. Omit `--extruded-design` to
 reproduce that attempt.
+
+## Native 2D case
+
+The case `cases/l-bracket-20x20-ks-stress.json` now runs through the
+application's true-notch plane-stress Gmsh path. It uses the same fixed
+sampling region as the independent reference. The native KS is the
+unnormalized, conservative log-sum-exp maximum over 904 samples. The
+reference log-mean-exp differs by `log(904)/2 = 3.4034146802` on this grid.
+The filtered adjoint passes a directional finite-difference check at
+3.99e−6 relative. After the constant shift, the initial KS value agrees
+with the independent reference within 2e−10 absolute.
+The native constrained MMA pilot uses a stress limit of 36.1223,
+obtained by adding the same shift to 1.2 times the initial reference
+log-mean-exp value. After 100 updates, compliance falls from
+1678.03 to 405.19, volume is 0.399991, and KS is 36.1285. The stress violation divided by the declared scale is
+2.28e−4. The run reaches the iteration cap with a
+maximum design change of 0.0225, so convergence and strict feasibility
+remain open.
+
+[Native history and density](../docs/assets/data/l-bracket-native-stress/)
+are archived with the case output. The focused tests are
+`gmsh_l_bracket_stress` and `gmsh_l_bracket_stress_case`. The 3D
+optimization remains an independent reference pilot.

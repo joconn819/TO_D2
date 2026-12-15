@@ -2094,7 +2094,11 @@ def load_case(path):
         elasticity_ks_stress_case = (
             resolved["physics"] == "elasticity" and
             resolved["dimension"] == 2 and
-            resolved["benchmark"] == "cantilever" and
+            (resolved["benchmark"] == "cantilever" or
+             (resolved["benchmark"] == "l_bracket" and
+              resolved["mesh"]["type"] == "gmsh" and
+              resolved["discretization"]["kinematics"] == "plane_stress" and
+              resolved["formulation"] == "NAND")) and
             ((resolved["formulation"] == "NAND" and
               resolved["optimizer"] == "MMA") or
              (resolved["formulation"] == "SAND" and
@@ -2136,13 +2140,16 @@ def load_case(path):
                 if resolved["formulation"] == "SAND"
                 else {"two_field_density"}
             )
-            if (resolved["mesh"]["type"] != "generated_rectangle" or
+            gmsh_stress = (resolved["benchmark"] == "l_bracket" and
+                           resolved["mesh"]["type"] == "gmsh")
+            if (not gmsh_stress and
+                    (resolved["mesh"]["type"] != "generated_rectangle" or
                     resolved["discretization"]["kinematics"] != "plane_strain" or
                     resolved["operator_representation"] != "assembled" or
                     resolved["optimization"]["design_filter"] not in
                       expected_filter or
                     resolved["optimization"]["regularization_type"] != "none" or
-                    resolved["domain_regions"]):
+                    resolved["domain_regions"])):
                 raise CaseConfigError(
                     "ks_maximum_von_mises_stress requires generated 2D plane-strain assembled elasticity, NAND two_field_density or SAND density mapping, no regularization, and no domain_regions"
                 )
@@ -2238,6 +2245,9 @@ def load_case(path):
             ]
             continue
         if constraint["type"] == "ks_maximum_von_mises_stress":
+            if (resolved["benchmark"] == "l_bracket" and
+                    constraint["upper_bound"] <= 0):
+                raise CaseConfigError(f"{label}.upper_bound must be positive")
             if not ks_stress_requested or not _finite_number(
                     constraint["ks_parameter"]) or constraint["ks_parameter"] <= 0:
                 raise CaseConfigError(
@@ -2340,7 +2350,10 @@ def load_case(path):
                     resolved["optimization"]["penalty_continuation_iterations"] != 0 or
                     resolved["optimization"]["regularization_type"] != "none" or
                     resolved["response"]["type"] != "compliance" or
-                    resolved["constraints"] or resolved["load"]["cases"] or
+                    (resolved["constraints"] and not
+                     (len(resolved["constraints"]) == 1 and
+                      resolved["constraints"][0]["type"] ==
+                      "ks_maximum_von_mises_stress")) or resolved["load"]["cases"] or
                     resolved["domain_regions"]):
                 raise CaseConfigError(
                     "Gmsh l_bracket currently requires 2D Q1 plane elasticity, "

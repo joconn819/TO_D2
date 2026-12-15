@@ -3644,6 +3644,11 @@ int main(int argc, char **argv)
             throw std::invalid_argument(
               "--kinematics must be plane_strain or plane_stress");
           problem.plane_stress = kinematics == "plane_stress";
+          if (options.count("--ks-stress-upper-bound"))
+            problem.stress_constraint = topd2::ElasticityKsMaximumStressConstraint2D{
+              finite_number(options, "--ks-stress-upper-bound"),
+              finite_number(options, "--ks-stress-scale"),
+              finite_number(options, "--ks-stress-parameter")};
           const std::string backend = options.count("--backend") ?
             required(options, "--backend") : "serial";
           if (backend != "serial" && backend != "cuda")
@@ -3673,7 +3678,13 @@ int main(int argc, char **argv)
                     << result.relative_solve_residual
                     << ",\"iterations\":" << result.iterations
                     << ",\"stop_reason\":\"" << result.stop_reason
-                    << "\",\"history\":[";
+                    << "\"";
+          if (problem.stress_constraint)
+            std::cout << ",\"initial_ks_von_mises_stress\":"
+                      << result.initial_ks_von_mises_stress
+                      << ",\"final_ks_von_mises_stress\":"
+                      << result.final_ks_von_mises_stress;
+          std::cout << ",\"history\":[";
           for (std::size_t i = 0; i < result.history.size(); ++i)
             {
               if (i != 0)
@@ -3686,7 +3697,11 @@ int main(int argc, char **argv)
                         << ",\"max_design_change\":"
                         << record.maximum_design_change
                         << ",\"relative_solve_residual\":"
-                        << record.relative_solve_residual << '}';
+                        << record.relative_solve_residual;
+              if (problem.stress_constraint)
+                std::cout << ",\"ks_von_mises_stress\":"
+                          << record.ks_von_mises_stress;
+              std::cout << '}';
             }
           std::cout << "],\"final_density_active_cell_order\":[";
           for (std::size_t i = 0;
