@@ -1,0 +1,58 @@
+{
+  "name": "c3-pair-elasticity-2d-025",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "linear_solver": "CGMG",
+  "operator_representation": "matrix_free_cpu",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 512,
+    "ny": 256,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {
+      "center_y": 0.5,
+      "width_y": 0.2
+    }
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 2,
+    "filter_radius": 0.01875,
+    "move_limit": 0.1,
+    "design_filter": "three_field_projected",
+    "material_interpolation": "SIMP",
+    "penalty": 1.0,
+    "penalty_final": 3.0,
+    "penalty_continuation_iterations": 2,
+    "change_tolerance": 0.0,
+    "filter_storage": "on_the_fly",
+    "projection_mode": "single",
+    "projection_beta": 1.0,
+    "projection_beta_final": 8.0,
+    "projection_beta_continuation_iterations": 2,
+    "ramp_parameter": 2.4,
+    "ramp_parameter_final": 2.4,
+    "ramp_parameter_continuation_iterations": 0
+  },
+  "solver_options": {
+    "relative_tolerance": 5e-09,
+    "maximum_iterations": 3000
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "constraints": []
+}
