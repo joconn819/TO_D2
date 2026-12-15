@@ -1,0 +1,41 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "centered-load"
+    ],
+    "supports": [
+      "clamp-left"
+    ]
+  },
+  "geometry": {
+    "area": 0.780670166015625,
+    "enclosed_volume": 0.03903350830078625,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      512,
+      256
+    ],
+    "spacing": [
+      0.00390625,
+      0.00390625
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "c3-memory-elasticity-2d",
+  "threshold": 0.5,
+  "units": "m",
+  "validation": {
+    "attachment_added_area": 0.002532958984375,
+    "attachment_added_cells": 166,
+    "boundary_loop_count": 5,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.3903350830078125,
+    "retained_density_cells": 50996,
+    "triangle_count": 212796,
+    "volume_relative_error": 1.2799268700920766e-13,
+    "watertight": true
+  }
+}

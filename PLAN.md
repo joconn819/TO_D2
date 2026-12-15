@@ -55,6 +55,12 @@ combinations to 20 updates. Default and high-cost convergence cases are
 preflighted in `cases/c3-convergence/`; run and repeat them after the
 pair screen, with the existing 3,600 s large-run budget.
 
+The [large in-memory realization checks](benchmarks/c3-output-memory.md)
+passed for elasticity and heat in both dimensions. All four produced
+watertight solids and balanced independent reanalyses without density VTU.
+The default and high-cost fresh/repeat convergence runs are underway.
+Record their stop reasons and resource limits before closing 2.C.3.
+
 The dated notes below are history;
 the [eight-stage roadmap](#work-order-and-parallel-work) defines the broader
 release gates. Finishing a ticket does not close a stage.

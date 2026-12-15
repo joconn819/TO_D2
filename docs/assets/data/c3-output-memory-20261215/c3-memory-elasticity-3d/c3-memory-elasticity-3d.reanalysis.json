@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "analysis": "solid_only_elasticity_3d",
+  "material_model": "three_dimensional_linear_elasticity",
+  "dimensions": [64, 32, 32],
+  "dofs": 83070,
+  "retained_voxels": 22768,
+  "compliance": 0.1337631631085705,
+  "maximum_displacement": 3.3822262748372243,
+  "applied_vertical_force": -0.040000000000000001,
+  "vertical_support_reaction": 0.040000000023973838,
+  "relative_free_residual": 5.3232510624759934e-11,
+  "relative_vertical_force_imbalance": 2.3973836804636051e-11
+}
