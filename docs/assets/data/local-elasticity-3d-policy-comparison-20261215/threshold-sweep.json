@@ -1,0 +1,228 @@
+[
+  {
+    "threshold": 0.5,
+    "policies": {
+      "coarse": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "local": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "hp": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "uniform": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "p": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      }
+    },
+    "overlap_with_uniform": {}
+  },
+  {
+    "threshold": 0.45,
+    "policies": {
+      "coarse": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "local": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "hp": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "uniform": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "p": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      }
+    },
+    "overlap_with_uniform": {}
+  },
+  {
+    "threshold": 0.4,
+    "policies": {
+      "coarse": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "local": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "hp": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "uniform": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      },
+      "p": {
+        "valid": false,
+        "reason": "boundary-attached 3D realization must form one face-connected solid"
+      }
+    },
+    "overlap_with_uniform": {}
+  },
+  {
+    "threshold": 0.35,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "volume": 1.583333333333332,
+        "attachment_added_cells": 19
+      },
+      "local": {
+        "valid": true,
+        "volume": 1.583333333333332,
+        "attachment_added_cells": 19
+      },
+      "hp": {
+        "valid": true,
+        "volume": 1.583333333333332,
+        "attachment_added_cells": 19
+      },
+      "uniform": {
+        "valid": true,
+        "volume": 1.5624999999999984,
+        "attachment_added_cells": 19
+      },
+      "p": {
+        "valid": true,
+        "volume": 1.5416666666666652,
+        "attachment_added_cells": 20
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 0.9868421052631579,
+      "local": 0.9868421052631579,
+      "hp": 0.9868421052631579,
+      "uniform": 1.0,
+      "p": 0.9866666666666667
+    }
+  },
+  {
+    "threshold": 0.3,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "volume": 1.9791666666666696,
+        "attachment_added_cells": 10
+      },
+      "local": {
+        "valid": true,
+        "volume": 1.9791666666666696,
+        "attachment_added_cells": 10
+      },
+      "hp": {
+        "valid": true,
+        "volume": 1.9791666666666696,
+        "attachment_added_cells": 10
+      },
+      "uniform": {
+        "valid": true,
+        "volume": 1.9791666666666696,
+        "attachment_added_cells": 10
+      },
+      "p": {
+        "valid": true,
+        "volume": 1.9791666666666696,
+        "attachment_added_cells": 9
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 1.0,
+      "local": 1.0,
+      "hp": 1.0,
+      "uniform": 1.0,
+      "p": 1.0
+    }
+  },
+  {
+    "threshold": 0.25,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "volume": 2.000000000000002,
+        "attachment_added_cells": 3
+      },
+      "local": {
+        "valid": true,
+        "volume": 2.000000000000002,
+        "attachment_added_cells": 3
+      },
+      "hp": {
+        "valid": true,
+        "volume": 2.000000000000002,
+        "attachment_added_cells": 3
+      },
+      "uniform": {
+        "valid": true,
+        "volume": 2.000000000000002,
+        "attachment_added_cells": 2
+      },
+      "p": {
+        "valid": true,
+        "volume": 2.000000000000002,
+        "attachment_added_cells": 1
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 1.0,
+      "local": 1.0,
+      "hp": 1.0,
+      "uniform": 1.0,
+      "p": 1.0
+    }
+  },
+  {
+    "threshold": 0.2,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "volume": 2.000000000000002,
+        "attachment_added_cells": 1
+      },
+      "local": {
+        "valid": true,
+        "volume": 2.000000000000002,
+        "attachment_added_cells": 1
+      },
+      "hp": {
+        "valid": true,
+        "volume": 2.000000000000002,
+        "attachment_added_cells": 1
+      },
+      "uniform": {
+        "valid": true,
+        "volume": 2.000000000000002,
+        "attachment_added_cells": 1
+      },
+      "p": {
+        "valid": true,
+        "volume": 2.000000000000002,
+        "attachment_added_cells": 1
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 1.0,
+      "local": 1.0,
+      "hp": 1.0,
+      "uniform": 1.0,
+      "p": 1.0
+    }
+  }
+]

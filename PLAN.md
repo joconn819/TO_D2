@@ -56,12 +56,18 @@ evaluates a frozen uniform design and reoptimizes each policy. Hp differs
 from uniform Q1 by 4.00% at 386 versus 578 DoFs. All threshold-0.5 solids
 fail connectivity. At 0.3 the solids are valid after attachments, but their
 area is far above the target. The threshold sweep preserves these failures.
-Three-dimensional local policies remain open.
+The [3D local transfer comparison](benchmarks/local-transfer-3d.md) now
+covers heat and elasticity on fixed design grids with case-runner replay.
+Selected hp differs from uniform Q1 by 1.85% for heat and 6.56% for
+elasticity. The heat masks match at threshold 0.5, while the elasticity
+masks fail connectivity until threshold 0.35 and then exceed the volume
+target. These bounded comparisons leave general refinement and convergence
+qualification open.
 
-The large MMA 0.03 screen completed at 350 updates with change 0.03, still
-above tolerance. The OC 0.05 screen also reached 750 updates with change
-0.05. The OC 0.03 screen and the baseline 3D elasticity extension remain
-running. A separate updated 2D heat high-cost run is in
+The [large move screen](benchmarks/c3-large-move-screen.md) completed.
+OC 0.05 and 0.03 reached 750 updates with changes 0.05 and 0.03.
+MMA 0.03 reached 350 with change 0.03. None qualified. The baseline
+3D elasticity extension repeat remains running. A separate updated 2D heat high-cost run is in
 `/tmp/to_d2_heat_reuse_20261215`, using
 `/tmp/to_d2_transfer_topd2_20261215`. All runs retain the 3,600-second
 per-case cap. Check process state before resuming.

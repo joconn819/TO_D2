@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "executable_sha256": "025b7d3a7f6c351712d59ddcec986cbb9bb472b5a4a64f29303961222c41e42d",
+  "mesh": [
+    512,
+    256
+  ],
+  "iteration_cap": 750,
+  "records": [
+    {
+      "move_limit": 0.05,
+      "iterations": 750,
+      "stop_reason": "iteration_limit",
+      "objective": 2.850346304472066,
+      "volume_fraction": 0.3999999999999968,
+      "maximum_design_change": 0.050000000000000044,
+      "maximum_true_residual": 4.964309343433276e-09,
+      "elapsed_seconds": 3136.157892473042
+    },
+    {
+      "move_limit": 0.03,
+      "iterations": 750,
+      "stop_reason": "iteration_limit",
+      "objective": 2.841846249991754,
+      "volume_fraction": 0.39999999999999514,
+      "maximum_design_change": 0.030000000000000027,
+      "maximum_true_residual": 4.999718998981014e-09,
+      "elapsed_seconds": 3104.6638905240106
+    }
+  ]
+}

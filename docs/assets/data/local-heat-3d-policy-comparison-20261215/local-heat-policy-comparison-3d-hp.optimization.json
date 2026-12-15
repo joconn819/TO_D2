@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "physics": "heat",
+  "iterations": 18,
+  "stop_reason": "iteration_limit",
+  "final_objective": 3.05777632373166,
+  "volume_fraction": 0.4,
+  "final_policy": "hp",
+  "free_residual": 3.0755767253145993e-15
+}

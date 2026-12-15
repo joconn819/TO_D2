@@ -1281,7 +1281,7 @@ def load_case(path):
 
     if not isinstance(case, dict):
         raise CaseConfigError("case must be a JSON object")
-    if case.get("benchmark") in ("local_heat_transfer", "local_elasticity_transfer"):
+    if case.get("benchmark") in ("local_heat_transfer", "local_elasticity_transfer", "local_heat_transfer_3d", "local_elasticity_transfer_3d"):
         from local_transfer_case import validate_local_transfer_case
         try:
             return validate_local_transfer_case(case)

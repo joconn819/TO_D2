@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "threshold": 0.35,
+  "units": "model_length",
+  "policies": {
+    "coarse": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "iterations": 18,
+      "stop_reason": "iteration_limit",
+      "final_objective": 305.4822451198407,
+      "volume_fraction": 0.40000000000000013,
+      "final_policy": "coarse",
+      "free_residual": 4.2100561213704746e-14,
+      "analysis_cells": 96,
+      "degrees_of_freedom": 525,
+      "elapsed_seconds": 3.8753943199990317,
+      "realization": {
+        "valid": true,
+        "volume": 1.583333333333332,
+        "attachment_added_cells": 19
+      }
+    },
+    "local": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "iterations": 18,
+      "stop_reason": "iteration_limit",
+      "final_objective": 306.68761090797506,
+      "volume_fraction": 0.39999999999999997,
+      "final_policy": "local",
+      "free_residual": 5.2549792131056107e-14,
+      "analysis_cells": 180,
+      "degrees_of_freedom": 942,
+      "elapsed_seconds": 4.025109316047747,
+      "realization": {
+        "valid": true,
+        "volume": 1.583333333333332,
+        "attachment_added_cells": 19
+      }
+    },
+    "hp": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "iterations": 18,
+      "stop_reason": "iteration_limit",
+      "final_objective": 306.8665219182591,
+      "volume_fraction": 0.3999999999999999,
+      "final_policy": "hp",
+      "free_residual": 6.389466528743907e-14,
+      "analysis_cells": 180,
+      "degrees_of_freedom": 1359,
+      "elapsed_seconds": 4.676436331006698,
+      "realization": {
+        "valid": true,
+        "volume": 1.583333333333332,
+        "attachment_added_cells": 19
+      }
+    },
+    "uniform": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "iterations": 18,
+      "stop_reason": "iteration_limit",
+      "final_objective": 330.671886900524,
+      "volume_fraction": 0.4000000000000001,
+      "final_policy": "uniform",
+      "free_residual": 1.2912042921348843e-13,
+      "analysis_cells": 768,
+      "degrees_of_freedom": 3159,
+      "elapsed_seconds": 6.380281655001454,
+      "realization": {
+        "valid": true,
+        "volume": 1.5624999999999984,
+        "attachment_added_cells": 19
+      }
+    },
+    "p": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "iterations": 18,
+      "stop_reason": "iteration_limit",
+      "final_objective": 340.16129256167824,
+      "volume_fraction": 0.40000000000000024,
+      "final_policy": "p",
+      "free_residual": 3.1545927882911143e-13,
+      "analysis_cells": 96,
+      "degrees_of_freedom": 3159,
+      "elapsed_seconds": 10.23597423901083,
+      "realization": {
+        "valid": true,
+        "volume": 1.5416666666666652,
+        "attachment_added_cells": 20
+      }
+    }
+  },
+  "frozen_uniform_design": {
+    "coarse": {
+      "compliance": 307.50303732366365,
+      "free_residual": 3.876420962775507e-14,
+      "degrees_of_freedom": 525,
+      "relative_difference_from_uniform": 0.07006597928244872
+    },
+    "local": {
+      "compliance": 308.8109573973842,
+      "free_residual": 4.8877961079318926e-14,
+      "degrees_of_freedom": 942,
+      "relative_difference_from_uniform": 0.06611063827665586
+    },
+    "hp": {
+      "compliance": 308.9921984189802,
+      "free_residual": 5.34150746019798e-14,
+      "degrees_of_freedom": 1359,
+      "relative_difference_from_uniform": 0.06556253900128405
+    },
+    "uniform": {
+      "compliance": 330.671886900524,
+      "free_residual": 1.2912042921348843e-13,
+      "degrees_of_freedom": 3159,
+      "relative_difference_from_uniform": 0.0
+    },
+    "p": {
+      "compliance": 339.79207090779414,
+      "free_residual": 2.957683016424872e-13,
+      "degrees_of_freedom": 3159,
+      "relative_difference_from_uniform": 0.027580766217400812
+    }
+  },
+  "realized_cell_overlap_with_uniform": {
+    "coarse": 0.9868421052631579,
+    "local": 0.9868421052631579,
+    "hp": 0.9868421052631579,
+    "uniform": 1.0,
+    "p": 0.9866666666666667
+  },
+  "executable_sha256": "5f149c69e5391b988bfcf3931e9eff993a5e89a4dde50105932fda7296f18f07",
+  "case_sha256": "09227851a7207f618b91a6dd1d9c1d5e3bb652616c51ff73ebbd48abdea5918c"
+}

@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "threshold": 0.5,
+  "units": "model_length",
+  "policies": {
+    "coarse": {
+      "schema_version": 1,
+      "physics": "heat",
+      "iterations": 18,
+      "stop_reason": "iteration_limit",
+      "final_objective": 3.042405686693946,
+      "volume_fraction": 0.4,
+      "final_policy": "coarse",
+      "free_residual": 2.7078640195669984e-15,
+      "analysis_cells": 216,
+      "degrees_of_freedom": 343,
+      "elapsed_seconds": 3.7240989939891733,
+      "realization": {
+        "valid": true,
+        "volume": 0.33796296296296274,
+        "attachment_added_cells": 0
+      }
+    },
+    "local": {
+      "schema_version": 1,
+      "physics": "heat",
+      "iterations": 18,
+      "stop_reason": "iteration_limit",
+      "final_objective": 3.056885751098539,
+      "volume_fraction": 0.40000000000000047,
+      "final_policy": "local",
+      "free_residual": 3.011256937106406e-15,
+      "analysis_cells": 405,
+      "degrees_of_freedom": 622,
+      "elapsed_seconds": 3.724392446980346,
+      "realization": {
+        "valid": true,
+        "volume": 0.33796296296296274,
+        "attachment_added_cells": 0
+      }
+    },
+    "hp": {
+      "schema_version": 1,
+      "physics": "heat",
+      "iterations": 18,
+      "stop_reason": "iteration_limit",
+      "final_objective": 3.05777632373166,
+      "volume_fraction": 0.4,
+      "final_policy": "hp",
+      "free_residual": 3.0755767253145993e-15,
+      "analysis_cells": 405,
+      "degrees_of_freedom": 901,
+      "elapsed_seconds": 3.774441712012049,
+      "realization": {
+        "valid": true,
+        "volume": 0.33796296296296274,
+        "attachment_added_cells": 0
+      }
+    },
+    "uniform": {
+      "schema_version": 1,
+      "physics": "heat",
+      "iterations": 18,
+      "stop_reason": "iteration_limit",
+      "final_objective": 3.121263901802923,
+      "volume_fraction": 0.39999999999999925,
+      "final_policy": "uniform",
+      "free_residual": 9.616081248603123e-15,
+      "analysis_cells": 1728,
+      "degrees_of_freedom": 2197,
+      "elapsed_seconds": 4.425789385975804,
+      "realization": {
+        "valid": true,
+        "volume": 0.33796296296296274,
+        "attachment_added_cells": 0
+      }
+    },
+    "p": {
+      "schema_version": 1,
+      "physics": "heat",
+      "iterations": 18,
+      "stop_reason": "iteration_limit",
+      "final_objective": 3.146105155472892,
+      "volume_fraction": 0.39999999999999986,
+      "final_policy": "p",
+      "free_residual": 2.4940420640119227e-14,
+      "analysis_cells": 216,
+      "degrees_of_freedom": 2197,
+      "elapsed_seconds": 4.32574190502055,
+      "realization": {
+        "valid": true,
+        "volume": 0.3333333333333332,
+        "attachment_added_cells": 0
+      }
+    }
+  },
+  "frozen_uniform_design": {
+    "coarse": {
+      "compliance": 3.0498568988305594,
+      "free_residual": 2.16551010552025e-15,
+      "degrees_of_freedom": 343,
+      "relative_difference_from_uniform": 0.022877592289173923
+    },
+    "local": {
+      "compliance": 3.0625536252354197,
+      "free_residual": 3.266059701197161e-15,
+      "degrees_of_freedom": 622,
+      "relative_difference_from_uniform": 0.01880977655673094
+    },
+    "hp": {
+      "compliance": 3.0633849826316317,
+      "free_residual": 2.9062628900719416e-15,
+      "degrees_of_freedom": 901,
+      "relative_difference_from_uniform": 0.018543423751467735
+    },
+    "uniform": {
+      "compliance": 3.121263901802923,
+      "free_residual": 9.616081248603123e-15,
+      "degrees_of_freedom": 2197,
+      "relative_difference_from_uniform": 0.0
+    },
+    "p": {
+      "compliance": 3.1450872808643133,
+      "free_residual": 2.5193377532709668e-14,
+      "degrees_of_freedom": 2197,
+      "relative_difference_from_uniform": 0.007632606473175634
+    }
+  },
+  "realized_cell_overlap_with_uniform": {
+    "coarse": 1.0,
+    "local": 1.0,
+    "hp": 1.0,
+    "uniform": 1.0,
+    "p": 0.9863013698630136
+  },
+  "executable_sha256": "b1713ccaeb90a806925ae0d506ff96c7c5aeef10f496d760b4c311e71e147bcc",
+  "case_sha256": "ae798a11cd166995fdff4686a0a3399ccd976b7f5afce79c3e57b73f3bb01d8e"
+}

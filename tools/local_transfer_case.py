@@ -1,4 +1,4 @@
-"""Case validation and execution for 2D problems with a separate analysis mesh."""
+"""Case validation and execution for structured problems with a separate analysis mesh."""
 import csv
 import hashlib
 import json
@@ -14,7 +14,8 @@ import xml.etree.ElementTree as ET
 def validate_local_transfer_case(case):
     fields = {"schema_version", "name", "physics", "benchmark", "mesh",
               "material", "load", "optimization", "analysis_refinement", "outputs"}
-    heat = case.get("benchmark") == "local_heat_transfer"
+    heat = case.get("benchmark") in ("local_heat_transfer", "local_heat_transfer_3d")
+    three_d = case.get("benchmark") in ("local_heat_transfer_3d", "local_elasticity_transfer_3d")
     if (set(case) != fields or case["schema_version"] != 1 or
             case["physics"] != ("heat" if heat else "elasticity")):
         raise ValueError("invalid local transfer case fields")
@@ -22,7 +23,8 @@ def validate_local_transfer_case(case):
         raise ValueError("invalid local heat case name")
     mesh, material, load = case["mesh"], case["material"], case["load"]
     opt, refinement, outputs = case["optimization"], case["analysis_refinement"], case["outputs"]
-    for value, keys in ((mesh, {"nx", "ny", "width", "height", "roles"}),
+    for value, keys in ((mesh, ({"nx", "ny", "nz", "width", "height", "depth", "roles"} if three_d else
+                                {"nx", "ny", "width", "height", "roles"})),
                         (material, {"conductivity", "void_conductivity"} if heat else
                          {"young_modulus", "void_modulus", "poisson_ratio"}),
                         (load, {"source", "sink"} if heat else
@@ -32,17 +34,17 @@ def validate_local_transfer_case(case):
         if not isinstance(value, dict) or set(value) != keys:
             raise ValueError("invalid local heat case section")
     number = lambda x: type(x) in (int, float) and math.isfinite(x)
-    if any(type(mesh[k]) is not int or mesh[k] < 1 for k in ("nx", "ny")):
+    if any(type(mesh[k]) is not int or mesh[k] < 1 for k in (("nx", "ny", "nz") if three_d else ("nx", "ny"))):
         raise ValueError("invalid local heat grid")
-    count = mesh["nx"] * mesh["ny"]
-    if count > 100000 or not isinstance(mesh["roles"], list) or len(mesh["roles"]) != count:
+    count = mesh["nx"] * mesh["ny"] * (mesh["nz"] if three_d else 1)
+    if count > (216 if three_d else 100000) or not isinstance(mesh["roles"], list) or len(mesh["roles"]) != count:
         raise ValueError("invalid local heat role count")
     if any(type(r) is not int or r not in (-1, 0, 1) for r in mesh["roles"]) or 0 not in mesh["roles"]:
         raise ValueError("local heat roles must contain design cells")
     modulus = material["conductivity"] if heat else material["young_modulus"]
     floor = material["void_conductivity"] if heat else material["void_modulus"]
     if any(not number(v) or v <= 0 for v in
-           (mesh["width"], mesh["height"], modulus, floor, opt["filter_radius"], opt["move_limit"])):
+           (mesh["width"], mesh["height"], mesh["depth"] if three_d else 1, modulus, floor, opt["filter_radius"], opt["move_limit"])):
         raise ValueError("invalid local transfer dimensions or parameters")
     if modulus <= floor or opt["move_limit"] > 1:
         raise ValueError("invalid material or move limit")
@@ -138,6 +140,38 @@ def write_density_vtu(path, mesh, density):
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
 
 
+def write_density_vtu_3d(path, mesh, density):
+    nx, ny, nz = (mesh[k] for k in ("nx", "ny", "nz"))
+    root = ET.Element("VTKFile", type="UnstructuredGrid", version="0.1", byte_order="LittleEndian")
+    piece = ET.SubElement(ET.SubElement(root, "UnstructuredGrid"), "Piece",
+                          NumberOfPoints=str((nx+1)*(ny+1)*(nz+1)), NumberOfCells=str(nx*ny*nz))
+
+    def array(parent, name, kind, values, components=1):
+        attrs = {"type": kind, "format": "ascii", "NumberOfComponents": str(components)}
+        if name:
+            attrs["Name"] = name
+        ET.SubElement(parent, "DataArray", attrs).text = " ".join(map(str, values))
+
+    points = ET.SubElement(piece, "Points")
+    array(points, None, "Float64",
+          (v for k in range(nz+1) for j in range(ny+1) for i in range(nx+1)
+           for v in (i*mesh["width"]/nx, j*mesh["height"]/ny, k*mesh["depth"]/nz)), 3)
+    cells = ET.SubElement(piece, "Cells")
+    stride, layer = nx+1, (nx+1)*(ny+1)
+    connectivity = []
+    for k in range(nz):
+        for j in range(ny):
+            for i in range(nx):
+                p = k*layer+j*stride+i
+                face = (p, p+1, p+stride+1, p+stride)
+                connectivity.extend((*face, *(v+layer for v in face)))
+    array(cells, "connectivity", "Int64", connectivity)
+    array(cells, "offsets", "Int64", range(8, 8*nx*ny*nz+1, 8))
+    array(cells, "types", "UInt8", [12]*(nx*ny*nz))
+    array(ET.SubElement(piece, "CellData"), "density", "Float64", density)
+    ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+
+
 def run_local_transfer_case(case, args):
     if args.backend not in (None, "serial"):
         raise ValueError("local transfer requires the serial backend")
@@ -171,6 +205,8 @@ def run_local_transfer_case(case, args):
             json.dump(request, stream)
             stream.flush()
             option = "--local-" + case["physics"] + "-transfer"
+            if case["benchmark"] in ("local_heat_transfer_3d", "local_elasticity_transfer_3d"):
+                option += "-3d"
             result = subprocess.run([executable, option, stream.name],
                                     capture_output=True, text=True, check=False)
         if result.returncode:
@@ -226,7 +262,8 @@ def run_local_transfer_case(case, args):
             writer.writerow(("active_design_index", "design_value"))
             writer.writerows(enumerate(design))
     if args.density_output != "none":
-        write_density_vtu(Path(str(prefix) + ".vtu"), mesh, values["physical_density"])
+        writer = write_density_vtu_3d if "nz" in mesh else write_density_vtu
+        writer(Path(str(prefix) + ".vtu"), mesh, values["physical_density"])
     summary = dict(schema_version=1, physics=case["physics"], iterations=stop,
                    stop_reason="iteration_limit" if stop == opt["iterations"] else "checkpoint",
                    final_objective=values["compliance"], volume_fraction=values["volume"],

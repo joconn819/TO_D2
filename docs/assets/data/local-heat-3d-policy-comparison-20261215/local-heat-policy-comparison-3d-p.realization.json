@@ -1,0 +1,246 @@
+{
+  "attachments": [
+    {
+      "added_cells": 0,
+      "cells": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          0,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          5
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          1,
+          4
+        ],
+        [
+          0,
+          1,
+          5
+        ],
+        [
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          2
+        ],
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          0,
+          2,
+          4
+        ],
+        [
+          0,
+          2,
+          5
+        ],
+        [
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          3,
+          1
+        ],
+        [
+          0,
+          3,
+          2
+        ],
+        [
+          0,
+          3,
+          3
+        ],
+        [
+          0,
+          3,
+          4
+        ],
+        [
+          0,
+          3,
+          5
+        ],
+        [
+          0,
+          4,
+          0
+        ],
+        [
+          0,
+          4,
+          1
+        ],
+        [
+          0,
+          4,
+          2
+        ],
+        [
+          0,
+          4,
+          3
+        ],
+        [
+          0,
+          4,
+          4
+        ],
+        [
+          0,
+          4,
+          5
+        ],
+        [
+          0,
+          5,
+          0
+        ],
+        [
+          0,
+          5,
+          1
+        ],
+        [
+          0,
+          5,
+          2
+        ],
+        [
+          0,
+          5,
+          3
+        ],
+        [
+          0,
+          5,
+          4
+        ],
+        [
+          0,
+          5,
+          5
+        ]
+      ],
+      "face": "x_min",
+      "kind": "sink",
+      "name": "left_sink"
+    }
+  ],
+  "format": "TO_D2_VOXEL_REALIZATION",
+  "geometry": {
+    "attachment_added_voxel_count": 0,
+    "boundary_triangle_count": 272,
+    "enclosed_volume": 0.3333333333333332,
+    "retained_voxel_count": 72,
+    "surface_area": 3.7777777777777666,
+    "threshold_retained_voxel_count": 72
+  },
+  "mask_artifact": {
+    "array_order": "mask[z][y][x]",
+    "byte_count": 216,
+    "file": "local-heat-policy-comparison-3d-p.mask.bin",
+    "format": "uint8_binary",
+    "sha256": "27907f9d2effcb0f374953fc0f86b77b4a59ced31b27768b543292944de5fdab"
+  },
+  "mesh": {
+    "array_order": "density[z][y][x]",
+    "dimensions": [
+      6,
+      6,
+      6
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "physical_dimensions": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "spacing": [
+      0.16666666666666666,
+      0.16666666666666666,
+      0.16666666666666666
+    ]
+  },
+  "method": "thresholded_grid_aligned_voxel_boundary",
+  "schema_version": 1,
+  "source_field": "density",
+  "source_run_id": "local-heat-policy-comparison-3d-p",
+  "threshold": 0.5,
+  "threshold_operator": "greater_than_or_equal_to",
+  "units": "model_length",
+  "validation": {
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "thresholded_cells_equal_surface_volume": true,
+    "vertex_manifold": true,
+    "volume_relative_error": 3.3306690738754696e-16,
+    "watertight": true
+  }
+}

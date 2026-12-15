@@ -1,5 +1,7 @@
 #include "../Models/LocalHeatTransfer.hpp"
+#include "../Models/LocalHeatTransfer3D.hpp"
 #include "../Models/LocalElasticityTransfer.hpp"
+#include "../Models/LocalElasticityTransfer3D.hpp"
 
 #include <boost/property_tree/json_parser.hpp>
 #include <boost/property_tree/ptree.hpp>
@@ -17,6 +19,19 @@ namespace topd2
       problem.ny = input.get<unsigned int>("ny");
       problem.width = input.get<double>("width");
       problem.height = input.get<double>("height");
+      problem.filter_radius = input.get<double>("filter_radius");
+      for (const auto &item : input.get_child("roles"))
+        problem.roles.push_back(item.second.get_value<int>());
+    }
+
+    void read_grid(const boost::property_tree::ptree &input, LocalDesignGrid3D &problem)
+    {
+      problem.nx = input.get<unsigned int>("nx");
+      problem.ny = input.get<unsigned int>("ny");
+      problem.nz = input.get<unsigned int>("nz");
+      problem.width = input.get<double>("width");
+      problem.height = input.get<double>("height");
+      problem.depth = input.get<double>("depth");
       problem.filter_radius = input.get<double>("filter_radius");
       for (const auto &item : input.get_child("roles"))
         problem.roles.push_back(item.second.get_value<int>());
@@ -70,6 +85,33 @@ namespace topd2
     problem.source = input.get<double>("source");
     write_result(evaluate_local_heat_transfer(problem, input.get<std::string>("policy"),
                                                read_design(input)));
+  }
+
+  void run_local_heat_transfer_3d_cli(const std::string &input_path)
+  {
+    boost::property_tree::ptree input;
+    boost::property_tree::read_json(input_path, input);
+    LocalHeatTransferProblem3D problem;
+    read_grid(input, problem);
+    problem.conductivity = input.get<double>("conductivity");
+    problem.void_conductivity = input.get<double>("void_conductivity");
+    problem.source = input.get<double>("source");
+    write_result(evaluate_local_heat_transfer(problem, input.get<std::string>("policy"),
+                                               read_design(input)));
+  }
+
+  void run_local_elasticity_transfer_3d_cli(const std::string &input_path)
+  {
+    boost::property_tree::ptree input;
+    boost::property_tree::read_json(input_path, input);
+    LocalElasticityTransferProblem3D problem;
+    read_grid(input, problem);
+    problem.young_modulus = input.get<double>("young_modulus");
+    problem.void_modulus = input.get<double>("void_modulus");
+    problem.poisson_ratio = input.get<double>("poisson_ratio");
+    problem.vertical_traction = input.get<double>("vertical_traction");
+    write_result(evaluate_local_elasticity_transfer(problem, input.get<std::string>("policy"),
+                                                    read_design(input)));
   }
 
   void run_local_elasticity_transfer_cli(const std::string &input_path)

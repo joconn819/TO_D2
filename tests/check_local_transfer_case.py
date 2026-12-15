@@ -9,6 +9,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "realization"))
 from density_input import read_vtu_density  # noqa: E402
+from density_grid_3d import read_vtu_density_3d  # noqa: E402
 
 
 def main():
@@ -39,11 +40,18 @@ def main():
             "coarse", "coarse", "local", "local", "hp", "hp", "hp"]
         assert all(abs(float(row["volume"]) - .4) < 1e-10 for row in history)
         assert all(float(row["free_residual"]) < 1e-8 for row in history)
-        grid = read_vtu_density(root / "full" / (name + ".vtu"))
-        assert (grid.nx, grid.ny) == (config["mesh"]["nx"], config["mesh"]["ny"])
-        for index, role in enumerate(config["mesh"]["roles"]):
-            if role:
-                assert grid.density[index // grid.nx][index % grid.nx] == (1 if role == 1 else 0)
+        if "nz" in config["mesh"]:
+            grid = read_vtu_density_3d(root / "full" / (name + ".vtu"))
+            assert (grid.nx, grid.ny, grid.nz) == tuple(config["mesh"][k] for k in ("nx", "ny", "nz"))
+            for index, role in enumerate(config["mesh"]["roles"]):
+                if role:
+                    assert grid.density[index // (grid.nx*grid.ny)][(index // grid.nx) % grid.ny][index % grid.nx] == (1 if role == 1 else 0)
+        else:
+            grid = read_vtu_density(root / "full" / (name + ".vtu"))
+            assert (grid.nx, grid.ny) == (config["mesh"]["nx"], config["mesh"]["ny"])
+            for index, role in enumerate(config["mesh"]["roles"]):
+                if role:
+                    assert grid.density[index // grid.nx][index % grid.nx] == (1 if role == 1 else 0)
         invalid = json.loads(case.read_text())
         invalid["analysis_refinement"]["schedule"][1]["iteration"] = 0
         invalid_case = root / "invalid.json"

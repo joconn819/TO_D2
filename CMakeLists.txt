@@ -61,7 +61,9 @@ add_executable(topd2
   Models/Elasticity3D.cc
   Models/Heat.cc
   Models/LocalHeatTransfer.cc
+  Models/LocalHeatTransfer3D.cc
   Models/LocalElasticityTransfer.cc
+  Models/LocalElasticityTransfer3D.cc
   Models/HeatSAND.cc
   Models/HeatSANDOptimization.cc
   Models/Heat3D.cc
@@ -196,16 +198,40 @@ if(BUILD_TESTING)
   add_test(NAME local_heat_transfer COMMAND test_local_heat_transfer)
   set_tests_properties(local_heat_transfer PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
+  add_executable(test_local_heat_transfer_3d
+    tests/test_local_heat_transfer_3d.cc Models/LocalHeatTransfer3D.cc)
+  deal_ii_setup_target(test_local_heat_transfer_3d)
+  add_test(NAME local_heat_transfer_3d COMMAND test_local_heat_transfer_3d)
+  set_tests_properties(local_heat_transfer_3d PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
+  add_executable(test_local_elasticity_transfer_3d
+    tests/test_local_elasticity_transfer_3d.cc Models/LocalElasticityTransfer3D.cc)
+  deal_ii_setup_target(test_local_elasticity_transfer_3d)
+  add_test(NAME local_elasticity_transfer_3d COMMAND test_local_elasticity_transfer_3d)
+  set_tests_properties(local_elasticity_transfer_3d PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
   add_test(NAME local_heat_case
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_local_transfer_case.py"
       "$<TARGET_FILE:topd2>")
   set_tests_properties(local_heat_case PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
     ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  add_test(NAME local_heat_case_3d
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_local_transfer_case.py"
+      "$<TARGET_FILE:topd2>" "${CMAKE_SOURCE_DIR}/cases/local-heat-transfer-3d.json")
+  set_tests_properties(local_heat_case_3d PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   add_test(NAME local_elasticity_case
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_local_transfer_case.py"
       "$<TARGET_FILE:topd2>" "${CMAKE_SOURCE_DIR}/cases/local-elasticity-transfer.json")
   set_tests_properties(local_elasticity_case PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
+    ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  add_test(NAME local_elasticity_case_3d
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_local_transfer_case.py"
+      "$<TARGET_FILE:topd2>" "${CMAKE_SOURCE_DIR}/cases/local-elasticity-transfer-3d.json")
+  set_tests_properties(local_elasticity_case_3d PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
     ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
   add_executable(test_local_elasticity_transfer

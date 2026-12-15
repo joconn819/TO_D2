@@ -21,7 +21,7 @@ namespace topd2
     std::vector<int> active_index;
     std::vector<double> density, volume_gradient;
     std::vector<std::vector<std::pair<unsigned int, double>>> filter;
-    double dx = 0, dy = 0;
+    double dx = 0, dy = 0, dz = 0;
 
     std::vector<double> transpose(const std::vector<double> &physical) const
     {

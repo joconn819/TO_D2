@@ -1132,7 +1132,7 @@ def main():
         case = load_case(args.case)
     except CaseConfigError as error:
         parser.error(str(error))
-    if case["benchmark"] in ("local_heat_transfer", "local_elasticity_transfer"):
+    if case["benchmark"] in ("local_heat_transfer", "local_elasticity_transfer", "local_heat_transfer_3d", "local_elasticity_transfer_3d"):
         if args.command == "validate":
             print(json.dumps(case, indent=2, sort_keys=True))
             return 0

@@ -5,7 +5,9 @@
 #include "../Models/DesignMetrics.hpp"
 #include "../Models/Heat.hpp"
 #include "../Models/LocalHeatTransfer.hpp"
+#include "../Models/LocalHeatTransfer3D.hpp"
 #include "../Models/LocalElasticityTransfer.hpp"
+#include "../Models/LocalElasticityTransfer3D.hpp"
 #include "../Models/HeatSANDOptimization.hpp"
 #include "../Models/ImplicitHeat2D.hpp"
 #include "../Models/ImplicitHeatNested2D.hpp"
@@ -3543,9 +3545,20 @@ int main(int argc, char **argv)
   try
     {
       const auto options = parse_arguments(argc, argv);
+      if (options.count("--local-heat-transfer-3d"))
+        {
+          topd2::run_local_heat_transfer_3d_cli(required(options, "--local-heat-transfer-3d"));
+          return EXIT_SUCCESS;
+        }
       if (options.count("--local-heat-transfer"))
         {
           topd2::run_local_heat_transfer_cli(required(options, "--local-heat-transfer"));
+          return EXIT_SUCCESS;
+        }
+      if (options.count("--local-elasticity-transfer-3d"))
+        {
+          topd2::run_local_elasticity_transfer_3d_cli(
+            required(options, "--local-elasticity-transfer-3d"));
           return EXIT_SUCCESS;
         }
       if (options.count("--local-elasticity-transfer"))

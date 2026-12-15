@@ -1,0 +1,187 @@
+[
+  {
+    "threshold": 0.5,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "volume": 0.33796296296296274,
+        "attachment_added_cells": 0
+      },
+      "local": {
+        "valid": true,
+        "volume": 0.33796296296296274,
+        "attachment_added_cells": 0
+      },
+      "hp": {
+        "valid": true,
+        "volume": 0.33796296296296274,
+        "attachment_added_cells": 0
+      },
+      "uniform": {
+        "valid": true,
+        "volume": 0.33796296296296274,
+        "attachment_added_cells": 0
+      },
+      "p": {
+        "valid": true,
+        "volume": 0.3333333333333332,
+        "attachment_added_cells": 0
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 1.0,
+      "local": 1.0,
+      "hp": 1.0,
+      "uniform": 1.0,
+      "p": 0.9863013698630136
+    }
+  },
+  {
+    "threshold": 0.45,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "volume": 0.4583333333333323,
+        "attachment_added_cells": 0
+      },
+      "local": {
+        "valid": true,
+        "volume": 0.4583333333333323,
+        "attachment_added_cells": 0
+      },
+      "hp": {
+        "valid": true,
+        "volume": 0.4583333333333323,
+        "attachment_added_cells": 0
+      },
+      "uniform": {
+        "valid": true,
+        "volume": 0.44907407407407307,
+        "attachment_added_cells": 0
+      },
+      "p": {
+        "valid": true,
+        "volume": 0.44907407407407307,
+        "attachment_added_cells": 0
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 0.9797979797979798,
+      "local": 0.9797979797979798,
+      "hp": 0.9797979797979798,
+      "uniform": 1.0,
+      "p": 1.0
+    }
+  },
+  {
+    "threshold": 0.4,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "volume": 0.5185185185185172,
+        "attachment_added_cells": 0
+      },
+      "local": {
+        "valid": true,
+        "volume": 0.5185185185185172,
+        "attachment_added_cells": 0
+      },
+      "hp": {
+        "valid": true,
+        "volume": 0.5185185185185172,
+        "attachment_added_cells": 0
+      },
+      "uniform": {
+        "valid": true,
+        "volume": 0.5185185185185172,
+        "attachment_added_cells": 0
+      },
+      "p": {
+        "valid": true,
+        "volume": 0.5185185185185172,
+        "attachment_added_cells": 0
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 1.0,
+      "local": 1.0,
+      "hp": 1.0,
+      "uniform": 1.0,
+      "p": 1.0
+    }
+  },
+  {
+    "threshold": 0.35,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "volume": 0.6666666666666659,
+        "attachment_added_cells": 0
+      },
+      "local": {
+        "valid": true,
+        "volume": 0.6666666666666659,
+        "attachment_added_cells": 0
+      },
+      "hp": {
+        "valid": true,
+        "volume": 0.6666666666666659,
+        "attachment_added_cells": 0
+      },
+      "uniform": {
+        "valid": true,
+        "volume": 0.6666666666666659,
+        "attachment_added_cells": 0
+      },
+      "p": {
+        "valid": true,
+        "volume": 0.6666666666666659,
+        "attachment_added_cells": 0
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 1.0,
+      "local": 1.0,
+      "hp": 1.0,
+      "uniform": 1.0,
+      "p": 1.0
+    }
+  },
+  {
+    "threshold": 0.3,
+    "policies": {
+      "coarse": {
+        "valid": true,
+        "volume": 0.6805555555555549,
+        "attachment_added_cells": 0
+      },
+      "local": {
+        "valid": true,
+        "volume": 0.6805555555555549,
+        "attachment_added_cells": 0
+      },
+      "hp": {
+        "valid": true,
+        "volume": 0.6805555555555549,
+        "attachment_added_cells": 0
+      },
+      "uniform": {
+        "valid": true,
+        "volume": 0.6805555555555549,
+        "attachment_added_cells": 0
+      },
+      "p": {
+        "valid": true,
+        "volume": 0.6805555555555549,
+        "attachment_added_cells": 0
+      }
+    },
+    "overlap_with_uniform": {
+      "coarse": 1.0,
+      "local": 1.0,
+      "hp": 1.0,
+      "uniform": 1.0,
+      "p": 1.0
+    }
+  }
+]

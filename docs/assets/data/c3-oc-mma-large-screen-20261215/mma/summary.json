@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "executable_sha256": "025b7d3a7f6c351712d59ddcec986cbb9bb472b5a4a64f29303961222c41e42d",
+  "base_case": "/home/justin/TO_D2/cases/c3-convergence-extended/c3-convergence-extended-elasticity-2d-stress.json",
+  "mesh": [
+    512,
+    256
+  ],
+  "iteration_cap": 350,
+  "records": [
+    {
+      "move_limit": 0.03,
+      "iterations": 350,
+      "stop_reason": "iteration_limit",
+      "objective": 3.1703238454265272,
+      "volume_fraction": 0.4000000000000003,
+      "maximum_design_change": 0.030000000000000027,
+      "maximum_true_residual": 5.000186903201969e-09,
+      "elapsed_seconds": 2283.673853847955
+    }
+  ]
+}

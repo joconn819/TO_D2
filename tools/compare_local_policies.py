@@ -16,6 +16,8 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "realization"))
 from boundary_attachments import BoundaryAttachment  # noqa: E402
+from boundary_attachments_3d import BoundaryAttachment3D  # noqa: E402
+from voxel_realization import realize_vtu_to_voxel_solid  # noqa: E402
 from realization_pipeline import realize_vtu_to_solid  # noqa: E402
 
 
@@ -26,6 +28,12 @@ def limit_memory():
 
 
 def case_attachments(base):
+    if "nz" in base["mesh"]:
+        left = BoundaryAttachment3D("left_sink" if base["physics"] == "heat" else "left_boundary",
+                                    "sink" if base["physics"] == "heat" else "support",
+                                    "x_min", {"y": (0., 1.), "z": (0., 1.)})
+        return ((left,) if base["physics"] == "heat" else
+                (left, BoundaryAttachment3D("right_load", "load", "x_max", {"y": (0., 1.), "z": (0., 1.)})))
     nx, ny = base["mesh"]["nx"], base["mesh"]["ny"]
     left = tuple((0, j) for j in range(ny))
     right = tuple((nx-1, j) for j in range(ny))
@@ -89,17 +97,30 @@ def main():
                           elapsed_seconds=(previous["policies"][policy]["elapsed_seconds"]
                                            if args.reuse_results else time.monotonic()-start))
             try:
-                result = realize_vtu_to_solid(
-                    Path(str(prefix) + ".vtu"), profile_path=Path(str(prefix) + ".profile.json"),
-                    stl_path=Path(str(prefix) + ".stl"),
-                    record_path=Path(str(prefix) + ".realization.json"),
-                    source_run_id=case["name"], units="model_length", threshold=args.threshold,
-                    thickness=.05 * base["mesh"]["height"], attachments=attachments,
-                    physics=base["physics"])
-                record["realization"] = {"valid": True, "area": result.profile.area,
-                                        "attachment_added_cells": result.attachments.added_cells}
-                masks[policy] = {(i, j) for j, row in enumerate(result.profile.mask)
-                                 for i, kept in enumerate(row) if kept}
+                if "nz" in base["mesh"]:
+                    mask_path = Path(str(prefix) + ".mask.bin")
+                    result = realize_vtu_to_voxel_solid(
+                        Path(str(prefix) + ".vtu"), stl_path=Path(str(prefix) + ".stl"),
+                        record_path=Path(str(prefix) + ".realization.json"), mask_path=mask_path,
+                        source_run_id=case["name"], units="model_length", threshold=args.threshold,
+                        attachments=attachments)
+                    geometry = result.record["geometry"]
+                    record["realization"] = {
+                        "valid": True, "volume": geometry["enclosed_volume"],
+                        "attachment_added_cells": sum(a["added_cells"] for a in result.record["attachments"])}
+                    masks[policy] = {i for i, kept in enumerate(mask_path.read_bytes()) if kept}
+                else:
+                    result = realize_vtu_to_solid(
+                        Path(str(prefix) + ".vtu"), profile_path=Path(str(prefix) + ".profile.json"),
+                        stl_path=Path(str(prefix) + ".stl"),
+                        record_path=Path(str(prefix) + ".realization.json"),
+                        source_run_id=case["name"], units="model_length", threshold=args.threshold,
+                        thickness=.05 * base["mesh"]["height"], attachments=attachments,
+                        physics=base["physics"])
+                    record["realization"] = {"valid": True, "area": result.profile.area,
+                                             "attachment_added_cells": result.attachments.added_cells}
+                    masks[policy] = {(i, j) for j, row in enumerate(result.profile.mask)
+                                     for i, kept in enumerate(row) if kept}
             except ValueError as error:
                 record["realization"] = {"valid": False, "reason": str(error)}
             records[policy] = record
@@ -121,8 +142,8 @@ def main():
             json.dump(data, request)
             request.flush()
             result = subprocess.run([str(args.executable.resolve()),
-                                     "--local-" + base["physics"] + "-transfer",
-                                     request.name], capture_output=True, text=True, check=True,
+                                     "--local-" + base["physics"] + "-transfer" +
+                                     ("-3d" if "nz" in base["mesh"] else ""), request.name], capture_output=True, text=True, check=True,
                                     timeout=3600, preexec_fn=limit_memory)
             values = json.loads(result.stdout)
             frozen[policy] = {key: values[key] for key in
