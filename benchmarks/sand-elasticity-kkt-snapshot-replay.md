@@ -97,3 +97,19 @@ The archive does not record a binary hash or build revision, so the exact
 executable provenance cannot be proven. This is evidence that the failure was
 intended to exercise the Woodbury path, not a controlled replay of a known QP.
 A replay of the specific failed late-state QP remains open; QP 30 above is a separate bounded capture and cannot substitute for that missing system.
+
+## First expensive QP threshold · 2026-12-14
+
+The new selector captures the first completed QP whose total GMRES work
+reaches the requested threshold, including retries. It saves the system
+before the next active-set or L-BFGS update. Fixed-index and terminal-failure
+capture remain available. The result records whether a match was found.
+
+At a threshold of three, the 20-update uniform control had 33 QPs and the
+reconstructed-endpoint new start had 72. Both peaked at two iterations,
+with no retries or snapshots. Fixed-system replay is deferred until a
+qualifying snapshot exists. Neither run identifies the failed late-state
+system, and the long optimization remains stopped.
+
+See the [bounded diagnostic archive](../docs/assets/data/sand-elasticity-kkt-threshold-20261214/README.md)
+for inputs, traces, resource measurements and reproduction commands.

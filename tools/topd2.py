@@ -556,8 +556,9 @@ def _run_sampled_heat_nested_optimization(case, case_path, args, parser):
         parser.error("nested sampled cut-heat optimization does not support checkpoints")
     if args.kkt_failure_snapshot:
         parser.error("--kkt-failure-snapshot is only supported by elasticity SAND")
-    if args.kkt_snapshot_qp or args.kkt_snapshot:
-        parser.error("--kkt-snapshot-qp/--kkt-snapshot are only supported by elasticity SAND")
+    if (args.kkt_snapshot_qp is not None or
+            args.kkt_snapshot_min_iterations is not None or args.kkt_snapshot):
+        parser.error("KKT snapshot selectors are only supported by elasticity SAND")
     if args.no_realization:
         # The nested cut-cell output has no corresponding structured VTU field.
         pass
@@ -740,6 +741,10 @@ def main():
     run.add_argument(
         "--kkt-snapshot-qp", type=int,
         help="capture this one-based matrix-free SAND QP solve before solving it",
+    )
+    run.add_argument(
+        "--kkt-snapshot-min-iterations", type=int,
+        help="capture the first completed QP reaching this total GMRES iteration count",
     )
     run.add_argument(
         "--kkt-snapshot",
@@ -1331,19 +1336,24 @@ def main():
         command.extend([
             "--kkt-failure-snapshot", str(args.kkt_failure_snapshot)
         ])
-    if (args.kkt_snapshot_qp is None) != (args.kkt_snapshot is None):
-        parser.error("--kkt-snapshot-qp and --kkt-snapshot must be provided together")
-    if args.kkt_snapshot_qp is not None:
-        if args.kkt_snapshot_qp <= 0:
-            parser.error("--kkt-snapshot-qp must be a positive integer")
-        if args.kkt_failure_snapshot:
-            parser.error("failure and selected-QP KKT snapshots cannot be requested together")
+    selectors = [("--kkt-snapshot-qp", args.kkt_snapshot_qp),
+                 ("--kkt-snapshot-min-iterations", args.kkt_snapshot_min_iterations)]
+    selected = [(name, value) for name, value in selectors if value is not None]
+    if len(selected) != (1 if args.kkt_snapshot is not None else 0):
+        parser.error("--kkt-snapshot requires exactly one QP selector")
+    if selected:
+        selector, value = selected[0]
+        if value <= 0:
+            parser.error(f"{selector} must be a positive integer")
+        if (args.kkt_failure_snapshot and
+                Path(args.kkt_failure_snapshot).resolve() == Path(args.kkt_snapshot).resolve()):
+            parser.error("failure and selected snapshot paths must differ")
         if not (case["physics"] == "elasticity" and
                 case["formulation"] == "SAND" and
                 case["optimizer"] == "SAND_SQP"):
-            parser.error("--kkt-snapshot-qp requires an elasticity SAND_SQP case")
+            parser.error("KKT snapshot selectors require an elasticity SAND_SQP case")
         command.extend([
-            "--kkt-snapshot-qp", str(args.kkt_snapshot_qp),
+            selector, str(value),
             "--kkt-snapshot", str(args.kkt_snapshot),
         ])
     if initial_design_values_path is not None:

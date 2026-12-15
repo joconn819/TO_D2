@@ -66,7 +66,8 @@ namespace
                          "[--sampled-heat-nested-optimization CASE.json "
                          "--sampled-level-set GRID.csv --output-prefix PATH] "
                          "[--kkt-failure-snapshot PATH] "
-                         "[--kkt-snapshot-qp N --kkt-snapshot PATH] "
+                         "[--kkt-snapshot-qp N | --kkt-snapshot-min-iterations N] "
+                         "[--kkt-snapshot PATH] "
                          "[--density-output final|none] "
                          "[--report-maximum-von-mises-stress true|false] "
                          "--output-prefix PATH\n";
@@ -2061,6 +2062,9 @@ namespace
                << "    \"selected_kkt_snapshot_path\": \""
                << json_string(sqp_diagnostics == nullptr ? std::string{} :
                    sqp_diagnostics->selected_kkt_snapshot_path) << "\",\n"
+               << "    \"selected_kkt_snapshot_status\": \""
+               << (sqp_diagnostics == nullptr ? "disabled" :
+                   sqp_diagnostics->selected_kkt_snapshot_status) << "\",\n"
                << "    \"maximum_kkt_dimension\": "
                << sand_maximum_kkt_dimension << ",\n"
                << "    \"equality_jacobian_seconds\": "
@@ -3975,21 +3979,20 @@ int main(int argc, char **argv)
         throw std::invalid_argument(
           "--kkt-failure-snapshot requires elasticity SAND_SQP");
       if ((options.count("--kkt-snapshot-qp") != 0 ||
+           options.count("--kkt-snapshot-min-iterations") != 0 ||
            options.count("--kkt-snapshot") != 0) &&
           (physics != "elasticity" ||
            optimizer != topd2::OptimizerType::sand_sqp ||
            formulation != topd2::OptimizationFormulation::sand))
         throw std::invalid_argument(
-          "--kkt-snapshot-qp/--kkt-snapshot require elasticity SAND_SQP");
-      if (options.count("--kkt-failure-snapshot") != 0 &&
-          (options.count("--kkt-snapshot-qp") != 0 ||
-           options.count("--kkt-snapshot") != 0))
+          "KKT snapshot selectors require elasticity SAND_SQP");
+      if ((options.count("--kkt-snapshot-qp") != 0 &&
+           options.count("--kkt-snapshot-min-iterations") != 0) ||
+          ((options.count("--kkt-snapshot-qp") != 0 ||
+            options.count("--kkt-snapshot-min-iterations") != 0) !=
+           (options.count("--kkt-snapshot") != 0)))
         throw std::invalid_argument(
-          "failure and selected-QP KKT snapshots cannot be requested together");
-      if ((options.count("--kkt-snapshot-qp") != 0) !=
-          (options.count("--kkt-snapshot") != 0))
-        throw std::invalid_argument(
-          "--kkt-snapshot-qp and --kkt-snapshot must be provided together");
+          "--kkt-snapshot requires exactly one QP selector");
       if (topd2::is_beso_optimizer(optimizer) &&
           (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
         throw std::invalid_argument(
@@ -4194,10 +4197,14 @@ int main(int argc, char **argv)
                     throw std::invalid_argument(
                       "--kkt-failure-snapshot path cannot be empty");
                 }
-              if (options.count("--kkt-snapshot-qp") != 0)
+              if (options.count("--kkt-snapshot") != 0)
                 {
-                  sand_options.matrix_free_kkt_snapshot_qp =
-                    positive_integer(options, "--kkt-snapshot-qp");
+                  if (options.count("--kkt-snapshot-qp") != 0)
+                    sand_options.matrix_free_kkt_snapshot_qp =
+                      positive_integer(options, "--kkt-snapshot-qp");
+                  else
+                    sand_options.matrix_free_kkt_snapshot_min_iterations =
+                      positive_integer(options, "--kkt-snapshot-min-iterations");
                   sand_options.matrix_free_kkt_snapshot_path =
                     required(options, "--kkt-snapshot");
                   if (sand_options.matrix_free_kkt_snapshot_path.empty())

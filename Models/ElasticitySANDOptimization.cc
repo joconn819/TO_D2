@@ -447,18 +447,25 @@ namespace topd2
           };
       }
     if (options.matrix_free_kkt_snapshot_qp != 0 ||
+        options.matrix_free_kkt_snapshot_min_iterations != 0 ||
         !options.matrix_free_kkt_snapshot_path.empty())
       {
         if (!sqp.use_matrix_free_kkt || sqp.lbfgs_memory == 0 ||
-            options.matrix_free_kkt_snapshot_qp == 0 ||
+            ((options.matrix_free_kkt_snapshot_qp != 0) ==
+             (options.matrix_free_kkt_snapshot_min_iterations != 0)) ||
             options.matrix_free_kkt_snapshot_path.empty())
           throw std::invalid_argument(
-            "selected KKT snapshots require a positive QP index, path, and "
+            "selected KKT snapshots require one positive selector, path, and "
             "matrix-free L-BFGS path");
+        if (options.matrix_free_kkt_snapshot_path ==
+            options.matrix_free_kkt_failure_snapshot_path)
+          throw std::invalid_argument("selected and failure snapshot paths must differ");
         const std::filesystem::path snapshot_path =
           options.matrix_free_kkt_snapshot_path;
         sqp.matrix_free_kkt_snapshot_qp =
           options.matrix_free_kkt_snapshot_qp;
+        sqp.matrix_free_kkt_snapshot_min_iterations =
+          options.matrix_free_kkt_snapshot_min_iterations;
         sqp.matrix_free_kkt_selected_snapshot =
           [snapshot_path](const optimizers::KKTFailureSnapshot &snapshot) {
             write_kkt_snapshot(snapshot_path, snapshot);

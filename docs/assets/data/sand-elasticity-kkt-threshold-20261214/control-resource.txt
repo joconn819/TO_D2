@@ -1,0 +1,23 @@
+	Command being timed: "python3 tools/topd2.py run docs/assets/data/sand-elasticity-kkt-snapshot-replay/qp30/case.json --executable build/repo-serial/topd2 --output-dir build/kkt-threshold-diagnostic-20261214/control --no-realization --kkt-snapshot-min-iterations 3 --kkt-snapshot build/kkt-threshold-diagnostic-20261214/control-snapshot.json"
+	User time (seconds): 14.57
+	System time (seconds): 1.75
+	Percent of CPU this job got: 104%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:15.68
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 205760
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 853002
+	Voluntary context switches: 2715
+	Involuntary context switches: 13253
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 160
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

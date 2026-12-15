@@ -316,6 +316,66 @@ int main()
                 << limited_memory_result.diagnostics.stop_reason << '\n';
       return EXIT_FAILURE;
     }
+  // A threshold equal to the first completed QP must capture exactly once.
+  auto capture_options = sparse_options;
+  unsigned int captures = 0, captured_index = 0;
+  std::string captured_reason;
+  capture_options.matrix_free_kkt_selected_snapshot =
+    [&](const KKTFailureSnapshot &snapshot) {
+      ++captures;
+      captured_index = snapshot.qp_solve_index;
+      captured_reason = snapshot.capture_reason;
+      return std::string("test-snapshot");
+    };
+  capture_options.matrix_free_kkt_snapshot_min_iterations =
+    limited_memory_result.diagnostics.qp_linear_trace.front().linear_iterations;
+  auto run_capture = [&]() {
+    return minimize_dense_sand_sqp(
+      {0.5, 0.5}, {0.0, 0.0}, {1.0, 1.0}, sparse_callbacks, capture_options);
+  };
+  const auto threshold_result = run_capture();
+  if (captures != 1 || captured_index != 1 ||
+      captured_reason != "iteration_threshold" ||
+      threshold_result.diagnostics.selected_kkt_snapshot_qp != 1 ||
+      threshold_result.diagnostics.selected_kkt_snapshot_status != "captured" ||
+      std::count_if(threshold_result.diagnostics.qp_linear_trace.begin(),
+                    threshold_result.diagnostics.qp_linear_trace.end(),
+                    [&](const auto &entry) {
+                      return entry.linear_iterations >=
+                        capture_options.matrix_free_kkt_snapshot_min_iterations;
+                    }) < 2)
+    {
+      std::cerr << "threshold equality or first-match capture failed\n";
+      return EXIT_FAILURE;
+    }
+  captures = 0;
+  capture_options.matrix_free_kkt_snapshot_min_iterations = 1000;
+  const auto no_match = run_capture();
+  if (captures != 0 ||
+      no_match.diagnostics.selected_kkt_snapshot_status != "no_match" ||
+      !no_match.diagnostics.selected_kkt_snapshot_path.empty())
+    {
+      std::cerr << "threshold no-match check failed\n";
+      return EXIT_FAILURE;
+    }
+  capture_options.matrix_free_kkt_snapshot_qp = 2;
+  bool conflict_rejected = false;
+  try { (void)run_capture(); }
+  catch (const std::invalid_argument &) { conflict_rejected = true; }
+  if (!conflict_rejected)
+    {
+      std::cerr << "conflicting selectors were accepted\n";
+      return EXIT_FAILURE;
+    }
+  capture_options.matrix_free_kkt_snapshot_min_iterations = 0;
+  const auto fixed_result = run_capture();
+  if (captures != 1 || captured_index != 2 || captured_reason != "selected_qp" ||
+      fixed_result.diagnostics.selected_kkt_snapshot_qp != 2 ||
+      fixed_result.diagnostics.selected_kkt_snapshot_status != "captured")
+    {
+      std::cerr << "fixed-index capture failed\n";
+      return EXIT_FAILURE;
+    }
   const SparseRows known_sparse_matrix{{{0, 4.0}, {1, -1.0}},
                                         {{0, -1.0}, {1, 4.0}, {2, -1.0}},
                                         {{1, -1.0}, {2, 3.0}}};

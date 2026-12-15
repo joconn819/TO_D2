@@ -35,6 +35,7 @@ namespace topd2
     std::string matrix_free_kkt_failure_snapshot_path;
     // Optional one-based QP solve index to capture before solving it.
     unsigned int matrix_free_kkt_snapshot_qp = 0;
+    unsigned int matrix_free_kkt_snapshot_min_iterations = 0;
     std::string matrix_free_kkt_snapshot_path;
   };
 

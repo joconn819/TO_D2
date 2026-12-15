@@ -144,6 +144,8 @@ namespace topd2::optimizers
       matrix_free_kkt_failure_snapshot;
     // Optional one-based QP solve index to capture before that QP is solved.
     unsigned int matrix_free_kkt_snapshot_qp = 0;
+    // Alternatively capture the first completed QP at or above this total.
+    unsigned int matrix_free_kkt_snapshot_min_iterations = 0;
     std::function<std::string(const KKTFailureSnapshot &)>
       matrix_free_kkt_selected_snapshot;
   };
@@ -246,6 +248,7 @@ namespace topd2::optimizers
     unsigned int qp_solves = 0;
     unsigned int selected_kkt_snapshot_qp = 0;
     std::string selected_kkt_snapshot_path;
+    std::string selected_kkt_snapshot_status = "disabled";
     unsigned int total_kkt_linear_iterations = 0;
     unsigned int total_kkt_linear_matvecs = 0;
     unsigned int maximum_kkt_linear_restarts = 0;
@@ -1113,9 +1116,19 @@ namespace topd2::optimizers
     if (static_cast<bool>(cb.inequalities) !=
         static_cast<bool>(cb.inequality_jacobian))
       throw std::invalid_argument("inequality callback and Jacobian must be paired");
+    if ((options.matrix_free_kkt_snapshot_qp != 0 &&
+         options.matrix_free_kkt_snapshot_min_iterations != 0) ||
+        (static_cast<bool>(options.matrix_free_kkt_selected_snapshot) !=
+         (options.matrix_free_kkt_snapshot_qp != 0 ||
+          options.matrix_free_kkt_snapshot_min_iterations != 0)) ||
+        (options.matrix_free_kkt_selected_snapshot &&
+         (!options.use_matrix_free_kkt || options.lbfgs_memory == 0)))
+      throw std::invalid_argument("KKT snapshot requires exactly one selector and matrix-free L-BFGS");
 
     DenseEqualitySQPDiagnostics d;
     d.selected_kkt_snapshot_qp = options.matrix_free_kkt_snapshot_qp;
+    if (options.matrix_free_kkt_selected_snapshot)
+      d.selected_kkt_snapshot_status = "no_match";
     d.hessian_abs_entry_reset_threshold =
       options.maximum_hessian_abs_entry_before_reset;
     d.kkt_linear_solver = options.use_matrix_free_kkt ? "matrix_free_gmres" :
@@ -1263,8 +1276,11 @@ namespace topd2::optimizers
       if (options.matrix_free_kkt_selected_snapshot && use_lbfgs &&
           options.use_matrix_free_kkt &&
           options.matrix_free_kkt_snapshot_qp == d.qp_solves)
-        d.selected_kkt_snapshot_path =
-          options.matrix_free_kkt_selected_snapshot(make_snapshot("selected_qp"));
+        {
+          d.selected_kkt_snapshot_path =
+            options.matrix_free_kkt_selected_snapshot(make_snapshot("selected_qp"));
+          d.selected_kkt_snapshot_status = "captured";
+        }
       const DenseMatrix hessian = options.use_matrix_free_kkt ? DenseMatrix{} :
         (use_lbfgs ? lbfgs.materialize() : bmat);
       QPSolution result;
@@ -1309,6 +1325,17 @@ namespace topd2::optimizers
                   failure + "; replay snapshot saved to " + snapshot_path);
             }
           throw;
+        }
+      if (options.matrix_free_kkt_selected_snapshot && use_lbfgs &&
+          options.use_matrix_free_kkt &&
+          options.matrix_free_kkt_snapshot_min_iterations != 0 &&
+          d.selected_kkt_snapshot_status == "no_match" &&
+          result.linear_iterations >= options.matrix_free_kkt_snapshot_min_iterations)
+        {
+          d.selected_kkt_snapshot_path = options.matrix_free_kkt_selected_snapshot(
+            make_snapshot("iteration_threshold"));
+          d.selected_kkt_snapshot_qp = d.qp_solves;
+          d.selected_kkt_snapshot_status = "captured";
         }
       d.total_kkt_linear_iterations += result.linear_iterations;
       d.total_kkt_linear_matvecs += result.linear_matvecs;
