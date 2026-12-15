@@ -68,16 +68,19 @@ tolerance. The default histories match byte for byte. The 2D high-cost repeat an
 The 3D high-cost fresh run hit the one-hour limit, and its repeat was skipped.
 Heat 2D also reached 150 with change 0.1. Both 3D heat stacks reached
 the tolerance at update 11. All completed repeats match. The [20-update 3D stress screen](benchmarks/c3-stress-screen.md)
-passed residual and volume checks. The bounded extension schedule has resumed
-under the 4 GiB cap. The completed 2D default extension reached its
-750-update cap. The earlier interrupted 2D high-cost attempt is preserved
+passed residual and volume checks. The bounded extension schedule was paused again at the user's request.
+The 2D high-cost run was interrupted after about 34 minutes, without a
+qualifying result. No study or test processes remain active. The completed
+2D default extension reached its 750-update cap. The earlier interrupted 2D high-cost attempt is preserved
 in `/tmp/to_d2_c3_interrupted_20261215`. Completed and current runs are in
 `/tmp/to_d2_c3_extended_20261215`. The scheduler skips recorded executions.
 The original scale
 executable remains at `build/repo-serial/topd2` with SHA-256
 `8fa3693b7c6be8b029cab2093b4af8bde2a180e9a56940f8dfd6ea378234981f`.
-If interrupted again, preserve the unrecorded run separately before
-resuming the existing schedule. The newer verified application is in
+The second interrupted run is preserved in
+`/tmp/to_d2_c3_interrupted_second_20261215`. On explicit resume, rerun
+`python3 tools/c3_run_convergence.py cases/c3-convergence-extended /tmp/to_d2_c3_extended_20261215 --executable build/repo-serial/topd2 --repeat-converged`.
+Use the 4 GiB cap and single-thread settings described in the runner. The newer verified application is in
 `build/repo-serial/verified-bin/topd2`. The CMake runtime output directory
 is configured to `verified-bin` to preserve the scale executable.
 
@@ -93,16 +96,27 @@ the bounded fixed-geometry Serial run and checks parity with the native
 command. A separate [2D feasibility-search case](cases/l-bracket-20x20-ks-stress-feasible.json)
 keeps every accepted update within the sampled stress and volume tolerances.
 At 100 updates its normalized stress residual is −3.21e−5 and compliance
-is 413.07. It remains iteration-limited. The [mesh screen](docs/assets/data/l-bracket-native-stress-3d/uniform-mesh-screen.json)
+is 413.07. The [40×40 case](cases/l-bracket-40x40-ks-stress-feasible.json)
+reaches 426.04 with a normalized stress residual of −4.17e−6. Both runs
+remain iteration-limited and use different KS sample counts. The [mesh screen](docs/assets/data/l-bracket-native-stress-3d/uniform-mesh-screen.json)
 shows the 3D KS bound depends on sample count. General stress responses,
 convergence and mesh qualification remain open.
 
 The serialized full build and Python suite pass. Full CTest exposed stale
 output expectations, an inherited memory-limit handling error, and nonfinite
-SAND residuals written as invalid JSON. These were corrected, with the
-full CTest rerun underway. The default large-grid OC history still has
+SAND residuals written as invalid JSON. These were corrected. The
+full CTest rerun was paused at test 169 of 253. The preceding full run
+had three failures, and all three passed in the focused rerun. Restart the
+full CTest suite with `--parallel 1` after explicit resume. The default
+large-grid OC history still has
 changes of 0.05–0.07 near update 750 despite a nearly flat objective.
-A smaller fixed-radius move-limit screen is checking this behavior.
+A smaller fixed-radius move-limit screen is in progress. The verified
+screen has three completed cases in `/tmp/to_d2_oc_verified_20261215`;
+its 0.02 case was interrupted. Rerun `tools/c3_oc_move_screen.py` with a
+fresh output directory after explicit resume. An earlier exploratory screen
+at 128×64 reached the 0.01 change tolerance with move limits 0.1, 0.05 and
+0.03 in 216, 312 and 260 updates. The 0.02 run reached its 350-update cap.
+These results do not qualify the 512×256 case.
 
 
 A [local heat transfer reference](benchmarks/local-heat-transfer-reference.md)

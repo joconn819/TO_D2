@@ -5,6 +5,8 @@ import json
 import math
 import sys
 import csv
+import subprocess
+import tempfile
 from pathlib import Path
 
 
@@ -40,8 +42,9 @@ def check_run(prefix, optimization, expected_state_count, expected_interval,
     if any(right - left != expected_interval for left, right in
            zip(state_iterations, state_iterations[1:])):
         raise SystemExit(f"candidate state spacing differs from {expected_interval}")
-    if not math.isclose(optimization["final_objective"], 2.854612679800027,
-                        rel_tol=0.0, abs_tol=2e-10):
+    control = json.loads(reference.with_suffix(".optimization.json").read_text())
+    if not math.isclose(optimization["final_objective"], control["final_objective"],
+                        rel_tol=1e-9, abs_tol=2e-10):
         raise SystemExit(f"diagnostic changed final BESO response at {prefix}")
     for candidate in candidates:
         if not 1 <= candidate["cgm_iterations"] <= expected_cg_iterations:
@@ -65,7 +68,7 @@ def check_run(prefix, optimization, expected_state_count, expected_interval,
     history = prefix.with_suffix(".csv")
     stl = prefix.with_suffix(".stl")
     reference_rows = list(csv.DictReader(
-        (reference / "cpu" / "run.csv").open(encoding="utf-8")
+        reference.with_suffix(".csv").open(encoding="utf-8")
     ))
     run_rows = list(csv.DictReader(history.open(encoding="utf-8")))
     if len(reference_rows) != len(run_rows):
@@ -78,14 +81,28 @@ def check_run(prefix, optimization, expected_state_count, expected_interval,
             elif not math.isclose(float(expected[key]), float(actual[key]),
                                   rel_tol=1e-9, abs_tol=1e-11):
                 raise SystemExit(f"candidate probe changed {key} at row {row_index}")
-    if stl.read_bytes() != (reference / "cpu" / "run.stl").read_bytes():
-        raise SystemExit("candidate probe changed the archived realized STL")
+    if stl.read_bytes() != reference.with_suffix(".stl").read_bytes():
+        raise SystemExit("candidate probe changed the control realized STL")
     return candidates
 
 
-def main(cpu_prefix, cuda_prefix=None):
+def main(cpu_prefix, executable, cuda_prefix=None):
     repository = Path(__file__).resolve().parents[1]
-    reference = repository / "docs/assets/data/beso-finite-change-swap-screen"
+    case = json.loads((repository / "cases/beso-swap-reanalysis-64x32-80.json").read_text())
+    case["optimization"]["beso_candidate_reanalysis_count"] = 0
+    case["optimization"]["beso_candidate_reanalysis_state_count"] = 1
+    with tempfile.TemporaryDirectory() as directory:
+        case_path = Path(directory) / "control.json"
+        case_path.write_text(json.dumps(case))
+        subprocess.run([
+            sys.executable, str(repository / "tools/topd2.py"), "run", str(case_path),
+            "--executable", executable, "--backend", "serial", "--output-dir", directory,
+        ], check=True, stdout=subprocess.DEVNULL)
+        reference = Path(directory) / case["name"]
+        check_backends(cpu_prefix, cuda_prefix, reference)
+
+
+def check_backends(cpu_prefix, cuda_prefix, reference):
     (cpu_prefix, cpu_data, expected_states, expected_interval,
      expected_cg_iterations) = load_run(cpu_prefix)
     cpu_candidates = check_run(cpu_prefix, cpu_data, expected_states,
@@ -113,6 +130,6 @@ def main(cpu_prefix, cuda_prefix=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (2, 3):
-        raise SystemExit("usage: check_beso_cgm_diagnostic.py CPU_PREFIX [CUDA_PREFIX]")
-    main(sys.argv[1], sys.argv[2] if len(sys.argv) == 3 else None)
+    if len(sys.argv) not in (3, 4):
+        raise SystemExit("usage: check_beso_cgm_diagnostic.py CPU_PREFIX EXECUTABLE [CUDA_PREFIX]")
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None)

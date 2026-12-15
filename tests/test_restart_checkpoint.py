@@ -21,6 +21,9 @@ def run(command, root, env, backend):
         # CUDA reserves a large virtual address range; RSS for this 512-cell
         # fixture remains small, so allow extra VAS while retaining a cap.
         limit = (16 if backend == "cuda" else 8) * 1024**3
+        _, inherited_hard = resource.getrlimit(resource.RLIMIT_AS)
+        if inherited_hard != resource.RLIM_INFINITY:
+            limit = min(limit, inherited_hard)
         resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
 
     completed = subprocess.run(
@@ -115,6 +118,9 @@ def main():
 
     def limit_memory():
         limit = (16 if backend == "cuda" else 8) * 1024**3
+        _, inherited_hard = resource.getrlimit(resource.RLIMIT_AS)
+        if inherited_hard != resource.RLIM_INFINITY:
+            limit = min(limit, inherited_hard)
         resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
 
     interrupted = subprocess.Popen(

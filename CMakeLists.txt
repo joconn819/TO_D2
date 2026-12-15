@@ -459,7 +459,7 @@ if(BUILD_TESTING)
   add_test(NAME beso_cgm_case_outputs_serial
     COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_SOURCE_DIR}/tests/check_beso_cgm_diagnostic.py"
-      "${_beso_cgm_serial_prefix}")
+      "${_beso_cgm_serial_prefix}" "$<TARGET_FILE:topd2>")
   set_tests_properties(beso_cgm_case_outputs_serial PROPERTIES
     DEPENDS beso_cgm_case_run_serial)
   set_tests_properties(beso_cgm_case_run_serial beso_cgm_case_outputs_serial
@@ -483,7 +483,7 @@ if(BUILD_TESTING)
     add_test(NAME beso_cgm_candidate_parity
       COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_SOURCE_DIR}/tests/check_beso_cgm_diagnostic.py"
-        "${_beso_cgm_serial_prefix}" "${_beso_cgm_cuda_prefix}")
+        "${_beso_cgm_serial_prefix}" "$<TARGET_FILE:topd2>" "${_beso_cgm_cuda_prefix}")
     set_tests_properties(beso_cgm_backend_parity PROPERTIES
       DEPENDS "beso_cgm_case_run_serial;beso_cgm_case_run_cuda")
     set_tests_properties(beso_cgm_candidate_parity PROPERTIES

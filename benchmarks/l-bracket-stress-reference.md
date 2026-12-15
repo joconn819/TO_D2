@@ -118,6 +118,15 @@ python3 tools/topd2.py run cases/l-bracket-20x20-ks-stress-feasible.json \
   --executable build/repo-serial/verified-bin/topd2 --output-dir /tmp/l-bracket-feasible
 ```
 
+The [40×40 case](../cases/l-bracket-40x40-ks-stress-feasible.json) retains
+the same physical geometry, filter radius, KS parameter and bound. After
+100 updates it reaches compliance 426.039, volume 0.399940 and KS
+36.122213. The maximum normalized stress residual over its history is
+−7.81e−8. The last design change is 0.00872. The fixed-budget run does
+not establish convergence. The [40×40 outputs](../docs/assets/data/l-bracket-native-stress-feasible-40/)
+include the density and history. The two grids have different KS sample
+counts, so the comparison does not establish a mesh-independent stress limit.
+
 ## Native 3D pilot
 
 The fixed-geometry pilot is available through the case runner:
