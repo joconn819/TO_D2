@@ -1113,6 +1113,13 @@ if(BUILD_TESTING)
     PROPERTIES ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
 
+  add_test(NAME projection_solve_reuse_serial
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/test_projection_solve_reuse.py" "$<TARGET_FILE:topd2>")
+  set_tests_properties(projection_solve_reuse_serial
+    PROPERTIES ENVIRONMENT_MODIFICATION
+    "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+
   set_tests_properties(case_schema case_run_serial PROPERTIES
     ENVIRONMENT_MODIFICATION
     "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")

@@ -2,6 +2,22 @@
 
 ## Start here: next work session
 
+**Current checkpoint, December 15.** Task 2.C.3 remains active. The
+extended convergence scheduler is running from the preserved baseline
+executable in `/tmp/to_d2_c3_extended_20261215`. Inspect its execution records
+before resuming it and use `--repeat-converged` with the same executable.
+The OC move-limit screen completed in `/tmp/to_d2_oc_reuse_20261215`
+with an immutable copy of the updated binary. Three limits converged at
+128×64, and 0.02 reached the cap. See the
+[screen report](benchmarks/oc-move-screen.md). Both studies use one thread
+and a 4 GiB process cap. Do not duplicate running jobs.
+
+Projected elasticity now reuses the current state when beta is unchanged.
+The [solve-reuse comparison](benchmarks/projection-solve-reuse.md) records
+identical small-fixture histories and reduced solve counts. The focused
+regression passed. The full serial rebuild and all 254 CTests passed after
+linking finished.
+
 **Active task: 2.C.3, remaining large-grid switch coverage.** The 6.B.4
 A–D queue is accounted for below. Follow the stage dependencies in order.
 Regularization, density mapping and iterative solver screens are complete.

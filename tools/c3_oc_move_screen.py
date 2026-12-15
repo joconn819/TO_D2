@@ -28,12 +28,15 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     executable = args.executable.resolve()
+    executable_hash = hashlib.sha256(executable.read_bytes()).hexdigest()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1",
                DEAL_II_NUM_THREADS="1", KOKKOS_NUM_THREADS="1")
     records = []
     for move in (.1, .05, .03, .02):
+        if hashlib.sha256(executable.read_bytes()).hexdigest() != executable_hash:
+            raise RuntimeError("executable changed during the screen")
         case = json.loads(BASE.read_text())
         name = f"oc-screen-{str(move).replace('.', 'p')}"
         case["name"] = name
@@ -56,6 +59,8 @@ def main():
             raise RuntimeError(f"{name} exceeded the 3600-second budget")
         if process.returncode:
             raise RuntimeError(f"{name} failed: {error}")
+        if hashlib.sha256(executable.read_bytes()).hexdigest() != executable_hash:
+            raise RuntimeError("executable changed during the screen")
         prefix = output / "runs" / name
         summary = json.loads(Path(str(prefix) + ".optimization.json").read_text())
         with Path(str(prefix) + ".csv").open(newline="") as stream:
@@ -68,7 +73,7 @@ def main():
             "elapsed_seconds": time.monotonic() - start,
         })
     (output / "summary.json").write_text(json.dumps({
-        "schema_version": 1, "executable_sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
+        "schema_version": 1, "executable_sha256": executable_hash,
         "records": records,
     }, indent=2) + "\n")
 

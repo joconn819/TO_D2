@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "executable_sha256": "025b7d3a7f6c351712d59ddcec986cbb9bb472b5a4a64f29303961222c41e42d",
+  "records": [
+    {
+      "move_limit": 0.1,
+      "iterations": 216,
+      "stop_reason": "change_tolerance",
+      "objective": 2.894213401094051,
+      "volume_fraction": 0.39999999999999775,
+      "maximum_design_change": 0.008854299257158804,
+      "elapsed_seconds": 56.21260087797418
+    },
+    {
+      "move_limit": 0.05,
+      "iterations": 312,
+      "stop_reason": "change_tolerance",
+      "objective": 2.860732337844578,
+      "volume_fraction": 0.39999999999999736,
+      "maximum_design_change": 0.009538785386743034,
+      "elapsed_seconds": 76.649876237032
+    },
+    {
+      "move_limit": 0.03,
+      "iterations": 260,
+      "stop_reason": "change_tolerance",
+      "objective": 2.8622686616383097,
+      "volume_fraction": 0.399999999999998,
+      "maximum_design_change": 0.00805527704275677,
+      "elapsed_seconds": 62.893255306000356
+    },
+    {
+      "move_limit": 0.02,
+      "iterations": 350,
+      "stop_reason": "iteration_limit",
+      "objective": 2.8440719846946028,
+      "volume_fraction": 0.3999999999999978,
+      "maximum_design_change": 0.020000000000000018,
+      "elapsed_seconds": 82.91345848405035
+    }
+  ]
+}
