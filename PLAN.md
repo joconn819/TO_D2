@@ -77,6 +77,12 @@ optimization pilots. The 3D shared-through-thickness design converged;
 the independent-cell design reached its iteration limit. Native true-notch
 stress constraints and mesh qualification remain open.
 
+A [local heat transfer reference](benchmarks/local-heat-transfer-reference.md)
+now verifies a distinct design grid, inherited roles, physical filter radius,
+hanging-node assembly, and checkpoint replay at a local refinement boundary.
+This is an independent fixture. Application integration and hp policies remain
+open under 2.D.4–2.D.5.
+
 The dated notes below are history;
 the [eight-stage roadmap](#work-order-and-parallel-work) defines the broader
 release gates. Finishing a ticket does not close a stage.
