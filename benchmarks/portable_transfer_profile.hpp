@@ -30,7 +30,9 @@ class PortableTransferProfile
                    Kokkos_Profiling_SpaceHandle src, const char *label, const void *,
                    std::uint64_t bytes)
   {
-    if (std::strcmp(label, "Scalar") == 0) return;
+    // Kokkos reports scalar fills as deep copies with a host source. They
+    // launch a fill or memset and do not transfer a host field.
+    if (std::strcmp(label, "Scalar") == 0 || std::strcmp(label, "(none)") == 0) return;
     auto &c = counts[phase.load()];
     const bool h2d = std::strcmp(src.name, "Host") == 0 && std::strcmp(dst.name, "Cuda") == 0;
     const bool d2h = std::strcmp(src.name, "Cuda") == 0 && std::strcmp(dst.name, "Host") == 0;

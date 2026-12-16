@@ -201,11 +201,12 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   op.data.initialize_dof_vector(rhs_host);
   VectorTools::create_right_hand_side(mapping, dofs, QGauss<dim>(2),
                                      ComponentSelectFunction<dim>(dim-1, -1., dim), rhs_host, constraints);
-  DeviceVector rhs, state, residual, scratch;
+  DeviceVector rhs, state, residual, scratch, correction;
   op.data.initialize_dof_vector(rhs);
   op.data.initialize_dof_vector(state);
   op.data.initialize_dof_vector(residual);
   op.data.initialize_dof_vector(scratch);
+  op.data.initialize_dof_vector(correction);
   rhs.import_elements(rhs_host, VectorOperation::insert);
   constexpr double floor_k = .001;
   const unsigned int n = nc;
@@ -330,10 +331,16 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
       double r = 0.;
       for (unsigned int attempt = 0; attempt < 4; ++attempt)
         {
-          SolverControl control(10000, 1e-12*rhs.l2_norm());
+          // Accumulate refinement separately from the large state vector.
+          const double tolerance = attempt == 0 ? 1e-12*rhs.l2_norm() : 1e-3*residual.l2_norm();
+          if (attempt) { residual *= -1.; correction = 0.; }
+          SolverControl control(10000, tolerance);
           SolverCG<DeviceVector> cg(control);
-          if (options.jacobi) cg.solve(op, state, rhs, preconditioner);
-          else cg.solve(op, state, rhs, PreconditionIdentity());
+          DeviceVector &solution = attempt ? correction : state;
+          const DeviceVector &load = attempt ? residual : rhs;
+          if (options.jacobi) cg.solve(op, solution, load, preconditioner);
+          else cg.solve(op, solution, load, PreconditionIdentity());
+          if (attempt) state += correction;
           cg_steps += control.last_step();
           Kokkos::fence();
           op.vmult(residual, state);
