@@ -14,11 +14,11 @@ import time
 from case_config import load_case, structured_design_domain_identity
 
 
-def project(values, gradient, volume_gradient, step, target):
+def project(values, gradient, volume_gradient, step, target, lower):
     trial = [x-step*g for x, g in zip(values, gradient)]
 
     def shifted(multiplier):
-        return [max(.001, min(1., x-multiplier*v))
+        return [max(lower, min(1., x-multiplier*v))
                 for x, v in zip(trial, volume_gradient)]
 
     def volume(x):
@@ -57,6 +57,8 @@ def main():
         p.error("limits must be within 200 steps and 600 seconds")
     m, o, mat, c = (case[k] for k in ("mesh", "optimization", "material", "constraints"))
     c = c[0]
+    if c["type"] != "ks_maximum_von_mises_stress" or c.get("aggregation") != "conservative_maximum":
+        p.error("requires a conservative maximum von Mises constraint")
     command = [str(a.executable.resolve()), "--gmsh-elasticity-optimize",
                str((a.case.resolve().parent/m["file"]).resolve()),
                "--clamp-boundary-physical-id", str(m["gmsh_clamp_boundary_id"]),
@@ -133,7 +135,7 @@ def main():
             rate = .02/max(map(abs, gradient))
             target = o["volume_fraction"]*current["active_domain_measure"]*(1-1e-10)
             for _ in range(16):
-                candidate = project(raw, gradient, vg, rate, target)
+                candidate = project(raw, gradient, vg, rate, target, o["minimum_density"])
                 trial = evaluate(candidate)
                 if trial["final_ks_von_mises_stress"] < stress:
                     current = trial
