@@ -1,0 +1,2 @@
+execution_space=Serial preconditioner=jacobi optimizer=OC filter_radius=0 projection_beta=0 robust_offset=0 material=SIMP
+portable elasticity true residual gate failed

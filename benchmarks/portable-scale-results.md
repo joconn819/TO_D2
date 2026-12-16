@@ -48,3 +48,13 @@ difference was 4.04e−12 relative; the true residual gate was 1e−10.
 
 The runs overlapped other builds and probes; these are not isolated timings.
 The separate elasticity failure records above remain relevant to that revision.
+
+## Residual correction attempt
+
+The [refined 2D elasticity pilots](../docs/assets/data/portable-scale-elasticity2d-refinement-20261216/)
+use separate correction vectors at revision `7f6d7dd`. CUDA passes both
+states (maximum residual 9.55e−11, 131.43 s); Serial fails the true
+residual gate before its first state after 293.44 s. The paired full run
+was skipped. The timings overlap compilation and bracket runs. A subsequent
+revision retains the correction as a separate component while evaluating the
+residual to reduce cancellation; it requires a new pilot.

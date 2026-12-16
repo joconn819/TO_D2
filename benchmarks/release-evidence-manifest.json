@@ -61,8 +61,8 @@
       "sha256": "8048b63e5c29b0e3b5cf257806dbcb2aa155ef012a7ef1aa06176f387cda2c47"
     },
     "benchmarks/l-bracket-optimized-peaks.md": {
-      "bytes": 3892,
-      "sha256": "84e762e964419c438f3069f138bbbbc74d7b6620b5655fcef2460cee97c4d507"
+      "bytes": 5332,
+      "sha256": "61c0a3cf57822651ae8653b0bd9f836cd72a1c75f56796831d8a8a7534dea02e"
     },
     "benchmarks/l-bracket-optimized-refinement.md": {
       "bytes": 6326,
@@ -89,8 +89,8 @@
       "sha256": "6d949f047c51064a8c7dfd4f9159affe043b0f5043cc8a19b917616bf852afa6"
     },
     "benchmarks/portable-scale-results.md": {
-      "bytes": 2396,
-      "sha256": "85339930f9bc541ff9ccf38127ca487ef09581f33dc69fdb4b8570c26e3dbdbf"
+      "bytes": 2960,
+      "sha256": "e40de0ab88d57d52ecd7fa5792479535a7cb69693fca964f5e88b4971cf10977"
     },
     "benchmarks/prismatic-cantilever-3d.md": {
       "bytes": 1693,
@@ -1944,6 +1944,10 @@
       "bytes": 5428,
       "sha256": "1264a4c3e5f4400858debc443e25d04eb1d6553077190d402cca418c91e713d9"
     },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40-80-comparison.json": {
+      "bytes": 1339,
+      "sha256": "bcf1c98eb0613c0ed3bc22e2b2ec67f8fb4a383fb320af7d85f127a8c1715ae7"
+    },
     "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40-audit.json": {
       "bytes": 894,
       "sha256": "05baaff381db8d049bfe30871d46b9e4f6c479e22244161e211f26250e03a498"
@@ -1979,6 +1983,42 @@
     "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/run.time": {
       "bytes": 1050,
       "sha256": "550f5432689a3a54dc9f2cbf563be50e95a79c28c68d8d709ca92db06225add2"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-audit.json": {
+      "bytes": 895,
+      "sha256": "32cb88c7b91166ee0d63a7db36e17723e69bcdd639ee04d6b3e86849c8b8bb8e"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/case.json": {
+      "bytes": 1728,
+      "sha256": "fd4b2d06bd03b6f316908db65aad35dde38b836e159ec1b38472e8308dbe013a"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/cell-centers.csv": {
+      "bytes": 109326,
+      "sha256": "3ce44f1671694dadd39d89935091c67897c6a2dfd5e215f1468c0c7aa9ef230f"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/density.csv": {
+      "bytes": 96696,
+      "sha256": "d1b2dedbc46115342c434ea073358ba0cc83851131c8d84d99e473383dc14cc2"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/history.csv": {
+      "bytes": 10449,
+      "sha256": "a2546140bc693b5007897d07900bc9f36b8653bd0bb21e20e61b542ad125eb43"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/optimization.json": {
+      "bytes": 934,
+      "sha256": "9aef13367981b171b2d48de44d99fa4cb6ecd7de7fc35b6614fe4a3a4cade355"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/raw-design.json": {
+      "bytes": 75811,
+      "sha256": "8ffd7f0350891a94a6fcc1d09442c0aeef78c4376aa34676ec41f8cd6cf0682f"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/resolved.json": {
+      "bytes": 186362,
+      "sha256": "984867036d8fd0a4774adb98caf521599902a9986646382b5e1a9822726b0cd2"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/run.time": {
+      "bytes": 1122,
+      "sha256": "49bbb5832dc7331eac0568fcdaf9995f9e10fae9f5a12ce87237ac8a4f18f0e2"
     },
     "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-100-timeout/case.json": {
       "bytes": 1045,
@@ -2031,6 +2071,26 @@
     "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-comparison.json": {
       "bytes": 1332,
       "sha256": "37d8234ef95219e4e11c138e8ad070c41ab3eae7381999e152b43d3944fce614"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/topd2-lbr-160-restoration.json": {
+      "bytes": 242,
+      "sha256": "8e99e64a04769753fcf7c1439678112eca1e97bc955ddd4591db2e03b091d347"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/topd2-lbr-80-restart-20261216.log": {
+      "bytes": 67,
+      "sha256": "75b4889d3b914a195d366ec094751941a02e53ba83a44b93b424ac45da48e850"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/topd2-lbr-80-restoration.json": {
+      "bytes": 242,
+      "sha256": "1a1980a7f8531f9d62d6002c5f6564300e0bb8afeb8263b8d2cc6b0fb9006bdf"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/topd2-lbr-80-warm-20261216.log": {
+      "bytes": 71,
+      "sha256": "d345c7716ab86818c5b48aab5254a4fa0fd34954d1ff2a88c487cbacee238af4"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/topd2-lbr-blend-probes.json": {
+      "bytes": 546,
+      "sha256": "b3dffc622f611c9e5f0ddf40c2b4bf6bbf62a4a0ed9449822d25b3dd61b9e331"
     },
     "docs/assets/data/l-bracket-optimized-peaks-20261216/audit.json": {
       "bytes": 5606,
@@ -5756,6 +5816,30 @@
       "bytes": 831,
       "sha256": "b031577c7a02bfc1979e69394dbc51d83af0e212fdd5196c36b0b53186eb4eec"
     },
+    "docs/assets/data/portable-scale-elasticity2d-refinement-20261216/topd2-elasticity2d-refined-cuda-pilot-20261216/execution.json": {
+      "bytes": 670,
+      "sha256": "d4b238af1a4fea282250518bd87b7b3cf086a99ab3edcf44bae9bd0a09125bb3"
+    },
+    "docs/assets/data/portable-scale-elasticity2d-refinement-20261216/topd2-elasticity2d-refined-cuda-pilot-20261216/run.log": {
+      "bytes": 504,
+      "sha256": "99a90b9dd44197f0a208a263c1661a85abe6aa6ef8e7b1aa48f11d688f0ef553"
+    },
+    "docs/assets/data/portable-scale-elasticity2d-refinement-20261216/topd2-elasticity2d-refined-cuda-pilot-20261216/run.time": {
+      "bytes": 833,
+      "sha256": "9ad78aa87bb9740c332ea7069443e53832fcc99e46d3f4776cef58b37f9a5c34"
+    },
+    "docs/assets/data/portable-scale-elasticity2d-refinement-20261216/topd2-elasticity2d-refined-serial-pilot-20261216/execution.json": {
+      "bytes": 666,
+      "sha256": "23e937ddb3428b6dc7f90db80abb70f9891c736a66c831bd1504d8aa2dc02904"
+    },
+    "docs/assets/data/portable-scale-elasticity2d-refinement-20261216/topd2-elasticity2d-refined-serial-pilot-20261216/run.log": {
+      "bytes": 168,
+      "sha256": "dea08f7286d8a5a76b0d66fd873e77849e99bbc07e1f114f595ac0c5c4d13e4d"
+    },
+    "docs/assets/data/portable-scale-elasticity2d-refinement-20261216/topd2-elasticity2d-refined-serial-pilot-20261216/run.time": {
+      "bytes": 871,
+      "sha256": "2412fb799a3d9d37d079f5b99efa3074ac5a90710ae216002b27b3f50bc24c09"
+    },
     "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-20-parity.json": {
       "bytes": 223,
       "sha256": "87c342bb2d29228e0ccdf1caf889b92e72bd30502156fdc93c0e06c6b93b052e"
@@ -6138,5 +6222,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "346a09951b20053838242ff49de1961694c7eb6921e3056e619f2dacea12f01b"
+  "spec_sha256": "9a5272c685cdbadf3466dad251872207e3ac3612a8da3f592751a0be7b28a8b1"
 }

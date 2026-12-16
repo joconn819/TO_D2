@@ -67,3 +67,27 @@ is a fixed-budget screen: mean absolute difference 0.02788 and threshold
 agreement 95.70%. The separate 100-update fine run hit its 600 s cap after
 46 updates; its [partial history](../docs/assets/data/l-bracket-conservative-refinement-20261216/3d-100-timeout/)
 contains no final density.
+
+### Feasible starts and 80² result
+
+The transferred 40² physical field is filtered again at 80² and starts at
+KS 39.0345 and volume 0.400051; strict line search rejects it. A uniform
+80² start has KS 32.7621, above the fixed 32.7189 bound. A relaxed 32.77
+seed completed 100 steps, but restarting directly at the target failed the
+MMA move feasibility check. The [restoration traces](../docs/assets/data/l-bracket-conservative-refinement-20261216/)
+use projected stress descent with the linear filtered volume constraint. One
+step from uniform gives KS 31.3655 at volume 0.4 (80²) and KS 32.1376
+at volume 0.4 (160²). The raw design can be exported and restarted without
+filtering the physical field twice.
+
+The [80² restored run](../docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/)
+completes 100 updates with peak 31.07743, bound 32.71891 and conservative
+KS 32.71880. The independent audit passes all saved history gates. Restricting
+80² density to 40² gives mean absolute difference 0.01755 and 96.875%
+threshold agreement. Both runs stop at their budgets.
+
+Recreate a seed with \`python3 tools/restore_l_bracket_stress.py --case
+cases/l-bracket-80x80-conservative-stress.json --executable PATH_TO_TOPD2
+--output SEED.json --trace TRACE.json\` (one shell command). Run the matching
+\`conservative-restored\` case with \`--raw-design-output RAW.json\` to preserve
+the optimizer variables for a later restart.

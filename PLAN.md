@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: stress restoration.** Revision `b7a16cb` adds raw
+Gmsh design export and projected stress descent for feasible seeds. The 80²
+100-update bracket passes the independent sampled audit; its density differs
+from 40² by 0.01755 mean absolute after restriction. Both 80² and 160² seeds
+pass restoration in one step. See [bracket report](benchmarks/l-bracket-optimized-peaks.md).
+The 160² optimization remains to run. At `7f6d7dd` the CUDA 2D elasticity
+pilot passed but Serial failed its true residual gate; see [pilot evidence](docs/assets/data/portable-scale-elasticity2d-refinement-20261216/).
+A split correction is being built for a new bounded pilot.
+
 **December 16 checkpoint: portable sensitivity and transfer profile.**
 Revision `7f6d7dd` passes small Serial/CUDA reference and parity checks in
 both physics and dimensions. Explicit Kokkos field copies in CUDA iteration

@@ -1,0 +1,26 @@
+{
+  "physics": "elasticity",
+  "backend": "cuda",
+  "dimension": 2,
+  "updates": 1,
+  "stack": "default",
+  "export_fields": false,
+  "command": [
+    "/home/justin/TO_D2/build/repo-cuda/projection-bin/portable_elasticity_q1",
+    "--scale",
+    "1",
+    "--dimension",
+    "2"
+  ],
+  "executable_sha256": "2e9f87a0d6f26eb17b773626fe3f511f16c461a7c43c9ed2c01be93d01f1f4f8",
+  "return_code": 0,
+  "stop": null,
+  "elapsed_seconds": 131.42820427200058,
+  "time_limit_seconds": 600,
+  "peak_host_bytes": 371298304,
+  "sampled_peak_device_bytes": 201326592,
+  "host_limit_bytes": 4294967296,
+  "device_limit_bytes": 6442450944,
+  "completed_states": 2,
+  "accepted": true
+}
