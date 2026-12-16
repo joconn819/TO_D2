@@ -188,12 +188,13 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   op.data.initialize_dof_vector(rhs_host);
   VectorTools::create_right_hand_side(mapping, dofs, QGauss<dim>(2),
                                      Functions::ConstantFunction<dim>(1.), rhs_host, constraints);
-  DeviceVector rhs, state, residual, scratch, correction;
+  DeviceVector rhs, state, residual, scratch, correction, refinement;
   op.data.initialize_dof_vector(rhs);
   op.data.initialize_dof_vector(state);
   op.data.initialize_dof_vector(residual);
   op.data.initialize_dof_vector(scratch);
   op.data.initialize_dof_vector(correction);
+  op.data.initialize_dof_vector(refinement);
   rhs.import_elements(rhs_host, VectorOperation::insert);
   constexpr double floor_k = .001;
   const unsigned int n = nc;
@@ -311,6 +312,7 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
       const auto solve_start = Clock::now();
       unsigned int cg_steps = 0;
       double r = 0.;
+      refinement = 0.;
       for (unsigned int attempt = 0; attempt < 4; ++attempt)
         {
           // Refine in a separate vector so small updates are accumulated
@@ -323,19 +325,28 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
           const DeviceVector &load = attempt ? residual : rhs;
           if (options.jacobi) cg.solve(op, solution, load, preconditioner);
           else cg.solve(op, solution, load, PreconditionIdentity());
-          if (attempt) state += correction;
+          if (attempt) refinement += correction;
           cg_steps += control.last_step();
           Kokkos::fence();
           op.vmult(residual, state);
+          if (attempt)
+            {
+              op.vmult(scratch, refinement);
+              residual += scratch;
+            }
           residual -= rhs;
           r = residual.l2_norm()/rhs.l2_norm();
           if (r <= 1e-10 || !std::isfinite(r)) break;
           if (attempt < 3) ++residual_restarts;
         }
+      state += refinement;
       solve_seconds += seconds(solve_start, Clock::now());
       maximum_residual = std::max(maximum_residual, r);
       if (!std::isfinite(r) || r > 1e-10)
-        throw std::runtime_error("portable heat true residual gate failed");
+        {
+          std::cerr << "true_residual=" << std::scientific << r << '\n';
+          throw std::runtime_error("portable heat true residual gate failed");
+        }
       const double objective = rhs*state;
       Kokkos::deep_copy(energy, 0.);
       op.data.cell_loop(HeatEnergy<dim>{op.cell, energy.data()}, state, scratch);

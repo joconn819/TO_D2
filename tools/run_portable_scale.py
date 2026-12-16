@@ -88,6 +88,14 @@ def main():
                     float(f) > 0 and math.isfinite(float(r)) and 0 <= float(r) <= 1e-10
                     for j, (d, i, f, r, _) in enumerate(rows)) and
                 volume is not None and float(volume[1]) <= .4000000001)
+    if accepted and a.export_fields and a.stack == "high-cost":
+        from check_portable_robust_fields import check
+        try:
+            field_check = check(a.output/"fields"/f"{a.physics}-{a.dimension}d.vtu", allow_slack=True)
+            (a.output/"field-check.json").write_text(json.dumps(field_check, indent=2)+"\n")
+        except (ValueError, KeyError, OSError) as error:
+            accepted = False
+            reason = f"exported field check failed: {error}"
     result = dict(physics=a.physics, backend=a.backend, dimension=a.dimension, updates=a.updates,
                   stack=a.stack, export_fields=a.export_fields,
                   command=command, executable_sha256=sha, return_code=code, stop=reason,

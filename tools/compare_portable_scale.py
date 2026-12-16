@@ -25,6 +25,8 @@ def main():
     cuda, b = read(args.cuda)
     if (serial["backend"] != "serial" or cuda["backend"] != "cuda" or
         any(serial[k] != cuda[k] for k in ("physics", "dimension", "updates")) or
+        any(serial.get(k, default) != cuda.get(k, default)
+            for k, default in (("stack", "default"), ("export_fields", False))) or
         len(a) != len(b)):
         raise SystemExit("incompatible runs")
     if any(x[:2] != y[:2] for x, y in zip(a, b)):
