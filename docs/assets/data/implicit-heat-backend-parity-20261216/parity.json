@@ -1,0 +1,14 @@
+{
+  "history_rows": 64,
+  "active_cells": 190,
+  "maximum_absolute_gaps": {
+    "compliance": 6.217248937900877e-15,
+    "volume_fraction": 3.3306690738754696e-16,
+    "max_design_change": 7.795986078917849e-13,
+    "design_density": 5.551115123125783e-15,
+    "physical_density": 1.2212453270876722e-15,
+    "inside_area": 0.0
+  },
+  "tolerance": 1e-08,
+  "passed": true
+}

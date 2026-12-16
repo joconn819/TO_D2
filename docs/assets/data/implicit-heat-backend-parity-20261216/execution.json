@@ -1,0 +1,22 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB, 595.112.07",
+  "source_base_revision": "c4132dfc4ef552b1272ff9953f09844489ec8190",
+  "source_sha256": {
+    "Models/ImplicitHeatNested2D.cc": "1971620c95ed20643d4d5dd2523970cf6762857b45fce6692a33b3f3422e3c1f",
+    "Models/ImplicitHeatNested2D.hpp": "f9e3a6b5ead187a843c85391e004ea36ed42265333d6d216e19e2cc57d7bd7bc",
+    "benchmarks/implicit_heat_nested_nand.cc": "a11b0e79ee1e972aa3359d4efe68e88a32c29fbb58a559dfd0639e3e34b14f1a"
+  },
+  "executable_sha256": {
+    "serial": "e06e196bf171610b5f2a21652e3f0aaded7cb7fce35588060c98706488936aee",
+    "cuda": "7fb7c63f20ae004005295196e94e06f7d06d1856797230c264ef562219297530"
+  },
+  "limits": {
+    "memory_bytes": 4294967296,
+    "seconds": 120,
+    "threads": 1
+  },
+  "commands": [
+    "BUILD_SERIAL/verified-bin/implicit_heat_nested_nand OUT_SERIAL",
+    "BUILD_CUDA/implicit_heat_nested_nand OUT_CUDA --cuda"
+  ]
+}

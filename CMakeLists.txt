@@ -100,11 +100,21 @@ add_executable(implicit_elasticity_interface_evolution
   benchmarks/elasticity_interface_conformal.cc Models/ImplicitElasticity2D.cc)
 deal_ii_setup_target(implicit_elasticity_interface_evolution)
 
+add_executable(implicit_elasticity_nested_nand
+  benchmarks/implicit_elasticity_nested_nand.cc Models/ImplicitElasticity2D.cc)
+deal_ii_setup_target(implicit_elasticity_nested_nand)
+
 add_executable(implicit_heat_nested_nand
   benchmarks/implicit_heat_nested_nand.cc
   Models/ImplicitHeat2D.cc Models/ImplicitHeatNested2D.cc
   Models/ConformalEllipseHeat2D.cc)
 deal_ii_setup_target(implicit_heat_nested_nand)
+
+add_executable(implicit_heat_method_comparison
+  benchmarks/implicit_heat_method_comparison.cc Models/ImplicitHeat2D.cc
+  Models/ImplicitHeatNested2D.cc Models/ImplicitHeatSAND2D.cc
+  Models/ConformalSampledHeat2D.cc Optimizers/SparseUMFPACKKKT.cc)
+deal_ii_setup_target(implicit_heat_method_comparison)
 
 add_executable(implicit_heat_density_transfer
   benchmarks/implicit_heat_density_transfer.cc
@@ -123,6 +133,14 @@ deal_ii_setup_target(implicit_heat_cut_refinement)
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_test(NAME implicit_elasticity_nested_nand
+    COMMAND implicit_elasticity_nested_nand
+      ${CMAKE_CURRENT_BINARY_DIR}/implicit-elasticity-nested-nand)
+  set_tests_properties(implicit_elasticity_nested_nand PROPERTIES RUN_SERIAL TRUE)
+  add_test(NAME implicit_heat_method_comparison
+    COMMAND implicit_heat_method_comparison
+      ${CMAKE_CURRENT_BINARY_DIR}/implicit-heat-method-comparison)
+  set_tests_properties(implicit_heat_method_comparison PROPERTIES RUN_SERIAL TRUE)
   add_test(NAME implicit_heat_interface_evolution
     COMMAND implicit_heat_interface_evolution
       ${CMAKE_CURRENT_BINARY_DIR}/implicit-heat-interface-evolution.csv --conformal)

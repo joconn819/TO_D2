@@ -1,0 +1,17 @@
+{
+  "rows": {
+    "history.csv": 30,
+    "density.csv": 488
+  },
+  "maximum_absolute_gaps": {
+    "compliance": 6.161826604511589e-11,
+    "volume": 1.0547118733938987e-15,
+    "change": 0.0,
+    "residual": 1.1013412404281553e-13,
+    "area": 0.0,
+    "design": 2.7530588919688626e-11,
+    "physical": 6.52322640348757e-12
+  },
+  "tolerance": 1e-08,
+  "passed": true
+}

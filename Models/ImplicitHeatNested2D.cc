@@ -14,13 +14,11 @@ namespace topd2::models
 {
   namespace
   {
-    using ExecutionSpace = Kokkos::DefaultHostExecutionSpace;
-    using MemorySpace = typename ExecutionSpace::memory_space;
-    using View = Kokkos::View<double *, MemorySpace>;
-    using Filter = topd2::DensityFilterFromPoints<ExecutionSpace, 2>;
-
+    template <typename ExecutionSpace>
     class CutPointFilter
     {
+      using View = Kokkos::View<double *, typename ExecutionSpace::memory_space>;
+      using Filter = topd2::DensityFilterFromPoints<ExecutionSpace, 2>;
     public:
       CutPointFilter(const geometry::SampledLevelSet2D &level_set,
                      const ImplicitHeatCircleResult2D &geometry,
@@ -33,7 +31,7 @@ namespace topd2::models
 
       std::vector<double> apply(const std::vector<double> &values) const
       {
-        transfer(values, input);
+        copy_to_view(values, input);
         filter.apply(input, output);
         return extract(output, values.size());
       }
@@ -41,17 +39,17 @@ namespace topd2::models
       std::vector<double> apply_transpose(
         const std::vector<double> &gradient) const
       {
-        transfer(gradient, input);
+        copy_to_view(gradient, input);
         filter.apply_transpose(input, output);
         return extract(output, gradient.size());
       }
 
     private:
-      static std::vector<Filter::Point> make_centers(
+      static std::vector<typename Filter::Point> make_centers(
         const geometry::SampledLevelSet2D &level_set,
         const ImplicitHeatCircleResult2D &geometry)
       {
-        std::vector<Filter::Point> centers;
+        std::vector<typename Filter::Point> centers;
         centers.reserve(geometry.active_background_cell_indices.size());
         const double dx = (level_set.x_max() - level_set.x_min()) /
                           static_cast<double>(level_set.cells_x());
@@ -62,27 +60,28 @@ namespace topd2::models
           {
             const std::size_t i = background % level_set.cells_x();
             const std::size_t j = background / level_set.cells_x();
-            centers.push_back(Filter::Point{{
+            centers.push_back(typename Filter::Point{{
               level_set.x_min() + (static_cast<double>(i) + 0.5) * dx,
               level_set.y_min() + (static_cast<double>(j) + 0.5) * dy}});
           }
         return centers;
       }
 
-      void transfer(const std::vector<double> &values, const View &view) const
+      static void copy_to_view(const std::vector<double> &values, const View &view)
       {
         if (values.size() != view.extent(0))
           throw std::invalid_argument("nested cut-heat filter size mismatch");
-        for (std::size_t i = 0; i < values.size(); ++i)
-          view(i) = values[i];
+        auto host = Kokkos::create_mirror_view(view);
+        for (std::size_t i = 0; i < values.size(); ++i) host(i) = values[i];
+        Kokkos::deep_copy(view, host);
       }
 
       static std::vector<double> extract(const View &view,
                                          const std::size_t size)
       {
         std::vector<double> values(size);
-        for (std::size_t i = 0; i < size; ++i)
-          values[i] = view(i);
+        const auto host = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), view);
+        for (std::size_t i = 0; i < size; ++i) values[i] = host(i);
         return values;
       }
 
@@ -102,27 +101,32 @@ namespace topd2::models
       return result;
     }
 
+    template <typename View>
     void copy_to_view(const std::vector<double> &values, const View &view)
     {
       if (values.size() != view.extent(0))
         throw std::invalid_argument("nested cut-heat view size mismatch");
-      for (std::size_t i = 0; i < values.size(); ++i)
-        view(i) = values[i];
+      auto host = Kokkos::create_mirror_view(view);
+      for (std::size_t i = 0; i < values.size(); ++i) host(i) = values[i];
+      Kokkos::deep_copy(view, host);
     }
 
+    template <typename View>
     std::vector<double> copy_from_view(const View &view)
     {
       std::vector<double> values(view.extent(0));
-      for (std::size_t i = 0; i < values.size(); ++i)
-        values[i] = view(i);
+      const auto host = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), view);
+      for (std::size_t i = 0; i < values.size(); ++i) values[i] = host(i);
       return values;
     }
   }
 
-  ImplicitHeatNestedResult2D optimize_implicit_heat_nested_2d(
+  template <typename ExecutionSpace>
+  ImplicitHeatNestedResult2D optimize_implicit_heat_nested_impl(
     const geometry::SampledLevelSet2D &level_set,
     const ImplicitHeatNestedOptions2D &options)
   {
+    using View = Kokkos::View<double *, typename ExecutionSpace::memory_space>;
     if (!Kokkos::is_initialized())
       throw std::runtime_error(
         "Kokkos must be initialized before nested cut-heat optimization");
@@ -167,7 +171,7 @@ namespace topd2::models
       throw std::runtime_error(
         "nested cut-heat seed analysis returned inconsistent cell data");
 
-    const CutPointFilter filter(level_set, geometry_analysis,
+    const CutPointFilter<ExecutionSpace> filter(level_set, geometry_analysis,
                                 options.density_filter_radius);
     std::vector<double> initial_physical_density = filter.apply(initial_design);
     for (double &density : initial_physical_density)
@@ -282,5 +286,21 @@ namespace topd2::models
     result.final_analysis = solve_implicit_heat_density_2d(
       level_set, result.final_physical_density, options.density);
     return result;
+  }
+
+  ImplicitHeatNestedResult2D optimize_implicit_heat_nested_2d(
+    const geometry::SampledLevelSet2D &level_set,
+    const ImplicitHeatNestedOptions2D &options)
+  {
+    if (options.cuda_design_backend)
+      {
+#ifdef KOKKOS_ENABLE_CUDA
+        return optimize_implicit_heat_nested_impl<Kokkos::Cuda>(level_set, options);
+#else
+        throw std::invalid_argument("CUDA cut-heat design backend is unavailable");
+#endif
+      }
+    return optimize_implicit_heat_nested_impl<Kokkos::DefaultHostExecutionSpace>(
+      level_set, options);
   }
 }

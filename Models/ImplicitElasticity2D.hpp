@@ -30,6 +30,10 @@ namespace topd2::models
     double relative_force_imbalance = 0.0;
     double compliance = 0.0;
     std::vector<double> compliance_shape_nodal_weights;
+    std::vector<double> cell_inside_areas;
+    std::vector<double> cell_volume_gradient;
+    std::vector<double> compliance_density_gradient;
+    double design_volume_fraction = 0.0;
   };
 
   struct ImplicitElasticityReferenceOptions2D
@@ -54,6 +58,11 @@ namespace topd2::models
     // Fixed x-min clamp, downward unit traction on x-max, free embedded
     // interface and other box faces. Enables the compliance shape pilot.
     bool free_interface_compliance = false;
+    // Optional SIMP densities in retained row-major cell order. Supported
+    // with the fixed clamp and traction compliance mode above.
+    std::vector<double> active_density;
+    double minimum_stiffness_ratio = 0.02;
+    double simp_exponent = 3.0;
   };
 
   ImplicitElasticityPatchResult2D solve_implicit_elasticity_sampled_2d(

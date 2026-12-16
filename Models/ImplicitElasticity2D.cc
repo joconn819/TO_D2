@@ -180,6 +180,16 @@ namespace topd2::models
         preview.interface_segments.empty())
       throw std::invalid_argument(
         "sampled cut-elasticity domain must contain an interior and interface");
+    const bool density_mode = !options.active_density.empty();
+    if (density_mode &&
+        (!options.free_interface_compliance ||
+         options.active_density.size() != preview.active_background_cell_indices.size() ||
+         !std::isfinite(options.minimum_stiffness_ratio) ||
+         options.minimum_stiffness_ratio <= 0 || options.minimum_stiffness_ratio > 1 ||
+         !std::isfinite(options.simp_exponent) || options.simp_exponent < 1 ||
+         std::any_of(options.active_density.begin(), options.active_density.end(),
+           [](double rho) { return !std::isfinite(rho) || rho < 0 || rho > 1; })))
+      throw std::invalid_argument("invalid cut-elasticity density settings");
 
     Triangulation<2> triangulation;
     GridGenerator::subdivided_hyper_rectangle(
@@ -313,6 +323,15 @@ namespace topd2::models
     std::map<unsigned int, double> selected_box_measure_by_tag;
     std::map<unsigned int, double> physical_box_measure_by_tag;
     const unsigned int local_dofs = elements[0].n_dofs_per_cell();
+    std::vector<std::vector<double>> unscaled_matrices;
+    if (density_mode)
+      {
+        const std::size_t count = options.active_density.size();
+        unscaled_matrices.resize(count, std::vector<double>(local_dofs*local_dofs));
+        result.cell_inside_areas.resize(count);
+        result.cell_volume_gradient.resize(count);
+        result.compliance_density_gradient.resize(count);
+      }
     FullMatrix<double> local_matrix(local_dofs, local_dofs);
     Vector<double> local_rhs(local_dofs);
     std::vector<types::global_dof_index> indices(local_dofs);
@@ -435,6 +454,20 @@ namespace topd2::models
                       }
                   }
               }
+          if (density_mode)
+            {
+              const std::size_t active = preview.active_index_by_background_cell.at(cell->index());
+              const double rho = options.active_density.at(active);
+              const double scale = options.minimum_stiffness_ratio +
+                (1-options.minimum_stiffness_ratio)*std::pow(rho, options.simp_exponent);
+              result.cell_inside_areas[active] = inside_measure_for_cell;
+              for (unsigned int i = 0; i < local_dofs; ++i)
+                for (unsigned int j = 0; j < local_dofs; ++j)
+                  {
+                    unscaled_matrices[active][i*local_dofs+j] = local_matrix(i,j);
+                    local_matrix(i,j) *= scale;
+                  }
+            }
           cell->get_dof_indices(indices);
           matrix.add(indices, local_matrix);
           rhs.add(indices, local_rhs);
@@ -593,6 +626,30 @@ namespace topd2::models
         if (physical_box_measure_by_tag[11] <= 0.0)
           throw std::invalid_argument("elasticity load face has no physical measure");
         result.compliance = rhs * solution;
+        if (density_mode)
+          {
+            double area = 0;
+            for (const double value : result.cell_inside_areas) area += value;
+            if (!(area > 0)) throw std::runtime_error("zero cut-elasticity area");
+            for (const auto &cell : dofs.active_cell_iterators())
+              if (cell->active_fe_index() == 0)
+                {
+                  const std::size_t active = preview.active_index_by_background_cell.at(cell->index());
+                  const double rho = options.active_density[active];
+                  result.design_volume_fraction += result.cell_inside_areas[active]*rho/area;
+                  result.cell_volume_gradient[active] = result.cell_inside_areas[active]/area;
+                  cell->get_dof_indices(indices);
+                  double energy = 0;
+                  for (unsigned int i = 0; i < local_dofs; ++i)
+                    for (unsigned int j = 0; j < local_dofs; ++j)
+                      energy += solution[indices[i]] * unscaled_matrices[active][i*local_dofs+j] *
+                                solution[indices[j]];
+                  result.compliance_density_gradient[active] =
+                    -(1-options.minimum_stiffness_ratio)*options.simp_exponent*
+                    std::pow(rho, options.simp_exponent-1)*energy;
+                }
+            return result;
+          }
         result.compliance_shape_nodal_weights.assign(level_set.nx()*level_set.ny(), 0.0);
         const double dx = (level_set.x_max()-level_set.x_min()) / level_set.cells_x();
         const double dy = (level_set.y_max()-level_set.y_min()) / level_set.cells_y();

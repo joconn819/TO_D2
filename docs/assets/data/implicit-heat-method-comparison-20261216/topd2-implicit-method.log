@@ -1,0 +1,10 @@
+grid=17x15 cells=58 dofs=76 initial=5.28825426393 sand_initial=5.28825426393 nand=2.25923917862 sand=5.09440818835 nand_volume=0.4 sand_volume=0.399893895257 sand_pde=8.32667268469e-16 state_gap=6.5059069243e-14 sand_stationarity=2590.38716791 sand_kkt=211 sand_qp_seconds=0.035176862 sand_stop=iteration_limit nand_stop=maximum_iterations
+grid=17x15 conformal_level=2 dofs=301 nand=3.62048435709 sand=5.86223938774 nand_balance=0.033703253997 sand_balance=0.108054401275
+grid=17x15 conformal_level=3 dofs=1081 nand=4.09158243066 sand=5.91176492978 nand_balance=0.0416929037283 sand_balance=0.0553384374739
+grid=17x15 conformal_level=4 dofs=4081 nand=4.36687361309 sand=5.92685647434 nand_balance=0.00629251511233 sand_balance=0.0287951734554
+grid=17x15 conformal_level=5 dofs=15841 nand=4.48588617888 sand=5.93151710908 nand_balance=0.00214414499241 sand_balance=0.0147941642407
+grid=25x22 cells=112 dofs=137 initial=5.87206601537 sand_initial=5.87206601537 nand=3.21735981911 sand=5.59863850567 nand_volume=0.4 sand_volume=0.399999617107 sand_pde=7.91033905045e-16 state_gap=1.4066525722e-13 sand_stationarity=3.20010508554 sand_kkt=387 sand_qp_seconds=0.151375147 sand_stop=iteration_limit nand_stop=maximum_iterations
+grid=25x22 conformal_level=2 dofs=441 nand=3.56742402304 sand=5.9355212719 nand_balance=0.0620728063324 sand_balance=0.107459681782
+grid=25x22 conformal_level=3 dofs=1585 nand=3.8691521518 sand=5.97543101288 nand_balance=0.042981184346 sand_balance=0.0564681676036
+grid=25x22 conformal_level=4 dofs=5985 nand=4.01957302769 sand=5.98719884304 nand_balance=0.0236507972596 sand_balance=0.0293847599906
+grid=25x22 conformal_level=5 dofs=23233 nand=4.089114718 sand=5.99083118767 nand_balance=0.0131861946236 sand_balance=0.0150499502646

@@ -13,6 +13,8 @@ namespace topd2::models
     // Optional design densities in active-cell ordering. An empty vector keeps
     // the uniform maximum-volume start.
     std::vector<double> initial_design_density;
+    // CUDA accelerates the design filter and MMA; the cut PDE remains on CPU.
+    bool cuda_design_backend = false;
     double density_filter_radius = 0.0;
     double maximum_volume_fraction = 0.4;
     double move_limit = 0.15;

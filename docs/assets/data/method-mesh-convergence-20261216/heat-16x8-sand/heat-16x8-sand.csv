@@ -1,0 +1,3 @@
+iteration,objective,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction
+0,57.059536687015608,0.40000000000000002,0,SIMP,3,0,1
+596,16.96967588930265,0.39435482045152498,0,SIMP,3,0,0.7578125

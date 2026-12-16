@@ -59,6 +59,12 @@ int main(const int argc, char **argv)
   try
     {
       topd2::models::ImplicitHeatNestedOptions2D options;
+      if (argc > 2)
+        {
+          if (std::string(argv[2]) != "--cuda")
+            throw std::invalid_argument("expected --cuda after output directory");
+          options.cuda_design_backend = true;
+        }
       options.density.source = 4.0;
       options.density.minimum_density = 0.05;
       options.density.minimum_conductivity_ratio = 0.02;
