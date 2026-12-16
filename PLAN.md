@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: matched 3D bracket budgets.** The 20²×2 and
+40²×4 40-update designs pass sampled bounds; restricted mean density
+difference is 0.01032, with 95.703% threshold agreement. See the
+[stress report](benchmarks/l-bracket-optimized-peaks.md). Both runs hit
+the update limit.
+
 **December 16 checkpoint: high-cost heat scale.** The 40³ Serial/CUDA
 20-update pair passed with 1.45e−12 maximum objective gap and valid robust
 fields. See [scale results](benchmarks/portable-scale-results.md). The 2D

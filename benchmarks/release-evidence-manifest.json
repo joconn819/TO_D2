@@ -65,8 +65,8 @@
       "sha256": "80a5cf6f3e7af41a7c338a1a2f3f86c4cb66fd1f1bb33faffecc28d474155b2a"
     },
     "benchmarks/l-bracket-optimized-peaks.md": {
-      "bytes": 6882,
-      "sha256": "846b55441a061ece412d997599f31d74fa3edabaa69bd28b04b47697982ed45f"
+      "bytes": 7679,
+      "sha256": "61cbf1b830c6fa53c624dbc6c5738f5e61c5257466b08f1884a61529933ec578"
     },
     "benchmarks/l-bracket-optimized-refinement.md": {
       "bytes": 6326,
@@ -2136,6 +2136,34 @@
       "bytes": 1090,
       "sha256": "9b7cc299e56f063e6f46456c7665d062e19da8aa749a147473876f771bcf3b1d"
     },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-20-equal40-audit.json": {
+      "bytes": 940,
+      "sha256": "c07b3255700fdcd201261a10cf8b3606bc7eb5c6734081a01aabe246dc9c1117"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-20-equal40/case.json": {
+      "bytes": 1054,
+      "sha256": "cc6015266d8474cf7e74d570a8d1d8e187ef8db2e772f937a36f23b23716b4a4"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-20-equal40/density.csv": {
+      "bytes": 48592,
+      "sha256": "57b8d2a1da985b9698475fb077e18f241d1d34ccca097e3c9c0463b1c141b18b"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-20-equal40/history.csv": {
+      "bytes": 4405,
+      "sha256": "5f0e2f74b3ca202aeafdcfd2f4307f6ada589b6defd8aaa43e2cfadef228bb59"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-20-equal40/l-bracket-20x20x2-conservative-stress-40updates.optimization.json": {
+      "bytes": 844,
+      "sha256": "aed890dddbb972b9b031017ee9062b04506bd0f1bdb3784da68975e35609a0a1"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-20-equal40/l-bracket-20x20x2-conservative-stress-40updates.resolved.json": {
+      "bytes": 5432,
+      "sha256": "d5bda87d4f0c648a1bae4e9754a8ca53c8fed7af0ff3bccfb3f2aa05e3724a91"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-20-equal40/run.time": {
+      "bytes": 1057,
+      "sha256": "d6e878d8131b87850afe64f1d928f85f6a92a3b9df344f3afd14b74f5900b9f4"
+    },
     "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-40-audit.json": {
       "bytes": 906,
       "sha256": "fc79b2dfd264b7f75ee7923f5c14a58c4654fb85049897f788185b8ce4c8d898"
@@ -2167,6 +2195,10 @@
     "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-comparison.json": {
       "bytes": 1332,
       "sha256": "37d8234ef95219e4e11c138e8ad070c41ab3eae7381999e152b43d3944fce614"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-equal40-comparison.json": {
+      "bytes": 1332,
+      "sha256": "739681f21fc943d202c130697d8f3486cfe6a3ac9c10732ee1662b9d758d4875"
     },
     "docs/assets/data/l-bracket-conservative-refinement-20261216/ctest.log": {
       "bytes": 348,

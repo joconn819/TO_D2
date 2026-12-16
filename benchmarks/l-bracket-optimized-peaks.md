@@ -115,3 +115,15 @@ difference is 1.05e−6. See [backend parity](../docs/assets/data/l-bracket-cons
 and [CUDA audit](../docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-cuda-audit.json).
 The native Gmsh finite element solves remain on the CPU; CUDA executes the
 design kernels. Both focused Gmsh stress CTests pass.
+
+### Matched 3D update budget
+
+A new [20²×2 run](../docs/assets/data/l-bracket-conservative-refinement-20261216/3d-20-equal40/)
+uses the same 40-update budget as the 40²×4 run. Its independent
+[sampled audit](../docs/assets/data/l-bracket-conservative-refinement-20261216/3d-20-equal40-audit.json)
+finds peak 173.32086 against 174.23949. The [matched restriction](../docs/assets/data/l-bracket-conservative-refinement-20261216/3d-equal40-comparison.json)
+gives mean absolute density difference 0.01032 and 95.703% threshold
+agreement. Both runs stop at the update limit; this is a matched budget
+screen, not a convergence result. The 20²×2 case uses
+`cases/l-bracket-20x20x2-conservative-stress-40updates.json` and the same
+native executable and resource limits as the preceding refinement.

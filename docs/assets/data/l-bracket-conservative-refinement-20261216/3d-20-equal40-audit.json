@@ -1,0 +1,27 @@
+[
+  {
+    "directory": "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-20-equal40",
+    "grid": [
+      20,
+      20,
+      2
+    ],
+    "ks_parameter": 2.0,
+    "stress_bound": 174.23948949152148,
+    "aggregation": "conservative_maximum",
+    "case_ks": 174.23409045437833,
+    "normalized_ks": 170.1375285936223,
+    "sampled_maximum": 173.3208610607281,
+    "sample_count": 3616,
+    "peak_over_bound": 0.9947277828150543,
+    "conservative_ks": 174.23409045437833,
+    "ks_relative_gap": 7.051837533466021e-13,
+    "compliance_relative_gap": 5.40489216834884e-13,
+    "free_residual": 3.9461616405998104e-13,
+    "history_rows": 41,
+    "maximum_history_volume": 0.4000000000000036,
+    "maximum_history_normalized_stress_residual": -5.595521494624553e-07,
+    "maximum_history_state_residual": 4.3286779914563137e-13,
+    "sampling": "Q1 Gauss points in the case stress region; excludes specified neighborhoods"
+  }
+]
