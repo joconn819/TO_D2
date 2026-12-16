@@ -343,11 +343,8 @@ namespace topd2
       if (problem.retained_active_cells[cell->active_cell_index()])
         {
           fe_values.reinit(cell);
-          cell->get_dof_indices(local_dof_indices);
-          for (unsigned int i = 0; i < dofs_per_cell; ++i)
-            local_solution(i) = solution(local_dof_indices[i]);
           fe_values[displacement].get_function_symmetric_gradients(
-            local_solution, sampled_strains);
+            solution, sampled_strains);
           for (unsigned int q = 0; q < quadrature.size(); ++q)
             {
               const auto &strain = sampled_strains[q];

@@ -36,6 +36,38 @@ python3 tools/compare_l_bracket_stress_2d.py \
   --fine docs/assets/data/l-bracket-optimized-refinement-20261216/160x160 --fine-n 160
 ```
 
+## Native 2D sharp solid threshold sweep
+
+The corrected native reanalysis samples the global displacement field at
+four Gauss points per retained cell. Each threshold preserves load and
+support attachments. The table gives compliance and maximum sampled von
+Mises stress in the case units:
+
+| Threshold | 80×80 compliance | 80×80 stress | 160×160 compliance | 160×160 stress |
+|---|---:|---:|---:|---:|
+| 0.2 | 134.898 | 110.686 | 135.056 | 149.731 |
+| 0.3 | 146.342 | 121.047 | 145.793 | 164.347 |
+| 0.4 | 159.796 | 134.683 | 159.475 | 181.253 |
+| 0.5 | 952.521 | 466.173 | 925.843 | 564.693 |
+| 0.6 | 12294.696 | 1659.092 | 10957.632 | 1760.013 |
+| 0.7 | rejected | point contact | rejected | point contact |
+
+All realized masks pass the free residual and force balance gates of 1e−8.
+High thresholds severely reduce stiffness. The sampled peaks vary with
+resolution and do not establish a continuous stress bound. The earlier
+local-vector stress sampling was invalid; these results use global DoFs.
+The [sweep archive](../docs/assets/data/l-bracket-realized-sweep-20261216/)
+contains all metrics and rejection reasons. Reproduce, for example:
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 benchmarks/l_bracket_realized_sweep_2d.py \
+  --case cases/l-bracket-160x160-ks-stress-feasible.json \
+  --field docs/assets/data/l-bracket-optimized-refinement-20261216/160x160 \
+  --executable build/repo-serial/verified-bin/topd2 \
+  --threshold .2 --threshold .3 --threshold .4 --threshold .5 --threshold .6 --threshold .7
+```
+
 ## Independent 3D sharp solids
 
 The independent SciPy Q1 check thresholds each density field, preserves all

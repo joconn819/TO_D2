@@ -100,6 +100,16 @@ int main()
   problem.retained_active_cells[removed_cell] = 0;
   const auto reduced_direct =
     topd2::solve_elasticity_gmsh_solid_mask(problem);
+  problem.vertical_resultant *= 2.0;
+  const auto doubled_load =
+    topd2::solve_elasticity_gmsh_solid_mask(problem);
+  problem.vertical_resultant /= 2.0;
+  if (!close(doubled_load.maximum_sampled_von_mises_stress,
+             2.0 * reduced_direct.maximum_sampled_von_mises_stress, 1e-9))
+    {
+      std::cerr << "sampled stress does not scale with applied load\n";
+      return 1;
+    }
   problem.solver = topd2::LinearSolverType::cg_jacobi;
   problem.solver_options.relative_tolerance = 1e-11;
   const auto reduced_cg_jacobi =
@@ -115,6 +125,10 @@ int main()
       reduced_direct.maximum_displacement <= 0.0 ||
       !close(reduced_cg_jacobi.compliance, reduced_direct.compliance, 1e-8) ||
       !close(reduced_cg_ssor.compliance, reduced_direct.compliance, 1e-8) ||
+      !close(reduced_cg_jacobi.maximum_sampled_von_mises_stress,
+             reduced_direct.maximum_sampled_von_mises_stress, 1e-8) ||
+      !close(reduced_cg_ssor.maximum_sampled_von_mises_stress,
+             reduced_direct.maximum_sampled_von_mises_stress, 1e-8) ||
       reduced_cg_jacobi.relative_free_residual > 1e-8 ||
       reduced_cg_ssor.relative_free_residual > 1e-8 ||
       reduced_cg_jacobi.relative_vertical_force_imbalance > 1e-8 ||

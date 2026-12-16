@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**L-bracket realized stress correction, December 16.** Global DoF sampling
+replaces an invalid local-vector lookup. Load scaling and direct/iterative
+stress agreement pass the native regression. The corrected 20×20 threshold
+0.3 peak is 68.54. The 80² and 160² sweeps pass equilibrium at thresholds
+0.2–0.6; high thresholds sharply reduce stiffness and 0.7 is rejected for
+point contact. Sampled peaks remain mesh sensitive. See the
+[threshold sweep](benchmarks/l-bracket-optimized-refinement.md).
+
 **Task 2.D.5 adaptive hp increment, December 16.** The bounded selector now
 promotes children of the highest ranked half of selected parents to Q2.
 Four heat and elasticity cases in 2D and 3D pass checkpoint replay, residual,
@@ -64,10 +72,9 @@ stress and volume gates. Final responses differ by 0.00050% in 2D and 0.00605%
 in 3D. Fine-to-coarse density transfer gives 96.1% threshold agreement in 2D
 and 95.3% in 3D; both comparisons remain fixed-budget evidence, not convergence
 certificates. The KS response does not conservatively bound sampled peak
-stress. A 2D threshold-0.3 realized-solid stress screen now reports 16.8238
+stress. A 2D threshold-0.3 realized-solid stress screen now reports 68.5396
 maximum sampled stress over 572 Gauss points; threshold 0.5 creates a point
-contact rejected by the profile tracer. Additional optimized-design rungs,
-threshold robustness and 3D realized-solid stress checks remain open. See `benchmarks/l-bracket-stress-mesh-study.md`,
+contact rejected by the profile tracer. Refined threshold sweeps and independent 3D sharp-solid checks are recorded in the refinement report. See `benchmarks/l-bracket-stress-mesh-study.md`,
 `benchmarks/l-bracket-stress-reference.md`, and the reproducible ladder in
 `benchmarks/l_bracket_stress_mesh_study.py`.
 
@@ -322,7 +329,7 @@ volume-normalized log-mean-exp, with one physical limit shared by 20×20 and
 and remain iteration-limited. The native 3D true-notch pilot retains its
 conservative sampled KS measure and is independently checked against the
 reference at bounded meshes. Fixed-density mesh screens show the 2D reference
-is approaching a limit and the 3D trend improves with refinement, but optimized-design mesh convergence, sampled-peak guarantees, and broader 3D case integration remain open. Stress sampling on one thresholded 2D realized solid is now implemented and exercised. The 20×20 feasible case at density threshold 0.3 retains 143 cells and reports 16.8238 maximum sampled von Mises stress over 572 quadrature samples; free residual is 2.45e−13 and force imbalance 4.26e−14. This is a sampled field on one realized geometry, not a continuous peak guarantee or 3D realization result. Threshold 0.5 produces a point-contact boundary rejected by the current profile tracer. Broader threshold robustness, 3D realization/stress reporting, optimized-design mesh convergence and the 3D topology ladder remain open.
+is approaching a limit and the 3D trend improves with refinement, but optimized-design mesh convergence, sampled-peak guarantees, and broader 3D case integration remain open. Stress sampling on one thresholded 2D realized solid is now implemented and exercised. The 20×20 feasible case at density threshold 0.3 retains 143 cells and reports 68.5396 maximum sampled von Mises stress over 572 quadrature samples; free residual is 3.11e−13 and force imbalance 5.80e−13. This is a sampled field on one realized geometry, not a continuous peak guarantee or 3D realization result. Threshold 0.5 produces a point-contact boundary rejected by the current profile tracer. The refined threshold sweep below records further 2D evidence; general 3D realization and optimizer convergence remain open.
 
 The serialized full build, Python suite, and 254-test CPU CTest suite pass.
 Earlier failures involving stale output expectations, inherited memory

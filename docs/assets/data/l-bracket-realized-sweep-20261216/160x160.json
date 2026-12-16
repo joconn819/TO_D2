@@ -1,0 +1,92 @@
+[
+  {
+    "threshold": 0.2,
+    "status": "realized",
+    "area": 0.41691406250000007,
+    "solid": {
+      "dofs": 33410,
+      "retained_cells": 10673,
+      "compliance": 135.05586184472867,
+      "maximum_displacement": 144.16847491674045,
+      "applied_vertical_force": -1,
+      "vertical_support_reaction": 1.0000000000469917,
+      "relative_free_residual": 5.025347465475146e-12,
+      "relative_vertical_force_imbalance": 4.6991743829494226e-11,
+      "maximum_sampled_von_mises_stress": 149.73085269575753,
+      "stress_sample_count": 42692
+    }
+  },
+  {
+    "threshold": 0.3,
+    "status": "realized",
+    "area": 0.3730078125000001,
+    "solid": {
+      "dofs": 33410,
+      "retained_cells": 9549,
+      "compliance": 145.7930957185292,
+      "maximum_displacement": 154.03420868061573,
+      "applied_vertical_force": -1,
+      "vertical_support_reaction": 1.0000000000115274,
+      "relative_free_residual": 4.77882790918293e-12,
+      "relative_vertical_force_imbalance": 1.1527445664683e-11,
+      "maximum_sampled_von_mises_stress": 164.347035042005,
+      "stress_sample_count": 38196
+    }
+  },
+  {
+    "threshold": 0.4,
+    "status": "realized",
+    "area": 0.3325000000000001,
+    "solid": {
+      "dofs": 33410,
+      "retained_cells": 8512,
+      "compliance": 159.47534422786973,
+      "maximum_displacement": 167.26139108390285,
+      "applied_vertical_force": -1,
+      "vertical_support_reaction": 1.0000000000123093,
+      "relative_free_residual": 4.998794353315291e-12,
+      "relative_vertical_force_imbalance": 1.2309264718624036e-11,
+      "maximum_sampled_von_mises_stress": 181.25271491896697,
+      "stress_sample_count": 34048
+    }
+  },
+  {
+    "threshold": 0.5,
+    "status": "realized",
+    "area": 0.2823828125000001,
+    "solid": {
+      "dofs": 33410,
+      "retained_cells": 7229,
+      "compliance": 925.8430438612206,
+      "maximum_displacement": 1442.4173692646111,
+      "applied_vertical_force": -1,
+      "vertical_support_reaction": 1.000000000031699,
+      "relative_free_residual": 1.3292256787646717e-11,
+      "relative_vertical_force_imbalance": 3.169908779909747e-11,
+      "maximum_sampled_von_mises_stress": 564.6934209252123,
+      "stress_sample_count": 28916
+    }
+  },
+  {
+    "threshold": 0.6,
+    "status": "realized",
+    "area": 0.22054687500000003,
+    "solid": {
+      "dofs": 33410,
+      "retained_cells": 5646,
+      "compliance": 10957.632272339531,
+      "maximum_displacement": 15133.951345146519,
+      "applied_vertical_force": -1,
+      "vertical_support_reaction": 0.9999999989730219,
+      "relative_free_residual": 1.4061945637006825e-10,
+      "relative_vertical_force_imbalance": 1.0269780581495525e-09,
+      "maximum_sampled_von_mises_stress": 1760.0126062331672,
+      "stress_sample_count": 22584
+    }
+  },
+  {
+    "threshold": 0.7,
+    "status": "rejected",
+    "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+  }
+]
