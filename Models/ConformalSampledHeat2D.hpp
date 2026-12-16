@@ -29,6 +29,8 @@ namespace topd2::models
 
   /** Solve heat on a closed straight-segment contour star shaped about its
    * vertex mean. The boundary polygon is held fixed under global refinement.
+   * With cellwise_mesh enabled, the mesh follows each cut cell and supports
+   * closed holes and disconnected regions. The domain must be inside the box.
    * Density values use the active-cell order from make_cut_cell_domain_2d;
    * points outside active background cells receive minimum_density.
    */
@@ -40,5 +42,6 @@ namespace topd2::models
     double simp_exponent,
     unsigned int refinement_level,
     const std::vector<dealii::Point<2>> &sample_points = {},
-    double source = 4.0);
+    double source = 4.0,
+    bool cellwise_mesh = false);
 }

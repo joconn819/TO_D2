@@ -1,4 +1,5 @@
 #include "ConformalSampledHeat2D.hpp"
+#include "../Geometry/ConformalCutTriangulation2D.hpp"
 
 #include "../Geometry/CutCellDomain2D.hpp"
 
@@ -211,7 +212,8 @@ namespace topd2::models
     const double simp_exponent,
     const unsigned int refinement_level,
     const std::vector<Point<2>> &sample_points,
-    const double source)
+    const double source,
+    const bool cellwise_mesh)
   {
     if (active_density.empty() ||
         !(std::isfinite(minimum_density) && minimum_density >= 0.0 &&
@@ -233,31 +235,50 @@ namespace topd2::models
           "conformal sampled heat densities must lie in [0,1]");
 
     std::vector<Point<2>> polygon;
-    const auto ordered_segments = order_star_shaped_contour(domain, polygon);
+    std::size_t segment_count = domain.interface_segments.size();
     const std::size_t refinement_factor =
       std::size_t{1} << (2 * refinement_level);
     constexpr std::size_t maximum_conformal_cells = 300000;
-    if (ordered_segments.size() >
-        maximum_conformal_cells / refinement_factor)
-      throw std::invalid_argument(
-        "conformal sampled heat refinement exceeds the 300,000-cell guard");
     Triangulation<2> triangulation;
     std::vector<Point<2>> vertices;
-    Point<2> center;
-    for (const auto &point : polygon)
-      center += point;
-    center /= static_cast<double>(polygon.size());
-    vertices.push_back(center);
-    vertices.insert(vertices.end(), polygon.begin(), polygon.end());
     std::vector<CellData<2>> cells;
-    cells.reserve(polygon.size());
-    for (std::size_t i = 0; i < polygon.size(); ++i)
+    if (cellwise_mesh)
       {
-        CellData<2> cell(ReferenceCells::Triangle);
-        cell.vertices = {0, static_cast<unsigned int>(1 + i),
-                         static_cast<unsigned int>(1 + (i + 1) % polygon.size())};
-        cells.push_back(std::move(cell));
+        for (std::size_t i = 0; i < level_set.nx(); ++i)
+          if (level_set.sample(i, 0) <= 0 || level_set.sample(i, level_set.ny()-1) <= 0)
+            throw std::invalid_argument("cellwise conformal heat requires interior contours");
+        for (std::size_t j = 0; j < level_set.ny(); ++j)
+          if (level_set.sample(0, j) <= 0 || level_set.sample(level_set.nx()-1, j) <= 0)
+            throw std::invalid_argument("cellwise conformal heat requires interior contours");
+        const auto mesh = geometry::triangulate_cut_region_2d(level_set);
+        for (const auto &p : mesh.vertices) vertices.emplace_back(p.x, p.y);
+        for (const auto &t : mesh.triangles)
+          {
+            CellData<2> cell(3);
+            for (unsigned int k = 0; k < 3; ++k)
+              cell.vertices[k] = static_cast<unsigned int>(t[k]);
+            cells.push_back(std::move(cell));
+          }
       }
+    else
+      {
+        order_star_shaped_contour(domain, polygon);
+        Point<2> center;
+        for (const auto &point : polygon) center += point;
+        center /= static_cast<double>(polygon.size());
+        vertices.push_back(center);
+        vertices.insert(vertices.end(), polygon.begin(), polygon.end());
+        cells.reserve(polygon.size());
+        for (std::size_t i = 0; i < polygon.size(); ++i)
+          {
+            CellData<2> cell(ReferenceCells::Triangle);
+            cell.vertices = {0, static_cast<unsigned int>(1 + i),
+                             static_cast<unsigned int>(1 + (i + 1) % polygon.size())};
+            cells.push_back(std::move(cell));
+          }
+      }
+    if (cells.size() > maximum_conformal_cells / refinement_factor)
+      throw std::invalid_argument("conformal sampled heat refinement exceeds the 300,000-cell guard");
     triangulation.create_triangulation(vertices, cells, SubCellData());
     triangulation.refine_global(refinement_level);
 
@@ -378,7 +399,7 @@ namespace topd2::models
 
     ConformalSampledHeatResult2D result;
     result.refinement_level = refinement_level;
-    result.interface_segments = ordered_segments.size();
+    result.interface_segments = segment_count;
     result.active_cells = triangulation.n_active_cells();
     result.degrees_of_freedom = dofs.n_dofs();
     double twice_polygon_area = 0.0;
@@ -390,6 +411,16 @@ namespace topd2::models
         result.perimeter += a.distance(b);
       }
     result.polygon_area = 0.5 * std::abs(twice_polygon_area);
+    if (cellwise_mesh)
+      {
+        for (const auto &segment : domain.interface_segments)
+          {
+            const auto &a = segment.geometry.start, &b = segment.geometry.end;
+            result.polygon_area += 0.5 * (a.x*b.y-b.x*a.y);
+            result.perimeter += segment.geometry.length;
+          }
+        result.polygon_area = std::abs(result.polygon_area);
+      }
     for (const auto &cell : dofs.active_cell_iterators())
       {
         values.reinit(cell);

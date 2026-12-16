@@ -104,10 +104,15 @@ int main(const int argc, char **argv)
                     << " prediction=" << prediction << " fd=" << fd
                     << " relative_gap=" << gap
                     << " exact_dilation=" << 4*exact_compliance
+                    << " exact_shape_derivative=" << 4*exact_compliance
+                    << " flux_exact_gap=" << std::abs(prediction-4*exact_compliance)/(4*exact_compliance)
+                    << " fd_exact_gap=" << std::abs(fd-4*exact_compliance)/(4*exact_compliance)
                     << " residual=" << std::max({base.relative_algebraic_residual,
                          plus.relative_algebraic_residual, minus.relative_algebraic_residual})
                     << '\n';
-          if (!std::isfinite(gap) || gap > 0.02)
+          if (!std::isfinite(gap) || gap > 0.02 ||
+              std::abs(prediction-4*exact_compliance)/(4*exact_compliance) > 0.02 ||
+              std::abs(fd-4*exact_compliance)/(4*exact_compliance) > 0.02)
             return 1;
         }
       return 0;

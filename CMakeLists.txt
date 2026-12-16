@@ -90,10 +90,23 @@ add_executable(implicit_heat_circle_shape_derivative
   Models/ImplicitHeat2D.cc)
 deal_ii_setup_target(implicit_heat_circle_shape_derivative)
 
+add_executable(implicit_heat_holes_conformal
+  benchmarks/implicit_heat_holes_conformal.cc)
+deal_ii_setup_target(implicit_heat_holes_conformal)
+
+add_executable(implicit_elasticity_holes_conformal
+  benchmarks/implicit_elasticity_holes_conformal.cc)
+deal_ii_setup_target(implicit_elasticity_holes_conformal)
+
 add_executable(implicit_heat_interface_evolution
   benchmarks/implicit_heat_interface_evolution.cc Models/ImplicitHeat2D.cc
   Models/ConformalSampledHeat2D.cc)
 deal_ii_setup_target(implicit_heat_interface_evolution)
+
+add_executable(implicit_heat_holes_evolution
+  benchmarks/implicit_heat_holes_evolution.cc Models/ImplicitHeat2D.cc
+  Models/ConformalSampledHeat2D.cc)
+deal_ii_setup_target(implicit_heat_holes_evolution)
 
 add_executable(implicit_elasticity_interface_evolution
   benchmarks/implicit_elasticity_interface_evolution.cc
@@ -140,6 +153,13 @@ endif()
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_test(NAME implicit_heat_holes_conformal COMMAND implicit_heat_holes_conformal 65)
+  set_tests_properties(implicit_heat_holes_conformal PROPERTIES RUN_SERIAL TRUE)
+  add_test(NAME implicit_elasticity_holes_conformal
+    COMMAND implicit_elasticity_holes_conformal 65)
+  set_tests_properties(implicit_elasticity_holes_conformal PROPERTIES RUN_SERIAL TRUE)
+  add_test(NAME implicit_heat_holes_evolution COMMAND implicit_heat_holes_evolution)
+  set_tests_properties(implicit_heat_holes_evolution PROPERTIES RUN_SERIAL TRUE)
   if(TARGET portable_heat_q1)
     add_test(NAME portable_heat_q1 COMMAND portable_heat_q1)
     set_tests_properties(portable_heat_q1 PROPERTIES RUN_SERIAL TRUE)
