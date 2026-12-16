@@ -337,6 +337,16 @@
       "source_revision": "cf3b12e9e86339b8b5503469b47f6e86892f7c45"
     },
     {
+      "run_id": "portable-mma-q1",
+      "cases": [],
+      "report": "benchmarks/portable-heat-elasticity-q1.md",
+      "artifacts": "docs/assets/data/portable-mma-q1-20261216",
+      "classification": "prototype-parity",
+      "reproduce": "See linked report and tools/run_portable_q1.py",
+      "limits": "120 s; 4 GiB host RSS; 6 GiB sampled device; one thread",
+      "source_revision": "b5285b735e11fcba1c125d2be454b9b2a0dbac8f"
+    },
+    {
       "run_id": "portable-robust-q1",
       "cases": [],
       "report": "benchmarks/portable-heat-elasticity-q1.md",

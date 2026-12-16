@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-cuda/projection-bin/portable_heat_q1",
+    "/tmp/topd2-mma-identity-20261216/heat-cuda-fields",
+    "--jacobi",
+    "--optimizer",
+    "mma",
+    "--material",
+    "simp",
+    "--material-parameter",
+    "3.0"
+  ],
+  "executable_sha256": "d2dad435b61fe08ff29f299fe6b0fbb9dcb59ede921e1780e3b6b7d8dd0bad48",
+  "return_code": 0,
+  "elapsed_seconds": 0.8881276420434006,
+  "stop": null,
+  "peak_host_bytes": 304369664,
+  "sampled_peak_device_bytes": 113246208
+}

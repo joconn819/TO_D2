@@ -184,3 +184,18 @@ Both physics and dimensions pass on Serial and CUDA. The largest centered
 derivative discrepancy is 4.11e−9. The field audit checks ordering and
 dilated volume in all 16 VTU files. Projection continuation and other
 production switches remain open.
+
+## Constrained MMA
+
+`--optimizer mma` uses the existing constrained MMA implementation on raw
+design variables. The volume inequality uses the transpose of the filter
+and, for projected designs, the dilated projection derivative. A bounded
+shift restores nonlinear volume if a candidate exceeds 0.4. The shift
+respects the raw move bound of 0.1. MMA may leave volume slack.
+
+[MMA evidence](../docs/assets/data/portable-mma-q1-20261216/) covers the
+identity map and a filtered, robust, phase-field stack with RAMP continuation.
+Both physics and dimensions pass Serial/CUDA comparisons; the largest
+centered derivative gap is 5.66e−9. The eight robust VTU files have dilated
+volume between 0.3954 and 0.3992. No candidate required volume correction
+in these short fixtures, so they do not exercise the correction branch.
