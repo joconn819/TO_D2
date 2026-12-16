@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**Task 8.D.5 mean-temperature study, December 16.** The 32×16 and 12³
+120-update runs report original-problem KKT estimates and remain response-inactive.
+The 2D normalized stationarity estimate is 0.0107; 3D is near roundoff on
+its bound-active field. Active response qualification remains open. See the
+[study](benchmarks/constrained-heat-original-inequality-kkt.md).
+
 **Task 8.D.2 two-sink refinement, December 16.** The 48×32 design reaches
 change tolerance at 109 updates and matches independent Q1 responses. A
 connected mask repair retains 614 cells (39.97% area) and passes per-sink

@@ -26,3 +26,20 @@ For each final design, the response and volume inequalities use the convention `
 This is an estimate based on the model's final discrete gradients. It does not establish an optimizer stop condition, mesh-independent optimality, or accuracy of the constraints' own derivative implementations. The next work is to add directional finite-difference checks for the normalized response gradients, test on a refined constrained heat mesh, and determine whether the residual decay supports a meaningful convergence threshold.
 
 Focused CPU/CUDA case-output and backend-parity checks pass, including the six-passive-cell fixture. The KKT diagnostic now scales its complementarity by objective-gradient magnitude and normalizes the volume inequality gradient by active design-domain volume. See the [current roadmap](../PLAN.md) and [recent progress page](../docs/progress.html).
+
+## Refined fixed-budget study
+
+The 32×16 and 12³ cases use the original named hot-side region and bound,
+with 120 updates. Both stop at the iteration limit. The 2D compliance is
+2.3472494, final normalized response residual −0.506615, normalized
+complementarity 2.02e−4 and normalized projected stationarity 0.010679.
+The 3D compliance is 3.19488, response residual −0.259271, normalized
+complementarity 8.98e−13 and normalized projected stationarity 3.63e−15.
+The latter estimate is on a field with 1,012 lower and 708 upper bound
+variables and eight free variables. The fitted response multiplier is zero
+in both cases. Neither validates an active response bound or changes the
+optimizer's stop reason.
+
+The [study archive](../docs/assets/data/mean-heat-study-20261216/) contains
+the cases' resolved settings, histories, fields and KKT estimates. The
+focused heat optimization and 3D parity tests pass.
