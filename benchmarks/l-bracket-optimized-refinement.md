@@ -103,3 +103,20 @@ empty. No 60-grid response or convergence result can be inferred. The
 preserves the executable hash and limits. Subsequent case runs stream each
 completed history row to a progress CSV, so a capped run can retain its
 completed measurements. Density remains a final output.
+
+## Bounded 60×60×6 screen
+
+The separate five-update screen completed in 88.16 s at 1,082,096 KiB peak
+RSS. Its progress and final histories match byte for byte. All six rows pass
+volume, normalized stress and residual gates. At update five, the 60-grid
+compliance is 5584.2736 and KS stress is 168.4653, versus 5557.7012 and
+167.1924 on the 40-grid (+0.48% and +0.76%). Both remain move limited at
+0.02. This comparison uses equal update budgets and does not establish
+convergence.
+
+The independent 60-grid sharp-solid check at threshold 0.3 reports compliance
+554.6217, sampled peak stress 366.0427, free residual 6.11e−12 and vertical
+force imbalance 1.70e−11. Thresholds 0.5 and 0.7 disconnect the anchors.
+This is the early five-update field; the sharp and ersatz responses differ.
+The original 100-update run remains timed out. See the
+[screen archive](../docs/assets/data/l-bracket-3d-60-screen-20261216/).

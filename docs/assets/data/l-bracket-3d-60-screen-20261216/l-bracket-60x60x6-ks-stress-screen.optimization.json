@@ -1,0 +1,19 @@
+{
+  "density_csv": "/tmp/lbracket-60-screen/l-bracket-60x60x6-ks-stress-screen.density.csv",
+  "dofs": 50925,
+  "final_compliance": 5584.273594307486,
+  "final_ks_von_mises_stress": 168.46532755846602,
+  "history_csv": "/tmp/lbracket-60-screen/l-bracket-60x60x6-ks-stress-screen.history.csv",
+  "initial_compliance": 8525.661518646528,
+  "initial_ks_von_mises_stress": 150.7350111689817,
+  "iterations": 5,
+  "maximum_design_change": 0.020000000000000018,
+  "normalized_stress_residual": -0.03976707197597549,
+  "relative_residual": 1.1442799829654163e-12,
+  "sample_count": 97824,
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "volume_normalized_log_mean_exp",
+  "stress_scale": 145.1995745762679,
+  "stress_upper_bound": 174.23948949152148,
+  "volume_fraction": 0.39958190562052714
+}

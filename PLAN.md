@@ -67,7 +67,9 @@ run hit the 3,600 s cap (exit 124) before writing history or density. The
 resolved input and failure record are archived in
 `docs/assets/data/l-bracket-3d-60-timeout-20261216/`. New progress output
 retains completed rows during future runs. A separate five-update 60-grid
-screen is running under a 600 s cap; compare its history with update 5 of the
+screen completed in 88.16 s under the 600 s cap; all rows pass feasibility and
+residual gates. Its compliance differs by +0.48% from update 5 of the 40-grid.
+The sharp 0.3 mask passes equilibrium; 0.5 and 0.7 disconnect. See the
 40-grid run. Do not restart the 100-update run. Optimizer convergence, general
 3D realization and continuous peak stress remain open. Continue the active
 2.C.3 coverage work and subsequent stage gates below.
