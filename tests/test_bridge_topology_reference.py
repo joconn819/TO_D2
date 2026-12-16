@@ -30,7 +30,8 @@ class BridgeReferenceTest(unittest.TestCase):
                 self.assertLess(np.linalg.norm(ke @ translation), 1e-12)
 
     def test_pilot_equilibrium_and_gradient(self):
-        for dim, counts in ((2, [20, 8]), (3, [20, 4, 4])):
+        for dim, counts in ((2, [20, 8]), (3, [20, 4, 4]),
+                            (2, [40, 16]), (3, [20, 4, 8])):
             with self.subTest(dimension=dim):
                 # The pilot deck thickness must align with the chosen grid.
                 result = run(dim, np.array(counts), 2)

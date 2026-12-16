@@ -93,3 +93,13 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 benchmarks/l_bracket_realized_3
   --density docs/assets/data/l-bracket-native-stress-3d-normalized-20261216/40x40x4/density.csv \
   --n 40 --nz 4 --threshold .3 --threshold .5 --threshold .7
 ```
+
+## 60×60×6 time limit
+
+The 100-update native run hit its 3,600 s wall limit (exit 124). It wrote
+resolved inputs but no final history or density, and the GNU time file was
+empty. No 60-grid response or convergence result can be inferred. The
+[execution record](../docs/assets/data/l-bracket-3d-60-timeout-20261216/execution.json)
+preserves the executable hash and limits. Subsequent case runs stream each
+completed history row to a progress CSV, so a capped run can retain its
+completed measurements. Density remains a final output.

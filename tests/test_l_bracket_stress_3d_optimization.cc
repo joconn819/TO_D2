@@ -7,6 +7,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 int main(int argc, char **argv)
 {
@@ -19,8 +20,13 @@ int main(int argc, char **argv)
       options.stress_scale = 145.1995745762679;
       options.maximum_iterations = argc > 1 ? std::stoul(argv[1]) : 20;
       options.move_limit = argc > 2 ? std::stod(argv[2]) : .02;
+      std::vector<topd2::LBracketStress3DIteration> progress;
+      options.progress = [&](const auto &row) { progress.push_back(row); };
       const auto result = topd2::optimize_l_bracket_stress_3d(options);
-      if (result.history.size() != options.maximum_iterations + 1 ||
+      if (progress.size() != result.history.size() ||
+          progress.back().iteration != result.history.back().iteration ||
+          progress.back().compliance != result.history.back().compliance ||
+          result.history.size() != options.maximum_iterations + 1 ||
           result.density.size() != 512 ||
           !(result.history.back().compliance < result.history.front().compliance) ||
           result.history.back().volume > .401 ||

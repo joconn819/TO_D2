@@ -3506,6 +3506,26 @@ namespace
     const std::filesystem::path prefix = required(arguments, "--l-bracket-stress-3d-pilot");
     if (!prefix.parent_path().empty())
       std::filesystem::create_directories(prefix.parent_path());
+    std::ofstream progress;
+    if (arguments.count("--progress-path"))
+      {
+        const std::filesystem::path path = required(arguments, "--progress-path");
+        if (!path.parent_path().empty())
+          std::filesystem::create_directories(path.parent_path());
+        progress.open(path);
+        if (!progress)
+          throw std::runtime_error("could not open 3D L-bracket progress output");
+        progress << std::setprecision(17)
+                 << "iteration,compliance,volume_fraction,ks_von_mises_stress,relative_residual,max_design_change\n";
+        progress.flush();
+        options.progress = [&](const topd2::LBracketStress3DIteration &row) {
+          progress << row.iteration << ',' << row.compliance << ',' << row.volume << ','
+                   << row.ks_stress << ',' << row.residual << ',' << row.maximum_change << '\n';
+          progress.flush();
+          if (!progress)
+            throw std::runtime_error("failed writing 3D L-bracket progress output");
+        };
+      }
     const auto result = topd2::optimize_l_bracket_stress_3d(options);
     std::ofstream history(prefix.string() + ".history.csv");
     std::ofstream density(prefix.string() + ".density.csv");

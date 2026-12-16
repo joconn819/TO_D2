@@ -63,7 +63,12 @@ threshold 0.3 pass equilibrium on 20×20×2 and 40×40×4; thresholds 0.5 and
 0.7 disconnect the support and load anchors. See the
 [refinement report](benchmarks/l-bracket-optimized-refinement.md).
 The 60×60×6 native 3D pilot preflight passed under 4 GiB; its 100-update
-run is being evaluated under a 3,600 s cap. Optimizer convergence, general
+run hit the 3,600 s cap (exit 124) before writing history or density. The
+resolved input and failure record are archived in
+`docs/assets/data/l-bracket-3d-60-timeout-20261216/`. New progress output
+retains completed rows during future runs. A separate five-update 60-grid
+screen is running under a 600 s cap; compare its history with update 5 of the
+40-grid run. Do not restart the 100-update run. Optimizer convergence, general
 3D realization and continuous peak stress remain open. Continue the active
 2.C.3 coverage work and subsequent stage gates below.
 

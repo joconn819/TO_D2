@@ -72,6 +72,8 @@ namespace topd2
       result.history.push_back({iteration, result.final.compliance,
         result.final.volume_fraction, result.final.ks_maximum_stress,
         result.final.relative_residual, change});
+      if (options.progress)
+        options.progress(result.history.back());
     };
     record(0, 0);
     for (unsigned int iteration = 0; iteration < options.maximum_iterations; ++iteration)

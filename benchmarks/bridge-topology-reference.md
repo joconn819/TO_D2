@@ -32,7 +32,8 @@ move limit. Native 2D and 3D local transfer cases now support bottom end
 strips and top traction. Six-update adaptive runs pass volume and residual
 gates and replay byte for byte. The 40×8 and 20×2×4 native initial responses
 match independent Q1 assembly within 1.62e−12 and 1.30e−13 relative;
-filtered derivative checks pass within 4.0e−8. These native cases use the
+filtered derivative checks pass within 4.0e−8 on the coarse cases and
+1.4e−7 on the refined 2D case. These native cases use the
 local transfer projected update, so their trajectories differ from the OC
 reference. The native 80×16 initial response also matches within 4.93e−12 and its
 six-update run passes the gates. Source matching, native 3D refinement and

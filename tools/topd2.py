@@ -330,6 +330,7 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             "--stress-upper-bound", str(stress["upper_bound"]),
             "--stress-scale", str(stress["scale"]),
             "--ks-parameter", str(stress["ks_parameter"]),
+            "--progress-path", str(prefix) + ".progress.csv",
         ]
         if stress.get("aggregation"):
             command.extend(["--stress-aggregation", stress["aggregation"]])

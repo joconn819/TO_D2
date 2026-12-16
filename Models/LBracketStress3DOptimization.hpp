@@ -2,11 +2,14 @@
 
 #include "LBracketStress3D.hpp"
 
+#include <functional>
 #include <string>
 #include <vector>
 
 namespace topd2
 {
+  struct LBracketStress3DIteration;
+
   struct LBracketStress3DOptions
   {
     unsigned int subdivisions = 20;
@@ -19,6 +22,7 @@ namespace topd2
     double stress_scale = 1;
     double ks_parameter = 2;
     bool volume_normalized_log_mean_exp = false;
+    std::function<void(const LBracketStress3DIteration &)> progress;
   };
 
   struct LBracketStress3DIteration

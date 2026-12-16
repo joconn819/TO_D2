@@ -1,0 +1,13 @@
+{
+  "case": "cases/l-bracket-60x60x6-ks-stress-pilot.json",
+  "executable_sha256": "c95ccf13b6287c7c4cf497b1c5c1b9be061ef1d751b6feac9fc3436e33942076",
+  "process_address_space_limit_kib": 4194304,
+  "threads": 1,
+  "wall_time_limit_seconds": 3600,
+  "exit_code": 124,
+  "status": "timeout",
+  "requested_updates": 100,
+  "final_history_available": false,
+  "peak_rss_kib": null,
+  "note": "The wrapper wrote resolved inputs before starting; timeout killed it before native history and density were written. GNU time output was empty."
+}
