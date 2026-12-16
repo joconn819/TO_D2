@@ -13,6 +13,7 @@ struct PortableOptions
   bool jacobi = false;
   double filter_radius = 0.;
   double projection_beta = 0.;
+  double robust_offset = 0.;
   topd2::DensityRegularizationOptions regularization;
   topd2::MaterialInterpolation material = topd2::MaterialInterpolation::simp;
   double material_parameter = 3.;
@@ -77,6 +78,13 @@ inline PortableOptions portable_options(int argc, char **argv)
           if (!(options.projection_beta >= 1. && options.projection_beta <= 8.))
             throw std::runtime_error("--projection-beta requires a value in [1, 8]");
         }
+      else if (arg == "--robust-offset")
+        {
+          if (++i == argc) throw std::runtime_error("--robust-offset requires a value in (0, 0.2]");
+          options.robust_offset = std::stod(argv[i]);
+          if (!(options.robust_offset > 0. && options.robust_offset <= .2))
+            throw std::runtime_error("--robust-offset requires a value in (0, 0.2]");
+        }
       else if (arg == "--filter-radius")
         {
           if (++i == argc) throw std::runtime_error("--filter-radius requires a nonnegative length");
@@ -104,6 +112,8 @@ inline PortableOptions portable_options(int argc, char **argv)
     }
   if (options.scale_updates && !options.dimension)
     throw std::runtime_error("scale runs require an explicit dimension");
+  if (options.robust_offset > 0. && options.projection_beta == 0.)
+    throw std::runtime_error("robust projection requires --projection-beta");
   if ((options.material_final >= 0.) != (options.material_steps > 0))
     throw std::runtime_error("material continuation requires both --material-final and --material-steps");
   const bool simp = options.material == topd2::MaterialInterpolation::simp;

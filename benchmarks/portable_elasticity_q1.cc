@@ -177,7 +177,8 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   const bool regularized = options.regularization.type != topd2::DensityRegularizationType::none;
   if (options.filter_radius > 0. || options.projection_beta > 0. || regularized)
     {
-      density_map = std::make_unique<DensityMap>(sizes, options.filter_radius, options.projection_beta);
+      density_map = std::make_unique<DensityMap>(
+        sizes, options.filter_radius, options.projection_beta, options.robust_offset);
       rho = density_map->physical;
       gradient = density_map->physical_gradient;
     }
@@ -361,8 +362,9 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
             }
         }
       double volume = 0.;
+      const auto volume_density = density_map ? density_map->volume_field() : rho;
       Kokkos::parallel_reduce("density volume", n, KOKKOS_LAMBDA(const int i, double &sum) {
-        sum += rho(i)/n;
+        sum += volume_density(i)/n;
       }, volume);
       maximum_volume = std::max(maximum_volume, volume);
       if (!std::isfinite(volume) || std::abs(volume-.4) > 1e-8)
@@ -417,7 +419,9 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
         rho(i) = fmax(.001, fmax(rho(i)-.1, fmin(1., fmin(rho(i)+.1, candidate))));
       });
     }
-  if (!options.output.empty()) write_portable_q1<dim>(options.output, "elasticity", dofs, op.data, state, rho, gradient, sizes);
+  if (!options.output.empty()) write_portable_q1<dim>(options.output, "elasticity", dofs, op.data, state,
+    rho, gradient, sizes, density_map ? density_map->nominal_field() : Field(),
+    density_map ? density_map->dilated_field() : Field());
   std::cout << "dim=" << dim << " setup_seconds=" << seconds(start, setup_done)
             << " solve_seconds=" << solve_seconds << " residual_restarts=" << residual_restarts
             << " diagonal_seconds=" << diagonal_seconds
@@ -446,6 +450,7 @@ int main(int argc, char **argv)
                 << " preconditioner=" << (options.jacobi ? "jacobi" : "identity")
                 << " filter_radius=" << options.filter_radius
                 << " projection_beta=" << options.projection_beta
+                << " robust_offset=" << options.robust_offset
                 << " material=" << topd2::material_interpolation_name(options.material) << '\n';
       if (!options.dimension || options.dimension == 2)
         {

@@ -54,7 +54,7 @@ def device_rss(pid):
 
 def run(exe, backend, physics, root, env, jacobi=False, filter_radius=0., projection_beta=0.,
         regularization=None, material="simp", material_parameter=3., material_final=None,
-        material_steps=0):
+        material_steps=0, robust_offset=0.):
     name = f"{physics}-{backend}"
     fields = root / f"{name}-fields"
     command = [str(exe), str(fields)]
@@ -64,6 +64,8 @@ def run(exe, backend, physics, root, env, jacobi=False, filter_radius=0., projec
         command.extend(["--filter-radius", str(filter_radius)])
     if projection_beta:
         command.extend(["--projection-beta", str(projection_beta)])
+    if robust_offset:
+        command.extend(["--robust-offset", str(robust_offset)])
     if regularization:
         command.extend(["--regularization", regularization])
     command.extend(["--material", material, "--material-parameter", str(material_parameter)])
@@ -110,6 +112,7 @@ def main():
     parser.add_argument("--jacobi", action="store_true")
     parser.add_argument("--filter-radius", type=float, default=0.)
     parser.add_argument("--projection-beta", type=float, default=0.)
+    parser.add_argument("--robust-offset", type=float, default=0.)
     parser.add_argument("--regularization", choices=("gradient", "double-well", "phase-field"))
     parser.add_argument("--material", choices=("simp", "ramp"), default="simp")
     parser.add_argument("--material-parameter", type=float, default=3.)
@@ -120,6 +123,9 @@ def main():
         parser.error("filter radius must be finite and nonnegative")
     if not (args.projection_beta == 0. or 1. <= args.projection_beta <= 8.):
         parser.error("projection beta must be zero or in [1, 8]")
+    if not (args.robust_offset == 0. or
+            (0. < args.robust_offset <= .2 and args.projection_beta > 0.)):
+        parser.error("robust offset requires projection beta and must be in (0, 0.2]")
     low, high = (1., 8.) if args.material == "simp" else (0., 20.)
     if not low <= args.material_parameter <= high:
         parser.error("material parameter outside supported range")
@@ -138,7 +144,8 @@ def main():
                       threads=1, jacobi=args.jacobi, filter_radius=args.filter_radius,
                       projection_beta=args.projection_beta, regularization=args.regularization,
                       material=args.material, material_parameter=args.material_parameter,
-                      material_final=args.material_final, material_steps=args.material_steps)
+                      material_final=args.material_final, material_steps=args.material_steps,
+                      robust_offset=args.robust_offset)
     (root / "environment.json").write_text(json.dumps(provenance, indent=2)+"\n")
     env = os.environ.copy()
     env.pop("DISPLAY", None)
@@ -150,7 +157,7 @@ def main():
             exe = getattr(args, f"{physics}_{backend}").resolve()
             ok = run(exe, backend, physics, root, env, args.jacobi, args.filter_radius,
                      args.projection_beta, args.regularization, args.material, args.material_parameter,
-                     args.material_final, args.material_steps) and ok
+                     args.material_final, args.material_steps, args.robust_offset) and ok
     if not ok:
         raise SystemExit("one or more runs failed; inspect execution records")
     subprocess.run(["python3", str(ROOT / "tools/check_portable_q1.py"),

@@ -18,7 +18,9 @@ void write_portable_q1(const std::string &directory,
                        const DeviceVector &state,
                        const Field &rho,
                        const Field &gradient,
-                       const std::array<unsigned int, dim> &sizes)
+                       const std::array<unsigned int, dim> &sizes,
+                       const Field &nominal = Field(),
+                       const Field &dilated = Field())
 {
   using namespace dealii;
   std::filesystem::create_directories(directory);
@@ -29,6 +31,9 @@ void write_portable_q1(const std::string &directory,
   Vector<double> derivative(density.size());
   const auto hr = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), rho);
   const auto hg = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), gradient);
+  Vector<double> nominal_density(density.size()), dilated_density(density.size());
+  const auto hn = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), nominal);
+  const auto hd = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), dilated);
   for (const auto &cell : dofs.active_cell_iterators())
     {
       unsigned int index = 0, stride = 1;
@@ -41,6 +46,11 @@ void write_portable_q1(const std::string &directory,
         }
       density[cell->active_cell_index()] = hr(index);
       derivative[cell->active_cell_index()] = hg(index);
+      if (nominal.extent(0))
+        {
+          nominal_density[cell->active_cell_index()] = hn(index);
+          dilated_density[cell->active_cell_index()] = hd(index);
+        }
     }
   DataOut<dim> out;
   out.attach_dof_handler(dofs);
@@ -54,6 +64,11 @@ void write_portable_q1(const std::string &directory,
       out.add_data_vector(host_state, names, DataOut<dim>::type_dof_data, interpretation);
     }
   out.add_data_vector(density, "density");
+  if (nominal.extent(0))
+    {
+      out.add_data_vector(nominal_density, "density_nominal");
+      out.add_data_vector(dilated_density, "density_dilated");
+    }
   out.add_data_vector(derivative, "compliance_gradient");
   out.build_patches();
   const auto path = std::filesystem::path(directory) /

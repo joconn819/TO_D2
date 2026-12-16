@@ -18,6 +18,7 @@ class PortableDensityMap
   const unsigned int count;
   const std::array<unsigned int, dim> sizes;
   const double beta;
+  const double offset;
   static constexpr double threshold = .5;
   std::unique_ptr<topd2::DensityFilterOnTheFly<ExecutionSpace>> filter;
 public:
@@ -28,13 +29,15 @@ public:
   Field design, physical, physical_gradient, design_gradient, volume_weight;
 private:
   Field filtered, chain, trial, trial_filtered, regularization_gradient;
+  Field dilated, nominal;
 public:
 
   PortableDensityMap(const std::array<unsigned int, dim> &sizes, const double radius,
-                     const double projection_beta = 0.)
+                     const double projection_beta = 0., const double robust_offset = 0.)
     : count(cell_count(sizes))
     , sizes(sizes)
     , beta(projection_beta)
+    , offset(robust_offset)
     , filter(make_filter(sizes, radius))
     , design("raw design", count)
     , physical("physical density", count)
@@ -46,6 +49,8 @@ public:
     , trial("OC trial", count)
     , trial_filtered("OC filtered trial", count)
     , regularization_gradient("physical regularization gradient", count)
+    , dilated("dilated volume density", count)
+    , nominal("nominal output density", count)
   {
     Field ones("ones", count);
     Kokkos::deep_copy(ones, 1.);
@@ -66,7 +71,7 @@ public:
         for (unsigned int step = 0; step < 50; ++step)
           {
             const double mid = .5*(lo+hi);
-            if (topd2::smooth_heaviside_projection(mid, beta, threshold) < .4) lo = mid;
+            if (topd2::smooth_heaviside_projection(mid, beta, threshold-offset) < .4) lo = mid;
             else hi = mid;
           }
         center = .5*(lo+hi);
@@ -86,13 +91,14 @@ public:
         const auto f = filtered;
         double lo = -.1, hi = .1;
         const double b = beta;
+        const double eta = threshold-offset;
         for (unsigned int step = 0; step < 50; ++step)
           {
             const double shift = .5*(lo+hi);
             double volume = 0.;
             Kokkos::parallel_reduce("initial projected volume", count,
               KOKKOS_LAMBDA(const int i, double &sum) {
-                sum += topd2::smooth_heaviside_projection(f(i)+shift, b, threshold);
+                sum += topd2::smooth_heaviside_projection(f(i)+shift, b, eta);
               }, volume);
             if (volume > .4*count) hi = shift; else lo = shift;
           }
@@ -108,15 +114,24 @@ public:
   {
     if (beta == 0.) { filter->apply(design, physical); return; }
     filter->apply(design, filtered);
-    topd2::apply_smooth_heaviside_projection<ExecutionSpace>(filtered, physical, beta, threshold);
+    topd2::apply_smooth_heaviside_projection<ExecutionSpace>(filtered, physical, beta, threshold+offset);
+    if (offset > 0.)
+      {
+        topd2::apply_smooth_heaviside_projection<ExecutionSpace>(filtered, dilated, beta, threshold-offset);
+        topd2::apply_smooth_heaviside_projection<ExecutionSpace>(filtered, nominal, beta, threshold);
+      }
     const auto f = filtered, c = chain;
-    const double b = beta;
+    const double b = beta, eta = threshold-offset;
     Kokkos::parallel_for("projected volume derivative", count,
       KOKKOS_LAMBDA(const int i) {
-        c(i) = topd2::smooth_heaviside_projection_derivative(f(i), b, threshold);
+        c(i) = topd2::smooth_heaviside_projection_derivative(f(i), b, eta);
       });
     filter->apply_transpose(chain, volume_weight);
   }
+
+  Field volume_field() const { return offset > 0. ? dilated : physical; }
+  Field nominal_field() const { return offset > 0. ? nominal : Field(); }
+  Field dilated_field() const { return offset > 0. ? dilated : Field(); }
 
   double regularize(const topd2::DensityRegularizationOptions &options) const
   {
@@ -160,11 +175,11 @@ public:
     if (beta == 0. && !regularized)
       { filter->apply_transpose(physical_gradient, design_gradient); return; }
     const auto f = filtered, c = chain, g = physical_gradient, reg = regularization_gradient;
-    const double b = beta;
+    const double b = beta, eta = threshold+offset;
     Kokkos::parallel_for("projected gradient chain", count,
       KOKKOS_LAMBDA(const int i) {
         const double derivative = b > 0. ?
-          topd2::smooth_heaviside_projection_derivative(f(i), b, threshold) : 1.;
+          topd2::smooth_heaviside_projection_derivative(f(i), b, eta) : 1.;
         c(i) = (g(i)+(regularized ? reg(i) : 0.))*derivative;
       });
     filter->apply_transpose(chain, design_gradient);
@@ -205,7 +220,7 @@ public:
   {
     const auto x = design, g = design_gradient, w = volume_weight, t = trial, f = trial_filtered;
     const unsigned int n = count;
-    const double b = beta;
+    const double b = beta, eta = threshold-offset;
     double bound = 0.;
     Kokkos::parallel_reduce("projected OC bound", n,
       KOKKOS_LAMBDA(const int i, double &v) {
@@ -225,7 +240,7 @@ public:
         double volume = 0.;
         Kokkos::parallel_reduce("projected OC volume", n,
           KOKKOS_LAMBDA(const int i, double &sum) {
-            sum += topd2::smooth_heaviside_projection(f(i), b, threshold);
+            sum += topd2::smooth_heaviside_projection(f(i), b, eta);
           }, volume);
         if (volume > .4*n) lower = lambda; else upper = lambda;
       }
@@ -258,15 +273,19 @@ public:
         const auto plus = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), physical);
         std::vector<double> density(count);
         double vp = 0., vm = 0.;
-        for (unsigned int i = 0; i < count; ++i) { density[i] = plus(i); vp += plus(i); }
+        for (unsigned int i = 0; i < count; ++i) density[i] = plus(i);
         const double jp = reference(density).first;
+        const auto plus_volume = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), volume_field());
+        for (unsigned int i = 0; i < count; ++i) vp += plus_volume(i);
         Kokkos::deep_copy(raw, original);
         raw(index) -= eps;
         Kokkos::deep_copy(design, raw);
         apply();
         const auto minus = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), physical);
-        for (unsigned int i = 0; i < count; ++i) { density[i] = minus(i); vm += minus(i); }
+        for (unsigned int i = 0; i < count; ++i) density[i] = minus(i);
         const double jm = reference(density).first;
+        const auto minus_volume = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), volume_field());
+        for (unsigned int i = 0; i < count; ++i) vm += minus_volume(i);
         const double fd = (jp-jm)/(2.*eps);
         worst = std::max(worst, std::abs(fd-analytic(index))/std::max(1e-10, std::abs(analytic(index))));
         const double volume_fd = (vp-vm)/(2.*eps);
