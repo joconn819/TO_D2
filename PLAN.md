@@ -1,6 +1,6 @@
 # TO_D2 development plan
 
-**Latest continuation, December 15.** The resumed 512×256 2D heat stress run
+**Latest continuation, December 16.** The resumed 512×256 2D heat stress run
 completed 550 updates in 2,470.1 s under the 4 GiB cap. It passed the volume
 and recomputed residual gates (volume 0.4000000000000044, maximum residual
 4.937e−9) and produced valid density VTU output. It stopped at the configured
@@ -18,6 +18,18 @@ and stopped after 65.6 s. The case, resolved inputs, manifest and resource
 trace are archived in `docs/assets/data/c3-plain-cg-2d-20-20261216/`. This
 explicitly confirms that plain CG remains unqualified; see
 `benchmarks/plain-cg-2d-elasticity-probe.md`.
+
+The L-bracket candidate now has a fixed-density FE stress refinement ladder.
+Using the independent volume-normalized stress reference, the 2D 160²→320²
+KS change is 0.020%; the 3D 40×40×4→60×60×6 change is 0.67%. Every solve
+passes residual and force-balance checks. This verifies the reference sampling
+trend on uniform designs only. The native Gmsh 2D constraint still uses an
+unnormalized log-sum-exp whose sample-count offset changes with mesh, so its
+coarse upper bound is not mesh transferable. Optimized-design mesh refinement,
+a mesh-consistent native response and bound calibration, a finer 3D rung, and
+realized-solid stress checks remain open. See
+`benchmarks/l-bracket-stress-mesh-study.md` and the reproducible ladder in
+`benchmarks/l_bracket_stress_mesh_study.py`.
 
 ## Previous pause checkpoint, December 15
 
@@ -165,7 +177,9 @@ build and all 263 CTests passed. The current Python rerun passed 351 tests and
 A–D queue is accounted for below. Follow the stage dependencies in order.
 Regularization, density mapping and iterative solver screens are complete.
 The output modes and the large-grid convergence gates have been audited.
-Plain 2D elasticity CG remains unqualified at 20 updates.
+Plain 2D elasticity CG remains unqualified: the latest 512×256 probe failed
+its initial solve at the 3,000-iteration cap. See the archived trace and
+`benchmarks/plain-cg-2d-elasticity-probe.md`.
 
 The [in-memory realization tests](benchmarks/c3-output-memory.md) now cover
 final density output on/off combined with realization on/off for heat and
