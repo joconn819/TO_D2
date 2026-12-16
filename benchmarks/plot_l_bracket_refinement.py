@@ -30,6 +30,7 @@ def main():
         (40, 4, read_density(refined / "3d-40/density.csv", 40, 4),
          json.loads((refined / "3d-40-audit.json").read_text())[0]),
     ]
+    plt.rcParams["svg.hashsalt"] = "topd2-l-bracket-refinement"
     fig, axes = plt.subplots(2, 2, figsize=(8.2, 8), layout="constrained")
     for ax, (n, nz, field, audit) in zip(axes.flat, panels):
         image = np.full((n, n), np.nan)
@@ -49,7 +50,12 @@ def main():
     fig.colorbar(im, ax=axes, label="Physical density", shrink=.8)
     fig.suptitle("Conservative L-bracket designs · fixed update budgets")
     a.output.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(a.output, dpi=160)
+    if a.output.suffix.lower() == ".svg":
+        fig.savefig(a.output, dpi=160, metadata={"Date": None})
+        text = a.output.read_text()
+        a.output.write_text("\n".join(line.rstrip() for line in text.splitlines())+"\n")
+    else:
+        fig.savefig(a.output, dpi=160)
 
 
 if __name__ == "__main__":
