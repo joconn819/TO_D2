@@ -9,10 +9,11 @@ import re
 ROW = re.compile(r"dim=(\d+) iteration=(\d+) compliance=(\S+) residual=(\S+) cg=(\d+)")
 SUMMARY = re.compile(r"dim=(\d+) max_objective_relative_gap=(\S+) max_gradient_relative_gap=(\S+) max_residual=(\S+)")
 REGULARIZED = re.compile(r"dim=(\d+) iteration=(\d+) regularization=(\S+) total_objective=(\S+)")
+MATERIAL = re.compile(r"dim=(\d+) iteration=(\d+) material_parameter=(\S+)")
 
 
 def read_log(path):
-    rows, summaries, regularized = {}, {}, {}
+    rows, summaries, regularized, material = {}, {}, {}, {}
     for line in path.read_text().splitlines():
         if m := ROW.fullmatch(line):
             dim, iteration = map(int, m.group(1, 2))
@@ -22,6 +23,12 @@ def read_log(path):
             if objective <= 0 or residual > 1e-10:
                 raise ValueError(f"{path}: invalid objective or residual")
             rows[dim, iteration] = objective
+        elif m := MATERIAL.fullmatch(line):
+            key = tuple(map(int, m.group(1, 2)))
+            parameter = float(m.group(3))
+            if key in material or not math.isfinite(parameter) or parameter < 0:
+                raise ValueError(f"{path}: invalid material continuation")
+            material[key] = parameter
         elif m := REGULARIZED.fullmatch(line):
             key = tuple(map(int, m.group(1, 2)))
             penalty, total = map(float, m.group(3, 4))
@@ -38,7 +45,9 @@ def read_log(path):
         raise ValueError(f"{path}: incomplete run")
     if regularized and set(regularized) != set(rows):
         raise ValueError(f"{path}: incomplete regularization history")
-    return rows, summaries, regularized
+    if material and set(material) != set(rows):
+        raise ValueError(f"{path}: incomplete material history")
+    return rows, summaries, regularized, material
 
 
 def main():
@@ -50,10 +59,12 @@ def main():
     args = parser.parse_args()
     result = {}
     for physics in ("heat", "elasticity"):
-        serial, ss, sr = read_log(getattr(args, f"{physics}_serial"))
-        cuda, cs, cr = read_log(getattr(args, f"{physics}_cuda"))
+        serial, ss, sr, sm = read_log(getattr(args, f"{physics}_serial"))
+        cuda, cs, cr, cm = read_log(getattr(args, f"{physics}_cuda"))
         if bool(sr) != bool(cr):
             raise ValueError(f"{physics}: regularization mode mismatch")
+        if sm != cm:
+            raise ValueError(f"{physics}: material continuation mismatch")
         by_dim = {}
         for dim in (2, 3):
             gap = max(abs(serial[dim, i]-cuda[dim, i])/serial[dim, i] for i in range(6))

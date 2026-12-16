@@ -1,5 +1,6 @@
 #pragma once
 #include "../Design/DensityRegularization.hpp"
+#include "../Models/Material.hpp"
 #include <stdexcept>
 #include <cmath>
 #include <string>
@@ -13,7 +14,19 @@ struct PortableOptions
   double filter_radius = 0.;
   double projection_beta = 0.;
   topd2::DensityRegularizationOptions regularization;
+  topd2::MaterialInterpolation material = topd2::MaterialInterpolation::simp;
+  double material_parameter = 3.;
+  double material_final = -1.;
+  unsigned int material_steps = 0;
 };
+
+inline double portable_material_parameter(const PortableOptions &options, const unsigned int iteration)
+{
+  const double final = options.material_final < 0. ? options.material_parameter : options.material_final;
+  return options.material == topd2::MaterialInterpolation::simp ?
+    topd2::simp_continuation_penalty(options.material_parameter, final, options.material_steps, iteration) :
+    topd2::ramp_continuation_parameter(options.material_parameter, final, options.material_steps, iteration);
+}
 
 inline PortableOptions portable_options(int argc, char **argv)
 {
@@ -22,6 +35,29 @@ inline PortableOptions portable_options(int argc, char **argv)
     {
       const std::string arg(argv[i]);
       if (arg == "--jacobi") options.jacobi = true;
+      else if (arg == "--material")
+        {
+          if (++i == argc) throw std::runtime_error("--material requires simp or ramp");
+          const std::string kind(argv[i]);
+          if (kind == "simp") options.material = topd2::MaterialInterpolation::simp;
+          else if (kind == "ramp") options.material = topd2::MaterialInterpolation::ramp;
+          else throw std::runtime_error("unknown material interpolation");
+        }
+      else if (arg == "--material-parameter" || arg == "--material-final")
+        {
+          if (++i == argc) throw std::runtime_error(arg + " requires a finite parameter");
+          const double value = std::stod(argv[i]);
+          if (!std::isfinite(value) || value < 0.) throw std::runtime_error(arg + " requires a nonnegative parameter");
+          if (arg == "--material-parameter") options.material_parameter = value;
+          else options.material_final = value;
+        }
+      else if (arg == "--material-steps")
+        {
+          if (++i == argc) throw std::runtime_error("--material-steps requires 1 to 20");
+          const int steps = std::stoi(argv[i]);
+          if (steps < 1 || steps > 20) throw std::runtime_error("--material-steps requires 1 to 20");
+          options.material_steps = steps;
+        }
       else if (arg == "--regularization")
         {
           if (++i == argc) throw std::runtime_error("--regularization requires gradient, double-well or phase-field");
@@ -68,5 +104,13 @@ inline PortableOptions portable_options(int argc, char **argv)
     }
   if (options.scale_updates && !options.dimension)
     throw std::runtime_error("scale runs require an explicit dimension");
+  if ((options.material_final >= 0.) != (options.material_steps > 0))
+    throw std::runtime_error("material continuation requires both --material-final and --material-steps");
+  const bool simp = options.material == topd2::MaterialInterpolation::simp;
+  const double min_parameter = simp ? 1. : 0., max_parameter = simp ? 8. : 20.;
+  if (options.material_parameter < min_parameter || options.material_parameter > max_parameter ||
+      (options.material_final >= 0. &&
+       (options.material_final < min_parameter || options.material_final > max_parameter)))
+    throw std::runtime_error("material parameter outside supported range");
   return options;
 }

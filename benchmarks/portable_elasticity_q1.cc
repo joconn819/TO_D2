@@ -205,6 +205,8 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   rhs.import_elements(rhs_host, VectorOperation::insert);
   constexpr double floor_k = .001;
   const unsigned int n = nc;
+  const auto interpolation = options.material;
+  double current_material = options.material_parameter;
 
   // Independently assemble a host matrix for the current cell field.
   const auto reference = [&](const std::vector<double> &density) {
@@ -230,7 +232,8 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
               static_cast<unsigned int>(cell->center()[d]*sizes[d]));
             index += c*stride; stride *= sizes[d];
           }
-        const double k = floor_k + (1.-floor_k)*std::pow(density[index], 3);
+        const double k = topd2::material_stiffness(
+          density[index], 1., floor_k, current_material, current_material, interpolation);
         local = 0.; local_rhs = 0.;
         values.reinit(cell);
         for (unsigned int q = 0; q < values.n_quadrature_points; ++q)
@@ -270,7 +273,8 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
         double e = 0.;
         for (unsigned int q = 0; q < strains.size(); ++q)
           e += (2.*mu*scalar_product(strains[q],strains[q]) + lambda*trace(strains[q])*trace(strains[q]))*values.JxW(q);
-        derivative[index] = -3.*(1.-floor_k)*density[index]*density[index]*e;
+        derivative[index] = -topd2::material_stiffness_derivative(
+          density[index], 1., floor_k, current_material, current_material, interpolation)*e;
       }
     return std::make_pair(objective, derivative);
   };
@@ -285,9 +289,14 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   const auto setup_done = Clock::now();
   for (unsigned int iteration = 0; iteration <= updates; ++iteration)
     {
+      current_material = portable_material_parameter(options, iteration);
+      const double parameter = current_material;
+      if (options.material_steps)
+        std::cout << "dim=" << dim << " iteration=" << iteration
+                  << " material_parameter=" << parameter << '\n';
       auto k = conductivity;
       Kokkos::parallel_for("elastic material", n, KOKKOS_LAMBDA(const int i) {
-        k(i) = floor_k + (1.-floor_k)*rho(i)*rho(i)*rho(i);
+        k(i) = topd2::material_stiffness(rho(i), 1., floor_k, parameter, parameter, interpolation);
       });
       state = 0.;
       if (options.jacobi)
@@ -322,12 +331,15 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
         }
       solve_seconds += seconds(solve_start, Clock::now());
       maximum_residual = std::max(maximum_residual, r);
+      if (!std::isfinite(r) || r > 1e-10)
+        throw std::runtime_error("portable elasticity true residual gate failed");
       const double objective = rhs*state;
       Kokkos::deep_copy(energy, 0.);
       op.data.cell_loop(ElasticEnergy<dim>{op.cell, energy.data()}, state, scratch);
       auto grad = gradient;
       Kokkos::parallel_for("elastic derivative", n, KOKKOS_LAMBDA(const int i) {
-        grad(i) = -3.*(1.-floor_k)*rho(i)*rho(i)*energy(i);
+        grad(i) = -topd2::material_stiffness_derivative(
+          rho(i), 1., floor_k, parameter, parameter, interpolation)*energy(i);
       });
       if (density_map)
         {
@@ -433,7 +445,8 @@ int main(int argc, char **argv)
       std::cout << "execution_space=" << Kokkos::DefaultExecutionSpace::name()
                 << " preconditioner=" << (options.jacobi ? "jacobi" : "identity")
                 << " filter_radius=" << options.filter_radius
-                << " projection_beta=" << options.projection_beta << '\n';
+                << " projection_beta=" << options.projection_beta
+                << " material=" << topd2::material_interpolation_name(options.material) << '\n';
       if (!options.dimension || options.dimension == 2)
         {
           if (options.scale_updates) run<2>({{512, 256}}, options);

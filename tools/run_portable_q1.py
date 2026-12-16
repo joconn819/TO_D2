@@ -53,7 +53,8 @@ def device_rss(pid):
 
 
 def run(exe, backend, physics, root, env, jacobi=False, filter_radius=0., projection_beta=0.,
-        regularization=None):
+        regularization=None, material="simp", material_parameter=3., material_final=None,
+        material_steps=0):
     name = f"{physics}-{backend}"
     fields = root / f"{name}-fields"
     command = [str(exe), str(fields)]
@@ -65,6 +66,9 @@ def run(exe, backend, physics, root, env, jacobi=False, filter_radius=0., projec
         command.extend(["--projection-beta", str(projection_beta)])
     if regularization:
         command.extend(["--regularization", regularization])
+    command.extend(["--material", material, "--material-parameter", str(material_parameter)])
+    if material_steps:
+        command.extend(["--material-final", str(material_final), "--material-steps", str(material_steps)])
     log = root / f"{name}.log"
     timing = root / f"{name}.time"
     peak_host = peak_device = 0
@@ -107,11 +111,22 @@ def main():
     parser.add_argument("--filter-radius", type=float, default=0.)
     parser.add_argument("--projection-beta", type=float, default=0.)
     parser.add_argument("--regularization", choices=("gradient", "double-well", "phase-field"))
+    parser.add_argument("--material", choices=("simp", "ramp"), default="simp")
+    parser.add_argument("--material-parameter", type=float, default=3.)
+    parser.add_argument("--material-final", type=float)
+    parser.add_argument("--material-steps", type=int, default=0)
     args = parser.parse_args()
     if not 0. <= args.filter_radius < float("inf"):
         parser.error("filter radius must be finite and nonnegative")
     if not (args.projection_beta == 0. or 1. <= args.projection_beta <= 8.):
         parser.error("projection beta must be zero or in [1, 8]")
+    low, high = (1., 8.) if args.material == "simp" else (0., 20.)
+    if not low <= args.material_parameter <= high:
+        parser.error("material parameter outside supported range")
+    if ((args.material_final is None) != (args.material_steps == 0) or
+        not 0 <= args.material_steps <= 20 or
+        (args.material_final is not None and not low <= args.material_final <= high)):
+        parser.error("continuation requires an in-range final parameter and 1 to 20 steps")
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=False)
     gpu = command_output(["nvidia-smi", "--query-gpu=name,memory.total,driver_version",
@@ -121,7 +136,9 @@ def main():
                       gpu=gpu, time_limit_seconds=TIME_LIMIT, host_limit_bytes=HOST_LIMIT,
                       device_limit_bytes=DEVICE_LIMIT, device_sampling="nvidia-smi process samples; may miss peaks",
                       threads=1, jacobi=args.jacobi, filter_radius=args.filter_radius,
-                      projection_beta=args.projection_beta, regularization=args.regularization)
+                      projection_beta=args.projection_beta, regularization=args.regularization,
+                      material=args.material, material_parameter=args.material_parameter,
+                      material_final=args.material_final, material_steps=args.material_steps)
     (root / "environment.json").write_text(json.dumps(provenance, indent=2)+"\n")
     env = os.environ.copy()
     env.pop("DISPLAY", None)
@@ -132,7 +149,8 @@ def main():
         for backend in ("serial", "cuda"):
             exe = getattr(args, f"{physics}_{backend}").resolve()
             ok = run(exe, backend, physics, root, env, args.jacobi, args.filter_radius,
-                     args.projection_beta, args.regularization) and ok
+                     args.projection_beta, args.regularization, args.material, args.material_parameter,
+                     args.material_final, args.material_steps) and ok
     if not ok:
         raise SystemExit("one or more runs failed; inspect execution records")
     subprocess.run(["python3", str(ROOT / "tools/check_portable_q1.py"),
