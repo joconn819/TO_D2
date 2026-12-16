@@ -21,6 +21,7 @@ namespace topd2
     std::vector<double> volume_gradient;
     std::vector<double> physical_density;
     std::vector<double> cell_indicators;
+    std::vector<double> weighted_cell_indicators;
     std::vector<unsigned int> selected_parents;
   };
 

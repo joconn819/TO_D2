@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**Task 2.D.5 estimator check, December 16.** A bounded independent nested Q1
+energy check found the original 2D heat ranking selected 9.62% of the energy
+difference in its top quarter. A new coefficient weighted policy selects 64.0%
+on the same frozen design and passes native ranking, derivative and restart
+checks. This is one fixture; broader estimator validation remains open. See
+the [adaptive report](benchmarks/local-adaptive-refinement.md).
+
 **L-bracket realized stress correction, December 16.** Global DoF sampling
 replaces an invalid local-vector lookup. Load scaling and direct/iterative
 stress agreement pass the native regression. The corrected 20×20 threshold

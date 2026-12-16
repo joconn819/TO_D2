@@ -41,7 +41,8 @@ namespace topd2
   {
     using namespace dealii;
     if (policy != "coarse" && policy != "local" && policy != "uniform" &&
-        policy != "p" && policy != "hp" && policy != "adaptive" && policy != "adaptive_hp")
+        policy != "p" && policy != "hp" && policy != "adaptive" && policy != "adaptive_hp" &&
+        policy != "adaptive_weighted")
       throw std::invalid_argument("unknown local heat refinement policy");
     if (!std::isfinite(problem.conductivity) ||
         !std::isfinite(problem.void_conductivity) ||
@@ -61,7 +62,9 @@ namespace topd2
     // Selection is held fixed when differentiating the resulting FE response.
     std::vector<unsigned int> selected;
     std::vector<bool> refine(cells, false);
-    if (policy == "adaptive" || policy == "adaptive_hp")
+    const bool adaptive = policy == "adaptive" || policy == "adaptive_hp" ||
+                          policy == "adaptive_weighted";
+    if (adaptive)
       {
         const auto pilot = evaluate_local_heat_transfer(problem, "coarse", design);
         selected.resize(cells);
@@ -69,7 +72,9 @@ namespace topd2
           selected[p] = p;
         std::stable_sort(selected.begin(), selected.end(),
           [&](unsigned int a, unsigned int b) {
-            return pilot.cell_indicators[a] > pilot.cell_indicators[b];
+            const auto &indicators = policy == "adaptive_weighted" ?
+              pilot.weighted_cell_indicators : pilot.cell_indicators;
+            return indicators[a] > indicators[b];
           });
         selected.resize(std::max(1u, (cells + 3) / 4));
         for (const auto p : selected)
@@ -92,12 +97,12 @@ namespace topd2
       Point<2>(problem.width, problem.height));
     if (policy == "uniform")
       triangulation.refine_global(1);
-    else if (policy == "local" || policy == "hp" || (policy == "adaptive" || policy == "adaptive_hp"))
+    else if (policy == "local" || policy == "hp" || adaptive)
       {
         for (const auto &cell : triangulation.active_cell_iterators())
-          if (((policy != "adaptive" && policy != "adaptive_hp") && cell->center()[0] > .5 * problem.width &&
+          if ((!adaptive && cell->center()[0] > .5 * problem.width &&
                cell->center()[1] > .5 * problem.height) ||
-              ((policy == "adaptive" || policy == "adaptive_hp") &&
+              (adaptive &&
                refine[std::min(problem.ny-1, unsigned(cell->center()[1]/dy_cell))*problem.nx +
                       std::min(problem.nx-1, unsigned(cell->center()[0]/dx_cell))]))
             cell->set_refine_flag();
@@ -234,6 +239,38 @@ namespace topd2
                   const double term = .5*h*dx_cell*jump*jump;
                   result.cell_indicators[p] += term;
                   result.cell_indicators[p+problem.nx] += term;
+                }
+            }
+        std::vector<double> conductivity(cells);
+        result.weighted_cell_indicators.resize(cells);
+        for (unsigned int p = 0; p < cells; ++p)
+          {
+            const int index = active_index[p];
+            const double r = index >= 0 ? rho[index] : (problem.roles[p] == 1 ? 1. : 0.);
+            conductivity[p] = problem.void_conductivity +
+              (problem.conductivity-problem.void_conductivity)*r*r*r;
+            result.weighted_cell_indicators[p] =
+              h*h*dx_cell*dy_cell*problem.source*problem.source/conductivity[p];
+          }
+        for (unsigned int j = 0; j < problem.ny; ++j)
+          for (unsigned int i = 0; i < problem.nx; ++i)
+            {
+              const unsigned int p = j*problem.nx+i;
+              if (i+1 < problem.nx)
+                {
+                  const unsigned int n = p+1;
+                  const double jump = flux[p][0]-flux[n][0];
+                  const double term = h*dy_cell*jump*jump/(conductivity[p]+conductivity[n]);
+                  result.weighted_cell_indicators[p] += term;
+                  result.weighted_cell_indicators[n] += term;
+                }
+              if (j+1 < problem.ny)
+                {
+                  const unsigned int n = p+problem.nx;
+                  const double jump = flux[p][1]-flux[n][1];
+                  const double term = h*dx_cell*jump*jump/(conductivity[p]+conductivity[n]);
+                  result.weighted_cell_indicators[p] += term;
+                  result.weighted_cell_indicators[n] += term;
                 }
             }
       }

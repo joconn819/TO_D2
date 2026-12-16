@@ -109,6 +109,19 @@ int main()
       const double adaptive_fd = (adaptive_plus.compliance-adaptive_minus.compliance)/(2*h);
       require(std::abs(adaptive_fd-adaptive_analytic)/std::abs(adaptive_fd) < 1e-5,
               "adaptive filtered gradient mismatch");
+      const auto weighted = topd2::evaluate_local_heat_transfer("adaptive_weighted", x);
+      const auto weighted_plus = topd2::evaluate_local_heat_transfer("adaptive_weighted", plus);
+      const auto weighted_minus = topd2::evaluate_local_heat_transfer("adaptive_weighted", minus);
+      require(weighted.selected_parents.size() == 4 && weighted.free_residual < 1e-9 &&
+              weighted_plus.selected_parents == weighted.selected_parents &&
+              weighted_minus.selected_parents == weighted.selected_parents,
+              "weighted adaptive selection mismatch");
+      double weighted_analytic = 0;
+      for (unsigned int i = 0; i < 13; ++i)
+        weighted_analytic += weighted.gradient[i]*direction[i];
+      const double weighted_fd = (weighted_plus.compliance-weighted_minus.compliance)/(2*h);
+      require(std::abs(weighted_fd-weighted_analytic)/std::abs(weighted_fd) < 1e-5,
+              "weighted adaptive derivative mismatch");
       require(coarse.analysis_cells == 16 && local.analysis_cells == 28 &&
               uniform.analysis_cells == 64 && local.hanging_nodes == 4,
               "unexpected refinement counts");

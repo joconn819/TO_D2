@@ -1,5 +1,33 @@
 # Adaptive selection on bounded local grids
 
+## Coefficient weighting on the 2D heat fixture
+
+An independent Q1 solve compares the pilot indicator with the energy of the
+difference between the coarse solution and a uniformly refined solution.
+The nested energy identity agrees with the compliance difference. On the
+original frozen design, the unweighted ranking has Spearman correlation
+−0.359 and its top quarter contains 9.62% of the energy difference.
+The arithmetic coefficient weighting in `adaptive_weighted` gives 0.297
+and 64.0%, respectively. The weighted policy divides the cell source term
+by conductivity and weights each face jump by the inverse mean conductivity.
+On its own final design, the corresponding fractions are 9.66% and 63.9%.
+The native weighted selection matches the independent ranking. A six-update
+case passes residual and volume gates and reproduces its history and design
+after a checkpoint restart; a fixed-selection derivative check passes.
+
+This is evidence for one bounded 2D heat fixture and one nested reference.
+The correlation is modest, and boundary residuals and within-face variation
+are still omitted. The weighted policy is available for 2D heat only.
+See the [case and indicator data](../docs/assets/data/local-heat-weighted-20261216/).
+Reproduce the comparison with NumPy and SciPy:
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 benchmarks/local_heat_indicator_check.py \
+  --case cases/local-heat-adaptive-weighted.json \
+  --design docs/assets/data/local-heat-weighted-20261216/local-heat-adaptive-weighted.design.csv \
+  --executable build/repo-serial/verified-bin/topd2
+```
+
 The `adaptive` policy solves the coarse Q1 problem, ranks parents, and splits
 the highest ranked quarter in 2D or eighth in 3D. Heat uses cell source
 residuals and jumps of mean normal conductivity flux. Elasticity uses jumps

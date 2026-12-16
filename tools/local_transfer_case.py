@@ -63,6 +63,8 @@ def validate_local_transfer_case(case):
         raise ValueError("local heat refinement requires a schedule")
     previous = -1
     policies = ("coarse", "local", "uniform", "p", "hp", "adaptive", "adaptive_hp")
+    if heat and not three_d:
+        policies += ("adaptive_weighted",)
     for entry in schedule:
         if (not isinstance(entry, dict) or set(entry) != {"iteration", "policy"} or
                 type(entry["iteration"]) is not int or not previous < entry["iteration"] < opt["iterations"] or
@@ -226,7 +228,7 @@ def run_local_transfer_case(case, args):
                     volume=values["volume"], max_design_change=change,
                     free_residual=values["free_residual"], analysis_cells=values["analysis_cells"],
                     design_cells=values["design_cells"], degrees_of_freedom=values["degrees_of_freedom"])
-        if any(entry["policy"] in ("adaptive", "adaptive_hp") for entry in schedule):
+        if any(entry["policy"] in ("adaptive", "adaptive_hp", "adaptive_weighted") for entry in schedule):
             row["selected_parents"] = json.dumps(values.get("selected_parents", []),
                                                   separators=(",", ":"))
         return row
