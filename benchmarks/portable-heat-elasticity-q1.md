@@ -57,6 +57,21 @@ runs must allow the driver's virtual address reservations; the compilation
 address-space cap is not suitable for CUDA execution. Compare the four logs
 with `tools/check_portable_q1.py` using its four named input arguments.
 
+## Measured results, December 16
+
+[Raw logs, VTU fields, resource records and parity audit](../docs/assets/data/portable-q1-20261216/)
+record four successful executions on Serial and CUDA. Both physics pass
+in 2D and 3D. Across the four executions and both dimensions, the
+largest assembled objective gap is 1.10e-13, cell gradient gap 2.70e-12,
+and recomputed residual 1.09e-12. Objective histories match at the 12
+significant digits printed. All four CTests pass. VTU files contain the
+state, density and compliance gradient for 192 2D or 288 3D cells.
+
+Whole-process wall times were 1.06/1.09 s for heat and 2.92/1.90 s for
+elasticity (Serial/CUDA). Peak host RSS was at most 311 MiB; sampled CUDA
+process memory was 108 MiB. These short runs include output, host reference
+assembly, startup and sampling overhead; they are not speedup benchmarks.
+
 ## Scope
 
 The fixed box fixtures exercise only identity mapping and SIMP. The

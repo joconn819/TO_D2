@@ -1,0 +1,12 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-serial/verified-bin/portable_elasticity_q1",
+    "/tmp/topd2-portable-evidence-20261216/elasticity-serial-fields"
+  ],
+  "executable_sha256": "5b0d59c6ddde26128f72d55e755900a9de9ad55286a28daaa31fd00f43576d1d",
+  "return_code": 0,
+  "elapsed_seconds": 2.91879585001152,
+  "stop": null,
+  "peak_host_bytes": 127008768,
+  "sampled_peak_device_bytes": 0
+}

@@ -1,0 +1,19 @@
+{
+  "source_revision": "5772cc1f4c9e3da17c6f1194fd53189226ec9cd5",
+  "source_dirty": true,
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB, 595.112.07",
+  "time_limit_seconds": 120,
+  "host_limit_bytes": 4294967296,
+  "device_limit_bytes": 6442450944,
+  "device_sampling": "nvidia-smi process samples; may miss peaks",
+  "threads": 1,
+  "source_dirty_explanation": "Only the preexisting untracked results/ directory; tracked source at source_revision.",
+  "dependency_source_revisions": {
+    "deal.II": "2115546d8b7e1de8818be21b7d013a1d3b5de6c8",
+    "Kokkos": "ede7b0af80069e31121da93db0b9c16e31bfae9c"
+  },
+  "compiler": "c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "cuda_toolkit": "13.3",
+  "dependency_patch": "tools/patch_dealii_kokkos_array.py applied to installed CUDA header",
+  "build": "Release; serialized; 4 GiB virtual memory cap"
+}

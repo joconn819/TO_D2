@@ -80,6 +80,10 @@
       "bytes": 2498,
       "sha256": "622bb2983b51ae16ba3171d7d80756a1a981094d2bc87f5d9017c3bff22b9adc"
     },
+    "benchmarks/portable-heat-elasticity-q1.md": {
+      "bytes": 4759,
+      "sha256": "8bb374ca684d2cb1a91dd20d76bf9c1704fde6d859cb8e8809fa8d2122958d59"
+    },
     "benchmarks/prismatic-cantilever-3d.md": {
       "bytes": 1693,
       "sha256": "c25a9705b83f84d976c17495419eee3e934842c2a5c9b016e3859de7e055d577"
@@ -3556,6 +3560,94 @@
       "bytes": 10591,
       "sha256": "f01a7af15010b1108c0345da4f3403314bbfaf4e2c587f67827ed778f27c2582"
     },
+    "docs/assets/data/portable-q1-20261216/elasticity-cuda-fields/elasticity-2d.vtu": {
+      "bytes": 10631,
+      "sha256": "6f73f4f4ea3fc449bd46fbead3ac04aeb1331ecd7e4d0452de3b754ee1bdf815"
+    },
+    "docs/assets/data/portable-q1-20261216/elasticity-cuda-fields/elasticity-3d.vtu": {
+      "bytes": 26008,
+      "sha256": "7b3a6e12e9285e7db1741c56e23c70af827ca1ee40037f9f62c950d4cec8e51a"
+    },
+    "docs/assets/data/portable-q1-20261216/elasticity-cuda.execution.json": {
+      "bytes": 397,
+      "sha256": "af9ae4a055023041f8ad7237c5b8057a0634cec144174876bfa8de2523dc9744"
+    },
+    "docs/assets/data/portable-q1-20261216/elasticity-cuda.log": {
+      "bytes": 1455,
+      "sha256": "00d4c07ce21a66e58572524a67200cd955402d347a0460da4d44eb314169964f"
+    },
+    "docs/assets/data/portable-q1-20261216/elasticity-cuda.time": {
+      "bytes": 841,
+      "sha256": "0b2211f45a2f40d46e878efe7634b94f085f3f54b6a02e072ed3508e91a8bef1"
+    },
+    "docs/assets/data/portable-q1-20261216/elasticity-serial-fields/elasticity-2d.vtu": {
+      "bytes": 10631,
+      "sha256": "aea892ae6ba62f1afb59e66ff23dc3f13e25ae6caeb03d7f0bb22f5fa36de341"
+    },
+    "docs/assets/data/portable-q1-20261216/elasticity-serial-fields/elasticity-3d.vtu": {
+      "bytes": 26008,
+      "sha256": "f4a501e791867994ef12b769a72a3dfb212de93f13edec43241c412f736950b0"
+    },
+    "docs/assets/data/portable-q1-20261216/elasticity-serial.execution.json": {
+      "bytes": 404,
+      "sha256": "8ff57a7e58ede6b72c903681535377df59e354de2ddbd3b0f37f54bda6ad9d5f"
+    },
+    "docs/assets/data/portable-q1-20261216/elasticity-serial.log": {
+      "bytes": 1459,
+      "sha256": "11729088ff3da08cffb896c23bd3b3ced05db8c852b5217ccb316205a95ab73a"
+    },
+    "docs/assets/data/portable-q1-20261216/elasticity-serial.time": {
+      "bytes": 855,
+      "sha256": "f534bdcb2880ad39428f27c22ab526a3b093bcf7fb51b998dc0e25bb14543850"
+    },
+    "docs/assets/data/portable-q1-20261216/environment.json": {
+      "bytes": 851,
+      "sha256": "ba6747e96609c70905d8e29b6ce0e0664af07abcb37bf4b35e2dad21270432be"
+    },
+    "docs/assets/data/portable-q1-20261216/heat-cuda-fields/heat-2d.vtu": {
+      "bytes": 8903,
+      "sha256": "83b5641a6bdc6677ccba54f20b06b4094a7ea8d391d7e80553a21e8f71502aca"
+    },
+    "docs/assets/data/portable-q1-20261216/heat-cuda-fields/heat-3d.vtu": {
+      "bytes": 20512,
+      "sha256": "acf7764899c2e35433614cdd7adeeeadd8d7bd5e5bbb5344d75ed7cd1a682382"
+    },
+    "docs/assets/data/portable-q1-20261216/heat-cuda.execution.json": {
+      "bytes": 384,
+      "sha256": "72dec7c0bbd3b378445ad2a21559dd92e40387ea5ba4c9720a43276234113b0a"
+    },
+    "docs/assets/data/portable-q1-20261216/heat-cuda.log": {
+      "bytes": 1450,
+      "sha256": "ea6d3cf5af90a9afd84ffb4c47019952934032b5b63804be6c74bcf5e3a68618"
+    },
+    "docs/assets/data/portable-q1-20261216/heat-cuda.time": {
+      "bytes": 826,
+      "sha256": "05850a551e1c5152dfff783dcb4e85915db602fdb1a532ead82fc1f374e076f6"
+    },
+    "docs/assets/data/portable-q1-20261216/heat-serial-fields/heat-2d.vtu": {
+      "bytes": 8903,
+      "sha256": "fae343a20236c13656e2afcd966d7b9a72c9e242ee8c34778adf64f51ab37551"
+    },
+    "docs/assets/data/portable-q1-20261216/heat-serial-fields/heat-3d.vtu": {
+      "bytes": 20512,
+      "sha256": "775b95686fc901fe6d655ecb56eba09cfc4add12de09fbed179a3eda58814a30"
+    },
+    "docs/assets/data/portable-q1-20261216/heat-serial.execution.json": {
+      "bytes": 394,
+      "sha256": "b05532bc63748787e2a75ffad991be773d107f66e34ea7b8bbb20bb7a164a583"
+    },
+    "docs/assets/data/portable-q1-20261216/heat-serial.log": {
+      "bytes": 1452,
+      "sha256": "3c792692495de906d13e93096ea3763d68f947e2a0633d8ef26f2ea6a6065831"
+    },
+    "docs/assets/data/portable-q1-20261216/heat-serial.time": {
+      "bytes": 842,
+      "sha256": "6a61dba15fa499817e6756780a6df61362de702f36545ad19812502b493ac3d2"
+    },
+    "docs/assets/data/portable-q1-20261216/parity.json": {
+      "bytes": 1229,
+      "sha256": "55e015fdd9cd2578af839fd0c6d70e42cbf1b1231a558fe97f6215fa23a34d34"
+    },
     "docs/assets/data/prismatic-cantilever-20261216/prismatic-cantilever-3d-12.csv": {
       "bytes": 6101,
       "sha256": "1b081230a5ff395a239bb7a8881055628a10c6ef3d92af4ec74cb2694c98bc7e"
@@ -3702,5 +3794,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "dc5b4830bd7c41b0dd69be44634b3542b31e8654dae462cff0630bdec0124710"
+  "spec_sha256": "c21af164a14ffb89808a9a91c56be34c6fd95e77ed175577056c85ec1eec9c52"
 }

@@ -1,0 +1,17 @@
+execution_space=Cuda
+dim=2 iteration=0 compliance=22.1786825715 residual=8.73968338194e-13 cg=195
+dim=2 iteration=1 compliance=14.8016091827 residual=9.84757671244e-13 cg=303
+dim=2 iteration=2 compliance=12.4515061783 residual=9.94963444211e-13 cg=470
+dim=2 iteration=3 compliance=11.1355978591 residual=9.86889058231e-13 cg=669
+dim=2 iteration=4 compliance=10.2486588123 residual=1.0624398782e-12 cg=840
+dim=2 iteration=5 compliance=9.25779035364 residual=1.02295153851e-12 cg=978
+dim=2 setup_seconds=0.004046109 solve_seconds=0.356132487 reference_seconds=0.014750574 total_seconds=0.386017757 max_volume=0.4
+dim=2 max_objective_relative_gap=1.07805154708e-13 max_gradient_relative_gap=2.16202465713e-13 max_residual=1.0624398782e-12
+dim=3 iteration=0 compliance=22.3742373455 residual=9.90292596277e-13 cg=210
+dim=3 iteration=1 compliance=14.5000705924 residual=8.66735615298e-13 cg=343
+dim=3 iteration=2 compliance=11.4958448114 residual=9.65385856354e-13 cg=619
+dim=3 iteration=3 compliance=9.44777252775 residual=9.83725374045e-13 cg=1029
+dim=3 iteration=4 compliance=7.77764979472 residual=9.39366812718e-13 cg=1252
+dim=3 iteration=5 compliance=6.41949098613 residual=9.31821488821e-13 cg=1457
+dim=3 setup_seconds=0.002263989 solve_seconds=0.574075593 reference_seconds=0.063257126 total_seconds=0.64657563 max_volume=0.4
+dim=3 max_objective_relative_gap=2.22300276587e-15 max_gradient_relative_gap=7.20473640842e-13 max_residual=9.90292596277e-13

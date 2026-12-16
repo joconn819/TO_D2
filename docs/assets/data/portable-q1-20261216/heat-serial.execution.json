@@ -1,0 +1,12 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-serial/verified-bin/portable_heat_q1",
+    "/tmp/topd2-portable-evidence-20261216/heat-serial-fields"
+  ],
+  "executable_sha256": "48059ef6959c53d29e4cd99e07ef2f546a62fa429c89caf5d699aaff1937be4d",
+  "return_code": 0,
+  "elapsed_seconds": 1.0592973890015855,
+  "stop": null,
+  "peak_host_bytes": 115625984,
+  "sampled_peak_device_bytes": 0
+}

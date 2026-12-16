@@ -305,6 +305,16 @@
       "reproduce": "See linked report",
       "limits": "4 GiB; one thread; see report",
       "source_revision": "See archived executable and source hashes"
+    },
+    {
+      "run_id": "portable-q1",
+      "cases": [],
+      "report": "benchmarks/portable-heat-elasticity-q1.md",
+      "artifacts": "docs/assets/data/portable-q1-20261216",
+      "classification": "prototype-parity",
+      "reproduce": "See linked report and tools/run_portable_q1.py",
+      "limits": "120 s; 4 GiB host RSS; 6 GiB sampled VRAM; one thread",
+      "source_revision": "5772cc1f4c9e3da17c6f1194fd53189226ec9cd5"
     }
   ]
 }

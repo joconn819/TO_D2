@@ -1,5 +1,17 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: Stage 5 portable operators.** Standalone Q1
+heat and elasticity prototypes now run state solves, energy derivatives and
+OC updates in Kokkos on Serial and CUDA in 2D and 3D. The assembled reference
+and residual gates pass; objective histories match at logged precision.
+The pinned CUDA dependency needs the documented DeviceBlockVector
+constructor workaround. [Report](benchmarks/portable-heat-elasticity-q1.md)
+and [raw evidence](docs/assets/data/portable-q1-20261216/) record the
+patch, output fields, resource limits and timings. The prototype uses
+identity mapping and identity preconditioning on small boxes. Stage 5
+production option coverage, scalable preconditioning and large GPU tiers
+remain open.
+
 **December 16 checkpoint: suite run and Q2 solid probe.** All 16 indexed
 cases run on Serial, with an optimized two-hotspot replacement independently
 checked at two grids. The combined audit checks volume and residuals;
