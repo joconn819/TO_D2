@@ -291,6 +291,13 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   const auto setup_done = Clock::now();
   for (unsigned int iteration = 0; iteration <= updates; ++iteration)
     {
+      if (options.projection_steps)
+        {
+          const double beta = portable_projection_beta(options, iteration);
+          density_map->set_projection_beta(beta);
+          std::cout << "dim=" << dim << " iteration=" << iteration
+                    << " projection_beta=" << beta << '\n';
+        }
       current_material = portable_material_parameter(options, iteration);
       const double parameter = current_material;
       if (options.material_steps)

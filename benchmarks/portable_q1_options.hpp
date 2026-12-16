@@ -1,5 +1,6 @@
 #pragma once
 #include "../Design/DensityRegularization.hpp"
+#include "../Design/DensityProjection.hpp"
 #include "../Models/Material.hpp"
 #include <stdexcept>
 #include <cmath>
@@ -14,6 +15,8 @@ struct PortableOptions
   bool mma = false;
   double filter_radius = 0.;
   double projection_beta = 0.;
+  double projection_final = 0.;
+  unsigned int projection_steps = 0;
   double robust_offset = 0.;
   topd2::DensityRegularizationOptions regularization;
   topd2::MaterialInterpolation material = topd2::MaterialInterpolation::simp;
@@ -28,6 +31,12 @@ inline double portable_material_parameter(const PortableOptions &options, const 
   return options.material == topd2::MaterialInterpolation::simp ?
     topd2::simp_continuation_penalty(options.material_parameter, final, options.material_steps, iteration) :
     topd2::ramp_continuation_parameter(options.material_parameter, final, options.material_steps, iteration);
+}
+
+inline double portable_projection_beta(const PortableOptions &options, const unsigned int iteration)
+{
+  return topd2::projection_continuation_beta(options.projection_beta, options.projection_final,
+                                              options.projection_steps, iteration);
 }
 
 inline PortableOptions portable_options(int argc, char **argv)
@@ -87,6 +96,20 @@ inline PortableOptions portable_options(int argc, char **argv)
           if (!(options.projection_beta >= 1. && options.projection_beta <= 8.))
             throw std::runtime_error("--projection-beta requires a value in [1, 8]");
         }
+      else if (arg == "--projection-final")
+        {
+          if (++i == argc) throw std::runtime_error("--projection-final requires a value in [1, 8]");
+          options.projection_final = std::stod(argv[i]);
+          if (!(options.projection_final >= 1. && options.projection_final <= 8.))
+            throw std::runtime_error("--projection-final requires a value in [1, 8]");
+        }
+      else if (arg == "--projection-steps")
+        {
+          if (++i == argc) throw std::runtime_error("--projection-steps requires 1 to 20");
+          const int steps = std::stoi(argv[i]);
+          if (steps < 1 || steps > 20) throw std::runtime_error("--projection-steps requires 1 to 20");
+          options.projection_steps = steps;
+        }
       else if (arg == "--robust-offset")
         {
           if (++i == argc) throw std::runtime_error("--robust-offset requires a value in (0, 0.2]");
@@ -123,6 +146,9 @@ inline PortableOptions portable_options(int argc, char **argv)
     throw std::runtime_error("scale runs require an explicit dimension");
   if (options.robust_offset > 0. && options.projection_beta == 0.)
     throw std::runtime_error("robust projection requires --projection-beta");
+  if ((options.projection_final > 0.) != (options.projection_steps > 0) ||
+      (options.projection_steps && options.projection_beta == 0.))
+    throw std::runtime_error("projection continuation requires beta, final and steps");
   if ((options.material_final >= 0.) != (options.material_steps > 0))
     throw std::runtime_error("material continuation requires both --material-final and --material-steps");
   const bool simp = options.material == topd2::MaterialInterpolation::simp;

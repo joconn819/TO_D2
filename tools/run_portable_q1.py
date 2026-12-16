@@ -54,7 +54,7 @@ def device_rss(pid):
 
 def run(exe, backend, physics, root, env, jacobi=False, filter_radius=0., projection_beta=0.,
         regularization=None, material="simp", material_parameter=3., material_final=None,
-        material_steps=0, robust_offset=0., optimizer="oc"):
+        material_steps=0, robust_offset=0., optimizer="oc", projection_final=None, projection_steps=0):
     name = f"{physics}-{backend}"
     fields = root / f"{name}-fields"
     command = [str(exe), str(fields)]
@@ -65,6 +65,8 @@ def run(exe, backend, physics, root, env, jacobi=False, filter_radius=0., projec
         command.extend(["--filter-radius", str(filter_radius)])
     if projection_beta:
         command.extend(["--projection-beta", str(projection_beta)])
+    if projection_steps:
+        command.extend(["--projection-final", str(projection_final), "--projection-steps", str(projection_steps)])
     if robust_offset:
         command.extend(["--robust-offset", str(robust_offset)])
     if regularization:
@@ -114,6 +116,8 @@ def main():
     parser.add_argument("--optimizer", choices=("oc", "mma"), default="oc")
     parser.add_argument("--filter-radius", type=float, default=0.)
     parser.add_argument("--projection-beta", type=float, default=0.)
+    parser.add_argument("--projection-final", type=float)
+    parser.add_argument("--projection-steps", type=int, default=0)
     parser.add_argument("--robust-offset", type=float, default=0.)
     parser.add_argument("--regularization", choices=("gradient", "double-well", "phase-field"))
     parser.add_argument("--material", choices=("simp", "ramp"), default="simp")
@@ -125,6 +129,11 @@ def main():
         parser.error("filter radius must be finite and nonnegative")
     if not (args.projection_beta == 0. or 1. <= args.projection_beta <= 8.):
         parser.error("projection beta must be zero or in [1, 8]")
+    if ((args.projection_final is None) != (args.projection_steps == 0) or
+        not 0 <= args.projection_steps <= 20 or
+        (args.projection_final is not None and
+         (not args.projection_beta or not 1. <= args.projection_final <= 8.))):
+        parser.error("projection continuation requires beta, a final value in [1, 8], and 1 to 20 steps")
     if not (args.robust_offset == 0. or
             (0. < args.robust_offset <= .2 and args.projection_beta > 0.)):
         parser.error("robust offset requires projection beta and must be in (0, 0.2]")
@@ -144,7 +153,8 @@ def main():
                       gpu=gpu, time_limit_seconds=TIME_LIMIT, host_limit_bytes=HOST_LIMIT,
                       device_limit_bytes=DEVICE_LIMIT, device_sampling="nvidia-smi process samples; may miss peaks",
                       threads=1, jacobi=args.jacobi, filter_radius=args.filter_radius,
-                      projection_beta=args.projection_beta, regularization=args.regularization,
+                      projection_beta=args.projection_beta, projection_final=args.projection_final,
+                      projection_steps=args.projection_steps, regularization=args.regularization,
                       material=args.material, material_parameter=args.material_parameter,
                       material_final=args.material_final, material_steps=args.material_steps,
                       robust_offset=args.robust_offset, optimizer=args.optimizer)
@@ -160,7 +170,7 @@ def main():
             ok = run(exe, backend, physics, root, env, args.jacobi, args.filter_radius,
                      args.projection_beta, args.regularization, args.material, args.material_parameter,
                      args.material_final, args.material_steps, args.robust_offset,
-                     args.optimizer) and ok
+                     args.optimizer, args.projection_final, args.projection_steps) and ok
     if not ok:
         raise SystemExit("one or more runs failed; inspect execution records")
     subprocess.run(["python3", str(ROOT / "tools/check_portable_q1.py"),

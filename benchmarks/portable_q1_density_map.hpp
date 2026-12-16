@@ -18,7 +18,7 @@ class PortableDensityMap
 {
   const unsigned int count;
   const std::array<unsigned int, dim> sizes;
-  const double beta;
+  double beta;
   const double offset;
   static constexpr double threshold = .5;
   std::unique_ptr<topd2::DensityFilterOnTheFly<ExecutionSpace>> filter;
@@ -268,6 +268,30 @@ public:
         sum += b > 0. ? topd2::smooth_heaviside_projection(f(i), b, eta) : f(i);
       }, volume);
     return volume/count;
+  }
+
+  // Restore the physical volume at continuation boundaries. The bounded
+  // shift is a continuation step and is separate from the optimizer move.
+  void set_projection_beta(const double next)
+  {
+    if (next == beta) return;
+    if (!(next >= 1. && next <= 8.))
+      throw std::invalid_argument("invalid portable projection beta");
+    beta = next;
+    const auto x = design, t = trial;
+    double lo = -1., hi = 1.;
+    for (unsigned int step = 0; step < 50; ++step)
+      {
+        const double shift = .5*(lo+hi);
+        Kokkos::parallel_for("continuation volume trial", count,
+          KOKKOS_LAMBDA(const int i) { t(i) = fmax(.001, fmin(1., x(i)+shift)); });
+        if (trial_volume() > .4) hi = shift; else lo = shift;
+      }
+    const double shift = .5*(lo+hi);
+    Kokkos::parallel_for("continuation volume restore", count,
+      KOKKOS_LAMBDA(const int i) { x(i) = fmax(.001, fmin(1., x(i)+shift)); });
+    mma = MMA(); // Restart asymptotes after changing the objective mapping.
+    apply();
   }
 
   // Correct nonlinear physical volume while respecting the raw move bounds.
