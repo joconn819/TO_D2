@@ -61,8 +61,8 @@
       "sha256": "8048b63e5c29b0e3b5cf257806dbcb2aa155ef012a7ef1aa06176f387cda2c47"
     },
     "benchmarks/l-bracket-optimized-peaks.md": {
-      "bytes": 1856,
-      "sha256": "ff3c8a1b514a2b49653451725137734325cf0f91b7a346d7d5e619d61f01a5f2"
+      "bytes": 2503,
+      "sha256": "9cb56fd0f788deed8ee2220bfb466c9d6a96efa39db96ee3e6fe28e9154e3bda"
     },
     "benchmarks/l-bracket-optimized-refinement.md": {
       "bytes": 6326,
@@ -2007,6 +2007,22 @@
     "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-3d/run.time": {
       "bytes": 926,
       "sha256": "61a19851cc69cf279674fa4aca9a0df7cdf16092f2e3e05f532c5ebc6325edd5"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-realized-2d.json": {
+      "bytes": 1983,
+      "sha256": "ed3e81005fe7e37012047ffcf4fce49c82c15ef781f160fff32f923d6924c7c8"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-realized-2d.time": {
+      "bytes": 1055,
+      "sha256": "4c4349587a0a796184c42dd68bffcdff899411d9e90b798c3d4c143e29abb3a5"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-realized-3d.json": {
+      "bytes": 2085,
+      "sha256": "7da97fced03f13e5d02ac113d353d9222816e3a5b052ff0d6b5ea9bc6c63e223"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-realized-3d.time": {
+      "bytes": 971,
+      "sha256": "1d6eb548380085fb4919af4db321ea60e960843899bc796b71c679c75f021353"
     },
     "docs/assets/data/mbb-hp-convergence/README.md": {
       "bytes": 715,

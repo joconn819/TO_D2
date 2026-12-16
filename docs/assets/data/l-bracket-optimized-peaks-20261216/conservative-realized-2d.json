@@ -1,0 +1,63 @@
+[
+  {
+    "threshold": 0.2,
+    "status": "realized",
+    "area": 0.4700000000000001,
+    "solid": {
+      "dofs": 594,
+      "retained_cells": 188,
+      "compliance": 123.81037108313771,
+      "maximum_displacement": 134.83526788468535,
+      "applied_vertical_force": -1,
+      "vertical_support_reaction": 1.0000000000002138,
+      "relative_free_residual": 2.831652452354323e-13,
+      "relative_vertical_force_imbalance": 2.1382895454280515e-13,
+      "maximum_sampled_von_mises_stress": 52.962983319588616,
+      "stress_sample_count": 752
+    }
+  },
+  {
+    "threshold": 0.3,
+    "status": "realized",
+    "area": 0.41250000000000003,
+    "solid": {
+      "dofs": 594,
+      "retained_cells": 165,
+      "compliance": 140.36298165626977,
+      "maximum_displacement": 150.54005476599258,
+      "applied_vertical_force": -1,
+      "vertical_support_reaction": 0.9999999999999198,
+      "relative_free_residual": 2.956723117419344e-13,
+      "relative_vertical_force_imbalance": 8.01581023779363e-14,
+      "maximum_sampled_von_mises_stress": 60.842161434299115,
+      "stress_sample_count": 660
+    }
+  },
+  {
+    "threshold": 0.4,
+    "status": "realized",
+    "area": 0.3425000000000001,
+    "solid": {
+      "dofs": 594,
+      "retained_cells": 137,
+      "compliance": 4665.139718820771,
+      "maximum_displacement": 6087.180120223367,
+      "applied_vertical_force": -1,
+      "vertical_support_reaction": 1.0000000000025624,
+      "relative_free_residual": 4.333676531275721e-12,
+      "relative_vertical_force_imbalance": 2.5623947408348613e-12,
+      "maximum_sampled_von_mises_stress": 647.6849429057178,
+      "stress_sample_count": 548
+    }
+  },
+  {
+    "threshold": 0.5,
+    "status": "rejected",
+    "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+  },
+  {
+    "threshold": 0.6,
+    "status": "rejected",
+    "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+  }
+]

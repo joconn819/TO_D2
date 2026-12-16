@@ -1,0 +1,76 @@
+[
+  {
+    "threshold": 0.2,
+    "box_shape": [
+      20,
+      20,
+      2
+    ],
+    "active_cells": 512,
+    "solid_cells": 432,
+    "initial_face_components": 1,
+    "removed_unanchored_cells": 0,
+    "added_anchor_cells": 4,
+    "dofs": 2430,
+    "sample_count": 3456,
+    "maximum_sampled_von_mises_stress": 236.46973548785977,
+    "compliance": 563.0594701854554,
+    "relative_free_residual": 5.845909738092807e-13,
+    "vertical_force_imbalance": 8.348877145181177e-14,
+    "solid_volume": 0.10800000000000003,
+    "stress_sampling": "all solid cells, eight Q1 Gauss points per cell",
+    "continuous_peak_bound": false
+  },
+  {
+    "threshold": 0.3,
+    "box_shape": [
+      20,
+      20,
+      2
+    ],
+    "active_cells": 512,
+    "solid_cells": 358,
+    "initial_face_components": 1,
+    "removed_unanchored_cells": 0,
+    "added_anchor_cells": 6,
+    "dofs": 2214,
+    "sample_count": 2864,
+    "maximum_sampled_von_mises_stress": 232.46706048961218,
+    "compliance": 639.3004471434592,
+    "relative_free_residual": 5.165850346652632e-13,
+    "vertical_force_imbalance": 2.65898414397725e-13,
+    "solid_volume": 0.08950000000000002,
+    "stress_sampling": "all solid cells, eight Q1 Gauss points per cell",
+    "continuous_peak_bound": false
+  },
+  {
+    "threshold": 0.4,
+    "box_shape": [
+      20,
+      20,
+      2
+    ],
+    "active_cells": 512,
+    "solid_cells": 264,
+    "initial_face_components": 1,
+    "removed_unanchored_cells": 0,
+    "added_anchor_cells": 8,
+    "dofs": 1908,
+    "sample_count": 2112,
+    "maximum_sampled_von_mises_stress": 2926.9455729286224,
+    "compliance": 60474.63254983186,
+    "relative_free_residual": 1.6036375339211862e-11,
+    "vertical_force_imbalance": 6.6951999500020065e-12,
+    "solid_volume": 0.06600000000000002,
+    "stress_sampling": "all solid cells, eight Q1 Gauss points per cell",
+    "continuous_peak_bound": false
+  },
+  {
+    "threshold": 0.5,
+    "error": "support and load anchors are not face connected"
+  },
+  {
+    "threshold": 0.6,
+    "error": "support and load anchors are not face connected"
+  }
+]

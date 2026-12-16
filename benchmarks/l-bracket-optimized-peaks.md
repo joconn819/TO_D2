@@ -22,7 +22,21 @@ physical bounds as their normalized counterparts and complete 100
 updates at the iteration limit. They demonstrate sampled feasibility
 for these meshes, not optimizer convergence or a bound on continuous
 stress. The sampling region excludes the specified support and load
-neighborhoods. Realized-solid stress requires separate reanalysis.
+neighborhoods.
+
+## Sharp-solid screen
+
+The [2D](../docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-realized-2d.json)
+and [3D](../docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-realized-3d.json)
+threshold sweeps reanalyze the conservative designs with full solid material.
+At threshold 0.2 the sampled peaks are 52.96 and 236.47 respectively,
+above the density-model bounds. At 0.4 the peaks rise to 647.68 and
+2926.95; at 0.5 and 0.6 geometry checks reject point contact or
+disconnected anchors. Solid sampling covers all retained cells, including
+the neighborhoods excluded from the optimization response. The density
+constraint cannot certify a realized part.
+
+## Reproduction
 
 The [case archives](../docs/assets/data/l-bracket-optimized-peaks-20261216/)
 include histories, densities, resolved inputs and resource traces.
