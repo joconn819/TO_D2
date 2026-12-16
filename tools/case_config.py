@@ -1262,9 +1262,9 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
             "3D L-bracket pilot requires one positive KS stress bound")
     stress_fields = {"type", "upper_bound", "scale", "ks_parameter"}
     if "aggregation" in limits[0]:
-        if limits[0]["aggregation"] != "volume_normalized_log_mean_exp":
+        if limits[0]["aggregation"] not in ("conservative_maximum", "volume_normalized_log_mean_exp"):
             raise CaseConfigError(
-                "3D L-bracket aggregation must be volume_normalized_log_mean_exp")
+                "3D L-bracket aggregation must be conservative_maximum or volume_normalized_log_mean_exp")
         stress_fields.add("aggregation")
     if (set(limits[0]) != stress_fields or
             limits[0]["type"] != "ks_maximum_von_mises_stress" or
@@ -2285,10 +2285,10 @@ def load_case(path):
                 "type", "upper_bound", "scale", "ks_parameter"
             }
             if "aggregation" in constraint:
-                if not gmsh_stress or constraint["aggregation"] != \
-                        "volume_normalized_log_mean_exp":
+                if not gmsh_stress or constraint["aggregation"] not in (
+                        "conservative_maximum", "volume_normalized_log_mean_exp"):
                     raise CaseConfigError(
-                        f"{label}.aggregation is supported only as volume_normalized_log_mean_exp for a Gmsh L-bracket"
+                        f"{label}.aggregation requires a supported aggregation for a Gmsh L-bracket"
                     )
                 expected_fields.add("aggregation")
             if "feasible_line_search" in constraint:

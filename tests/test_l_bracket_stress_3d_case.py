@@ -62,6 +62,8 @@ class LBracketStress3DCaseTests(unittest.TestCase):
             self.load()
         self.case["constraints"][0]["ks_parameter"] = 2.0
         self.case["constraints"][0]["aggregation"] = "conservative_maximum"
+        self.load()
+        self.case["constraints"][0]["aggregation"] = "unknown"
         with self.assertRaisesRegex(CaseConfigError, "aggregation must be"):
             self.load()
 
