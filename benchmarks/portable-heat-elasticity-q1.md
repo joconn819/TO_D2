@@ -1,0 +1,73 @@
+# Portable conformal Q1 prototype
+
+The two standalone targets `portable_heat_q1` and
+`portable_elasticity_q1` use deal.II's portable matrix-free operator on
+Kokkos's default execution space. They solve unit boxes in 2D and 3D with
+homogeneous values on the left face and a uniform unit source or downward
+body force. Elasticity uses isotropic unit Young modulus and Poisson ratio
+0.3 (plane strain in 2D). Both use Q1, two Gauss points per direction,
+cellwise SIMP with a 0.001 material floor and exponent 3, and five OC updates
+at volume 0.4. These are deliberately small identity mapping fixtures.
+
+The state is its own compliance adjoint for these symmetric operators and
+fixed loads. Material interpolation, cell energy, derivative and OC volume
+search and update execute in Kokkos. The state solve uses CG with identity
+preconditioning. Setup, RHS construction, optional VTU output and independent
+assembled UMFPACK reference checks run on the host. Reference checks cover
+the initial and final objective and every cell derivative. Each solve
+recomputes its residual. The program gates objective and gradient relative
+gaps at 1e-8, residual at 1e-10, and volume at 0.4000000001. Timing separates
+setup, all state solves and reference checks; total time includes the other
+work. The host reference transfers the design and gradient twice. Optional
+output transfers the final state, design and gradient.
+
+## Build and reproduce
+
+Configure separate Serial and CUDA trees against matching deal.II and Kokkos
+installations. Build one target at a time under the repository's 4 GiB cap:
+
+```sh
+ulimit -v 4194304
+python3 tools/cmake_build.py SERIAL --target portable_heat_q1 portable_elasticity_q1 --parallel 1
+python3 tools/cmake_build.py CUDA --target portable_heat_q1 portable_elasticity_q1 --parallel 1
+```
+
+The pinned deal.II 9.9 pre-release header and Kokkos 5.3.1 exhibit a CUDA
+failure when `DeviceBlockVector` initializes its Kokkos array with
+`blocks{src}`. The minimal example in
+`benchmarks/kokkos_array_init_reproducer.cc` reproduces the fault with
+`REPRODUCE` defined; its default constructor uses the working assignment.
+Apply the narrow workaround to the deal.II source header before building
+the dependency, or to the installed header when using the existing build:
+
+```sh
+python3 tools/patch_dealii_kokkos_array.py DEAL_II/include/deal.II/matrix_free/portable_matrix_free.h
+```
+
+The tool rejects unrecognized headers and is idempotent. Reapply after
+reinstalling deal.II. The tested installed header was patched; the linked
+deal.II library was built from the pinned source before this header change.
+The patch affects the inline constructor instantiated by these targets.
+
+Run each executable with an optional output directory to write one VTU per
+dimension, and capture stdout. Set the CUDA runtime library path for the
+local installation. On systems with the local hwloc/X11 startup issue,
+unset DISPLAY and XAUTHORITY and set `HWLOC_COMPONENTS=-gl`. CUDA runtime
+runs must allow the driver's virtual address reservations; the compilation
+address-space cap is not suitable for CUDA execution. Compare the four logs
+with `tools/check_portable_q1.py` using its four named input arguments.
+
+## Scope
+
+The fixed box fixtures exercise only identity mapping and SIMP. The
+application's other filters, projections, regularizers, constraints and
+optimizers are outside this prototype. No large tier or MPI scaling claim
+follows from these runs. Identity preconditioning is a limitation for
+larger meshes.
+
+The measurement host has an NVIDIA GeForce RTX 4060 Laptop GPU with
+8,188 MiB reported VRAM. The bounded prototype runs use one host thread,
+a 120 s limit per executable, a 4 GiB host RSS limit and a 6 GiB sampled
+device memory limit. Device memory is sampled through `nvidia-smi` and
+short peaks may be missed. The runner records executable hashes, timings,
+observed memory and exit status.

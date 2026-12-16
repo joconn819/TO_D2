@@ -130,9 +130,22 @@ add_executable(implicit_heat_cut_refinement
   benchmarks/implicit_heat_cut_refinement.cc Models/ImplicitHeat2D.cc)
 deal_ii_setup_target(implicit_heat_cut_refinement)
 
+if(DEAL_II_WITH_KOKKOS)
+  add_executable(portable_heat_q1 benchmarks/portable_heat_q1.cc)
+  deal_ii_setup_target(portable_heat_q1)
+  add_executable(portable_elasticity_q1 benchmarks/portable_elasticity_q1.cc)
+  deal_ii_setup_target(portable_elasticity_q1)
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  if(TARGET portable_heat_q1)
+    add_test(NAME portable_heat_q1 COMMAND portable_heat_q1)
+    set_tests_properties(portable_heat_q1 PROPERTIES RUN_SERIAL TRUE)
+    add_test(NAME portable_elasticity_q1 COMMAND portable_elasticity_q1)
+    set_tests_properties(portable_elasticity_q1 PROPERTIES RUN_SERIAL TRUE)
+  endif()
   add_test(NAME implicit_elasticity_nested_nand
     COMMAND implicit_elasticity_nested_nand
       ${CMAKE_CURRENT_BINARY_DIR}/implicit-elasticity-nested-nand)

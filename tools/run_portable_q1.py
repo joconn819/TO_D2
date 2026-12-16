@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Run and archive the bounded Serial/CUDA portable Q1 fixtures."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+TIME_LIMIT = 120
+HOST_LIMIT = 4 * 1024**3
+DEVICE_LIMIT = 6 * 1024**3
+
+
+def command_output(command):
+    return subprocess.check_output(command, text=True, stderr=subprocess.DEVNULL).strip()
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def child_pid(pid):
+    try:
+        children = Path(f"/proc/{pid}/task/{pid}/children").read_text().split()
+        return int(children[0]) if children else None
+    except (OSError, ValueError):
+        return None
+
+
+def host_rss(pid):
+    try:
+        status = Path(f"/proc/{pid}/status").read_text()
+        match = re.search(r"^VmHWM:\s+(\d+) kB", status, re.M)
+        return int(match[1])*1024 if match else 0
+    except OSError:
+        return 0
+
+
+def device_rss(pid):
+    try:
+        rows = command_output(["nvidia-smi", "--query-compute-apps=pid,used_gpu_memory",
+                               "--format=csv,noheader,nounits"])
+        return sum(int(row.split(",")[1].strip())*1024**2
+                   for row in rows.splitlines()
+                   if row.split(",")[0].strip() == str(pid))
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return 0
+
+
+def run(exe, backend, physics, root, env):
+    name = f"{physics}-{backend}"
+    fields = root / f"{name}-fields"
+    command = [str(exe), str(fields)]
+    log = root / f"{name}.log"
+    timing = root / f"{name}.time"
+    peak_host = peak_device = 0
+    reason = None
+    start = time.monotonic()
+    with log.open("w") as stream:
+        p = subprocess.Popen(["/usr/bin/time", "-v", "-o", str(timing), *command],
+                             stdout=stream, stderr=subprocess.STDOUT, env=env,
+                             start_new_session=True)
+        while p.poll() is None:
+            pid = child_pid(p.pid)
+            if pid:
+                peak_host = max(peak_host, host_rss(pid))
+                if backend == "cuda":
+                    peak_device = max(peak_device, device_rss(pid))
+            if time.monotonic()-start > TIME_LIMIT or peak_host > HOST_LIMIT or peak_device > DEVICE_LIMIT:
+                reason = "time or sampled memory budget exceeded"
+                os.killpg(p.pid, signal.SIGKILL)
+                break
+            time.sleep(.05)
+        code = p.wait()
+    if timing.exists():
+        match = re.search(r"Maximum resident set size \(kbytes\):\s+(\d+)", timing.read_text())
+        if match:
+            peak_host = max(peak_host, int(match[1])*1024)
+    record = dict(command=command, executable_sha256=digest(exe), return_code=code,
+                  elapsed_seconds=time.monotonic()-start, stop=reason,
+                  peak_host_bytes=peak_host, sampled_peak_device_bytes=peak_device)
+    (root / f"{name}.execution.json").write_text(json.dumps(record, indent=2)+"\n")
+    return code == 0 and reason is None and peak_host <= HOST_LIMIT
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for backend in ("serial", "cuda"):
+        for physics in ("heat", "elasticity"):
+            parser.add_argument(f"--{physics}-{backend}", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    root = args.output.resolve()
+    root.mkdir(parents=True, exist_ok=False)
+    gpu = command_output(["nvidia-smi", "--query-gpu=name,memory.total,driver_version",
+                          "--format=csv,noheader"])
+    provenance = dict(source_revision=command_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"]),
+                      source_dirty=bool(command_output(["git", "-C", str(ROOT), "status", "--porcelain"])),
+                      gpu=gpu, time_limit_seconds=TIME_LIMIT, host_limit_bytes=HOST_LIMIT,
+                      device_limit_bytes=DEVICE_LIMIT, device_sampling="nvidia-smi process samples; may miss peaks",
+                      threads=1)
+    (root / "environment.json").write_text(json.dumps(provenance, indent=2)+"\n")
+    env = os.environ.copy()
+    env.pop("DISPLAY", None)
+    env.pop("XAUTHORITY", None)
+    env.update(HWLOC_COMPONENTS="-gl", OMP_NUM_THREADS="1")
+    ok = True
+    for physics in ("heat", "elasticity"):
+        for backend in ("serial", "cuda"):
+            exe = getattr(args, f"{physics}_{backend}").resolve()
+            ok = run(exe, backend, physics, root, env) and ok
+    if not ok:
+        raise SystemExit("one or more runs failed; inspect execution records")
+    subprocess.run(["python3", str(ROOT / "tools/check_portable_q1.py"),
+                    *[item for physics in ("heat", "elasticity") for backend in ("serial", "cuda")
+                      for item in (f"--{physics}-{backend}", str(root / f"{physics}-{backend}.log"))],
+                    "--output", str(root / "parity.json")], check=True)
+
+
+if __name__ == "__main__":
+    main()
