@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**Task 8.C.1 prismatic cantilever, December 16.** Two centered-load meshes
+reach the change tolerance and match independent Q1 responses within 2.39e−9.
+The fine solid passes force balance; compliance changes 2.65% across meshes.
+See the [cantilever report](benchmarks/prismatic-cantilever-3d.md).
+
 **Task 8.E.2 cooled cube, December 16.** The 12³ uniform Q1 response matches
 the analytical discrete solution within 1.23e−14. Integrated face reactions
 and solid heat balance pass 1e−8 gates; raw boundary gradients undercount
