@@ -19,16 +19,17 @@ trace are archived in `docs/assets/data/c3-plain-cg-2d-20-20261216/`. This
 explicitly confirms that plain CG remains unqualified; see
 `benchmarks/plain-cg-2d-elasticity-probe.md`.
 
-The L-bracket candidate now has a fixed-density FE stress refinement ladder.
-Using the independent volume-normalized stress reference, the 2D 160²→320²
-KS change is 0.020%; the 3D 40×40×4→60×60×6 change is 0.67%. Every solve
-passes residual and force-balance checks. The native 2D Gmsh constraint now
-offers explicit volume-normalized log-mean-exp aggregation. Both 20×20 and
-40×40 feasible runs use the same 32.71891178 bound and pass every history-row
-stress and volume gate; their final responses differ by 0.00050%. They remain
-100-update-limited. The response is not a conservative bound on sampled peak
-stress. Optimized-design mesh refinement, a finer 3D rung and realized-solid
-stress checks remain open. See `benchmarks/l-bracket-stress-mesh-study.md`,
+The L-bracket candidate now has fixed-density and optimized-design stress
+refinement evidence. The independent volume-normalized reference changes
+0.020% from 160² to 320² in 2D and 0.67% from 40×40×4 to 60×60×6 in 3D.
+Native 2D and 3D case runs use volume-normalized log-mean-exp and share one
+physical stress bound across 20 and 40 grids. Every history row passes the
+stress and volume gates. Final responses differ by 0.00050% in 2D and 0.00605%
+in 3D. Fine-to-coarse density transfer gives 96.1% threshold agreement in 2D
+and 95.3% in 3D; both comparisons remain fixed-budget evidence, not convergence
+certificates. The KS response does not conservatively bound sampled peak
+stress. Additional optimized-design rungs and realized-solid stress checks
+remain open. See `benchmarks/l-bracket-stress-mesh-study.md`,
 `benchmarks/l-bracket-stress-reference.md`, and the reproducible ladder in
 `benchmarks/l_bracket_stress_mesh_study.py`.
 
@@ -65,13 +66,11 @@ independent reference checks, native constrained 2D cases, and a fixed-geometry
 
 The earlier 40×40 2D feasibility result used the unnormalized aggregation and
 is retained as legacy evidence; it is superseded by the current mesh-consistent
-cases in the latest continuation above. The 20×20×2 3D pilot was rerun with
-`build/repo-serial/verified-bin/topd2` (SHA-256
-`73c4ba5f9cffef1c3c6c3790467cae4bfa7103c35357b61afade808457e97e63`). Its
-Its 101-row history matches the archive byte for byte. Across 101 rows, the
-maximum true residual is 4.33e−13 and maximum normalized stress residual is
-4.58e−7, within its 1e−6 feasibility tolerance. The 3D pilot stops at its
-100-update limit. The preserved baseline executable lacks the L-bracket stress
+cases in the latest continuation above. The earlier 20×20×2 3D pilot used the
+unnormalized conservative KS measure and matched its archived history and
+density. Its maximum true residual is 4.33e−13 and normalized stress residual
+is 4.58e−7. It is superseded by the current normalized 20×20×2 and 40×40×4
+case-file runs. The preserved baseline executable lacks the L-bracket stress
 case integration and must not be used for these cases.
 
 Open work is optimized-design convergence over more 2D meshes, a finer 3D

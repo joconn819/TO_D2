@@ -3494,6 +3494,15 @@ namespace
     options.stress_scale = finite_number(arguments, "--stress-scale");
     options.ks_parameter = optional_finite_number(
       arguments, "--ks-parameter", options.ks_parameter);
+    if (arguments.count("--stress-aggregation"))
+      {
+        const auto aggregation = required(arguments, "--stress-aggregation");
+        if (aggregation == "volume_normalized_log_mean_exp")
+          options.volume_normalized_log_mean_exp = true;
+        else if (aggregation != "conservative_maximum")
+          throw std::invalid_argument(
+            "--stress-aggregation must be conservative_maximum or volume_normalized_log_mean_exp");
+      }
     const std::filesystem::path prefix = required(arguments, "--l-bracket-stress-3d-pilot");
     if (!prefix.parent_path().empty())
       std::filesystem::create_directories(prefix.parent_path());
@@ -3525,6 +3534,10 @@ namespace
       << ",\"final_ks_von_mises_stress\":" << last.ks_stress
       << ",\"stress_upper_bound\":" << options.stress_upper_bound
       << ",\"stress_scale\":" << options.stress_scale
+      << ",\"stress_aggregation\":\""
+      << (options.volume_normalized_log_mean_exp ?
+            "volume_normalized_log_mean_exp" : "conservative_maximum")
+      << "\""
       << ",\"normalized_stress_residual\":"
       << (last.ks_stress-options.stress_upper_bound)/options.stress_scale
       << ",\"volume_fraction\":" << last.volume

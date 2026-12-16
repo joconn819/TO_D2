@@ -24,6 +24,7 @@ def main():
                    str(case_path), "--executable", args.executable,
                    "--output-dir", str(folder)]
         result = json.loads(subprocess.check_output(command, text=True))
+        assert result["stress_aggregation"] == "volume_normalized_log_mean_exp"
         native = folder / "native"
         limit = case["constraints"][0]
         direct = json.loads(subprocess.check_output([
@@ -32,6 +33,7 @@ def main():
             "--volume-fraction", "0.4", "--filter-radius", "0.075",
             "--move-limit", "0.02", "--stress-upper-bound", str(limit["upper_bound"]),
             "--stress-scale", str(limit["scale"]), "--ks-parameter", "2.0",
+            "--stress-aggregation", limit["aggregation"],
         ], text=True))
         for key, value in direct.items():
             assert result[key] == value, key

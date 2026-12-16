@@ -1,0 +1,52 @@
+{
+  "20x20x2": {
+    "aggregation": "volume_normalized_log_mean_exp",
+    "dofs": 2673,
+    "final_compliance": 3467.226087007267,
+    "final_stress": 174.22524104292648,
+    "final_volume": 0.39949994639785197,
+    "history_rows": 101,
+    "initial_compliance": 8335.098798547948,
+    "initial_stress": 145.19957457636505,
+    "maximum_design_change": 0.020000000000000018,
+    "maximum_history_normalized_stress_residual": 4.584985230521558e-07,
+    "maximum_history_volume": 0.4000000000000036,
+    "relative_residual": 1.9648664861633468e-13,
+    "sample_count": 3616,
+    "stop_reason": "iteration_limit",
+    "stress_scale": 145.1995745762679,
+    "stress_upper_bound": 174.23948949152148,
+    "updates": 100
+  },
+  "40x40x4": {
+    "aggregation": "volume_normalized_log_mean_exp",
+    "dofs": 16575,
+    "final_compliance": 3345.6740044106477,
+    "final_stress": 174.23578075263384,
+    "final_volume": 0.39943054875603695,
+    "history_rows": 101,
+    "initial_compliance": 8485.25743919946,
+    "initial_stress": 149.73018697333174,
+    "maximum_design_change": 0.0006250000000000006,
+    "maximum_history_normalized_stress_residual": 8.31914803970627e-07,
+    "maximum_history_volume": 0.40000000000002406,
+    "relative_residual": 5.48841711663672e-13,
+    "sample_count": 28928,
+    "stop_reason": "iteration_limit",
+    "stress_scale": 145.1995745762679,
+    "stress_upper_bound": 174.23948949152148,
+    "updates": 100
+  },
+  "design_comparison_20x20x2_vs_40x40x4": {
+    "coarse_threshold_solid_cells": 168,
+    "convergence_claim": false,
+    "fine_to_coarse_transfer": "average each group of eight 40x40x4 density cells into its corresponding 20x20x2 cell",
+    "maximum_absolute_density_difference": 0.055797983322221634,
+    "mean_absolute_density_difference": 0.013679154471543683,
+    "relative_compliance_change_40x40x4_vs_20x20x2": -0.03505744348547424,
+    "relative_stress_response_difference": 6.0494734541720926e-05,
+    "threshold_0_5_agreement_fraction": 0.953125,
+    "transferred_fine_threshold_solid_cells": 156
+  },
+  "executable_sha256": "d8a72d1309ace795c5bb7a566505ad02174439d84a3597e054b1f8c1ad259a6a"
+}

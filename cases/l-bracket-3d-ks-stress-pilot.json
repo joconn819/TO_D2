@@ -28,9 +28,10 @@
   },
   "constraints": [{
     "type": "ks_maximum_von_mises_stress",
-    "upper_bound": 178.3360513522775,
+    "upper_bound": 174.23948949152148,
     "scale": 145.1995745762679,
-    "ks_parameter": 2.0
+    "ks_parameter": 2.0,
+    "aggregation": "volume_normalized_log_mean_exp"
   }],
   "outputs": {"directory": "results", "density_field": "final"}
 }

@@ -34,7 +34,9 @@ volume-normalized log-mean-exp aggregation, and both 20×20 and 40×40 cases use
 the same calibrated physical bound. It does not conservatively bound the
 sampled peak. Optimized-design refinement, a finer 3D rung, and 3D
 realized-solid stress checks remain open. The separate fixed-geometry 3D
-pilot still uses its conservative unnormalized KS response.
+case runner also uses the normalized aggregation on its 20×20×2 and
+40×40×4 optimization cases. The low-level 3D evaluator retains its
+conservative unnormalized KS response.
 
 The reproducible runner and results are archived in
 [`l-bracket-stress-mesh-20261216`](../docs/assets/data/l-bracket-stress-mesh-20261216/uniform-density.json).

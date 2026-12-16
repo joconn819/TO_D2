@@ -1257,8 +1257,16 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
         raise CaseConfigError("invalid 3D L-bracket pilot optimization settings")
     limits = resolved["constraints"]
     if (not isinstance(limits, list) or len(limits) != 1 or
-            not isinstance(limits[0], dict) or
-            set(limits[0]) != {"type", "upper_bound", "scale", "ks_parameter"} or
+            not isinstance(limits[0], dict)):
+        raise CaseConfigError(
+            "3D L-bracket pilot requires one positive KS stress bound")
+    stress_fields = {"type", "upper_bound", "scale", "ks_parameter"}
+    if "aggregation" in limits[0]:
+        if limits[0]["aggregation"] != "volume_normalized_log_mean_exp":
+            raise CaseConfigError(
+                "3D L-bracket aggregation must be volume_normalized_log_mean_exp")
+        stress_fields.add("aggregation")
+    if (set(limits[0]) != stress_fields or
             limits[0]["type"] != "ks_maximum_von_mises_stress" or
             any(not _finite_number(limits[0][key]) or limits[0][key] <= 0
                 for key in ("upper_bound", "scale", "ks_parameter"))):

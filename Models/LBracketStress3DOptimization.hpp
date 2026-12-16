@@ -18,6 +18,7 @@ namespace topd2
     double stress_upper_bound = 0;
     double stress_scale = 1;
     double ks_parameter = 2;
+    bool volume_normalized_log_mean_exp = false;
   };
 
   struct LBracketStress3DIteration

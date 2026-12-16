@@ -331,6 +331,8 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             "--stress-scale", str(stress["scale"]),
             "--ks-parameter", str(stress["ks_parameter"]),
         ]
+        if stress.get("aggregation"):
+            command.extend(["--stress-aggregation", stress["aggregation"]])
         if bool(args.gnu_time) != bool(args.gnu_time_log):
             parser.error("--gnu-time and --gnu-time-log must be provided together")
         if args.gnu_time:

@@ -24,6 +24,13 @@ class LBracketStress3DCaseTests(unittest.TestCase):
     def test_valid_pilot(self):
         self.assertEqual(self.load()["mesh"]["effective_subdivisions"], [20, 20, 2])
 
+    def test_valid_refined_normalized_pilot(self):
+        self.case = json.loads(
+            (ROOT / "cases/l-bracket-40x40x4-ks-stress-pilot.json").read_text())
+        self.assertEqual(self.load()["mesh"]["effective_subdivisions"], [40, 40, 4])
+        self.assertEqual(self.load()["constraints"][0]["aggregation"],
+                         "volume_normalized_log_mean_exp")
+
     def test_reject_unsupported_settings(self):
         for section, key, value in [
             ("mesh", "depth", .3), ("mesh", "nx", 30),
@@ -44,6 +51,10 @@ class LBracketStress3DCaseTests(unittest.TestCase):
     def test_reject_invalid_stress(self):
         self.case["constraints"][0]["ks_parameter"] = 0
         with self.assertRaises(CaseConfigError):
+            self.load()
+        self.case["constraints"][0]["ks_parameter"] = 2.0
+        self.case["constraints"][0]["aggregation"] = "conservative_maximum"
+        with self.assertRaisesRegex(CaseConfigError, "aggregation must be"):
             self.load()
 
 

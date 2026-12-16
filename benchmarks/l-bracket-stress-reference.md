@@ -144,8 +144,8 @@ python3 tools/topd2.py run cases/l-bracket-3d-ks-stress-pilot.json \
 The case accepts 20×20 or 40×40 envelope grids with one to four depth
 cells, subject to the cell cap. Geometry, unit downward resultant, unit
 modulus, Poisson ratio 0.25, Q1, SIMP and Serial execution are fixed.
-The stress bound, scale, KS parameter, filter radius, volume, move limit
-and update budget are selectable. The runner writes a history, a summary
+The aggregation, stress bound, scale, KS parameter, filter radius, volume,
+move limit and update budget are selectable. The runner writes a history, a summary
 and an optional density CSV with cell centers. Checkpoints, realization,
 other materials and general 3D response selection remain unsupported.
 The `l_bracket_stress_3d_case` test compares the case outputs against
@@ -160,9 +160,10 @@ system residual is 1.12e−12 and peak RSS is at most 269,568 KiB.
 The unnormalized KS increases from 149.30 to 154.87 as the sample count
 increases from 3,616 to 28,928. Its value depends on the number of
 samples. The corresponding log-mean-exp values are 145.20 and 149.73.
-The existing bound is tied to the 20×20×2 sampling rule. A common
-physical stress limit needs a mesh-consistent aggregation study before
-optimized designs can be compared across grids.
+This is the legacy conservative-aggregation screen. The normalized
+optimization cases below now use a common physical bound across 20 and 40
+meshes; the fixed-density screen remains useful for showing the sample-count
+offset in the conservative KS value.
 
 ```bash
 python3 benchmarks/l_bracket_stress_mesh.py \
@@ -173,9 +174,10 @@ The screen uses zero optimization updates and a 4 GiB process limit.
 
 The application also exposes a bounded CPU Serial pilot for the extruded
 true-notch geometry. Its unit modulus, unit resultant, thickness, sampling
-region and density law match the independent reference. The native
-aggregate is conservative over the sampled points. The native evaluator
-checks 20×20×2 and 40×40×4 envelope grids against the independent assembly.
+region and density law match the independent reference. The low-level native
+evaluator retains conservative KS aggregation; the case runner now offers
+volume-normalized log-mean-exp and uses it for both 20×20×2 and 40×40×4 case
+files. The native evaluator checks both grids against the independent assembly.
 Stress directional errors are 3.05e−7 and 1.44e−7, respectively. The
 40×40×4 check uses 279,372 KiB peak RSS under the 4 GiB cap.
 
@@ -185,21 +187,31 @@ step up to 20 times and resets MMA history after a shortened step. It
 requires a feasible uniform start. An earlier 0.05 unguarded trial failed
 at update 26, so that setting is unqualified.
 
-After 100 updates, compliance falls from 8335.10 to 3467.23, volume is
-0.399500, and KS is 178.3218 against a bound of 178.3361. The normalized
-stress residual is −9.81e−5 and the free-system residual is 1.96e−13.
-The run reaches the update cap with maximum design change 0.02.
-The archived physical density and stress response match the independent
-SciPy reanalysis. This pilot has a dedicated CLI and fixed geometry and
-material settings. General case-file integration, convergence, mesh
-qualification, and realized-solid stress checks remain open.
+Both meshes use the same normalized stress bound, 174.23948949, based on 1.2
+times the 20×20×2 uniform-density reference response. At 100 updates the
+20×20×2 case reaches compliance 3467.2261, volume 0.399500, and stress
+174.225241. Its maximum history normalized stress residual is 4.58e−7 and the
+free-system residual is 1.96e−13. The 40×40×4 case reaches compliance
+3345.6740, volume 0.399431, and stress 174.235781. Its maximum history
+normalized stress residual is 8.32e−7 and the free-system residual is
+5.49e−13. Both use 100 updates and pass all recorded stress and volume gates.
+Restricting the fine design by averaging each group of eight cells gives a
+mean absolute density difference of 0.01368 and 95.3% threshold agreement;
+the fine compliance is 3.51% lower. This two-mesh comparison is not a
+convergence certificate. The [case archive](../docs/assets/data/l-bracket-native-stress-3d-normalized-20261216/summary.json)
+contains both histories, density fields and resolved cases. Realized-solid
+stress checks and a finer 3D mesh remain open.
+
+The checked-in [`40×40×4 case`](../cases/l-bracket-40x40x4-ks-stress-pilot.json)
+reproduces the finer optimization rung with the shared normalized bound.
 
 ```bash
 ulimit -v 4194304
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 DEAL_II_NUM_THREADS=1 KOKKOS_NUM_THREADS=1
 build/repo-serial/topd2 --l-bracket-stress-3d-pilot /tmp/lbr3d/pilot \
   --nx 20 --nz 2 --iterations 100 --move-limit 0.02 \
-  --stress-upper-bound 178.3360513522775 --stress-scale 145.1995745762679
+  --stress-upper-bound 174.23948949152148 --stress-scale 145.1995745762679 \
+  --stress-aggregation volume_normalized_log_mean_exp
 ```
 
 [Native 3D history, density and resource record](../docs/assets/data/l-bracket-native-stress-3d/)

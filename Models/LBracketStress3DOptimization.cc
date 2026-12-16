@@ -35,6 +35,13 @@ namespace topd2
     result.final = evaluate_l_bracket_stress_3d(
       options.subdivisions, options.depth_subdivisions, result.density,
       options.ks_parameter);
+    const auto normalize_stress_response = [&](LBracketStress3DResult &evaluation) {
+      if (options.volume_normalized_log_mean_exp)
+        evaluation.ks_maximum_stress -=
+          std::log(static_cast<double>(evaluation.sample_count)) /
+          options.ks_parameter;
+    };
+    normalize_stress_response(result.final);
     if (result.final.ks_maximum_stress >
         options.stress_upper_bound + 1e-6 * options.stress_scale)
       throw std::invalid_argument("uniform 3D L-bracket start violates stress bound");
@@ -108,6 +115,7 @@ namespace topd2
             candidate = evaluate_l_bracket_stress_3d(
               options.subdivisions, options.depth_subdivisions, candidate_density,
               options.ks_parameter);
+            normalize_stress_response(candidate);
             if (candidate.volume_fraction <= options.volume_fraction + 1e-9 &&
                 candidate.ks_maximum_stress <= options.stress_upper_bound +
                                                 1e-6 * options.stress_scale)

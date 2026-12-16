@@ -1,0 +1,18 @@
+{
+  "density_csv": "/tmp/lbracket3d-normalized-20-20261216/l-bracket-3d-ks-stress-pilot.density.csv",
+  "dofs": 2673,
+  "final_compliance": 3467.226087007267,
+  "final_ks_von_mises_stress": 174.22524104292648,
+  "history_csv": "/tmp/lbracket3d-normalized-20-20261216/l-bracket-3d-ks-stress-pilot.history.csv",
+  "initial_compliance": 8335.098798547948,
+  "initial_ks_von_mises_stress": 145.19957457636505,
+  "iterations": 100,
+  "maximum_design_change": 0.020000000000000018,
+  "normalized_stress_residual": -9.813009877321421e-05,
+  "relative_residual": 1.9648664861633468e-13,
+  "sample_count": 3616,
+  "stop_reason": "iteration_limit",
+  "stress_scale": 145.1995745762679,
+  "stress_upper_bound": 174.23948949152148,
+  "volume_fraction": 0.39949994639785197
+}
