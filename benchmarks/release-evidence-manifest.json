@@ -61,8 +61,8 @@
       "sha256": "8048b63e5c29b0e3b5cf257806dbcb2aa155ef012a7ef1aa06176f387cda2c47"
     },
     "benchmarks/l-bracket-optimized-peaks.md": {
-      "bytes": 3238,
-      "sha256": "2eba48ac70b1d8591061b6910820ad8c5b145bb9842fd4e70b499f3bd60e62ce"
+      "bytes": 3892,
+      "sha256": "84e762e964419c438f3069f138bbbbc74d7b6620b5655fcef2460cee97c4d507"
     },
     "benchmarks/l-bracket-optimized-refinement.md": {
       "bytes": 6326,
@@ -1979,6 +1979,58 @@
     "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/run.time": {
       "bytes": 1050,
       "sha256": "550f5432689a3a54dc9f2cbf563be50e95a79c28c68d8d709ca92db06225add2"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-100-timeout/case.json": {
+      "bytes": 1045,
+      "sha256": "120e53def95d01d65960fb74c22180ee8c2595cbf60c0e06fd1fb9fa296dda3d"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-100-timeout/l-bracket-40x40x4-conservative-stress.progress.csv": {
+      "bytes": 5041,
+      "sha256": "c6194a0f93051376da9c6d6664476757450512d6b8a0ee7e8377ec8760609337"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-100-timeout/l-bracket-40x40x4-conservative-stress.resolved.json": {
+      "bytes": 5432,
+      "sha256": "407877ec6460e10f71c6ed452083358488ab5a4ac22aa7a8d9e679692cec39f1"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-100-timeout/topd2-lbr-3d-conservative-fine-20261216.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-100-timeout/topd2-lbr-3d-conservative-fine-20261216.time": {
+      "bytes": 1090,
+      "sha256": "9b7cc299e56f063e6f46456c7665d062e19da8aa749a147473876f771bcf3b1d"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-40-audit.json": {
+      "bytes": 906,
+      "sha256": "fc79b2dfd264b7f75ee7923f5c14a58c4654fb85049897f788185b8ce4c8d898"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-40/case.json": {
+      "bytes": 1054,
+      "sha256": "d29a91bc32f5749e0d826fb849309fc1b6935ba70d149644b1be0ab56c1c3178"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-40/density.csv": {
+      "bytes": 377992,
+      "sha256": "64677b07313cc4419156724a61d099daffb9250048eea5931203b48e1bad1fd7"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-40/history.csv": {
+      "bytes": 4400,
+      "sha256": "c175f283d8ffcb5f3ffc91b4163e2f8068edc13820743f1723a306eac551cc25"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-40/optimization.json": {
+      "bytes": 854,
+      "sha256": "aa18f3fdd35ac34cf9443691091256cff9f1621da2efbf4b7e5a5d68170014f2"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-40/resolved.json": {
+      "bytes": 5439,
+      "sha256": "3626923cb6c2e38b846adecf4d2273e48c1ad4b624dc625975696e18599d7cc6"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-40/run.time": {
+      "bytes": 1071,
+      "sha256": "2e071a49c8a6e73ae59887f8de7d98098196cc1ccffaaf5263fec64592cf32a6"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-comparison.json": {
+      "bytes": 1332,
+      "sha256": "37d8234ef95219e4e11c138e8ad070c41ab3eae7381999e152b43d3944fce614"
     },
     "docs/assets/data/l-bracket-optimized-peaks-20261216/audit.json": {
       "bytes": 5606,

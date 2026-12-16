@@ -58,3 +58,12 @@ the same conservative bound initially (32.7621 and 33.4859); the strict
 feasible line search rejects those starts. A coarse field can be transferred
 with `tools/transfer_l_bracket_design.py` for a warm start. It is filtered
 again on the target grid, so feasibility must be checked again.
+
+The [3D 40²×4 audit](../docs/assets/data/l-bracket-conservative-refinement-20261216/3d-40-audit.json)
+passes the same sampled bound after 40 updates: peak 172.91763 against
+174.23949, ratio 0.99241. The 20²×2 comparison used 100 updates, so the
+[restricted density comparison](../docs/assets/data/l-bracket-conservative-refinement-20261216/3d-comparison.json)
+is a fixed-budget screen: mean absolute difference 0.02788 and threshold
+agreement 95.70%. The separate 100-update fine run hit its 600 s cap after
+46 updates; its [partial history](../docs/assets/data/l-bracket-conservative-refinement-20261216/3d-100-timeout/)
+contains no final density.

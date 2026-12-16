@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: conservative bracket refinement.** The 2D 40²
+100-update and 3D 40²×4 40-update fields pass independent sampled stress
+audits. The 3D 100-update run hit its 600 s cap at 46 updates. Restricted
+3D density agreement is 95.70% at threshold 0.5; unequal budgets prevent a
+convergence claim. See [bracket audit](benchmarks/l-bracket-optimized-peaks.md).
+Fine 2D uniform starts violate the conservative bound; structured warm-start
+transfer is being implemented and checked.
+
 **December 16 checkpoint: 2D heat scale passed.** The 512×256
 Serial/CUDA 20-update pair passed with 4.04e−12 maximum relative objective
 gap. See [scale results](benchmarks/portable-scale-results.md). Runs overlapped
