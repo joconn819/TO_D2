@@ -12,12 +12,16 @@ def main():
     parser.add_argument("--serial-dir", required=True, type=Path)
     parser.add_argument("--cuda-dir", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--case", action="append", choices=("heat-2d", "heat-3d", "elasticity-2d", "elasticity-3d"),
+                        help="Run only these cases; repeat to select several")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     here = Path(__file__).resolve().parent
     status = []
     for physics in ("heat", "elasticity"):
         for dim in (2, 3):
+            if args.case and f"{physics}-{dim}d" not in args.case:
+                continue
             base = args.output/f"{physics}-{dim}d"
             pilots = {}
             for backend, directory in (("serial", args.serial_dir), ("cuda", args.cuda_dir)):

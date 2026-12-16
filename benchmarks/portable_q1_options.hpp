@@ -1,5 +1,6 @@
 #pragma once
 #include <stdexcept>
+#include <cmath>
 #include <string>
 
 struct PortableOptions
@@ -8,6 +9,7 @@ struct PortableOptions
   unsigned int scale_updates = 0;
   unsigned int dimension = 0;
   bool jacobi = false;
+  double filter_radius = 0.;
 };
 
 inline PortableOptions portable_options(int argc, char **argv)
@@ -17,6 +19,13 @@ inline PortableOptions portable_options(int argc, char **argv)
     {
       const std::string arg(argv[i]);
       if (arg == "--jacobi") options.jacobi = true;
+      else if (arg == "--filter-radius")
+        {
+          if (++i == argc) throw std::runtime_error("--filter-radius requires a nonnegative length");
+          options.filter_radius = std::stod(argv[i]);
+          if (!std::isfinite(options.filter_radius) || options.filter_radius < 0.)
+            throw std::runtime_error("--filter-radius requires a nonnegative length");
+        }
       else if (arg == "--scale")
         {
           if (++i == argc) throw std::runtime_error("--scale requires 1 to 20 updates");

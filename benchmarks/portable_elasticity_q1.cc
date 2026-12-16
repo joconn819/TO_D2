@@ -22,6 +22,7 @@
 #include <Kokkos_Core.hpp>
 #include "portable_q1_output.hpp"
 #include "portable_q1_options.hpp"
+#include "portable_q1_density_map.hpp"
 #include <chrono>
 #include <algorithm>
 #include <array>
@@ -169,13 +170,27 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   Field conductivity("conductivity", nc);
   op.cell.conductivity = conductivity.data();
   for (unsigned int d = 0; d < dim; ++d) op.cell.sizes[d] = sizes[d];
-  Field rho("density", nc), energy("energy", nc), gradient("gradient", nc);
-  auto host_rho = Kokkos::create_mirror_view(rho);
-  double mean = 0.;
-  for (unsigned int i = 0; i < nc; ++i) mean += std::cos(0.37*i)/nc;
-  for (unsigned int i = 0; i < nc; ++i)
-    host_rho(i) = .4 + .05 * (std::cos(0.37 * i)-mean);
-  Kokkos::deep_copy(rho, host_rho);
+  using DensityMap = PortableDensityMap<dim, Kokkos::DefaultExecutionSpace>;
+  std::unique_ptr<DensityMap> density_map;
+  Field rho, gradient;
+  Field energy("energy", nc);
+  if (options.filter_radius > 0.)
+    {
+      density_map = std::make_unique<DensityMap>(sizes, options.filter_radius);
+      rho = density_map->physical;
+      gradient = density_map->physical_gradient;
+    }
+  else
+    {
+      rho = Field("density", nc);
+      gradient = Field("gradient", nc);
+      auto host_rho = Kokkos::create_mirror_view(rho);
+      double mean = 0.;
+      for (unsigned int i = 0; i < nc; ++i) mean += std::cos(0.37*i)/nc;
+      for (unsigned int i = 0; i < nc; ++i)
+        host_rho(i) = .4 + .05 * (std::cos(0.37 * i)-mean);
+      Kokkos::deep_copy(rho, host_rho);
+    }
 
   LinearAlgebra::distributed::Vector<double, MemorySpace::Host> rhs_host;
   op.data.initialize_dof_vector(rhs_host);
@@ -263,6 +278,7 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   double maximum_objective_gap = 0., maximum_gradient_gap = 0., maximum_residual = 0.;
   double solve_seconds = 0., reference_seconds = 0., maximum_volume = 0.;
   double diagonal_seconds = 0.;
+  unsigned int residual_restarts = 0;
   const unsigned int updates = options.scale_updates ? options.scale_updates : 5;
   DiagonalMatrix<DeviceVector> preconditioner;
   const auto setup_done = Clock::now();
@@ -273,8 +289,6 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
         k(i) = floor_k + (1.-floor_k)*rho(i)*rho(i)*rho(i);
       });
       state = 0.;
-      SolverControl control(10000, 1e-12*rhs.l2_norm());
-      SolverCG<DeviceVector> cg(control);
       if (options.jacobi)
         {
           const auto diagonal_start = Clock::now();
@@ -289,13 +303,23 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
           diagonal_seconds += seconds(diagonal_start, Clock::now());
         }
       const auto solve_start = Clock::now();
-      if (options.jacobi) cg.solve(op, state, rhs, preconditioner);
-      else cg.solve(op, state, rhs, PreconditionIdentity());
-      Kokkos::fence();
+      unsigned int cg_steps = 0;
+      double r = 0.;
+      for (unsigned int attempt = 0; attempt < 4; ++attempt)
+        {
+          SolverControl control(10000, 1e-12*rhs.l2_norm());
+          SolverCG<DeviceVector> cg(control);
+          if (options.jacobi) cg.solve(op, state, rhs, preconditioner);
+          else cg.solve(op, state, rhs, PreconditionIdentity());
+          cg_steps += control.last_step();
+          Kokkos::fence();
+          op.vmult(residual, state);
+          residual -= rhs;
+          r = residual.l2_norm()/rhs.l2_norm();
+          if (r <= 1e-10 || !std::isfinite(r)) break;
+          if (attempt < 3) ++residual_restarts;
+        }
       solve_seconds += seconds(solve_start, Clock::now());
-      op.vmult(residual, state);
-      residual -= rhs;
-      const double r = residual.l2_norm()/rhs.l2_norm();
       maximum_residual = std::max(maximum_residual, r);
       const double objective = rhs*state;
       Kokkos::deep_copy(energy, 0.);
@@ -304,6 +328,17 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
       Kokkos::parallel_for("elastic derivative", n, KOKKOS_LAMBDA(const int i) {
         grad(i) = -3.*(1.-floor_k)*rho(i)*rho(i)*energy(i);
       });
+      if (density_map)
+        {
+          density_map->pullback();
+          if (!options.scale_updates && iteration == 0)
+            {
+              const double gap = density_map->check_derivative(reference);
+              std::cout << "dim=" << dim << " filtered_derivative_relative_gap=" << gap << '\n';
+              if (!std::isfinite(gap) || gap > 2e-5)
+                throw std::runtime_error("filtered compliance derivative check failed");
+            }
+        }
       double volume = 0.;
       Kokkos::parallel_reduce("density volume", n, KOKKOS_LAMBDA(const int i, double &sum) {
         sum += rho(i)/n;
@@ -332,8 +367,13 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
         }
       std::cout << "dim=" << dim << " iteration=" << iteration
                 << " compliance=" << objective << " residual=" << r
-                << " cg=" << control.last_step() << '\n';
+                << " cg=" << cg_steps << '\n';
       if (iteration == updates) break;
+      if (density_map)
+        {
+          density_map->update();
+          continue;
+        }
       // Identity mapping and an area/volume weighted OC update on the device.
       double max_gradient = 0.;
       Kokkos::parallel_reduce("OC multiplier bound", n,
@@ -358,7 +398,8 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
     }
   if (!options.output.empty()) write_portable_q1<dim>(options.output, "elasticity", dofs, op.data, state, rho, gradient, sizes);
   std::cout << "dim=" << dim << " setup_seconds=" << seconds(start, setup_done)
-            << " solve_seconds=" << solve_seconds << " diagonal_seconds=" << diagonal_seconds
+            << " solve_seconds=" << solve_seconds << " residual_restarts=" << residual_restarts
+            << " diagonal_seconds=" << diagonal_seconds
             << " reference_seconds=" << reference_seconds
             << " total_seconds=" << seconds(start, Clock::now())
             << " max_volume=" << maximum_volume << '\n';
@@ -381,7 +422,8 @@ int main(int argc, char **argv)
     {
       const auto options = portable_options(argc, argv);
       std::cout << "execution_space=" << Kokkos::DefaultExecutionSpace::name()
-                << " preconditioner=" << (options.jacobi ? "jacobi" : "identity") << '\n';
+                << " preconditioner=" << (options.jacobi ? "jacobi" : "identity")
+                << " filter_radius=" << options.filter_radius << '\n';
       if (!options.dimension || options.dimension == 2)
         {
           if (options.scale_updates) run<2>({{512, 256}}, options);
