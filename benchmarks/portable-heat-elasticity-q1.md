@@ -166,5 +166,21 @@ covers linear SIMP p=1 and RAMP q=0, plus continuation from each to 3.
 The four configurations combine filtering, beta 4 and phase-field
 regularization. Both physics and dimensions pass on Serial and CUDA;
 the maximum centered derivative discrepancy is 8.18e−9. Histories match
-at printed precision. Robust projection and other production switches
-remain outside this prototype.
+at printed precision.
+
+## Robust projection
+
+With `--projection-beta B --robust-offset E`, the state uses the eroded
+field at threshold 0.5+E and the volume constraint uses the dilated field
+at 0.5−E. The nominal field uses 0.5. For fixed loads and monotone material
+interpolation, the eroded field gives the largest compliance of the three.
+Regularization, when enabled, is evaluated on that field. VTU output
+includes all three densities; state and compliance gradient correspond
+to the eroded field.
+
+[Robust evidence](../docs/assets/data/portable-robust-q1-20261216/)
+covers beta/offset 4/0.05 and 8/0.2, the latter with RAMP continuation.
+Both physics and dimensions pass on Serial and CUDA. The largest centered
+derivative discrepancy is 4.11e−9. The field audit checks ordering and
+dilated volume in all 16 VTU files. Projection continuation and other
+production switches remain open.

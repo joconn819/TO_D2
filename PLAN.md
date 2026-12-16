@@ -38,6 +38,11 @@ SIMP/RAMP linear and continued material parameters now pass the same
 checks with phase-field regularization and projection. The largest
 centered derivative gap is 8.18e−9; see
 [material evidence](docs/assets/data/portable-material-q1-20261216/).
+Robust projection now checks eroded compliance, nominal output and dilated
+volume. Two settings pass Serial/CUDA reference and derivative checks,
+with a maximum derivative gap of 4.11e−9. All 16 exported fields pass
+ordering and volume checks. See
+[robust evidence](docs/assets/data/portable-robust-q1-20261216/).
 The [L-bracket peak audit](benchmarks/l-bracket-optimized-peaks.md) now
 checks saved optimized fields independently. Normalized KS permits sampled
 peaks up to 7.38% above the bound. New 2D and 3D conservative cases pass

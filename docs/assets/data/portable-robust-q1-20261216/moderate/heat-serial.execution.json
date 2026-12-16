@@ -1,0 +1,25 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-serial/projection-bin/portable_heat_q1",
+    "/tmp/topd2-robust-moderate-20261216/heat-serial-fields",
+    "--jacobi",
+    "--filter-radius",
+    "0.2",
+    "--projection-beta",
+    "4.0",
+    "--robust-offset",
+    "0.05",
+    "--regularization",
+    "phase-field",
+    "--material",
+    "simp",
+    "--material-parameter",
+    "3.0"
+  ],
+  "executable_sha256": "cd4022fbd7416c2571c33d2a79ad3513f325ee0562260f7e57f284ae3f3c2bdf",
+  "return_code": 0,
+  "elapsed_seconds": 0.6075493369717151,
+  "stop": null,
+  "peak_host_bytes": 96088064,
+  "sampled_peak_device_bytes": 0
+}

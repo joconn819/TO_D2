@@ -1,0 +1,62 @@
+{
+  "heat": {
+    "2": {
+      "max_backend_objective_relative_gap": 0.0,
+      "serial_reference": [
+        2.59432682932e-15,
+        9.72813374201e-14,
+        9.05489784448e-13
+      ],
+      "cuda_reference": [
+        1.62145426832e-16,
+        9.66999748459e-14,
+        9.09110325534e-13
+      ],
+      "max_backend_total_objective_relative_gap": 0.0
+    },
+    "3": {
+      "max_backend_objective_relative_gap": 0.0,
+      "serial_reference": [
+        1.45722049796e-15,
+        1.98253642652e-13,
+        8.2785517774e-13
+      ],
+      "cuda_reference": [
+        1.61913388663e-15,
+        1.98992476103e-13,
+        8.27810611492e-13
+      ],
+      "max_backend_total_objective_relative_gap": 0.0
+    }
+  },
+  "elasticity": {
+    "2": {
+      "max_backend_objective_relative_gap": 0.0,
+      "serial_reference": [
+        1.16274559542e-13,
+        1.91080823336e-13,
+        1.00173310367e-12
+      ],
+      "cuda_reference": [
+        1.0901647218e-13,
+        1.88825443126e-13,
+        1.00729207421e-12
+      ],
+      "max_backend_total_objective_relative_gap": 0.0
+    },
+    "3": {
+      "max_backend_objective_relative_gap": 0.0,
+      "serial_reference": [
+        2.16245551503e-15,
+        6.06455391918e-14,
+        9.17028435824e-13
+      ],
+      "cuda_reference": [
+        6.63153024611e-15,
+        5.99504613787e-14,
+        9.30218008028e-13
+      ],
+      "max_backend_total_objective_relative_gap": 0.0
+    }
+  }
+}

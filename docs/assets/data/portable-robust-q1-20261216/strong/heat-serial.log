@@ -1,0 +1,43 @@
+execution_space=Serial preconditioner=jacobi filter_radius=0.2 projection_beta=8 robust_offset=0.2 material=RAMP
+dim=2 iteration=0 material_parameter=0
+dim=2 iteration=0 regularization=1.92949716771e-07 total_objective=147.296359152
+dim=2 filtered_derivative_relative_gap=7.10614467437e-10
+dim=2 iteration=0 compliance=147.296358959 residual=7.27827989013e-13 cg=68
+dim=2 iteration=1 material_parameter=0.6
+dim=2 iteration=1 regularization=1.80668830987e-06 total_objective=110.942445236
+dim=2 iteration=1 compliance=110.942443429 residual=5.60211330833e-13 cg=67
+dim=2 iteration=2 material_parameter=1.2
+dim=2 iteration=2 regularization=3.39613208846e-05 total_objective=85.5619207254
+dim=2 iteration=2 compliance=85.5618867641 residual=9.35253652805e-13 cg=66
+dim=2 iteration=3 material_parameter=1.8
+dim=2 iteration=3 regularization=0.000458120331764 total_objective=66.6032800847
+dim=2 iteration=3 compliance=66.6028219644 residual=6.69165823126e-13 cg=66
+dim=2 iteration=4 material_parameter=2.4
+dim=2 iteration=4 regularization=0.00191703026092 total_objective=54.5393219883
+dim=2 iteration=4 compliance=54.537404958 residual=6.00137524484e-13 cg=66
+dim=2 iteration=5 material_parameter=3
+dim=2 iteration=5 regularization=0.00291227884732 total_objective=47.1100799242
+dim=2 iteration=5 compliance=47.1071676453 residual=4.60255326349e-13 cg=66
+dim=2 setup_seconds=0.001890875 solve_seconds=0.022033455 residual_restarts=0 diagonal_seconds=0.001366638 reference_seconds=0.001448451 total_seconds=0.040862697 max_volume=0.4
+dim=2 max_objective_relative_gap=9.64779768873e-16 max_gradient_relative_gap=5.2585132439e-14 max_residual=9.35253652805e-13
+dim=3 iteration=0 material_parameter=0
+dim=3 iteration=0 regularization=1.75670482745e-07 total_objective=151.793033219
+dim=3 filtered_derivative_relative_gap=1.99311137301e-09
+dim=3 iteration=0 compliance=151.793033043 residual=5.97086580944e-13 cg=48
+dim=3 iteration=1 material_parameter=0.6
+dim=3 iteration=1 regularization=1.42186995657e-06 total_objective=111.136915148
+dim=3 iteration=1 compliance=111.136913726 residual=9.96000817058e-13 cg=46
+dim=3 iteration=2 material_parameter=1.2
+dim=3 iteration=2 regularization=2.25038252795e-05 total_objective=82.4872977553
+dim=3 iteration=2 compliance=82.4872752515 residual=5.48519219411e-13 cg=47
+dim=3 iteration=3 material_parameter=1.8
+dim=3 iteration=3 regularization=0.000276264363339 total_objective=61.0113450038
+dim=3 iteration=3 compliance=61.0110687394 residual=8.1347109283e-13 cg=47
+dim=3 iteration=4 material_parameter=2.4
+dim=3 iteration=4 regularization=0.00157784013743 total_objective=45.8837837636
+dim=3 iteration=4 compliance=45.8822059235 residual=6.45713637839e-13 cg=48
+dim=3 iteration=5 material_parameter=3
+dim=3 iteration=5 regularization=0.00364845111835 total_objective=35.0322749125
+dim=3 iteration=5 compliance=35.0286264614 residual=8.24072443097e-13 cg=48
+dim=3 setup_seconds=0.002253529 solve_seconds=0.043532072 residual_restarts=0 diagonal_seconds=0.010031033 reference_seconds=0.005344767 total_seconds=0.090808321 max_volume=0.4
+dim=3 max_objective_relative_gap=3.93203749917e-15 max_gradient_relative_gap=1.67826513772e-13 max_residual=9.96000817058e-13

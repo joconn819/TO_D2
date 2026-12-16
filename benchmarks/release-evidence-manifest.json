@@ -85,8 +85,8 @@
       "sha256": "622bb2983b51ae16ba3171d7d80756a1a981094d2bc87f5d9017c3bff22b9adc"
     },
     "benchmarks/portable-heat-elasticity-q1.md": {
-      "bytes": 9229,
-      "sha256": "c62081e801f786050384936092d55173f60d4e6bb2e1064b6db3f03c493c46b9"
+      "bytes": 10024,
+      "sha256": "31fa5772859282ab2e9ceed8880273a70bb0e5dcdcc7ab9ffe97e5d024652fbf"
     },
     "benchmarks/portable-scale-results.md": {
       "bytes": 1717,
@@ -5048,6 +5048,194 @@
       "bytes": 1450,
       "sha256": "a6e853c4b1d371c5ae5fc129742bfe4a1510682e86a8556e0ac47ef36ad5d198"
     },
+    "docs/assets/data/portable-robust-q1-20261216/README.md": {
+      "bytes": 471,
+      "sha256": "e65e53f333fa9115368fc9e7be03eed128c7cae861bd69e35d029fab472d8c4f"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/elasticity-cuda-fields/elasticity-2d.vtu": {
+      "bytes": 13255,
+      "sha256": "e38a6789c96c0efe1beba4624e0af852afc192afde3bb6d08e2bb5dca9d20f97"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/elasticity-cuda-fields/elasticity-3d.vtu": {
+      "bytes": 29836,
+      "sha256": "d194d5eb6ba50dd6e6a23ee807e65464190c771be9bed898294bbcc522faad48"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/elasticity-cuda.execution.json": {
+      "bytes": 643,
+      "sha256": "08800e59bf134d14c1c9dc57c6ea5e541e74fe0d696ca9c07dadd5f707c010ba"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/elasticity-cuda.log": {
+      "bytes": 2712,
+      "sha256": "170d6a6abb59aeee188753ccec2d6e84204bff92002a6afebae29a4e37ac1a52"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/elasticity-cuda.time": {
+      "bytes": 993,
+      "sha256": "8f11559c3ec80381c33b2811042c3ddf37e1d27534298e430f058fc7ab5a7c6c"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/elasticity-serial-fields/elasticity-2d.vtu": {
+      "bytes": 13255,
+      "sha256": "b1d8e03b44030dd1e60053b67a9741424ac85daa46ca4be163bf45d3348e5ed9"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/elasticity-serial-fields/elasticity-3d.vtu": {
+      "bytes": 29836,
+      "sha256": "eff8322d5b5e0bb9c446dc6ef312fe9d25ad214aa92f7dec14eb03e3c289bb58"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/elasticity-serial.execution.json": {
+      "bytes": 639,
+      "sha256": "206405847f4c16d8fb129b2c672ec8867b0b026838287c5fb4a5a0f6fc92f841"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/elasticity-serial.log": {
+      "bytes": 2715,
+      "sha256": "96c5999d9fd7f58c7c07577878533e0c2d6b6cbea709067b06cae4145918bdc5"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/elasticity-serial.time": {
+      "bytes": 997,
+      "sha256": "076246c96f7f633f02a43c87fd4a01bbea228e44546eba3a8324c4d00c0890d8"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/environment.json": {
+      "bytes": 571,
+      "sha256": "e32c2d142b83db5263633daa8b9a0f6aaf6b6818df29c6f6de50b8f1a8912f01"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/field-audit.json": {
+      "bytes": 885,
+      "sha256": "8ae28c5dbdc518288fcd74b38ab33c663edae33ca79e0d2cba0e70ae4ae04d76"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/heat-cuda-fields/heat-2d.vtu": {
+      "bytes": 11563,
+      "sha256": "17ecd87d1fd711bcaf83680a26a4ed0d80508a6ba69b37f8ba1139c9674626be"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/heat-cuda-fields/heat-3d.vtu": {
+      "bytes": 24336,
+      "sha256": "9ff6d9eb1daf8d23dfdc029304255ce3c3fe7c492ecd6826340f6eb77487d7c1"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/heat-cuda.execution.json": {
+      "bytes": 631,
+      "sha256": "b23b2ee3d929c42dff57cf3ab4ced508dbded6eedf9590ac92c8be3eeab22c75"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/heat-cuda.log": {
+      "bytes": 2699,
+      "sha256": "626d5a437ad871a704a246969d6895c04903226fbbd71d81f6c3fba3ae8f15f2"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/heat-cuda.time": {
+      "bytes": 981,
+      "sha256": "8f79ad67338ea18ad322566ab19fa8465bcd7e07f628d25b23e375011c163ad9"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/heat-serial-fields/heat-2d.vtu": {
+      "bytes": 11563,
+      "sha256": "e9f690d0d259ab4fc37ae3292e7f3ba8044f6848285aeedaf270c8c49bb44196"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/heat-serial-fields/heat-3d.vtu": {
+      "bytes": 24336,
+      "sha256": "fb86096c7f8040562065c463e9b7b00fac62d43aeb15c3cdcbd6077ba6eb100a"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/heat-serial.execution.json": {
+      "bytes": 626,
+      "sha256": "a8644c1e7c043f110cf7f71f3b8b5d41d567b287d8929744d7b2ad877dddfc36"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/heat-serial.log": {
+      "bytes": 2698,
+      "sha256": "cc8c5415019e113ce610395b812388dd842cc44e0b28da194b82bb9cb919d6de"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/heat-serial.time": {
+      "bytes": 983,
+      "sha256": "82d05b5525f08fb285335ec72a3099129ac17614250dc511b23c11e8e91002b6"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/moderate/parity.json": {
+      "bytes": 1451,
+      "sha256": "713633f60b354bac4e342e9816eeb665a2af8ab16907a790dd50322d46d5f043"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/elasticity-cuda-fields/elasticity-2d.vtu": {
+      "bytes": 13459,
+      "sha256": "cd4d0ba64fba80dd8bbf819f23b29516dffd3233aab6a7404d270258826b975a"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/elasticity-cuda-fields/elasticity-3d.vtu": {
+      "bytes": 30024,
+      "sha256": "be890bcf6789dd7197f8bc4f29c1f13ff4c40aa5000d734b1e48fd502e6da4e6"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/elasticity-cuda.execution.json": {
+      "bytes": 707,
+      "sha256": "e1e14a28ddc879a4ad736c46d6da791a002fa637beca0005fb3cf4b193767d00"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/elasticity-cuda.log": {
+      "bytes": 3202,
+      "sha256": "c2224b4341224d52fd845254379bb395e37c4ab3208c73800f162c3362b1905a"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/elasticity-cuda.time": {
+      "bytes": 1030,
+      "sha256": "1314de36dfa3b93061a25472687c7cdf697e512d1df1c195bd392f8964a5487f"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/elasticity-serial-fields/elasticity-2d.vtu": {
+      "bytes": 13459,
+      "sha256": "3fe0e614774328996e2789c80de1569fd92917076c01ad05ac14f99b03c7cc7a"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/elasticity-serial-fields/elasticity-3d.vtu": {
+      "bytes": 30024,
+      "sha256": "685d25995016a652ae4e325541a6c2956df97f78c89377122a1c48300236d181"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/elasticity-serial.execution.json": {
+      "bytes": 704,
+      "sha256": "5c931289fd7d2a840e701b21cf58178b6d535fc266dbe3de282dc9f870bc0756"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/elasticity-serial.log": {
+      "bytes": 3206,
+      "sha256": "8354be544c8e1905cf307a8b201d58eadb3cb669dd78e971dfb35d2cba3a3888"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/elasticity-serial.time": {
+      "bytes": 1034,
+      "sha256": "384f697e0b05f22484509619657d78befc07de35a2f109546981fc803d911eb7"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/environment.json": {
+      "bytes": 569,
+      "sha256": "2110ce6199d0647e08640e35f3cd5784aab8607ff3adf941bb5a8f73a3350a20"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/field-audit.json": {
+      "bytes": 885,
+      "sha256": "0d97eb73b38e6ea17fffb56376defd1f21ce73ab4e7b84487773e2848b6834ea"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/heat-cuda-fields/heat-2d.vtu": {
+      "bytes": 11691,
+      "sha256": "0a5e84d9390bedd9019a875c58baec48d7d0ed2a7943b3fa3ddc491d66bf9bc2"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/heat-cuda-fields/heat-3d.vtu": {
+      "bytes": 24460,
+      "sha256": "bdadcb198cad48a170a1fe0b5be671da84bc809022243c6b0fea6ca4f8b8f97c"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/heat-cuda.execution.json": {
+      "bytes": 696,
+      "sha256": "7487c87a19fc217fb189604ae39427e81ed63d2c889e9cdc1b7d90cc20dd3b5b"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/heat-cuda.log": {
+      "bytes": 3192,
+      "sha256": "9f9d20d8ada1bc9eea4a452f33a0eb55d439887e9b5d394864b27f3149e57549"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/heat-cuda.time": {
+      "bytes": 1018,
+      "sha256": "cf38e173dadb9072a0795ba22dae32ae36ad0be014360837dfae875016f0f958"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/heat-serial-fields/heat-2d.vtu": {
+      "bytes": 11691,
+      "sha256": "fc5981296c8d012965481adeffa10aa6df5861826f4848d29491fe81892c5e1e"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/heat-serial-fields/heat-3d.vtu": {
+      "bytes": 24460,
+      "sha256": "2995ac297077cb3a29d4bec5d5c1a4f778b8a0f8f463d1efb859fdfc1a2e10e9"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/heat-serial.execution.json": {
+      "bytes": 689,
+      "sha256": "26003a1defe78a775296370130754ad4f8ef38c8fe5d8f95d892ad3b8a8f6efe"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/heat-serial.log": {
+      "bytes": 3196,
+      "sha256": "37ac3f9456ce1c08b0f74b5c2195690843f98d5e4b05fac1da84359e0272bd4a"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/heat-serial.time": {
+      "bytes": 1020,
+      "sha256": "66ca9c71acb3a7e983f5a347c68b36d4d2a2799c6cbad923b39c0688d1152de2"
+    },
+    "docs/assets/data/portable-robust-q1-20261216/strong/parity.json": {
+      "bytes": 1451,
+      "sha256": "fdbe657c8cd02f2c54641c2e657290230382d6a1f0050229e62f30c622e39a1a"
+    },
     "docs/assets/data/portable-scale-elasticity-pilots-20261216/README.md": {
       "bytes": 730,
       "sha256": "0ea162866dad2fedcd478b26a1ca39f00ab1ca34ae9ed48b81dfe66a298583e1"
@@ -5334,5 +5522,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "8c9e54fd1a134c68109e34c9e874ac6cee737835069cef0d0e564e05b04dcb5b"
+  "spec_sha256": "55fd4afd15db9afe4cd8e31cced2e0d499d45a01eb2f048fee9ef7558c2ded2d"
 }

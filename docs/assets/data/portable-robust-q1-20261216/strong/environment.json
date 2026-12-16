@@ -1,0 +1,19 @@
+{
+  "source_revision": "21dff7c97b68bc382077b26578c52dac51f12cb0",
+  "source_dirty": true,
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB, 595.112.07",
+  "time_limit_seconds": 120,
+  "host_limit_bytes": 4294967296,
+  "device_limit_bytes": 6442450944,
+  "device_sampling": "nvidia-smi process samples; may miss peaks",
+  "threads": 1,
+  "jacobi": true,
+  "filter_radius": 0.2,
+  "projection_beta": 8.0,
+  "regularization": "phase-field",
+  "material": "ramp",
+  "material_parameter": 0.0,
+  "material_final": 3.0,
+  "material_steps": 5,
+  "robust_offset": 0.2
+}
