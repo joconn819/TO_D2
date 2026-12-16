@@ -19,6 +19,7 @@ def main():
     p.add_argument("--backend", required=True, choices=("serial", "cuda"))
     p.add_argument("--dimension", required=True, type=int, choices=(2, 3))
     p.add_argument("--updates", required=True, type=int, choices=(1, 20))
+    p.add_argument("--stack", choices=("default", "high-cost"), default="default")
     p.add_argument("--pilot", type=Path)
     p.add_argument("--output", required=True, type=Path)
     a = p.parse_args()
@@ -29,8 +30,9 @@ def main():
             p.error("20 updates require a passing pilot record")
         pilot = json.loads(a.pilot.read_text())
         if (not pilot["accepted"] or pilot["updates"] != 1 or
-            (pilot["physics"], pilot["backend"], pilot["dimension"], pilot["executable_sha256"]) !=
-            (a.physics, a.backend, a.dimension, sha) or pilot["elapsed_seconds"]*20 > 3600):
+            (pilot["physics"], pilot["backend"], pilot["dimension"], pilot["executable_sha256"],
+             pilot.get("stack", "default")) !=
+            (a.physics, a.backend, a.dimension, sha, a.stack) or pilot["elapsed_seconds"]*20 > 3600):
             p.error("pilot failed, differs from this run, or projects beyond the budget")
     a.output.mkdir(parents=True, exist_ok=False)
     cap = 600 if a.updates == 1 else 3600
@@ -39,6 +41,14 @@ def main():
     env.pop("XAUTHORITY", None)
     env.update(HWLOC_COMPONENTS="-gl", OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     command = [str(exe), "--scale", str(a.updates), "--dimension", str(a.dimension)]
+    if a.stack == "high-cost":
+        radius = 2/256 if a.dimension == 2 else (2/40 if a.physics == "heat" else 2/32)
+        command.extend(["--optimizer", "mma", "--filter-radius", str(radius),
+                        "--projection-beta", "1", "--projection-final", "8",
+                        "--projection-steps", "1", "--robust-offset", "0.1",
+                        "--material", "simp", "--material-parameter", "1",
+                        "--material-final", "3", "--material-steps", "1",
+                        "--regularization", "phase-field", "--profile-transfers"])
     peak_host = peak_device = 0
     reason = None
     start = time.monotonic()
@@ -73,6 +83,7 @@ def main():
                     for j, (d, i, f, r, _) in enumerate(rows)) and
                 volume is not None and float(volume[1]) <= .4000000001)
     result = dict(physics=a.physics, backend=a.backend, dimension=a.dimension, updates=a.updates,
+                  stack=a.stack,
                   command=command, executable_sha256=sha, return_code=code, stop=reason,
                   elapsed_seconds=time.monotonic()-start, time_limit_seconds=cap,
                   peak_host_bytes=peak_host, sampled_peak_device_bytes=peak_device,

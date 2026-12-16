@@ -12,6 +12,7 @@ def main():
     parser.add_argument("--serial-dir", required=True, type=Path)
     parser.add_argument("--cuda-dir", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--stack", choices=("default", "high-cost"), default="default")
     parser.add_argument("--case", action="append", choices=("heat-2d", "heat-3d", "elasticity-2d", "elasticity-3d"),
                         help="Run only these cases; repeat to select several")
     args = parser.parse_args()
@@ -29,7 +30,7 @@ def main():
                 cmd = [sys.executable, str(here/"run_portable_scale.py"),
                        "--executable", str(directory/f"portable_{physics}_q1"),
                        "--physics", physics, "--backend", backend, "--dimension", str(dim),
-                       "--updates", "1", "--output", str(out)]
+                       "--updates", "1", "--stack", args.stack, "--output", str(out)]
                 print(f"Starting {out}", flush=True)
                 result = subprocess.run(cmd, stdout=subprocess.DEVNULL)
                 pilots[backend] = out
@@ -52,7 +53,8 @@ def main():
                     cmd = [sys.executable, str(here/"run_portable_scale.py"),
                            "--executable", str(directory/f"portable_{physics}_q1"),
                            "--physics", physics, "--backend", backend, "--dimension", str(dim),
-                           "--updates", "20", "--pilot", str(pilots[backend]/"execution.json"),
+                           "--updates", "20", "--stack", args.stack,
+                           "--pilot", str(pilots[backend]/"execution.json"),
                            "--output", str(out)]
                     print(f"Starting {out}", flush=True)
                     result = subprocess.run(cmd, stdout=subprocess.DEVNULL)
