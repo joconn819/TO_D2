@@ -2858,7 +2858,12 @@ namespace
     if (solid_refinement_level > 4)
       throw std::invalid_argument(
         "--solid-refinement-level must be from 0 through 4 for MBB reanalysis");
-    if (solid_refinement_level > 2 && solid_fe_degree > 1)
+    const bool q2_memory_probe =
+      options.count("--q2-mbb-memory-probe") != 0 &&
+      options.at("--q2-mbb-memory-probe") == "true" &&
+      !full_domain && nx == 60 && ny == 20 &&
+      solid_fe_degree == 2 && solid_refinement_level == 3;
+    if (solid_refinement_level > 2 && solid_fe_degree > 1 && !q2_memory_probe)
       throw std::invalid_argument(
         "Q2 MBB solid analysis is capped at refinement level 2 "
         "by the assembled-matrix memory limit");
@@ -2881,7 +2886,8 @@ namespace
       solver_options,
       solid_fe_degree,
       solid_refinement_level,
-      full_domain);
+      full_domain,
+      q2_memory_probe);
 
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())

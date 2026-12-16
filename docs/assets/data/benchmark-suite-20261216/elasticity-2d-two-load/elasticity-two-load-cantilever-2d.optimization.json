@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "initial_objective": 21.836351790242453,
+  "final_objective": 6.0673009020583866,
+  "volume_fraction": 0.39999999999999969,
+  "optimization_dofs": 650,
+  "filter_neighbor_count": 2380,
+  "filter_storage": "csr",
+  "iterations": 20,
+  "stop_reason": "iteration_limit",
+  "load_case_aggregation": "weighted_sum",
+  "load_case_responses": [
+    {"name": "upper-edge", "weight": 0.5, "initial_compliance": 21.836351790242261, "final_compliance": 6.0673009020580633},
+    {"name": "lower-edge", "weight": 0.5, "initial_compliance": 21.836351790242649, "final_compliance": 6.0673009020587099}
+  ]
+}

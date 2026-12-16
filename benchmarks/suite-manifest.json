@@ -92,11 +92,11 @@
     },
     {
       "id": "heat-2d-hotspots",
-      "case": "cases/heat-two-hotspots-2d-reference.json",
-      "case_sha256": "bc38bb52d57748d02938343993eb705d13684849d29461ee89e1044a8d325914",
-      "classification": "internal reference",
-      "report": "benchmarks/heat-two-hotspots-2d-reference.md",
-      "comparison": "independent Q1 response and heat balance"
+      "case": "cases/heat-two-hotspots-24x16-optimized.json",
+      "case_sha256": "cf1277de5be7def004c954fb6fa5501bfe38c4fe673e1c00ea077021d37a7ce6",
+      "classification": "internal adaptation",
+      "report": "benchmarks/heat-two-hotspots-optimized.md",
+      "comparison": "independent Q1 response and heat balance at fixed physical density"
     },
     {
       "id": "heat-2d-l-shape",

@@ -1,5 +1,16 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: suite run and Q2 solid probe.** All 16 indexed
+cases run on Serial, with an optimized two-hotspot replacement independently
+checked at two grids. The combined audit checks volume and residuals;
+four cases reach the design-change stop and twelve reach their budgets.
+The [suite report](benchmarks/benchmark-suite-run.md) records the limits.
+A 316,884-DoF [Q2 half-MBB solid probe](benchmarks/mbb-q2-level3-probe.md)
+uses 1.28 GiB peak RSS under the 4 GiB cap and passes equilibrium. The
+normal Q2 case limit remains level 2; the native probe is restricted to
+the measured 60×20 level 3 case. Full convergence and published reference
+qualification remain open.
+
 **December 16 checkpoint: benchmark and optimizer inventory.** The
 [16-input index](benchmarks/suite-manifest.json) validates case schemas and
 hashes and links each comparison report. A [matched optimizer screen](benchmarks/optimizer-family-screen.md)

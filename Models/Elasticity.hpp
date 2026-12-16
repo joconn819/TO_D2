@@ -437,7 +437,8 @@ namespace topd2
     const LinearSolverOptions &solver_options = {},
     unsigned int polynomial_degree = 1,
     unsigned int refinement_level = 0,
-    bool full_domain = false);
+    bool full_domain = false,
+    bool q2_memory_probe = false);
   ElasticityAnalysisResult solve_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

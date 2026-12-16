@@ -1,0 +1,32 @@
+{
+  "source_revision": "65d8418c3a6a9cc042f9db356dd1b082ab45baae",
+  "source_worktree_dirty": true,
+  "executable_sha256": "7edc6224d2b0da2c0efa8da9c0863b79699750bd6486d0f6bda8b44cce88bd98",
+  "memory_limit_bytes": 4294967296,
+  "seconds_per_case": 120,
+  "threads": 1,
+  "runs": [
+    {
+      "id": "heat-2d-hotspots",
+      "case_sha256": "cf1277de5be7def004c954fb6fa5501bfe38c4fe673e1c00ea077021d37a7ce6",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/heat-two-hotspots-24x16-optimized.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-hotspot-suite-20261216/heat-2d-hotspots",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 0.6170771739562042,
+      "initial_objective": 20.263270610876457,
+      "final_objective": 4.146565038271918,
+      "volume_fraction": 0.39999999999999997,
+      "iterations": 150,
+      "stop_reason": "iteration_limit"
+    }
+  ]
+}

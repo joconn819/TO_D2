@@ -1,0 +1,147 @@
+{
+  "elasticity-2d-cantilever": {
+    "initial": 21.67698963644833,
+    "final": 3.526093169847903,
+    "volume": 0.4000000000000088,
+    "target_volume": 0.4,
+    "maximum_residual": 9.996263310739071e-09,
+    "stop": "change_tolerance",
+    "iterations": 123
+  },
+  "elasticity-2d-half-mbb": {
+    "initial": 1007.0221007126994,
+    "final": 218.80050830328705,
+    "volume": 0.5000000000000012,
+    "target_volume": 0.5,
+    "maximum_residual": 1.2587122757331465e-12,
+    "stop": "change_tolerance",
+    "iterations": 126
+  },
+  "elasticity-2d-full-mbb": {
+    "initial": 110.80029667345147,
+    "final": 24.856604082323763,
+    "volume": 0.49999999999999895,
+    "target_volume": 0.5,
+    "maximum_residual": 1.252597676513842e-13,
+    "stop": "change_tolerance",
+    "iterations": 107
+  },
+  "elasticity-2d-l-bracket": {
+    "initial": 1704.923403657901,
+    "final": 419.088741565716,
+    "volume": 0.39995208897751916,
+    "target_volume": 0.4,
+    "maximum_residual": 5.322416442282881e-13,
+    "stop": "iteration_limit",
+    "iterations": 100,
+    "final_ks_von_mises_stress": 32.71819774947971
+  },
+  "elasticity-2d-bridge": {
+    "initial": null,
+    "final": 45.922325693899296,
+    "volume": 0.2999999999999999,
+    "target_volume": 0.3,
+    "maximum_residual": 1.4497376045203163e-12,
+    "stop": "iteration_limit",
+    "iterations": 6
+  },
+  "elasticity-2d-two-load": {
+    "initial": 21.836351790242453,
+    "final": 6.067300902058387,
+    "volume": 0.3999999999999997,
+    "target_volume": 0.4,
+    "maximum_residual": 9.913312283912824e-10,
+    "stop": "iteration_limit",
+    "iterations": 20
+  },
+  "elasticity-2d-displacement": {
+    "initial": 21.27159482361668,
+    "final": 8.282073739139708,
+    "volume": 0.3992132187821102,
+    "target_volume": 0.4,
+    "maximum_residual": 1.0474099928284899e-13,
+    "stop": "iteration_limit",
+    "iterations": 12
+  },
+  "elasticity-3d-cantilever": {
+    "initial": 0.950192025290578,
+    "final": 0.23855972985024626,
+    "volume": 0.4000000000000002,
+    "target_volume": 0.4,
+    "maximum_residual": 9.7865454462633e-10,
+    "stop": "change_tolerance",
+    "iterations": 57
+  },
+  "elasticity-3d-bridge": {
+    "initial": null,
+    "final": 36.39479916614161,
+    "volume": 0.29999999999999993,
+    "target_volume": 0.3,
+    "maximum_residual": 5.032274889684359e-13,
+    "stop": "iteration_limit",
+    "iterations": 6
+  },
+  "heat-2d-centered-sink": {
+    "initial": 17.123708760628404,
+    "final": 6.5064403792946335,
+    "volume": 0.39999999999999813,
+    "target_volume": 0.4,
+    "maximum_residual": 8.993892926723611e-11,
+    "stop": "iteration_limit",
+    "iterations": 1
+  },
+  "heat-2d-two-sink": {
+    "initial": 7.0904248406719645,
+    "final": 1.9658064885790867,
+    "volume": 0.3999999999999999,
+    "target_volume": 0.4,
+    "maximum_residual": 9.946565945179469e-09,
+    "stop": "iteration_limit",
+    "iterations": 8
+  },
+  "heat-2d-hotspots": {
+    "initial": 20.263270610876457,
+    "final": 4.146565038271918,
+    "volume": 0.39999999999999997,
+    "target_volume": 0.4,
+    "maximum_residual": 7.396524307262548e-14,
+    "stop": "iteration_limit",
+    "iterations": 150
+  },
+  "heat-2d-l-shape": {
+    "initial": 237571.19772305246,
+    "final": 18450.40762636819,
+    "volume": 0.2999999999999999,
+    "target_volume": 0.3,
+    "maximum_residual": 9.445732060255902e-14,
+    "stop": "iteration_limit",
+    "iterations": 40
+  },
+  "heat-2d-mean-temperature": {
+    "initial": 5.113207619810275,
+    "final": 3.05486901995116,
+    "volume": 0.3999583629222484,
+    "target_volume": 0.4,
+    "maximum_residual": 8.458880790649591e-10,
+    "stop": "iteration_limit",
+    "iterations": 8
+  },
+  "heat-3d-local-sink": {
+    "initial": 8.765482598514925,
+    "final": 3.0310570895040594,
+    "volume": 0.3999999999999995,
+    "target_volume": 0.4,
+    "maximum_residual": 7.289656109669028e-09,
+    "stop": "iteration_limit",
+    "iterations": 4
+  },
+  "heat-3d-cooled-face": {
+    "initial": 5.1243475056921275,
+    "final": 3.0353815270267352,
+    "volume": 0.4000000000000008,
+    "target_volume": 0.4,
+    "maximum_residual": 5.167685968361508e-09,
+    "stop": "iteration_limit",
+    "iterations": 6
+  }
+}

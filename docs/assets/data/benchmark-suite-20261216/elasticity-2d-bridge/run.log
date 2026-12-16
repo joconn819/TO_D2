@@ -1,0 +1,1 @@
+{"schema_version": 1, "physics": "elasticity", "iterations": 6, "stop_reason": "iteration_limit", "final_objective": 45.922325693899296, "volume_fraction": 0.2999999999999999, "final_policy": "adaptive", "free_residual": 1.4497376045203163e-12}

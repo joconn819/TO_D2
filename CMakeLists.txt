@@ -161,6 +161,12 @@ if(BUILD_TESTING)
   add_test(NAME original_inequality_kkt
     COMMAND test_original_inequality_kkt)
   set_tests_properties(original_inequality_kkt PROPERTIES RUN_SERIAL TRUE)
+  add_executable(test_elasticity_mbb
+    tests/test_elasticity_mbb.cc Models/Elasticity.cc)
+  deal_ii_setup_target(test_elasticity_mbb)
+  add_test(NAME elasticity_mbb_serial COMMAND test_elasticity_mbb serial)
+  set_tests_properties(elasticity_mbb_serial PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
   add_executable(test_elasticity_gmsh_solid_reanalysis
     tests/test_elasticity_gmsh_solid_reanalysis.cc
     Models/Elasticity.cc

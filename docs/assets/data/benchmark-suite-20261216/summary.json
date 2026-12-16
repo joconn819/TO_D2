@@ -1,0 +1,340 @@
+{
+  "source_revision": "65d8418c3a6a9cc042f9db356dd1b082ab45baae",
+  "executable_sha256": "7edc6224d2b0da2c0efa8da9c0863b79699750bd6486d0f6bda8b44cce88bd98",
+  "memory_limit_bytes": 4294967296,
+  "seconds_per_case": 120,
+  "threads": 1,
+  "runs": [
+    {
+      "id": "elasticity-2d-cantilever",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/mvp-cantilever-solid.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/elasticity-2d-cantilever",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 8.884605708008166,
+      "initial_objective": 21.67698963644833,
+      "final_objective": 3.526093169847903,
+      "volume_fraction": 0.4000000000000088,
+      "iterations": 123,
+      "stop_reason": "change_tolerance"
+    },
+    {
+      "id": "elasticity-2d-half-mbb",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/mbb-reference.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/elasticity-2d-half-mbb",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 2.5711700200336054,
+      "initial_objective": 1007.0221007126994,
+      "final_objective": 218.80050830328705,
+      "volume_fraction": 0.5000000000000012,
+      "iterations": 126,
+      "stop_reason": "change_tolerance"
+    },
+    {
+      "id": "elasticity-2d-full-mbb",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/mbb-full-center-load-refined-60x20.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/elasticity-2d-full-mbb",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 2.220587494026404,
+      "initial_objective": 110.80029667345147,
+      "final_objective": 24.856604082323763,
+      "volume_fraction": 0.49999999999999895,
+      "iterations": 107,
+      "stop_reason": "change_tolerance"
+    },
+    {
+      "id": "elasticity-2d-l-bracket",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/l-bracket-40x40-ks-stress-feasible.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/elasticity-2d-l-bracket",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 6.02844536997145,
+      "iterations": 100,
+      "stop_reason": "iteration_limit"
+    },
+    {
+      "id": "elasticity-2d-bridge",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/bridge-local-elasticity-2d.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/elasticity-2d-bridge",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 1.418397970031947,
+      "final_objective": 45.922325693899296,
+      "volume_fraction": 0.2999999999999999,
+      "iterations": 6,
+      "stop_reason": "iteration_limit"
+    },
+    {
+      "id": "elasticity-2d-two-load",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/elasticity-two-load-cantilever-2d.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/elasticity-2d-two-load",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 0.4666805639863014,
+      "initial_objective": 21.836351790242453,
+      "final_objective": 6.067300902058387,
+      "volume_fraction": 0.3999999999999997,
+      "iterations": 20,
+      "stop_reason": "iteration_limit"
+    },
+    {
+      "id": "elasticity-2d-displacement",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/elasticity-displacement-constraint-2d.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/elasticity-2d-displacement",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 0.3161302740336396,
+      "initial_objective": 21.27159482361668,
+      "final_objective": 8.282073739139708,
+      "volume_fraction": 0.3992132187821102,
+      "iterations": 12,
+      "stop_reason": "iteration_limit"
+    },
+    {
+      "id": "elasticity-3d-cantilever",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/prismatic-cantilever-3d-12.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/elasticity-3d-cantilever",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 0.7673145839944482,
+      "initial_objective": 0.950192025290578,
+      "final_objective": 0.23855972985024626,
+      "volume_fraction": 0.4000000000000002,
+      "iterations": 57,
+      "stop_reason": "change_tolerance"
+    },
+    {
+      "id": "elasticity-3d-bridge",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/bridge-local-elasticity-3d.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/elasticity-3d-bridge",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 1.6689844959764741,
+      "final_objective": 36.39479916614161,
+      "volume_fraction": 0.29999999999999993,
+      "iterations": 6,
+      "stop_reason": "iteration_limit"
+    },
+    {
+      "id": "heat-2d-centered-sink",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/heat-uniform-square-center-sink.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/heat-2d-centered-sink",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 0.8674559579812922,
+      "initial_objective": 17.123708760628404,
+      "final_objective": 6.5064403792946335,
+      "volume_fraction": 0.39999999999999813,
+      "iterations": 1,
+      "stop_reason": "iteration_limit"
+    },
+    {
+      "id": "heat-2d-two-sink",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/heat-two-sinks-2d.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/heat-2d-two-sink",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 0.26600428199162707,
+      "initial_objective": 7.0904248406719645,
+      "final_objective": 1.9658064885790867,
+      "volume_fraction": 0.3999999999999999,
+      "iterations": 8,
+      "stop_reason": "iteration_limit"
+    },
+    {
+      "id": "heat-2d-hotspots",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/heat-two-hotspots-2d-reference.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/heat-2d-hotspots",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 0.2659804069553502,
+      "initial_objective": 1.3158157403879414,
+      "final_objective": 1.3158157403879414,
+      "volume_fraction": 0.9999999999999942,
+      "iterations": 1,
+      "stop_reason": "iteration_limit"
+    },
+    {
+      "id": "heat-2d-l-shape",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/heat-l-shaped-32x32.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/heat-2d-l-shape",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 0.5164696910069324,
+      "initial_objective": 237571.19772305246,
+      "final_objective": 18450.40762636819,
+      "volume_fraction": 0.2999999999999999,
+      "iterations": 40,
+      "stop_reason": "iteration_limit"
+    },
+    {
+      "id": "heat-2d-mean-temperature",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/heat-mean-temperature-constraint-2d.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/heat-2d-mean-temperature",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 0.2660894530126825,
+      "initial_objective": 5.113207619810275,
+      "final_objective": 3.05486901995116,
+      "volume_fraction": 0.3999583629222484,
+      "iterations": 8,
+      "stop_reason": "iteration_limit"
+    },
+    {
+      "id": "heat-3d-local-sink",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/heat-local-sink-3d-realization.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/heat-3d-local-sink",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 0.36626958998385817,
+      "initial_objective": 8.765482598514925,
+      "final_objective": 3.0310570895040594,
+      "volume_fraction": 0.3999999999999995,
+      "iterations": 4,
+      "stop_reason": "iteration_limit"
+    },
+    {
+      "id": "heat-3d-cooled-face",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/home/justin/TO_D2/cases/heat-volume-to-sink-3d-realization.json",
+        "--executable",
+        "/tmp/topd2-suite-immutable",
+        "--output-dir",
+        "/tmp/topd2-benchmark-suite-immutable-20261216/heat-3d-cooled-face",
+        "--no-realization"
+      ],
+      "elapsed_seconds": 0.36646430898690596,
+      "initial_objective": 5.1243475056921275,
+      "final_objective": 3.0353815270267352,
+      "volume_fraction": 0.4000000000000008,
+      "iterations": 6,
+      "stop_reason": "iteration_limit"
+    }
+  ]
+}

@@ -265,6 +265,46 @@
       "reproduce": "python3 tools/validate_benchmark_suite.py",
       "limits": "Schema validation only",
       "source_revision": "Case hashes recorded in index"
+    },
+    {
+      "run_id": "benchmark-suite",
+      "cases": [],
+      "report": "benchmarks/benchmark-suite-run.md",
+      "artifacts": "docs/assets/data/benchmark-suite-20261216",
+      "classification": "bounded-run",
+      "reproduce": "See linked report",
+      "limits": "4 GiB; one thread; see report",
+      "source_revision": "See archived executable and source hashes"
+    },
+    {
+      "run_id": "optimized-hotspots",
+      "cases": [],
+      "report": "benchmarks/heat-two-hotspots-optimized.md",
+      "artifacts": "docs/assets/data/heat-two-hotspots-optimized-20261216",
+      "classification": "fixed-budget",
+      "reproduce": "See linked report",
+      "limits": "4 GiB; one thread; see report",
+      "source_revision": "See archived executable and source hashes"
+    },
+    {
+      "run_id": "hotspot-suite",
+      "cases": [],
+      "report": "benchmarks/benchmark-suite-run.md",
+      "artifacts": "docs/assets/data/hotspot-suite-20261216",
+      "classification": "bounded-run",
+      "reproduce": "See linked report",
+      "limits": "4 GiB; one thread; see report",
+      "source_revision": "See archived executable and source hashes"
+    },
+    {
+      "run_id": "mbb-q2-level3",
+      "cases": [],
+      "report": "benchmarks/mbb-q2-level3-probe.md",
+      "artifacts": "docs/assets/data/mbb-q2-level3-probe-20261216",
+      "classification": "fixed-mask-probe",
+      "reproduce": "See linked report",
+      "limits": "4 GiB; one thread; see report",
+      "source_revision": "See archived executable and source hashes"
     }
   ]
 }

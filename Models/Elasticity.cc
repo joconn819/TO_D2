@@ -4432,7 +4432,8 @@ namespace topd2
     const LinearSolverOptions &solver_options,
     const unsigned int polynomial_degree,
     const unsigned int refinement_level,
-    const bool full_domain)
+    const bool full_domain,
+    const bool q2_memory_probe)
   {
     using namespace dealii;
     constexpr double width = 3.0;
@@ -4449,7 +4450,9 @@ namespace topd2
         polynomial_degree < 1 || polynomial_degree > 2 ||
         refinement_level > 4 ||
       (full_domain && subdivisions_x % 2 != 0) ||
-        (polynomial_degree > 1 && refinement_level > 2))
+        (polynomial_degree > 1 && refinement_level > 2 &&
+         !(q2_memory_probe && !full_domain && subdivisions_x == 60 &&
+           subdivisions_y == 20 && polynomial_degree == 2 && refinement_level == 3)))
       throw std::invalid_argument("invalid MBB solid reanalysis inputs");
 
     const unsigned int refinement_factor = 1u << refinement_level;
