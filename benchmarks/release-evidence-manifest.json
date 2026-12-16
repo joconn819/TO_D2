@@ -81,8 +81,8 @@
       "sha256": "622bb2983b51ae16ba3171d7d80756a1a981094d2bc87f5d9017c3bff22b9adc"
     },
     "benchmarks/portable-heat-elasticity-q1.md": {
-      "bytes": 7799,
-      "sha256": "254e575bb64081daec59552ec901e28f3a98035a08e7d9da743c417d281cc898"
+      "bytes": 8563,
+      "sha256": "34c74cb3aebf5e5dffefeed6737b350a84416c7e879d5ae295505d64b16e894e"
     },
     "benchmarks/prismatic-cantilever-3d.md": {
       "bytes": 1693,
@@ -4236,6 +4236,362 @@
       "bytes": 1229,
       "sha256": "55e015fdd9cd2578af839fd0c6d70e42cbf1b1231a558fe97f6215fa23a34d34"
     },
+    "docs/assets/data/portable-regularization-q1-20261216/README.md": {
+      "bytes": 629,
+      "sha256": "674656841c5410dbc6cf054f7d38aa6f64ba44a89144bad19d73cb9c00cbb628"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/elasticity-cuda-fields/elasticity-2d.vtu": {
+      "bytes": 10627,
+      "sha256": "d87dbbce44d5801b8be1f9b71e3ce80d34ae15f613da504d57a311d7f59c2df1"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/elasticity-cuda-fields/elasticity-3d.vtu": {
+      "bytes": 26000,
+      "sha256": "362ea7f07c0f55822125bc749895f5ada54f9c12378cde545640485b777ef109"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/elasticity-cuda.execution.json": {
+      "bytes": 550,
+      "sha256": "c949284210c806ad7a643dd4fc66c2693ddbfff762b293ab22890f9464fefcf3"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/elasticity-cuda.log": {
+      "bytes": 2680,
+      "sha256": "985a9b0f9ff8767b43dfddd912920c179f4378e82c20de6b92b1e6c8d5b9e6ed"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/elasticity-cuda.time": {
+      "bytes": 942,
+      "sha256": "0d6f024d0729a5afedeecd0ed0309e7c040332263ea5ee20fb81a74734249fd7"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/elasticity-serial-fields/elasticity-2d.vtu": {
+      "bytes": 10627,
+      "sha256": "7afc9c07d733b95bf77513f21638f8234b63e9f06d5d7408b5852ca519aadba2"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/elasticity-serial-fields/elasticity-3d.vtu": {
+      "bytes": 26000,
+      "sha256": "e960782ac84ef9fdc61187446e226b3d37113c88c608b1f356bb64ed93427e8f"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/elasticity-serial.execution.json": {
+      "bytes": 546,
+      "sha256": "4674c1583b3e42f79274ce067965ff652901d5b1b4737096a3ef733d743758a3"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/elasticity-serial.log": {
+      "bytes": 2683,
+      "sha256": "653fdae285db0bab0b25e5056ba2bbeb975bea456b0aef6a33af5e0db64c66cf"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/elasticity-serial.time": {
+      "bytes": 946,
+      "sha256": "5a9ababad2acd75503d60c591ea04e77dee665d9c65186ff4f82d08fca959e96"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/environment.json": {
+      "bytes": 446,
+      "sha256": "97e088b11b88f42b49566dda0407082b12fff0c2e07f440ae8974b7e10e0ee2a"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/heat-cuda-fields/heat-2d.vtu": {
+      "bytes": 8919,
+      "sha256": "5551ab29d32df79485aa6193674c5402226b3e4bffc9994ba1183105910d3b26"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/heat-cuda-fields/heat-3d.vtu": {
+      "bytes": 20480,
+      "sha256": "ad932dad8315cd75caf23f0cc9ffec47540ac29c68cb6e4b6ae10d6a10d559b4"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/heat-cuda.execution.json": {
+      "bytes": 538,
+      "sha256": "0febdd9184276d08794c94c287662a2e905d0aa4809e7067d0230368e1730711"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/heat-cuda.log": {
+      "bytes": 2665,
+      "sha256": "456c583184c6226c3fd12a86e934169291e0c48c3818c38044f354c9e066bd59"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/heat-cuda.time": {
+      "bytes": 930,
+      "sha256": "b589ba7455929a55b77866663b41ee87630384e93b1a0eb3016815afa0ef9e8d"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/heat-serial-fields/heat-2d.vtu": {
+      "bytes": 8919,
+      "sha256": "91da51df61c52dc69205f994135d4356682c3921b5583b5d3c2e742782e83f63"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/heat-serial-fields/heat-3d.vtu": {
+      "bytes": 20480,
+      "sha256": "43ff71a22b211ef46297d7ebc97ba3761aac7ab485a5f975d5c09ecc75c08de4"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/heat-serial.execution.json": {
+      "bytes": 533,
+      "sha256": "ca1b02fe3664feca91d96aa7704268131d94b58c43d026e0efd700c681669682"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/heat-serial.log": {
+      "bytes": 2670,
+      "sha256": "08015a9aa567d8b7fe8832f9bffbf0e2914dbc5b736549de22a6de0c7c95b6cb"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/heat-serial.time": {
+      "bytes": 932,
+      "sha256": "ee60f3dcf722bd542b5193958bec431bd3d381297d3cb06987471fd5af1d3f90"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/double-well/parity.json": {
+      "bytes": 1450,
+      "sha256": "ec7704b9e056e883d3dbf8c1a83b121fc0134d1877641f0b7b9bafb9d0730c73"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/elasticity-cuda-fields/elasticity-2d.vtu": {
+      "bytes": 10623,
+      "sha256": "0f4bc9ee25aed7c812c2d722a9cc11de9a949474b11b1c42d72aa41c10ba6786"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/elasticity-cuda-fields/elasticity-3d.vtu": {
+      "bytes": 25992,
+      "sha256": "606ab0846ee4305a6dfdbe1f886aaa055928b54a776b8a1580da58eb0099f264"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/elasticity-cuda.execution.json": {
+      "bytes": 544,
+      "sha256": "8be65d84023f4595165d0ee32db42d54fffa92332c9f1508eb52b75e5b5c161b"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/elasticity-cuda.log": {
+      "bytes": 2683,
+      "sha256": "68540f4b607aea411245f90ab46fb0139d0705ef29cb64b2009cefbddf9c7f28"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/elasticity-cuda.time": {
+      "bytes": 936,
+      "sha256": "9e8454e15c4fa045abb9e506c8f7ceefb7cd0a209592dbf348f794332647cb75"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/elasticity-serial-fields/elasticity-2d.vtu": {
+      "bytes": 10623,
+      "sha256": "6aad5c3d3281a7a310b18806e3b7c8c8bae4a807c1b28f80c9789a9fcbfd2dc0"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/elasticity-serial-fields/elasticity-3d.vtu": {
+      "bytes": 25992,
+      "sha256": "84695dfb5ed9e147124969d5d3844521e046ea22503c27c44ad20479202547d2"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/elasticity-serial.execution.json": {
+      "bytes": 540,
+      "sha256": "f9363bf247bd324f501f4e4c594a17df958cfc3035dafa388caf781923791d6c"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/elasticity-serial.log": {
+      "bytes": 2690,
+      "sha256": "803d17854d0d62f324c63faff81036a3a9ca7da3d52c294564bcd2b1bae7179a"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/elasticity-serial.time": {
+      "bytes": 940,
+      "sha256": "6a1f310c7a8be4ee9ef1ef104c17e3bb6431d08d9ef0149e3952f0a375d29e90"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/environment.json": {
+      "bytes": 443,
+      "sha256": "752343686a85a6fe4c4bba5e758a0f5874ea0af664e17fd566163261f041cf3a"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/heat-cuda-fields/heat-2d.vtu": {
+      "bytes": 8927,
+      "sha256": "d79d58f4161cc7fa53997d7b6228783dd6bc89f889c784a144577196f77882b8"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/heat-cuda-fields/heat-3d.vtu": {
+      "bytes": 20492,
+      "sha256": "a390ab42ac621c6baa2e4c87904b39bb2f82318564bc750ae4f99d4ab9e9a69a"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/heat-cuda.execution.json": {
+      "bytes": 532,
+      "sha256": "7f5eb3e14ca63614fd0d7235d18af71c1b008ba228206bb30dd5dc63a28b7f68"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/heat-cuda.log": {
+      "bytes": 2678,
+      "sha256": "af1274fe4809c2139acb50d99634d3b5e10c6b07339b60950c35692be4b70400"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/heat-cuda.time": {
+      "bytes": 924,
+      "sha256": "c654f74b9577524c11cbd677c439a9c78c11e0ce4e5e19c1a54c1aa6aa0a48f9"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/heat-serial-fields/heat-2d.vtu": {
+      "bytes": 8927,
+      "sha256": "89a53b13e63abbe2b4d2dc8c8f67145faf639b636da2c89af117d2b02482c640"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/heat-serial-fields/heat-3d.vtu": {
+      "bytes": 20492,
+      "sha256": "c2ba25514722407887b1d2b9546108823c1b255c88910fc8562a078c9ee6125c"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/heat-serial.execution.json": {
+      "bytes": 527,
+      "sha256": "c41f9b82e61c0ad5b276bc349ff9b4153e6172853bdfbbd188f92c8c3c684fcf"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/heat-serial.log": {
+      "bytes": 2678,
+      "sha256": "fa0a1c124d24d2676419d31afe269b3940f6b848cc4b4638b685fb6252096c5a"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/heat-serial.time": {
+      "bytes": 926,
+      "sha256": "6367b46d20d9a8dfd2c6962023004b3ae73092f3bc70bfa91a121d8c21707e77"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/gradient/parity.json": {
+      "bytes": 1450,
+      "sha256": "1425ca7dd55aed02d1a1677ead68f5ba0b5ed4989b0e8d3bbecfebbc779fbb45"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/elasticity-cuda-fields/elasticity-2d.vtu": {
+      "bytes": 10639,
+      "sha256": "5deaded93a898688372653f4bdddd72fb080c0fbea94771cff94dc065e70bc2f"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/elasticity-cuda-fields/elasticity-3d.vtu": {
+      "bytes": 26004,
+      "sha256": "63c5a21acf2179a96fcd501bd22fdb45914034113518d2c9660e1eb01a409be2"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/elasticity-cuda.execution.json": {
+      "bytes": 477,
+      "sha256": "7a9727f7ee62e53ce97204dacb2be463c79ca516cb63b096a5978b63844c929e"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/elasticity-cuda.log": {
+      "bytes": 2676,
+      "sha256": "6d1d995eec220392e6f0eb6e89b27338bb1d28944ec7607399d156d0d68b2093"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/elasticity-cuda.time": {
+      "bytes": 897,
+      "sha256": "81f3312129073a6f1db4ddc5ab27621cd3285ed51a21b0a800338c42c8a46b69"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/elasticity-serial-fields/elasticity-2d.vtu": {
+      "bytes": 10639,
+      "sha256": "8c3241460550e46fae7ca4ff268714dee169a74fac60556412b0004d6cf28b81"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/elasticity-serial-fields/elasticity-3d.vtu": {
+      "bytes": 26004,
+      "sha256": "f89b4b8b4db310e994b186be15f04a09f5472036ee19d5fe79990709fdc2da00"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/elasticity-serial.execution.json": {
+      "bytes": 473,
+      "sha256": "49244d167714cd5867ace24b400172d17553d43567d51bee86087b1956313df8"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/elasticity-serial.log": {
+      "bytes": 2679,
+      "sha256": "3952fe4f2984abb0736bb8bffc8b67d6f9cbc9be4be67c2ac2d1240856caa1a8"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/elasticity-serial.time": {
+      "bytes": 901,
+      "sha256": "966c8d29164c9e928953f1fd0be1c32ea9efce255668b8b6b823facd5c41888a"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/environment.json": {
+      "bytes": 446,
+      "sha256": "e9ac50ca67200ef46ec1563741830079f51d4b5739ff7de346ca4fa3af92ccbc"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/heat-cuda-fields/heat-2d.vtu": {
+      "bytes": 8903,
+      "sha256": "1440190e2b3a95d52beef6b5638e20a7354c87ca072e58cfe49dd6a3b3890094"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/heat-cuda-fields/heat-3d.vtu": {
+      "bytes": 20496,
+      "sha256": "7eb5306d16d68aee6cff488a3146e15b7d695de3fbc13742eba45ea7c26b4053"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/heat-cuda.execution.json": {
+      "bytes": 465,
+      "sha256": "f1a51ecdafc39712a3c5ebe874aed8b8afc8370484842ca698c4f2f65387e2ed"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/heat-cuda.log": {
+      "bytes": 2667,
+      "sha256": "82d48cd4186330dd4ce4173355230d07539de03efb077b2cd6a9cdf3e1ae41bb"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/heat-cuda.time": {
+      "bytes": 885,
+      "sha256": "a170b33f816e9e89c8d7c6ec3243202c4c4e87cb921b5e72932e8fb4bea8c16a"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/heat-serial-fields/heat-2d.vtu": {
+      "bytes": 8903,
+      "sha256": "8bb403418a0c6777d3bf5ef4c68746f912dfb600cd12c0e6e6ffd377d5351364"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/heat-serial-fields/heat-3d.vtu": {
+      "bytes": 20496,
+      "sha256": "8e32348059c14c4b2e6485c650585e691ea3a301f96cb5e841d8605805732b41"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/heat-serial.execution.json": {
+      "bytes": 460,
+      "sha256": "4c93873c381b7a3d128bee454af77b42840449e953780c62d3fc806ffb4e8dd6"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/heat-serial.log": {
+      "bytes": 2666,
+      "sha256": "a2d98bbe6028c7179327fb7e052a5e2e9e77a9d550528f82ecc8a812d2e97e91"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/heat-serial.time": {
+      "bytes": 887,
+      "sha256": "00bfdb481e7cb72c7fced50bbb8fac98f04455632be94be8f8064ff50abf6129"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/identity-phase-field/parity.json": {
+      "bytes": 1452,
+      "sha256": "d2ac314e00901688b3d1d59eb9e01d3a0c78ed6cef49a49dda63811be4677cfc"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/elasticity-cuda-fields/elasticity-2d.vtu": {
+      "bytes": 10639,
+      "sha256": "2052a0a583931bc74a0669cf5b2ad5034b2323264c8d0a7147617703d52ebfc3"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/elasticity-cuda-fields/elasticity-3d.vtu": {
+      "bytes": 25972,
+      "sha256": "aa43be480c0b279de3561ca622df03755ef089a84c14d39fc267c5b91b2649e6"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/elasticity-cuda.execution.json": {
+      "bytes": 549,
+      "sha256": "cf9d50fbed8737ddbc808e215721e5239cc4ef720aec22cfb01caf4092429668"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/elasticity-cuda.log": {
+      "bytes": 2680,
+      "sha256": "4811a8733c6696c0cc4652085043db64b9b0e8932f4bc61b82653e9770a6884f"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/elasticity-cuda.time": {
+      "bytes": 942,
+      "sha256": "8ea9f94ab0ffb02fb2f347a9040d7a2674ae9dff3e6b7feaad2c584151d050f7"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/elasticity-serial-fields/elasticity-2d.vtu": {
+      "bytes": 10639,
+      "sha256": "8e3b9f46a5868477d6da6830773196980bda4b55b87f62fc8e15c86b61b98799"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/elasticity-serial-fields/elasticity-3d.vtu": {
+      "bytes": 25972,
+      "sha256": "509c792a421da134e86d8412314009a49b28b7cea15583c7fcc8a2a89f9f04c3"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/elasticity-serial.execution.json": {
+      "bytes": 546,
+      "sha256": "9dbdc40057c786f3df85d6604f0c8e0aada9d67e0c90f42840e7badb9713161a"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/elasticity-serial.log": {
+      "bytes": 2681,
+      "sha256": "ee3f3d3ba5a88480ab0243c339ca39c2f057c9b0f78925f6dc551f994ebb86e3"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/elasticity-serial.time": {
+      "bytes": 946,
+      "sha256": "b047ffb1d3cb45bc04c67547732fd83780a433e991ee800c0750d3d839bf3c3c"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/environment.json": {
+      "bytes": 446,
+      "sha256": "56aeebb795d15b46dab550a438b6b8ac502b80301de776e6b93cd496efc890c5"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/heat-cuda-fields/heat-2d.vtu": {
+      "bytes": 8927,
+      "sha256": "6a3b6358e0ee2146e4859d38d96850ad52dc2b9489dbaa4ff0eac973ee1aaaa6"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/heat-cuda-fields/heat-3d.vtu": {
+      "bytes": 20496,
+      "sha256": "7069f9381d0eebf67e3b5be957d67b29a08585bee9298f95a8f621fdf4b4749b"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/heat-cuda.execution.json": {
+      "bytes": 538,
+      "sha256": "945eb856b9cae99520c674ac3ce6e321bfb53148757941b8e0e7e5013580bcc7"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/heat-cuda.log": {
+      "bytes": 2669,
+      "sha256": "6d95c782015e1845483fc1c410f889ce7576f34a0e6550f81ac4e2c59277fd75"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/heat-cuda.time": {
+      "bytes": 930,
+      "sha256": "28ccb30cd62e7bbf43029a9f0a5ce603ecbea8e454d58a7c4562b9189e14b6ea"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/heat-serial-fields/heat-2d.vtu": {
+      "bytes": 8927,
+      "sha256": "6a3b6358e0ee2146e4859d38d96850ad52dc2b9489dbaa4ff0eac973ee1aaaa6"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/heat-serial-fields/heat-3d.vtu": {
+      "bytes": 20496,
+      "sha256": "7069f9381d0eebf67e3b5be957d67b29a08585bee9298f95a8f621fdf4b4749b"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/heat-serial.execution.json": {
+      "bytes": 532,
+      "sha256": "0715768e9ba3b1a5c3bb9c0de1d7d9f9cc5db67d4f132e5eb5aca792b286ae2c"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/heat-serial.log": {
+      "bytes": 2669,
+      "sha256": "9de14c3c8a3a83e1b3489a311e097f80d8c9d166a6bfb067c3ff6b74d8c5a27d"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/heat-serial.time": {
+      "bytes": 932,
+      "sha256": "9fdb7b2b2e81b073ccb8b64a68c74f3c23f6d1077134901b267af210b57755d4"
+    },
+    "docs/assets/data/portable-regularization-q1-20261216/phase-field/parity.json": {
+      "bytes": 1450,
+      "sha256": "a6e853c4b1d371c5ae5fc129742bfe4a1510682e86a8556e0ac47ef36ad5d198"
+    },
     "docs/assets/data/portable-scale-residual-failure-20261216/README.md": {
       "bytes": 568,
       "sha256": "264d958a77f9d960bbfcfa1db45a63af910dcf3d133e3ff36b2f3fa933625619"
@@ -4410,5 +4766,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "a6eb8552d7e75e69c83e96ca61c29dcb0c420db015da754614039571cd73693f"
+  "spec_sha256": "0234e33b384e75328543055150de939e09e0cbbafe5c75ba820f1f7f63a2c9ed"
 }

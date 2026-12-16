@@ -21,6 +21,14 @@ transpose filter chain, with nonlinear physical-volume OC bisection.
 Serial/CUDA beta 4 and 8 checks pass in both dimensions and physics;
 centered compliance and volume derivative gaps are at most 3.14e−9.
 See [projection evidence](docs/assets/data/portable-projection-q1-20261216/).
+The remaining scale cases run separately in session 23259 under
+`/tmp/topd2-portable-scale-other-20261216`; they use the same frozen
+executables and caps. Optional gradient, double-well and phase-field
+regularization now pass Serial/CUDA reference, volume and centered
+derivative checks in both dimensions and physics. The largest derivative
+gap is 3.22e−9 and total objective histories match at printed precision.
+See [regularization evidence](docs/assets/data/portable-regularization-q1-20261216/).
+Build outputs remain in the separate projection directories.
 The production switch matrix remains open.
 
 **December 16 checkpoint: Stage 5 portable operators.** Standalone Q1

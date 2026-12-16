@@ -337,6 +337,16 @@
       "source_revision": "cf3b12e9e86339b8b5503469b47f6e86892f7c45"
     },
     {
+      "run_id": "portable-regularization-q1",
+      "cases": [],
+      "report": "benchmarks/portable-heat-elasticity-q1.md",
+      "artifacts": "docs/assets/data/portable-regularization-q1-20261216",
+      "classification": "prototype-parity",
+      "reproduce": "See linked report and portable runners",
+      "limits": "120 s; 4 GiB host RSS; 6 GiB sampled device; one thread",
+      "source_revision": "0c1286daf8f3a5f1bb98252be55d369676458ee5"
+    },
+    {
       "run_id": "portable-projection-q1",
       "cases": [],
       "report": "benchmarks/portable-heat-elasticity-q1.md",

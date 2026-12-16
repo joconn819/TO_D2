@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-cuda/projection-bin/portable_elasticity_q1",
+    "/tmp/topd2-regularization-double-well-20261216/elasticity-cuda-fields",
+    "--jacobi",
+    "--filter-radius",
+    "0.2",
+    "--projection-beta",
+    "4.0",
+    "--regularization",
+    "double-well"
+  ],
+  "executable_sha256": "50b1f182e1ff05f0853497970434c36b2ff070de61fad63dabdf97f4ee1734e2",
+  "return_code": 0,
+  "elapsed_seconds": 1.1079729899647646,
+  "stop": null,
+  "peak_host_bytes": 309153792,
+  "sampled_peak_device_bytes": 113246208
+}

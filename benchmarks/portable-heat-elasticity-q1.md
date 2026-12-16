@@ -139,5 +139,20 @@ gates pass. These are fixed beta, five-update small-box runs.
 
 Add `--projection-beta 4` to the filtered runner command above to
 reproduce the first set. The accepted beta range is 1 through 8.
-Robust projection, continuation, regularization and other production
-switches remain outside this prototype.
+## Density regularization
+
+The optional `--regularization gradient|double-well|phase-field` adds
+the existing density penalty and its physical gradient to the compliance
+objective. The prototype fixes weight 0.01 and length scale 0.1. OC
+uses the combined design gradient; the output field named compliance
+gradient remains the physical compliance gradient.
+
+[Regularization evidence](../docs/assets/data/portable-regularization-q1-20261216/)
+covers all three penalties with beta 4 and radius 0.2, plus phase-field
+with identity mapping. Both physics and dimensions pass on Serial and
+CUDA. The maximum centered derivative discrepancy is 3.22e−9; total
+objective histories match at printed precision. The host penalty value
+is evaluated independently for the derivative check.
+
+Robust projection, continuation and other production switches remain
+outside this prototype.

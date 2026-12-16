@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-serial/projection-bin/portable_elasticity_q1",
+    "/tmp/topd2-regularization-double-well-20261216/elasticity-serial-fields",
+    "--jacobi",
+    "--filter-radius",
+    "0.2",
+    "--projection-beta",
+    "4.0",
+    "--regularization",
+    "double-well"
+  ],
+  "executable_sha256": "5a086e955966c894d37aac319b9ca87daca0a3e30a1f0e49eb8c246d51e18e51",
+  "return_code": 0,
+  "elapsed_seconds": 1.1601693170377985,
+  "stop": null,
+  "peak_host_bytes": 107991040,
+  "sampled_peak_device_bytes": 0
+}

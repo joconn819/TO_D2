@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-serial/projection-bin/portable_heat_q1",
+    "/tmp/topd2-regularization-identity-20261216/heat-serial-fields",
+    "--jacobi",
+    "--regularization",
+    "phase-field"
+  ],
+  "executable_sha256": "1b9fa432f731e0527349b0773627758575c026b3c1183ae95d63abb8c7cb5695",
+  "return_code": 0,
+  "elapsed_seconds": 0.6074383240193129,
+  "stop": null,
+  "peak_host_bytes": 96165888,
+  "sampled_peak_device_bytes": 0
+}

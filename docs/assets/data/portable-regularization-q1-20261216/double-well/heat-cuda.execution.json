@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-cuda/projection-bin/portable_heat_q1",
+    "/tmp/topd2-regularization-double-well-20261216/heat-cuda-fields",
+    "--jacobi",
+    "--filter-radius",
+    "0.2",
+    "--projection-beta",
+    "4.0",
+    "--regularization",
+    "double-well"
+  ],
+  "executable_sha256": "dcc9e5415bb6472a36a4e598dcd429aeef80eb2ccb4bb9d57b74ea93b941ad95",
+  "return_code": 0,
+  "elapsed_seconds": 0.7452632500207983,
+  "stop": null,
+  "peak_host_bytes": 303403008,
+  "sampled_peak_device_bytes": 113246208
+}
