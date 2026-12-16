@@ -1,0 +1,27 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-cuda/projection-bin/portable_heat_q1",
+    "/tmp/topd2-material-ramp-continued-20261216/heat-cuda-fields",
+    "--jacobi",
+    "--filter-radius",
+    "0.2",
+    "--projection-beta",
+    "4.0",
+    "--regularization",
+    "phase-field",
+    "--material",
+    "ramp",
+    "--material-parameter",
+    "0.0",
+    "--material-final",
+    "3.0",
+    "--material-steps",
+    "5"
+  ],
+  "executable_sha256": "a04105cd3e20ece45077120f57563080018bcf3fa2fc612eebe60414dcc90043",
+  "return_code": 0,
+  "elapsed_seconds": 0.735555645020213,
+  "stop": null,
+  "peak_host_bytes": 303820800,
+  "sampled_peak_device_bytes": 113246208
+}

@@ -31,6 +31,10 @@ derivative checks in both dimensions and physics. The largest derivative
 gap is 3.22e−9 and total objective histories match at printed precision.
 See [regularization evidence](docs/assets/data/portable-regularization-q1-20261216/).
 Build outputs remain in the separate projection directories.
+SIMP/RAMP linear and continued material parameters now pass the same
+checks with phase-field regularization and projection. The largest
+centered derivative gap is 8.18e−9; see
+[material evidence](docs/assets/data/portable-material-q1-20261216/).
 The production switch matrix remains open.
 
 **December 16 checkpoint: Stage 5 portable operators.** Standalone Q1

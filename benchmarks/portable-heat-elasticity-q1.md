@@ -154,5 +154,17 @@ CUDA. The maximum centered derivative discrepancy is 3.22e−9; total
 objective histories match at printed precision. The host penalty value
 is evaluated independently for the derivative check.
 
-Robust projection, continuation and other production switches remain
-outside this prototype.
+## Material interpolation
+
+The portable path accepts SIMP and RAMP using the application's material
+kernels. `--material-parameter` sets the initial exponent or RAMP
+parameter. Set both `--material-final` and `--material-steps` for linear
+continuation. The state and derivative use the current parameter.
+
+[Material evidence](../docs/assets/data/portable-material-q1-20261216/)
+covers linear SIMP p=1 and RAMP q=0, plus continuation from each to 3.
+The four configurations combine filtering, beta 4 and phase-field
+regularization. Both physics and dimensions pass on Serial and CUDA;
+the maximum centered derivative discrepancy is 8.18e−9. Histories match
+at printed precision. Robust projection and other production switches
+remain outside this prototype.

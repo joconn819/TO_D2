@@ -1,0 +1,23 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-serial/projection-bin/portable_heat_q1",
+    "/tmp/topd2-material-ramp-linear-20261216/heat-serial-fields",
+    "--jacobi",
+    "--filter-radius",
+    "0.2",
+    "--projection-beta",
+    "4.0",
+    "--regularization",
+    "phase-field",
+    "--material",
+    "ramp",
+    "--material-parameter",
+    "0.0"
+  ],
+  "executable_sha256": "af48c3e1cd7ea87835d372b068e244c2e2431e245abbc6c294d8f848cdccd5aa",
+  "return_code": 0,
+  "elapsed_seconds": 0.6076752730295993,
+  "stop": null,
+  "peak_host_bytes": 95932416,
+  "sampled_peak_device_bytes": 0
+}

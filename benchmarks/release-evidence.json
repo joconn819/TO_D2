@@ -337,6 +337,16 @@
       "source_revision": "cf3b12e9e86339b8b5503469b47f6e86892f7c45"
     },
     {
+      "run_id": "portable-material-q1",
+      "cases": [],
+      "report": "benchmarks/portable-heat-elasticity-q1.md",
+      "artifacts": "docs/assets/data/portable-material-q1-20261216",
+      "classification": "prototype-parity",
+      "reproduce": "See linked report and portable runner",
+      "limits": "120 s; 4 GiB host RSS; 6 GiB sampled device; one thread",
+      "source_revision": "ffb9391cf8bab215bef827bc1c76fb70d6711e5a"
+    },
+    {
       "run_id": "portable-scale-heat3d",
       "cases": [],
       "report": "benchmarks/portable-scale-results.md",
