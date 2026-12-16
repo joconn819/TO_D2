@@ -1,6 +1,7 @@
 #include "ElasticityGmshSolidReanalysis.hpp"
 
 #include "Material.hpp"
+#include "../Responses/ElasticityStress.hpp"
 
 #include <deal.II/base/function_lib.h>
 #include <deal.II/base/quadrature_lib.h>
@@ -335,6 +336,34 @@ namespace topd2
           std::hypot(displacement_value[0], displacement_value[1]));
       }
 
+    double maximum_sampled_von_mises_stress = 0.0;
+    unsigned int stress_sample_count = 0;
+    std::vector<SymmetricTensor<2, 2>> sampled_strains(quadrature.size());
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      if (problem.retained_active_cells[cell->active_cell_index()])
+        {
+          fe_values.reinit(cell);
+          cell->get_dof_indices(local_dof_indices);
+          for (unsigned int i = 0; i < dofs_per_cell; ++i)
+            local_solution(i) = solution(local_dof_indices[i]);
+          fe_values[displacement].get_function_symmetric_gradients(
+            local_solution, sampled_strains);
+          for (unsigned int q = 0; q < quadrature.size(); ++q)
+            {
+              const auto &strain = sampled_strains[q];
+              const auto stress = problem.plane_stress ?
+                evaluate_plane_stress_von_mises(
+                  strain[0][0], strain[1][1], strain[0][1],
+                  problem.young_modulus, problem.poisson_ratio) :
+                evaluate_plane_strain_von_mises(
+                  strain[0][0], strain[1][1], strain[0][1],
+                  problem.young_modulus, problem.poisson_ratio);
+              maximum_sampled_von_mises_stress = std::max(
+                maximum_sampled_von_mises_stress, stress.value);
+              ++stress_sample_count;
+            }
+        }
+
     ElasticityGmshSolidReanalysisResult result;
     result.dofs = dof_handler.n_dofs();
     result.retained_cells = retained_cells;
@@ -347,6 +376,9 @@ namespace topd2
     result.relative_vertical_force_imbalance =
       std::abs(support_reaction + applied_force) /
       std::max(std::abs(applied_force), 1e-30);
+    result.maximum_sampled_von_mises_stress =
+      maximum_sampled_von_mises_stress;
+    result.stress_sample_count = stress_sample_count;
     return result;
   }
 }

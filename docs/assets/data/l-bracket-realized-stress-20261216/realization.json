@@ -1,0 +1,44 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "InnerLoad"
+    ],
+    "supports": [
+      "TopSupport"
+    ]
+  },
+  "geometry": {
+    "area": 0.35750000000000004,
+    "enclosed_volume": 0.03575,
+    "extrusion_thickness": 0.1
+  },
+  "mesh": {
+    "dimensions": [
+      20,
+      20
+    ],
+    "spacing": [
+      0.05,
+      0.05
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "l-bracket-20x20-ks-stress-feasible-realized",
+  "threshold": 0.3,
+  "units": "m",
+  "validation": {
+    "active_domain_area": 0.64,
+    "active_mesh_cell_count": 256,
+    "attachment_added_area": 0.010000000000000002,
+    "attachment_added_cells": 4,
+    "boundary_loop_count": 5,
+    "consistently_oriented": true,
+    "notch_cells_preserved_as_void": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.35750000000000004,
+    "threshold_retained_cell_count": 139,
+    "triangle_count": 900,
+    "volume_relative_error": 1.9409493437502735e-16,
+    "watertight": true
+  }
+}

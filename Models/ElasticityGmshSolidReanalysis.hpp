@@ -31,6 +31,8 @@ namespace topd2
     double vertical_support_reaction = 0.0;
     double relative_free_residual = 0.0;
     double relative_vertical_force_imbalance = 0.0;
+    double maximum_sampled_von_mises_stress = 0.0;
+    unsigned int stress_sample_count = 0;
   };
 
   ElasticityGmshSolidReanalysisResult

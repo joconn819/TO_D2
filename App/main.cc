@@ -3710,7 +3710,11 @@ int main(int argc, char **argv)
                     << ",\"relative_free_residual\":"
                     << result.relative_free_residual
                     << ",\"relative_vertical_force_imbalance\":"
-                    << result.relative_vertical_force_imbalance << "}\n";
+                    << result.relative_vertical_force_imbalance
+                    << ",\"maximum_sampled_von_mises_stress\":"
+                    << result.maximum_sampled_von_mises_stress
+                    << ",\"stress_sample_count\":"
+                    << result.stress_sample_count << "}\n";
           return EXIT_SUCCESS;
         }
       if (options.count("--gmsh-elasticity-optimize") != 0)

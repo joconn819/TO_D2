@@ -1,0 +1,12 @@
+{
+  "applied_vertical_force": -1,
+  "compliance": 155.86050760415708,
+  "dofs": 594,
+  "maximum_displacement": 165.81046462878774,
+  "maximum_sampled_von_mises_stress": 16.82375502811496,
+  "relative_free_residual": 2.445802369354441e-13,
+  "relative_vertical_force_imbalance": 4.263256414560601e-14,
+  "retained_cells": 143,
+  "stress_sample_count": 572,
+  "vertical_support_reaction": 0.9999999999999574
+}

@@ -61,6 +61,9 @@ int main()
       !close(full_solid.compliance, reference.compliance, 1e-9) ||
       !close(full_solid.applied_vertical_force,
              reference.applied_vertical_force, 1e-12) ||
+      full_solid.stress_sample_count !=
+        4 * triangulation.n_active_cells() ||
+      !(full_solid.maximum_sampled_von_mises_stress > 0.0) ||
       full_solid.relative_free_residual > 1e-10 ||
       full_solid.relative_vertical_force_imbalance > 1e-9)
     {
@@ -106,6 +109,8 @@ int main()
     topd2::solve_elasticity_gmsh_solid_mask(problem);
   if (reduced_direct.retained_cells + 1 != triangulation.n_active_cells() ||
       reduced_direct.dofs != reference.dofs ||
+      reduced_direct.stress_sample_count != 4 * reduced_direct.retained_cells ||
+      !(reduced_direct.maximum_sampled_von_mises_stress > 0.0) ||
       !std::isfinite(reduced_direct.maximum_displacement) ||
       reduced_direct.maximum_displacement <= 0.0 ||
       !close(reduced_cg_jacobi.compliance, reduced_direct.compliance, 1e-8) ||

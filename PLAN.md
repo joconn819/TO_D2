@@ -270,8 +270,7 @@ and remain iteration-limited. The native 3D true-notch pilot retains its
 conservative sampled KS measure and is independently checked against the
 reference at bounded meshes. Fixed-density mesh screens show the 2D reference
 is approaching a limit and the 3D trend improves with refinement, but optimized
-design mesh convergence, sampled-peak guarantees, broader 3D case integration
-and realized-solid stress checks remain open.
+optimized-design mesh convergence, sampled-peak guarantees, and broader 3D case integration remain open. Stress sampling on one thresholded 2D realized solid is now implemented and exercised. The 20×20 feasible case at density threshold 0.3 retains 143 cells and reports 16.8238 maximum sampled von Mises stress over 572 quadrature samples; free residual is 2.45e−13 and force imbalance 4.26e−14. This is a sampled field on one realized geometry, not a continuous peak guarantee or 3D realization result. Threshold 0.5 produces a point-contact boundary rejected by the current profile tracer. Broader threshold robustness, 3D realization/stress reporting, optimized-design mesh convergence and the 3D topology ladder remain open.
 
 The serialized full build, Python suite, and 254-test CPU CTest suite pass.
 Earlier failures involving stale output expectations, inherited memory
