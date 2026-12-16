@@ -1,6 +1,6 @@
 # TO_D2 development plan
 
-**Active checkpoint: Stage 5 scale residual repair, December 16.** The
+**Active checkpoint: Stage 5 projection and scale, December 16.** The
 512×256 heat Jacobi pilots on Serial and CUDA completed two states but
 failed the declared 1e−10 recomputed-residual gate (3.49e−10 and
 3.47e−10). The suite was stopped before any 20-update run or other pilot.
@@ -9,10 +9,18 @@ preserve binary hashes and resources. The revised solver adds up to three
 CG restarts from the current state on a true-residual miss. A two-field
 density filter now passes Serial/CUDA small reference and centered
 derivative checks in both dimensions; see [filtered evidence](docs/assets/data/portable-filter-q1-20261216/).
-The heat 2D scale retry with the revised solver is running in session
-25823, under `/tmp/topd2-portable-scale-restart-20261216`. It uses the
-600 s pilot and 3,600 s full-run caps. Do not duplicate. Afterward inspect
-the records, continue eligible independent scale cases, and publish.
+The revised heat 2D pilots pass on Serial and CUDA (maximum residuals
+4.38e−11 and 3.64e−11). The eligible 20-update scale retry is running in
+session 25823 under `/tmp/topd2-portable-scale-restart-20261216`. It uses
+the 600 s pilot and 3,600 s full-run caps. Do not duplicate or replace the
+executables in `build/repo-serial/verified-bin` and `build/repo-cuda` while
+it runs. New projection builds use separate output directories. Afterward
+inspect the records, continue eligible independent scale cases, and publish.
+The optional smooth projection uses the existing Heaviside kernel and
+transpose filter chain, with nonlinear physical-volume OC bisection.
+Serial/CUDA beta 4 and 8 checks pass in both dimensions and physics;
+centered compliance and volume derivative gaps are at most 3.14e−9.
+See [projection evidence](docs/assets/data/portable-projection-q1-20261216/).
 The production switch matrix remains open.
 
 **December 16 checkpoint: Stage 5 portable operators.** Standalone Q1

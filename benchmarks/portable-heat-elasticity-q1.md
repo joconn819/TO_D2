@@ -122,5 +122,22 @@ The original run did not proceed to 20 updates.
 Reproduce the filtered checks with `tools/run_portable_q1.py` using the
 four executable arguments, a fresh output directory, `--jacobi` and
 `--filter-radius 0.2`. The filter is a physical length on the unit box.
-Projection, regularization and other production switches remain outside
-this prototype.
+## Smooth projection
+
+The optional `--projection-beta 4` applies the existing smooth Heaviside
+map at threshold 0.5 after filtering. The device pulls compliance and
+volume gradients through the projection and filter transpose. Projected
+OC evaluates the actual physical volume for each multiplier trial.
+Initialization also enforces the physical volume target.
+
+[Beta 4 and 8 evidence](../docs/assets/data/portable-projection-q1-20261216/)
+covers both physics, dimensions and backends. Centered differences check
+the full compliance chain and volume derivative at two raw coordinates;
+the largest relative discrepancy is 3.14e−9. Objective histories match
+at printed precision and the volume, residual and assembled-reference
+gates pass. These are fixed beta, five-update small-box runs.
+
+Add `--projection-beta 4` to the filtered runner command above to
+reproduce the first set. The accepted beta range is 1 through 8.
+Robust projection, continuation, regularization and other production
+switches remain outside this prototype.

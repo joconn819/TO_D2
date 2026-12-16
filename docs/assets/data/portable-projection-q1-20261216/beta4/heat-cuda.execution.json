@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-cuda/projection-bin/portable_heat_q1",
+    "/tmp/topd2-projection-q1-beta4-20261216/heat-cuda-fields",
+    "--jacobi",
+    "--filter-radius",
+    "0.2",
+    "--projection-beta",
+    "4.0"
+  ],
+  "executable_sha256": "459c4c211523b0e3677658c01846d4f9afeafe04e1955a3da68c69b14b51abfe",
+  "return_code": 0,
+  "elapsed_seconds": 0.8829262409708463,
+  "stop": null,
+  "peak_host_bytes": 303214592,
+  "sampled_peak_device_bytes": 113246208
+}

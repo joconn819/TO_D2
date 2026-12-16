@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-cuda/projection-bin/portable_elasticity_q1",
+    "/tmp/topd2-projection-q1-beta4-20261216/elasticity-cuda-fields",
+    "--jacobi",
+    "--filter-radius",
+    "0.2",
+    "--projection-beta",
+    "4.0"
+  ],
+  "executable_sha256": "2b206ddd2ed407d72c003e8b8382195ae8c2a80d3c10a644933a6c9e8782978b",
+  "return_code": 0,
+  "elapsed_seconds": 1.1755967890494503,
+  "stop": null,
+  "peak_host_bytes": 308604928,
+  "sampled_peak_device_bytes": 113246208
+}
