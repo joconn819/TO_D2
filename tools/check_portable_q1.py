@@ -8,10 +8,11 @@ import re
 
 ROW = re.compile(r"dim=(\d+) iteration=(\d+) compliance=(\S+) residual=(\S+) cg=(\d+)")
 SUMMARY = re.compile(r"dim=(\d+) max_objective_relative_gap=(\S+) max_gradient_relative_gap=(\S+) max_residual=(\S+)")
+REGULARIZED = re.compile(r"dim=(\d+) iteration=(\d+) regularization=(\S+) total_objective=(\S+)")
 
 
 def read_log(path):
-    rows, summaries = {}, {}
+    rows, summaries, regularized = {}, {}, {}
     for line in path.read_text().splitlines():
         if m := ROW.fullmatch(line):
             dim, iteration = map(int, m.group(1, 2))
@@ -21,6 +22,12 @@ def read_log(path):
             if objective <= 0 or residual > 1e-10:
                 raise ValueError(f"{path}: invalid objective or residual")
             rows[dim, iteration] = objective
+        elif m := REGULARIZED.fullmatch(line):
+            key = tuple(map(int, m.group(1, 2)))
+            penalty, total = map(float, m.group(3, 4))
+            if key in regularized or not all(map(math.isfinite, (penalty, total))) or penalty < 0 or total <= 0:
+                raise ValueError(f"{path}: invalid regularized objective")
+            regularized[key] = total
         elif m := SUMMARY.fullmatch(line):
             dim = int(m.group(1))
             gaps = list(map(float, m.group(2, 3, 4)))
@@ -29,7 +36,9 @@ def read_log(path):
             summaries[dim] = gaps
     if set(rows) != {(d, i) for d in (2, 3) for i in range(6)} or set(summaries) != {2, 3}:
         raise ValueError(f"{path}: incomplete run")
-    return rows, summaries
+    if regularized and set(regularized) != set(rows):
+        raise ValueError(f"{path}: incomplete regularization history")
+    return rows, summaries, regularized
 
 
 def main():
@@ -41,8 +50,10 @@ def main():
     args = parser.parse_args()
     result = {}
     for physics in ("heat", "elasticity"):
-        serial, ss = read_log(getattr(args, f"{physics}_serial"))
-        cuda, cs = read_log(getattr(args, f"{physics}_cuda"))
+        serial, ss, sr = read_log(getattr(args, f"{physics}_serial"))
+        cuda, cs, cr = read_log(getattr(args, f"{physics}_cuda"))
+        if bool(sr) != bool(cr):
+            raise ValueError(f"{physics}: regularization mode mismatch")
         by_dim = {}
         for dim in (2, 3):
             gap = max(abs(serial[dim, i]-cuda[dim, i])/serial[dim, i] for i in range(6))
@@ -50,6 +61,11 @@ def main():
                 raise ValueError(f"{physics} {dim}D backend gap {gap}")
             by_dim[str(dim)] = dict(max_backend_objective_relative_gap=gap,
                                     serial_reference=ss[dim], cuda_reference=cs[dim])
+            if sr:
+                total_gap = max(abs(sr[dim, i]-cr[dim, i])/sr[dim, i] for i in range(6))
+                if total_gap > 1e-8:
+                    raise ValueError(f"{physics} {dim}D total objective gap {total_gap}")
+                by_dim[str(dim)]["max_backend_total_objective_relative_gap"] = total_gap
         result[physics] = by_dim
     content = json.dumps(result, indent=2) + "\n"
     if args.output:

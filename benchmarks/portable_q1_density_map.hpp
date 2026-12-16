@@ -2,6 +2,7 @@
 
 #include "../Design/DensityFilterOnTheFly.hpp"
 #include "../Design/DensityProjection.hpp"
+#include "../Design/DensityRegularization.hpp"
 #include <Kokkos_Core.hpp>
 #include <array>
 #include <algorithm>
@@ -15,6 +16,7 @@ template <int dim, typename ExecutionSpace>
 class PortableDensityMap
 {
   const unsigned int count;
+  const std::array<unsigned int, dim> sizes;
   const double beta;
   static constexpr double threshold = .5;
   std::unique_ptr<topd2::DensityFilterOnTheFly<ExecutionSpace>> filter;
@@ -25,12 +27,13 @@ public:
 
   Field design, physical, physical_gradient, design_gradient, volume_weight;
 private:
-  Field filtered, chain, trial, trial_filtered;
+  Field filtered, chain, trial, trial_filtered, regularization_gradient;
 public:
 
   PortableDensityMap(const std::array<unsigned int, dim> &sizes, const double radius,
                      const double projection_beta = 0.)
     : count(cell_count(sizes))
+    , sizes(sizes)
     , beta(projection_beta)
     , filter(make_filter(sizes, radius))
     , design("raw design", count)
@@ -42,6 +45,7 @@ public:
     , chain("projection chain", count)
     , trial("OC trial", count)
     , trial_filtered("OC filtered trial", count)
+    , regularization_gradient("physical regularization gradient", count)
   {
     Field ones("ones", count);
     Kokkos::deep_copy(ones, 1.);
@@ -114,14 +118,54 @@ public:
     filter->apply_transpose(chain, volume_weight);
   }
 
-  void pullback() const
+  double regularize(const topd2::DensityRegularizationOptions &options) const
   {
-    if (beta == 0.) { filter->apply_transpose(physical_gradient, design_gradient); return; }
-    const auto f = filtered, c = chain, g = physical_gradient;
+    const unsigned int nz = dim == 3 ? sizes[dim-1] : 1;
+    const double dz = dim == 3 ? 1./nz : 1.;
+    return topd2::evaluate_density_regularization<ExecutionSpace>(
+      physical, regularization_gradient, sizes[0], sizes[1], nz,
+      1./sizes[0], 1./sizes[1], dz, 1./count, options);
+  }
+
+  // Independent host value for centered checks of the full objective.
+  double reference_regularization(const std::vector<double> &rho,
+                                  const topd2::DensityRegularizationOptions &options) const
+  {
+    using Type = topd2::DensityRegularizationType;
+    if (options.type == Type::none) return 0.;
+    const bool gradient = options.type == Type::gradient || options.type == Type::phase_field;
+    const bool well = options.type == Type::double_well || options.type == Type::phase_field;
+    const unsigned int nx = sizes[0], ny = sizes[1], nz = dim == 3 ? sizes[dim-1] : 1;
+    double value = 0.;
+    for (unsigned int i = 0; i < count; ++i)
+      {
+        const double r = rho[i];
+        if (well) value += options.weight/options.length_scale*r*r*(1.-r)*(1.-r)/count;
+        if (gradient)
+          {
+            const auto edge = [&](const unsigned int j, const double inverse_h) {
+              const double delta = (rho[j]-r)*inverse_h;
+              return .5*options.weight*options.length_scale*delta*delta/count;
+            };
+            if (i%nx+1 < nx) value += edge(i+1, nx);
+            if ((i/nx)%ny+1 < ny) value += edge(i+nx, ny);
+            if (i/(nx*ny)+1 < nz) value += edge(i+nx*ny, nz);
+          }
+      }
+    return value;
+  }
+
+  void pullback(const bool regularized = false) const
+  {
+    if (beta == 0. && !regularized)
+      { filter->apply_transpose(physical_gradient, design_gradient); return; }
+    const auto f = filtered, c = chain, g = physical_gradient, reg = regularization_gradient;
     const double b = beta;
     Kokkos::parallel_for("projected gradient chain", count,
       KOKKOS_LAMBDA(const int i) {
-        c(i) = g(i)*topd2::smooth_heaviside_projection_derivative(f(i), b, threshold);
+        const double derivative = b > 0. ?
+          topd2::smooth_heaviside_projection_derivative(f(i), b, threshold) : 1.;
+        c(i) = (g(i)+(regularized ? reg(i) : 0.))*derivative;
       });
     filter->apply_transpose(chain, design_gradient);
   }

@@ -174,7 +174,8 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   std::unique_ptr<DensityMap> density_map;
   Field rho, gradient;
   Field energy("energy", nc);
-  if (options.filter_radius > 0. || options.projection_beta > 0.)
+  const bool regularized = options.regularization.type != topd2::DensityRegularizationType::none;
+  if (options.filter_radius > 0. || options.projection_beta > 0. || regularized)
     {
       density_map = std::make_unique<DensityMap>(sizes, options.filter_radius, options.projection_beta);
       rho = density_map->physical;
@@ -330,10 +331,18 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
       });
       if (density_map)
         {
-          density_map->pullback();
+          const double penalty = regularized ? density_map->regularize(options.regularization) : 0.;
+          density_map->pullback(regularized);
+          if (regularized)
+            std::cout << "dim=" << dim << " iteration=" << iteration
+                      << " regularization=" << penalty << " total_objective=" << objective+penalty << '\n';
           if (!options.scale_updates && iteration == 0)
             {
-              const double gap = density_map->check_derivative(reference);
+              const double gap = density_map->check_derivative([&](const std::vector<double> &density) {
+                auto result = reference(density);
+                result.first += density_map->reference_regularization(density, options.regularization);
+                return result;
+              });
               std::cout << "dim=" << dim << " filtered_derivative_relative_gap=" << gap << '\n';
               if (!std::isfinite(gap) || gap > 2e-5)
                 throw std::runtime_error("filtered compliance derivative check failed");

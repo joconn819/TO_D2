@@ -1,4 +1,5 @@
 #pragma once
+#include "../Design/DensityRegularization.hpp"
 #include <stdexcept>
 #include <cmath>
 #include <string>
@@ -11,6 +12,7 @@ struct PortableOptions
   bool jacobi = false;
   double filter_radius = 0.;
   double projection_beta = 0.;
+  topd2::DensityRegularizationOptions regularization;
 };
 
 inline PortableOptions portable_options(int argc, char **argv)
@@ -20,6 +22,18 @@ inline PortableOptions portable_options(int argc, char **argv)
     {
       const std::string arg(argv[i]);
       if (arg == "--jacobi") options.jacobi = true;
+      else if (arg == "--regularization")
+        {
+          if (++i == argc) throw std::runtime_error("--regularization requires gradient, double-well or phase-field");
+          const std::string kind(argv[i]);
+          using Type = topd2::DensityRegularizationType;
+          if (kind == "gradient") options.regularization.type = Type::gradient;
+          else if (kind == "double-well") options.regularization.type = Type::double_well;
+          else if (kind == "phase-field") options.regularization.type = Type::phase_field;
+          else throw std::runtime_error("unknown density regularization");
+          options.regularization.weight = .01;
+          options.regularization.length_scale = .1;
+        }
       else if (arg == "--projection-beta")
         {
           if (++i == argc) throw std::runtime_error("--projection-beta requires a value in [1, 8]");
