@@ -1,0 +1,10 @@
+{
+  "physics": "heat",
+  "dimension": 3,
+  "updates": 1,
+  "maximum_objective_relative_gap": 0.0,
+  "tolerance": 0.0001,
+  "passed": true,
+  "serial_cg_iterations": 452,
+  "cuda_cg_iterations": 452
+}

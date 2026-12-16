@@ -23,7 +23,9 @@ centered compliance and volume derivative gaps are at most 3.14e−9.
 See [projection evidence](docs/assets/data/portable-projection-q1-20261216/).
 The remaining scale cases run separately in session 23259 under
 `/tmp/topd2-portable-scale-other-20261216`; they use the same frozen
-executables and caps. Optional gradient, double-well and phase-field
+executables and caps. The 3D heat 20-update pair passed with 1.40e−12
+maximum objective gap; see [scale results](benchmarks/portable-scale-results.md).
+Optional gradient, double-well and phase-field
 regularization now pass Serial/CUDA reference, volume and centered
 derivative checks in both dimensions and physics. The largest derivative
 gap is 3.22e−9 and total objective histories match at printed precision.

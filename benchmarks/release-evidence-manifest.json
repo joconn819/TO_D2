@@ -84,6 +84,10 @@
       "bytes": 8563,
       "sha256": "34c74cb3aebf5e5dffefeed6737b350a84416c7e879d5ae295505d64b16e894e"
     },
+    "benchmarks/portable-scale-results.md": {
+      "bytes": 1076,
+      "sha256": "51d4a7981ed00d32314e7fb5243f1b232caf3f414e98923873bf0ab51994f076"
+    },
     "benchmarks/prismatic-cantilever-3d.md": {
       "bytes": 1693,
       "sha256": "c25a9705b83f84d976c17495419eee3e934842c2a5c9b016e3859de7e055d577"
@@ -4592,6 +4596,62 @@
       "bytes": 1450,
       "sha256": "a6e853c4b1d371c5ae5fc129742bfe4a1510682e86a8556e0ac47ef36ad5d198"
     },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-20-parity.json": {
+      "bytes": 222,
+      "sha256": "1ac1c8c8616334d1572fc539fc38a24bb02bf898dd62597c04b341b58c90306c"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-cuda-20/execution.json": {
+      "bytes": 597,
+      "sha256": "f2e09f4dc38d0f91bdfb27cfc9db19567a5d97bc3a56b3033fde742cafc3537e"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-cuda-20/run.log": {
+      "bytes": 1924,
+      "sha256": "3e47b3f247537b697e8feeda4394e4e0fdb9ec9c1c77fefe56795ecb3d18f046"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-cuda-20/run.time": {
+      "bytes": 811,
+      "sha256": "fbf9cca0a4a0d37b1a5983a8f32156dbe860bef728efc4fc6facc04b49a2c8c2"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-cuda-pilot/execution.json": {
+      "bytes": 594,
+      "sha256": "9b287a6a420bdc9aa3922d0fd411c334865e70b808a0653338478f2fdae1180f"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-cuda-pilot/run.log": {
+      "bytes": 436,
+      "sha256": "64e6d80178110b62de5fb2371eb83e5c5e038aed033b68a78b4e1b9230d5ea65"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-cuda-pilot/run.time": {
+      "bytes": 807,
+      "sha256": "224d70514d73401767a29ee796fd5bfc5e7857ccdd8358969306aaa1381346aa"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-pilot-parity.json": {
+      "bytes": 200,
+      "sha256": "9ac5d1a97aa87b98c2ef853e92a9a51dcc3bf8b23571bbdf3bfdfc0bb5ab8ca2"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-serial-20/execution.json": {
+      "bytes": 607,
+      "sha256": "f91733fe61143ab70d9137b7ac9f93c74b9e03641ccecc38634aa9c4a7014d75"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-serial-20/run.log": {
+      "bytes": 1931,
+      "sha256": "69d93cae6d1f768a73335b5609ddbd606b1bb5b828d06f4bd538836ff472904d"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-serial-20/run.time": {
+      "bytes": 826,
+      "sha256": "822812053e4bbccf4c0d5352acb63e584f7d5808f1f4455b32b592bb2584aa08"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-serial-pilot/execution.json": {
+      "bytes": 604,
+      "sha256": "0bf88916466b71ed28f705fab62c662faca3b2df83167de2c0d8434fd18dbab5"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-serial-pilot/run.log": {
+      "bytes": 442,
+      "sha256": "e9b7ec35e2df472b0e2c7118c746ca254963278defbb44ea3d5cd5507f7704ef"
+    },
+    "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-serial-pilot/run.time": {
+      "bytes": 823,
+      "sha256": "aa359d9f35a13b01ec45ea7a8ec1797b1f8fa27b601b122d189f2e7537abf71b"
+    },
     "docs/assets/data/portable-scale-residual-failure-20261216/README.md": {
       "bytes": 568,
       "sha256": "264d958a77f9d960bbfcfa1db45a63af910dcf3d133e3ff36b2f3fa933625619"
@@ -4766,5 +4826,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "0234e33b384e75328543055150de939e09e0cbbafe5c75ba820f1f7f63a2c9ed"
+  "spec_sha256": "e8a0af363d5d30372f7bb60c77d91e732ab7dd8ac7ab4313d658999098819587"
 }
