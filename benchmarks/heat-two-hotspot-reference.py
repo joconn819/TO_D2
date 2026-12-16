@@ -125,7 +125,7 @@ def selected_sink_rows(interval: dict, ny: int) -> list[int]:
     return rows
 
 
-def solve(case: dict) -> dict:
+def solve(case: dict, density=None) -> dict:
     mesh = case["mesh"]
     level = int(mesh.get("refinement_level", 0))
     if level < 0:
@@ -150,6 +150,16 @@ def solve(case: dict) -> dict:
                for v in (width, height, conductivity, background)):
         raise ValueError("width, height, conductivity, and background must be positive")
     hx, hy = width / nx, height / ny
+    if density is not None:
+        density = np.asarray(density, dtype=np.float64)
+        if (density.shape != (ny, nx) or not np.all(np.isfinite(density)) or
+                np.any((density < 0) | (density > 1))):
+            raise ValueError("density must be a finite [0,1] field on the case grid")
+    opt = case.get("optimization", {})
+    floor = float(opt.get("minimum_conductivity_ratio", 0.001))
+    penalty = float(opt.get("penalty", 3.0))
+    if not 0 <= floor <= 1 or not math.isfinite(penalty) or penalty <= 0:
+        raise ValueError("invalid SIMP conductivity")
     load = case["load"]
     sinks = sink_intervals(load)
     regions = source_regions(load)
@@ -167,6 +177,8 @@ def solve(case: dict) -> dict:
 
     for j in range(ny):
         for i in range(nx):
+            cell_k = conductivity if density is None else conductivity * (
+                floor + (1-floor) * density[j, i]**penalty)
             nodes = np.array((j * (nx + 1) + i,
                               j * (nx + 1) + i + 1,
                               (j + 1) * (nx + 1) + i,
@@ -188,7 +200,7 @@ def solve(case: dict) -> dict:
                         source += region["intensity"]
                         amount = region["intensity"] * jacobian_weight
                         region_integrals[region_index] += amount
-                element_stiffness += conductivity * (
+                element_stiffness += cell_k * (
                     physical_gradients @ physical_gradients.T) * jacobian_weight
                 element_load += shape * source * jacobian_weight
             stiffness[np.ix_(nodes, nodes)] += element_stiffness
@@ -200,6 +212,8 @@ def solve(case: dict) -> dict:
     for patch_index, rows in enumerate(sink_rows):
         patch_nodes = set()
         for row in rows:
+            cell_k = conductivity if density is None else conductivity * (
+                floor + (1-floor) * density[row, 0]**penalty)
             patch_nodes.add(row * (nx + 1))
             patch_nodes.add((row + 1) * (nx + 1))
         if boundary_union.intersection(patch_nodes):
@@ -236,7 +250,7 @@ def solve(case: dict) -> dict:
                 _, ref_gradients = q1_shape(0.0, s)
                 physical_gradients = ref_gradients * np.array((1.0 / hx, 1.0 / hy))
                 gradient_x = float(local_temperature @ physical_gradients[:, 0])
-                outward_flux = -conductivity * gradient_x * outward_normal_x
+                outward_flux = -cell_k * gradient_x * outward_normal_x
                 patch_fluxes[patch_index] += outward_flux * hy / 2.0
 
     total_generated_heat = background_integral + sum(region_integrals)

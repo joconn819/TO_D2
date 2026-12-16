@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**Task 8.D.2 two-sink refinement, December 16.** The 48×32 design reaches
+change tolerance at 109 updates and matches independent Q1 responses. A
+connected mask repair retains 614 cells (39.97% area) and passes per-sink
+heat balance. The raw 0.5 threshold has two components. See the
+[two-sink report](benchmarks/heat-two-sinks-2d.md).
+
 **Task 8.B.7 displacement constraint, December 16.** The 32×16 case reaches
 change tolerance at 104 updates and independent Q1 responses agree within
 1.08e−8. The bound is inactive at the solution; a tighter bound failed MMA

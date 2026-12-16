@@ -1,0 +1,5 @@
+{
+  "threshold": 0.5,
+  "exit_code": 2,
+  "reason": "occupancy must be one edge-connected component; found 2"
+}
