@@ -162,7 +162,7 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   Field rho, gradient;
   Field energy("energy", nc);
   const bool regularized = options.regularization.type != topd2::DensityRegularizationType::none;
-  if (options.filter_radius > 0. || options.projection_beta > 0. || regularized)
+  if (options.filter_radius > 0. || options.projection_beta > 0. || regularized || options.mma)
     {
       density_map = std::make_unique<DensityMap>(
         sizes, options.filter_radius, options.projection_beta, options.robust_offset);
@@ -267,6 +267,7 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   double solve_seconds = 0., reference_seconds = 0., maximum_volume = 0.;
   double diagonal_seconds = 0.;
   unsigned int residual_restarts = 0;
+  unsigned int mma_volume_corrections = 0;
   const unsigned int updates = options.scale_updates ? options.scale_updates : 5;
   DiagonalMatrix<DeviceVector> preconditioner;
   const auto setup_done = Clock::now();
@@ -349,7 +350,8 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
         sum += volume_density(i)/n;
       }, volume);
       maximum_volume = std::max(maximum_volume, volume);
-      if (!std::isfinite(volume) || std::abs(volume-.4) > 1e-8)
+      if (!std::isfinite(volume) || volume > .4+1e-10 ||
+          (!options.mma && std::abs(volume-.4) > 1e-8))
         throw std::runtime_error("portable OC volume gate failed");
       if (!options.scale_updates && (iteration == 0 || iteration == updates))
         {
@@ -376,7 +378,8 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
       if (iteration == updates) break;
       if (density_map)
         {
-          density_map->update();
+          if (options.mma) mma_volume_corrections += density_map->update_mma();
+          else density_map->update();
           continue;
         }
       // Identity mapping and an area/volume weighted OC update on the device.
@@ -404,6 +407,8 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   if (!options.output.empty()) write_portable_q1<dim>(options.output, "heat", dofs, op.data, state,
     rho, gradient, sizes, density_map ? density_map->nominal_field() : Field(),
     density_map ? density_map->dilated_field() : Field());
+  if (options.mma)
+    std::cout << "dim=" << dim << " mma_volume_corrections=" << mma_volume_corrections << '\n';
   std::cout << "dim=" << dim << " setup_seconds=" << seconds(start, setup_done)
             << " solve_seconds=" << solve_seconds << " residual_restarts=" << residual_restarts
             << " diagonal_seconds=" << diagonal_seconds
@@ -430,6 +435,7 @@ int main(int argc, char **argv)
       const auto options = portable_options(argc, argv);
       std::cout << "execution_space=" << Kokkos::DefaultExecutionSpace::name()
                 << " preconditioner=" << (options.jacobi ? "jacobi" : "identity")
+                << " optimizer=" << (options.mma ? "MMA" : "OC")
                 << " filter_radius=" << options.filter_radius
                 << " projection_beta=" << options.projection_beta
                 << " robust_offset=" << options.robust_offset

@@ -3,6 +3,7 @@
 #include "../Design/DensityFilterOnTheFly.hpp"
 #include "../Design/DensityProjection.hpp"
 #include "../Design/DensityRegularization.hpp"
+#include "../Optimizers/ConstrainedMovingAsymptotes.hpp"
 #include <Kokkos_Core.hpp>
 #include <array>
 #include <algorithm>
@@ -30,6 +31,10 @@ public:
 private:
   Field filtered, chain, trial, trial_filtered, regularization_gradient;
   Field dilated, nominal;
+  Field mma_candidate;
+  using MMA = topd2::ConstrainedMovingAsymptotes<ExecutionSpace>;
+  typename MMA::ConstraintGradientView mma_volume_gradient;
+  MMA mma;
 public:
 
   PortableDensityMap(const std::array<unsigned int, dim> &sizes, const double radius,
@@ -250,6 +255,64 @@ public:
         x(i) = fmax(.001, fmax(x(i)-.1, fmin(1., fmin(x(i)+.1, candidate))));
       });
     apply();
+  }
+
+  double trial_volume() const
+  {
+    filter->apply(trial, trial_filtered);
+    const auto f = trial_filtered;
+    const double b = beta, eta = threshold-offset;
+    double volume = 0.;
+    Kokkos::parallel_reduce("MMA physical volume", count,
+      KOKKOS_LAMBDA(const int i, double &sum) {
+        sum += b > 0. ? topd2::smooth_heaviside_projection(f(i), b, eta) : f(i);
+      }, volume);
+    return volume/count;
+  }
+
+  // Correct nonlinear physical volume while respecting the raw move bounds.
+  bool update_mma()
+  {
+    if (!mma_candidate.extent(0))
+      {
+        mma_candidate = Field("MMA candidate", count);
+        mma_volume_gradient = typename MMA::ConstraintGradientView("MMA volume gradient", 1, count);
+      }
+    const auto w = volume_weight;
+    const auto cg = mma_volume_gradient;
+    const unsigned int n = count;
+    Kokkos::parallel_for("MMA volume gradient", n,
+      KOKKOS_LAMBDA(const int i) { cg(0,i) = w(i)/n; });
+    const auto v = volume_field();
+    double volume = 0.;
+    Kokkos::parallel_reduce("MMA current volume", n,
+      KOKKOS_LAMBDA(const int i, double &sum) { sum += v(i)/n; }, volume);
+    mma.update(design, design_gradient, mma_volume_gradient, {volume-.4},
+               mma_candidate, .1, .001, 1.);
+    Kokkos::deep_copy(trial, mma_candidate);
+    const bool corrected = trial_volume() > .4;
+    if (corrected)
+      {
+        const auto x = design, candidate = mma_candidate, t = trial;
+        double lo = 0., hi = .2;
+        for (unsigned int step = 0; step < 48; ++step)
+          {
+            const double shift = .5*(lo+hi);
+            Kokkos::parallel_for("MMA volume correction trial", n,
+              KOKKOS_LAMBDA(const int i) {
+                t(i) = fmax(.001, fmax(x(i)-.1, candidate(i)-shift));
+              });
+            if (trial_volume() > .4) lo = shift; else hi = shift;
+          }
+        const double shift = hi;
+        Kokkos::parallel_for("MMA volume correction", n,
+          KOKKOS_LAMBDA(const int i) {
+            t(i) = fmax(.001, fmax(x(i)-.1, candidate(i)-shift));
+          });
+      }
+    Kokkos::deep_copy(design, trial);
+    apply();
+    return corrected;
   }
 
   // Check the full filter chain against independent re-solves on a small mesh.

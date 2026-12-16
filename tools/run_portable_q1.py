@@ -54,12 +54,13 @@ def device_rss(pid):
 
 def run(exe, backend, physics, root, env, jacobi=False, filter_radius=0., projection_beta=0.,
         regularization=None, material="simp", material_parameter=3., material_final=None,
-        material_steps=0, robust_offset=0.):
+        material_steps=0, robust_offset=0., optimizer="oc"):
     name = f"{physics}-{backend}"
     fields = root / f"{name}-fields"
     command = [str(exe), str(fields)]
     if jacobi:
         command.append("--jacobi")
+    command.extend(["--optimizer", optimizer])
     if filter_radius:
         command.extend(["--filter-radius", str(filter_radius)])
     if projection_beta:
@@ -110,6 +111,7 @@ def main():
             parser.add_argument(f"--{physics}-{backend}", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--jacobi", action="store_true")
+    parser.add_argument("--optimizer", choices=("oc", "mma"), default="oc")
     parser.add_argument("--filter-radius", type=float, default=0.)
     parser.add_argument("--projection-beta", type=float, default=0.)
     parser.add_argument("--robust-offset", type=float, default=0.)
@@ -145,7 +147,7 @@ def main():
                       projection_beta=args.projection_beta, regularization=args.regularization,
                       material=args.material, material_parameter=args.material_parameter,
                       material_final=args.material_final, material_steps=args.material_steps,
-                      robust_offset=args.robust_offset)
+                      robust_offset=args.robust_offset, optimizer=args.optimizer)
     (root / "environment.json").write_text(json.dumps(provenance, indent=2)+"\n")
     env = os.environ.copy()
     env.pop("DISPLAY", None)
@@ -157,7 +159,8 @@ def main():
             exe = getattr(args, f"{physics}_{backend}").resolve()
             ok = run(exe, backend, physics, root, env, args.jacobi, args.filter_radius,
                      args.projection_beta, args.regularization, args.material, args.material_parameter,
-                     args.material_final, args.material_steps, args.robust_offset) and ok
+                     args.material_final, args.material_steps, args.robust_offset,
+                     args.optimizer) and ok
     if not ok:
         raise SystemExit("one or more runs failed; inspect execution records")
     subprocess.run(["python3", str(ROOT / "tools/check_portable_q1.py"),

@@ -11,6 +11,7 @@ struct PortableOptions
   unsigned int scale_updates = 0;
   unsigned int dimension = 0;
   bool jacobi = false;
+  bool mma = false;
   double filter_radius = 0.;
   double projection_beta = 0.;
   double robust_offset = 0.;
@@ -36,6 +37,14 @@ inline PortableOptions portable_options(int argc, char **argv)
     {
       const std::string arg(argv[i]);
       if (arg == "--jacobi") options.jacobi = true;
+      else if (arg == "--optimizer")
+        {
+          if (++i == argc) throw std::runtime_error("--optimizer requires oc or mma");
+          const std::string kind(argv[i]);
+          if (kind == "mma") options.mma = true;
+          else if (kind == "oc") options.mma = false;
+          else throw std::runtime_error("unknown portable optimizer");
+        }
       else if (arg == "--material")
         {
           if (++i == argc) throw std::runtime_error("--material requires simp or ramp");

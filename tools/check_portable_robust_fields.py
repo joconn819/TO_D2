@@ -28,7 +28,7 @@ def values(array):
     return struct.unpack(f"<{len(raw)//struct.calcsize(fmt)}{fmt}", raw)
 
 
-def check(path):
+def check(path, allow_slack=False):
     root = ET.parse(path).getroot()
     if root.get("byte_order") != "LittleEndian" or root.get("compressor") != "vtkZLibDataCompressor":
         raise ValueError("unsupported VTU encoding")
@@ -42,19 +42,20 @@ def check(path):
         if not all(map(math.isfinite, (e, n, d))) or not -2e-6 <= e <= n+2e-6 or not n <= d+2e-6 or d > 1+2e-6:
             raise ValueError("robust density ordering failed")
     volume = math.fsum(dilated)/len(dilated)
-    if abs(volume-.4) > 2e-6:
-        raise ValueError(f"dilated volume {volume} differs from target")
+    if volume > .4+2e-6 or (not allow_slack and abs(volume-.4) > 2e-6):
+        raise ValueError(f"dilated volume {volume} violates target")
     return {"samples": len(eroded), "dilated_volume": volume}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
+    parser.add_argument("--allow-slack", action="store_true", help="check an inequality volume bound")
     args = parser.parse_args()
     files = sorted(args.root.glob("*-fields/*.vtu"))
     if len(files) != 8:
         raise SystemExit("expected eight Serial/CUDA field files")
-    print(json.dumps({str(p.relative_to(args.root)): check(p) for p in files}, indent=2))
+    print(json.dumps({str(p.relative_to(args.root)): check(p, args.allow_slack) for p in files}, indent=2))
 
 
 if __name__ == "__main__":
