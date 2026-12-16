@@ -64,9 +64,10 @@
   "constraints": [
     {
       "type": "ks_maximum_von_mises_stress",
-      "upper_bound": 36.12232646005773,
+      "upper_bound": 32.71891177986164,
       "scale": 27.26575981655137,
-      "ks_parameter": 2.0
+      "ks_parameter": 2.0,
+      "aggregation": "volume_normalized_log_mean_exp"
     }
   ]
 }

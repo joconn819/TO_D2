@@ -26,8 +26,8 @@ def main():
             history = list(csv.DictReader(stream))
         assert len(history) == 101
         assert result['active_cells'] == 256
-        assert abs(result['initial_ks_von_mises_stress'] - 30.66917449675) < 1e-8
-        assert result['final_ks_von_mises_stress'] <= 1.001 * 36.12232646005773
+        assert abs(result['initial_ks_von_mises_stress'] - 27.26575981655) < 1e-8
+        assert result['final_ks_von_mises_stress'] <= 1.001 * 32.71891177986164
         assert result['final_active_volume_fraction'] <= .401
         assert result['final_compliance'] < result['initial_compliance']
         assert result['relative_solve_residual'] < 1e-8

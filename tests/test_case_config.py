@@ -289,6 +289,12 @@ class CaseConfigTests(unittest.TestCase):
         resolved = load_case(self.write_case_in_cases_directory(data))
         self.assertEqual(resolved["constraints"][0]["type"],
                          "ks_maximum_von_mises_stress")
+        self.assertEqual(resolved["constraints"][0]["aggregation"],
+                         "volume_normalized_log_mean_exp")
+        invalid_aggregation = json.loads(json.dumps(data))
+        invalid_aggregation["constraints"][0]["aggregation"] = "unknown"
+        with self.assertRaisesRegex(CaseConfigError, "aggregation is supported only"):
+            load_case(self.write_case_in_cases_directory(invalid_aggregation))
         data["discretization"]["kinematics"] = "plane_strain"
         with self.assertRaises(CaseConfigError):
             load_case(self.write_case_in_cases_directory(data))

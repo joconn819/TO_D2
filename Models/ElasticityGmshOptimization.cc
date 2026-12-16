@@ -398,8 +398,11 @@ namespace topd2
               values.push_back(sample.value);
             const double parameter = problem.stress_constraint->ks_parameter;
             const auto ks = evaluate_ks_maximum_stress(values, parameter);
-            // The unnormalized KS bounds the largest sampled stress.
             evaluation.stress = ks.value;
+            if (problem.stress_constraint->aggregation ==
+                ElasticityKsStressAggregation::volume_normalized_log_mean_exp)
+              evaluation.stress -=
+                std::log(static_cast<double>(values.size())) / parameter;
             Vector<double> response_rhs(dof_handler.n_dofs());
             Vector<double> adjoint(dof_handler.n_dofs());
             std::size_t sample_index = 0;

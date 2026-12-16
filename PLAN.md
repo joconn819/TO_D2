@@ -22,13 +22,14 @@ explicitly confirms that plain CG remains unqualified; see
 The L-bracket candidate now has a fixed-density FE stress refinement ladder.
 Using the independent volume-normalized stress reference, the 2D 160²→320²
 KS change is 0.020%; the 3D 40×40×4→60×60×6 change is 0.67%. Every solve
-passes residual and force-balance checks. This verifies the reference sampling
-trend on uniform designs only. The native Gmsh 2D constraint still uses an
-unnormalized log-sum-exp whose sample-count offset changes with mesh, so its
-coarse upper bound is not mesh transferable. Optimized-design mesh refinement,
-a mesh-consistent native response and bound calibration, a finer 3D rung, and
-realized-solid stress checks remain open. See
-`benchmarks/l-bracket-stress-mesh-study.md` and the reproducible ladder in
+passes residual and force-balance checks. The native 2D Gmsh constraint now
+offers explicit volume-normalized log-mean-exp aggregation. Both 20×20 and
+40×40 feasible runs use the same 32.71891178 bound and pass every history-row
+stress and volume gate; their final responses differ by 0.00050%. They remain
+100-update-limited. The response is not a conservative bound on sampled peak
+stress. Optimized-design mesh refinement, a finer 3D rung and realized-solid
+stress checks remain open. See `benchmarks/l-bracket-stress-mesh-study.md`,
+`benchmarks/l-bracket-stress-reference.md`, and the reproducible ladder in
 `benchmarks/l_bracket_stress_mesh_study.py`.
 
 ## Previous pause checkpoint, December 15
@@ -62,20 +63,21 @@ true-notch L-brackets as strong stress-test candidates. The repository has
 independent reference checks, native constrained 2D cases, and a fixed-geometry
 3D case-file pilot. All seven focused L-bracket CTests pass.
 
-The 40×40 2D feasibility case was rerun with
+The earlier 40×40 2D feasibility result used the unnormalized aggregation and
+is retained as legacy evidence; it is superseded by the current mesh-consistent
+cases in the latest continuation above. The 20×20×2 3D pilot was rerun with
 `build/repo-serial/verified-bin/topd2` (SHA-256
 `73c4ba5f9cffef1c3c6c3790467cae4bfa7103c35357b61afade808457e97e63`). Its
-101-row history matches the archive byte for byte. The maximum normalized
-stress residual is −7.81e−8 and maximum volume is 0.4000000000000034. The
-20×20×2 3D pilot also matches its archived history and density byte for byte.
-Across 101 rows, the maximum true residual is 4.33e−13 and maximum normalized
-stress residual is 4.58e−7, within its 1e−6 feasibility tolerance. Both pilots
-stop at their 100-update limits. The preserved baseline executable lacks the
-L-bracket stress case integration and must not be used for these cases.
+Its 101-row history matches the archive byte for byte. Across 101 rows, the
+maximum true residual is 4.33e−13 and maximum normalized stress residual is
+4.58e−7, within its 1e−6 feasibility tolerance. The 3D pilot stops at its
+100-update limit. The preserved baseline executable lacks the L-bracket stress
+case integration and must not be used for these cases.
 
-Open work is a mesh-consistent stress measure and convergence/mesh study in
-both dimensions, plus broader 3D case-file and realized-solid stress checks.
-See `benchmarks/l-bracket-stress-reference.md` for existing caveats.
+Open work is optimized-design convergence over more 2D meshes, a finer 3D
+reference/optimization rung, broader 3D case-file support, and realized-solid
+stress checks. The current KS response does not bound sampled peak stress.
+See `benchmarks/l-bracket-stress-reference.md` for limitations.
 
 **Current checkpoint, December 15.** Task 2.C.3 remains active. The preserved
 baseline scheduler in `/tmp/to_d2_c3_extended_20261215` is stopped. Its 2D
@@ -259,22 +261,18 @@ stop reason. Resume only after checking for an active process. The scheduler
 skips recorded executions and accepts `--repeat-converged`.
 
 The [2D and 3D L-bracket stress reference](benchmarks/l-bracket-stress-reference.md)
-now checks true-notch Q1 stress adjoints and includes bounded constrained
-optimization pilots. The 3D shared-through-thickness design converged;
-the independent-cell design reached its iteration limit. Native 2D plane-stress
-constraints now pass an adjoint and case-runner test. The 100-update native
-pilot reaches its cap with a 2.28e−4 normalized stress violation. Native
-3D stress constraints now have a bounded native true-notch pilot with a
-feasibility line search and independently checked density. The [3D case-file pilot](cases/l-bracket-3d-ks-stress-pilot.json) now exposes
-the bounded fixed-geometry Serial run and checks parity with the native
-command. A separate [2D feasibility-search case](cases/l-bracket-20x20-ks-stress-feasible.json)
-keeps every accepted update within the sampled stress and volume tolerances.
-At 100 updates its normalized stress residual is −3.21e−5 and compliance
-is 413.07. The [40×40 case](cases/l-bracket-40x40-ks-stress-feasible.json)
-reaches 426.04 with a normalized stress residual of −4.17e−6. Both runs
-remain iteration-limited and use different KS sample counts. The [mesh screen](docs/assets/data/l-bracket-native-stress-3d/uniform-mesh-screen.json)
-shows the 3D KS bound depends on sample count. General stress responses,
-convergence and mesh qualification remain open.
+checks true-notch Q1 stress adjoints and bounded constrained optimization
+pilots. The 3D shared-through-thickness design converged; the independent-cell
+design reached its iteration limit. Native 2D plane-stress constraints pass
+adjoint and case-runner checks. Their aggregation is now explicitly
+volume-normalized log-mean-exp, with one physical limit shared by 20×20 and
+40×40 cases. Both 100-update runs pass all history-row stress and volume gates
+and remain iteration-limited. The native 3D true-notch pilot retains its
+conservative sampled KS measure and is independently checked against the
+reference at bounded meshes. Fixed-density mesh screens show the 2D reference
+is approaching a limit and the 3D trend improves with refinement, but optimized
+design mesh convergence, sampled-peak guarantees, broader 3D case integration
+and realized-solid stress checks remain open.
 
 The serialized full build, Python suite, and 254-test CPU CTest suite pass.
 Earlier failures involving stale output expectations, inherited memory

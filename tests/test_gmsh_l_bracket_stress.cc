@@ -27,11 +27,23 @@ int main(int argc, char **argv)
       problem.move_limit = .05;
       problem.maximum_iterations = 0;
       problem.stress_constraint = topd2::ElasticityKsMaximumStressConstraint2D{
-        36.12232646005773, 27.26575981655137, 2.};
+        32.71891177986164, 27.26575981655137, 2.};
+      problem.stress_constraint->aggregation =
+        topd2::ElasticityKsStressAggregation::volume_normalized_log_mean_exp;
       const auto base = topd2::optimize_elasticity_gmsh_l_bracket(problem, false);
       if (std::abs(base.initial_ks_von_mises_stress -
-                   30.66917449674746) > 1e-8)
+                   27.26575981655137) > 1e-8)
         throw std::runtime_error("independent stress reference mismatch");
+      auto conservative_problem = problem;
+      conservative_problem.stress_constraint->aggregation =
+        topd2::ElasticityKsStressAggregation::conservative_maximum;
+      const auto conservative = topd2::optimize_elasticity_gmsh_l_bracket(
+        conservative_problem, false);
+      const double sample_count_shift = std::log(904.0) / 2.0;
+      if (std::abs(conservative.initial_ks_von_mises_stress -
+                   base.initial_ks_von_mises_stress - sample_count_shift) >
+          1e-8)
+        throw std::runtime_error("conservative KS aggregation changed");
       auto plus = problem, minus = problem;
       constexpr double h = 1e-6;
       double derivative = 0;

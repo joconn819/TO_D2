@@ -54,12 +54,20 @@ namespace topd2
     double scale = 1.0;
   };
 
+  enum class ElasticityKsStressAggregation
+  {
+    conservative_maximum,
+    volume_normalized_log_mean_exp
+  };
+
   struct ElasticityKsMaximumStressConstraint2D
   {
     double upper_bound = 0.0;
     double scale = 1.0;
     double ks_parameter = 1.0;
     bool feasible_line_search = false;
+    ElasticityKsStressAggregation aggregation =
+      ElasticityKsStressAggregation::conservative_maximum;
   };
 
   // Center and width are fractions of the 3D cantilever's end-face height and
@@ -120,7 +128,7 @@ namespace topd2
     double poisson_ratio = 0.25;
     double vertical_resultant = -200e3;
     bool plane_stress = true;
-    // Optional fixed-region KS maximum stress for the true-notch bracket.
+    // Optional fixed-region stress aggregation for the true-notch bracket.
     std::optional<ElasticityKsMaximumStressConstraint2D> stress_constraint;
     double volume_fraction = 0.4;
     double filter_radius = 0.036;

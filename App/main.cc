@@ -3749,6 +3749,20 @@ int main(int argc, char **argv)
                 finite_number(options, "--ks-stress-upper-bound"),
                 finite_number(options, "--ks-stress-scale"),
                 finite_number(options, "--ks-stress-parameter")};
+              if (options.count("--ks-stress-aggregation"))
+                {
+                  const auto aggregation = required(
+                    options, "--ks-stress-aggregation");
+                  if (aggregation == "conservative_maximum")
+                    problem.stress_constraint->aggregation =
+                      topd2::ElasticityKsStressAggregation::conservative_maximum;
+                  else if (aggregation == "volume_normalized_log_mean_exp")
+                    problem.stress_constraint->aggregation =
+                      topd2::ElasticityKsStressAggregation::volume_normalized_log_mean_exp;
+                  else
+                    throw std::invalid_argument(
+                      "--ks-stress-aggregation must be conservative_maximum or volume_normalized_log_mean_exp");
+                }
               if (options.count("--ks-stress-feasible-line-search"))
                 {
                   const auto value = required(options, "--ks-stress-feasible-line-search");

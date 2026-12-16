@@ -1,0 +1,52 @@
+{
+  "20x20": {
+    "active_cells": 256,
+    "aggregation": "volume_normalized_log_mean_exp",
+    "dofs": 594,
+    "final_compliance": 413.0654011188585,
+    "final_ks_stress": 32.718035684016805,
+    "final_maximum_design_change": 0.05,
+    "final_volume": 0.3998911753817121,
+    "history_rows": 101,
+    "initial_compliance": 1678.0301778729317,
+    "initial_ks_stress": 27.265759816386435,
+    "maximum_history_normalized_stress_residual": 8.908420353056299e-07,
+    "maximum_history_volume": 0.40000000000000124,
+    "relative_solve_residual": 1.9754774835232326e-13,
+    "scale": 27.26575981655137,
+    "stop_reason": "iteration_limit",
+    "updates": 100,
+    "upper_bound": 32.71891177986164
+  },
+  "40x40": {
+    "active_cells": 1024,
+    "aggregation": "volume_normalized_log_mean_exp",
+    "dofs": 2210,
+    "final_compliance": 419.088741565716,
+    "final_ks_stress": 32.71819774947971,
+    "final_maximum_design_change": 0.02626115613487324,
+    "final_volume": 0.39995208897751916,
+    "history_rows": 101,
+    "initial_compliance": 1704.923403657901,
+    "initial_ks_stress": 27.82749740882431,
+    "maximum_history_normalized_stress_residual": 4.705880628933964e-07,
+    "maximum_history_volume": 0.40000000000000335,
+    "relative_solve_residual": 5.322416442282881e-13,
+    "scale": 27.26575981655137,
+    "stop_reason": "iteration_limit",
+    "updates": 100,
+    "upper_bound": 32.71891177986164
+  },
+  "design_comparison_20x20_vs_40x40": {
+    "coarse_threshold_solid_cells": 112,
+    "convergence_claim": false,
+    "fine_to_coarse_transfer": "arithmetic average of each group of four 40x40 cell densities into the corresponding 20x20 cell",
+    "maximum_absolute_density_difference": 0.22478198815281886,
+    "mean_absolute_density_difference": 0.048025845123478315,
+    "relative_compliance_increase_40x40_vs_20x20": 0.014582050277128555,
+    "threshold_0_5_agreement_fraction": 0.9609375,
+    "transferred_fine_threshold_solid_cells": 106
+  },
+  "executable_sha256": "0446be466e044788ed4c929cb4545384e7660b8c2f00e100da21c83b3485805c",
+  "runs_started_utc_date": "2026-12-16"
+}

@@ -2276,6 +2276,13 @@ def load_case(path):
             expected_fields = {
                 "type", "upper_bound", "scale", "ks_parameter"
             }
+            if "aggregation" in constraint:
+                if not gmsh_stress or constraint["aggregation"] != \
+                        "volume_normalized_log_mean_exp":
+                    raise CaseConfigError(
+                        f"{label}.aggregation is supported only as volume_normalized_log_mean_exp for a Gmsh L-bracket"
+                    )
+                expected_fields.add("aggregation")
             if "feasible_line_search" in constraint:
                 if (not gmsh_stress or type(constraint["feasible_line_search"]) is not bool):
                     raise CaseConfigError(

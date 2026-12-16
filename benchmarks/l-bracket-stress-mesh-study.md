@@ -29,12 +29,12 @@ qualify stress at those singular regions.
 
 This is a fixed-design check of the reference measure and FE stress sampling,
 not mesh convergence of optimized topologies and not native-app 3D stress
-constraint qualification. The native 2D Gmsh branch currently uses an
-unnormalized conservative log-sum-exp. Its value includes a mesh-dependent
-sample-count offset; the coarse case's shifted upper bound must not be carried
-unchanged across meshes. A mesh-consistent native response and corresponding
-bound calibration remain open, as do optimized-design refinement and 3D
-realized-solid checks.
+constraint qualification. The native 2D Gmsh path now offers an explicit
+volume-normalized log-mean-exp aggregation, and both 20×20 and 40×40 cases use
+the same calibrated physical bound. It does not conservatively bound the
+sampled peak. Optimized-design refinement, a finer 3D rung, and 3D
+realized-solid stress checks remain open. The separate fixed-geometry 3D
+pilot still uses its conservative unnormalized KS response.
 
 The reproducible runner and results are archived in
 [`l-bracket-stress-mesh-20261216`](../docs/assets/data/l-bracket-stress-mesh-20261216/uniform-density.json).

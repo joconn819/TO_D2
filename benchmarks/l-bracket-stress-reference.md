@@ -78,21 +78,33 @@ reproduce that attempt.
 
 ## Native 2D case
 
-The case `cases/l-bracket-20x20-ks-stress.json` now runs through the
-application's true-notch plane-stress Gmsh path. It uses the same fixed
-sampling region as the independent reference. The native KS is the
-unnormalized, conservative log-sum-exp maximum over 904 samples. The
-reference log-mean-exp differs by `log(904)/2 = 3.4034146802` on this grid.
-The filtered adjoint passes a directional finite-difference check at
-3.99e−6 relative. After the constant shift, the initial KS value agrees
-with the independent reference within 2e−10 absolute.
-The native constrained MMA pilot uses a stress limit of 36.1223,
-obtained by adding the same shift to 1.2 times the initial reference
-log-mean-exp value. After 100 updates, compliance falls from
-1678.03 to 405.19, volume is 0.399991, and KS is 36.1285. The stress violation divided by the declared scale is
-2.28e−4. The run reaches the iteration cap with a
-maximum design change of 0.0225, so convergence and strict feasibility
-remain open.
+The Gmsh L-bracket cases explicitly select
+`volume_normalized_log_mean_exp`. The evaluator subtracts
+`log(sample_count)/ks_parameter` from the conservative log-sum-exp; its
+sample derivatives are unchanged. This matches the independent reference's
+equal-weight, volume-normalized response on these uniform quadrature grids
+and supports one physical limit across meshes. The response is not a
+conservative upper bound on the sampled maximum. The filtered adjoint passes a
+directional finite-difference check at 3.99e−6 relative. The initial 20×20
+response agrees with the independent reference within 2e−10 absolute.
+
+Both feasible cases use the same stress limit, 32.71891178, set to 1.2 times
+the 20×20 uniform-design reference response. At 100 updates, the 20×20 case
+reaches compliance 413.0654, volume 0.399891 and response 32.718036. Its
+maximum history normalized stress residual is 8.91e−7. At the same update cap,
+the 40×40 case reaches compliance 419.0887, volume 0.399952 and response
+32.718198; its maximum history residual is 4.71e−7. Both maintain the volume
+bound and pass the state-solve checks. The fixed-budget runs do not establish
+design convergence. The normalized response does not bound the sampled peak
+or the excluded corner/load singularities.
+
+Restricting the 40×40 final density by averaging each group of four cells
+onto its corresponding 20×20 cell gives a mean absolute density difference
+of 0.0480 and 96.1% agreement at threshold 0.5. The threshold-solid counts are
+112 on the coarse design and 106 on the restricted fine design. The fine-grid
+compliance is 1.46% higher. This is a single fixed-budget pair, not a mesh
+convergence certificate; the transferred comparison is included in the
+archive summary.
 
 [Native history and density](../docs/assets/data/l-bracket-native-stress/)
 are archived with the case output. The focused tests are
@@ -105,27 +117,19 @@ step. It requires a feasible initial design, halves rejected steps up to
 with `feasible_step_not_found`. The stress tolerance is 1e−6 times the
 declared scale.
 
-The [feasibility-search case](../cases/l-bracket-20x20-ks-stress-feasible.json)
-reaches 413.065 compliance and 0.399891 volume after 100 updates.
-Its final normalized stress residual is −3.21e−5. Every recorded step
-meets the stress tolerance and volume bound within floating-point
-precision. The maximum design change remains 0.05 at the iteration cap.
-[History and density](../docs/assets/data/l-bracket-native-stress-feasible/)
-are available for inspection. Reproduce with
+The histories, densities, and resolved inputs for both meshes are in the
+[normalized stress archive](../docs/assets/data/l-bracket-native-stress-normalized-20261216/summary.json).
+The earlier unnormalized histories remain in their dated archive and are
+superseded for these cases. Reproduce the 20×20 run with
 
 ```bash
 python3 tools/topd2.py run cases/l-bracket-20x20-ks-stress-feasible.json \
   --executable build/repo-serial/verified-bin/topd2 --output-dir /tmp/l-bracket-feasible
 ```
 
-The [40×40 case](../cases/l-bracket-40x40-ks-stress-feasible.json) retains
-the same physical geometry, filter radius, KS parameter and bound. After
-100 updates it reaches compliance 426.039, volume 0.399940 and KS
-36.122213. The maximum normalized stress residual over its history is
-−7.81e−8. The last design change is 0.00872. The fixed-budget run does
-not establish convergence. The [40×40 outputs](../docs/assets/data/l-bracket-native-stress-feasible-40/)
-include the density and history. The two grids have different KS sample
-counts, so the comparison does not establish a mesh-independent stress limit.
+The [40×40 case](../cases/l-bracket-40x40-ks-stress-feasible.json) uses the
+same normalized response, physical geometry, filter radius, parameter and
+bound.
 
 ## Native 3D pilot
 
