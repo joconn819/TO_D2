@@ -1,0 +1,19 @@
+{
+  "source_revision": "afe3dadb233097202366ba488d4909d6dc4649bb",
+  "executable_sha256": "11815a499ab5e02e1a782c93222e3859c300ec5acb2b8203d862e79042269040",
+  "memory_limit_bytes": 4294967296,
+  "threads": 1,
+  "implicit_executable_sha256": "46aaad06c407d6afb1828c093cb42681405347653da31e404fab87c11a36d176",
+  "command": [
+    "/usr/bin/python3",
+    "/tmp/topd2-release-checkout/tools/render_mbb_hp_convergence.py",
+    "--manifest-dir",
+    "/tmp/topd2-release-results/figure-manifests",
+    "--output",
+    "/tmp/topd2-release-results/figure.svg"
+  ],
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 0.06586800300283358,
+  "figure_matches_archive": true
+}

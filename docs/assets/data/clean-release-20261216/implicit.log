@@ -1,0 +1,71 @@
+gradient_check=interior active_cell=12 cut_fraction=1 objective_fd=-0.418704856608 objective_adjoint=-0.41870485716 objective_relative_error=1.31774360802e-09 volume_fd=0.00655095276358 volume_chain=0.00655095276181 volume_relative_error=2.71058919079e-10
+gradient_check=boundary_cut active_cell=181 cut_fraction=0.0058221263469 objective_fd=-0.000724682314157 objective_adjoint=-0.000724682533966 objective_relative_error=3.0331748744e-07 volume_fd=1.3901543805e-05 volume_chain=1.39015469038e-05 volume_relative_error=2.22913391617e-07
+nested cut-heat NAND active_cells=190 dofs=223 updates=64 stop_reason=design_change_tolerance initial_compliance=6.13569567245 final_compliance=2.78476948211 final_volume=0.4 final_residual=5.53203316489e-14 final_heat_balance=5.83193583436e-14
+iteration=0 compliance=6.13569567245 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=6.0798588386e-14 heat_balance=2.74983222052e-14
+iteration=1 compliance=4.99345361662 volume=0.4 max_design_change=0.147957359019 cg_iterations=37 residual=3.46146722396e-14 heat_balance=9.16610740174e-15
+iteration=2 compliance=4.41675607579 volume=0.4 max_design_change=0.115029228283 cg_iterations=34 residual=4.25232765666e-14 heat_balance=1.76447567483e-14
+iteration=3 compliance=4.08187156514 volume=0.4 max_design_change=0.122379677378 cg_iterations=32 residual=6.2897603792e-14 heat_balance=9.5098364293e-15
+iteration=4 compliance=3.91691761057 volume=0.4 max_design_change=0.127365760367 cg_iterations=32 residual=5.12732217794e-14 heat_balance=9.73898911435e-15
+iteration=5 compliance=3.814641081 volume=0.4 max_design_change=0.101047660346 cg_iterations=32 residual=6.50313136674e-14 heat_balance=9.05153105922e-15
+iteration=6 compliance=3.72744758465 volume=0.4 max_design_change=0.100653860229 cg_iterations=33 residual=5.13790399115e-14 heat_balance=1.94779782287e-15
+iteration=7 compliance=3.61778680302 volume=0.4 max_design_change=0.123900077303 cg_iterations=33 residual=8.33864227667e-14 heat_balance=1.26033976774e-15
+iteration=8 compliance=3.50501250952 volume=0.4 max_design_change=0.15 cg_iterations=33 residual=9.77655456591e-14 heat_balance=3.52895134967e-14
+iteration=9 compliance=3.38613141836 volume=0.4 max_design_change=0.15 cg_iterations=35 residual=3.20680981769e-14 heat_balance=2.40610319296e-14
+iteration=10 compliance=3.32835572863 volume=0.4 max_design_change=0.15 cg_iterations=35 residual=7.17152032204e-14 heat_balance=2.28006921618e-14
+iteration=11 compliance=3.25785263047 volume=0.4 max_design_change=0.15 cg_iterations=36 residual=3.05346026241e-14 heat_balance=1.46657718428e-14
+iteration=12 compliance=3.17918973186 volume=0.4 max_design_change=0.15 cg_iterations=36 residual=2.93688684483e-14 heat_balance=1.48949245278e-15
+iteration=13 compliance=3.12253731855 volume=0.4 max_design_change=0.135216417498 cg_iterations=36 residual=3.77614606251e-14 heat_balance=1.63844169806e-14
+iteration=14 compliance=3.06733873695 volume=0.4 max_design_change=0.15 cg_iterations=36 residual=8.25034485175e-14 heat_balance=5.14447777923e-14
+iteration=15 compliance=3.00439709264 volume=0.4 max_design_change=0.15 cg_iterations=38 residual=4.51774034849e-14 heat_balance=3.29979866463e-14
+iteration=16 compliance=2.95065677497 volume=0.4 max_design_change=0.15 cg_iterations=39 residual=5.25534477047e-14 heat_balance=1.66135696657e-14
+iteration=17 compliance=2.89600642311 volume=0.4 max_design_change=0.15 cg_iterations=40 residual=3.46077333457e-14 heat_balance=3.7122734977e-14
+iteration=18 compliance=2.85331421535 volume=0.4 max_design_change=0.15 cg_iterations=40 residual=5.36480582181e-14 heat_balance=4.2164094048e-14
+iteration=19 compliance=2.82946604029 volume=0.4 max_design_change=0.15 cg_iterations=40 residual=8.86374307285e-14 heat_balance=5.54549497805e-14
+iteration=20 compliance=2.82033660541 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=4.32431868091e-14 heat_balance=1.48949245278e-14
+iteration=21 compliance=2.81520502213 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=4.52277104657e-14 heat_balance=9.96814179939e-15
+iteration=22 compliance=2.81121722635 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=4.71636618649e-14 heat_balance=5.38508809852e-15
+iteration=23 compliance=2.80785144353 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=5.20208875976e-14 heat_balance=1.94779782287e-15
+iteration=24 compliance=2.80496630785 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=4.78922457248e-14 heat_balance=5.72881712609e-15
+iteration=25 compliance=2.80154812603 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=4.58383331292e-14 heat_balance=2.28006921618e-14
+iteration=26 compliance=2.79738092128 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=4.57550664024e-14 heat_balance=4.7663758489e-14
+iteration=27 compliance=2.79455404062 volume=0.4 max_design_change=0.140935068498 cg_iterations=41 residual=4.81316375645e-14 heat_balance=6.31315647295e-14
+iteration=28 compliance=2.79150830365 volume=0.4 max_design_change=0.110238188446 cg_iterations=41 residual=5.68954605651e-14 heat_balance=7.1151908706e-14
+iteration=29 compliance=2.79037528734 volume=0.4 max_design_change=0.109306629849 cg_iterations=41 residual=5.92199900229e-14 heat_balance=7.20685194462e-14
+iteration=30 compliance=2.78975096823 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=5.69232161407e-14 heat_balance=6.88603818556e-14
+iteration=31 compliance=2.78920907078 volume=0.4 max_design_change=0.147443439365 cg_iterations=41 residual=5.74922054408e-14 heat_balance=7.03498743083e-14
+iteration=32 compliance=2.7885574133 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=5.813058368e-14 heat_balance=7.10373323635e-14
+iteration=33 compliance=2.78811731319 volume=0.4 max_design_change=0.0607271727865 cg_iterations=41 residual=5.69509717163e-14 heat_balance=6.95478399107e-14
+iteration=34 compliance=2.78784442541 volume=0.4 max_design_change=0.0692289708144 cg_iterations=41 residual=5.74019998201e-14 heat_balance=6.8287500143e-14
+iteration=35 compliance=2.78760460726 volume=0.4 max_design_change=0.0612367721694 cg_iterations=41 residual=5.61529989174e-14 heat_balance=6.74854657453e-14
+iteration=36 compliance=2.78748595772 volume=0.4 max_design_change=0.0415026725618 cg_iterations=41 residual=5.61599378113e-14 heat_balance=6.6110549635e-14
+iteration=37 compliance=2.78744228919 volume=0.4 max_design_change=0.023273679475 cg_iterations=41 residual=5.59795265698e-14 heat_balance=6.49647862098e-14
+iteration=38 compliance=2.78742796089 volume=0.4 max_design_change=0.0157572613031 cg_iterations=41 residual=5.58615653734e-14 heat_balance=6.45064808397e-14
+iteration=39 compliance=2.7874184734 volume=0.4 max_design_change=0.022235832191 cg_iterations=41 residual=5.5889320949e-14 heat_balance=6.5652244265e-14
+iteration=40 compliance=2.78740539949 volume=0.4 max_design_change=0.03150898222 cg_iterations=41 residual=5.58580959265e-14 heat_balance=6.62251259776e-14
+iteration=41 compliance=2.78738383258 volume=0.4 max_design_change=0.0458193909211 cg_iterations=41 residual=5.6610965915e-14 heat_balance=6.65688550051e-14
+iteration=42 compliance=2.78734524647 volume=0.4 max_design_change=0.0696755530428 cg_iterations=41 residual=5.69683189511e-14 heat_balance=6.70271603752e-14
+iteration=43 compliance=2.78726922689 volume=0.4 max_design_change=0.112144314747 cg_iterations=41 residual=5.7988336355e-14 heat_balance=6.88603818556e-14
+iteration=44 compliance=2.78709979186 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=5.92650928333e-14 heat_balance=7.10373323635e-14
+iteration=45 compliance=2.78677420799 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=5.90742732509e-14 heat_balance=7.28705538438e-14
+iteration=46 compliance=2.78632613062 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=5.8709981321e-14 heat_balance=7.20685194462e-14
+iteration=47 compliance=2.78574503281 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=5.96744875736e-14 heat_balance=7.00061452808e-14
+iteration=48 compliance=2.78502252891 volume=0.4 max_design_change=0.0487056150927 cg_iterations=41 residual=5.99971461401e-14 heat_balance=6.3016988387e-14
+iteration=49 compliance=2.78481770961 volume=0.4 max_design_change=0.109462190273 cg_iterations=41 residual=6.01046989956e-14 heat_balance=5.92359690837e-14
+iteration=50 compliance=2.78481949613 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=5.62327961973e-14 heat_balance=6.0610885194e-14
+iteration=51 compliance=2.78486476597 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=5.73638359036e-14 heat_balance=5.60278314931e-14
+iteration=52 compliance=2.78495300265 volume=0.4 max_design_change=0.15 cg_iterations=41 residual=5.75720027207e-14 heat_balance=6.24441066743e-14
+iteration=53 compliance=2.78487135798 volume=0.4 max_design_change=0.104721978143 cg_iterations=41 residual=5.7981397461e-14 heat_balance=5.56841024656e-14
+iteration=54 compliance=2.78483343388 volume=0.4 max_design_change=0.0483512884143 cg_iterations=41 residual=5.64444324613e-14 heat_balance=5.93505454263e-14
+iteration=55 compliance=2.78479025047 volume=0.4 max_design_change=0.0366673695986 cg_iterations=41 residual=5.69266855877e-14 heat_balance=5.71735949183e-14
+iteration=56 compliance=2.78477525204 volume=0.4 max_design_change=0.012779476261 cg_iterations=41 residual=5.59725876759e-14 heat_balance=5.76319002884e-14
+iteration=57 compliance=2.78477013428 volume=0.4 max_design_change=0.00332903820972 cg_iterations=41 residual=5.58095236691e-14 heat_balance=5.78610529735e-14
+iteration=58 compliance=2.78476973389 volume=0.4 max_design_change=0.00155748414615 cg_iterations=41 residual=5.59725876759e-14 heat_balance=5.78610529735e-14
+iteration=59 compliance=2.7847695565 volume=0.4 max_design_change=0.000682141311721 cg_iterations=41 residual=5.57401347301e-14 heat_balance=5.75173239459e-14
+iteration=60 compliance=2.78476948389 volume=0.4 max_design_change=0.000171850290397 cg_iterations=41 residual=5.59725876759e-14 heat_balance=5.76319002884e-14
+iteration=61 compliance=2.7847694827 volume=0.4 max_design_change=0.000106597901879 cg_iterations=41 residual=5.57158486014e-14 heat_balance=5.72881712609e-14
+iteration=62 compliance=2.78476948228 volume=0.4 max_design_change=6.9807819818e-05 cg_iterations=41 residual=5.58823820551e-14 heat_balance=5.78610529735e-14
+iteration=63 compliance=2.78476948214 volume=0.4 max_design_change=3.81046388764e-05 cg_iterations=41 residual=5.62327961973e-14 heat_balance=5.72881712609e-14
+conformal_reanalysis=16x128 dofs=2049 area=0.972246526193 perimeter=3.67013156058 compliance=3.25743018409 projected_volume=0.399563458744 residual=8.22692608482e-16 heat_balance=0.0254095992649 state_vs_cut_sample_rms=0.181666446528 state_vs_cut_sample_max=0.869240248309 compliance_relative_difference=0.145102327685
+conformal_reanalysis=32x256 dofs=8193 area=0.972539436889 perimeter=3.67040793554 compliance=3.34147596969 projected_volume=0.399629943248 residual=1.60629295238e-15 heat_balance=0.0202288537789 state_vs_cut_sample_rms=0.201487738024 state_vs_cut_sample_max=0.904014007889 state_vs_previous_conformal_rms=0.0372750959514 state_vs_previous_conformal_max=0.0814961219409 compliance_relative_difference=0.166604965182
+conformal_reanalysis=64x512 dofs=32769 area=0.972612672834 perimeter=3.67047703124 compliance=3.37990799876 projected_volume=0.399684567061 residual=4.07517757671e-15 heat_balance=0.0118146742479 state_vs_cut_sample_rms=0.212062202482 state_vs_cut_sample_max=0.919427991541 state_vs_previous_conformal_rms=0.0173498925272 state_vs_previous_conformal_max=0.0332874802755 compliance_relative_difference=0.176081277027
+conformal_reanalysis=128x1024 dofs=131073 area=0.972630982338 perimeter=3.67049430528 compliance=3.39953222119 projected_volume=0.399664910231 residual=8.47264181955e-15 heat_balance=0.00623492016604 state_vs_cut_sample_rms=0.21736335193 state_vs_cut_sample_max=0.925350837008 state_vs_previous_conformal_rms=0.00899649306186 state_vs_previous_conformal_max=0.015481451386 compliance_relative_difference=0.180837450298

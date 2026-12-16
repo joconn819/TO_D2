@@ -1,0 +1,21 @@
+{
+  "source_revision": "afe3dadb233097202366ba488d4909d6dc4649bb",
+  "executable_sha256": "11815a499ab5e02e1a782c93222e3859c300ec5acb2b8203d862e79042269040",
+  "memory_limit_bytes": 4294967296,
+  "threads": 1,
+  "implicit_executable_sha256": "46aaad06c407d6afb1828c093cb42681405347653da31e404fab87c11a36d176",
+  "command": [
+    "/usr/bin/python3",
+    "/tmp/topd2-release-checkout/tools/topd2.py",
+    "run",
+    "/tmp/topd2-release-checkout/cases/sand-sqp-heat-mean-temperature-constraint-2d.json",
+    "--executable",
+    "/tmp/topd2-release-build/topd2",
+    "--output-dir",
+    "/tmp/topd2-release-results/sand",
+    "--no-realization"
+  ],
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 2.62178893503733
+}

@@ -1,0 +1,35 @@
+{
+  "source_revision": "afe3dadb233097202366ba488d4909d6dc4649bb",
+  "build_settings": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_GENERATOR": "Unix Makefiles",
+    "DEAL_II_DIR": "/home/justin/TO_D2/build/dealii",
+    "Kokkos_DIR": "/home/justin/TO_D2/build/kokkos-serial-install/lib/cmake/Kokkos"
+  },
+  "compiler": "c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "dealii": "9.9.0-pre (configured build directory)",
+  "kokkos": "5.3.1 Serial",
+  "architecture": "x86_64",
+  "cpu": "AMD Ryzen 7 7435HS",
+  "build_memory_limit_bytes": 4294967296,
+  "build_parallelism": 1,
+  "executables": {
+    "topd2": "11815a499ab5e02e1a782c93222e3859c300ec5acb2b8203d862e79042269040",
+    "implicit_heat_nested_nand": "46aaad06c407d6afb1828c093cb42681405347653da31e404fab87c11a36d176"
+  },
+  "note": "Dependency installation paths identify the local build; replace with compatible local installations.",
+  "dependency_source_revisions": {
+    "deal.II": "2115546d8b7e1de8818be21b7d013a1d3b5de6c8",
+    "Kokkos": "ede7b0af80069e31121da93db0b9c16e31bfae9c"
+  },
+  "dealii_options": {
+    "MPI": true,
+    "KOKKOS": true,
+    "UMFPACK": true,
+    "P4EST": false,
+    "TRILINOS": false
+  }
+}

@@ -34,3 +34,39 @@ and timeouts and continues independent runs. The large cases use the existing
 manifests and checked against the committed SVG. These checks cover a
 selected slice; the complete release gate remains open while the other
 benchmark and method qualification tasks remain open.
+
+## Clean checkout run, December 16
+
+The [complete archive](../docs/assets/data/clean-release-20261216/) contains
+execution records, raw histories, solver traces, outputs, the figure,
+resource records, build provenance and [numerical audit](../docs/assets/data/clean-release-20261216/audit.json).
+Source revision: `afe3dadb233097202366ba488d4909d6dc4649bb`.
+The detached checkout was built in Release with one compile job and a
+4 GiB address-space cap, using deal.II 9.9.0-pre and Kokkos 5.3.1 Serial.
+All eight commands returned zero and the generated figure matched the
+archive. Commands and binary hashes are in each execution record.
+
+| Run | Result | Maximum relative residual |
+| --- | --- | --- |
+| MVP | 124 states; change stop; compliance 21.677 → 3.5261; solid 2.7291 | 1.00e−8 |
+| Heat NAND | 110 states; change stop; 7.2870 → 1.6798 | 9.99e−9 |
+| Elasticity NAND | 58 states; change stop; 0.95019 → 0.23856 | 9.79e−10 |
+| Heat SAND | 2 recorded rows; iteration limit; stationarity 0.106 | 7.99e−15 |
+| Implicit heat | 64 rows; 6.1357 → 2.7848 | 9.78e−14 |
+| Large default | 267 updates; change stop; 1.00297 → 0.143743 | 5.00e−9 |
+| Large high cost | 225 updates; iteration limit; 1.50371 → 0.262805 | 4.99e−9 |
+
+The large default and high-cost commands took 1,474 s and 2,749 s
+respectively, within their 3,600 s caps. All recorded volumes were at most
+0.400000000001. These are whole-command times on a shared workstation;
+concurrent compilation and other activity can affect timing. The SAND result
+is feasible evidence and fails the stationarity gate. The high-cost design
+has no change-tolerance certificate. This selected slice does not close the
+full release gate.
+
+Verify the archive with:
+
+```sh
+python3 tools/audit_release_slice.py docs/assets/data/clean-release-20261216 --large
+python3 tools/audit_release_evidence.py
+```

@@ -315,6 +315,16 @@
       "reproduce": "See linked report and tools/run_portable_q1.py",
       "limits": "120 s; 4 GiB host RSS; 6 GiB sampled VRAM; one thread",
       "source_revision": "5772cc1f4c9e3da17c6f1194fd53189226ec9cd5"
+    },
+    {
+      "run_id": "clean-release-slice",
+      "cases": [],
+      "report": "benchmarks/release-evidence.md",
+      "artifacts": "docs/assets/data/clean-release-20261216",
+      "classification": "clean-reproduction",
+      "reproduce": "See linked report and tools/reproduce_release_slice.py",
+      "limits": "3600 s per run; 4 GiB; one thread",
+      "source_revision": "afe3dadb233097202366ba488d4909d6dc4649bb"
     }
   ]
 }

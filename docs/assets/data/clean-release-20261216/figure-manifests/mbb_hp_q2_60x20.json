@@ -1,0 +1,446 @@
+{
+  "acceptance_tiers": {
+    "large_cpu": {
+      "2d_cells": 131072,
+      "2d_mesh_nx_ny": [
+        512,
+        256
+      ],
+      "elasticity_3d_cells": 65536,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        64,
+        32,
+        32
+      ],
+      "heat_3d_cells": 64000,
+      "heat_3d_mesh_nx_ny_nz": [
+        40,
+        40,
+        40
+      ],
+      "max_host_rss_bytes": 51539607552,
+      "max_wall_seconds_for_20_iterations": 3600,
+      "purpose": "CPU scale gate with assembled and matrix-free iterative paths"
+    },
+    "reference": {
+      "2d_cells": 3200,
+      "2d_mesh_nx_ny": [
+        80,
+        40
+      ],
+      "elasticity_3d_cells": 8192,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        16,
+        16,
+        32
+      ],
+      "purpose": "direct/iterative parity, derivatives, and debugging"
+    },
+    "routine": {
+      "purpose": "checked-in cases and switch checks"
+    },
+    "stretch": {
+      "2d_cells": 524288,
+      "2d_mesh_nx_ny": [
+        1024,
+        512
+      ],
+      "elasticity_3d_cells": 524288,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        128,
+        64,
+        64
+      ],
+      "heat_3d_cells": 512000,
+      "heat_3d_mesh_nx_ny_nz": [
+        80,
+        80,
+        80
+      ],
+      "purpose": "locate memory, convergence, and runtime limits"
+    }
+  },
+  "artifacts": {
+    "application_timing": "/home/justin/TO_D2/build/mbb-hp-convergence-v3/mbb_hp_q2_60x20/mbb-hp-q2-60x20.timing.json",
+    "gnu_time_report": "/home/justin/TO_D2/build/mbb-hp-convergence-v3/mbb_hp_q2_60x20/mbb_hp_q2_60x20.gnu-time.txt",
+    "linear_solve_history": "/home/justin/TO_D2/build/mbb-hp-convergence-v3/mbb_hp_q2_60x20/mbb-hp-q2-60x20.linear-solves.csv",
+    "optimization_history": "/home/justin/TO_D2/build/mbb-hp-convergence-v3/mbb_hp_q2_60x20/mbb-hp-q2-60x20.csv",
+    "optimization_summary": "/home/justin/TO_D2/build/mbb-hp-convergence-v3/mbb_hp_q2_60x20/mbb-hp-q2-60x20.optimization.json",
+    "resolved_case": "/home/justin/TO_D2/build/mbb-hp-convergence-v3/mbb_hp_q2_60x20/mbb-hp-q2-60x20.resolved.json",
+    "runner_stderr": "/home/justin/TO_D2/build/mbb-hp-convergence-v3/mbb_hp_q2_60x20/mbb_hp_q2_60x20.stderr.log",
+    "runner_stdout": "/home/justin/TO_D2/build/mbb-hp-convergence-v3/mbb_hp_q2_60x20/mbb_hp_q2_60x20.stdout.log"
+  },
+  "case": {
+    "backend": "serial",
+    "benchmark": "mbb_half",
+    "dimension": 2,
+    "discretization": {
+      "estimated_unconstrained_dofs": 9922,
+      "polynomial_degree": 2
+    },
+    "filter": {
+      "neighbor_count": 10324,
+      "radius_in_cell_widths": {
+        "x": 1.4999999999999998,
+        "y": 1.4999999999999998
+      },
+      "radius_physical": 0.075,
+      "storage": "csr"
+    },
+    "formulation": "NAND",
+    "linear_solver": "SparseDirectUMFPACK",
+    "mesh": {
+      "base_nx": 60,
+      "base_ny": 20,
+      "base_nz": null,
+      "cell_count": 1200,
+      "depth": null,
+      "height": 1.0,
+      "nx": 60,
+      "ny": 20,
+      "nz": null,
+      "refinement_level": 0,
+      "width": 3.0
+    },
+    "name": "mbb-hp-q2-60x20",
+    "operator_representation": "assembled",
+    "optimization": {
+      "change_tolerance": 0.0,
+      "maximum_outer_iterations": 0,
+      "volume_fraction": 0.5
+    },
+    "optimizer": "OC",
+    "physics": "elasticity",
+    "settings": {
+      "backend": "serial",
+      "benchmark": "mbb_half",
+      "constraints": [],
+      "dimension": 2,
+      "discretization": {
+        "polynomial_degree": 2
+      },
+      "formulation": "NAND",
+      "linear_solver": "SparseDirectUMFPACK",
+      "load": {
+        "aggregation": "weighted_sum",
+        "cases": [],
+        "heat_source": 1.0,
+        "patch": {
+          "center_y": 0.5,
+          "center_z": 0.5,
+          "width_y": 0.2,
+          "width_z": 0.2
+        },
+        "point_force": -1.0,
+        "sampled_source": null,
+        "sink": {
+          "center_y": 0.5,
+          "width_y": 1.0
+        },
+        "sink_patch_3d": {
+          "face": "x_min",
+          "ranges": {
+            "y": [
+              0.0,
+              1.0
+            ],
+            "z": [
+              0.0,
+              1.0
+            ]
+          }
+        },
+        "source_regions": [],
+        "vertical_traction": -1.0
+      },
+      "material": {
+        "poisson_ratio": 0.3,
+        "thermal_conductivity": 1.0,
+        "young_modulus": 1.0
+      },
+      "mesh": {
+        "depth": 1.0,
+        "effective_subdivisions": [
+          60,
+          20
+        ],
+        "height": 1.0,
+        "nx": 60,
+        "ny": 20,
+        "nz": 1,
+        "origin": [
+          0.0,
+          0.0
+        ],
+        "refinement_level": 0,
+        "type": "generated_rectangle",
+        "width": 3.0
+      },
+      "name": "mbb-hp-q2-60x20",
+      "operator": "symmetric",
+      "operator_representation": "assembled",
+      "optimization": {
+        "beso_final_evolutionary_rate": 0.005,
+        "beso_rate_decay_iterations": 0,
+        "beso_stability_window": 0,
+        "change_tolerance": 0.0,
+        "design_filter": "one_field_sensitivity",
+        "filter_radius": 0.075,
+        "filter_storage": "csr",
+        "iterations": 0,
+        "material_interpolation": "SIMP",
+        "minimum_conductivity_ratio": 0.001,
+        "minimum_density": 0.0,
+        "minimum_stiffness_ratio": 0.001,
+        "move_limit": 0.2,
+        "penalty": 1.0,
+        "penalty_continuation_iterations": 0,
+        "penalty_final": 1.0,
+        "projection_beta": 1.0,
+        "projection_beta_continuation_iterations": 0,
+        "projection_beta_final": 1.0,
+        "projection_mode": "single",
+        "projection_threshold": 0.5,
+        "projection_threshold_offset": 0.05,
+        "ramp_parameter": 3.0,
+        "ramp_parameter_continuation_iterations": 0,
+        "ramp_parameter_final": 3.0,
+        "regularization_length_scale": 1.0,
+        "regularization_type": "none",
+        "regularization_weight": 0.0,
+        "volume_fraction": 0.5
+      },
+      "optimizer": "OC",
+      "outputs": {
+        "density_field": "none",
+        "directory": "results"
+      },
+      "physics": "elasticity",
+      "realization": {
+        "attachments": [],
+        "enabled": false,
+        "extrusion_thickness": 0.05,
+        "threshold": 0.5,
+        "units": "m"
+      },
+      "response": {
+        "region": {
+          "name": "",
+          "x_max": 1.0,
+          "x_min": 0.0,
+          "y_max": 1.0,
+          "y_min": 0.0,
+          "z_max": 1.0,
+          "z_min": 0.0
+        },
+        "type": "compliance"
+      },
+      "run_mode": "fixed_density_reference",
+      "schema_version": 1,
+      "solver_options": {
+        "maximum_iterations": 10000,
+        "relative_tolerance": 1e-10
+      }
+    },
+    "sha256": "45b398372a7d79baa17168a10a929a96da8bcca2a08a8f8d0b9d1b067b88caf1",
+    "source_path": "/home/justin/TO_D2/cases/mbb-hp-q2-60x20.json"
+  },
+  "created_utc": "2026-12-10T05:05:29+00:00",
+  "environment": {
+    "build_generator": "Unix Makefiles",
+    "build_metadata_source": "/home/justin/TO_D2/build/repo-serial/CMakeCache.txt",
+    "build_mode": "Release",
+    "compiler": {
+      "id": "GNU",
+      "path": "/usr/bin/x86_64-linux-gnu-g++-15",
+      "version": "15.2.0",
+      "version_source": "CMakeFiles/CMakeCXXCompiler.cmake"
+    },
+    "cpu_model": "AMD Ryzen 7 7435HS",
+    "dependency_versions": {
+      "Kokkos": "5.3.1",
+      "deal.II": "9.9.0-pre"
+    },
+    "hostname": "justin-LOQ-15ARP9",
+    "logical_cpu_count": 16,
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "process_cpu_affinity_count": 16,
+    "thread_count": null,
+    "thread_environment": {
+      "DEAL_II_NUM_THREADS": "1",
+      "KOKKOS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1"
+    }
+  },
+  "execution": {
+    "app_wall_scope": "GNU time covers the compiled app process, including initialization, all optimizer iterations, and app output.",
+    "application_executable": "/home/justin/TO_D2/build/repo-serial/topd2",
+    "application_sha256": "5cd057a9188af26fc81a0e95ed0b70713f82802801341113ad982cd9dde0c5e6",
+    "command": [
+      "/usr/bin/python3",
+      "/home/justin/TO_D2/tools/topd2.py",
+      "run",
+      "/home/justin/TO_D2/cases/mbb-hp-q2-60x20.json",
+      "--executable",
+      "/home/justin/TO_D2/build/repo-serial/topd2",
+      "--output-dir",
+      "/home/justin/TO_D2/build/mbb-hp-convergence-v3/mbb_hp_q2_60x20",
+      "--gnu-time",
+      "/usr/bin/time",
+      "--gnu-time-log",
+      "/home/justin/TO_D2/build/mbb-hp-convergence-v3/mbb_hp_q2_60x20/mbb_hp_q2_60x20.gnu-time.txt",
+      "--no-realization",
+      "--density-output",
+      "none"
+    ],
+    "exit_code": 0,
+    "finished_utc": "2026-12-10T05:05:30+00:00",
+    "gnu_time_executable": "/usr/bin/time",
+    "runner_wall_scope": "perf_counter covers the Python case runner and any requested realization/reanalysis postprocess.",
+    "started_utc": "2026-12-10T05:05:29+00:00"
+  },
+  "format": "TO_D2_SCALE_MANIFEST",
+  "measurements": {
+    "application_initialization_seconds": 0.000101882,
+    "artifact_bytes": {
+      "application_timing": 1929,
+      "gnu_time_report": 2070,
+      "linear_solve_history": 212,
+      "optimization_history": 181,
+      "optimization_summary": 332,
+      "resolved_case": 2950,
+      "runner_stderr": 0,
+      "runner_stdout": 168
+    },
+    "cell_count": 1200,
+    "degrees_of_freedom": null,
+    "device_memory_bytes": null,
+    "elapsed_wall_seconds": 0.29,
+    "filter_neighbor_count": 10324,
+    "final_objective": 259.27409180586835,
+    "final_volume_fraction": 0.4999999999999912,
+    "fixed_design": null,
+    "fixed_design_process_seconds": null,
+    "fixed_design_solve_seconds": null,
+    "gradient_evaluation_seconds": 0.116288576,
+    "host_device_transfer_bytes": null,
+    "host_device_transfer_seconds": null,
+    "initial_objective": 259.27409180586835,
+    "model_setup_seconds": 0.000276171,
+    "optimization_call_seconds": 0.116591316,
+    "optimization_dofs": 9922,
+    "optimization_loop_seconds": 5.81e-07,
+    "optimization_nonloop_seconds": 0.116590735,
+    "optimizer_update_seconds": 0.0,
+    "outer_iterations": 0,
+    "output_seconds": 0.000172284,
+    "peak_host_rss_bytes": 96153600,
+    "preconditioner_apply_seconds": 0.0,
+    "preconditioner_setup_seconds": 0.0,
+    "projection_volume_correction_seconds": 0.0,
+    "projection_volume_correction_work": null,
+    "realization_seconds": null,
+    "runner_wall_seconds": 0.3549026299988327,
+    "setup_seconds": null,
+    "state_and_adjoint_iterations": {
+      "adjoint": "state solution reused for symmetric compliance; no separate solve",
+      "evaluation_count": 1,
+      "state_for_compliance": {
+        "maximum": 1,
+        "mean": 1.0,
+        "minimum": 1,
+        "solve_count": 1
+      }
+    },
+    "stop_reason": "fixed_density_reference",
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_compliance": {
+        "maximum": 3.53236286941013e-12,
+        "mean": 3.53236286941013e-12,
+        "minimum": 3.53236286941013e-12,
+        "solve_count": 1
+      }
+    }
+  },
+  "protocol": {
+    "current_cli_output": {
+      "density_field": "none",
+      "linear_solve_history": "each_state_and_optional_adjoint_solve_for_supported_elasticity_and_heat_cases",
+      "optimization_history": "each_outer_iteration",
+      "realization": "case_controlled_after_optimization",
+      "timing_summary": "optimization_summary_and_timing_json_after_output"
+    },
+    "execution_mode": "fixed_density_reference_cli",
+    "fixed_density_reference": {
+      "density_source": "uniform initial design at configured volume fraction",
+      "optimizer_updates": 0,
+      "response_source": "initial optimization evaluation"
+    },
+    "optimization_only_skips_density_field": true,
+    "optimization_only_skips_realization": true,
+    "output_cadence_limit": "History is written every outer iteration. The final density field can be written once or omitted; per-iteration density output is unsupported.",
+    "output_cadence_supported_by_current_cli": true,
+    "requested_output_cadence": "optimization_only",
+    "restart_checkpoint": {
+      "enabled": false,
+      "every_updates": null,
+      "resumed": false,
+      "schema_version": null
+    },
+    "stage_capabilities": {
+      "fixed_design_solve": {
+        "execution": "fixed_density_reference_cli",
+        "reason": "The fixed-density reference CLI solves the uniform initial design with zero optimizer updates. Arbitrary saved-density solves and isolated solve timing are not yet supported.",
+        "response_source": "fixed_density_reference_iteration_zero",
+        "separate_mode_or_timing": true
+      },
+      "optimization_loop": {
+        "execution": "full_case_run",
+        "iteration_source": "optimization_history_csv",
+        "reason": "The loop timer includes state/adjoint work, sensitivities, updates, and in-memory history; optimizer setup/finalization remain outside it.",
+        "separate_timing": true,
+        "timing_source": "application timing JSON around the model outer loop"
+      },
+      "output": {
+        "density_field_cadence": "none",
+        "history_cadence": "each_outer_iteration",
+        "linear_solve_history_cadence": "each_2d_or_3d_elasticity_or_heat_evaluation_when_supported",
+        "per_iteration_density_control": false,
+        "realization_toggle": "case_enabled_or_optimization_only_skip",
+        "timing_source": "application timing JSON around history, optimization summary, and selected density-file writes"
+      },
+      "setup": {
+        "execution": "included_in_app_process",
+        "reason": "Model-owned design arrays, filter, optimizer state, and initial mapping are timed before the first design evaluation. Finite-element setup is repeated within each full design evaluation and remains included in gradient_evaluation_seconds.",
+        "separate_timing": true,
+        "timing_source": "v2 application timing JSON model_setup counter"
+      }
+    },
+    "stages": [
+      "setup",
+      "fixed_design_solve",
+      "output"
+    ]
+  },
+  "run_id": "mbb_hp_q2_60x20",
+  "schema_version": 1,
+  "source": {
+    "commit": "13cc110aee2b6e568fc3d5386f81375c5760528d",
+    "working_tree_dirty": true
+  },
+  "status": "completed",
+  "tier": "reference",
+  "unavailable_metrics": {
+    "degrees_of_freedom": "A solid-only fixed-design reanalysis DOF count is unavailable.",
+    "device_memory_bytes": "The current app does not report peak device memory.",
+    "fixed_design_process_seconds": "No standalone fixed-design analysis was run.",
+    "fixed_design_solve_seconds": "The app exposes no isolated timing boundary around fixed-design solver work.",
+    "host_device_transfer_bytes": "The current app does not report bytes transferred between host and device.",
+    "host_device_transfer_seconds": "The current app does not time host/device transfers.",
+    "projection_volume_correction_work": "The current app does not expose projection volume-correction iteration or reduction work.",
+    "realization_seconds": "The Python postprocess does not yet write a separate realization timing record.",
+    "setup_seconds": "The current app exposes no setup-only timing boundary.",
+    "thread_count": "Requested and effective solver thread counts are not recorded in the case artifacts."
+  }
+}

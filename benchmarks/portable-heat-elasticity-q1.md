@@ -86,3 +86,18 @@ a 120 s limit per executable, a 4 GiB host RSS limit and a 6 GiB sampled
 device memory limit. Device memory is sampled through `nvidia-smi` and
 short peaks may be missed. The runner records executable hashes, timings,
 observed memory and exit status.
+
+## Scale protocol
+
+The next prototype uses a device assembled Jacobi diagonal for the current
+material and checks the same small assembled references with `--jacobi`.
+The scale mode selects 512×256 in 2D, 40³ for 3D heat, and 64×32×32
+for 3D elasticity. It skips assembled references at scale and records
+recomputed residuals and volume. It retains the identity design mapping,
+SIMP and OC; other switches require separate integration.
+
+On the RTX 4060 Laptop GPU (8,188 MiB), the declared per-run limits are
+6 GiB sampled device memory, 4 GiB host RSS and one host thread. First run
+one update with a 600 s cap. Only if it passes and the projected cost fits,
+run 20 updates with a 3,600 s cap. Stop on any failed numerical gate,
+memory budget or timeout. Sampling can miss brief GPU memory peaks.

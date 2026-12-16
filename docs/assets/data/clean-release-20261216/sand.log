@@ -1,0 +1,1 @@
+{"response_type":"thermal_compliance","initial_objective":5.18791,"final_objective":1.36152,"volume_fraction":0.4,"response_constraint_residuals":[-0.702364],"gray_fraction":0.5,"material_interpolation":"SIMP","material_parameter":3,"iterations":599}

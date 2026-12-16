@@ -48,16 +48,14 @@ also remains a bounded screen with substantial cut/conformal gaps. These
 results do not close the full method qualification gate. Retain the existing
 production SAND stop conditions.
 
-Clean release reproduction is running from detached revision
-`afe3dadb233097202366ba488d4909d6dc4649bb` in
-`/tmp/topd2-release-checkout`, with binaries in `/tmp/topd2-release-build`
-and results in `/tmp/topd2-release-results`. The small slice and large
-default completed; the high-cost 225-update case is still running with a
-3,600 s cap. Do not launch a duplicate. After completion, audit numerical
-histories and solver residuals, archive results and build provenance, refresh
-the release inventory, publish and check Pages. The runner can resume from
-matching execution records. The release gate remains open until the run and
-audit complete.
+Clean release reproduction completed from detached revision
+`afe3dadb233097202366ba488d4909d6dc4649bb`. All eight runs returned zero;
+the numerical audit passes and the figure matches. Large default reached
+change tolerance at 267 updates; high cost reached its 225-update cap.
+The SAND slice is feasible but misses stationarity. See the
+[release evidence report](benchmarks/release-evidence.md) and
+[complete archive](docs/assets/data/clean-release-20261216/).
+The full release gate remains open.
 
 **Task 7.3 elasticity interface pilot, December 16.** Three area controlled
 steps reduce plate cutout compliance from 38.38165 to 38.21504. The unit
