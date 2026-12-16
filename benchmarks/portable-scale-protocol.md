@@ -21,3 +21,7 @@ The device sampler may miss short peaks.
 Use `tools/run_portable_scale_suite.py` with the Serial and CUDA binary
 directories, `--stack high-cost --export-fields`, and a new output directory.
 Select individual physics and dimensions with repeated `--case` flags.
+For the local CUDA 13.3 build, set
+`LD_LIBRARY_PATH=/home/justin/.local/cuda-13.3/lib64:${LD_LIBRARY_PATH:-}`
+when launching the executables from a clean shell. The toolkit root is
+recorded as `CUDAToolkit_ROOT` in the CUDA build's `CMakeCache.txt`.

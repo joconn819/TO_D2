@@ -225,3 +225,16 @@ Scalar fills are excluded. The callbacks do not cover runtime transfers or
 all copies inside deal.II, and scalar reductions can synchronize the device.
 The corrected solver uses a separate vector for residual corrections; the
 small tests did not need a correction.
+
+## MMA dual transfer removal
+
+Revision `943da0f` passes the small Serial/CUDA heat and elasticity checks
+in 2D and 3D with MMA, filtering, robust projection, SIMP continuation and
+phase-field regularization. All exported robust fields pass the ordering
+and volume checks. Printed total objective histories match on both
+backends. The [profile archive](../docs/assets/data/portable-mma-dual-resident-20261216/)
+records zero explicit host/device copies during iterations in all four
+CUDA fixtures. The small MMA multipliers are passed by value to kernels;
+setup, reference and output transfers remain. This counter measures
+instrumented Kokkos deep copies, not implicit transfers or kernel launch
+costs. The large pre-change 3D heat run recorded 2,695 iteration copies.

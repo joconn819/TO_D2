@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: MMA dual residency.** Revision `943da0f` passes
+small Serial/CUDA robust checks for both physics and dimensions with zero
+explicit CUDA iteration copies. See [profile](benchmarks/portable-heat-elasticity-q1.md).
+Native focused builds and tests are in progress (session 24838); verify
+the ellipse analytic gate afterward. The high-cost 2D heat run remains
+active in session 89644.
+
 **December 16 checkpoint: matched 3D bracket budgets.** The 20²×2 and
 40²×4 40-update designs pass sampled bounds; restricted mean density
 difference is 0.01032, with 95.703% threshold agreement. See the
