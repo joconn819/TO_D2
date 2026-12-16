@@ -1,0 +1,34 @@
+{
+  "elasticity-cuda-fields/elasticity-2d.vtu": {
+    "samples": 768,
+    "dilated_volume": 0.39999999995173613
+  },
+  "elasticity-cuda-fields/elasticity-3d.vtu": {
+    "samples": 2304,
+    "dilated_volume": 0.3999999999044424
+  },
+  "elasticity-serial-fields/elasticity-2d.vtu": {
+    "samples": 768,
+    "dilated_volume": 0.39999999995173613
+  },
+  "elasticity-serial-fields/elasticity-3d.vtu": {
+    "samples": 2304,
+    "dilated_volume": 0.3999999999044424
+  },
+  "heat-cuda-fields/heat-2d.vtu": {
+    "samples": 768,
+    "dilated_volume": 0.3999999997286068
+  },
+  "heat-cuda-fields/heat-3d.vtu": {
+    "samples": 2304,
+    "dilated_volume": 0.40000000056412927
+  },
+  "heat-serial-fields/heat-2d.vtu": {
+    "samples": 768,
+    "dilated_volume": 0.3999999997286068
+  },
+  "heat-serial-fields/heat-3d.vtu": {
+    "samples": 2304,
+    "dilated_volume": 0.40000000056412927
+  }
+}

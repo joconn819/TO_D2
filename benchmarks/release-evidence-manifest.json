@@ -85,8 +85,8 @@
       "sha256": "622bb2983b51ae16ba3171d7d80756a1a981094d2bc87f5d9017c3bff22b9adc"
     },
     "benchmarks/portable-heat-elasticity-q1.md": {
-      "bytes": 10846,
-      "sha256": "a7da897680a5edcbab507379bd1dc8969bef9425f904a76172bbbb7f4e1d5efd"
+      "bytes": 11464,
+      "sha256": "cbb895b6811cf0bff05a0dbd21927f254e8ebb88e99c327f557127fb982c2677"
     },
     "benchmarks/portable-scale-results.md": {
       "bytes": 1717,
@@ -3980,6 +3980,194 @@
       "bytes": 10591,
       "sha256": "f01a7af15010b1108c0345da4f3403314bbfaf4e2c587f67827ed778f27c2582"
     },
+    "docs/assets/data/portable-continuation-q1-20261216/README.md": {
+      "bytes": 411,
+      "sha256": "ea26a7d81ce8cefd9ef2f58359729ec1af0c83a5bd87b13c97042c38d174b0dd"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/elasticity-cuda-fields/elasticity-2d.vtu": {
+      "bytes": 12631,
+      "sha256": "ac56b0ef71c3a37c8fc0bb434ecc6fa6601562cd36e415822b0f8941eab111e3"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/elasticity-cuda-fields/elasticity-3d.vtu": {
+      "bytes": 28876,
+      "sha256": "b380612996c88b9b99c5b9171fd4db3a87984f5648f463635af7e1c1f8ad7aa4"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/elasticity-cuda.execution.json": {
+      "bytes": 736,
+      "sha256": "00cf7ad8b5841421bc36952fdc7ec4049cdf84cbe7d52f205c0687fde85a4fbc"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/elasticity-cuda.log": {
+      "bytes": 3237,
+      "sha256": "c7ce5febbb68f354535865d76f13f5deaf54b258603c75a1564da915dcf81ea1"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/elasticity-cuda.time": {
+      "bytes": 1048,
+      "sha256": "55600db284ee3725c9b40c45a63413860d2004e404c239655bd207dc06963299"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/elasticity-serial-fields/elasticity-2d.vtu": {
+      "bytes": 12631,
+      "sha256": "1e40c9d283df6a8c11b82ea7932296b54ced6b9aa228ae4cdd0b40ae55b03dc1"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/elasticity-serial-fields/elasticity-3d.vtu": {
+      "bytes": 28876,
+      "sha256": "0d7bbc6ba317ac9cd8ff7377f67709434aad93ef64c460f80c25935e432555c2"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/elasticity-serial.execution.json": {
+      "bytes": 733,
+      "sha256": "93ffc48ea5c07e97bf618a0b67e69ee1573762cc7a475922f21a442245d5a9bd"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/elasticity-serial.log": {
+      "bytes": 3243,
+      "sha256": "177232b94141bf35c88a57d524f7141c8ed18b079afa00ecd1cee13673a3cd91"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/elasticity-serial.time": {
+      "bytes": 1049,
+      "sha256": "62efe79f77005fcc9856f78e8f1e7a5870916dbc62502243f4fa413f632414df"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/environment.json": {
+      "bytes": 705,
+      "sha256": "d6dfa8151bef70d8635cc8f54411dc046e72bf3fa6a0f4db0f216ccb5d3e9dbf"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/fields.json": {
+      "bytes": 883,
+      "sha256": "5c060a92e6ee46a2a075923722ad6b3d66a7b2de5fbf70846fa8403ccc65f89a"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/heat-cuda-fields/heat-2d.vtu": {
+      "bytes": 10847,
+      "sha256": "b4d53319127682b4618c2cba3f4f9240243a6746968ff52d3fa790dbe6b24401"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/heat-cuda-fields/heat-3d.vtu": {
+      "bytes": 23380,
+      "sha256": "ae5494bac8d5cb828802bacf6b68d98deaa8fc0e33188e60c57e281e63b1186d"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/heat-cuda.execution.json": {
+      "bytes": 725,
+      "sha256": "cac452c5e652afefd03b5c5507f6b0db20ea49fecd65e2110aceae1966c44d62"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/heat-cuda.log": {
+      "bytes": 3228,
+      "sha256": "32534dc731310394846758ab93abad3110d6f523dbb4205da5f84205243d0812"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/heat-cuda.time": {
+      "bytes": 1036,
+      "sha256": "d0ddba8d5a79b057b1c998eed0af8f093bd456f803d7bec12c8de116669e89a7"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/heat-serial-fields/heat-2d.vtu": {
+      "bytes": 10847,
+      "sha256": "7f46391eb2b905f2474e450e607cc10de25756c13807b57efaad750b2eccb8ea"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/heat-serial-fields/heat-3d.vtu": {
+      "bytes": 23380,
+      "sha256": "5a830717973b273e99e53e970e414d6610c36c13f8fb11ca143fe709ee66ac23"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/heat-serial.execution.json": {
+      "bytes": 720,
+      "sha256": "6bed68e7a3709f87ced3fab1ab9d58a53c300e4b46ee2ebeb4ff42116176dfcb"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/heat-serial.log": {
+      "bytes": 3226,
+      "sha256": "8650d441f10f7cda04d1072e98d7a8067a271d099e5819cd8cf7108b18a9cde5"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/heat-serial.time": {
+      "bytes": 1035,
+      "sha256": "1f8a099ba5c86779fc093d88ea162f150062f07a84800887be5c3f87e923549d"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/mma/parity.json": {
+      "bytes": 1449,
+      "sha256": "15c5799ad359b42d00e150b46752c7d0d3db8a1659be63f6b1b418379a78c6ca"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/elasticity-cuda-fields/elasticity-2d.vtu": {
+      "bytes": 13415,
+      "sha256": "22c2b78a2235239f3daa9f59edc5c761398abf4fed30df2fa33a4b5017b9a6b5"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/elasticity-cuda-fields/elasticity-3d.vtu": {
+      "bytes": 29904,
+      "sha256": "f6ed0c86feb9846f8dc6be80fdad32ed178f016ebb0af2d0ab47c4c27a9ceb38"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/elasticity-cuda.execution.json": {
+      "bytes": 693,
+      "sha256": "09aead667d939301b01605107e8dc9669ff6dfc0a0473f038a35ffc2f90df03e"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/elasticity-cuda.log": {
+      "bytes": 2219,
+      "sha256": "00a48c947984fef29371eef45e8a852429238b51636be045c905b23d6e86ad62"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/elasticity-cuda.time": {
+      "bytes": 1018,
+      "sha256": "48abb4bb09059176d609d33b8aa15378668e47c59f05aad2f7366ec173d15309"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/elasticity-serial-fields/elasticity-2d.vtu": {
+      "bytes": 13415,
+      "sha256": "edc847ccdfc5d70ceed4bee0255b2c209a68fcc428cc1a64bb5c66a78a500070"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/elasticity-serial-fields/elasticity-3d.vtu": {
+      "bytes": 29904,
+      "sha256": "44f1527145f4189cae4c4ffecd94068361a47e949b3b8b3ae9ae617476f14db7"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/elasticity-serial.execution.json": {
+      "bytes": 689,
+      "sha256": "388deafe532216b73a9634ebb87d3f7cb3e0773fcb52acdf55d405048d38c35c"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/elasticity-serial.log": {
+      "bytes": 2218,
+      "sha256": "1ce33c9171f92d30ce2e9d0ee1490ba4d198de125245e926da3643b738056339"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/elasticity-serial.time": {
+      "bytes": 1019,
+      "sha256": "cb07afe93956bae968ba58069ac50e20d39fded4fffd6b36349e701746c50523"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/environment.json": {
+      "bytes": 696,
+      "sha256": "9ecb7ce7356aa0699ee3649a9a88f45668dd377df0f4020ac500fd14ff8c3c87"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/fields.json": {
+      "bytes": 879,
+      "sha256": "f6dc0ccb3ca8987a9e417e0b556a3c024bfa0024231daad58dae35d1398a64c8"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/heat-cuda-fields/heat-2d.vtu": {
+      "bytes": 11663,
+      "sha256": "56e24106cf5ac2b7c94c6c54a9ca48e5446df08ffad87ee630553856dad8d3be"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/heat-cuda-fields/heat-3d.vtu": {
+      "bytes": 24376,
+      "sha256": "3b3460e11925182c4c1798e7690e79dda83e9624e97e9b6e94389615f6a23635"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/heat-cuda.execution.json": {
+      "bytes": 681,
+      "sha256": "8fac1d8cc5d3f8819b6aae2477fd910442ee48c73c047989fe80351f1a66f720"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/heat-cuda.log": {
+      "bytes": 2201,
+      "sha256": "d7a3c6b67243bd3eb1050bec6b866d04d07275bfffb418c579d582e085229595"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/heat-cuda.time": {
+      "bytes": 1006,
+      "sha256": "dad4a1ff8834f6e304835c274a91966ebe582ae0b9df047eee5e75bda7648a10"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/heat-serial-fields/heat-2d.vtu": {
+      "bytes": 11663,
+      "sha256": "36bdf0ad747e6583fc27763d502e35c0fa3d4fb024cd890af7bae4152af59341"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/heat-serial-fields/heat-3d.vtu": {
+      "bytes": 24376,
+      "sha256": "5013ae2f01a9e31b54cb6770d31fee44792125886c8ec466c3ad98654fc90581"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/heat-serial.execution.json": {
+      "bytes": 676,
+      "sha256": "5fb17c0d42e0a0b126880b956aee2bf913929ec5392abd0c4f9ed32826f922e9"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/heat-serial.log": {
+      "bytes": 2205,
+      "sha256": "19a3d6b1d0ec4880f46a60f4ef3418b9f5ce4731fa0afa77af61d5673e6f21b0"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/heat-serial.time": {
+      "bytes": 1005,
+      "sha256": "7afcd36030f38c79f65c37d54816fe482cf3570cdf765f8a76ad0a50c62409b4"
+    },
+    "docs/assets/data/portable-continuation-q1-20261216/oc/parity.json": {
+      "bytes": 1231,
+      "sha256": "8788a46402c672df3e89d4e9e65124c3e14bf83ca479d0d5993d7a8cb27653e2"
+    },
     "docs/assets/data/portable-filter-q1-20261216/elasticity-cuda-fields/elasticity-2d.vtu": {
       "bytes": 10587,
       "sha256": "a45e298361f4ca66a3a77d50d466f4b17234bdf4a84edd8a34e845da68a762c2"
@@ -5706,5 +5894,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "c59bb04e28a47278a99c094178c16fb0e52b3879060f1a16ae58712df34b0b60"
+  "spec_sha256": "01bacd914fa9ae620ea65e4d976660381d3f5e8363b7c30ab4ec202aae41c456"
 }

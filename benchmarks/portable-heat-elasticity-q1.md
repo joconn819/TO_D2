@@ -182,8 +182,7 @@ to the eroded field.
 covers beta/offset 4/0.05 and 8/0.2, the latter with RAMP continuation.
 Both physics and dimensions pass on Serial and CUDA. The largest centered
 derivative discrepancy is 4.11e−9. The field audit checks ordering and
-dilated volume in all 16 VTU files. Projection continuation and other
-production switches remain open.
+dilated volume in all 16 VTU files. The production switch matrix remains open.
 
 ## Constrained MMA
 
@@ -199,3 +198,14 @@ Both physics and dimensions pass Serial/CUDA comparisons; the largest
 centered derivative gap is 5.66e−9. The eight robust VTU files have dilated
 volume between 0.3954 and 0.3992. No candidate required volume correction
 in these short fixtures, so they do not exercise the correction branch.
+
+## Projection continuation
+
+`--projection-beta 1 --projection-final 8 --projection-steps 5` changes beta
+linearly over five updates. Each change restores the dilated volume by a
+bounded shift of the raw design and restarts MMA asymptotes. The continuation
+shift is separate from the optimizer move limit. Both OC and MMA passed
+Serial/CUDA comparisons for both physics and dimensions with robust projection.
+The largest centered derivative gap was 7.33e−9; all 16 exported fields
+passed their volume and ordering checks. [Evidence](../docs/assets/data/portable-continuation-q1-20261216/)
+identifies the run settings and executable hashes.

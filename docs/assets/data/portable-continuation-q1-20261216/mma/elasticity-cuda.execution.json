@@ -1,0 +1,31 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-cuda/projection-bin/portable_elasticity_q1",
+    "/tmp/topd2-beta-mma-20261216/elasticity-cuda-fields",
+    "--jacobi",
+    "--optimizer",
+    "mma",
+    "--filter-radius",
+    "0.2",
+    "--projection-beta",
+    "1.0",
+    "--projection-final",
+    "8.0",
+    "--projection-steps",
+    "5",
+    "--robust-offset",
+    "0.2",
+    "--regularization",
+    "phase-field",
+    "--material",
+    "simp",
+    "--material-parameter",
+    "3.0"
+  ],
+  "executable_sha256": "da9236de61fd851ca51b927d41622d514770fe6f1c40c815b159a09965e497ba",
+  "return_code": 0,
+  "elapsed_seconds": 24.09978274500463,
+  "stop": null,
+  "peak_host_bytes": 310054912,
+  "sampled_peak_device_bytes": 113246208
+}

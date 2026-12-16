@@ -5,9 +5,12 @@ Constrained MMA passes Serial/CUDA identity and robust stack checks in both
 dimensions and physics. The [MMA evidence](docs/assets/data/portable-mma-q1-20261216/)
 records a maximum centered derivative gap of 5.66e−9 and feasible exported
 volumes; the nonlinear correction branch was not triggered. Source revision
-`b5285b7` identifies the tested implementation. Projection continuation is
-implemented in `c52bd8a`; serialized builds and parity checks are in progress.
-The 2D heat scale run remains in session 25823; inspect its result before
+`b5285b7` identifies the tested implementation. Projection continuation in
+`c52bd8a` now passes OC and MMA Serial/CUDA comparisons; all 16 robust
+fields pass ordering and volume checks. The maximum centered derivative gap
+is 7.33e−9. See [continuation evidence](docs/assets/data/portable-continuation-q1-20261216/).
+Sensitivity filtering and transfer accounting in `d5ce794` are being built
+and verified. The 2D heat scale run remains in session 25823; inspect its result before
 starting any replacement. Continue Stage 5 switch and scale qualification.
 
 **Active checkpoint: Stage 5 projection and scale, December 16.** The

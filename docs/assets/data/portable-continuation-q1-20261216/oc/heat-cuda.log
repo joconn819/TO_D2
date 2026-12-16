@@ -1,0 +1,31 @@
+execution_space=Cuda preconditioner=jacobi optimizer=OC filter_radius=0.2 projection_beta=1 robust_offset=0.05 material=SIMP
+dim=2 iteration=0 projection_beta=1
+dim=2 filtered_derivative_relative_gap=1.14651694414e-09
+dim=2 iteration=0 compliance=5.86691365639 residual=5.1441490346e-13 cg=68
+dim=2 iteration=1 projection_beta=2.4
+dim=2 iteration=1 compliance=7.04735561214 residual=6.52803412201e-13 cg=66
+dim=2 iteration=2 projection_beta=3.8
+dim=2 iteration=2 compliance=11.0480664715 residual=8.01187889918e-13 cg=63
+dim=2 iteration=3 projection_beta=5.2
+dim=2 iteration=3 compliance=15.9550404711 residual=3.97626818233e-13 cg=65
+dim=2 iteration=4 projection_beta=6.6
+dim=2 iteration=4 compliance=13.79561564 residual=5.61804764584e-13 cg=64
+dim=2 iteration=5 projection_beta=8
+dim=2 iteration=5 compliance=11.2712817689 residual=5.75536316262e-13 cg=65
+dim=2 setup_seconds=0.16473962 solve_seconds=4.316831516 residual_restarts=0 diagonal_seconds=0.032331385 reference_seconds=0.002348058 total_seconds=5.884987102 max_volume=0.4
+dim=2 max_objective_relative_gap=1.2111014025e-15 max_gradient_relative_gap=5.88790372633e-14 max_residual=8.01187889918e-13
+dim=3 iteration=0 projection_beta=1
+dim=3 filtered_derivative_relative_gap=6.18202399558e-10
+dim=3 iteration=0 compliance=5.96383216277 residual=4.75288786891e-13 cg=48
+dim=3 iteration=1 projection_beta=2.4
+dim=3 iteration=1 compliance=6.83440986574 residual=5.31337188642e-13 cg=47
+dim=3 iteration=2 projection_beta=3.8
+dim=3 iteration=2 compliance=9.40502033482 residual=9.98014684707e-13 cg=43
+dim=3 iteration=3 projection_beta=5.2
+dim=3 iteration=3 compliance=7.67727678062 residual=6.16944189828e-13 cg=51
+dim=3 iteration=4 projection_beta=6.6
+dim=3 iteration=4 compliance=4.06893055649 residual=3.98496551292e-13 cg=56
+dim=3 iteration=5 projection_beta=8
+dim=3 iteration=5 compliance=2.66474454345 residual=7.2423873881e-13 cg=60
+dim=3 setup_seconds=0.147683348 solve_seconds=3.373982612 residual_restarts=0 diagonal_seconds=0.042268454 reference_seconds=0.007389374 total_seconds=4.962212157 max_volume=0.4
+dim=3 max_objective_relative_gap=3.87211415109e-15 max_gradient_relative_gap=1.40852762839e-13 max_residual=9.98014684707e-13
