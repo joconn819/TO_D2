@@ -1,5 +1,16 @@
 # TO_D2 development plan
 
+**Latest continuation, December 15.** The resumed 512×256 2D heat stress run
+completed 550 updates in 2,470.1 s under the 4 GiB cap. It passed the volume
+and recomputed residual gates (volume 0.4000000000000044, maximum residual
+4.937e−9) and produced valid density VTU output. It stopped at the configured
+iteration limit, with maximum change 0.1, so the 0.01 convergence gate remains
+open. Peak app RSS was 257,400,832 bytes. The history and execution record are
+archived at `docs/assets/data/c3-heat-stress-550-20261215/`; see
+`benchmarks/c3-large-move-screen.md` for context. The active 2.C.3 work still
+needs qualified convergence at large scale and unresolved remaining checklist
+items below.
+
 ## Previous pause checkpoint, December 15
 
 The user later resumed this goal. At the pause, all owned scale-run process

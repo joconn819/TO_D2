@@ -10,6 +10,15 @@ and compliance 3.17032. These runs establish neither convergence nor
 a preferred qualified setting. The small-grid move screens cannot be
 used to close the large-grid gate.
 
+An updated 512×256 heat stress case using MMA, on-the-fly filtering,
+geometric multigrid, robust projection and phase-field regularization ran
+550 updates. It reached its iteration limit with maximum change 0.1 and
+objective 1.93220, so the 0.01 tolerance remains unmet. Volume was
+0.4000000000000044 and the maximum recomputed constrained-system residual was
+4.937e−9. The run took 2,470.1 s with peak app RSS 257,400,832 bytes. Its
+resolved case, history, solver trace, timing and execution record are archived
+in [`c3-heat-stress-550-20261215`](../docs/assets/data/c3-heat-stress-550-20261215/summary.json).
+
 The OC runs took 3,136 and 3,105 seconds under the 3,600-second per-case
 cap. Other work ran concurrently, so wall times include resource contention.
 The [raw runs](../docs/assets/data/c3-oc-mma-large-screen-20261215/oc/summary.json)
