@@ -480,6 +480,16 @@
       "reproduce": "See linked report and tools/run_portable_scale.py",
       "limits": "600 s pilot; 3600 s full; 4 GiB host; 6 GiB sampled device",
       "source_revision": "7f6d7dd72eb4da7a226fe898cf4dbdb12f51bc2f"
+    },
+    {
+      "run_id": "portable-switch-screen",
+      "cases": [],
+      "report": "benchmarks/portable-switch-coverage.md",
+      "artifacts": "docs/assets/data/portable-switch-screen-20261216",
+      "classification": "prototype-parity",
+      "reproduce": "See linked report and tools/portable_switch_coverage.py",
+      "limits": "1800 s screen; 120 s per fixture; 4 GiB host; 6 GiB sampled device",
+      "source_revision": "9c8a42f8ae6a95871f9f877a74bbef1260ca194f"
     }
   ]
 }

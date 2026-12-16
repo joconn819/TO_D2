@@ -92,6 +92,10 @@
       "bytes": 2960,
       "sha256": "e40de0ab88d57d52ecd7fa5792479535a7cb69693fca964f5e88b4971cf10977"
     },
+    "benchmarks/portable-switch-coverage.md": {
+      "bytes": 2065,
+      "sha256": "3c92ffe82e6105134605202e3fc33f04352bfb8c0d1726ac688b2ece98d0f6b4"
+    },
     "benchmarks/prismatic-cantilever-3d.md": {
       "bytes": 1693,
       "sha256": "c25a9705b83f84d976c17495419eee3e934842c2a5c9b016e3859de7e055d577"
@@ -6116,6 +6120,14 @@
       "bytes": 4264,
       "sha256": "35a5d7d114d2ee62f1fa4bb2f62c5d01c6d857d1139fa3a41ae24e24675f30d5"
     },
+    "docs/assets/data/portable-switch-screen-20261216/coverage.json": {
+      "bytes": 64,
+      "sha256": "caf240204f9b5a943774e8330080f3c734fb66e974d08ffe402182cf61dcbfa4"
+    },
+    "docs/assets/data/portable-switch-screen-20261216/summary.json": {
+      "bytes": 315283,
+      "sha256": "254b40736fa15d65309798afacac146922282e3040b35ad6fd6c52d560d28cd6"
+    },
     "docs/assets/data/prismatic-cantilever-20261216/prismatic-cantilever-3d-12.csv": {
       "bytes": 6101,
       "sha256": "1b081230a5ff395a239bb7a8881055628a10c6ef3d92af4ec74cb2694c98bc7e"
@@ -6262,5 +6274,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "9a5272c685cdbadf3466dad251872207e3ac3612a8da3f592751a0be7b28a8b1"
+  "spec_sha256": "909b379bcbcc62da64fa68ad3cd39133b454ee04469edfcaded867849418a779"
 }

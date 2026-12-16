@@ -1,11 +1,18 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: portable switch screen passed.** All 42 small
+configurations passed Serial/CUDA reference and parity checks, covering all
+pairs of the four Stage 2 scientific axes. See [screen report](benchmarks/portable-switch-coverage.md)
+and [records](docs/assets/data/portable-switch-screen-20261216/). This does
+not qualify the production case path. The CUDA application build is running
+in session 42267. Next: finish that build, check the native bracket backend,
+then run bounded split-residual and high-cost scale pilots.
+
 **December 16 checkpoint: 160² bracket passed.** The 100-update
 160² run passes independent sampled stress audit with peak 30.64553 against
 32.71891. Restricted 80²/160² density difference is 0.01271 mean absolute,
 with 98.706% threshold agreement. See [bracket report](benchmarks/l-bracket-optimized-peaks.md).
-The portable switch screen is running in session 17188; the CUDA application
-build is running in 42267. The split residual correction requires scale pilots.
+The portable switch screen passed; see the latest checkpoint.
 
 **December 16 checkpoint: stress restoration.** Revision `b7a16cb` adds raw
 Gmsh design export and projected stress descent for feasible seeds. The 80²
@@ -14,7 +21,7 @@ from 40² by 0.01755 mean absolute after restriction. Both 80² and 160² seeds
 pass restoration in one step. See [bracket report](benchmarks/l-bracket-optimized-peaks.md).
 The 160² optimization passed as recorded above. At `7f6d7dd` the CUDA 2D elasticity
 pilot passed but Serial failed its true residual gate; see [pilot evidence](docs/assets/data/portable-scale-elasticity2d-refinement-20261216/).
-A split correction is being built for a new bounded pilot.
+The split correction is built; its bounded pilots remain to run.
 
 **December 16 checkpoint: portable sensitivity and transfer profile.**
 Revision `7f6d7dd` passes small Serial/CUDA reference and parity checks in
@@ -29,8 +36,8 @@ correction path awaits the large elasticity pilot.
 audits. The 3D 100-update run hit its 600 s cap at 46 updates. Restricted
 3D density agreement is 95.70% at threshold 0.5; unequal budgets prevent a
 convergence claim. See [bracket audit](benchmarks/l-bracket-optimized-peaks.md).
-Fine 2D uniform starts violate the conservative bound; structured warm-start
-transfer is being implemented and checked.
+Fine 2D uniform starts violate the conservative bound; projected stress
+restoration now supplies feasible starts, as recorded above.
 
 **December 16 checkpoint: 2D heat scale passed.** The 512×256
 Serial/CUDA 20-update pair passed with 4.04e−12 maximum relative objective
@@ -47,10 +54,10 @@ volumes; the nonlinear correction branch was not triggered. Source revision
 `c52bd8a` now passes OC and MMA Serial/CUDA comparisons; all 16 robust
 fields pass ordering and volume checks. The maximum centered derivative gap
 is 7.33e−9. See [continuation evidence](docs/assets/data/portable-continuation-q1-20261216/).
-Sensitivity filtering and transfer accounting in `d5ce794` are being built
-and verified. The 2D heat scale run passed; see the checkpoint above. Continue Stage 5 switch and scale qualification.
+Sensitivity filtering and transfer accounting in `d5ce794` passed, as
+recorded above. The 2D heat scale run passed; see the checkpoint above. Continue Stage 5 switch and scale qualification.
 
-**Active checkpoint: Stage 5 projection and scale, December 16.** The
+**Historical checkpoint: Stage 5 projection and scale, December 16.** The
 512×256 heat Jacobi pilots on Serial and CUDA completed two states but
 failed the declared 1e−10 recomputed-residual gate (3.49e−10 and
 3.47e−10). The suite was stopped before any 20-update run or other pilot.
