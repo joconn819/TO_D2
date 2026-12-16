@@ -28,8 +28,10 @@ stress and volume gates. Final responses differ by 0.00050% in 2D and 0.00605%
 in 3D. Fine-to-coarse density transfer gives 96.1% threshold agreement in 2D
 and 95.3% in 3D; both comparisons remain fixed-budget evidence, not convergence
 certificates. The KS response does not conservatively bound sampled peak
-stress. Additional optimized-design rungs and realized-solid stress checks
-remain open. See `benchmarks/l-bracket-stress-mesh-study.md`,
+stress. A 2D threshold-0.3 realized-solid stress screen now reports 16.8238
+maximum sampled stress over 572 Gauss points; threshold 0.5 creates a point
+contact rejected by the profile tracer. Additional optimized-design rungs,
+threshold robustness and 3D realized-solid stress checks remain open. See `benchmarks/l-bracket-stress-mesh-study.md`,
 `benchmarks/l-bracket-stress-reference.md`, and the reproducible ladder in
 `benchmarks/l_bracket_stress_mesh_study.py`.
 
@@ -248,16 +250,21 @@ one-hour limit. Both 3D heat stacks reached tolerance at update 11.
 The [20-update 3D stress screen](benchmarks/c3-stress-screen.md) passed
 residual and volume checks.
 
-The extended scheduler uses the preserved `build/repo-serial/topd2`
-(SHA-256 `8fa3693b7c6be8b029cab2093b4af8bde2a180e9a56940f8dfd6ea378234981f`).
-The completed 2D default extension reached its 750-update cap with a final
-change of 0.0521. Interrupted high-cost attempts are preserved in
-`/tmp/to_d2_c3_interrupted_20261215` and
-`/tmp/to_d2_c3_interrupted_second_20261215`. Current executions are in
-`/tmp/to_d2_c3_extended_20261215`. After the running scheduler finishes,
-archive its results with `tools/c3_archive_convergence.py` and inspect each
-stop reason. Resume only after checking for an active process. The scheduler
-skips recorded executions and accepts `--repeat-converged`.
+The [extended convergence archive](docs/assets/data/c3-convergence-extended-20261216/summary.json)
+uses the preserved `build/repo-serial/topd2` (SHA-256
+`8fa3693b7c6be8b029cab2093b4af8bde2a180e9a56940f8dfd6ea378234981f`).
+The 2D elasticity default and stress runs reached 750 and 350 updates with
+maximum changes 0.05205 and 0.1. The 3D elasticity default reached change
+tolerance at 267 updates (0.009774), and its fresh and repeat histories are
+byte identical. The 2D heat default reached its 1,600-update limit with change
+0.02881. All five completed executions pass residual and volume qualification.
+The 2D heat stress run completed 550 updates at the iteration limit with
+maximum change 0.1, objective 1.93220 and qualified residual/volume. Its history
+is byte identical to the prior screen despite a different executable hash. Both
+stress VTUs pass XML validation and archived compression hashes match. The prior
+[550-update heat stress screen](benchmarks/c3-large-move-screen.md) was
+iteration limited. Large-grid convergence remains unqualified for the
+iteration-limited stacks. See the [extended report](benchmarks/c3-extended-convergence.md).
 
 The [2D and 3D L-bracket stress reference](benchmarks/l-bracket-stress-reference.md)
 checks true-notch Q1 stress adjoints and bounded constrained optimization

@@ -1,0 +1,43 @@
+{
+  "case": "c3-convergence-extended-elasticity-3d-default.json",
+  "mode": "repeat",
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 2473.961791902024,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/scale_runner.py",
+    "run",
+    "cases/c3-convergence-extended/c3-convergence-extended-elasticity-3d-default.json",
+    "--executable",
+    "/home/justin/TO_D2/build/repo-serial/topd2",
+    "--run-id",
+    "c3-convergence-extended-elasticity-3d-default-repeat",
+    "--tier",
+    "large_cpu",
+    "--output-dir",
+    "/tmp/to_d2_c3_extended_20261215",
+    "--output-cadence",
+    "optimization_only",
+    "--manifest-output",
+    "/tmp/to_d2_c3_extended_20261215/c3-convergence-extended-elasticity-3d-default-repeat/scale-manifest.json"
+  ],
+  "qualified_residual_volume": true,
+  "measurements": {
+    "outer_iterations": 267,
+    "stop_reason": "change_tolerance",
+    "final_objective": 0.1437425232311329,
+    "final_volume_fraction": 0.4000000000000387,
+    "peak_host_rss_bytes": 185810944,
+    "elapsed_wall_seconds": 2473.73,
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_compliance": {
+        "maximum": 4.9979250447373045e-09,
+        "mean": 4.628688277507996e-09,
+        "minimum": 4.125401384034835e-09,
+        "solve_count": 268
+      }
+    }
+  }
+}
