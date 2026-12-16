@@ -11,6 +11,14 @@ archived at `docs/assets/data/c3-heat-stress-550-20261215/`; see
 needs qualified convergence at large scale and unresolved remaining checklist
 items below.
 
+The unpreconditioned 512×256 matrix-free 2D elasticity CG probe also failed
+before the first optimization update: its initial solve reached the 3,000-step
+inner cap with residual 0.0115762 against 5e−9. It used 183,451,648 bytes RSS
+and stopped after 65.6 s. The case, resolved inputs, manifest and resource
+trace are archived in `docs/assets/data/c3-plain-cg-2d-20-20261216/`. This
+explicitly confirms that plain CG remains unqualified; see
+`benchmarks/plain-cg-2d-elasticity-probe.md`.
+
 ## Previous pause checkpoint, December 15
 
 The user later resumed this goal. At the pause, all owned scale-run process
