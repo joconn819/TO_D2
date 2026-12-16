@@ -13,6 +13,7 @@ def main():
     parser.add_argument("--cuda-dir", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--stack", choices=("default", "high-cost"), default="default")
+    parser.add_argument("--export-fields", action="store_true")
     parser.add_argument("--case", action="append", choices=("heat-2d", "heat-3d", "elasticity-2d", "elasticity-3d"),
                         help="Run only these cases; repeat to select several")
     args = parser.parse_args()
@@ -31,6 +32,8 @@ def main():
                        "--executable", str(directory/f"portable_{physics}_q1"),
                        "--physics", physics, "--backend", backend, "--dimension", str(dim),
                        "--updates", "1", "--stack", args.stack, "--output", str(out)]
+                if args.export_fields:
+                    cmd.append("--export-fields")
                 print(f"Starting {out}", flush=True)
                 result = subprocess.run(cmd, stdout=subprocess.DEVNULL)
                 pilots[backend] = out
@@ -56,6 +59,8 @@ def main():
                            "--updates", "20", "--stack", args.stack,
                            "--pilot", str(pilots[backend]/"execution.json"),
                            "--output", str(out)]
+                    if args.export_fields:
+                        cmd.append("--export-fields")
                     print(f"Starting {out}", flush=True)
                     result = subprocess.run(cmd, stdout=subprocess.DEVNULL)
                     full[backend] = out

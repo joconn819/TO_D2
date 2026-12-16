@@ -20,6 +20,7 @@ def main():
     p.add_argument("--dimension", required=True, type=int, choices=(2, 3))
     p.add_argument("--updates", required=True, type=int, choices=(1, 20))
     p.add_argument("--stack", choices=("default", "high-cost"), default="default")
+    p.add_argument("--export-fields", action="store_true")
     p.add_argument("--pilot", type=Path)
     p.add_argument("--output", required=True, type=Path)
     a = p.parse_args()
@@ -31,8 +32,9 @@ def main():
         pilot = json.loads(a.pilot.read_text())
         if (not pilot["accepted"] or pilot["updates"] != 1 or
             (pilot["physics"], pilot["backend"], pilot["dimension"], pilot["executable_sha256"],
-             pilot.get("stack", "default")) !=
-            (a.physics, a.backend, a.dimension, sha, a.stack) or pilot["elapsed_seconds"]*20 > 3600):
+             pilot.get("stack", "default"), pilot.get("export_fields", False)) !=
+            (a.physics, a.backend, a.dimension, sha, a.stack, a.export_fields) or
+            pilot["elapsed_seconds"]*20 > 3600):
             p.error("pilot failed, differs from this run, or projects beyond the budget")
     a.output.mkdir(parents=True, exist_ok=False)
     cap = 600 if a.updates == 1 else 3600
@@ -41,6 +43,8 @@ def main():
     env.pop("XAUTHORITY", None)
     env.update(HWLOC_COMPONENTS="-gl", OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
     command = [str(exe), "--scale", str(a.updates), "--dimension", str(a.dimension)]
+    if a.export_fields:
+        command.append(str((a.output / "fields").resolve()))
     if a.stack == "high-cost":
         radius = 2/256 if a.dimension == 2 else (2/40 if a.physics == "heat" else 2/32)
         command.extend(["--optimizer", "mma", "--filter-radius", str(radius),
@@ -78,12 +82,14 @@ def main():
     accepted = (code == 0 and reason is None and peak_host <= HOST_LIMIT and
                 peak_device <= DEVICE_LIMIT and len(rows) == a.updates+1 and
                 (a.backend != "cuda" or peak_device > 0) and execution_space in text and
+                (not a.export_fields or
+                 (a.output/"fields"/f"{a.physics}-{a.dimension}d.vtu").is_file()) and
                 all(int(d) == a.dimension and int(i) == j and math.isfinite(float(f)) and
                     float(f) > 0 and math.isfinite(float(r)) and 0 <= float(r) <= 1e-10
                     for j, (d, i, f, r, _) in enumerate(rows)) and
                 volume is not None and float(volume[1]) <= .4000000001)
     result = dict(physics=a.physics, backend=a.backend, dimension=a.dimension, updates=a.updates,
-                  stack=a.stack,
+                  stack=a.stack, export_fields=a.export_fields,
                   command=command, executable_sha256=sha, return_code=code, stop=reason,
                   elapsed_seconds=time.monotonic()-start, time_limit_seconds=cap,
                   peak_host_bytes=peak_host, sampled_peak_device_bytes=peak_device,
