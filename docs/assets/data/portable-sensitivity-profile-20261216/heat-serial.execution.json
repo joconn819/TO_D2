@@ -1,0 +1,23 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-serial/projection-bin/portable_heat_q1",
+    "/tmp/topd2-sensitivity-profile-retry-20261216/heat-serial-fields",
+    "--jacobi",
+    "--sensitivity-filter",
+    "--profile-transfers",
+    "--optimizer",
+    "oc",
+    "--filter-radius",
+    "0.2",
+    "--material",
+    "simp",
+    "--material-parameter",
+    "3.0"
+  ],
+  "executable_sha256": "21347d299ce892a04835e25dd2b488687811cc1d4c06c5523a1c900bfc7cf2e8",
+  "return_code": 0,
+  "elapsed_seconds": 0.8590557500137947,
+  "stop": null,
+  "peak_host_bytes": 115773440,
+  "sampled_peak_device_bytes": 0
+}

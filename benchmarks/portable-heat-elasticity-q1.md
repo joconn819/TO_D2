@@ -209,3 +209,19 @@ Serial/CUDA comparisons for both physics and dimensions with robust projection.
 The largest centered derivative gap was 7.33e−9; all 16 exported fields
 passed their volume and ordering checks. [Evidence](../docs/assets/data/portable-continuation-q1-20261216/)
 identifies the run settings and executable hashes.
+
+## Sensitivity filter and transfer accounting
+
+The [sensitivity and profiling archive](../docs/assets/data/portable-sensitivity-profile-20261216/)
+checks the sensitivity filter after verifying the raw PDE derivatives. Both
+physics and dimensions pass Serial/CUDA reference and objective parity checks.
+The sensitivity filter is a heuristic update filter, so the centered derivative
+check applies to the unfiltered PDE response.
+
+The explicit Kokkos deep-copy callbacks recorded zero host-to-device and
+device-to-host field copies during the iterations in all four CUDA cases.
+Setup, reference and output copies are reported separately in `transfers.json`.
+Scalar fills are excluded. The callbacks do not cover runtime transfers or
+all copies inside deal.II, and scalar reductions can synchronize the device.
+The corrected solver uses a separate vector for residual corrections; the
+small tests did not need a correction.

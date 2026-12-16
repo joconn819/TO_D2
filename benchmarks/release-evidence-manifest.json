@@ -85,8 +85,8 @@
       "sha256": "622bb2983b51ae16ba3171d7d80756a1a981094d2bc87f5d9017c3bff22b9adc"
     },
     "benchmarks/portable-heat-elasticity-q1.md": {
-      "bytes": 11464,
-      "sha256": "cbb895b6811cf0bff05a0dbd21927f254e8ebb88e99c327f557127fb982c2677"
+      "bytes": 12386,
+      "sha256": "6d949f047c51064a8c7dfd4f9159affe043b0f5043cc8a19b917616bf852afa6"
     },
     "benchmarks/portable-scale-results.md": {
       "bytes": 2396,
@@ -5900,6 +5900,98 @@
       "bytes": 865,
       "sha256": "79c585a1126d24d0989da39ff5a0fb5b589ee074e24ca7f2240bf72bb20cfcf9"
     },
+    "docs/assets/data/portable-sensitivity-profile-20261216/elasticity-cuda-fields/elasticity-2d.vtu": {
+      "bytes": 10591,
+      "sha256": "dfdef605ecd694801451dae81f46de9e87c6e40c84899ee13a025e782b7225bc"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/elasticity-cuda-fields/elasticity-3d.vtu": {
+      "bytes": 25904,
+      "sha256": "ea45af272ae44287904108fedaea0f2ec72ba5f9d9ea800c9f3d1a880eceabcd"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/elasticity-cuda.execution.json": {
+      "bytes": 623,
+      "sha256": "eb3060d3f510115853c0e9c1210188c2af8bd88df6f61a09d2cccad197b5637d"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/elasticity-cuda.log": {
+      "bytes": 2421,
+      "sha256": "e8126eb2f7bd152a0f2e5483db3a667f1bd4a0d598f0d3baf93261d443fc5770"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/elasticity-cuda.time": {
+      "bytes": 988,
+      "sha256": "5728915551a5e9c0cf33bf7b2700068810490099d1f57144454f861e25571a81"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/elasticity-serial-fields/elasticity-2d.vtu": {
+      "bytes": 10591,
+      "sha256": "37b4b3106404abdfb4029c724cf73432f155059eb504dc7bf9bfa851eabda345"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/elasticity-serial-fields/elasticity-3d.vtu": {
+      "bytes": 25904,
+      "sha256": "0fbe890379ab0bdd91f5aeecd72778d96400cc063491e62ec740100efd360308"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/elasticity-serial.execution.json": {
+      "bytes": 619,
+      "sha256": "cba7690bce7fda97136dce3726a55ec22e5a88d11bf41019a7b8b59bb2ac8eb5"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/elasticity-serial.log": {
+      "bytes": 2381,
+      "sha256": "94c1d7a20255ff37a835dc85f86d139c3c8bcbaf221fa47b8de47dee48682c71"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/elasticity-serial.time": {
+      "bytes": 991,
+      "sha256": "304f7673acc20eacdaaa22ae98442a773de37bf28fd078eb031f15a5ce3051fe"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/environment.json": {
+      "bytes": 694,
+      "sha256": "bc1065dc3f88d0d26448f4d2310f8d94c8cd0dc0c394b83a8823a7aab3d9e943"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/heat-cuda-fields/heat-2d.vtu": {
+      "bytes": 8875,
+      "sha256": "e15cbb1d63dcd56d49ab71de63e782c2c802e99e3c4f29a5dbfada5b3ae374d8"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/heat-cuda-fields/heat-3d.vtu": {
+      "bytes": 20428,
+      "sha256": "15c7a610cd072c757dd58d263e543b2bf3537232bba4d83c81379992b6748786"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/heat-cuda.execution.json": {
+      "bytes": 610,
+      "sha256": "4e3259f07ef1f50e8106354588c909f48868dec24f622dce560d21cdc169de67"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/heat-cuda.log": {
+      "bytes": 2409,
+      "sha256": "ddc45a9deb4d33950723f2284e7d8f5bdd7a143e15c896c3f232455f9a6b2108"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/heat-cuda.time": {
+      "bytes": 975,
+      "sha256": "db48679e29b2dd93381a1c71aa04494a182fad41628dbb96b6a71cb26d9d0735"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/heat-serial-fields/heat-2d.vtu": {
+      "bytes": 8875,
+      "sha256": "834e0cf45fc42837263aaec709f366a7bec33a22cf9f59476ba90d6b1ac7419e"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/heat-serial-fields/heat-3d.vtu": {
+      "bytes": 20428,
+      "sha256": "684d127e8986e6bb44b54e228ca0876e9d37a5ccc904aa8ea26d5a98bd6c78f8"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/heat-serial.execution.json": {
+      "bytes": 607,
+      "sha256": "dd041c9d5412d93c8965aed8008379c92a906625bf871cb3773f1eaf9cd672fc"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/heat-serial.log": {
+      "bytes": 2371,
+      "sha256": "730a6adba8242d71b122e9d364400de649d3f29995d650ba1adaf3969c37ff7a"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/heat-serial.time": {
+      "bytes": 978,
+      "sha256": "40496d21a1343718fc13a1368da87bf2df5d26f756713ab0f2a97b5a6c1ea0fc"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/parity.json": {
+      "bytes": 1232,
+      "sha256": "9e583905ddd29be43131eaae4d863dc17faf8a6328efc75221dcb1e848747f50"
+    },
+    "docs/assets/data/portable-sensitivity-profile-20261216/transfers.json": {
+      "bytes": 4264,
+      "sha256": "35a5d7d114d2ee62f1fa4bb2f62c5d01c6d857d1139fa3a41ae24e24675f30d5"
+    },
     "docs/assets/data/prismatic-cantilever-20261216/prismatic-cantilever-3d-12.csv": {
       "bytes": 6101,
       "sha256": "1b081230a5ff395a239bb7a8881055628a10c6ef3d92af4ec74cb2694c98bc7e"
@@ -6046,5 +6138,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "306fabbf1861801855ed9bec5eccb2b803d1c6c263fded3e84dd755298345461"
+  "spec_sha256": "346a09951b20053838242ff49de1961694c7eb6921e3056e619f2dacea12f01b"
 }

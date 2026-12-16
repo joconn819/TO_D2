@@ -1,0 +1,23 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-serial/projection-bin/portable_elasticity_q1",
+    "/tmp/topd2-sensitivity-profile-retry-20261216/elasticity-serial-fields",
+    "--jacobi",
+    "--sensitivity-filter",
+    "--profile-transfers",
+    "--optimizer",
+    "oc",
+    "--filter-radius",
+    "0.2",
+    "--material",
+    "simp",
+    "--material-parameter",
+    "3.0"
+  ],
+  "executable_sha256": "0dbc8faf78987e09008d728f2215cde1f8665ccc8c89ab0a043012ede3ed8720",
+  "return_code": 0,
+  "elapsed_seconds": 1.2117257689824328,
+  "stop": null,
+  "peak_host_bytes": 127156224,
+  "sampled_peak_device_bytes": 0
+}

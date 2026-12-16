@@ -1,0 +1,27 @@
+execution_space=Serial preconditioner=jacobi optimizer=OC filter_radius=0.2 projection_beta=0 robust_offset=0 material=SIMP
+dim=2 filtered_derivative_relative_gap=3.21132181674e-10
+dim=2 iteration=0 compliance=5.01677948891 residual=4.75400159663e-13 cg=69
+dim=2 iteration=1 compliance=3.55313836094 residual=6.32344242343e-13 cg=68
+dim=2 iteration=2 compliance=3.14732157826 residual=7.23382358218e-13 cg=66
+dim=2 iteration=3 compliance=3.06799020009 residual=6.14223921296e-13 cg=64
+dim=2 iteration=4 compliance=3.03946670606 residual=5.34562807749e-13 cg=63
+dim=2 iteration=5 compliance=3.02824338655 residual=7.47290148078e-13 cg=63
+dim=2 transfer_phase=setup h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=2 transfer_phase=iteration h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=2 transfer_phase=reference h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=2 transfer_phase=output h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=2 setup_seconds=0.0017338 solve_seconds=0.021639005 residual_restarts=0 diagonal_seconds=0.00138428 reference_seconds=0.001401654 total_seconds=0.031776301 max_volume=0.4
+dim=2 max_objective_relative_gap=3.89491411305e-15 max_gradient_relative_gap=4.42154785367e-13 max_residual=7.47290148078e-13
+dim=3 filtered_derivative_relative_gap=4.28885528504e-10
+dim=3 iteration=0 compliance=5.00045405295 residual=6.93244327487e-13 cg=48
+dim=3 iteration=1 compliance=3.49153620651 residual=4.20406262123e-13 cg=48
+dim=3 iteration=2 compliance=3.02504828238 residual=7.11987520443e-13 cg=44
+dim=3 iteration=3 compliance=2.77722636343 residual=5.50224848737e-13 cg=45
+dim=3 iteration=4 compliance=2.5504633609 residual=7.31178493176e-13 cg=47
+dim=3 iteration=5 compliance=2.2581771414 residual=4.38914928988e-13 cg=51
+dim=3 transfer_phase=setup h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=3 transfer_phase=iteration h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=3 transfer_phase=reference h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=3 transfer_phase=output h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=3 setup_seconds=0.001878483 solve_seconds=0.043341739 residual_restarts=0 diagonal_seconds=0.010474642 reference_seconds=0.005187672 total_seconds=0.074151618 max_volume=0.4
+dim=3 max_objective_relative_gap=4.08524974668e-15 max_gradient_relative_gap=3.19858851386e-13 max_residual=7.31178493176e-13

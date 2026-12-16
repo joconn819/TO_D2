@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: portable sensitivity and transfer profile.**
+Revision `7f6d7dd` passes small Serial/CUDA reference and parity checks in
+both physics and dimensions. Explicit Kokkos field copies in CUDA iteration
+phases are zero; setup/reference/output copies are recorded separately.
+See [profile evidence](docs/assets/data/portable-sensitivity-profile-20261216/)
+and [limits](benchmarks/portable-heat-elasticity-q1.md). The separate residual
+correction path awaits the large elasticity pilot.
+
 **December 16 checkpoint: conservative bracket refinement.** The 2D 40²
 100-update and 3D 40²×4 40-update fields pass independent sampled stress
 audits. The 3D 100-update run hit its 600 s cap at 46 updates. Restricted

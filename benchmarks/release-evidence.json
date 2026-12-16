@@ -460,6 +460,16 @@
       "reproduce": "See linked report and peak audit script",
       "limits": "600 s optimization; 4 GiB address space; one thread",
       "source_revision": "54a56df534305c8aa1403181e768840d204507ee"
+    },
+    {
+      "run_id": "portable-sensitivity-profile",
+      "cases": [],
+      "report": "benchmarks/portable-heat-elasticity-q1.md",
+      "artifacts": "docs/assets/data/portable-sensitivity-profile-20261216",
+      "classification": "prototype-parity",
+      "reproduce": "See linked report and tools/run_portable_q1.py",
+      "limits": "120 s; 4 GiB host RSS; 6 GiB sampled device; one thread",
+      "source_revision": "7f6d7dd72eb4da7a226fe898cf4dbdb12f51bc2f"
     }
   ]
 }
