@@ -20,6 +20,7 @@ class PortableDensityMap
   const std::array<unsigned int, dim> sizes;
   double beta;
   const double offset;
+  const bool sensitivity_filter;
   static constexpr double threshold = .5;
   std::unique_ptr<topd2::DensityFilterOnTheFly<ExecutionSpace>> filter;
 public:
@@ -38,11 +39,13 @@ private:
 public:
 
   PortableDensityMap(const std::array<unsigned int, dim> &sizes, const double radius,
-                     const double projection_beta = 0., const double robust_offset = 0.)
+                     const double projection_beta = 0., const double robust_offset = 0.,
+                     const bool sensitivity = false)
     : count(cell_count(sizes))
     , sizes(sizes)
     , beta(projection_beta)
     , offset(robust_offset)
+    , sensitivity_filter(sensitivity)
     , filter(make_filter(sizes, radius))
     , design("raw design", count)
     , physical("physical density", count)
@@ -60,6 +63,7 @@ public:
     Field ones("ones", count);
     Kokkos::deep_copy(ones, 1.);
     filter->apply_transpose(ones, volume_weight);
+    if (sensitivity_filter) Kokkos::deep_copy(volume_weight, 1.);
     auto weights = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), volume_weight);
     auto raw = Kokkos::create_mirror_view(design);
     double mean = 0., weight_sum = 0.;
@@ -117,6 +121,7 @@ public:
 
   void apply() const
   {
+    if (sensitivity_filter) { Kokkos::deep_copy(physical, design); return; }
     if (beta == 0.) { filter->apply(design, physical); return; }
     filter->apply(design, filtered);
     topd2::apply_smooth_heaviside_projection<ExecutionSpace>(filtered, physical, beta, threshold+offset);
@@ -177,6 +182,14 @@ public:
 
   void pullback(const bool regularized = false) const
   {
+    if (sensitivity_filter)
+      {
+        const auto g = physical_gradient, r = regularization_gradient, out = design_gradient;
+        Kokkos::parallel_for("raw sensitivity", count, KOKKOS_LAMBDA(const int i) {
+          out(i) = g(i) + (regularized ? r(i) : 0.);
+        });
+        return;
+      }
     if (beta == 0. && !regularized)
       { filter->apply_transpose(physical_gradient, design_gradient); return; }
     const auto f = filtered, c = chain, g = physical_gradient, reg = regularization_gradient;
@@ -188,6 +201,15 @@ public:
         c(i) = (g(i)+(regularized ? reg(i) : 0.))*derivative;
       });
     filter->apply_transpose(chain, design_gradient);
+  }
+
+  // The one-field filter modifies the update direction after the exact
+  // derivative check; it is not the derivative of a density mapping.
+  void filter_sensitivity() const
+  {
+    if (!sensitivity_filter) return;
+    filter->apply_sensitivity(design, design_gradient, trial_filtered, .001);
+    Kokkos::deep_copy(design_gradient, trial_filtered);
   }
 
   void update() const

@@ -22,6 +22,7 @@
 #include "portable_q1_output.hpp"
 #include "portable_q1_options.hpp"
 #include "portable_q1_density_map.hpp"
+#include "portable_transfer_profile.hpp"
 #include <chrono>
 #include <algorithm>
 #include <array>
@@ -127,6 +128,7 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
 {
   using Clock = std::chrono::steady_clock;
   const auto start = Clock::now();
+  PortableTransferProfile profile(options.profile_transfers);
   const auto seconds = [](const auto a, const auto b) {
     return std::chrono::duration<double>(b-a).count();
   };
@@ -165,7 +167,8 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   if (options.filter_radius > 0. || options.projection_beta > 0. || regularized || options.mma)
     {
       density_map = std::make_unique<DensityMap>(
-        sizes, options.filter_radius, options.projection_beta, options.robust_offset);
+        sizes, options.filter_radius, options.projection_beta, options.robust_offset,
+        options.sensitivity_filter);
       rho = density_map->physical;
       gradient = density_map->physical_gradient;
     }
@@ -271,6 +274,7 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   const unsigned int updates = options.scale_updates ? options.scale_updates : 5;
   DiagonalMatrix<DeviceVector> preconditioner;
   const auto setup_done = Clock::now();
+  profile.set_phase(1);
   for (unsigned int iteration = 0; iteration <= updates; ++iteration)
     {
       if (options.projection_steps)
@@ -341,6 +345,7 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
                       << " regularization=" << penalty << " total_objective=" << objective+penalty << '\n';
           if (!options.scale_updates && iteration == 0)
             {
+              profile.set_phase(2);
               const double gap = density_map->check_derivative([&](const std::vector<double> &density) {
                 auto result = reference(density);
                 result.first += density_map->reference_regularization(density, options.regularization);
@@ -349,6 +354,7 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
               std::cout << "dim=" << dim << " filtered_derivative_relative_gap=" << gap << '\n';
               if (!std::isfinite(gap) || gap > 2e-5)
                 throw std::runtime_error("filtered compliance derivative check failed");
+              profile.set_phase(1);
             }
         }
       double volume = 0.;
@@ -362,6 +368,7 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
         throw std::runtime_error("portable OC volume gate failed");
       if (!options.scale_updates && (iteration == 0 || iteration == updates))
         {
+          profile.set_phase(2);
           const auto reference_start = Clock::now();
           auto hr = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), rho);
           auto hg = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), gradient);
@@ -378,6 +385,7 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
             }
           maximum_gradient_gap = std::max(maximum_gradient_gap, ggap/gscale);
           reference_seconds += seconds(reference_start, Clock::now());
+          profile.set_phase(1);
         }
       std::cout << "dim=" << dim << " iteration=" << iteration
                 << " compliance=" << objective << " residual=" << r
@@ -385,6 +393,7 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
       if (iteration == updates) break;
       if (density_map)
         {
+          density_map->filter_sensitivity();
           if (options.mma) mma_volume_corrections += density_map->update_mma();
           else density_map->update();
           continue;
@@ -411,9 +420,11 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
         rho(i) = fmax(.001, fmax(rho(i)-.1, fmin(1., fmin(rho(i)+.1, candidate))));
       });
     }
+  profile.set_phase(3);
   if (!options.output.empty()) write_portable_q1<dim>(options.output, "heat", dofs, op.data, state,
     rho, gradient, sizes, density_map ? density_map->nominal_field() : Field(),
     density_map ? density_map->dilated_field() : Field());
+  profile.report(dim);
   if (options.mma)
     std::cout << "dim=" << dim << " mma_volume_corrections=" << mma_volume_corrections << '\n';
   std::cout << "dim=" << dim << " setup_seconds=" << seconds(start, setup_done)

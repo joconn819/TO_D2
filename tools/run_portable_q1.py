@@ -54,12 +54,17 @@ def device_rss(pid):
 
 def run(exe, backend, physics, root, env, jacobi=False, filter_radius=0., projection_beta=0.,
         regularization=None, material="simp", material_parameter=3., material_final=None,
-        material_steps=0, robust_offset=0., optimizer="oc", projection_final=None, projection_steps=0):
+        material_steps=0, robust_offset=0., optimizer="oc", projection_final=None, projection_steps=0,
+        sensitivity_filter=False, profile_transfers=False):
     name = f"{physics}-{backend}"
     fields = root / f"{name}-fields"
     command = [str(exe), str(fields)]
     if jacobi:
         command.append("--jacobi")
+    if sensitivity_filter:
+        command.append("--sensitivity-filter")
+    if profile_transfers:
+        command.append("--profile-transfers")
     command.extend(["--optimizer", optimizer])
     if filter_radius:
         command.extend(["--filter-radius", str(filter_radius)])
@@ -113,6 +118,8 @@ def main():
             parser.add_argument(f"--{physics}-{backend}", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--jacobi", action="store_true")
+    parser.add_argument("--sensitivity-filter", action="store_true")
+    parser.add_argument("--profile-transfers", action="store_true")
     parser.add_argument("--optimizer", choices=("oc", "mma"), default="oc")
     parser.add_argument("--filter-radius", type=float, default=0.)
     parser.add_argument("--projection-beta", type=float, default=0.)
@@ -127,6 +134,8 @@ def main():
     args = parser.parse_args()
     if not 0. <= args.filter_radius < float("inf"):
         parser.error("filter radius must be finite and nonnegative")
+    if args.sensitivity_filter and (not args.filter_radius or args.projection_beta):
+        parser.error("sensitivity filtering requires a positive radius and no projection")
     if not (args.projection_beta == 0. or 1. <= args.projection_beta <= 8.):
         parser.error("projection beta must be zero or in [1, 8]")
     if ((args.projection_final is None) != (args.projection_steps == 0) or
@@ -154,7 +163,8 @@ def main():
                       device_limit_bytes=DEVICE_LIMIT, device_sampling="nvidia-smi process samples; may miss peaks",
                       threads=1, jacobi=args.jacobi, filter_radius=args.filter_radius,
                       projection_beta=args.projection_beta, projection_final=args.projection_final,
-                      projection_steps=args.projection_steps, regularization=args.regularization,
+                      projection_steps=args.projection_steps, sensitivity_filter=args.sensitivity_filter,
+                      profile_transfers=args.profile_transfers, regularization=args.regularization,
                       material=args.material, material_parameter=args.material_parameter,
                       material_final=args.material_final, material_steps=args.material_steps,
                       robust_offset=args.robust_offset, optimizer=args.optimizer)
@@ -170,7 +180,8 @@ def main():
             ok = run(exe, backend, physics, root, env, args.jacobi, args.filter_radius,
                      args.projection_beta, args.regularization, args.material, args.material_parameter,
                      args.material_final, args.material_steps, args.robust_offset,
-                     args.optimizer, args.projection_final, args.projection_steps) and ok
+                     args.optimizer, args.projection_final, args.projection_steps,
+                     args.sensitivity_filter, args.profile_transfers) and ok
     if not ok:
         raise SystemExit("one or more runs failed; inspect execution records")
     subprocess.run(["python3", str(ROOT / "tools/check_portable_q1.py"),

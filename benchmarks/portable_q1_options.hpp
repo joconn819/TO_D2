@@ -13,6 +13,8 @@ struct PortableOptions
   unsigned int dimension = 0;
   bool jacobi = false;
   bool mma = false;
+  bool sensitivity_filter = false;
+  bool profile_transfers = false;
   double filter_radius = 0.;
   double projection_beta = 0.;
   double projection_final = 0.;
@@ -46,6 +48,8 @@ inline PortableOptions portable_options(int argc, char **argv)
     {
       const std::string arg(argv[i]);
       if (arg == "--jacobi") options.jacobi = true;
+      else if (arg == "--sensitivity-filter") options.sensitivity_filter = true;
+      else if (arg == "--profile-transfers") options.profile_transfers = true;
       else if (arg == "--optimizer")
         {
           if (++i == argc) throw std::runtime_error("--optimizer requires oc or mma");
@@ -146,6 +150,8 @@ inline PortableOptions portable_options(int argc, char **argv)
     throw std::runtime_error("scale runs require an explicit dimension");
   if (options.robust_offset > 0. && options.projection_beta == 0.)
     throw std::runtime_error("robust projection requires --projection-beta");
+  if (options.sensitivity_filter && (options.filter_radius <= 0. || options.projection_beta > 0.))
+    throw std::runtime_error("sensitivity filtering requires a positive radius and no projection");
   if ((options.projection_final > 0.) != (options.projection_steps > 0) ||
       (options.projection_steps && options.projection_beta == 0.))
     throw std::runtime_error("projection continuation requires beta, final and steps");
