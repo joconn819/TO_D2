@@ -16,3 +16,5 @@
 .roadmap-tasks li:target{background:#eaf3f4}
 .roadmap-task-id{font-size:.875rem;font-weight:700;align-self:start}
 @media(max-width:760px){.roadmap-index{columns:1}}
+
+.bracket-figure{margin:1rem 0}.bracket-figure img{display:block;width:min(100%,640px);height:auto}.bracket-figure figcaption{color:var(--muted);font-size:.85rem}

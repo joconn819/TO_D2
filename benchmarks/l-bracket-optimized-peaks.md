@@ -86,8 +86,14 @@ KS 32.71880. The independent audit passes all saved history gates. Restricting
 80² density to 40² gives mean absolute difference 0.01755 and 96.875%
 threshold agreement. Both runs stop at their budgets.
 
-Recreate a seed with \`python3 tools/restore_l_bracket_stress.py --case
+Recreate a seed with `python3 tools/restore_l_bracket_stress.py --case
 cases/l-bracket-80x80-conservative-stress.json --executable PATH_TO_TOPD2
---output SEED.json --trace TRACE.json\` (one shell command). Run the matching
-\`conservative-restored\` case with \`--raw-design-output RAW.json\` to preserve
+--output SEED.json --trace TRACE.json` (one shell command). Run the matching
+`conservative-restored` case with `--raw-design-output RAW.json` to preserve
 the optimizer variables for a later restart.
+
+![Physical density fields and sampled peak ratios](../docs/assets/figures/l-bracket-refinement.svg)
+
+The figure uses physical density; 3D panels average through thickness.
+Regenerate with `python3 benchmarks/plot_l_bracket_refinement.py OUTPUT.svg`
+using Matplotlib and NumPy.
