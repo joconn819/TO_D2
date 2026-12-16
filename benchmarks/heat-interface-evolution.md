@@ -32,5 +32,6 @@ ctest --test-dir build/repo-serial -R '^(levelset_evolution2d|implicit_heat_inte
 ```
 
 The [history, conformal results and resource trace](../docs/assets/data/heat-interface-evolution-20261216/)
-are archived together. Elasticity evolution, arbitrary contours and full
-discrete shape derivatives remain open.
+are archived together. The [elasticity pilot](elasticity-interface-evolution.md)
+uses a free cutout boundary. Arbitrary contours and full discrete shape
+derivatives remain open.

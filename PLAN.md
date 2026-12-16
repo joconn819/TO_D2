@@ -1,11 +1,18 @@
 # TO_D2 development plan
 
+**Task 7.3 elasticity interface pilot, December 16.** Three area controlled
+steps reduce plate cutout compliance from 38.38165 to 38.21504. The unit
+shape derivative differs from centered differences by 2.07%; independent
+body fitted refinements confirm the decrease with a 0.46% final response gap.
+General contours and exact discrete shape derivatives remain open. See the
+[elasticity pilot](benchmarks/elasticity-interface-evolution.md).
+
 **Task 7.3 heat interface pilot, December 16.** Three accepted steps reduce
 cut compliance from 1.62604 to 1.57487 while sampled area drift stays below
 0.000516. A conformal refinement ladder independently confirms the decrease;
 the finest result differs by 0.68%. Circular void seeding and repeated
-redistancing also pass a separate geometry test. Elasticity evolution and
-general contours remain open. See the [pilot report](benchmarks/heat-interface-evolution.md).
+redistancing also pass a separate geometry test. See the
+[pilot report](benchmarks/heat-interface-evolution.md).
 
 **Task 8.D.5 mean-temperature study, December 16.** The 32×16 and 12³
 120-update runs report original-problem KKT estimates and remain response-inactive.

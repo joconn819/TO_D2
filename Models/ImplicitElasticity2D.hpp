@@ -28,6 +28,8 @@ namespace topd2::models
     double relative_algebraic_residual = 0.0;
     double relative_traction_error = 0.0;
     double relative_force_imbalance = 0.0;
+    double compliance = 0.0;
+    std::vector<double> compliance_shape_nodal_weights;
   };
 
   struct ImplicitElasticityReferenceOptions2D
@@ -49,6 +51,9 @@ namespace topd2::models
     // the same manufactured field. Tags are x_min=10, x_max=11, y_min=12,
     // y_max=13. Unselected clipped portions carry natural zero traction.
     std::vector<unsigned int> dirichlet_box_boundary_tags;
+    // Fixed x-min clamp, downward unit traction on x-max, free embedded
+    // interface and other box faces. Enables the compliance shape pilot.
+    bool free_interface_compliance = false;
   };
 
   ImplicitElasticityPatchResult2D solve_implicit_elasticity_sampled_2d(

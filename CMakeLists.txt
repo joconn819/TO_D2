@@ -95,6 +95,11 @@ add_executable(implicit_heat_interface_evolution
   Models/ConformalSampledHeat2D.cc)
 deal_ii_setup_target(implicit_heat_interface_evolution)
 
+add_executable(implicit_elasticity_interface_evolution
+  benchmarks/implicit_elasticity_interface_evolution.cc
+  benchmarks/elasticity_interface_conformal.cc Models/ImplicitElasticity2D.cc)
+deal_ii_setup_target(implicit_elasticity_interface_evolution)
+
 add_executable(implicit_heat_nested_nand
   benchmarks/implicit_heat_nested_nand.cc
   Models/ImplicitHeat2D.cc Models/ImplicitHeatNested2D.cc
@@ -122,6 +127,10 @@ if(BUILD_TESTING)
     COMMAND implicit_heat_interface_evolution
       ${CMAKE_CURRENT_BINARY_DIR}/implicit-heat-interface-evolution.csv --conformal)
   set_tests_properties(implicit_heat_interface_evolution PROPERTIES RUN_SERIAL TRUE)
+  add_test(NAME implicit_elasticity_interface_evolution
+    COMMAND implicit_elasticity_interface_evolution
+      ${CMAKE_CURRENT_BINARY_DIR}/implicit-elasticity-interface-evolution.csv --conformal)
+  set_tests_properties(implicit_elasticity_interface_evolution PROPERTIES RUN_SERIAL TRUE)
   if(Kokkos_ENABLE_CUDA AND CMAKE_GENERATOR MATCHES "Makefiles")
     add_test(NAME cuda_build_environment_rules
       COMMAND "${Python3_EXECUTABLE}"

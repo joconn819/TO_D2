@@ -306,9 +306,10 @@ namespace topd2::models
     FEInterfaceValues<2> ghost_values(
       elements[0], quadrature,
       update_gradients | update_JxW_values | update_normal_vectors);
-    const std::set<unsigned int> selected_box_tags(
-      options.dirichlet_box_boundary_tags.begin(),
-      options.dirichlet_box_boundary_tags.end());
+    const std::set<unsigned int> selected_box_tags = options.free_interface_compliance ?
+      std::set<unsigned int>{10} : std::set<unsigned int>(
+        options.dirichlet_box_boundary_tags.begin(),
+        options.dirichlet_box_boundary_tags.end());
     std::map<unsigned int, double> selected_box_measure_by_tag;
     std::map<unsigned int, double> physical_box_measure_by_tag;
     const unsigned int local_dofs = elements[0].n_dofs_per_cell();
@@ -350,7 +351,7 @@ namespace topd2::models
           if (intersected &&
               (!surface || surface->n_quadrature_points == 0))
             ++result.empty_intersected_cells;
-          if (surface)
+          if (surface && !options.free_interface_compliance)
             for (const unsigned int q : surface->quadrature_point_indices())
               {
                 const auto normal = surface->normal_vector(q);
@@ -398,12 +399,18 @@ namespace topd2::models
                 for (const unsigned int q : face_values.quadrature_point_indices())
                   physical_measure += face_values.JxW(q);
                 physical_box_measure_by_tag[tag] += physical_measure;
+                if (options.free_interface_compliance && tag == 11)
+                  for (const unsigned int q : face_values.quadrature_point_indices())
+                    for (unsigned int i = 0; i < local_dofs; ++i)
+                      local_rhs(i) -= face_values[displacement].value(i, q)[1] *
+                                      face_values.JxW(q);
                 if (selected_box_tags.count(tag) == 0)
                   continue;
                 for (const unsigned int q : face_values.quadrature_point_indices())
                   {
                     const Tensor<1, 2> normal = face_values.normal_vector(q);
-                    const auto exact = exact_value(face_values.quadrature_point(q), options);
+                    const auto exact = options.free_interface_compliance ? Tensor<1, 2>() :
+                      exact_value(face_values.quadrature_point(q), options);
                     result.selected_box_boundary_measure += face_values.JxW(q);
                     selected_box_measure_by_tag[tag] += face_values.JxW(q);
                     for (unsigned int i = 0; i < local_dofs; ++i)
@@ -581,6 +588,44 @@ namespace topd2::models
     residual -= rhs;
     result.relative_algebraic_residual =
       residual.linfty_norm() / std::max(1.0, rhs.linfty_norm());
+    if (options.free_interface_compliance)
+      {
+        if (physical_box_measure_by_tag[11] <= 0.0)
+          throw std::invalid_argument("elasticity load face has no physical measure");
+        result.compliance = rhs * solution;
+        result.compliance_shape_nodal_weights.assign(level_set.nx()*level_set.ny(), 0.0);
+        const double dx = (level_set.x_max()-level_set.x_min()) / level_set.cells_x();
+        const double dy = (level_set.y_max()-level_set.y_min()) / level_set.cells_y();
+        for (const auto &cell : dofs.active_cell_iterators())
+          if (cell->active_fe_index() == 0)
+            {
+              values.reinit(cell);
+              const auto &surface = values.get_surface_fe_values();
+              if (!surface) continue;
+              cell->get_dof_indices(indices);
+              const std::size_t i = cell->index() % level_set.cells_x();
+              const std::size_t j = cell->index() / level_set.cells_x();
+              const std::array<std::size_t, 4> nodes{{j*level_set.nx()+i,
+                j*level_set.nx()+i+1, (j+1)*level_set.nx()+i+1,
+                (j+1)*level_set.nx()+i}};
+              for (const unsigned int q : surface->quadrature_point_indices())
+                {
+                  Tensor<2, 2> gradient;
+                  for (const unsigned int k : surface->dof_indices())
+                    gradient += solution[indices[k]] * surface->operator[](displacement).gradient(k, q);
+                  const auto strain = symmetrize(gradient);
+                  const double energy = scalar_product(stress(strain, options), strain);
+                  const auto &point = surface->quadrature_point(q);
+                  const double x = std::clamp((point[0]-level_set.x_min()-i*dx)/dx, 0.0, 1.0);
+                  const double y = std::clamp((point[1]-level_set.y_min()-j*dy)/dy, 0.0, 1.0);
+                  const std::array<double, 4> basis{{(1-x)*(1-y), x*(1-y), x*y, (1-x)*y}};
+                  for (unsigned int k = 0; k < 4; ++k)
+                    result.compliance_shape_nodal_weights[nodes[k]] -=
+                      energy * basis[k] * surface->JxW(q);
+                }
+            }
+        return result;
+      }
     NonMatching::RegionUpdateFlags error_flags;
     error_flags.inside = update_values | update_JxW_values |
                          update_quadrature_points;
