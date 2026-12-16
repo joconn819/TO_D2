@@ -19,3 +19,17 @@ reported in the [prototype report](portable-heat-elasticity-q1.md).
 Device memory is sampled and may miss short peaks. The declared limits
 were 600 s for pilots, 3,600 s for full runs, 4 GiB host RSS and 6 GiB
 sampled device memory.
+
+## Elasticity pilots
+
+The [elasticity pilot archive](../docs/assets/data/portable-scale-elasticity-pilots-20261216/)
+records the same identity mapping and Jacobi protocol. At 512×256, the
+Serial first state missed the 1e−10 true residual gate at 1.20e−10;
+the process was stopped. CUDA passed its two states, but the paired
+20-update run was skipped.
+
+At 64×32×32 both pilots passed and objective histories matched at
+printed precision. The Serial pilot took 194.32 s, projecting 3886 s
+for 20 updates, above the 3600 s budget. The full pair was skipped.
+These timings overlap other work. The scale gate remains open for
+elasticity.

@@ -89,8 +89,8 @@
       "sha256": "c62081e801f786050384936092d55173f60d4e6bb2e1064b6db3f03c493c46b9"
     },
     "benchmarks/portable-scale-results.md": {
-      "bytes": 1076,
-      "sha256": "51d4a7981ed00d32314e7fb5243f1b232caf3f414e98923873bf0ab51994f076"
+      "bytes": 1717,
+      "sha256": "f699c4f9656542c651e01981167f50b4b19aaf0600f1d2f80ab61cc3515f4b94"
     },
     "benchmarks/prismatic-cantilever-3d.md": {
       "bytes": 1693,
@@ -5032,6 +5032,62 @@
       "bytes": 1450,
       "sha256": "a6e853c4b1d371c5ae5fc129742bfe4a1510682e86a8556e0ac47ef36ad5d198"
     },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/README.md": {
+      "bytes": 730,
+      "sha256": "0ea162866dad2fedcd478b26a1ca39f00ab1ca34ae9ed48b81dfe66a298583e1"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-2d-cuda-pilot/execution.json": {
+      "bytes": 606,
+      "sha256": "15e464a8f1b199fa1faf3cb75daa9635496a6cadeec0daaac89855eb6d6f0c36"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-2d-cuda-pilot/run.log": {
+      "bytes": 442,
+      "sha256": "a2fbb06f86a32609348889a6a8e172c6f29281ad2de93413b422ff952049d022"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-2d-cuda-pilot/run.time": {
+      "bytes": 818,
+      "sha256": "12981373e15f4d349bbd455b75c3a3edc21b669cd42ebf9d57189a6d9b8b7dde"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-2d-serial-pilot/execution.json": {
+      "bytes": 619,
+      "sha256": "1ba32d82bf0168a4d61f63e36a4c09d9b4e6a88cc1a2d0ba9540d2e98d71d83f"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-2d-serial-pilot/run.log": {
+      "bytes": 139,
+      "sha256": "3b3dc2e1fdc76cf43e997886e316ff8fd17821f6ebf2dcf4094050a3a3295946"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-2d-serial-pilot/run.time": {
+      "bytes": 863,
+      "sha256": "4f826446492fb0fa35fc98ffc3b39a032952f60c327bd1993b20259ae4a3cf88"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-3d-cuda-pilot/execution.json": {
+      "bytes": 607,
+      "sha256": "bc19c13599756550a54f2ea270b66e34090d87d5142910f78f2d3c7523b5cfbd"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-3d-cuda-pilot/run.log": {
+      "bytes": 441,
+      "sha256": "9a66923da4fa68643a6a9f072ae7b0c69b523d09d67510d9598d457ad3e95a59"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-3d-cuda-pilot/run.time": {
+      "bytes": 815,
+      "sha256": "df769d9d465b18af02cdafdaa906ee016b3a1c237b5aa2a35c29c92afaa283ad"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-3d-pilot-parity.json": {
+      "bytes": 208,
+      "sha256": "321520dc443710d1ebf98cab7a43fc23dc1345c027818dc8b339ed8bdb810c62"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-3d-serial-pilot/execution.json": {
+      "bytes": 615,
+      "sha256": "3276080fc1b52ef11098db11dfd660e9373287d79d3574c3db6733e993eb0492"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-3d-serial-pilot/run.log": {
+      "bytes": 443,
+      "sha256": "ec68b06952bfe70a89df0fa4ee81d75c97285e4534801c6f75ae82a623781197"
+    },
+    "docs/assets/data/portable-scale-elasticity-pilots-20261216/elasticity-3d-serial-pilot/run.time": {
+      "bytes": 831,
+      "sha256": "b031577c7a02bfc1979e69394dbc51d83af0e212fdd5196c36b0b53186eb4eec"
+    },
     "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-20-parity.json": {
       "bytes": 222,
       "sha256": "1ac1c8c8616334d1572fc539fc38a24bb02bf898dd62597c04b341b58c90306c"
@@ -5262,5 +5318,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "f1e1d982c51e066c1a5934dc681e1c75402ec38bced24d1ba134362ee7c669de"
+  "spec_sha256": "8c9e54fd1a134c68109e34c9e874ac6cee737835069cef0d0e564e05b04dcb5b"
 }

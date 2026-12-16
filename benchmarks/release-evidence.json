@@ -337,6 +337,16 @@
       "source_revision": "cf3b12e9e86339b8b5503469b47f6e86892f7c45"
     },
     {
+      "run_id": "portable-scale-elasticity-pilots",
+      "cases": [],
+      "report": "benchmarks/portable-scale-results.md",
+      "artifacts": "docs/assets/data/portable-scale-elasticity-pilots-20261216",
+      "classification": "failed",
+      "reproduce": "See linked report and portable scale suite",
+      "limits": "600 s pilot; 3600 s full; 4 GiB host; 6 GiB sampled device",
+      "source_revision": "cf3b12e9e86339b8b5503469b47f6e86892f7c45"
+    },
+    {
       "run_id": "l-bracket-optimized-peaks",
       "cases": ["cases/l-bracket-20x20-conservative-stress.json", "cases/l-bracket-20x20x2-conservative-stress.json"],
       "report": "benchmarks/l-bracket-optimized-peaks.md",

@@ -21,10 +21,13 @@ transpose filter chain, with nonlinear physical-volume OC bisection.
 Serial/CUDA beta 4 and 8 checks pass in both dimensions and physics;
 centered compliance and volume derivative gaps are at most 3.14e−9.
 See [projection evidence](docs/assets/data/portable-projection-q1-20261216/).
-The remaining scale cases run separately in session 23259 under
-`/tmp/topd2-portable-scale-other-20261216`; they use the same frozen
-executables and caps. The 3D heat 20-update pair passed with 1.40e−12
-maximum objective gap; see [scale results](benchmarks/portable-scale-results.md).
+The separate scale suite in session 23259 finished. The 3D heat
+20-update pair passed with 1.40e−12 maximum objective gap. The 2D
+elasticity Serial pilot was stopped on a 1.20e−10 residual miss; CUDA
+passed. Both 3D elasticity pilots passed but the Serial projection
+exceeded the 3600 s full-run budget. See
+[scale results](benchmarks/portable-scale-results.md) and
+[elasticity pilot records](docs/assets/data/portable-scale-elasticity-pilots-20261216/).
 Optional gradient, double-well and phase-field
 regularization now pass Serial/CUDA reference, volume and centered
 derivative checks in both dimensions and physics. The largest derivative

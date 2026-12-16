@@ -1,0 +1,2 @@
+execution_space=Serial preconditioner=jacobi filter_radius=0
+dim=2 iteration=0 compliance=23.4757153882 residual=1.20186174524e-10 cg=5509
