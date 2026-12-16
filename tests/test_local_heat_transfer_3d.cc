@@ -54,6 +54,19 @@ int main()
       require(std::abs(hp_adaptive_fd-hp_adaptive_derivative) < 1e-5*std::abs(hp_adaptive_fd),
               "adaptive hp derivative mismatch");
       const auto adaptive = topd2::evaluate_local_heat_transfer(problem, "adaptive", x);
+      const auto weighted = topd2::evaluate_local_heat_transfer(problem, "adaptive_weighted", x);
+      const auto weighted_plus = topd2::evaluate_local_heat_transfer(problem, "adaptive_weighted", plus);
+      const auto weighted_minus = topd2::evaluate_local_heat_transfer(problem, "adaptive_weighted", minus);
+      require(weighted.selected_parents.size() == 8 && weighted.free_residual < 1e-9 &&
+              weighted_plus.selected_parents == weighted.selected_parents &&
+              weighted_minus.selected_parents == weighted.selected_parents,
+              "weighted adaptive selection mismatch");
+      double weighted_derivative = 0;
+      for (unsigned int i = 0; i < x.size(); ++i)
+        weighted_derivative += weighted.gradient[i]*direction[i];
+      const double weighted_fd = (weighted_plus.compliance-weighted_minus.compliance)/(2*h);
+      require(std::abs(weighted_fd-weighted_derivative) < 1e-5*std::abs(weighted_fd),
+              "weighted adaptive derivative mismatch");
       const auto adaptive_plus = topd2::evaluate_local_heat_transfer(problem, "adaptive", plus);
       const auto adaptive_minus = topd2::evaluate_local_heat_transfer(problem, "adaptive", minus);
       require(adaptive.selected_parents.size() == 8 && adaptive.analysis_cells == 120 &&

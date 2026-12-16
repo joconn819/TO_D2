@@ -63,7 +63,7 @@ def validate_local_transfer_case(case):
         raise ValueError("local heat refinement requires a schedule")
     previous = -1
     policies = ("coarse", "local", "uniform", "p", "hp", "adaptive", "adaptive_hp")
-    if heat and not three_d:
+    if heat:
         policies += ("adaptive_weighted",)
     for entry in schedule:
         if (not isinstance(entry, dict) or set(entry) != {"iteration", "policy"} or

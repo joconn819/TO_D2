@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**Task 2.D.5 indicator extension, December 16.** Independent nested Q1 energy
+checks now cover 2D and 3D heat and elasticity. The weighted heat policy is
+available in both dimensions and passes replay and derivative checks. On the
+3D heat fixture it improves rank correlation from 0.157 to 0.757, while
+selected energy falls from 37.2% to 34.2%. Broader estimator qualification
+remains open. See the [adaptive report](benchmarks/local-adaptive-refinement.md).
+
 **Task 2.D.5 estimator check, December 16.** A bounded independent nested Q1
 energy check found the original 2D heat ranking selected 9.62% of the energy
 difference in its top quarter. A new coefficient weighted policy selects 64.0%

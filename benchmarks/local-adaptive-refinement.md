@@ -15,9 +15,12 @@ The native weighted selection matches the independent ranking. A six-update
 case passes residual and volume gates and reproduces its history and design
 after a checkpoint restart; a fixed-selection derivative check passes.
 
-This is evidence for one bounded 2D heat fixture and one nested reference.
-The correlation is modest, and boundary residuals and within-face variation
-are still omitted. The weighted policy is available for 2D heat only.
+Five 8×8 heat designs give weighted correlations of 0.911–0.917 and top
+quarter energy fractions of 56.7–59.8%. On the 3D heat fixture, weighting
+raises correlation from 0.157 to 0.757, but the selected eighth captures
+34.2% versus 37.2% for the original ranking. The 3D weighted run passes
+restart and derivative checks. These are bounded comparisons; boundary
+residuals and within-face variation are still omitted.
 See the [case and indicator data](../docs/assets/data/local-heat-weighted-20261216/).
 Reproduce the comparison with NumPy and SciPy:
 
@@ -25,6 +28,26 @@ Reproduce the comparison with NumPy and SciPy:
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 benchmarks/local_heat_indicator_check.py \
   --case cases/local-heat-adaptive-weighted.json \
   --design docs/assets/data/local-heat-weighted-20261216/local-heat-adaptive-weighted.design.csv \
+  --executable build/repo-serial/verified-bin/topd2
+```
+
+## Traction indicator checks
+
+Independent plane strain Q1 solves check the native traction ranking and
+nested energy identity. On the 4×4 elastic fixture, Spearman correlation is
+0.868 and the selected quarter captures 47.3% of the energy difference.
+Five 8×8 designs give correlations of 0.704–0.735 and selected fractions
+of 64.4–66.4%. The 3D elastic fixture gives 0.770 and 55.5% for the
+selected eighth. These checks compare against one uniform refinement;
+they do not establish an error bound. The
+[elasticity archive](../docs/assets/data/local-elasticity-indicator-20261216/)
+and [heat archive](../docs/assets/data/local-heat-weighted-20261216/)
+contain the parent energies and rankings.
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 benchmarks/local_indicator_3d_check.py \
+  --case cases/local-elasticity-adaptive-3d.json \
+  --design docs/assets/data/local-elasticity-adaptive-3d-20261216/local-elasticity-adaptive-3d.design.csv \
   --executable build/repo-serial/verified-bin/topd2
 ```
 
