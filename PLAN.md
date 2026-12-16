@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**Task 8.C.2 bridge slab, December 16.** Independent 3D bridge solid sweeps
+preserve the deck and supports and pass force and moment balance at both
+meshes. Threshold 0.5 exceeds the nominal volume; native refinement remains
+limited to 216 cells. See the [bridge report](benchmarks/bridge-topology-reference.md).
+
 **Task 8.C.1 prismatic cantilever, December 16.** Two centered-load meshes
 reach the change tolerance and match independent Q1 responses within 2.39e−9.
 The fine solid passes force balance; compliance changes 2.65% across meshes.

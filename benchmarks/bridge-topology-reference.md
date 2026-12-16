@@ -56,3 +56,21 @@ python3 benchmarks/compare_bridge_refinement.py /tmp/bridge-3d.json /tmp/bridge-
 Native case inputs: `cases/bridge-local-elasticity-2d.json` and
 `cases/bridge-local-elasticity-3d.json`. The independent comparison is
 reproducible with `benchmarks/check_bridge_native.py`.
+
+## 3D bridge slab solid check
+
+The independent 20×4×4 and 40×8×8 fields also undergo a sharp-solid
+threshold sweep. The deck and both bottom support strips are preserved;
+unanchored components are removed and disconnected anchors are rejected.
+Full-material Q1 elasticity applies a uniform top load of resultant −1.
+At threshold 0.5 both surfaces pass closure and manifold checks. Coarse
+and fine solid compliances are 7.14565 and 7.69756; retained volume fractions
+are 0.5 and 0.4875. The fine free residual is 3.84e−13, force imbalance
+9.87e−14 and moment imbalance 2.80e−13. These fractions exceed the nominal
+combined deck and design volume of 0.475. The result does not qualify
+volume or mesh convergence. The native local transfer path retains its
+216-cell 3D limit; these refined fields come from the independent OC solver.
+
+The [archive](../docs/assets/data/bridge-reference-20261216/) records all
+thresholds. Reproduce with `benchmarks/bridge_solid_reference.py` and the
+archived `bridge-3d.json` or `bridge-3d-refined.json`.

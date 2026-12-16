@@ -8,10 +8,21 @@ if importlib.util.find_spec("scipy") is not None:
     import numpy as np
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
     from bridge_topology_reference import run, _unit_element_stiffness, _element_stiffness, _CORNERS
+    from bridge_solid_reference import solve as solid_bridge
 
 
 @unittest.skipUnless(importlib.util.find_spec("scipy"), "NumPy and SciPy required")
 class BridgeReferenceTest(unittest.TestCase):
+    def test_full_solid_bridge(self):
+        data = dict(dimension=3, counts=[20, 2, 4], lengths=[5, 1, 1],
+                    density=[1.0]*160, support_width=.25, deck_thickness=.25,
+                    poisson_ratio=.3)
+        result = solid_bridge(data, .5)
+        self.assertEqual(result["surface_status"], "valid")
+        self.assertEqual(result["volume_fraction"], 1)
+        self.assertAlmostEqual(result["applied_vertical_force"], -1)
+        self.assertLess(result["force_imbalance"], 1e-8)
+
     def test_affine_patch_and_translation(self):
         nu = .3
         lam = nu/((1+nu)*(1-2*nu))
