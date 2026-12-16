@@ -31,6 +31,18 @@ def audit(directory, n, nz):
     metrics, _, _ = model.evaluate(density, parameter)
     with (directory / "history.csv").open(newline="") as stream:
         history = list(csv.DictReader(stream))
+    if not history or [int(row["iteration"]) for row in history] != list(range(len(history))):
+        raise ValueError("invalid history")
+    bound, scale = constraint["upper_bound"], constraint["scale"]
+    max_volume = max(float(row["volume_fraction"]) for row in history)
+    max_stress_residual = max((float(row["ks_von_mises_stress"]) - bound) / scale
+                              for row in history)
+    max_state_residual = max(float(row.get("relative_solve_residual", row.get("relative_residual")))
+                             for row in history)
+    if (not all(map(math.isfinite, (max_volume, max_stress_residual, max_state_residual))) or
+            max_volume > .4 + 1e-9 or max_stress_residual > 1e-6 + 1e-12 or
+            max_state_residual > 1e-8):
+        raise ValueError("history feasibility or state gate failed")
     final = history[-1]
     native_ks = float(final["ks_von_mises_stress"])
     native_compliance = float(final["compliance"])
@@ -40,7 +52,6 @@ def audit(directory, n, nz):
     compliance_gap = abs(metrics["compliance"] - native_compliance) / abs(native_compliance)
     if max(ks_gap, compliance_gap) > 1e-6 or metrics["free_residual"] > 1e-8:
         raise ValueError(f"independent reanalysis failed: KS {ks_gap}, compliance {compliance_gap}")
-    bound = constraint["upper_bound"]
     if aggregation == "conservative_maximum" and (
             metrics["sampled_maximum"] > case_ks + 1e-9 * bound or
             case_ks > bound + 1e-6 * constraint["scale"]):
@@ -55,6 +66,9 @@ def audit(directory, n, nz):
         "conservative_ks": conservative_ks,
         "ks_relative_gap": ks_gap, "compliance_relative_gap": compliance_gap,
         "free_residual": metrics["free_residual"],
+        "history_rows": len(history), "maximum_history_volume": max_volume,
+        "maximum_history_normalized_stress_residual": max_stress_residual,
+        "maximum_history_state_residual": max_state_residual,
         "sampling": "Q1 Gauss points in the case stress region; excludes specified neighborhoods",
     }
 

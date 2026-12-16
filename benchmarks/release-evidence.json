@@ -337,6 +337,16 @@
       "source_revision": "cf3b12e9e86339b8b5503469b47f6e86892f7c45"
     },
     {
+      "run_id": "l-bracket-optimized-peaks",
+      "cases": ["cases/l-bracket-20x20-conservative-stress.json", "cases/l-bracket-20x20x2-conservative-stress.json"],
+      "report": "benchmarks/l-bracket-optimized-peaks.md",
+      "artifacts": "docs/assets/data/l-bracket-optimized-peaks-20261216",
+      "classification": "independent-reference",
+      "reproduce": "See linked report and peak audit script",
+      "limits": "600 s per optimization; 4 GiB address space; one thread",
+      "source_revision": "3114d63e68374e14d0ced739f5f8a268dddcf399"
+    },
+    {
       "run_id": "portable-material-q1",
       "cases": [],
       "report": "benchmarks/portable-heat-elasticity-q1.md",

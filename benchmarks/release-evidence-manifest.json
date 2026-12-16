@@ -60,6 +60,10 @@
       "bytes": 1333,
       "sha256": "8048b63e5c29b0e3b5cf257806dbcb2aa155ef012a7ef1aa06176f387cda2c47"
     },
+    "benchmarks/l-bracket-optimized-peaks.md": {
+      "bytes": 1856,
+      "sha256": "ff3c8a1b514a2b49653451725137734325cf0f91b7a346d7d5e619d61f01a5f2"
+    },
     "benchmarks/l-bracket-optimized-refinement.md": {
       "bytes": 6326,
       "sha256": "87aff6abf836bc46bb62a8cebd13ed30a3e2e3063f634dea50b4bf7dfab45f98"
@@ -159,6 +163,14 @@
     "cases/heat-volume-to-sink-3d-realization.json": {
       "bytes": 1062,
       "sha256": "9fb168a5c72f89c51a472cf00a31f2ed032c871a715faa57183452265e9a03a0"
+    },
+    "cases/l-bracket-20x20-conservative-stress.json": {
+      "bytes": 1647,
+      "sha256": "8feeaf8fc636f528f203dc32f0724678419b489358bbfb301b617a429ee68824"
+    },
+    "cases/l-bracket-20x20x2-conservative-stress.json": {
+      "bytes": 1045,
+      "sha256": "4e774406c90ff12c1efab09a74632851eb37cfe8748578bad60057e99982e78b"
     },
     "cases/l-bracket-60x60x6-ks-stress-screen.json": {
       "bytes": 1050,
@@ -1927,6 +1939,74 @@
     "docs/assets/data/l-bracket-3d-60-timeout-20261216/resolved.json": {
       "bytes": 5428,
       "sha256": "1264a4c3e5f4400858debc443e25d04eb1d6553077190d402cca418c91e713d9"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/audit.json": {
+      "bytes": 5606,
+      "sha256": "62b40355a6bf5a9024790f91b870b7b09d43b325b43536ed4f8953b636a1f471"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/audit.time": {
+      "bytes": 1353,
+      "sha256": "29b53101a49628b42c28fe22e58945646dcb2658503850b185f462416fa8cc91"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-2d/case.json": {
+      "bytes": 1647,
+      "sha256": "8feeaf8fc636f528f203dc32f0724678419b489358bbfb301b617a429ee68824"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-2d/cell-centers.csv": {
+      "bytes": 5662,
+      "sha256": "1e3da789171ee108dd01ab7769b2ecc46b1dddac623327f735c15e553a276765"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-2d/density.csv": {
+      "bytes": 5679,
+      "sha256": "3a5848a171f5ae74cc30fc6e0c63afb4a74e62c90669d68e3a23d21137de4fe3"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-2d/history.csv": {
+      "bytes": 10499,
+      "sha256": "d7c67b264088161a7a17318b1e7bc867b937aeb8712430450b47194bfb734676"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-2d/optimization.json": {
+      "bytes": 924,
+      "sha256": "a333330eb11528e446d949dc7b5932a1caf75072d02f8dcd08c2bbf42f8942bb"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-2d/resolved.json": {
+      "bytes": 20599,
+      "sha256": "a896810b4af9f64ce3f4dde0a6048f761df11bdafaac64da5c86e4370b62536e"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-2d/run.log": {
+      "bytes": 924,
+      "sha256": "a333330eb11528e446d949dc7b5932a1caf75072d02f8dcd08c2bbf42f8942bb"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-2d/run.time": {
+      "bytes": 921,
+      "sha256": "6dbe64c986da495a66cf284cd8edae226ed3248999bb4e20392f25f9c1d0a6cb"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-3d/case.json": {
+      "bytes": 1045,
+      "sha256": "4e774406c90ff12c1efab09a74632851eb37cfe8748578bad60057e99982e78b"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-3d/density.csv": {
+      "bytes": 48630,
+      "sha256": "e507ce338c4a013be6a3e2223a594efc05820f78a922baa52796f1d413c198e9"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-3d/history.csv": {
+      "bytes": 10798,
+      "sha256": "e223a91aa82c9d577aa048afc1374fee92c4163fc7f447a11e9b2036e617c7c2"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-3d/optimization.json": {
+      "bytes": 823,
+      "sha256": "e58ed1f22454ec7752bdd8798f129fdaafb5d3737861ecc236c7d9391dcae2a5"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-3d/resolved.json": {
+      "bytes": 5423,
+      "sha256": "24e5f684ee483bcd847e5f95c7b4b7dc68ed93b1bda82ad5f475c79a83e14fd5"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-3d/run.log": {
+      "bytes": 787,
+      "sha256": "7c6f759df80d59a6b3759959d8d84db833730f4b43f80cc62996f006c71a8393"
+    },
+    "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-3d/run.time": {
+      "bytes": 926,
+      "sha256": "61a19851cc69cf279674fa4aca9a0df7cdf16092f2e3e05f532c5ebc6325edd5"
     },
     "docs/assets/data/mbb-hp-convergence/README.md": {
       "bytes": 715,
@@ -5182,5 +5262,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "e05c53f4b1d597dc7827d0d9d788e7bcc2ebdce5747dfa4ec64637304830007b"
+  "spec_sha256": "f1e1d982c51e066c1a5934dc681e1c75402ec38bced24d1ba134362ee7c669de"
 }

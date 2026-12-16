@@ -35,6 +35,11 @@ SIMP/RAMP linear and continued material parameters now pass the same
 checks with phase-field regularization and projection. The largest
 centered derivative gap is 8.18e−9; see
 [material evidence](docs/assets/data/portable-material-q1-20261216/).
+The [L-bracket peak audit](benchmarks/l-bracket-optimized-peaks.md) now
+checks saved optimized fields independently. Normalized KS permits sampled
+peaks up to 7.38% above the bound. New 2D and 3D conservative cases pass
+sampled peak bounds at 100 updates; convergence and continuous peak
+qualification remain open.
 The production switch matrix remains open.
 
 **December 16 checkpoint: Stage 5 portable operators.** Standalone Q1
