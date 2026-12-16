@@ -1,0 +1,2 @@
+nodes=129 geometry=annulus components=1 euler=0 triangles=12694 area=1.49005745216 exact_area=1.4900573956 compliance=0.528536239656 exact=0.529152541037 relative_error=0.00116469511671 residual=3.37882234279e-14
+nodes=129 geometry=two_disks components=2 euler=2 triangles=5476 area=0.627060160035 exact_area=0.627376052922 compliance=0.128176813696 exact=0.128404243079 relative_error=0.00177119834263 residual=1.87595534718e-14

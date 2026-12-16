@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: conformal holes and heat evolution.** Cellwise
+triangulation now supports holes and disconnected regions. Seeded annulus
+heat and elasticity checks pass at 65, 129 and 257 nodes. Three heat steps
+reduce compliance from 2.04212 to 1.98177 with a final conformal gap of
+1.37%. Five focused CTests pass. See [results](benchmarks/implicit-holes-conformal.md).
+The high-cost 2D heat suite is running in session 2414. Native Serial and
+CUDA app builds and both MMA constraint checks passed.
+
 **December 16 checkpoint: MMA dual residency.** Revision `943da0f` passes
 small Serial/CUDA robust checks for both physics and dimensions with zero
 explicit CUDA iteration copies. See [profile](benchmarks/portable-heat-elasticity-q1.md).

@@ -39,3 +39,13 @@ residuals below 9e−15. These are flux estimates, not exact derivatives of the
 discrete cut and ghost-penalty operators.
 
 Run `implicit_heat_circle_shape_derivative 129 10 0.5 ellipse` (or 257 nodes).
+
+The exact derivative for both tested speeds is 4J. On the ellipse the
+squared normal gradient times the speed and line element reduces to a
+constant times `(cos²θ/a² + sin²θ/b²)(1 + 0.3 cos(4θ))` for the modulated
+case. The fourth harmonic integrates to zero. The updated benchmark checks
+both the flux and centered difference against this analytic derivative.
+At 257 nodes the largest flux error is 6.37e−5 and the largest centered
+difference error is 2.02e−4. The
+[analytic checks](../docs/assets/data/implicit-holes-conformal-20261216/)
+include the 65, 129 and 257 node runs.

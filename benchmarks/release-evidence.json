@@ -520,6 +520,16 @@
       "reproduce": "See profile report and tools/run_portable_q1.py",
       "limits": "120 s per fixture; 4 GiB host; 6 GiB sampled device",
       "source_revision": "943da0f14957fda0cf1785af158c66d3fa38c2dc"
+    },
+    {
+      "run_id": "implicit-holes-conformal",
+      "cases": [],
+      "report": "benchmarks/implicit-holes-conformal.md",
+      "artifacts": "docs/assets/data/implicit-holes-conformal-20261216",
+      "classification": "independent-reference",
+      "reproduce": "See benchmarks/implicit-holes-conformal.md",
+      "limits": "4 GiB address space, one thread",
+      "source_revision": "735549b49f6cf30a05aca0a423ca8e1c2c472da4"
     }
   ]
 }

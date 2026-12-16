@@ -61,8 +61,12 @@
       "sha256": "8048b63e5c29b0e3b5cf257806dbcb2aa155ef012a7ef1aa06176f387cda2c47"
     },
     "benchmarks/implicit-heat-pde-shape-derivative.md": {
-      "bytes": 4060,
-      "sha256": "80a5cf6f3e7af41a7c338a1a2f3f86c4cb66fd1f1bb33faffecc28d474155b2a"
+      "bytes": 4651,
+      "sha256": "ee75010fc298a885b9e59f8ed1eaf44c4ef1d8ccb5707a0ef7c09485e8409a84"
+    },
+    "benchmarks/implicit-holes-conformal.md": {
+      "bytes": 2858,
+      "sha256": "a3586c733e312d86bf9a3a511443b472f9a47c021254fb065623963e0c7c46c3"
     },
     "benchmarks/l-bracket-optimized-peaks.md": {
       "bytes": 7679,
@@ -1923,6 +1927,94 @@
     "docs/assets/data/implicit-heat-method-comparison-20261216/topd2-implicit-method.time": {
       "bytes": 822,
       "sha256": "c5bba996abca6f20ba33d1e4b07aebc099cd612503534101772b46e6f06d1e0b"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/elastic-holes-129.log": {
+      "bytes": 99,
+      "sha256": "76df138a7adca0b253b98077883854fe077e12fe5482df77e6c8d4315efd6961"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/elastic-holes-129.time": {
+      "bytes": 790,
+      "sha256": "7815916963f8cabb961a8353bb72eb7f8b317a01f75e5c11b408cbf05ab4a96f"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/elastic-holes-257.log": {
+      "bytes": 100,
+      "sha256": "f4008a76f9315e24b88a904e5de8292bf9ed36ea4c240d37b2f6e08ded864ee8"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/elastic-holes-257.time": {
+      "bytes": 792,
+      "sha256": "3dc40fe65959d0a86bfe7a5eb9b52dccd51405e87501e7d5e160071dd8e111c9"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/elastic-holes-65.log": {
+      "bytes": 96,
+      "sha256": "dd00e5577e014baeff95e23e444636c26de8aeaffbacfda045d60ddd9cd646c4"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/elastic-holes-65.time": {
+      "bytes": 792,
+      "sha256": "89cb8de530d9a0c1a94add507ac88b403e35b1f2ecef784c548426ece53a8d21"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/elastic-holes-build.log": {
+      "bytes": 80,
+      "sha256": "4cda074f2bd1fb23f2769f61d6ea3112588d2df44bc8033e5b61c0fa5e02b6a2"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/ellipse-shape-129.log": {
+      "bytes": 627,
+      "sha256": "8797a06519d2151ea6e397d8e768076700409fa59aca43b30116e1f03e2ed7b9"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/ellipse-shape-257.log": {
+      "bytes": 626,
+      "sha256": "1c289e3531710cc5b3ffd4d33fd5b74d66039728c1cb7bb85564b979271bcc89"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/ellipse-shape-65.log": {
+      "bytes": 621,
+      "sha256": "c0ff947673e646d3190ac91cad547a45a8d525e7de766e01d74ed3a366f0c4e1"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/heat-holes-129.log": {
+      "bytes": 430,
+      "sha256": "8273a99919333a063c31ce9e5e6be28af29377348d2cded340401dc612624cfd"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/heat-holes-129.time": {
+      "bytes": 784,
+      "sha256": "25c9958ee12cd4b115b464f742c88c2689467667efc467c71acd13c489c304ca"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/heat-holes-257.log": {
+      "bytes": 433,
+      "sha256": "34db752422390cf8cfb26e44e671bea7065b4009af93641f3c469fb1f71c25ec"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/heat-holes-257.time": {
+      "bytes": 786,
+      "sha256": "dbb54bfb66cf9082dcec74cb5037a70959ebf2e27cc02c829cfeeb273c48b9e9"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/heat-holes-65.log": {
+      "bytes": 425,
+      "sha256": "d46df6ceb22f7984b7855387f8ebe5d90282104e5c8061639abfbd3afe506acb"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/heat-holes-65.time": {
+      "bytes": 787,
+      "sha256": "55d83aa76dab9d6756d84cdc175d9906b2a4bbe4b3919e4f58330730d94edfa4"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/heat-saddle.log": {
+      "bytes": 425,
+      "sha256": "d46df6ceb22f7984b7855387f8ebe5d90282104e5c8061639abfbd3afe506acb"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/holes-ctest.log": {
+      "bytes": 728,
+      "sha256": "27b6d9796fb8818617dc3d37150f31bfb5ffa0527836e4cafe5c5bcfdec1563c"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/holes-evolution.log": {
+      "bytes": 706,
+      "sha256": "e942669f26c45edb22dd2c9ba02d88311a84e07f0ede664163cf7506ba1ce0a3"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/holes-evolution.time": {
+      "bytes": 783,
+      "sha256": "7ff73021f03fe5624fee2f720de163d4b1ff2001d5202b0c8ac4b53372b01c1f"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/mma-cuda.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/assets/data/implicit-holes-conformal-20261216/mma-serial.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "docs/assets/data/l-bracket-3d-60-screen-20261216/l-bracket-60x60x6-ks-stress-screen.density.csv": {
       "bytes": 1359245,
@@ -6542,5 +6634,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "b312b2bded76c8fd2ad5157690b56c7ad3a137040cbb1dd66cf9d2a142a58ccb"
+  "spec_sha256": "b7c60af9dc306ef886e6b8011e2051af2c469684108c82619a9046d11874a7c2"
 }
