@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**Task 8.B.7 displacement constraint, December 16.** The 32×16 case reaches
+change tolerance at 104 updates and independent Q1 responses agree within
+1.08e−8. The bound is inactive at the solution; a tighter bound failed MMA
+move feasibility. See the [constraint report](benchmarks/displacement-constraint-cantilever-2d.md).
+
 **Task 8.C.2 bridge slab, December 16.** Independent 3D bridge solid sweeps
 preserve the deck and supports and pass force and moment balance at both
 meshes. Threshold 0.5 exceeds the nominal volume; native refinement remains

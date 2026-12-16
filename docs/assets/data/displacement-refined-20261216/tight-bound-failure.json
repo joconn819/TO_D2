@@ -1,0 +1,5 @@
+{
+  "case": "elasticity-displacement-constraint-2d-tight",
+  "exit_code": 1,
+  "error": "constrained MMA inequality is infeasible within move bounds"
+}

@@ -39,3 +39,19 @@ density filtering. It rejects projection, regularization, passive regions,
 one-field mapping, and checkpointing. The heat mean-temperature constraint
 path remains independent. See the runnable
 [`case file`](../cases/elasticity-displacement-constraint-2d.json).
+
+## Refined response and tighter bound
+
+The 32×16 case uses the same physical patch, point, filter radius and bound 60.
+With move limit 0.05 it reaches the 0.01 change tolerance at update 104.
+The final compliance is 7.46539 and displacement projection is 26.63683.
+Independent exact-patch Q1 responses agree within 1.08e−8 relative; the
+largest free residual and force imbalance are 4.36e−14 and 3.40e−13.
+The final constraint is inactive.
+
+A separately specified bound of 40 failed with
+`constrained MMA inequality is infeasible within move bounds`. This does
+not establish an active constrained optimum. The [archive](../docs/assets/data/displacement-refined-20261216/)
+contains the successful run and the failure record. Reproduce the independent
+comparison with `benchmarks/check_displacement_constraint.py`, passing the
+case, final VTU and optimization JSON.
