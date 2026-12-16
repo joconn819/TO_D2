@@ -1,0 +1,11 @@
+{
+  "coarse_compliance": 8.875205526572861,
+  "fine_compliance": 10.214228693086843,
+  "relative_change": 0.15087235585754855,
+  "mean_absolute_density_difference": 0.05945524650898117,
+  "threshold_agreement": 0.95,
+  "stop_reasons": [
+    "change_tolerance",
+    "change_tolerance"
+  ]
+}

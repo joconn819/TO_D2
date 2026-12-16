@@ -35,7 +35,7 @@ namespace topd2
         problem.void_modulus <= 0 || problem.young_modulus <= problem.void_modulus ||
         !std::isfinite(problem.poisson_ratio) || problem.poisson_ratio <= -1 ||
         problem.poisson_ratio >= .5 || !std::isfinite(problem.vertical_traction) ||
-        problem.vertical_traction == 0)
+        problem.vertical_traction == 0 || (problem.bridge_support && problem.nx % 20 != 0))
       throw std::invalid_argument("invalid local elasticity material or load");
     const auto transfer = make_local_design_transfer(problem, design);
     const auto &rho = transfer.density;
@@ -78,7 +78,16 @@ namespace topd2
       for (const auto &face : cell->face_iterators())
         if (face->at_boundary())
           {
-            if (std::abs(face->center()[0]) < 1e-12)
+            if (problem.bridge_support)
+              {
+                const auto c = face->center();
+                if (std::abs(c[2]) < 1e-12 &&
+                    (c[0] < .05*problem.width || c[0] > .95*problem.width))
+                  face->set_boundary_id(1);
+                else if (std::abs(c[2]-problem.depth) < 1e-12)
+                  face->set_boundary_id(2);
+              }
+            else if (std::abs(face->center()[0]) < 1e-12)
               face->set_boundary_id(1);
             else if (std::abs(face->center()[0]-problem.width) < 1e-12)
               face->set_boundary_id(2);
@@ -167,13 +176,15 @@ namespace topd2
                   result.loaded_area += values.JxW(q);
                   for (unsigned int i = 0; i < n; ++i)
                     load(i) += problem.vertical_traction *
-                      values[displacement].value(i, q)[1] * values.JxW(q);
+                      values[displacement].value(i, q)[problem.bridge_support ? 2 : 1] * values.JxW(q);
                 }
             }
         cell->get_dof_indices(indices);
         constraints.distribute_local_to_global(local, load, indices, matrix, rhs);
       }
-    if (std::abs(result.loaded_area-problem.height*problem.depth) > 1e-10*problem.height*problem.depth)
+    const double expected_area = problem.bridge_support ?
+      problem.width*problem.height : problem.height*problem.depth;
+    if (std::abs(result.loaded_area-expected_area) > 1e-10*expected_area)
       throw std::runtime_error("local elasticity load boundary coverage mismatch");
     result.vertical_resultant = result.loaded_area * problem.vertical_traction;
     SparseDirectUMFPACK solver;

@@ -9,6 +9,7 @@ namespace topd2
   {
     double young_modulus = 1, void_modulus = .001, poisson_ratio = .3;
     double vertical_traction = -1;
+    bool bridge_support = false;
   };
 
   struct LocalElasticityTransferResult3D : LocalElasticityTransferResult

@@ -18,6 +18,21 @@ int main()
 {
   try
     {
+      {
+        topd2::LocalElasticityTransferProblem bridge;
+        bridge.nx = 20; bridge.ny = 4;
+        bridge.width = 5; bridge.height = 1;
+        bridge.filter_radius = .3;
+        bridge.roles.assign(80, 0);
+        for (unsigned int i = 60; i < 80; ++i) bridge.roles[i] = 1;
+        bridge.bridge_support = true;
+        bridge.vertical_traction = -.2;
+        const auto result = topd2::evaluate_local_elasticity_transfer(
+          bridge, "coarse", std::vector<double>(60, .3));
+        require(std::abs(result.vertical_resultant+1) < 1e-12 &&
+                result.free_residual < 1e-9 && result.compliance > 0,
+                "bridge load or equilibrium mismatch");
+      }
       topd2::LocalElasticityTransferProblem problem;
       problem.nx = 6;
       problem.ny = 4;

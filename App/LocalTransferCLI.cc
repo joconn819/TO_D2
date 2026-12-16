@@ -123,6 +123,7 @@ namespace topd2
     problem.void_modulus = input.get<double>("void_modulus");
     problem.poisson_ratio = input.get<double>("poisson_ratio");
     problem.vertical_traction = input.get<double>("vertical_traction");
+    problem.bridge_support = input.get<bool>("bridge_support", false);
     const auto result = evaluate_local_elasticity_transfer(
       problem, input.get<std::string>("policy"), read_design(input));
     write_result(result, (input.get<std::string>("policy") == "adaptive" ||
@@ -139,6 +140,7 @@ namespace topd2
     problem.void_modulus = input.get<double>("void_modulus");
     problem.poisson_ratio = input.get<double>("poisson_ratio");
     problem.vertical_traction = input.get<double>("vertical_traction");
+    problem.bridge_support = input.get<bool>("bridge_support", false);
     const auto result = evaluate_local_elasticity_transfer(
       problem, input.get<std::string>("policy"), read_design(input));
     write_result(result, (input.get<std::string>("policy") == "adaptive" ||

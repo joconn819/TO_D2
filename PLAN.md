@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**Task 8.A.2 bridge pilot, December 16.** Independent 2D and 3D Q1 bridge
+adaptations now use a passive deck, bottom supports and distributed loading.
+The 2D fine run reaches its 60-update cap; 3D runs reach the change tolerance
+but compliance changes by 15.09% on refinement. Native bounded 2D/3D
+cases now match independent initial Q1 responses and replay checkpoints.
+Native 80×16 also matches the independent initial response. Source matching,
+native 3D refinement and solid reanalysis remain open. See the [bridge report](benchmarks/bridge-topology-reference.md).
+
 **Task 2.D.5 indicator extension, December 16.** Independent nested Q1 energy
 checks now cover 2D and 3D heat and elasticity. The weighted heat policy is
 available in both dimensions and passes replay and derivative checks. On the

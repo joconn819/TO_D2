@@ -1,0 +1,8 @@
+{
+  "dimension": 2,
+  "native_compliance": 70.52022271243358,
+  "reference_compliance": 70.52022271208656,
+  "relative_error": 4.920785101704484e-12,
+  "gradient_relative_error": 1.3369602950716443e-07,
+  "native_residual": 2.9318698134462332e-12
+}

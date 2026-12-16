@@ -51,10 +51,12 @@ def validate_local_transfer_case(case):
     if heat:
         if load["sink"] != "left" or not number(load["source"]) or load["source"] == 0:
             raise ValueError("local heat requires a left sink and nonzero source")
-    elif (load["clamp"] != "left" or load["loaded"] != "right" or
+    elif ((load["clamp"], load["loaded"]) not in (("left", "right"), ("bottom_ends", "top")) or
           not number(load["vertical_traction"]) or load["vertical_traction"] == 0 or
           not number(material["poisson_ratio"]) or not -1 < material["poisson_ratio"] < .5):
         raise ValueError("invalid local elasticity material or boundary conditions")
+    if not heat and load["clamp"] == "bottom_ends" and mesh["nx"] % 20:
+        raise ValueError("bridge supports require a span grid divisible by 20")
     if type(opt["iterations"]) is not int or opt["iterations"] < 1 or not (
             number(opt["volume_fraction"]) and .001 <= opt["volume_fraction"] <= 1):
         raise ValueError("invalid local heat optimization settings")
@@ -202,6 +204,8 @@ def run_local_transfer_case(case, args):
     def evaluate(policy):
         physical_load = ({"source": load["source"]} if case["physics"] == "heat" else
                          {"vertical_traction": load["vertical_traction"]})
+        if case["physics"] == "elasticity" and load["clamp"] == "bottom_ends":
+            physical_load["bridge_support"] = True
         request = dict(mesh, **mat, **physical_load, policy=policy, design=design,
                        filter_radius=opt["filter_radius"])
         with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as stream:
