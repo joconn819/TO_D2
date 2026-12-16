@@ -29,8 +29,8 @@
       "sha256": "26f93303b0d6e5a5d8d5b91910a25148b414a1289daa59ff1aee0fd5b9ec25b6"
     },
     "benchmarks/elasticity-interface-evolution.md": {
-      "bytes": 1937,
-      "sha256": "92796c0dbaf183fe934cd6957d15c80004a42b8ad0ccbb5d49895a852bf4db9c"
+      "bytes": 3251,
+      "sha256": "f8bc106b52e7877b1d4c0529a5b0aaeabdd3278102c6850a1b69f1fd61c66130"
     },
     "benchmarks/heat-interface-evolution.md": {
       "bytes": 2173,
@@ -1387,6 +1387,22 @@
     "docs/assets/data/displacement-refined-20261216/time.txt": {
       "bytes": 2970,
       "sha256": "c7a7c831b8c06eafb67d98b5f67158d9e1a1646487d3dc046a59b9d49838401e"
+    },
+    "docs/assets/data/elasticity-interface-cellwise-20261216/README.md": {
+      "bytes": 1273,
+      "sha256": "18e5feec78c575d43cdc6cfb3179e12d3dba210ac20fb881bc63c7baa48f97c7"
+    },
+    "docs/assets/data/elasticity-interface-cellwise-20261216/history.csv": {
+      "bytes": 309,
+      "sha256": "76d92390d2d75a577316ba512949c2ddb0a2ec5687143ce7c3b68e88775111c7"
+    },
+    "docs/assets/data/elasticity-interface-cellwise-20261216/resource.txt": {
+      "bytes": 834,
+      "sha256": "f9cdfca039d06b76cfacc9d6a37a88c6f520e420551a24cd8e2b9faf328725bc"
+    },
+    "docs/assets/data/elasticity-interface-cellwise-20261216/run.log": {
+      "bytes": 1086,
+      "sha256": "edb1f40c55e12b7a8c33bf91a9c7bbd55111162406ec24b58cef360d211ee9a1"
     },
     "docs/assets/data/elasticity-interface-evolution-20261216/history.csv": {
       "bytes": 309,
@@ -6634,5 +6650,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "b7c60af9dc306ef886e6b8011e2051af2c469684108c82619a9046d11874a7c2"
+  "spec_sha256": "20f3f2c4016f8268e29104c5edbeacf52793945ce58e9752e463c1327ee7e565"
 }

@@ -1,4 +1,5 @@
 #include "elasticity_interface_conformal.hpp"
+#include "../Geometry/ConformalCutTriangulation2D.hpp"
 
 #include <deal.II/base/quadrature_lib.h>
 #include <deal.II/dofs/dof_handler.h>
@@ -20,6 +21,72 @@
 #include <cmath>
 #include <stdexcept>
 #include <vector>
+
+namespace
+{
+  double solve_plate_mesh(dealii::Triangulation<2> &mesh)
+  {
+    using namespace dealii;
+  for (const auto &cell : mesh.active_cell_iterators())
+    for (const auto face : cell->face_indices())
+      if (cell->at_boundary(face))
+        {
+          const double x = cell->face(face)->center()[0];
+          if (std::abs(x) < 1e-10) cell->face(face)->set_boundary_id(10);
+          if (std::abs(x-2) < 1e-10) cell->face(face)->set_boundary_id(11);
+        }
+  FESystem<2> fe(FE_SimplexP<2>(1), 2);
+  const FEValuesExtractors::Vector displacement(0);
+  DoFHandler<2> dofs(mesh);
+  dofs.distribute_dofs(fe);
+  AffineConstraints<double> constraints;
+  DoFTools::make_zero_boundary_constraints(dofs, 10, constraints);
+  constraints.close();
+  DynamicSparsityPattern dynamic(dofs.n_dofs());
+  DoFTools::make_sparsity_pattern(dofs, dynamic, constraints, false);
+  SparsityPattern pattern;
+  pattern.copy_from(dynamic);
+  SparseMatrix<double> matrix(pattern);
+  Vector<double> rhs(dofs.n_dofs()), solution(dofs.n_dofs());
+  FEValues<2> values(fe, QGaussSimplex<2>(1), update_gradients | update_JxW_values);
+  FEFaceValues<2> faces(fe, QGauss<1>(2), update_values | update_JxW_values);
+  const unsigned int n = fe.n_dofs_per_cell();
+  FullMatrix<double> local(n,n);
+  Vector<double> load(n);
+  std::vector<types::global_dof_index> indices(n);
+  constexpr double mu = 1.0/(2.0*1.3);
+  constexpr double lambda = 0.3/(1.3*0.4);
+  for (const auto &cell : dofs.active_cell_iterators())
+    {
+      local = 0;
+      load = 0;
+      values.reinit(cell);
+      for (const auto q : values.quadrature_point_indices())
+        for (unsigned int i = 0; i < n; ++i)
+          for (unsigned int j = 0; j < n; ++j)
+            {
+              const auto a = values[displacement].symmetric_gradient(i,q);
+              const auto b = values[displacement].symmetric_gradient(j,q);
+              local(i,j) += (2*mu*(a*b)+lambda*trace(a)*trace(b))*values.JxW(q);
+            }
+      for (const auto face : cell->face_indices())
+        if (cell->at_boundary(face) && cell->face(face)->boundary_id() == 11)
+          {
+            faces.reinit(cell, face);
+            for (const auto q : faces.quadrature_point_indices())
+              for (unsigned int i = 0; i < n; ++i)
+                load(i) -= faces[displacement].value(i,q)[1]*faces.JxW(q);
+          }
+      cell->get_dof_indices(indices);
+      constraints.distribute_local_to_global(local, load, indices, matrix, rhs);
+    }
+  SparseDirectUMFPACK solver;
+  solver.initialize(matrix);
+  solver.vmult(solution, rhs);
+  constraints.distribute(solution);
+  return rhs*solution;
+  }
+}
 
 double conformal_plate_compliance(const topd2::geometry::SampledLevelSet2D &field,
                                   unsigned int angular_count,
@@ -90,62 +157,31 @@ double conformal_plate_compliance(const topd2::geometry::SampledLevelSet2D &fiel
       }
   Triangulation<2> mesh;
   mesh.create_triangulation(vertices, cells, SubCellData());
-  for (const auto &cell : mesh.active_cell_iterators())
-    for (const auto face : cell->face_indices())
-      if (cell->at_boundary(face))
-        {
-          const double x = cell->face(face)->center()[0];
-          if (std::abs(x) < 1e-10) cell->face(face)->set_boundary_id(10);
-          if (std::abs(x-2) < 1e-10) cell->face(face)->set_boundary_id(11);
-        }
-  FESystem<2> fe(FE_SimplexP<2>(1), 2);
-  const FEValuesExtractors::Vector displacement(0);
-  DoFHandler<2> dofs(mesh);
-  dofs.distribute_dofs(fe);
-  AffineConstraints<double> constraints;
-  DoFTools::make_zero_boundary_constraints(dofs, 10, constraints);
-  constraints.close();
-  DynamicSparsityPattern dynamic(dofs.n_dofs());
-  DoFTools::make_sparsity_pattern(dofs, dynamic, constraints, false);
-  SparsityPattern pattern;
-  pattern.copy_from(dynamic);
-  SparseMatrix<double> matrix(pattern);
-  Vector<double> rhs(dofs.n_dofs()), solution(dofs.n_dofs());
-  FEValues<2> values(fe, QGaussSimplex<2>(1), update_gradients | update_JxW_values);
-  FEFaceValues<2> faces(fe, QGauss<1>(2), update_values | update_JxW_values);
-  const unsigned int n = fe.n_dofs_per_cell();
-  FullMatrix<double> local(n,n);
-  Vector<double> load(n);
-  std::vector<types::global_dof_index> indices(n);
-  constexpr double mu = 1.0/(2.0*1.3);
-  constexpr double lambda = 0.3/(1.3*0.4);
-  for (const auto &cell : dofs.active_cell_iterators())
+  return solve_plate_mesh(mesh);
+}
+
+double conformal_plate_cellwise_compliance(
+  const topd2::geometry::SampledLevelSet2D &field, unsigned int level)
+{
+  using namespace dealii;
+  if (field.x_min() != 0 || field.x_max() != 2 ||
+      field.y_min() != 0 || field.y_max() != 1 || level > 2)
+    throw std::invalid_argument("invalid cellwise plate settings");
+  const auto cut = topd2::geometry::triangulate_cut_region_2d(field);
+  if (cut.triangles.size() > 300000u / (1u << (2*level)))
+    throw std::invalid_argument("cellwise plate exceeds 300,000-cell guard");
+  std::vector<Point<2>> vertices;
+  for (const auto &p : cut.vertices) vertices.emplace_back(p.x, p.y);
+  std::vector<CellData<2>> cells;
+  for (const auto &t : cut.triangles)
     {
-      local = 0;
-      load = 0;
-      values.reinit(cell);
-      for (const auto q : values.quadrature_point_indices())
-        for (unsigned int i = 0; i < n; ++i)
-          for (unsigned int j = 0; j < n; ++j)
-            {
-              const auto a = values[displacement].symmetric_gradient(i,q);
-              const auto b = values[displacement].symmetric_gradient(j,q);
-              local(i,j) += (2*mu*(a*b)+lambda*trace(a)*trace(b))*values.JxW(q);
-            }
-      for (const auto face : cell->face_indices())
-        if (cell->at_boundary(face) && cell->face(face)->boundary_id() == 11)
-          {
-            faces.reinit(cell, face);
-            for (const auto q : faces.quadrature_point_indices())
-              for (unsigned int i = 0; i < n; ++i)
-                load(i) -= faces[displacement].value(i,q)[1]*faces.JxW(q);
-          }
-      cell->get_dof_indices(indices);
-      constraints.distribute_local_to_global(local, load, indices, matrix, rhs);
+      CellData<2> cell(3);
+      for (unsigned int k = 0; k < 3; ++k)
+        cell.vertices[k] = static_cast<unsigned int>(t[k]);
+      cells.push_back(std::move(cell));
     }
-  SparseDirectUMFPACK solver;
-  solver.initialize(matrix);
-  solver.vmult(solution, rhs);
-  constraints.distribute(solution);
-  return rhs*solution;
+  Triangulation<2> mesh;
+  mesh.create_triangulation(vertices, cells, SubCellData());
+  mesh.refine_global(level);
+  return solve_plate_mesh(mesh);
 }

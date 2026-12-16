@@ -530,6 +530,16 @@
       "reproduce": "See benchmarks/implicit-holes-conformal.md",
       "limits": "4 GiB address space, one thread",
       "source_revision": "735549b49f6cf30a05aca0a423ca8e1c2c472da4"
+    },
+    {
+      "run_id": "elasticity-interface-cellwise",
+      "cases": [],
+      "report": "benchmarks/elasticity-interface-evolution.md",
+      "artifacts": "docs/assets/data/elasticity-interface-cellwise-20261216",
+      "classification": "independent-reference",
+      "reproduce": "See benchmarks/elasticity-interface-evolution.md",
+      "limits": "4 GiB address space, one thread",
+      "source_revision": "efe38848d59a470a92ea7ec7148ef6fde077679c"
     }
   ]
 }

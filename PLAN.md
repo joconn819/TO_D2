@@ -1,19 +1,26 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: cellwise conformal elasticity reanalysis.** The
+`conformal_plate_cellwise_compliance` path triangulates the sampled cut cells
+directly via `Geometry/ConformalCutTriangulation2D.hpp`, refines globally to
+levels 0/1/2, and solves the same P1 plate problem. Measured cut_gap values
+are 3.38e-4 (level 0), 5.84e-3 (level 1) and 7.48e-3 (level 2), all below the
+2% gate, with compliance decreasing at every level. See
+[results](benchmarks/elasticity-interface-evolution.md) and
+[run logs](docs/assets/data/elasticity-interface-cellwise-20261216/).
+
 **December 16 checkpoint: conformal holes and heat evolution.** Cellwise
 triangulation now supports holes and disconnected regions. Seeded annulus
 heat and elasticity checks pass at 65, 129 and 257 nodes. Three heat steps
 reduce compliance from 2.04212 to 1.98177 with a final conformal gap of
 1.37%. Five focused CTests pass. See [results](benchmarks/implicit-holes-conformal.md).
-The high-cost 2D heat suite is running in session 2414. Native Serial and
+The high-cost 2D heat suite status is unknown and it is not currently running. Native Serial and
 CUDA app builds and both MMA constraint checks passed.
 
 **December 16 checkpoint: MMA dual residency.** Revision `943da0f` passes
 small Serial/CUDA robust checks for both physics and dimensions with zero
 explicit CUDA iteration copies. See [profile](benchmarks/portable-heat-elasticity-q1.md).
-Native focused builds and tests are in progress (session 24838); verify
-the ellipse analytic gate afterward. The high-cost 2D heat run remains
-active in session 89644.
+The ellipse analytic gate PASSED (see docs/assets/data/implicit-holes-conformal-20261216/ellipse-shape-257.log: relative_gap 1.60e-4 and 1.38e-4 at 257 nodes, flux_exact_gap 2.58e-5 and 6.36e-5). The high-cost 2D heat suite status is unknown and it is not currently running.
 
 **December 16 checkpoint: matched 3D bracket budgets.** The 20²×2 and
 40²×4 40-update designs pass sampled bounds; restricted mean density
@@ -41,8 +48,7 @@ pair and 2D elasticity split pilot are being evaluated.
 configurations passed Serial/CUDA reference and parity checks, covering all
 pairs of the four Stage 2 scientific axes. See [screen report](benchmarks/portable-switch-coverage.md)
 and [records](docs/assets/data/portable-switch-screen-20261216/). This does
-not qualify the production case path. The CUDA application build is running
-in session 42267. Next: finish that build, check the native bracket backend,
+not qualify the production case path. The CUDA application build is no longer running (session 42267 has ended). Next: check the native bracket backend,
 then run bounded split-residual and high-cost scale pilots.
 
 **December 16 checkpoint: 160² bracket passed.** The 100-update

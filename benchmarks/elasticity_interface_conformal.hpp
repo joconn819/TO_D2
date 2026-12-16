@@ -6,3 +6,6 @@
 double conformal_plate_compliance(const topd2::geometry::SampledLevelSet2D &field,
                                   unsigned int angular_count,
                                   unsigned int radial_count);
+
+double conformal_plate_cellwise_compliance(
+  const topd2::geometry::SampledLevelSet2D &field, unsigned int level);

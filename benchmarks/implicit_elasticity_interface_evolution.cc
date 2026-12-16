@@ -105,6 +105,17 @@ int main(int argc, char **argv)
                 std::abs(after-state.compliance)/state.compliance > 0.02)
               throw std::runtime_error("conformal elasticity response gap exceeds 2%");
           }
+      if (argc > 2)
+        for (unsigned int level : {0u, 1u, 2u})
+          {
+            const double before = conformal_plate_cellwise_compliance(initial_field, level);
+            const double after = conformal_plate_cellwise_compliance(field, level);
+            const double gap = std::abs(after-state.compliance)/state.compliance;
+            std::cout << "cellwise_level=" << level << " initial_compliance=" << before
+                      << " compliance=" << after << " cut_gap=" << gap << '\n';
+            if (!(after < before) || (level == 2 && gap > 0.02))
+              throw std::runtime_error("cellwise elasticity reanalysis failed");
+          }
       return 0;
     }
   catch (const std::exception &error)

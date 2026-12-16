@@ -34,3 +34,25 @@ ctest --test-dir build/repo-serial -R '^implicit_elasticity_interface_evolution$
 
 The [history and resource trace](../docs/assets/data/elasticity-interface-evolution-20261216/)
 record the bounded run.
+
+## Cellwise conformal reanalysis
+
+A second independent reference, `conformal_plate_cellwise_compliance`, triangulates the sampled cut cells directly via `Geometry/ConformalCutTriangulation2D.hpp` instead of using body-fitted radial rings. The sampled cut cells are cut by the interface, the resulting sub-cell polygons are triangulated, and the mesh is refined globally to level 0, 1, and 2. The same P1 plate problem (E=1, ν=0.3, clamped left edge, downward unit traction on the right edge, traction-free cutout) is solved on each level.
+
+Measured on 2026-12-16 (see [run logs](../docs/assets/data/elasticity-interface-cellwise-20261216/)):
+
+| cellwise_level | initial_compliance | compliance | cut_gap |
+| --- | --- | --- | --- |
+| 0 | 38.4260542844 | 38.2279792375 | 0.000338469953345 |
+| 1 | 38.6475024049 | 38.4382099943 | 0.00583972630264 |
+| 2 | 38.7130060786 | 38.5010083952 | 0.00748301631025 |
+
+All cut_gap values are below the 2% gate, and compliance after < before at every level. The cellwise path agrees with the radial-ring conformal reanalysis that the cutout evolution decreases compliance.
+
+Reproduce:
+
+```sh
+ulimit -v 4194304
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 DEAL_II_NUM_THREADS=1
+build/repo-serial/projection-bin/implicit_elasticity_interface_evolution OUT.csv --conformal
+```
