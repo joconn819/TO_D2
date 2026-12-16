@@ -1,0 +1,270 @@
+{
+  "local-elasticity-adaptive-20261216": [
+    {
+      "iteration": 2,
+      "refined": [
+        5,
+        6,
+        8,
+        9
+      ],
+      "coarsened": [],
+      "promoted": [],
+      "demoted": []
+    }
+  ],
+  "local-elasticity-adaptive-3d-20261216": [
+    {
+      "iteration": 2,
+      "refined": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        13,
+        17,
+        18
+      ],
+      "coarsened": [],
+      "promoted": [],
+      "demoted": []
+    },
+    {
+      "iteration": 3,
+      "refined": [
+        30
+      ],
+      "coarsened": [
+        18
+      ],
+      "promoted": [],
+      "demoted": []
+    },
+    {
+      "iteration": 4,
+      "refined": [
+        14
+      ],
+      "coarsened": [
+        30
+      ],
+      "promoted": [],
+      "demoted": []
+    },
+    {
+      "iteration": 6,
+      "refined": [
+        30
+      ],
+      "coarsened": [
+        17
+      ],
+      "promoted": [],
+      "demoted": []
+    }
+  ],
+  "local-elasticity-adaptive-hp-20261216": [
+    {
+      "iteration": 2,
+      "refined": [
+        5,
+        6,
+        8,
+        9
+      ],
+      "coarsened": [],
+      "promoted": [],
+      "demoted": []
+    },
+    {
+      "iteration": 4,
+      "refined": [],
+      "coarsened": [],
+      "promoted": [
+        5,
+        8
+      ],
+      "demoted": []
+    }
+  ],
+  "local-elasticity-adaptive-hp-3d-20261216": [
+    {
+      "iteration": 2,
+      "refined": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        13,
+        17,
+        18
+      ],
+      "coarsened": [],
+      "promoted": [],
+      "demoted": []
+    },
+    {
+      "iteration": 3,
+      "refined": [
+        30
+      ],
+      "coarsened": [
+        18
+      ],
+      "promoted": [],
+      "demoted": []
+    },
+    {
+      "iteration": 4,
+      "refined": [
+        14
+      ],
+      "coarsened": [
+        30
+      ],
+      "promoted": [
+        0,
+        1,
+        2,
+        4
+      ],
+      "demoted": []
+    },
+    {
+      "iteration": 6,
+      "refined": [
+        30
+      ],
+      "coarsened": [
+        17
+      ],
+      "promoted": [],
+      "demoted": []
+    }
+  ],
+  "local-heat-adaptive-20261216": [
+    {
+      "iteration": 2,
+      "refined": [
+        4,
+        5,
+        8,
+        9
+      ],
+      "coarsened": [],
+      "promoted": [],
+      "demoted": []
+    }
+  ],
+  "local-heat-adaptive-3d-20261216": [
+    {
+      "iteration": 2,
+      "refined": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        16,
+        17
+      ],
+      "coarsened": [],
+      "promoted": [],
+      "demoted": []
+    },
+    {
+      "iteration": 3,
+      "refined": [
+        6,
+        18
+      ],
+      "coarsened": [
+        4,
+        16
+      ],
+      "promoted": [],
+      "demoted": []
+    }
+  ],
+  "local-heat-adaptive-hp-20261216": [
+    {
+      "iteration": 2,
+      "refined": [
+        4,
+        5,
+        8,
+        9
+      ],
+      "coarsened": [],
+      "promoted": [],
+      "demoted": []
+    },
+    {
+      "iteration": 4,
+      "refined": [],
+      "coarsened": [],
+      "promoted": [
+        4,
+        8
+      ],
+      "demoted": []
+    }
+  ],
+  "local-heat-adaptive-hp-3d-20261216": [
+    {
+      "iteration": 2,
+      "refined": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        16,
+        17
+      ],
+      "coarsened": [],
+      "promoted": [],
+      "demoted": []
+    },
+    {
+      "iteration": 3,
+      "refined": [
+        6,
+        18
+      ],
+      "coarsened": [
+        4,
+        16
+      ],
+      "promoted": [],
+      "demoted": []
+    },
+    {
+      "iteration": 4,
+      "refined": [],
+      "coarsened": [],
+      "promoted": [
+        0,
+        1,
+        2,
+        5
+      ],
+      "demoted": []
+    },
+    {
+      "iteration": 5,
+      "refined": [],
+      "coarsened": [],
+      "promoted": [
+        3
+      ],
+      "demoted": [
+        5
+      ]
+    }
+  ]
+}

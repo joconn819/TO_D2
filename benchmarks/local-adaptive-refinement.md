@@ -39,9 +39,21 @@ derivative checks. On their frozen final designs:
 | Elasticity 3D | 91.71844 (1773) | 95.82656 |
 
 These meshes are not nested with uniform Q1 because they contain Q2 cells.
-Adaptive coarsening and a validated error estimator remain open. The
+Each update rebuilds the analysis mesh from the design grid and the new
+ranking. Parents that leave the selected set return to Q1; promoted parents
+can also return from Q2 to Q1. No design variables move between meshes.
+The 3D heat histories each contain two parent coarsenings, and the hp history
+also contains one demotion. The 3D elasticity histories each contain three
+parent coarsenings. The 2D fixtures retain the same selected parents after
+activation. The [transition audit](../docs/assets/data/local-adaptive-transitions-20261216/summary.json)
+records the indices. Estimator validation remains open. The
 corresponding `local-*-adaptive-hp*` archives contain histories and frozen
 comparisons.
+
+```sh
+python3 benchmarks/local_adaptive_transitions.py --parent-count 32 \
+  --history docs/assets/data/local-heat-adaptive-hp-3d-20261216/local-heat-adaptive-hp-3d.csv
+```
 
 Case histories and frozen comparisons are in
 [heat 2D](../docs/assets/data/local-heat-adaptive-20261216/),
