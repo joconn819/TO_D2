@@ -59,10 +59,12 @@ at update 267. Their histories are byte-identical, and all 268 solver rows
 match after excluding timing fields. Against the preserved CG-Jacobi history,
 maximum absolute compliance difference is 1.10e−10 and maximum volume
 difference is 1.56e−14. The 350-update high-cost stress run reached the one-hour cap with exit −9 and
-no completed response or manifest, so its repeat was skipped. A validated
-225-update stress case is running from
-`cases/c3-mg3d-convergence-extended/c3-mg3d-elasticity-stress-225.json` into
-`/tmp/to_d2_mg3d_stress_225_20261215` with the same per-case cap.
+no completed response or manifest, so its repeat was skipped. The 225-update
+extension completed in 2,712.5 s at the 225-update limit. It passed volume and
+true-residual gates, with final compliance 0.2628050649, volume 0.4000000000000015,
+maximum residual 4.9849e−9, and maximum design change 0.1. Its archive is
+`docs/assets/data/c3-mg3d-stress-225-20261215/`. The 0.01 change tolerance
+remains open.
 The OC move-limit screen completed in `/tmp/to_d2_oc_reuse_20261215`
 with an immutable copy of the updated binary. Three limits converged at
 128×64, and 0.02 reached the cap. See the

@@ -60,10 +60,16 @@ The high-cost stress stack retained its 350-update budget and 3,600-second
 per-case limit, but the fresh run reached the time limit and was terminated
 with exit −9. It produced no completed response or manifest, so residual,
 volume, and convergence gates cannot be evaluated. The earlier 20-update
-high-cost probe still passes the residual and volume gates. A shorter
-225-update extension is being measured to obtain a complete stress history.
+high-cost probe passed residual and volume gates.
+
+A separate 225-update extension completed in 2,712.5 s. It reached the final
+RAMP and projection values, passed volume 0.4 and the 1e−8 true-residual gate,
+and stopped at the update limit with maximum design change 0.1. Final
+compliance is 0.2628050649, volume is 0.4000000000000015, maximum recomputed
+residual is 4.9849e−9, and peak RSS is 251,068,416 bytes. This provides a
+complete high-cost history while leaving the 0.01 convergence target unmet.
 
 The [convergence archive](../docs/assets/data/c3-mg3d-convergence-20261215/summary.json)
-contains the fresh and repeat default runs and the time-censored stress
-attempt. The 225-update extension will be archived separately when it
-finishes.
+contains the fresh and repeat default runs and the time-censored 350-update
+stress attempt. The [225-update extension archive](../docs/assets/data/c3-mg3d-stress-225-20261215/summary.json)
+contains its history, solver trace, and scale manifest.
