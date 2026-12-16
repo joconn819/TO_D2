@@ -1,5 +1,19 @@
 # TO_D2 development plan
 
+**Active checkpoint: Stage 5 scale probe, December 16.** The portable
+prototype now has a device Jacobi diagonal and a bounded scale mode.
+The small Serial Jacobi runs pass assembled objective and derivative
+checks. Serial and CUDA builds completed under the 4 GiB cap;
+final build logs are `/tmp/topd2-portable-jacobi-final-serial-build.log`
+and `/tmp/topd2-portable-jacobi-final-cuda-build.log`. The scale protocol
+in [the report](benchmarks/portable-heat-elasticity-q1.md#scale-protocol)
+declares the GPU, memory and time budgets. Small Serial/CUDA Jacobi parity passed for both physics and dimensions.
+Run `tools/run_portable_scale_suite.py` with
+`--serial-dir build/repo-serial/verified-bin --cuda-dir build/repo-cuda`
+and a fresh output directory. It runs 1-update pilots and permits 20-update
+runs only after matching pilots fit the budget. Archive outcomes, update
+this checkpoint and publish. The full production switch matrix remains open.
+
 **December 16 checkpoint: Stage 5 portable operators.** Standalone Q1
 heat and elasticity prototypes now run state solves, energy derivatives and
 OC updates in Kokkos on Serial and CUDA in 2D and 3D. The assembled reference

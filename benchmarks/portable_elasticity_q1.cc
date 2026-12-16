@@ -9,6 +9,7 @@
 #include <deal.II/grid/grid_generator.h>
 #include <deal.II/lac/affine_constraints.h>
 #include <deal.II/lac/dynamic_sparsity_pattern.h>
+#include <deal.II/lac/diagonal_matrix.h>
 #include <deal.II/lac/precondition.h>
 #include <deal.II/lac/solver_cg.h>
 #include <deal.II/lac/sparse_direct.h>
@@ -16,9 +17,11 @@
 #include <deal.II/lac/vector.h>
 #include <deal.II/matrix_free/portable_fe_evaluation.h>
 #include <deal.II/matrix_free/portable_matrix_free.h>
+#include <deal.II/matrix_free/tools.h>
 #include <deal.II/numerics/vector_tools.h>
 #include <Kokkos_Core.hpp>
 #include "portable_q1_output.hpp"
+#include "portable_q1_options.hpp"
 #include <chrono>
 #include <algorithm>
 #include <array>
@@ -77,6 +80,23 @@ struct ElasticCell
   }
 };
 
+// Quadrature action used to build the current material's Jacobi diagonal.
+template <int dim>
+struct ElasticDiagonal
+{
+  ElasticCell<dim> cell;
+  DEAL_II_HOST_DEVICE void operator()(
+    Portable::FEEvaluation<dim, 1, 2, dim, double> *fe, const int q) const
+  {
+    const double k = cell.conductivity[cell.index(fe->get_matrix_free_data())];
+    const auto strain = fe->get_symmetric_gradient(q);
+    auto stress = 2.*mu*strain;
+    for (unsigned int d = 0; d < dim; ++d)
+      stress[d][d] += lambda*trace(strain);
+    fe->submit_symmetric_gradient(k*stress, q);
+  }
+};
+
 template <int dim>
 struct ElasticEnergy
 {
@@ -115,7 +135,7 @@ struct ElasticOperator
 };
 
 template <int dim>
-void run(const std::array<unsigned int, dim> &sizes, const std::string &output)
+void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &options)
 {
   using Clock = std::chrono::steady_clock;
   const auto start = Clock::now();
@@ -242,8 +262,11 @@ void run(const std::array<unsigned int, dim> &sizes, const std::string &output)
   std::cout << std::setprecision(12);
   double maximum_objective_gap = 0., maximum_gradient_gap = 0., maximum_residual = 0.;
   double solve_seconds = 0., reference_seconds = 0., maximum_volume = 0.;
+  double diagonal_seconds = 0.;
+  const unsigned int updates = options.scale_updates ? options.scale_updates : 5;
+  DiagonalMatrix<DeviceVector> preconditioner;
   const auto setup_done = Clock::now();
-  for (unsigned int iteration = 0; iteration <= 5; ++iteration)
+  for (unsigned int iteration = 0; iteration <= updates; ++iteration)
     {
       auto k = conductivity;
       Kokkos::parallel_for("elastic material", n, KOKKOS_LAMBDA(const int i) {
@@ -252,8 +275,22 @@ void run(const std::array<unsigned int, dim> &sizes, const std::string &output)
       state = 0.;
       SolverControl control(10000, 1e-12*rhs.l2_norm());
       SolverCG<DeviceVector> cg(control);
+      if (options.jacobi)
+        {
+          const auto diagonal_start = Clock::now();
+          auto &inverse = preconditioner.get_vector();
+          MatrixFreeTools::compute_diagonal<dim, 1, 2, dim, double>(
+            op.data, inverse, ElasticDiagonal<dim>{op.cell},
+            EvaluationFlags::gradients, EvaluationFlags::gradients);
+          double *entries = inverse.get_values();
+          Kokkos::parallel_for("invert diagonal", inverse.locally_owned_size(),
+            KOKKOS_LAMBDA(const int i) { entries[i] = 1./entries[i]; });
+          Kokkos::fence();
+          diagonal_seconds += seconds(diagonal_start, Clock::now());
+        }
       const auto solve_start = Clock::now();
-      cg.solve(op, state, rhs, PreconditionIdentity());
+      if (options.jacobi) cg.solve(op, state, rhs, preconditioner);
+      else cg.solve(op, state, rhs, PreconditionIdentity());
       Kokkos::fence();
       solve_seconds += seconds(solve_start, Clock::now());
       op.vmult(residual, state);
@@ -272,7 +309,9 @@ void run(const std::array<unsigned int, dim> &sizes, const std::string &output)
         sum += rho(i)/n;
       }, volume);
       maximum_volume = std::max(maximum_volume, volume);
-      if (iteration == 0 || iteration == 5)
+      if (!std::isfinite(volume) || std::abs(volume-.4) > 1e-8)
+        throw std::runtime_error("portable OC volume gate failed");
+      if (!options.scale_updates && (iteration == 0 || iteration == updates))
         {
           const auto reference_start = Clock::now();
           auto hr = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), rho);
@@ -294,32 +333,41 @@ void run(const std::array<unsigned int, dim> &sizes, const std::string &output)
       std::cout << "dim=" << dim << " iteration=" << iteration
                 << " compliance=" << objective << " residual=" << r
                 << " cg=" << control.last_step() << '\n';
-      if (iteration == 5) break;
+      if (iteration == updates) break;
       // Identity mapping and an area/volume weighted OC update on the device.
-      double lower = 0., upper = 1e12;
+      double max_gradient = 0.;
+      Kokkos::parallel_reduce("OC multiplier bound", n,
+        KOKKOS_LAMBDA(const int i, double &value) {
+          if (-grad(i) > value) value = -grad(i);
+        }, Kokkos::Max<double>(max_gradient));
+      double lower = 0., upper = fmax(max_gradient, 1e-30);
       for (unsigned int step = 0; step < 60; ++step)
         {
           const double lambda = .5*(lower+upper);
           double volume = 0.;
           Kokkos::parallel_reduce("OC volume", n, KOKKOS_LAMBDA(const int i, double &sum) {
-            const double candidate = rho(i)*sqrt(-grad(i)/lambda);
+            const double candidate = rho(i)*sqrt(fmax(0., -grad(i))/lambda);
             sum += fmax(.001, fmax(rho(i)-.1, fmin(1., fmin(rho(i)+.1, candidate))));
           }, volume);
           if (volume > .4*n) lower = lambda; else upper = lambda;
         }
       Kokkos::parallel_for("OC update", n, KOKKOS_LAMBDA(const int i) {
-        const double candidate = rho(i)*sqrt(-grad(i)/upper);
+        const double candidate = rho(i)*sqrt(fmax(0., -grad(i))/upper);
         rho(i) = fmax(.001, fmax(rho(i)-.1, fmin(1., fmin(rho(i)+.1, candidate))));
       });
     }
-  if (!output.empty()) write_portable_q1<dim>(output, "elasticity", dofs, op.data, state, rho, gradient, sizes);
+  if (!options.output.empty()) write_portable_q1<dim>(options.output, "elasticity", dofs, op.data, state, rho, gradient, sizes);
   std::cout << "dim=" << dim << " setup_seconds=" << seconds(start, setup_done)
-            << " solve_seconds=" << solve_seconds << " reference_seconds=" << reference_seconds
+            << " solve_seconds=" << solve_seconds << " diagonal_seconds=" << diagonal_seconds
+            << " reference_seconds=" << reference_seconds
             << " total_seconds=" << seconds(start, Clock::now())
             << " max_volume=" << maximum_volume << '\n';
-  std::cout << "dim=" << dim << " max_objective_relative_gap=" << maximum_objective_gap
-            << " max_gradient_relative_gap=" << maximum_gradient_gap
-            << " max_residual=" << maximum_residual << '\n';
+  if (options.scale_updates)
+    std::cout << "dim=" << dim << " reference_checked=0 max_residual=" << maximum_residual << '\n';
+  else
+    std::cout << "dim=" << dim << " max_objective_relative_gap=" << maximum_objective_gap
+              << " max_gradient_relative_gap=" << maximum_gradient_gap
+              << " max_residual=" << maximum_residual << '\n';
   if (maximum_objective_gap > 1e-8 || maximum_gradient_gap > 1e-8 ||
       maximum_residual > 1e-10 || maximum_volume > .4000000001)
     throw std::runtime_error("portable elasticity reference gate failed");
@@ -331,11 +379,19 @@ int main(int argc, char **argv)
   int status = 0;
   try
     {
-      if (argc > 2) throw std::runtime_error("usage: portable_q1 [output-directory]");
-      const std::string output = argc == 2 ? argv[1] : "";
-      std::cout << "execution_space=" << Kokkos::DefaultExecutionSpace::name() << '\n';
-      run<2>({{16, 12}}, output);
-      run<3>({{8, 6, 6}}, output);
+      const auto options = portable_options(argc, argv);
+      std::cout << "execution_space=" << Kokkos::DefaultExecutionSpace::name()
+                << " preconditioner=" << (options.jacobi ? "jacobi" : "identity") << '\n';
+      if (!options.dimension || options.dimension == 2)
+        {
+          if (options.scale_updates) run<2>({{512, 256}}, options);
+          else run<2>({{16, 12}}, options);
+        }
+      if (!options.dimension || options.dimension == 3)
+        {
+          if (options.scale_updates) run<3>({{64, 32, 32}}, options);
+          else run<3>({{8, 6, 6}}, options);
+        }
     }
   catch (const std::exception &e)
     {
