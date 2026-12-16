@@ -13,7 +13,8 @@ from copy import deepcopy
 from pathlib import Path
 
 from case_config import (CaseConfigError, heat_design_domain_identity,
-                         load_case, optimizer_capabilities)
+                         load_case, optimizer_capabilities,
+                         structured_design_domain_identity)
 from gmsh_mesh import GmshMeshError, inspect_gmsh
 
 REALIZATION_PATH = Path(__file__).resolve().parents[1] / "realization"
@@ -372,6 +373,9 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         parser.error(f"application executable not found: {executable}")
     output_directory = Path(args.output_dir or case["outputs"]["directory"])
     output_directory.mkdir(parents=True, exist_ok=True)
+    staged_initial, initial_csv = _stage_initial_design(case, args.case, output_directory)
+    if staged_initial is not None:
+        resolved_case["optimization"]["initial_design_file"] = staged_initial.name
     resolved_case["outputs"]["directory"] = str(output_directory)
     write_density = (args.density_output or
                      case["outputs"]["density_field"]) != "none"
@@ -414,6 +418,11 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         "--solver-max-iterations",
         str(case["solver_options"]["maximum_iterations"]),
     ]
+    if initial_csv is not None:
+        command.extend(["--initial-design-csv", str(initial_csv),
+                        "--initial-design-structured-order", "true"])
+    if args.raw_design_output:
+        command.extend(["--export-raw-design", "true"])
     if case["constraints"]:
         stress = case["constraints"][0]
         command.extend([
@@ -440,6 +449,20 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         parser.error(f"compiled optimizer returned invalid JSON: {error}")
     density = payload.pop("final_density_active_cell_order", [])
     centers = payload.pop("final_cell_centers_active_cell_order", [])
+    raw_design = payload.pop("final_design_active_cell_order", [])
+    if args.raw_design_output:
+        if len(raw_design) != len(centers) or len(centers) != case["mesh"]["active_cell_count"]:
+            parser.error("compiled optimizer returned an incomplete raw design")
+        identity, _, order = structured_design_domain_identity(case, args.case)
+        indices = sorted(range(len(centers)),
+                         key=lambda i: (round(centers[i][1], 10), round(centers[i][0], 10)))
+        document = dict(schema_version=1, dimension=2,
+                        effective_subdivisions=case["mesh"]["effective_subdivisions"][:2],
+                        design_order=order, design_domain_identity=identity,
+                        values=[raw_design[i] for i in indices])
+        path = Path(args.raw_design_output)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(document, indent=2)+"\n", encoding="utf-8")
     history = payload.pop("history", [])
     if write_density:
         if len(density) != case["mesh"]["active_cell_count"]:
@@ -836,6 +859,7 @@ def main():
                      help="override final density-field output selection")
     run.add_argument("--design-output", choices=("final", "none"), default="final",
                      help="write or omit the final heat design field")
+    run.add_argument("--raw-design-output", help="save a restartable raw Gmsh L-bracket design")
     run.add_argument("--no-realization", action="store_true",
                      help="skip case-configured geometry export and any supported solid reanalysis")
     run.add_argument("--gnu-time", help="GNU time executable used to measure the app process")
@@ -1226,6 +1250,10 @@ def main():
             case["benchmark"] == "l_bracket_stress_3d_pilot"):
         return _run_l_bracket_stress_3d_pilot(case, args, parser)
 
+    if (args.command == "run" and args.raw_design_output and not
+            (case["mesh"]["type"] == "gmsh" and case["benchmark"] == "l_bracket" and
+             case["physics"] == "elasticity")):
+        parser.error("--raw-design-output requires a Gmsh L-bracket optimization")
     if (args.command == "run" and case["mesh"]["type"] == "gmsh" and
             case["physics"] == "elasticity" and
             case["benchmark"] == "l_bracket"):

@@ -142,6 +142,7 @@ namespace topd2
     // uniform field at volume_fraction. A zero update count is an analysis
     // and sensitivity evaluation only.
     std::vector<double> initial_design_active_cell_order;
+    bool initial_design_structured_order = false;
     LinearSolverType solver = LinearSolverType::sparse_direct;
     LinearSolverOptions solver_options;
   };

@@ -257,7 +257,14 @@ def structured_design_domain_identity(case, case_path=None):
     cell_count = math.prod(subdivisions)
     roles = [0] * cell_count
     if mesh["type"] == "gmsh":
-        roles = list(mesh["domain_role_codes_yx"])
+        if "domain_role_codes_yx" in mesh:
+            roles = list(mesh["domain_role_codes_yx"])
+        elif case["benchmark"] == "l_bracket" and dimension == 2:
+            roles = [2] * cell_count
+            for x, y in mesh["active_cells_xy"]:
+                roles[y * subdivisions[0] + x] = 0
+        else:
+            raise CaseConfigError("cannot derive Gmsh design roles")
     elif case["domain_regions"]:
         axes = ("x", "y", "z")[:dimension]
         origins = mesh["origin"]
@@ -301,7 +308,9 @@ def structured_design_domain_identity(case, case_path=None):
             identity["mesh_sha256"] = hashlib.sha256(mesh_path.read_bytes()).hexdigest()
         except OSError as error:
             raise CaseConfigError(f"cannot fingerprint Gmsh restart mesh: {error}") from error
-        identity["boundary_remapping"] = mesh["gmsh_boundary_remapping"]
+        identity["boundary_remapping"] = (mesh["gmsh_boundary_remapping"]
+            if "gmsh_boundary_remapping" in mesh else
+            {"clamp": mesh["gmsh_clamp_boundary_id"], "load": mesh["gmsh_load_boundary_id"]})
     canonical = json.dumps(identity, sort_keys=True, separators=(",", ":"))
     order = ("active_design_cells_ascending_structured_index_yx" if dimension == 2
              else "active_design_cells_ascending_structured_index_zyx")
@@ -3731,13 +3740,17 @@ def load_case(path):
             resolved["response"]["type"] == "compliance" and
             resolved["discretization"]["kinematics"] == "plane_strain" and
             not resolved["domain_regions"])
+        gmsh_bracket_restart = (
+            resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
+            resolved["formulation"] == "NAND" and resolved["benchmark"] == "l_bracket" and
+            resolved["mesh"]["type"] == "gmsh" and resolved["run_mode"] == "optimization")
         if (not (heat_restart or elasticity_restart or
-                 elasticity_sand_restart) or
+                 elasticity_sand_restart or gmsh_bracket_restart) or
                 (resolved["run_mode"] != "optimization" and
                  not (elasticity_restart and
                       resolved["run_mode"] == "fixed_density_reference"))):
             raise CaseConfigError(
-                "optimization.initial_design_file requires NAND heat volume_to_sink thermal_compliance, NAND 3D elasticity cantilever compliance, or generated 2D plane-strain SAND_SQP elasticity cantilever compliance optimization without domain_regions"
+                "optimization.initial_design_file requires a supported heat, elasticity cantilever, or Gmsh L-bracket optimization"
             )
         if (not isinstance(initial_design_file, str) or
                 not initial_design_file.strip() or

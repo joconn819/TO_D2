@@ -1,4 +1,5 @@
 #include "../Models/Elasticity.hpp"
+#include "../Models/ElasticityGmshDesignExport.hpp"
 #include "../Models/LBracketStress3DOptimization.hpp"
 #include "../Models/ElasticitySANDOptimization.hpp"
 #include "../Models/ElasticityGmshSolidReanalysis.hpp"
@@ -3747,6 +3748,14 @@ int main(int argc, char **argv)
         {
           topd2::ElasticityGmshOptimizationProblem problem;
           problem.mesh_file = required(options, "--gmsh-elasticity-optimize");
+          problem.initial_design_active_cell_order = read_initial_design(options);
+          if (options.count("--initial-design-structured-order"))
+            {
+              const auto order = required(options, "--initial-design-structured-order");
+              if (order != "true" && order != "false")
+                throw std::invalid_argument("initial design structured order must be true or false");
+              problem.initial_design_structured_order = order == "true";
+            }
           problem.clamp_boundary_physical_id = positive_integer(
             options, "--clamp-boundary-physical-id");
           problem.load_boundary_physical_id = positive_integer(
@@ -3820,8 +3829,13 @@ int main(int argc, char **argv)
             throw std::invalid_argument("--backend must be serial or cuda");
           Kokkos::initialize();
           kokkos_initialized = true;
-          const auto result = topd2::optimize_elasticity_gmsh_l_bracket(
-            problem, backend == "cuda");
+          std::vector<double> raw_design;
+          const bool export_design = options.count("--export-raw-design") &&
+            required(options, "--export-raw-design") == "true";
+          const auto result = export_design ?
+            topd2::optimize_elasticity_gmsh_l_bracket_with_design(
+              problem, backend == "cuda", raw_design) :
+            topd2::optimize_elasticity_gmsh_l_bracket(problem, backend == "cuda");
           std::cout << std::setprecision(17)
                     << "{\"dofs\":" << result.dofs
                     << ",\"active_cells\":" << result.active_cells
@@ -3886,7 +3900,33 @@ int main(int argc, char **argv)
                 result.final_cell_centers_active_cell_order[i];
               std::cout << '[' << center[0] << ',' << center[1] << ']';
             }
-          std::cout << "]}\n";
+          std::cout << ']';
+          if (export_design)
+            {
+              std::cout << ",\"final_design_active_cell_order\":[";
+              for (std::size_t i = 0; i < raw_design.size(); ++i)
+                {
+                  if (i != 0) std::cout << ',';
+                  std::cout << raw_design[i];
+                }
+              std::cout << ']';
+            }
+          if (options.count("--export-initial-gradients") &&
+              required(options, "--export-initial-gradients") == "true")
+            {
+              const auto write_gradient = [](const char *name, const std::vector<double> &values) {
+                std::cout << ",\"" << name << "\":[";
+                for (std::size_t i = 0; i < values.size(); ++i)
+                  {
+                    if (i != 0) std::cout << ',';
+                    std::cout << values[i];
+                  }
+                std::cout << ']';
+              };
+              write_gradient("initial_design_stress_gradient", result.initial_design_stress_gradient);
+              write_gradient("initial_design_volume_gradient", result.initial_design_volume_gradient);
+            }
+          std::cout << "}\n";
           Kokkos::finalize();
           kokkos_initialized = false;
           return EXIT_SUCCESS;

@@ -1,4 +1,4 @@
-#include "Elasticity.hpp"
+#include "ElasticityGmshDesignExport.hpp"
 
 #include "Material.hpp"
 #include "../Responses/ElasticityStress.hpp"
@@ -48,7 +48,8 @@ namespace topd2
 
     template <typename ExecutionSpace>
     ElasticityGmshOptimizationResult
-    optimize_gmsh_l_bracket(const ElasticityGmshOptimizationProblem &problem)
+    optimize_gmsh_l_bracket(const ElasticityGmshOptimizationProblem &problem,
+                           std::vector<double> *raw_design = nullptr)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (problem.mesh_file.empty() ||
@@ -283,9 +284,17 @@ namespace topd2
       View updated("gmsh_l_updated", n_cells);
       auto host_design = Kokkos::create_mirror_view(design);
       auto host_measure = Kokkos::create_mirror_view(cell_measure);
+      std::vector<unsigned int> initial_order(n_cells);
+      std::iota(initial_order.begin(), initial_order.end(), 0);
+      if (problem.initial_design_structured_order)
+        std::sort(initial_order.begin(), initial_order.end(), [&](unsigned int a, unsigned int b) {
+          if (std::abs(centers[a][1] - centers[b][1]) > 1e-10)
+            return centers[a][1] < centers[b][1];
+          return centers[a][0] < centers[b][0];
+        });
       for (unsigned int i = 0; i < n_cells; ++i)
         {
-          host_design(i) = problem.initial_design_active_cell_order.empty() ?
+          host_design(initial_order[i]) = problem.initial_design_active_cell_order.empty() ?
             problem.volume_fraction : problem.initial_design_active_cell_order[i];
           host_measure(i) = measures[i];
         }
@@ -631,6 +640,14 @@ namespace topd2
       result.relative_solve_residual = current.residual;
       const auto host_final_density = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), density);
+      if (raw_design)
+        {
+          const auto host_final_design = Kokkos::create_mirror_view_and_copy(
+            Kokkos::HostSpace(), design);
+          raw_design->resize(n_cells);
+          for (unsigned int i = 0; i < n_cells; ++i)
+            (*raw_design)[i] = host_final_design(i);
+        }
       result.final_density_active_cell_order.resize(n_cells);
       result.final_cell_centers_active_cell_order.resize(n_cells);
       for (unsigned int i = 0; i < n_cells; ++i)
@@ -657,5 +674,22 @@ namespace topd2
 #endif
       }
     return optimize_gmsh_l_bracket<Kokkos::Serial>(problem);
+  }
+
+  ElasticityGmshOptimizationResult optimize_elasticity_gmsh_l_bracket_with_design(
+    const ElasticityGmshOptimizationProblem &problem,
+    const bool use_cuda,
+    std::vector<double> &design)
+  {
+    if (use_cuda)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        return optimize_gmsh_l_bracket<Kokkos::Cuda>(problem, &design);
+#else
+        throw std::invalid_argument(
+          "CUDA Gmsh elasticity optimization requested but unavailable");
+#endif
+      }
+    return optimize_gmsh_l_bracket<Kokkos::Serial>(problem, &design);
   }
 }
