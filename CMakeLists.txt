@@ -246,6 +246,14 @@ if(BUILD_TESTING)
     set_tests_properties(local_elasticity_adaptive_case${suffix} PROPERTIES RUN_SERIAL TRUE
       ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
       ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    foreach(physics IN ITEMS heat elasticity)
+      add_test(NAME local_${physics}_adaptive_hp_case${suffix}
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_local_adaptive_case.py"
+          "$<TARGET_FILE:topd2>" "${CMAKE_SOURCE_DIR}/cases/local-${physics}-adaptive-hp${suffix}.json")
+      set_tests_properties(local_${physics}_adaptive_hp_case${suffix} PROPERTIES RUN_SERIAL TRUE
+        ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1"
+        ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+    endforeach()
   endforeach()
   add_test(NAME local_heat_case_3d
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_local_transfer_case.py"

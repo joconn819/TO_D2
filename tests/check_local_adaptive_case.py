@@ -35,10 +35,14 @@ def main():
             assert (root/"full"/(name+suffix)).read_bytes() == (root/"resumed"/(name+suffix)).read_bytes()
         with (root/"full"/(name+".csv")).open() as stream:
             history = list(csv.DictReader(stream))
-        assert [r["policy"] for r in history] == ["coarse"]*2 + ["adaptive"]*5
+        schedule = config["analysis_refinement"]["schedule"]
+        expected = [next(e["policy"] for e in reversed(schedule) if e["iteration"] <= i)
+                    for i in range(config["optimization"]["iterations"]+1)]
+        assert [r["policy"] for r in history] == expected
         for row in history:
             selected = json.loads(row["selected_parents"])
-            assert len(selected) == (selected_count if row["policy"] == "adaptive" else 0)
+            assert len(selected) == (selected_count if row["policy"] in
+                                     ("adaptive", "adaptive_hp") else 0)
             assert len(set(selected)) == len(selected)
             assert all(0 <= p < cells for p in selected)
             assert float(row["free_residual"]) < 1e-8

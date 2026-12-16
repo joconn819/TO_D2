@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**Task 2.D.5 adaptive hp increment, December 16.** The bounded selector now
+promotes children of the highest ranked half of selected parents to Q2.
+Four heat and elasticity cases in 2D and 3D pass checkpoint replay, residual,
+volume and fixed-selection derivative checks. Frozen responses and DoFs are
+archived in the [adaptive report](benchmarks/local-adaptive-refinement.md).
+Adaptive coarsening and estimator validation remain open.
+
 **Task 2.D.3 published Q9 comparison, December 16.** A half-MBB case now
 matches the geometry, material and 26×78 Q9 design grid of Kurdi (2015).
 Native fixed-penalty runs give 195.50 and 199.46 versus the published 197.2;

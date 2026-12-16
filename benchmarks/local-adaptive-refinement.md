@@ -25,8 +25,23 @@ The adaptive heat 2D response is farther from uniform than the fixed local
 response. The other three are closer on these fixtures. This measures response
 differences against one uniform rung; it does not establish estimator efficiency
 or convergence. The C++ checks compare filtered derivatives with finite
-differences where the selection remains fixed. Adaptive hp selection and
-coarsening remain open.
+differences where the selection remains fixed.
+
+The `adaptive_hp` policy also promotes the children of the highest ranked
+half of the selected parents to Q2. Its four case runs pass replay and
+derivative checks. On their frozen final designs:
+
+| Case | Adaptive hp compliance (DoFs) | Uniform Q1 compliance |
+|---|---:|---:|
+| Heat 2D | 2.58629 (71) | 2.80941 |
+| Heat 3D | 3.40357 (578) | 3.46711 |
+| Elasticity 2D | 379.61673 (148) | 418.24325 |
+| Elasticity 3D | 91.71844 (1773) | 95.82656 |
+
+These meshes are not nested with uniform Q1 because they contain Q2 cells.
+Adaptive coarsening and a validated error estimator remain open. The
+corresponding `local-*-adaptive-hp*` archives contain histories and frozen
+comparisons.
 
 Case histories and frozen comparisons are in
 [heat 2D](../docs/assets/data/local-heat-adaptive-20261216/),

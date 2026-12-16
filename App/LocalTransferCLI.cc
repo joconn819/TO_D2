@@ -92,7 +92,8 @@ namespace topd2
     problem.source = input.get<double>("source");
     const auto result = evaluate_local_heat_transfer(
       problem, input.get<std::string>("policy"), read_design(input));
-    write_result(result, input.get<std::string>("policy") == "adaptive");
+    write_result(result, (input.get<std::string>("policy") == "adaptive" ||
+                            input.get<std::string>("policy") == "adaptive_hp"));
   }
 
   void run_local_heat_transfer_3d_cli(const std::string &input_path)
@@ -106,7 +107,8 @@ namespace topd2
     problem.source = input.get<double>("source");
     const auto result = evaluate_local_heat_transfer(
       problem, input.get<std::string>("policy"), read_design(input));
-    write_result(result, input.get<std::string>("policy") == "adaptive");
+    write_result(result, (input.get<std::string>("policy") == "adaptive" ||
+                            input.get<std::string>("policy") == "adaptive_hp"));
   }
 
   void run_local_elasticity_transfer_3d_cli(const std::string &input_path)
@@ -121,7 +123,8 @@ namespace topd2
     problem.vertical_traction = input.get<double>("vertical_traction");
     const auto result = evaluate_local_elasticity_transfer(
       problem, input.get<std::string>("policy"), read_design(input));
-    write_result(result, input.get<std::string>("policy") == "adaptive");
+    write_result(result, (input.get<std::string>("policy") == "adaptive" ||
+                            input.get<std::string>("policy") == "adaptive_hp"));
   }
 
   void run_local_elasticity_transfer_cli(const std::string &input_path)
@@ -136,6 +139,7 @@ namespace topd2
     problem.vertical_traction = input.get<double>("vertical_traction");
     const auto result = evaluate_local_elasticity_transfer(
       problem, input.get<std::string>("policy"), read_design(input));
-    write_result(result, input.get<std::string>("policy") == "adaptive");
+    write_result(result, (input.get<std::string>("policy") == "adaptive" ||
+                            input.get<std::string>("policy") == "adaptive_hp"));
   }
 }

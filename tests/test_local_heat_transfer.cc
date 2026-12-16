@@ -79,6 +79,20 @@ int main()
       const auto uniform = topd2::evaluate_local_heat_transfer("uniform", x);
       const auto p = topd2::evaluate_local_heat_transfer("p", x);
       const auto hp = topd2::evaluate_local_heat_transfer("hp", x);
+      const auto adaptive_hp = topd2::evaluate_local_heat_transfer("adaptive_hp", x);
+      const auto adaptive_hp_plus = topd2::evaluate_local_heat_transfer("adaptive_hp", plus);
+      const auto adaptive_hp_minus = topd2::evaluate_local_heat_transfer("adaptive_hp", minus);
+      require(adaptive_hp.q2_cells > 0 &&
+              adaptive_hp.free_residual < 1e-9 &&
+              adaptive_hp_plus.selected_parents == adaptive_hp.selected_parents &&
+              adaptive_hp_minus.selected_parents == adaptive_hp.selected_parents,
+              "adaptive hp selection mismatch");
+      double hp_adaptive_derivative = 0;
+      for (unsigned int i = 0; i < x.size(); ++i)
+        hp_adaptive_derivative += adaptive_hp.gradient[i]*direction[i];
+      const double hp_adaptive_fd = (adaptive_hp_plus.compliance-adaptive_hp_minus.compliance)/(2*h);
+      require(std::abs(hp_adaptive_fd-hp_adaptive_derivative) < 1e-5*std::abs(hp_adaptive_fd),
+              "adaptive hp derivative mismatch");
       const auto adaptive = topd2::evaluate_local_heat_transfer("adaptive", x);
       require(adaptive.selected_parents.size() == 4 &&
               adaptive.analysis_cells == 28 && adaptive.free_residual < 1e-9 &&

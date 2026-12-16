@@ -13,12 +13,16 @@ def main():
     parser.add_argument("--case", type=Path, required=True)
     parser.add_argument("--design", type=Path, required=True)
     parser.add_argument("--executable", type=Path, required=True)
+    parser.add_argument("--include-adaptive-hp", action="store_true")
     args = parser.parse_args()
     case = json.loads(args.case.read_text())
     with args.design.open() as stream:
         design = [float(row["design_value"]) for row in csv.DictReader(stream)]
     output = {}
-    for policy in ("coarse", "local", "adaptive", "uniform", "hp"):
+    policies = ["coarse", "local", "adaptive", "uniform", "hp"]
+    if args.include_adaptive_hp:
+        policies.append("adaptive_hp")
+    for policy in policies:
         load_key = "source" if case["physics"] == "heat" else "vertical_traction"
         request = dict(case["mesh"], **case["material"],
                        **{load_key: case["load"][load_key]},

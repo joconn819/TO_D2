@@ -41,7 +41,7 @@ namespace topd2
   {
     using namespace dealii;
     if (policy != "coarse" && policy != "local" && policy != "uniform" &&
-        policy != "p" && policy != "hp" && policy != "adaptive")
+        policy != "p" && policy != "hp" && policy != "adaptive" && policy != "adaptive_hp")
       throw std::invalid_argument("unknown local heat refinement policy");
     if (!std::isfinite(problem.conductivity) ||
         !std::isfinite(problem.void_conductivity) ||
@@ -61,7 +61,7 @@ namespace topd2
     // Selection is held fixed when differentiating the resulting FE response.
     std::vector<unsigned int> selected;
     std::vector<bool> refine(cells, false);
-    if (policy == "adaptive")
+    if (policy == "adaptive" || policy == "adaptive_hp")
       {
         const auto pilot = evaluate_local_heat_transfer(problem, "coarse", design);
         selected.resize(cells);
@@ -76,18 +76,28 @@ namespace topd2
           refine[p] = true;
       }
 
+    // Promote the highest ranked half of the selected parents to Q2.
+    std::vector<bool> promote(refine.size(), false);
+    if (policy == "adaptive_hp")
+      for (std::size_t i = 0; i < (selected.size()+1)/2; ++i)
+        promote[selected[i]] = true;
+    const auto coarse_parent = [&](const auto &cell) {
+      const auto c = cell->center();
+      return std::min(problem.ny-1, unsigned(c[1]/dy_cell))*problem.nx +
+             std::min(problem.nx-1, unsigned(c[0]/dx_cell));
+    };
     Triangulation<2> triangulation;
     GridGenerator::subdivided_hyper_rectangle(
       triangulation, {problem.nx, problem.ny}, Point<2>(0, 0),
       Point<2>(problem.width, problem.height));
     if (policy == "uniform")
       triangulation.refine_global(1);
-    else if (policy == "local" || policy == "hp" || policy == "adaptive")
+    else if (policy == "local" || policy == "hp" || (policy == "adaptive" || policy == "adaptive_hp"))
       {
         for (const auto &cell : triangulation.active_cell_iterators())
-          if ((policy != "adaptive" && cell->center()[0] > .5 * problem.width &&
+          if (((policy != "adaptive" && policy != "adaptive_hp") && cell->center()[0] > .5 * problem.width &&
                cell->center()[1] > .5 * problem.height) ||
-              (policy == "adaptive" &&
+              ((policy == "adaptive" || policy == "adaptive_hp") &&
                refine[std::min(problem.ny-1, unsigned(cell->center()[1]/dy_cell))*problem.nx +
                       std::min(problem.nx-1, unsigned(cell->center()[0]/dx_cell))]))
             cell->set_refine_flag();
@@ -104,7 +114,7 @@ namespace topd2
     DoFHandler<2> dofs(triangulation);
     unsigned int q2_cells = 0;
     for (const auto &cell : dofs.active_cell_iterators())
-      if (policy == "p" ||
+      if ((policy == "adaptive_hp" && promote[coarse_parent(cell)]) || policy == "p" ||
           (policy == "hp" && cell->center()[0] > .75 * problem.width &&
            cell->center()[1] > .75 * problem.height))
         {

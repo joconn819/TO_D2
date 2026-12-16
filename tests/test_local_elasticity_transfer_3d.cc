@@ -38,6 +38,20 @@ int main()
       const auto local = topd2::evaluate_local_elasticity_transfer(problem, "local", x);
       const auto hp = topd2::evaluate_local_elasticity_transfer(problem, "hp", x);
       const auto uniform = topd2::evaluate_local_elasticity_transfer(problem, "uniform", x);
+      const auto adaptive_hp = topd2::evaluate_local_elasticity_transfer(problem, "adaptive_hp", x);
+      const auto adaptive_hp_plus = topd2::evaluate_local_elasticity_transfer(problem, "adaptive_hp", plus);
+      const auto adaptive_hp_minus = topd2::evaluate_local_elasticity_transfer(problem, "adaptive_hp", minus);
+      require(adaptive_hp.q2_cells > 0 &&
+              adaptive_hp.free_residual < 1e-9 &&
+              adaptive_hp_plus.selected_parents == adaptive_hp.selected_parents &&
+              adaptive_hp_minus.selected_parents == adaptive_hp.selected_parents,
+              "adaptive hp selection mismatch");
+      double hp_adaptive_derivative = 0;
+      for (unsigned int i = 0; i < x.size(); ++i)
+        hp_adaptive_derivative += adaptive_hp.gradient[i]*std::cos(i*.3);
+      const double hp_adaptive_fd = (adaptive_hp_plus.compliance-adaptive_hp_minus.compliance)/(2*h);
+      require(std::abs(hp_adaptive_fd-hp_adaptive_derivative) < 1e-5*std::abs(hp_adaptive_fd),
+              "adaptive hp derivative mismatch");
       const auto adaptive = topd2::evaluate_local_elasticity_transfer(problem, "adaptive", x);
       const auto adaptive_plus = topd2::evaluate_local_elasticity_transfer(problem, "adaptive", plus);
       const auto adaptive_minus = topd2::evaluate_local_elasticity_transfer(problem, "adaptive", minus);
