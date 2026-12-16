@@ -1,0 +1,13 @@
+{
+  "components_before": 10,
+  "cells_before": 1422,
+  "cells_after": 1409,
+  "removed_cells": 13,
+  "attachment_added_cells": 40,
+  "schema_version": 1,
+  "input_sha256": "b4c8a2a24957e095d1e97ed2c3d3eee509a7a29261fa4fec517d15b6dcb8cd1b",
+  "input_threshold": 0.6,
+  "operation": "retain component containing all attachment cells",
+  "surface_status": "rejected",
+  "reason": "occupied voxels meet only at an edge or point and form a non-manifold contact"
+}

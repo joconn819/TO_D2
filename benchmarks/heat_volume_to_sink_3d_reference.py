@@ -7,6 +7,7 @@ field. Dependencies: NumPy and SciPy (benchmarks/reference-requirements.txt).
 """
 
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -48,6 +49,28 @@ def _density(case: dict, density_path: Path | None) -> tuple[np.ndarray, str | N
         if not math.isfinite(value) or not 0.0 <= value <= 1.0:
             raise ValueError("initial uniform density must lie in [0, 1]")
         return np.full((nz, ny, nx), value, dtype=np.float64), None
+
+    if density_path.suffix.lower() == ".csv":
+        values = np.full((nz, ny, nx), np.nan)
+        spacing = tuple(length / count for length, count in zip(lengths, (nx, ny, nz)))
+        with density_path.open(newline="", encoding="utf-8") as stream:
+            for row in csv.DictReader(stream):
+                point = tuple(float(row[k]) for k in ("x", "y", "z"))
+                index = tuple(round((p - o) / h - 0.5)
+                              for p, o, h in zip(point, origin, spacing))
+                if any(i < 0 or i >= n or abs(p - (o + (i + 0.5) * h)) > 1e-10
+                       for i, n, p, o, h in zip(index, (nx, ny, nz), point, origin, spacing)):
+                    raise ValueError("density CSV coordinate is off the case grid")
+                i, j, k = index
+                if not np.isnan(values[k, j, i]):
+                    raise ValueError("duplicate density CSV cell")
+                value = float(row["density"])
+                if not math.isfinite(value) or not 0 <= value <= 1:
+                    raise ValueError("density CSV values must be finite and in [0, 1]")
+                values[k, j, i] = value
+        if not np.all(np.isfinite(values)):
+            raise ValueError("density CSV is incomplete")
+        return values, hashlib.sha256(density_path.read_bytes()).hexdigest()
 
     grid = read_vtu_density_3d(density_path)
     if (grid.nx, grid.ny, grid.nz) != (nx, ny, nz):
@@ -94,6 +117,16 @@ def _element_matrices(spacing: tuple[float, float, float], source: float
     return stiffness, load
 
 
+def _sink_axis_nodes(count: int, bounds: list[float]) -> np.ndarray:
+    lower, upper = map(float, bounds)
+    if not (0 <= lower < upper <= 1):
+        raise ValueError("sink bounds must be ordered within [0, 1]")
+    cells = [i for i in range(count) if lower <= (i + 0.5) / count <= upper]
+    if not cells:
+        cells = [min(count - 1, int(0.5 * (lower + upper) * count))]
+    return np.asarray(sorted({node for i in cells for node in (i, i + 1)}))
+
+
 def solve(case: dict, density: np.ndarray) -> dict:
     (nx, ny, nz), lengths, origin = _mesh(case)
     if density.shape != (nz, ny, nx):
@@ -103,7 +136,8 @@ def solve(case: dict, density: np.ndarray) -> dict:
     load_spec = case["load"]
     optimization = resolved.get("optimization", case.get("optimization", {}))
     conductivity_solid = float(material["thermal_conductivity"])
-    conductivity_floor = float(optimization.get("minimum_stiffness_ratio", 1e-3))
+    conductivity_floor = float(optimization.get("minimum_conductivity_ratio",
+                                               optimization.get("minimum_stiffness_ratio", 1e-3)))
     penalty = float(optimization.get("penalty", 3.0))
     source = float(load_spec["heat_source"])
     if not math.isfinite(conductivity_solid) or conductivity_solid <= 0.0:
@@ -115,16 +149,22 @@ def solve(case: dict, density: np.ndarray) -> dict:
     if not math.isfinite(source) or source < 0.0:
         raise ValueError("uniform heat source must be finite and nonnegative")
 
-    # This reference contract is uniform volumetric source, one zero-temperature
-    # full-face sink at x_min, and insulated remainder of the boundary.
+    # Uniform volumetric source, zero-temperature x_min sink and insulated
+    # remainder. The patch selects faces by their cell centers.
     sink = resolved.get("load", {}).get("sink", load_spec.get("sink", {}))
-    sink_face = sink.get("face", "x_min")
-    if sink_face != "x_min":
-        raise ValueError("reference supports only a full x_min isothermal sink")
-    sink_y = sink.get("center_y", 0.5), sink.get("width_y", 1.0)
-    sink_z = sink.get("center_z", 0.5), sink.get("width_z", 1.0)
-    if (sink_y != (0.5, 1.0) or sink_z != (0.5, 1.0)):
-        raise ValueError("reference requires a full-face x_min sink")
+    patch = load_spec.get("sink_patch_3d")
+    if patch:
+        if patch.get("face", "x_min") != "x_min":
+            raise ValueError("reference supports only an x_min sink")
+        y_nodes = _sink_axis_nodes(ny, patch["ranges"]["y"])
+        z_nodes = _sink_axis_nodes(nz, patch["ranges"]["z"])
+    else:
+        if sink.get("face", "x_min") != "x_min":
+            raise ValueError("reference supports only an x_min sink")
+        sy, wy = sink.get("center_y", 0.5), sink.get("width_y", 1.0)
+        sz, wz = sink.get("center_z", 0.5), sink.get("width_z", 1.0)
+        y_nodes = _sink_axis_nodes(ny, [sy - wy / 2, sy + wy / 2])
+        z_nodes = _sink_axis_nodes(nz, [sz - wz / 2, sz + wz / 2])
 
     dx, dy, dz = (length / count for length, count in zip(lengths, (nx, ny, nz)))
     element, element_load = _element_matrices((dx, dy, dz), source)
@@ -145,8 +185,8 @@ def solve(case: dict, density: np.ndarray) -> dict:
     rhs = np.zeros(dof_count, dtype=np.float64)
     np.add.at(rhs, node_ids.ravel(), np.tile(element_load, node_ids.shape[0]))
 
-    # All nodes on x_min have zero temperature; every other external face is insulated.
-    sink_nodes = np.arange((ny + 1) * (nz + 1), dtype=np.int64) * (nx + 1)
+    sink_nodes = ((z_nodes[:, None] * (ny + 1) + y_nodes[None, :])
+                  * (nx + 1)).ravel()
     is_sink = np.zeros(dof_count, dtype=bool)
     is_sink[sink_nodes] = True
     free = np.flatnonzero(~is_sink)
@@ -181,6 +221,8 @@ def main() -> int:
                         help="optimized density VTU; defaults to uniform initial field")
     parser.add_argument("--run-summary", type=Path,
                         help="optional TO_D2 run.json for response comparison")
+    parser.add_argument("--history", type=Path,
+                        help="optional native optimization history CSV for comparison")
     parser.add_argument("--phase", choices=("initial", "final"), default="final")
     parser.add_argument("--tolerance", type=float, default=2e-6)
     parser.add_argument("--output", type=Path, help="optional JSON output file")
@@ -204,13 +246,18 @@ def main() -> int:
             "density_field_sha256": digest,
             "comparison": "not requested",
         })
-        if args.run_summary:
-            summary = json.loads(args.run_summary.read_text(encoding="utf-8"))
-            run = summary.get("run", {})
-            key = f"{args.phase}_thermal_compliance"
-            if key not in run:
-                parser.error(f"run summary does not contain {key}")
-            expected = float(run[key])
+        if args.run_summary and args.history:
+            parser.error("select either --run-summary or --history")
+        if args.run_summary or args.history:
+            if args.history:
+                with args.history.open(newline="", encoding="utf-8") as stream:
+                    rows = list(csv.DictReader(stream))
+                if not rows:
+                    parser.error("history is empty")
+                expected = float(rows[0 if args.phase == "initial" else -1]["objective"])
+            else:
+                summary = json.loads(args.run_summary.read_text(encoding="utf-8"))
+                expected = float(summary["run"][f"{args.phase}_thermal_compliance"])
             error = abs(result["thermal_compliance"] - expected) / max(
                 abs(expected), np.finfo(float).tiny)
             if not math.isfinite(args.tolerance) or args.tolerance <= 0.0:

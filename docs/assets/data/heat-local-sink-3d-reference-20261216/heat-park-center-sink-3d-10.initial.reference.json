@@ -1,0 +1,28 @@
+{
+  "case": "heat-park-center-sink-3d-10",
+  "comparison": {
+    "phase": "initial",
+    "relative_error": 2.0944593999381113e-15,
+    "status": "pass",
+    "to_d2_thermal_compliance": 0.002898854074754675,
+    "tolerance": 2e-06
+  },
+  "density_field_sha256": null,
+  "density_mean": 0.25,
+  "free_dofs": 1282,
+  "global_dofs": 1331,
+  "integrated_generated_heat": 0.01,
+  "maximum_temperature": 0.3967826490200946,
+  "mesh": [
+    10,
+    10,
+    10
+  ],
+  "reference": "independent_numpy_scipy_q1_3d_heat",
+  "relative_free_residual": 5.687073090778841e-14,
+  "relative_heat_imbalance": 2.2551405187698492e-15,
+  "schema_version": 1,
+  "sink_dofs": 49,
+  "sink_heat_rate": 0.010000000000000023,
+  "thermal_compliance": 0.002898854074754669
+}

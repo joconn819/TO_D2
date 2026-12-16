@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**Task 8.E.1 localized heat sink, December 16.** Independent Q1 assembly matches
+10³/20³ Park inspired cube responses within 1.42e−8. The 20³ run reaches
+its cap. Threshold 0.25 fails surface validation after component cleanup; a
+0.8 mask passes solid heat balance with volume 0.12. The source and footprint
+conventions differ from the paper. See the [localized sink report](benchmarks/heat-local-sink-3d-reference.md).
+
 **Task 8.A.2 bridge pilot, December 16.** Independent 2D and 3D Q1 bridge
 adaptations now use a passive deck, bottom supports and distributed loading.
 The 2D fine run reaches its 60-update cap; 3D runs reach the change tolerance

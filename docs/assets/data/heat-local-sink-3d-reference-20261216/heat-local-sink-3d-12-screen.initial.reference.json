@@ -1,0 +1,28 @@
+{
+  "case": "heat-local-sink-3d-12-screen",
+  "comparison": {
+    "phase": "initial",
+    "relative_error": 6.28226243136201e-15,
+    "status": "pass",
+    "to_d2_thermal_compliance": 8.765482598514925,
+    "tolerance": 2e-06
+  },
+  "density_field_sha256": null,
+  "density_mean": 0.4,
+  "free_dofs": 2148,
+  "global_dofs": 2197,
+  "integrated_generated_heat": 1.0,
+  "maximum_temperature": 11.355650260305444,
+  "mesh": [
+    12,
+    12,
+    12
+  ],
+  "reference": "independent_numpy_scipy_q1_3d_heat",
+  "relative_free_residual": 8.142020011637632e-14,
+  "relative_heat_imbalance": 1.6542323066914832e-14,
+  "schema_version": 1,
+  "sink_dofs": 49,
+  "sink_heat_rate": 0.9999999999999835,
+  "thermal_compliance": 8.76548259851498
+}
