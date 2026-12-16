@@ -1,0 +1,9 @@
+Test project /home/justin/TO_D2/build/repo-serial
+    Start 11: gmsh_l_bracket_stress_case
+1/2 Test #11: gmsh_l_bracket_stress_case .......   Passed    1.50 sec
+    Start 17: gmsh_l_bracket_stress
+2/2 Test #17: gmsh_l_bracket_stress ............   Passed    1.81 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   3.32 sec

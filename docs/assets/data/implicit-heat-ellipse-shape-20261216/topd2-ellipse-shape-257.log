@@ -1,0 +1,2 @@
+ellipse nodes=257 varying=0 compliance=1.15491802733 exact_compliance=1.15530686884 prediction=4.6211080425 fd=4.62036998038 relative_gap=0.000159740913516 exact_dilation=4.62122747534 residual=3.4785542502e-15
+ellipse nodes=257 varying=1 compliance=1.15491802733 exact_compliance=1.15530686884 prediction=4.62093350818 fd=4.62029453704 relative_gap=0.000138296625408 exact_dilation=4.62122747534 residual=2.03315012395e-15

@@ -105,3 +105,13 @@ passes. The [80² to 160² comparison](../docs/assets/data/l-bracket-conservativ
 has mean absolute restricted density difference 0.01271 and 98.706%
 threshold agreement. The designs are fixed budget and use different feasible
 restorations; this is a refinement screen, not proof of mesh convergence.
+
+### Native design backend comparison
+
+The 80² restored CUDA design also passes the independent peak audit
+(31.07743). Across 101 states the maximum Serial/CUDA relative gaps are
+2.72e−7 for compliance and 2.81e−7 for KS; maximum physical density
+difference is 1.05e−6. See [backend parity](../docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-backend-parity.json)
+and [CUDA audit](../docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-cuda-audit.json).
+The native Gmsh finite element solves remain on the CPU; CUDA executes the
+design kernels. Both focused Gmsh stress CTests pass.

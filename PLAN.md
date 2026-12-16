@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: native bracket parity and ellipse shape screen.**
+The 80² Gmsh bracket passes on CUDA design kernels with maximum compliance
+gap 2.72e−7 and density gap 1.05e−6; independent peak is 31.07743. Both
+focused Gmsh CTests pass. The ellipse heat flux screen agrees with centered
+differences to 1.60e−4 at 257 nodes. See [bracket report](benchmarks/l-bracket-optimized-peaks.md)
+and [shape report](benchmarks/implicit-heat-pde-shape-derivative.md).
+Portable high-cost 3D heat is running in session 78240; the 2D heat pilot
+pair and 2D elasticity split pilot are being evaluated.
+
 **December 16 checkpoint: portable switch screen passed.** All 42 small
 configurations passed Serial/CUDA reference and parity checks, covering all
 pairs of the four Stage 2 scientific axes. See [screen report](benchmarks/portable-switch-coverage.md)

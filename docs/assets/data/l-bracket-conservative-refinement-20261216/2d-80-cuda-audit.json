@@ -1,0 +1,26 @@
+[
+  {
+    "directory": "/tmp/topd2-lbr-audit-20261216/2d-80-cuda",
+    "grid": [
+      80,
+      80
+    ],
+    "ks_parameter": 2.0,
+    "stress_bound": 32.71891177986164,
+    "aggregation": "conservative_maximum",
+    "case_ks": 32.71880599140963,
+    "normalized_ks": 27.928406055966867,
+    "sampled_maximum": 31.07743177527095,
+    "sample_count": 14484,
+    "peak_over_bound": 0.9498308496433241,
+    "conservative_ks": 32.71880599140963,
+    "ks_relative_gap": 2.8250099287923798e-11,
+    "compliance_relative_gap": 2.4976660671518422e-11,
+    "free_residual": 3.0768642605380753e-12,
+    "history_rows": 101,
+    "maximum_history_volume": 0.3999999999599998,
+    "maximum_history_normalized_stress_residual": 6.806094991128679e-07,
+    "maximum_history_state_residual": 2.3546725314334626e-12,
+    "sampling": "Q1 Gauss points in the case stress region; excludes specified neighborhoods"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "states": 101,
+  "grid": 80,
+  "gaps": {
+    "compliance": 2.720026829028974e-07,
+    "ks_von_mises_stress": 2.805571218546609e-07,
+    "volume_absolute": 1.041584873906487e-08,
+    "density_maximum_absolute": 1.0486018466870917e-06
+  },
+  "passed": true
+}

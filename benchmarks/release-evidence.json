@@ -490,6 +490,16 @@
       "reproduce": "See linked report and tools/portable_switch_coverage.py",
       "limits": "1800 s screen; 120 s per fixture; 4 GiB host; 6 GiB sampled device",
       "source_revision": "9c8a42f8ae6a95871f9f877a74bbef1260ca194f"
+    },
+    {
+      "run_id": "implicit-heat-ellipse-shape",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-pde-shape-derivative.md",
+      "artifacts": "docs/assets/data/implicit-heat-ellipse-shape-20261216",
+      "classification": "independent-reference",
+      "reproduce": "See linked report and implicit_heat_circle_shape_derivative",
+      "limits": "4 GiB address space; one thread; 129 and 257 nodes",
+      "source_revision": "1a3812d2f5cf8fd133936aad6433aad08fe965b3a"
     }
   ]
 }

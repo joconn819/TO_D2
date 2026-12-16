@@ -25,3 +25,17 @@ build/repo-serial/implicit_heat_circle_shape_derivative 513
 ```
 
 This is a fixed-density circle check for heat only. It does not run interface evolution or optimization and does not change the SAND KKT preconditioner.
+
+## Ellipse screen
+
+The `ellipse` mode of `implicit_heat_circle_shape_derivative` checks an
+off-center ellipse with semiaxes 0.65 and 0.38. Its exact compliance is
+q²πab / [4k(1/a² + 1/b²)]; the uniform level-set dilation used here has
+derivative 4J. Nitsche flux predictions are compared to centered differences
+for dilation and a fourfold modulation. Relative gaps at 129 nodes are
+3.76e−4 and 5.37e−4; at 257 nodes they are 1.60e−4 and 1.38e−4.
+The [logs](../docs/assets/data/implicit-heat-ellipse-shape-20261216/) record
+residuals below 9e−15. These are flux estimates, not exact derivatives of the
+discrete cut and ghost-penalty operators.
+
+Run `implicit_heat_circle_shape_derivative 129 10 0.5 ellipse` (or 257 nodes).

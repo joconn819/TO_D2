@@ -60,9 +60,13 @@
       "bytes": 1333,
       "sha256": "8048b63e5c29b0e3b5cf257806dbcb2aa155ef012a7ef1aa06176f387cda2c47"
     },
+    "benchmarks/implicit-heat-pde-shape-derivative.md": {
+      "bytes": 4060,
+      "sha256": "80a5cf6f3e7af41a7c338a1a2f3f86c4cb66fd1f1bb33faffecc28d474155b2a"
+    },
     "benchmarks/l-bracket-optimized-peaks.md": {
-      "bytes": 6261,
-      "sha256": "0169d7afbd8ff55e3f59e86e01a03460efb79be40a43e29b190eda502c978dbe"
+      "bytes": 6882,
+      "sha256": "846b55441a061ece412d997599f31d74fa3edabaa69bd28b04b47697982ed45f"
     },
     "benchmarks/l-bracket-optimized-refinement.md": {
       "bytes": 6326,
@@ -1884,6 +1888,14 @@
       "bytes": 7214,
       "sha256": "c67e6be276047c467958836d8db5ebcb04664af65021af6138fb15fcc04b5d7b"
     },
+    "docs/assets/data/implicit-heat-ellipse-shape-20261216/topd2-ellipse-shape-129.log": {
+      "bytes": 425,
+      "sha256": "4b0f10934ec7a2b6f13b2031786849f11eb9d98b98946be39165a7e87e10daf2"
+    },
+    "docs/assets/data/implicit-heat-ellipse-shape-20261216/topd2-ellipse-shape-257.log": {
+      "bytes": 424,
+      "sha256": "1d0e6627a6c3acbf70911d3813a54878755e04a246d77b1451c077b31cfbbb45"
+    },
     "docs/assets/data/implicit-heat-method-comparison-20261216/17x15-density.csv": {
       "bytes": 5828,
       "sha256": "49107bb8a6a03d145cd41302bf2e83c8ab5b46b149f9c909b06cc71686e6e3a4"
@@ -2032,6 +2044,46 @@
       "bytes": 895,
       "sha256": "32cb88c7b91166ee0d63a7db36e17723e69bcdd639ee04d6b3e86849c8b8bb8e"
     },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-backend-parity.json": {
+      "bytes": 261,
+      "sha256": "b082b06ca5eac065716801c1292952a737f149731d27bc041ad0b5d66a1ea2c4"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-cuda-audit.json": {
+      "bytes": 900,
+      "sha256": "2fb25c87e6816582f38eaa00cafd74cd820e37058ac258bd46085d1cded8101e"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-cuda/case.json": {
+      "bytes": 1728,
+      "sha256": "fd4b2d06bd03b6f316908db65aad35dde38b836e159ec1b38472e8308dbe013a"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-cuda/cell-centers.csv": {
+      "bytes": 109326,
+      "sha256": "3ce44f1671694dadd39d89935091c67897c6a2dfd5e215f1468c0c7aa9ef230f"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-cuda/density.csv": {
+      "bytes": 96675,
+      "sha256": "c5c8c504d2132ed3d17155b4736f3de734d584b23d5639b0c6f5529c0b99cda2"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-cuda/history.csv": {
+      "bytes": 10470,
+      "sha256": "f0abf3bd27d064d33a3775762b73c4f7091e83fa502f7e3f76ec7162e66389c8"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-cuda/optimization.json": {
+      "bytes": 923,
+      "sha256": "fb7e4bc8edba065c845a78ae0939af27104f4b582f97a6d853c46a5c0c4f5fa9"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-cuda/raw-design.json": {
+      "bytes": 75826,
+      "sha256": "eb5267e224f6a10d52fec88dd235d3b118a4438ac4672343e27179adc668939f"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-cuda/resolved.json": {
+      "bytes": 186356,
+      "sha256": "2f7e45ab5885b4c5d60f5220b5ff75807b7421b67807162bcaa61e19a6917dd4"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-cuda/run.time": {
+      "bytes": 1181,
+      "sha256": "943693ffedbfed39100995f417d7fc86a333d940a8f97e26ffca05f884329783"
+    },
     "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/case.json": {
       "bytes": 1728,
       "sha256": "fd4b2d06bd03b6f316908db65aad35dde38b836e159ec1b38472e8308dbe013a"
@@ -2115,6 +2167,10 @@
     "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-comparison.json": {
       "bytes": 1332,
       "sha256": "37d8234ef95219e4e11c138e8ad070c41ab3eae7381999e152b43d3944fce614"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/ctest.log": {
+      "bytes": 348,
+      "sha256": "4dba81bc0c0a465ddd9e328044c70c336101b39d04550124be44c09612cfde2a"
     },
     "docs/assets/data/l-bracket-conservative-refinement-20261216/topd2-lbr-160-restoration.json": {
       "bytes": 242,
@@ -6274,5 +6330,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "909b379bcbcc62da64fa68ad3cd39133b454ee04469edfcaded867849418a779"
+  "spec_sha256": "19aaa64ce75cc47e83785938693a53293dcf53d0c20e5b38800c6b0f11d13634"
 }
