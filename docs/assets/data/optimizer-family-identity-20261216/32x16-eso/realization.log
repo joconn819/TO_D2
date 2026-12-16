@@ -1,0 +1,3 @@
+usage: topd2 [-h]
+             {validate,run,realize,inspect-mesh,gmsh-heat-reference,gmsh-elasticity-reference,gmsh-elasticity-optimize} ...
+topd2: error: realization failed: occupancy must be one edge-connected component; found 29

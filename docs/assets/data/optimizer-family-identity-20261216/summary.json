@@ -1,0 +1,349 @@
+{
+  "source_revision": "e5d0f0b2b407a4bddbb06dab36640c60953a417a",
+  "executable_sha256": "9429e0bdb1fb161f67e946027535a4908c3bcd0b100f470d83182cc8a10fc0a7",
+  "memory_limit_bytes": 4294967296,
+  "seconds_per_command": 120,
+  "threads": 1,
+  "runs": [
+    {
+      "name": "16x8-oc",
+      "optimizer": "OC",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/16x8-oc/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/16x8-oc",
+        "--no-realization"
+      ],
+      "initial": 3.504201149287132,
+      "final": 2.408550490184506,
+      "volume": 0.4000000000000001,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.765625,
+      "realization_return_code": 2
+    },
+    {
+      "name": "16x8-mma",
+      "optimizer": "MMA",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/16x8-mma/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/16x8-mma",
+        "--no-realization"
+      ],
+      "initial": 3.504201149287132,
+      "final": 2.4085437064758266,
+      "volume": 0.4,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.765625,
+      "realization_return_code": 2
+    },
+    {
+      "name": "16x8-gcmma",
+      "optimizer": "GCMMA",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/16x8-gcmma/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/16x8-gcmma",
+        "--no-realization"
+      ],
+      "initial": 3.504201149287132,
+      "final": 2.4085329267071476,
+      "volume": 0.39999999999999974,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.765625,
+      "realization_return_code": 2
+    },
+    {
+      "name": "16x8-eso",
+      "optimizer": "ESO",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/16x8-eso/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/16x8-eso",
+        "--no-realization"
+      ],
+      "initial": 1.403782980404625,
+      "final": 5.675051912554396,
+      "volume": 0.3984375,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.0,
+      "realization_return_code": 2
+    },
+    {
+      "name": "16x8-beso",
+      "optimizer": "BESO",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/16x8-beso/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/16x8-beso",
+        "--no-realization"
+      ],
+      "initial": 1.403782980404625,
+      "final": 9.976056570385825,
+      "volume": 0.3984375,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.0,
+      "realization_return_code": 2
+    },
+    {
+      "name": "16x8-beso_connected",
+      "optimizer": "BESO_CONNECTED",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/16x8-beso_connected/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/16x8-beso_connected",
+        "--no-realization"
+      ],
+      "initial": 1.403782980404625,
+      "final": 19.29576688465536,
+      "volume": 0.3984375,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.0,
+      "realization_return_code": 0,
+      "geometry": {
+        "attachment_added_area": 0.0,
+        "attachment_added_cells": 0,
+        "boundary_loop_count": 2,
+        "consistently_oriented": true,
+        "positive_volume": true,
+        "realized_area_fraction": 0.3984375,
+        "retained_density_cells": 51,
+        "triangle_count": 388,
+        "volume_relative_error": 0.0,
+        "watertight": true
+      },
+      "solid_return_code": 0,
+      "solid": {
+        "schema_version": 1,
+        "analysis": "solid_only_elasticity",
+        "material_model": "plane_strain",
+        "origin": [
+          0,
+          0
+        ],
+        "dimensions": [
+          2,
+          1
+        ],
+        "dofs": 194,
+        "retained_cells": 51,
+        "compliance": 26.018517017556984,
+        "maximum_displacement": 140.99658270057174,
+        "relative_free_residual": 1.3233737247731667e-13,
+        "relative_vertical_force_imbalance": 2.0095036745715333e-14
+      }
+    },
+    {
+      "name": "32x16-oc",
+      "optimizer": "OC",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/32x16-oc/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/32x16-oc",
+        "--no-realization"
+      ],
+      "initial": 3.5539826813212256,
+      "final": 2.418167172099804,
+      "volume": 0.4,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.71875,
+      "realization_return_code": 2
+    },
+    {
+      "name": "32x16-mma",
+      "optimizer": "MMA",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/32x16-mma/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/32x16-mma",
+        "--no-realization"
+      ],
+      "initial": 3.5539826813212256,
+      "final": 2.4181017511302207,
+      "volume": 0.4,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.716796875,
+      "realization_return_code": 2
+    },
+    {
+      "name": "32x16-gcmma",
+      "optimizer": "GCMMA",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/32x16-gcmma/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/32x16-gcmma",
+        "--no-realization"
+      ],
+      "initial": 3.5539826813212256,
+      "final": 2.4189573797813035,
+      "volume": 0.4,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.7265625,
+      "realization_return_code": 2
+    },
+    {
+      "name": "32x16-eso",
+      "optimizer": "ESO",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/32x16-eso/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/32x16-eso",
+        "--no-realization"
+      ],
+      "initial": 1.42372546213822,
+      "final": 3.283936051417231,
+      "volume": 0.3984375,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.0,
+      "realization_return_code": 2
+    },
+    {
+      "name": "32x16-beso",
+      "optimizer": "BESO",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/32x16-beso/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/32x16-beso",
+        "--no-realization"
+      ],
+      "initial": 1.42372546213822,
+      "final": 3.2965361052567888,
+      "volume": 0.3984375,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.0,
+      "realization_return_code": 2
+    },
+    {
+      "name": "32x16-beso_connected",
+      "optimizer": "BESO_CONNECTED",
+      "return_code": 0,
+      "command": [
+        "/usr/bin/python3",
+        "/home/justin/TO_D2/tools/topd2.py",
+        "run",
+        "/tmp/topd2-optimizer-family-20261216/32x16-beso_connected/input.json",
+        "--executable",
+        "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+        "--output-dir",
+        "/tmp/topd2-optimizer-family-20261216/32x16-beso_connected",
+        "--no-realization"
+      ],
+      "initial": 1.42372546213822,
+      "final": 3.611134662081205,
+      "volume": 0.3984375,
+      "stop": "iteration_limit",
+      "iterations": 40,
+      "gray_fraction": 0.0,
+      "realization_return_code": 0,
+      "geometry": {
+        "attachment_added_area": 0.0,
+        "attachment_added_cells": 0,
+        "boundary_loop_count": 8,
+        "consistently_oriented": true,
+        "positive_volume": true,
+        "realized_area_fraction": 0.3984375,
+        "retained_density_cells": 204,
+        "triangle_count": 1368,
+        "volume_relative_error": 6.095342095981251e-15,
+        "watertight": true
+      },
+      "solid_return_code": 0,
+      "solid": {
+        "schema_version": 1,
+        "analysis": "solid_only_elasticity",
+        "material_model": "plane_strain",
+        "origin": [
+          0,
+          0
+        ],
+        "dimensions": [
+          2,
+          1
+        ],
+        "dofs": 672,
+        "retained_cells": 204,
+        "compliance": 3.697759844529814,
+        "maximum_displacement": 18.50351682713609,
+        "relative_free_residual": 3.3858522144033e-14,
+        "relative_vertical_force_imbalance": 7.188694084447889e-15
+      }
+    }
+  ]
+}

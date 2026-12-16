@@ -1,0 +1,3 @@
+usage: topd2 [-h]
+             {validate,run,realize,inspect-mesh,gmsh-heat-reference,gmsh-elasticity-reference,gmsh-elasticity-optimize} ...
+topd2: error: realization failed: boundary has a point contact or non-manifold vertex; separate regions before tracing

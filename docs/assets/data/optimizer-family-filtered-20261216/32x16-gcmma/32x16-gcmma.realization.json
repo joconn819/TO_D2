@@ -1,0 +1,41 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "traction-right"
+    ],
+    "supports": [
+      "clamp-left"
+    ]
+  },
+  "geometry": {
+    "area": 0.8515625,
+    "enclosed_volume": 0.0425781249999998,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      32,
+      16
+    ],
+    "spacing": [
+      0.0625,
+      0.0625
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "32x16-gcmma",
+  "threshold": 0.5,
+  "units": "m",
+  "validation": {
+    "attachment_added_area": 0.046875,
+    "attachment_added_cells": 12,
+    "boundary_loop_count": 4,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.42578125,
+    "retained_density_cells": 206,
+    "triangle_count": 1308,
+    "volume_relative_error": 4.726087003908923e-15,
+    "watertight": true
+  }
+}

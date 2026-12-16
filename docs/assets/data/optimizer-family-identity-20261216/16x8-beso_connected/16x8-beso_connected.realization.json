@@ -1,0 +1,41 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "traction-right"
+    ],
+    "supports": [
+      "clamp-left"
+    ]
+  },
+  "geometry": {
+    "area": 0.796875,
+    "enclosed_volume": 0.039843750000000004,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      16,
+      8
+    ],
+    "spacing": [
+      0.125,
+      0.125
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "16x8-beso_connected",
+  "threshold": 0.5,
+  "units": "m",
+  "validation": {
+    "attachment_added_area": 0.0,
+    "attachment_added_cells": 0,
+    "boundary_loop_count": 2,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.3984375,
+    "retained_density_cells": 51,
+    "triangle_count": 388,
+    "volume_relative_error": 0.0,
+    "watertight": true
+  }
+}

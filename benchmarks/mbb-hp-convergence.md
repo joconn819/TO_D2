@@ -24,6 +24,6 @@ Run inputs are in [`cases/mbb-hp-q1-30x10.json`](../cases/mbb-hp-q1-30x10.json) 
 
 ```sh
 python3 tools/render_mbb_hp_convergence.py \
-  --manifest-dir docs/assets/data/mbb-hp-convergence/manifests \
+  --manifest-dir docs/assets/data/mbb-hp-convergence \
   --output docs/assets/data/mbb-hp-convergence/compliance-vs-dofs.svg
 ```

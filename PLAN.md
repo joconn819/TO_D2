@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: benchmark and optimizer inventory.** The
+[16-input index](benchmarks/suite-manifest.json) validates case schemas and
+hashes and links each comparison report. A [matched optimizer screen](benchmarks/optimizer-family-screen.md)
+records OC, MMA, GCMMA, ESO, BESO and connected BESO at two sizes, including
+failed realizations. Binary and continuous methods use different material laws
+and starts in the filtered screen; all runs reach the budget. The
+[research report](benchmarks/research-report.md) summarizes scope and limits.
+Published reproduction, convergence and full method qualification remain open.
+
 **December 16 checkpoint: implicit design and matched methods.** Fixed-domain
 cut elasticity now runs filtered MMA with cut-area volume and checked
 sensitivities; the 30-update pilot reduces compliance 438.19→143.41. Serial

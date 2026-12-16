@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "scope": "Curated evidence; individual reports state qualification limits. Historical native runs did not consistently record source and dependency identities.",
+  "native_binary_sha256_observed": "82ae150323a6e9538e04e1e5a64aaa1cd3aa18e17b38c778b46c66bec1787c79",
+  "runs": [
+    {
+      "run_id": "l-bracket-60-screen",
+      "cases": [
+        "cases/l-bracket-60x60x6-ks-stress-screen.json"
+      ],
+      "report": "benchmarks/l-bracket-optimized-refinement.md",
+      "artifacts": "docs/assets/data/l-bracket-3d-60-screen-20261216",
+      "classification": "fixed-budget",
+      "reproduce": "python3 tools/topd2.py run cases/l-bracket-60x60x6-ks-stress-screen.json --executable BUILD/topd2 --output-dir OUT",
+      "limits": "600 s; 4 GiB; one thread; 5 updates",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "l-bracket-60-timeout",
+      "cases": [],
+      "report": "benchmarks/l-bracket-optimized-refinement.md",
+      "artifacts": "docs/assets/data/l-bracket-3d-60-timeout-20261216",
+      "classification": "failed",
+      "reproduce": "See execution.json in archive",
+      "limits": "3600 s; 4 GiB; one thread",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "localized-heat",
+      "cases": [
+        "cases/heat-park-center-sink-3d-10.json",
+        "cases/heat-park-center-sink-3d-20.json",
+        "cases/heat-local-sink-3d-12-screen.json",
+        "cases/heat-local-sink-3d-24-screen.json"
+      ],
+      "report": "benchmarks/heat-local-sink-3d-reference.md",
+      "artifacts": "docs/assets/data/heat-local-sink-3d-reference-20261216",
+      "classification": "adaptation",
+      "reproduce": "python3 tools/topd2.py run CASE --executable BUILD/topd2 --output-dir OUT --no-realization",
+      "limits": "600 s per run; 4 GiB; one thread",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "prismatic-cantilever",
+      "cases": [
+        "cases/prismatic-cantilever-3d-12.json",
+        "cases/prismatic-cantilever-3d-24.json"
+      ],
+      "report": "benchmarks/prismatic-cantilever-3d.md",
+      "artifacts": "docs/assets/data/prismatic-cantilever-20261216",
+      "classification": "internal reference",
+      "reproduce": "python3 tools/topd2.py run CASE --executable BUILD/topd2 --output-dir OUT --no-realization",
+      "limits": "600 s per run; 4 GiB; one thread",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "bridge",
+      "cases": [
+        "cases/bridge-local-elasticity-3d.json"
+      ],
+      "report": "benchmarks/bridge-topology-reference.md",
+      "artifacts": "docs/assets/data/bridge-reference-20261216",
+      "classification": "adaptation",
+      "reproduce": "python3 benchmarks/bridge_topology_reference.py --dimension 3 --refinement 2 --output OUT/bridge.json",
+      "limits": "4 GiB; one thread; 60 update cap",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "two-sink",
+      "cases": [
+        "cases/heat-two-sinks-2d-refined.json"
+      ],
+      "report": "benchmarks/heat-two-sinks-2d.md",
+      "artifacts": "docs/assets/data/two-sink-refined-20261216",
+      "classification": "internal reference",
+      "reproduce": "python3 tools/topd2.py run cases/heat-two-sinks-2d-refined.json --executable BUILD/topd2 --output-dir OUT --no-realization",
+      "limits": "600 s; 4 GiB; one thread; 150 update cap",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "displacement",
+      "cases": [
+        "cases/elasticity-displacement-constraint-2d-refined.json",
+        "cases/elasticity-displacement-constraint-2d-tight.json"
+      ],
+      "report": "benchmarks/displacement-constraint-cantilever-2d.md",
+      "artifacts": "docs/assets/data/displacement-refined-20261216",
+      "classification": "internal reference",
+      "reproduce": "python3 tools/topd2.py run CASE --executable BUILD/topd2 --output-dir OUT",
+      "limits": "600 s per run; 4 GiB; one thread; 120 update cap",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "mean-heat",
+      "cases": [
+        "cases/heat-mean-temperature-constraint-2d-study.json",
+        "cases/heat-mean-temperature-constraint-3d-study.json"
+      ],
+      "report": "benchmarks/constrained-heat-original-inequality-kkt.md",
+      "artifacts": "docs/assets/data/mean-heat-study-20261216",
+      "classification": "fixed-budget",
+      "reproduce": "python3 tools/topd2.py run CASE --executable BUILD/topd2 --output-dir OUT --no-realization",
+      "limits": "600 s per run; 4 GiB; one thread; 120 updates",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "cooled-cube",
+      "cases": [
+        "cases/heat-volume-to-sink-3d-realization.json"
+      ],
+      "report": "benchmarks/cooled-cube-reference.md",
+      "artifacts": "docs/assets/data/heat-volume-to-sink-3d-realization",
+      "classification": "internal reference",
+      "reproduce": "python3 benchmarks/check_cooled_cube_reference.py CASE ARCHIVE",
+      "limits": "response 2e-6; residual and balance 1e-8",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "mbb-hp-figure",
+      "cases": [
+        "cases/mbb-hp-q1-30x10.json",
+        "cases/mbb-hp-q2-120x40.json"
+      ],
+      "report": "benchmarks/mbb-hp-convergence.md",
+      "artifacts": "docs/assets/data/mbb-hp-convergence",
+      "classification": "fixed-density ladder",
+      "reproduce": "python3 tools/render_mbb_hp_convergence.py --manifest-dir docs/assets/data/mbb-hp-convergence --output OUT.svg",
+      "limits": "byte-identical SVG",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "c3-3d-default-historical",
+      "cases": [
+        "cases/c3-mg3d-convergence/c3-mg3d-elasticity-default.json"
+      ],
+      "report": "benchmarks/c3-extended-convergence.md",
+      "artifacts": "docs/assets/data/c3-mg3d-convergence-20261215",
+      "classification": "convergence and timeout",
+      "reproduce": "See archived scale manifests and commands",
+      "limits": "3600 s per run; 4 GiB; one thread",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "c3-3d-high-cost-historical",
+      "cases": [
+        "cases/c3-mg3d-convergence-extended/c3-mg3d-elasticity-stress-225.json"
+      ],
+      "report": "benchmarks/c3-projection-reuse-convergence.md",
+      "artifacts": "docs/assets/data/c3-mg3d-stress-225-20261215",
+      "classification": "fixed-budget",
+      "reproduce": "See archived scale manifest and command",
+      "limits": "3600 s; 4 GiB; one thread; 225 updates",
+      "source_revision": "not recorded in original run artifacts"
+    },
+    {
+      "run_id": "method-mesh-screen",
+      "cases": [],
+      "report": "benchmarks/method-mesh-screen.md",
+      "artifacts": "docs/assets/data/method-mesh-screen-20261216",
+      "classification": "fixed-budget",
+      "reproduce": "python3 tools/run_method_mesh_screen.py --source . --executable BUILD/topd2 --output OUT",
+      "limits": "600 s per run; 4 GiB; one thread",
+      "source_revision": "afe3dadb233097202366ba488d4909d6dc4649bb"
+    },
+    {
+      "run_id": "heat-interface",
+      "cases": [],
+      "report": "benchmarks/heat-interface-evolution.md",
+      "artifacts": "docs/assets/data/heat-interface-evolution-20261216",
+      "classification": "internal pilot",
+      "reproduce": "BUILD/verified-bin/implicit_heat_interface_evolution OUT.csv --conformal",
+      "limits": "120 s; 4 GiB; one thread",
+      "source_revision": "working tree before eb3ad8b"
+    },
+    {
+      "run_id": "elasticity-interface",
+      "cases": [],
+      "report": "benchmarks/elasticity-interface-evolution.md",
+      "artifacts": "docs/assets/data/elasticity-interface-evolution-20261216",
+      "classification": "internal pilot",
+      "reproduce": "BUILD/verified-bin/implicit_elasticity_interface_evolution OUT.csv --conformal",
+      "limits": "120 s; 4 GiB; one thread",
+      "source_revision": "working tree before c4132df"
+    },
+    {
+      "run_id": "implicit-elastic-design-parity",
+      "cases": [],
+      "report": "benchmarks/implicit-elasticity-nested-nand.md",
+      "artifacts": "docs/assets/data/implicit-elasticity-backend-parity-20261216",
+      "classification": "fixed-budget",
+      "reproduce": "See pilot report",
+      "limits": "4 GiB; one thread; see report",
+      "source_revision": "See artifact hashes or execution summary; binaries built from worktree"
+    },
+    {
+      "run_id": "implicit-heat-design-parity",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-backend-parity.md",
+      "artifacts": "docs/assets/data/implicit-heat-backend-parity-20261216",
+      "classification": "backend-parity",
+      "reproduce": "See parity report",
+      "limits": "4 GiB; one thread; see report",
+      "source_revision": "See artifact hashes or execution summary; binaries built from worktree"
+    },
+    {
+      "run_id": "implicit-heat-matched-methods",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-method-comparison.md",
+      "artifacts": "docs/assets/data/implicit-heat-method-comparison-20261216",
+      "classification": "fixed-budget",
+      "reproduce": "See comparison report",
+      "limits": "4 GiB; one thread; see report",
+      "source_revision": "See artifact hashes or execution summary; binaries built from worktree"
+    },
+    {
+      "run_id": "matched-method-screen",
+      "cases": [],
+      "report": "benchmarks/method-mesh-screen.md",
+      "artifacts": "docs/assets/data/method-mesh-screen-20261216",
+      "classification": "fixed-budget",
+      "reproduce": "python3 tools/run_method_mesh_screen.py --source . --executable BUILD/topd2 --output OUT",
+      "limits": "4 GiB; one thread; see report",
+      "source_revision": "See artifact hashes or execution summary; binaries built from worktree"
+    },
+    {
+      "run_id": "matched-method-convergence",
+      "cases": [],
+      "report": "benchmarks/method-mesh-screen.md",
+      "artifacts": "docs/assets/data/method-mesh-convergence-20261216",
+      "classification": "failed-stationarity",
+      "reproduce": "python3 tools/run_method_mesh_screen.py --source . --executable BUILD/topd2 --output OUT --convergence",
+      "limits": "4 GiB; one thread; see report",
+      "source_revision": "See artifact hashes or execution summary; binaries built from worktree"
+    },
+    {
+      "run_id": "optimizer-family-identity",
+      "cases": [
+        "cases/beso-cantilever-2d.json"
+      ],
+      "report": "benchmarks/optimizer-family-screen.md",
+      "artifacts": "docs/assets/data/optimizer-family-identity-20261216",
+      "classification": "fixed-budget",
+      "reproduce": "python3 tools/run_optimizer_family_screen.py --source . --executable BUILD/topd2 --output OUT",
+      "limits": "120 s per command; 4 GiB; one thread",
+      "source_revision": "See archived summary for binary hash and source revision"
+    },
+    {
+      "run_id": "optimizer-family-filtered",
+      "cases": [
+        "cases/beso-cantilever-2d.json"
+      ],
+      "report": "benchmarks/optimizer-family-screen.md",
+      "artifacts": "docs/assets/data/optimizer-family-filtered-20261216",
+      "classification": "fixed-budget",
+      "reproduce": "python3 tools/run_optimizer_family_screen.py --source . --executable BUILD/topd2 --output OUT --filtered",
+      "limits": "120 s per command; 4 GiB; one thread",
+      "source_revision": "See archived summary for binary hash and source revision"
+    },
+    {
+      "run_id": "benchmark-suite-index",
+      "cases": [],
+      "report": "benchmarks/research-report.md",
+      "artifacts": "benchmarks/suite-manifest.json",
+      "classification": "input-validation",
+      "reproduce": "python3 tools/validate_benchmark_suite.py",
+      "limits": "Schema validation only",
+      "source_revision": "Case hashes recorded in index"
+    }
+  ]
+}

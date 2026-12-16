@@ -10,7 +10,9 @@ from pathlib import Path
 
 def render(manifest_dir, output):
     points = {1: [], 2: []}
-    for path in Path(manifest_dir).glob("*.json"):
+    directory = Path(manifest_dir)
+    manifests = sorted(directory.glob("*.json")) or sorted(directory.rglob("manifest.json"))
+    for path in manifests:
         data = json.loads(path.read_text(encoding="utf-8"))
         degree = data["case"]["discretization"]["polynomial_degree"]
         measurement = data["measurements"]
