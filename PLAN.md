@@ -1,18 +1,19 @@
 # TO_D2 development plan
 
-**Active checkpoint: Stage 5 scale probe, December 16.** The portable
-prototype now has a device Jacobi diagonal and a bounded scale mode.
-The small Serial Jacobi runs pass assembled objective and derivative
-checks. Serial and CUDA builds completed under the 4 GiB cap;
-final build logs are `/tmp/topd2-portable-jacobi-final-serial-build.log`
-and `/tmp/topd2-portable-jacobi-final-cuda-build.log`. The scale protocol
-in [the report](benchmarks/portable-heat-elasticity-q1.md#scale-protocol)
-declares the GPU, memory and time budgets. Small Serial/CUDA Jacobi parity passed for both physics and dimensions.
-Run `tools/run_portable_scale_suite.py` with
-`--serial-dir build/repo-serial/verified-bin --cuda-dir build/repo-cuda`
-and a fresh output directory. It runs 1-update pilots and permits 20-update
-runs only after matching pilots fit the budget. Archive outcomes, update
-this checkpoint and publish. The full production switch matrix remains open.
+**Active checkpoint: Stage 5 scale residual repair, December 16.** The
+512×256 heat Jacobi pilots on Serial and CUDA completed two states but
+failed the declared 1e−10 recomputed-residual gate (3.49e−10 and
+3.47e−10). The suite was stopped before any 20-update run or other pilot.
+[Failure records](docs/assets/data/portable-scale-residual-failure-20261216/)
+preserve binary hashes and resources. The revised solver adds up to three
+CG restarts from the current state on a true-residual miss. A two-field
+density filter now passes Serial/CUDA small reference and centered
+derivative checks in both dimensions; see [filtered evidence](docs/assets/data/portable-filter-q1-20261216/).
+The heat 2D scale retry with the revised solver is running in session
+25823, under `/tmp/topd2-portable-scale-restart-20261216`. It uses the
+600 s pilot and 3,600 s full-run caps. Do not duplicate. Afterward inspect
+the records, continue eligible independent scale cases, and publish.
+The production switch matrix remains open.
 
 **December 16 checkpoint: Stage 5 portable operators.** Standalone Q1
 heat and elasticity prototypes now run state solves, energy derivatives and

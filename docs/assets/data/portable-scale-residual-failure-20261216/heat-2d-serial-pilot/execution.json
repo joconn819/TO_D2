@@ -1,0 +1,24 @@
+{
+  "physics": "heat",
+  "backend": "serial",
+  "dimension": 2,
+  "updates": 1,
+  "command": [
+    "/home/justin/TO_D2/build/repo-serial/verified-bin/portable_heat_q1",
+    "--scale",
+    "1",
+    "--dimension",
+    "2"
+  ],
+  "executable_sha256": "71820e5bddd0cf64c8cf8a33d47e5223f2c994c0921ba7433cd6ac84a5e64143",
+  "return_code": 1,
+  "stop": null,
+  "elapsed_seconds": 153.79096644499805,
+  "time_limit_seconds": 600,
+  "peak_host_bytes": 189362176,
+  "sampled_peak_device_bytes": 0,
+  "host_limit_bytes": 4294967296,
+  "device_limit_bytes": 6442450944,
+  "completed_states": 2,
+  "accepted": false
+}

@@ -101,3 +101,26 @@ On the RTX 4060 Laptop GPU (8,188 MiB), the declared per-run limits are
 one update with a 600 s cap. Only if it passes and the projected cost fits,
 run 20 updates with a 3,600 s cap. Stop on any failed numerical gate,
 memory budget or timeout. Sampling can miss brief GPU memory peaks.
+
+## Filtered design and residual repair
+
+The optional `--filter-radius 0.2` uses the existing on-the-fly radial
+filter for a two-field density mapping. The device applies its transpose
+to compliance gradients and volume weights; OC enforces physical volume
+through the weighted raw design. [Filtered evidence](../docs/assets/data/portable-filter-q1-20261216/)
+covers both dimensions and physics with Jacobi on Serial and CUDA.
+Centered differences of independent re-solves at two raw design
+coordinates differ by at most 7.26e−9 relative. Histories agree at printed
+precision and all residual and volume gates pass.
+
+The first large 2D heat pilot [failed](../docs/assets/data/portable-scale-residual-failure-20261216/):
+true residuals reached 3.49e−10 against the declared 1e−10 gate on both
+backends. The revised solver restarts CG from its current state up to three
+times after recomputing the true residual. The tolerance is unchanged.
+The original run did not proceed to 20 updates.
+
+Reproduce the filtered checks with `tools/run_portable_q1.py` using the
+four executable arguments, a fresh output directory, `--jacobi` and
+`--filter-radius 0.2`. The filter is a physical length on the unit box.
+Projection, regularization and other production switches remain outside
+this prototype.

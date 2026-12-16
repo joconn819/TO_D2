@@ -1,0 +1,15 @@
+{
+  "command": [
+    "/home/justin/TO_D2/build/repo-serial/verified-bin/portable_heat_q1",
+    "/tmp/topd2-portable-filter-evidence-20261216/heat-serial-fields",
+    "--jacobi",
+    "--filter-radius",
+    "0.2"
+  ],
+  "executable_sha256": "ae2ee163e1b03e91d41a82e6db8f89035c5a51f5d024a7d77840db1e4d9bdc9c",
+  "return_code": 0,
+  "elapsed_seconds": 0.8081144859897904,
+  "stop": null,
+  "peak_host_bytes": 115605504,
+  "sampled_peak_device_bytes": 0
+}

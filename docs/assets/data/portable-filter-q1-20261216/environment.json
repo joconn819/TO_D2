@@ -1,0 +1,13 @@
+{
+  "source_revision": "cf3b12e9e86339b8b5503469b47f6e86892f7c45",
+  "source_dirty": false,
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU, 8188 MiB, 595.112.07",
+  "time_limit_seconds": 120,
+  "host_limit_bytes": 4294967296,
+  "device_limit_bytes": 6442450944,
+  "device_sampling": "nvidia-smi process samples; may miss peaks",
+  "threads": 1,
+  "jacobi": true,
+  "filter_radius": 0.2,
+  "source_provenance_note": "Built from the source changes committed at this revision; evidence was collected immediately before the commit."
+}

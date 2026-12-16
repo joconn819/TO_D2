@@ -1,0 +1,6 @@
+execution_space=Serial preconditioner=jacobi
+dim=2 iteration=0 compliance=5.13423097264 residual=3.48844904782e-10 cg=2270
+dim=2 iteration=1 compliance=3.60859458804 residual=2.13685359359e-10 cg=2245
+dim=2 setup_seconds=0.170620608 solve_seconds=152.33979988 diagonal_seconds=0.300707793 reference_seconds=0 total_seconds=153.006044231 max_volume=0.4
+dim=2 reference_checked=0 max_residual=3.48844904782e-10
+portable heat reference gate failed

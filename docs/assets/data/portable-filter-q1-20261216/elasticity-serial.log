@@ -1,0 +1,19 @@
+execution_space=Serial preconditioner=jacobi filter_radius=0.2
+dim=2 filtered_derivative_relative_gap=1.38220115831e-09
+dim=2 iteration=0 compliance=22.2194996237 residual=8.62780723588e-13 cg=152
+dim=2 iteration=1 compliance=14.7726777069 residual=8.90217210665e-13 cg=144
+dim=2 iteration=2 compliance=12.6047937024 residual=8.66448375415e-13 cg=133
+dim=2 iteration=3 compliance=11.6237396832 residual=8.62696304995e-13 cg=124
+dim=2 iteration=4 compliance=11.1113173498 residual=8.93690375627e-13 cg=124
+dim=2 iteration=5 compliance=10.6746687938 residual=7.49309890142e-13 cg=123
+dim=2 setup_seconds=0.002038323 solve_seconds=0.069442492 residual_restarts=0 diagonal_seconds=0.004052623 reference_seconds=0.003492165 total_seconds=0.089055546 max_volume=0.4
+dim=2 max_objective_relative_gap=1.16081377821e-13 max_gradient_relative_gap=2.11588448843e-13 max_residual=8.93690375627e-13
+dim=3 filtered_derivative_relative_gap=7.25078517234e-09
+dim=3 iteration=0 compliance=22.6636955611 residual=7.94225372336e-13 cg=138
+dim=3 iteration=1 compliance=14.7781826521 residual=8.16919106099e-13 cg=123
+dim=3 iteration=2 compliance=12.3157515672 residual=9.90276201599e-13 cg=106
+dim=3 iteration=3 compliance=11.0694749491 residual=7.75366544212e-13 cg=106
+dim=3 iteration=4 compliance=10.2804496971 residual=9.02198066161e-13 cg=108
+dim=3 iteration=5 compliance=9.49052761121 residual=1.00322286728e-12 cg=114
+dim=3 setup_seconds=0.002227681 solve_seconds=0.274741471 residual_restarts=0 diagonal_seconds=0.061848793 reference_seconds=0.060386116 total_seconds=0.521721545 max_volume=0.4
+dim=3 max_objective_relative_gap=5.32976913467e-15 max_gradient_relative_gap=1.95060677596e-13 max_residual=1.00322286728e-12

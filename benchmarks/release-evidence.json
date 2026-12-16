@@ -325,6 +325,26 @@
       "reproduce": "See linked report and tools/reproduce_release_slice.py",
       "limits": "3600 s per run; 4 GiB; one thread",
       "source_revision": "afe3dadb233097202366ba488d4909d6dc4649bb"
+    },
+    {
+      "run_id": "portable-filter-q1",
+      "cases": [],
+      "report": "benchmarks/portable-heat-elasticity-q1.md",
+      "artifacts": "docs/assets/data/portable-filter-q1-20261216",
+      "classification": "prototype-parity",
+      "reproduce": "See linked report and portable runners",
+      "limits": "4 GiB host; 6 GiB sampled device; one thread; see report",
+      "source_revision": "cf3b12e9e86339b8b5503469b47f6e86892f7c45"
+    },
+    {
+      "run_id": "portable-scale-residual-failure",
+      "cases": [],
+      "report": "benchmarks/portable-heat-elasticity-q1.md",
+      "artifacts": "docs/assets/data/portable-scale-residual-failure-20261216",
+      "classification": "failed",
+      "reproduce": "See linked report and portable runners",
+      "limits": "4 GiB host; 6 GiB sampled device; one thread; see report",
+      "source_revision": "ab826cc4d01007b4ba6efa80ca9bd6ef74a44b53"
     }
   ]
 }

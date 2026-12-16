@@ -1,0 +1,6 @@
+execution_space=Cuda preconditioner=jacobi
+dim=2 iteration=0 compliance=5.13423097264 residual=3.46830506667e-10 cg=2269
+dim=2 iteration=1 compliance=3.60859458804 residual=2.13350734169e-10 cg=2244
+dim=2 setup_seconds=0.169324874 solve_seconds=72.054335883 diagonal_seconds=0.05182858 reference_seconds=0 total_seconds=72.35596847 max_volume=0.4
+dim=2 reference_checked=0 max_residual=3.46830506667e-10
+portable heat reference gate failed
