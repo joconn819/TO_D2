@@ -1,0 +1,39 @@
+{
+  "coarse_history": {
+    "rows": 101,
+    "maximum_volume": 0.40000000000000335,
+    "maximum_normalized_stress_residual": 4.705880628933964e-07,
+    "maximum_state_residual": 8.358447117454998e-13,
+    "final": {
+      "iteration": 100.0,
+      "compliance": 419.088741565716,
+      "volume_fraction": 0.39995208897751916,
+      "max_design_change": 0.02626115613487324,
+      "relative_solve_residual": 5.322416442282881e-13,
+      "ks_von_mises_stress": 32.71819774947971
+    }
+  },
+  "fine_history": {
+    "rows": 101,
+    "maximum_volume": 0.4000000000000005,
+    "maximum_normalized_stress_residual": -1.2606480579234298e-06,
+    "maximum_state_residual": 2.1917871241141423e-12,
+    "final": {
+      "iteration": 100.0,
+      "compliance": 421.25167897459306,
+      "volume_fraction": 0.39998250900179033,
+      "max_design_change": 0.0037161890230518538,
+      "relative_solve_residual": 1.3896993588747481e-12,
+      "ks_von_mises_stress": 32.718819450432235
+    }
+  },
+  "comparison": {
+    "mean_absolute_density_difference": 0.01497904265242738,
+    "maximum_absolute_density_difference": 0.09163528981162672,
+    "threshold_0_5_agreement_fraction": 0.9794921875,
+    "coarse_threshold_solid_cells": 443,
+    "transferred_fine_threshold_solid_cells": 440
+  },
+  "transfer": "volume overlap average",
+  "convergence_claim": false
+}

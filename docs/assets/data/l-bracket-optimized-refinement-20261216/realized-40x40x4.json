@@ -1,0 +1,32 @@
+[
+  {
+    "threshold": 0.3,
+    "box_shape": [
+      40,
+      40,
+      4
+    ],
+    "active_cells": 4096,
+    "solid_cells": 2794,
+    "initial_face_components": 1,
+    "removed_unanchored_cells": 0,
+    "added_anchor_cells": 28,
+    "dofs": 12672,
+    "sample_count": 22352,
+    "maximum_sampled_von_mises_stress": 310.9048581794949,
+    "compliance": 654.3605451185659,
+    "relative_free_residual": 2.1512923426960145e-12,
+    "vertical_force_imbalance": 1.1987077996877815e-12,
+    "solid_volume": 0.08731250000000002,
+    "stress_sampling": "all solid cells, eight Q1 Gauss points per cell",
+    "continuous_peak_bound": false
+  },
+  {
+    "threshold": 0.5,
+    "error": "support and load anchors are not face connected"
+  },
+  {
+    "threshold": 0.7,
+    "error": "support and load anchors are not face connected"
+  }
+]

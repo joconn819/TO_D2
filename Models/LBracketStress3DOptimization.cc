@@ -16,9 +16,11 @@ namespace topd2
     const LBracketStress3DOptions &options)
   {
     if (!Kokkos::is_initialized() || options.subdivisions < 20 ||
-        options.subdivisions > 40 || options.subdivisions % 20 ||
+        options.subdivisions > 60 || options.subdivisions % 20 ||
         options.maximum_iterations > 200 ||
-        options.depth_subdivisions == 0 || options.depth_subdivisions > 4 ||
+        options.depth_subdivisions == 0 || options.depth_subdivisions > 6 ||
+        static_cast<unsigned long long>(options.subdivisions) * options.subdivisions *
+          options.depth_subdivisions > 21600 ||
         !(std::isfinite(options.volume_fraction) && options.volume_fraction > .001 &&
           options.volume_fraction < 1 && std::isfinite(options.filter_radius) &&
           options.filter_radius >= 0 && std::isfinite(options.move_limit) &&

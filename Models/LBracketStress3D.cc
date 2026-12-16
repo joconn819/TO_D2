@@ -32,7 +32,7 @@ namespace topd2
   {
     using namespace dealii;
     if (n < 20 || n > 100 || n % 20 || nz == 0 || nz > 10000 ||
-        static_cast<unsigned long long>(n) * n * nz > 10000 ||
+        static_cast<unsigned long long>(n) * n * nz > 21600 ||
         density.size() != static_cast<std::size_t>(n) * n * nz * 16 / 25 ||
         !(std::isfinite(ks_parameter) && ks_parameter > 0))
       throw std::invalid_argument("invalid 3D L-bracket grid or KS parameter");

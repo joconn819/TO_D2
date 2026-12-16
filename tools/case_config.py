@@ -1230,13 +1230,13 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
             raise CaseConfigError(f"3D L-bracket pilot requires {key}={value}")
     mesh = resolved["mesh"]
     n, nz = mesh["nx"], mesh["nz"]
-    if (mesh["type"] != "generated_box" or type(n) is not int or n not in (20, 40)
-            or mesh["ny"] != n or type(nz) is not int or not 1 <= nz <= 4
+    if (mesh["type"] != "generated_box" or type(n) is not int or n not in (20, 40, 60)
+            or mesh["ny"] != n or type(nz) is not int or not 1 <= nz <= 6
             or [mesh[k] for k in ("width", "height", "depth")] != [1., 1., .2]
             or mesh["origin"] not in ([0., 0.], [0., 0., 0.])
-            or n*n*nz > 10000):
+            or n*n*nz > 21600):
         raise CaseConfigError("3D L-bracket pilot requires a 1×1×0.2 box, "
-                              "nx=ny=20 or 40 and 1–4 depth cells")
+                              "nx=ny=20, 40 or 60 and 1–6 depth cells within 21600 box cells")
     opt = resolved["optimization"]
     if (resolved["material"]["young_modulus"] != 1. or
             resolved["material"]["poisson_ratio"] != .25 or

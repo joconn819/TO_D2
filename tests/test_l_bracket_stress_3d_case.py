@@ -31,6 +31,14 @@ class LBracketStress3DCaseTests(unittest.TestCase):
         self.assertEqual(self.load()["constraints"][0]["aggregation"],
                          "volume_normalized_log_mean_exp")
 
+    def test_valid_third_rung_and_reject_excess_cells(self):
+        self.case = json.loads(
+            (ROOT / "cases/l-bracket-60x60x6-ks-stress-pilot.json").read_text())
+        self.assertEqual(self.load()["mesh"]["effective_subdivisions"], [60, 60, 6])
+        self.case["mesh"]["nz"] = 7
+        with self.assertRaises(CaseConfigError):
+            self.load()
+
     def test_reject_unsupported_settings(self):
         for section, key, value in [
             ("mesh", "depth", .3), ("mesh", "nx", 30),

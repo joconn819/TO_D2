@@ -1,5 +1,18 @@
 # TO_D2 development plan
 
+**L-bracket refinement, December 16.** The 2D 40/80/160 true-notch stress
+cases now share a physical filter and normalized stress bound. All 101 rows
+per case pass feasibility and state checks; 80-to-160 compliance changes by
+−0.489%, and conservative threshold agreement rises to 99.19%. The runs
+remain limited to 100 updates. Independent 3D sharp-solid Q1 checks at
+threshold 0.3 pass equilibrium on 20×20×2 and 40×40×4; thresholds 0.5 and
+0.7 disconnect the support and load anchors. See the
+[refinement report](benchmarks/l-bracket-optimized-refinement.md).
+The 60×60×6 native 3D pilot preflight passed under 4 GiB; its 100-update
+run is being evaluated under a 3,600 s cap. Optimizer convergence, general
+3D realization and continuous peak stress remain open. Continue the active
+2.C.3 coverage work and subsequent stage gates below.
+
 **Latest continuation, December 16.** The resumed 512×256 2D heat stress run
 completed 550 updates in 2,470.1 s under the 4 GiB cap. It passed the volume
 and recomputed residual gates (volume 0.4000000000000044, maximum residual

@@ -1,0 +1,20 @@
+{
+  "active_cell_centers_csv": "/tmp/to_d2_lbracket_2d_160_20261216/l-bracket-160x160-ks-stress-feasible.cell-centers.csv",
+  "active_cells": 16384,
+  "active_domain_measure": 0.6399999999999492,
+  "applied_vertical_resultant": -1.0000000000000004,
+  "density_csv": "/tmp/to_d2_lbracket_2d_160_20261216/l-bracket-160x160-ks-stress-feasible.density.csv",
+  "density_order": "deal.II active_cell_index",
+  "dofs": 33410,
+  "filter_neighbor_count": 6499632,
+  "final_active_volume_fraction": 0.39998522508959944,
+  "final_compliance": 419.1927476997385,
+  "final_ks_von_mises_stress": 32.71869118087,
+  "history_csv": "/tmp/to_d2_lbracket_2d_160_20261216/l-bracket-160x160-ks-stress-feasible.history.csv",
+  "initial_compliance": 1719.9081935149968,
+  "initial_ks_von_mises_stress": 28.002105837992787,
+  "iterations": 100,
+  "relative_solve_residual": 4.039714601561246e-12,
+  "requested_vertical_resultant": -1,
+  "stop_reason": "iteration_limit"
+}
