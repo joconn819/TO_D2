@@ -1,0 +1,5 @@
+execution_space=Serial preconditioner=jacobi filter_radius=0
+dim=2 iteration=0 compliance=5.13423097264 residual=4.37518807885e-11 cg=2294
+dim=2 iteration=1 compliance=3.60859458804 residual=2.43324194874e-11 cg=2258
+dim=2 setup_seconds=0.170689718 solve_seconds=154.679235523 residual_restarts=2 diagonal_seconds=0.300382231 reference_seconds=0 total_seconds=155.276079842 max_volume=0.4
+dim=2 reference_checked=0 max_residual=4.37518807885e-11

@@ -1,0 +1,20 @@
+{
+  "active_cell_centers_csv": "/tmp/topd2-lbr-2d-conservative-40-20261216/l-bracket-40x40-conservative-stress.cell-centers.csv",
+  "active_cells": 1024,
+  "active_domain_measure": 0.6399999999999954,
+  "applied_vertical_resultant": -1,
+  "density_csv": "/tmp/topd2-lbr-2d-conservative-40-20261216/l-bracket-40x40-conservative-stress.density.csv",
+  "density_order": "deal.II active_cell_index",
+  "dofs": 2210,
+  "filter_neighbor_count": 24694,
+  "final_active_volume_fraction": 0.3997853735274804,
+  "final_compliance": 494.42887788792194,
+  "final_ks_von_mises_stress": 32.71528120017815,
+  "history_csv": "/tmp/topd2-lbr-2d-conservative-40-20261216/l-bracket-40x40-conservative-stress.history.csv",
+  "initial_compliance": 1704.923403657901,
+  "initial_ks_von_mises_stress": 31.924059269580344,
+  "iterations": 100,
+  "relative_solve_residual": 5.094141765052069e-13,
+  "requested_vertical_resultant": -1,
+  "stop_reason": "iteration_limit"
+}

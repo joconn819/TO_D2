@@ -378,7 +378,10 @@
     },
     {
       "run_id": "l-bracket-optimized-peaks",
-      "cases": ["cases/l-bracket-20x20-conservative-stress.json", "cases/l-bracket-20x20x2-conservative-stress.json"],
+      "cases": [
+        "cases/l-bracket-20x20-conservative-stress.json",
+        "cases/l-bracket-20x20x2-conservative-stress.json"
+      ],
       "report": "benchmarks/l-bracket-optimized-peaks.md",
       "artifacts": "docs/assets/data/l-bracket-optimized-peaks-20261216",
       "classification": "independent-reference",
@@ -435,6 +438,28 @@
       "reproduce": "See linked report and portable runners",
       "limits": "4 GiB host; 6 GiB sampled device; one thread; see report",
       "source_revision": "ab826cc4d01007b4ba6efa80ca9bd6ef74a44b53"
+    },
+    {
+      "run_id": "portable-scale-heat2d",
+      "cases": [],
+      "report": "benchmarks/portable-scale-results.md",
+      "artifacts": "docs/assets/data/portable-scale-heat2d-20261216",
+      "classification": "prototype-parity",
+      "reproduce": "See linked report and tools/run_portable_scale_suite.py",
+      "limits": "600 s pilot; 3600 s full; 4 GiB host; 6 GiB sampled device",
+      "source_revision": "cf3b12e9e86339b8b5503469b47f6e86892f7c45"
+    },
+    {
+      "run_id": "l-bracket-conservative-refinement",
+      "cases": [
+        "cases/l-bracket-40x40-conservative-stress.json"
+      ],
+      "report": "benchmarks/l-bracket-optimized-peaks.md",
+      "artifacts": "docs/assets/data/l-bracket-conservative-refinement-20261216",
+      "classification": "independent-reference",
+      "reproduce": "See linked report and peak audit script",
+      "limits": "600 s optimization; 4 GiB address space; one thread",
+      "source_revision": "54a56df534305c8aa1403181e768840d204507ee"
     }
   ]
 }

@@ -33,3 +33,18 @@ printed precision. The Serial pilot took 194.32 s, projecting 3886 s
 for 20 updates, above the 3600 s budget. The full pair was skipped.
 These timings overlap other work. The scale gate remains open for
 elasticity.
+
+## 2D heat with residual restarts
+
+The [512×256 archive](../docs/assets/data/portable-scale-heat2d-20261216/)
+records both pilots and 20-update runs using revision `cf3b12e`, identity
+mapping and Jacobi. Both backends completed 21 states. Maximum objective
+difference was 4.04e−12 relative; the true residual gate was 1e−10.
+
+| Backend | Wall time | Peak host RSS | Sampled device peak |
+| --- | ---: | ---: | ---: |
+| Serial | 2748.09 s | 189,362,176 B | — |
+| CUDA | 1238.60 s | 364,027,904 B | 176,160,768 B |
+
+The runs overlapped other builds and probes; these are not isolated timings.
+The separate elasticity failure records above remain relevant to that revision.

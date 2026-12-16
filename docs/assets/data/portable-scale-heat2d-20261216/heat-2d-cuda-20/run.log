@@ -1,0 +1,24 @@
+execution_space=Cuda preconditioner=jacobi filter_radius=0
+dim=2 iteration=0 compliance=5.13423097264 residual=3.63869222113e-11 cg=2292
+dim=2 iteration=1 compliance=3.60859458804 residual=2.07663349024e-11 cg=2258
+dim=2 iteration=2 compliance=3.22087647892 residual=1.59857772047e-11 cg=2246
+dim=2 iteration=3 compliance=3.06173964673 residual=1.84746850492e-11 cg=2166
+dim=2 iteration=4 compliance=2.98113258186 residual=1.63299859507e-11 cg=2206
+dim=2 iteration=5 compliance=2.90253768099 residual=1.94742588354e-11 cg=2251
+dim=2 iteration=6 compliance=2.7542029314 residual=2.03902273833e-11 cg=2430
+dim=2 iteration=7 compliance=2.47588313431 residual=2.58745923777e-11 cg=2667
+dim=2 iteration=8 compliance=2.07700188064 residual=3.02878542918e-11 cg=3015
+dim=2 iteration=9 compliance=1.67423532281 residual=3.71772217765e-11 cg=3454
+dim=2 iteration=10 compliance=1.35632845289 residual=4.16232074563e-11 cg=3909
+dim=2 iteration=11 compliance=1.16046296962 residual=4.30774655898e-11 cg=4260
+dim=2 iteration=12 compliance=1.04145306593 residual=4.61143911819e-11 cg=4582
+dim=2 iteration=13 compliance=0.96554442038 residual=4.65685335174e-11 cg=4726
+dim=2 iteration=14 compliance=0.919079451125 residual=4.75174268756e-11 cg=4817
+dim=2 iteration=15 compliance=0.890222439602 residual=4.76331917795e-11 cg=4854
+dim=2 iteration=16 compliance=0.872124360835 residual=4.72641886441e-11 cg=4868
+dim=2 iteration=17 compliance=0.860649705269 residual=4.76459285146e-11 cg=4873
+dim=2 iteration=18 compliance=0.853267500493 residual=4.73138782667e-11 cg=4876
+dim=2 iteration=19 compliance=0.848365321103 residual=4.71550619197e-11 cg=4880
+dim=2 iteration=20 compliance=0.84504728898 residual=4.6369352935e-11 cg=4881
+dim=2 setup_seconds=0.169514885 solve_seconds=1236.4977033 residual_restarts=21 diagonal_seconds=0.487514148 reference_seconds=0 total_seconds=1237.6986305 max_volume=0.4
+dim=2 reference_checked=0 max_residual=4.76459285146e-11

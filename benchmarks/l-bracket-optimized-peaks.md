@@ -46,3 +46,15 @@ Runs used one thread, a 4 GiB address-space cap and a 600 s timeout.
 Use `benchmarks/l_bracket_optimized_peak_audit.py` with repeated
 `--case DIRECTORY N NZ` arguments; use NZ=0 for 2D. The audit requires
 NumPy and SciPy.
+
+## Conservative refinement
+
+The [2D 40² run and independent audit](../docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/)
+complete 100 updates with conservative KS 32.71528 and sampled peak
+31.03124 against bound 32.71891 (peak/bound 0.94842). The independent
+audit is [here](../docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40-audit.json).
+This is a fixed-budget result. Uniform starts at 80² and 160² exceed
+the same conservative bound initially (32.7621 and 33.4859); the strict
+feasible line search rejects those starts. A coarse field can be transferred
+with `tools/transfer_l_bracket_design.py` for a warm start. It is filtered
+again on the target grid, so feasibility must be checked again.

@@ -61,8 +61,8 @@
       "sha256": "8048b63e5c29b0e3b5cf257806dbcb2aa155ef012a7ef1aa06176f387cda2c47"
     },
     "benchmarks/l-bracket-optimized-peaks.md": {
-      "bytes": 2503,
-      "sha256": "9cb56fd0f788deed8ee2220bfb466c9d6a96efa39db96ee3e6fe28e9154e3bda"
+      "bytes": 3238,
+      "sha256": "2eba48ac70b1d8591061b6910820ad8c5b145bb9842fd4e70b499f3bd60e62ce"
     },
     "benchmarks/l-bracket-optimized-refinement.md": {
       "bytes": 6326,
@@ -89,8 +89,8 @@
       "sha256": "cbb895b6811cf0bff05a0dbd21927f254e8ebb88e99c327f557127fb982c2677"
     },
     "benchmarks/portable-scale-results.md": {
-      "bytes": 1717,
-      "sha256": "f699c4f9656542c651e01981167f50b4b19aaf0600f1d2f80ab61cc3515f4b94"
+      "bytes": 2396,
+      "sha256": "85339930f9bc541ff9ccf38127ca487ef09581f33dc69fdb4b8570c26e3dbdbf"
     },
     "benchmarks/prismatic-cantilever-3d.md": {
       "bytes": 1693,
@@ -171,6 +171,10 @@
     "cases/l-bracket-20x20x2-conservative-stress.json": {
       "bytes": 1045,
       "sha256": "4e774406c90ff12c1efab09a74632851eb37cfe8748578bad60057e99982e78b"
+    },
+    "cases/l-bracket-40x40-conservative-stress.json": {
+      "bytes": 1647,
+      "sha256": "18a542c3d50ed7e1b5da71de2173da579c982a1ea66bd6502801bd8b20e0bc01"
     },
     "cases/l-bracket-60x60x6-ks-stress-screen.json": {
       "bytes": 1050,
@@ -1939,6 +1943,42 @@
     "docs/assets/data/l-bracket-3d-60-timeout-20261216/resolved.json": {
       "bytes": 5428,
       "sha256": "1264a4c3e5f4400858debc443e25d04eb1d6553077190d402cca418c91e713d9"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40-audit.json": {
+      "bytes": 894,
+      "sha256": "05baaff381db8d049bfe30871d46b9e4f6c479e22244161e211f26250e03a498"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40-audit.log": {
+      "bytes": 894,
+      "sha256": "05baaff381db8d049bfe30871d46b9e4f6c479e22244161e211f26250e03a498"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/case.json": {
+      "bytes": 1647,
+      "sha256": "18a542c3d50ed7e1b5da71de2173da579c982a1ea66bd6502801bd8b20e0bc01"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/cell-centers.csv": {
+      "bytes": 24246,
+      "sha256": "d0ba76f9197b7e049ca54c370b3755cbfd4cee778d31d19f0336fdabc7fefd8e"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/density.csv": {
+      "bytes": 23456,
+      "sha256": "859a6076aa10573203e06b52ebf68366aa0e711d03acde362a04d53b577eb5fc"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/history.csv": {
+      "bytes": 10365,
+      "sha256": "8b0893664483092a19297a88ee7fdaf56baf674cb121e6a09b4f4a1389f05a6d"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/optimization.json": {
+      "bytes": 947,
+      "sha256": "b9faf6e9fdb17a0b165c842aa4f603563b26700c295d4b502fd1afa19805b8c5"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/resolved.json": {
+      "bytes": 55347,
+      "sha256": "a814b85fc13b3894fdd4b34790fd2b4d208e06297b42675324cc578efe8161d3"
+    },
+    "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/run.time": {
+      "bytes": 1050,
+      "sha256": "550f5432689a3a54dc9f2cbf563be50e95a79c28c68d8d709ca92db06225add2"
     },
     "docs/assets/data/l-bracket-optimized-peaks-20261216/audit.json": {
       "bytes": 5606,
@@ -5664,6 +5704,66 @@
       "bytes": 831,
       "sha256": "b031577c7a02bfc1979e69394dbc51d83af0e212fdd5196c36b0b53186eb4eec"
     },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-20-parity.json": {
+      "bytes": 223,
+      "sha256": "87c342bb2d29228e0ccdf1caf889b92e72bd30502156fdc93c0e06c6b93b052e"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-cuda-20/execution.json": {
+      "bytes": 598,
+      "sha256": "b9b4a7343bd5a64b387290b3b10132ea94f9349ba138a74f2ea40818eac6ebdf"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-cuda-20/run.log": {
+      "bytes": 1940,
+      "sha256": "42a0d5167e7bc24c8b6f5e3a841dc5810d2dac756d5afa260be5464560f55ab6"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-cuda-20/run.time": {
+      "bytes": 817,
+      "sha256": "65b33dcd2ceab311f4f6ce2e897580098d33f47511c8803e72421a191bf6b3a1"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-cuda-pilot/execution.json": {
+      "bytes": 593,
+      "sha256": "25802aae05dd47302d2ff13aa4efcf8805ee64caa6d7884ba624ed2f47b456d1"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-cuda-pilot/run.log": {
+      "bytes": 442,
+      "sha256": "5c6d31164010f12638b4229da4ffe9fdfc8b1fbe02eeee0ef729944f2d6212b0"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-cuda-pilot/run.time": {
+      "bytes": 810,
+      "sha256": "1e9f7529631018e6a43a14b1cfae2ee7b3bcb810a2a751688b9b21c2ac749a79"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-pilot-parity.json": {
+      "bytes": 202,
+      "sha256": "ea6c77a87746ae5c98a3b39607db1b7612cf5acd7cf52bd3264a6aeed6030f71"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-serial-20/execution.json": {
+      "bytes": 607,
+      "sha256": "5a36ca2877fae4069c10fc23f4aa99ab4dc0f2995227a59a368589de008ee7b1"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-serial-20/run.log": {
+      "bytes": 1943,
+      "sha256": "7804f22d8f332e0d6ecfcb46774e858b17a986967eb1e5a967ebd6e63cda820b"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-serial-20/run.time": {
+      "bytes": 829,
+      "sha256": "0b76e8e8d391c7774ff04c90678a61fe176a95cc7d70244082135d1251b2891f"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-serial-pilot/execution.json": {
+      "bytes": 603,
+      "sha256": "3972897347edc2ba6da5bcd3c5c87e736745bd3d1630e5c67ef71086fff6e9d6"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-serial-pilot/run.log": {
+      "bytes": 446,
+      "sha256": "ebb64ed85514b855318d07d35842da4492708b6c35425b1da27f2136238a7885"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/heat-2d-serial-pilot/run.time": {
+      "bytes": 825,
+      "sha256": "b5a933c0f7278115b0e7a063a952d4db00d418c1a67052329ee479b26b22a7dc"
+    },
+    "docs/assets/data/portable-scale-heat2d-20261216/suite-status.json": {
+      "bytes": 505,
+      "sha256": "58411a376d2597941f2c4c705a5a646288220f998d8efdf03b78dcf828bf4b89"
+    },
     "docs/assets/data/portable-scale-heat3d-20261216/heat-3d-20-parity.json": {
       "bytes": 222,
       "sha256": "1ac1c8c8616334d1572fc539fc38a24bb02bf898dd62597c04b341b58c90306c"
@@ -5894,5 +5994,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "01bacd914fa9ae620ea65e4d976660381d3f5e8363b7c30ab4ec202aae41c456"
+  "spec_sha256": "306fabbf1861801855ed9bec5eccb2b803d1c6c263fded3e84dd755298345461"
 }

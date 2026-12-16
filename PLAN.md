@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: 2D heat scale passed.** The 512×256
+Serial/CUDA 20-update pair passed with 4.04e−12 maximum relative objective
+gap. See [scale results](benchmarks/portable-scale-results.md). Runs overlapped
+other work. The next checks cover elasticity residual refinement and bracket
+mesh transfers; Stage 5 production switching remains open.
+
 **December 16 checkpoint: portable MMA and projection continuation.**
 Constrained MMA passes Serial/CUDA identity and robust stack checks in both
 dimensions and physics. The [MMA evidence](docs/assets/data/portable-mma-q1-20261216/)
@@ -10,8 +16,7 @@ volumes; the nonlinear correction branch was not triggered. Source revision
 fields pass ordering and volume checks. The maximum centered derivative gap
 is 7.33e−9. See [continuation evidence](docs/assets/data/portable-continuation-q1-20261216/).
 Sensitivity filtering and transfer accounting in `d5ce794` are being built
-and verified. The 2D heat scale run remains in session 25823; inspect its result before
-starting any replacement. Continue Stage 5 switch and scale qualification.
+and verified. The 2D heat scale run passed; see the checkpoint above. Continue Stage 5 switch and scale qualification.
 
 **Active checkpoint: Stage 5 projection and scale, December 16.** The
 512×256 heat Jacobi pilots on Serial and CUDA completed two states but
@@ -22,9 +27,7 @@ preserve binary hashes and resources. The revised solver adds up to three
 CG restarts from the current state on a true-residual miss. A two-field
 density filter now passes Serial/CUDA small reference and centered
 derivative checks in both dimensions; see [filtered evidence](docs/assets/data/portable-filter-q1-20261216/).
-The revised heat 2D pilots pass on Serial and CUDA (maximum residuals
-4.38e−11 and 3.64e−11). The eligible 20-update scale retry is running in
-session 25823 under `/tmp/topd2-portable-scale-restart-20261216`. It uses
+The revised heat 2D pilots and 20-update pair pass on Serial and CUDA. It uses
 the 600 s pilot and 3,600 s full-run caps. Do not duplicate or replace the
 executables in `build/repo-serial/verified-bin` and `build/repo-cuda` while
 it runs. New projection builds use separate output directories. Afterward

@@ -1,0 +1,24 @@
+{
+  "physics": "heat",
+  "backend": "cuda",
+  "dimension": 2,
+  "updates": 1,
+  "command": [
+    "/home/justin/TO_D2/build/repo-cuda/portable_heat_q1",
+    "--scale",
+    "1",
+    "--dimension",
+    "2"
+  ],
+  "executable_sha256": "ea303d8ec9543bbd02e6aa1c5828f4c63eff3c5c58a6105124ad761f1f310f8c",
+  "return_code": 0,
+  "stop": null,
+  "elapsed_seconds": 74.0918685470242,
+  "time_limit_seconds": 600,
+  "peak_host_bytes": 364228608,
+  "sampled_peak_device_bytes": 176160768,
+  "host_limit_bytes": 4294967296,
+  "device_limit_bytes": 6442450944,
+  "completed_states": 2,
+  "accepted": true
+}
