@@ -173,7 +173,11 @@ qualification remain open.
 
 **December 16 checkpoint: benchmark and optimizer inventory.** The
 [16-input index](benchmarks/suite-manifest.json) validates case schemas and
-hashes and links each comparison report. A [matched optimizer screen](benchmarks/optimizer-family-screen.md)
+hashes and links each comparison report. A [benchmark manifest template](benchmarks/benchmark-manifest.md)
+defines the per-case provenance, setup and units, mesh and filter, initial
+design, tolerances, expected artifacts, and run settings, with a JSON Schema
+and a filled example; each case is labeled a reproduction, adaptation, or
+internal reference. A [matched optimizer screen](benchmarks/optimizer-family-screen.md)
 records OC, MMA, GCMMA, ESO, BESO and connected BESO at two sizes, including
 failed realizations. Binary and continuous methods use different material laws
 and starts in the filtered screen; all runs reach the budget. The
@@ -1066,7 +1070,7 @@ Check stress only in A and displacement only in B. Either violation makes the de
 
 ### 8. Finish benchmark coverage and release evidence
 
-Give each case a manifest with provenance, boundary and load definitions, objective and constraints, mesh and filter settings, initial design, run configurations, metrics, and tolerances. Record whether the setup reproduces a published benchmark, adapts one, or uses an internal reference.
+Give each case a manifest with provenance, boundary and load definitions, objective and constraints, mesh and filter settings, initial design, run configurations, metrics, and tolerances. Record whether the setup reproduces a published benchmark, adapts one, or uses an internal reference. The [manifest template](benchmarks/benchmark-manifest.md) and [schema](benchmarks/benchmark-manifest.schema.json) define these fields; the [example](benchmarks/benchmark-manifest.example.json) fills them in for the archived cantilever suite entry.
 
 | Group | Planned runnable optimization cases |
 | --- | --- |
