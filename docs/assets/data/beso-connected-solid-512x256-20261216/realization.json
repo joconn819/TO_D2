@@ -1,0 +1,41 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "centered-load"
+    ],
+    "supports": [
+      "clamp-left"
+    ]
+  },
+  "geometry": {
+    "area": 0.79998779296875,
+    "enclosed_volume": 0.03999938964844346,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      512,
+      256
+    ],
+    "spacing": [
+      0.00390625,
+      0.00390625
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "beso-connected-solid-512x256-35-update",
+  "threshold": 0.5,
+  "units": "m",
+  "validation": {
+    "attachment_added_area": 0.0,
+    "attachment_added_cells": 0,
+    "boundary_loop_count": 37,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.399993896484375,
+    "retained_density_cells": 52428,
+    "triangle_count": 228876,
+    "volume_relative_error": 1.4901502037517078e-13,
+    "watertight": true
+  }
+}

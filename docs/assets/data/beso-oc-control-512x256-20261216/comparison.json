@@ -1,0 +1,37 @@
+{
+  "beso_relative_compliance_above_oc": 0.008891883169615866,
+  "connected_beso": {
+    "member_width_proxy": {
+      "discretization_uncertainty_cells": 1.0,
+      "median_cell_units": 7.0,
+      "median_physical": 0.02734375,
+      "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+      "p10_cell_units": 1.0,
+      "p10_physical": 0.00390625,
+      "p90_cell_units": 30.622776601683793,
+      "p90_physical": 0.11962022110032731,
+      "physical_units": "m",
+      "sample_count": 1945
+    },
+    "perimeter_edges_per_solid_cell": 0.18276493476768138,
+    "retained_cells": 52428,
+    "solid_compliance": 2.6998641511623562
+  },
+  "oc_simp3": {
+    "member_width_proxy": {
+      "discretization_uncertainty_cells": 1.0,
+      "median_cell_units": 28.187028162089355,
+      "median_physical": 0.11010557875816154,
+      "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+      "p10_cell_units": 1.0,
+      "p10_physical": 0.00390625,
+      "p90_cell_units": 59.0,
+      "p90_physical": 0.23046875,
+      "physical_units": "m",
+      "sample_count": 1044
+    },
+    "perimeter_edges_per_solid_cell": 0.08972304875257496,
+    "retained_cells": 52428,
+    "solid_compliance": 2.6760688595097486
+  }
+}

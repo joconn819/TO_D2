@@ -25,6 +25,47 @@ from scale_runner import (  # noqa: E402
 
 
 class ScaleRunnerTests(unittest.TestCase):
+    def test_collect_verifies_restored_beso_design(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = create_manifest(ROOT / "cases/beso-connected-cantilever-2d.json",
+                                       "restored-beso", "routine")
+            history = root / "history.csv"
+            history.write_text(
+                "iteration,compliance,volume_fraction,max_design_change\n"
+                "0,10,1,0\n1,2,0.4,0.1\n2,3,0.4,0.1\n")
+            summary = root / "summary.json"
+            data = {"schema_version": 1, "physics": "elasticity", "iterations": 2,
+                    "stop_reason": "iteration_limit", "final_objective": 2,
+                    "volume_fraction": 0.4, "best_design_restored": True,
+                    "best_design_iteration": 1}
+            summary.write_text(json.dumps(data))
+            solves = root / "solves.csv"
+            solves.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n"
+                "0,0,initial_design,state_for_compliance,12,1e-10\n"
+                "1,1,updated_design,state_for_compliance,12,1e-10\n"
+                "2,2,updated_design,state_for_compliance,12,1e-10\n"
+                "3,2,best_beso_design_reanalysis,state_for_compliance,12,1e-10\n")
+            collected = collect_manifest(manifest, history_path=history,
+                                         linear_solve_path=solves,
+                                         optimization_summary_path=summary)
+            self.assertEqual(collected["measurements"]["final_objective"], 2)
+            self.assertEqual(collected["measurements"]["last_history_objective"], 3)
+            self.assertEqual(collected["measurements"]["best_design_iteration"], 1)
+            data["best_design_iteration"] = 2
+            summary.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ScaleManifestError, "objective does not match"):
+                collect_manifest(manifest, history_path=history,
+                                 optimization_summary_path=summary)
+            data["best_design_iteration"] = 3
+            summary.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ScaleManifestError, "invalid restored"):
+                collect_manifest(manifest, history_path=history,
+                                 optimization_summary_path=summary)
+            with self.assertRaisesRegex(ScaleManifestError, "lacks a matching summary"):
+                collect_manifest(manifest, history_path=history, linear_solve_path=solves)
+
     def test_manifest_records_polynomial_degree_and_estimated_dofs(self):
         manifest = create_manifest(
             ROOT / "cases/heat-q2-assembled-2d.json",

@@ -1,0 +1,42 @@
+{
+  "density.vtu.gz": {
+    "source_bytes": 2490961,
+    "uncompressed_sha256": "8eecd05dc46cccded6d0bec435b83a39c5cc5875d1445e90c4833fb423a10f0d"
+  },
+  "history.csv": {
+    "source_bytes": 3189,
+    "uncompressed_sha256": "00fd033b1b49504fc351d88fcd9792aeb193ea9fafb8799d47036317a069c9ad"
+  },
+  "linear-solves.csv": {
+    "source_bytes": 4080,
+    "uncompressed_sha256": "a9bd906b5df33dab7208dc85cda156f5b7f40875b3de7626b20f664d16b333eb"
+  },
+  "optimization.json": {
+    "source_bytes": 610,
+    "uncompressed_sha256": "4bdf8eb444dd22a8a020c412afc431d650bd88572212a5a37fc893a95bb4a6b7"
+  },
+  "profile.json": {
+    "source_bytes": 1794419,
+    "uncompressed_sha256": "d00a067021198a3be95fd0a7e343be7b2b4ef35fddc038af0f5333b27db489ea"
+  },
+  "realization.json": {
+    "source_bytes": 863,
+    "uncompressed_sha256": "294a5551e7ed9274ff8666629e60e7f365c8947e2e271004edd47e60737c00af"
+  },
+  "reanalysis.json": {
+    "source_bytes": 386,
+    "uncompressed_sha256": "943cb5afe83cb7593b8c3e1db0fb7eb4b6a86a8724a9f2e2e56a587f764b6d7c"
+  },
+  "resolved.json": {
+    "source_bytes": 5490,
+    "uncompressed_sha256": "45fb3e20d5d8ea7808e651f9c0077e6c2a4b4261484195f5f19a0d27ac22c122"
+  },
+  "solid.stl.gz": {
+    "source_bytes": 44130261,
+    "uncompressed_sha256": "8402b16c2cf887b7e5ae3ef9cbe2423b9a4e920231719c3f678318566b5dfdaf"
+  },
+  "timing.json": {
+    "source_bytes": 1935,
+    "uncompressed_sha256": "c62258973704f556287e707bbe490081f97068b4a39b074972e4226e12d28477"
+  }
+}

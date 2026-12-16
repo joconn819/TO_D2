@@ -1,0 +1,41 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "centered-load"
+    ],
+    "supports": [
+      "clamp-left"
+    ]
+  },
+  "geometry": {
+    "area": 0.79998779296875,
+    "enclosed_volume": 0.03999938964844426,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      512,
+      256
+    ],
+    "spacing": [
+      0.00390625,
+      0.00390625
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "beso-control-oc-simp3-512x256-solid",
+  "threshold": 0.49345359206199646,
+  "units": "m",
+  "validation": {
+    "attachment_added_area": 0.002960205078125,
+    "attachment_added_cells": 194,
+    "boundary_loop_count": 10,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.399993896484375,
+    "retained_density_cells": 52234,
+    "triangle_count": 219120,
+    "volume_relative_error": 1.6896464475601437e-13,
+    "watertight": true
+  }
+}

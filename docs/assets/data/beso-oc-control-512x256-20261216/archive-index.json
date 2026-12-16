@@ -1,0 +1,10 @@
+{
+  "density.vtu.gz": {
+    "source_bytes": 2630809,
+    "uncompressed_sha256": "ba82dcb36725bce4a4ba1a6c4b847b88a080daf29a0731089f910647921870c1"
+  },
+  "solid.stl.gz": {
+    "source_bytes": 42243441,
+    "uncompressed_sha256": "e5fd17fa9810d7c3193ac96d23aa4b648c277e44da6606d12b2ef65c4c6a850a"
+  }
+}

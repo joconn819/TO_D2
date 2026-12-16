@@ -176,6 +176,16 @@ attempt are in `docs/assets/data/c3-mg3d-convergence-20261215/`. The earlier ser
 build and all 263 CTests passed. The current Python rerun passed 351 tests and
 238 subtests, with 14 skips.
 
+The [512×256 connected BESO solid screen](benchmarks/beso-connected-solid-512x256.md)
+now passes volume, connectivity, checkerboard, attachment, watertightness and
+independent equilibrium checks at 35 updates. The best restored design is from
+update 32; solid compliance is 2.69986. The scale collector now validates
+restored BESO histories and their final reanalysis solve. A matched 35-update OC/SIMP3 control at the same 52,428 cells has solid compliance
+2.67607 versus 2.69986 for BESO (+0.89%). Both pass the solid audit; BESO has
+2.04× the exposed-edge perimeter per solid cell. The comparison is fixed-budget
+evidence; convergence and broader topology quality remain open. See the
+[control archive](docs/assets/data/beso-oc-control-512x256-20261216/comparison.json).
+
 **Active task: 2.C.3, remaining large-grid switch coverage.** The 6.B.4
 A–D queue is accounted for below. Follow the stage dependencies in order.
 Regularization, density mapping and iterative solver screens are complete.

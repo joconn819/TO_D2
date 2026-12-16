@@ -470,7 +470,7 @@ def parse_linear_solve_history(path, physics="elasticity", require_adjoint=False
         if row["phase"] not in {
             "initial_design", "pre_update_projected_design", "updated_design",
             "gcmma_conservative_candidate",
-        }:
+        } and not (physics == "elasticity" and row["phase"] == "best_beso_design_reanalysis"):
             raise ScaleManifestError("linear solve history contains an unknown phase")
         if row["solve_role"] not in allowed_roles:
             raise ScaleManifestError(
@@ -539,6 +539,8 @@ def parse_linear_solve_history(path, physics="elasticity", require_adjoint=False
         evaluation_rows, expected_state_role, physics, require_adjoint,
         allow_adjoint,
     )
+    if any(row["phase"] == "best_beso_design_reanalysis" for row in parsed[:-1]):
+        raise ScaleManifestError("restored BESO reanalysis must be the final solve")
     return parsed
 
 
@@ -826,6 +828,7 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
         raise ScaleManifestError("unsupported scale manifest format or version")
     measurements = manifest["measurements"]
     history = None
+    summary = None
     if time_path is not None:
         timing = parse_gnu_time(Path(time_path).read_text(encoding="utf-8", errors="replace"))
         for key, value in timing.items():
@@ -895,6 +898,22 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
             raise ScaleManifestError(
                 "optimization summary iteration count does not match history"
             )
+        if "best_design_restored" in summary and type(summary["best_design_restored"]) is not bool:
+            raise ScaleManifestError("invalid best-design restoration flag")
+        if summary.get("best_design_restored"):
+            selected = summary.get("best_design_iteration")
+            if (manifest.get("case", {}).get("optimizer") not in {"BESO", "BESO_CONNECTED"} or
+                    type(selected) is not int or not 1 <= selected <= summary_iterations or
+                    history is None):
+                raise ScaleManifestError("invalid restored BESO design iteration")
+            selected_rows = [row for row in history if row["iteration"] == selected]
+            if len(selected_rows) != 1:
+                raise ScaleManifestError("restored BESO design is missing from history")
+            measurements["last_history_objective"] = measurements.get("final_objective")
+            measurements["last_history_volume_fraction"] = measurements.get("final_volume_fraction")
+            measurements["best_design_iteration"] = selected
+            measurements["final_objective"] = selected_rows[0]["objective"]
+            measurements["final_volume_fraction"] = selected_rows[0]["volume_fraction"]
         if (measurements.get("final_objective") is not None and
                 not math.isclose(summary_objective,
                                  measurements["final_objective"],
@@ -1033,6 +1052,10 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
             require_adjoint=require_adjoint,
             allow_adjoint=allow_adjoint,
         )
+        if any(row["phase"] == "best_beso_design_reanalysis" for row in solves):
+            if (case.get("optimizer") not in {"BESO", "BESO_CONNECTED"} or
+                    not summary or not summary.get("best_design_restored")):
+                raise ScaleManifestError("restored BESO solve lacks a matching summary")
         evaluation_count = len({row["evaluation"] for row in solves})
         if (measurements.get("outer_iterations") is not None and
                 evaluation_count < measurements["outer_iterations"] + 1):

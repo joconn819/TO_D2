@@ -1,0 +1,65 @@
+{
+  "attachments": {
+    "centered-load": true,
+    "clamp-left": true
+  },
+  "checkerboards": 0,
+  "checks": {
+    "attachments_retained": true,
+    "cell_counts_match": true,
+    "no_checkerboards": true,
+    "one_component": true,
+    "solid_force_balance": true,
+    "solid_residual": true,
+    "valid_geometry": true,
+    "volume_consistent": true,
+    "volume_within_one_cell": true
+  },
+  "dimensions": [
+    512,
+    256
+  ],
+  "geometry_validation": {
+    "attachment_added_area": 0.0,
+    "attachment_added_cells": 0,
+    "boundary_loop_count": 37,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.399993896484375,
+    "retained_density_cells": 52428,
+    "triangle_count": 228876,
+    "volume_relative_error": 1.4901502037517078e-13,
+    "watertight": true
+  },
+  "passed": true,
+  "retained_cells": 52428,
+  "solid_reanalysis": {
+    "analysis": "solid_only_elasticity",
+    "compliance": 2.6998641511623562,
+    "dimensions": [
+      2,
+      1
+    ],
+    "dofs": 114368,
+    "material_model": "plane_strain",
+    "maximum_displacement": 13.549186068358335,
+    "origin": [
+      0,
+      0
+    ],
+    "relative_free_residual": 1.330384217233728e-10,
+    "relative_vertical_force_imbalance": 2.518404929041651e-11,
+    "retained_cells": 52428,
+    "schema_version": 1
+  },
+  "topology": {
+    "cells_in_components_10_or_smaller": 0,
+    "four_neighbor_components": 1,
+    "gray_fraction_0.05_to_0.95": 0.0,
+    "largest_component_share": 1.0,
+    "mean_density": 0.399993896484375,
+    "perimeter_edges_per_solid_cell": 0.18276493476768138,
+    "threshold": 0.5,
+    "threshold_volume_fraction": 0.399993896484375
+  }
+}
