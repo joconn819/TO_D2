@@ -16,8 +16,9 @@ import numpy as np
 
 
 def audit(directory, n, nz):
-    if n not in (20, 40) or nz not in (0, 2, 4):
-        raise ValueError("audit is bounded to 20/40 grids and 0/2/4 depth cells")
+    if not ((nz == 0 and n in (20, 40, 80, 160)) or
+            (n in (20, 40) and nz in (2, 4))):
+        raise ValueError("audit supports 2D 20/40/80/160 and 3D 20/40 with 2/4 depth cells")
     model = LBracket(n, nz)
     field = (read_density(directory / "density.csv", n, nz) if nz
              else read_field(directory, n))
