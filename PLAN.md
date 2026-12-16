@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**Task 8.E.2 cooled cube, December 16.** The 12³ uniform Q1 response matches
+the analytical discrete solution within 1.23e−14. Integrated face reactions
+and solid heat balance pass 1e−8 gates; raw boundary gradients undercount
+the initial flux by 4.17%. See the [cooled cube audit](benchmarks/cooled-cube-reference.md).
+
 **Task 8.E.1 localized heat sink, December 16.** Independent Q1 assembly matches
 10³/20³ Park inspired cube responses within 1.42e−8. The 20³ run reaches
 its cap. Threshold 0.25 fails surface validation after component cleanup; a

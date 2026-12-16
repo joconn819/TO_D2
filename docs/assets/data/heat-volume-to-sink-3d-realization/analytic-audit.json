@@ -1,0 +1,13 @@
+{
+  "analytic_continuum_compliance": 5.133259414397764,
+  "analytic_q1_compliance": 5.124347505692212,
+  "final_reaction_relative_error": 4.218847493575595e-15,
+  "generated_heat": 1.0,
+  "initial_q1_relative_error": 1.2306087307439638e-14,
+  "initial_reaction_relative_error": 1.099120794378905e-14,
+  "max_free_residual": 5.048027050716404e-14,
+  "raw_q1_boundary_gradient_heat": 0.9583333333333334,
+  "response_comparison_max": 6.23396311867756e-09,
+  "solid_expected_heat": 0.33333333333333287,
+  "solid_reaction_relative_error": 1.165734175856416e-15
+}
