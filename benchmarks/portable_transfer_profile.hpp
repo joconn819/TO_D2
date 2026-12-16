@@ -68,7 +68,7 @@ public:
                 << " d2h_calls=" << counts[i].d2h_calls.load() << '\n';
     std::vector<std::pair<std::string, std::uint64_t>> iteration;
     for (const auto &entry : labels)
-      if (entry.first.starts_with("1 ")) iteration.push_back(entry);
+      if (entry.first.compare(0, 2, "1 ") == 0) iteration.push_back(entry);
     std::sort(iteration.begin(), iteration.end(), [](const auto &a, const auto &b) {
       return a.second > b.second;
     });
