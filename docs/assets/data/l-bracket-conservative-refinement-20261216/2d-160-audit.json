@@ -1,0 +1,26 @@
+[
+  {
+    "directory": "/tmp/topd2-lbr-audit-20261216/2d-160",
+    "grid": [
+      160,
+      160
+    ],
+    "ks_parameter": 2.0,
+    "stress_bound": 32.71891177986164,
+    "aggregation": "conservative_maximum",
+    "case_ks": 32.718430009454885,
+    "normalized_ks": 27.23461542841038,
+    "sampled_maximum": 30.645526559046534,
+    "sample_count": 57967,
+    "peak_over_bound": 0.9366303734437993,
+    "conservative_ks": 32.718430009454885,
+    "ks_relative_gap": 1.1174819647208142e-10,
+    "compliance_relative_gap": 1.0082761068805472e-10,
+    "free_residual": 9.729043570311033e-12,
+    "history_rows": 101,
+    "maximum_history_volume": 0.39999999996000124,
+    "maximum_history_normalized_stress_residual": 6.065315881286782e-07,
+    "maximum_history_state_residual": 6.318375787726545e-12,
+    "sampling": "Q1 Gauss points in the case stress region; excludes specified neighborhoods"
+  }
+]

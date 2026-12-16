@@ -97,3 +97,11 @@ the optimizer variables for a later restart.
 The figure uses physical density; 3D panels average through thickness.
 Regenerate with `python3 benchmarks/plot_l_bracket_refinement.py OUTPUT.svg`
 using Matplotlib and NumPy.
+
+The [160² run](../docs/assets/data/l-bracket-conservative-refinement-20261216/2d-160/)
+also completes 100 updates. Its sampled peak is 30.64553 (0.93663 of the
+bound), conservative KS is 32.71843, and the [independent audit](../docs/assets/data/l-bracket-conservative-refinement-20261216/2d-160-audit.json)
+passes. The [80² to 160² comparison](../docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80-160-comparison.json)
+has mean absolute restricted density difference 0.01271 and 98.706%
+threshold agreement. The designs are fixed budget and use different feasible
+restorations; this is a refinement screen, not proof of mesh convergence.

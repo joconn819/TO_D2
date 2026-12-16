@@ -1,11 +1,18 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: 160² bracket passed.** The 100-update
+160² run passes independent sampled stress audit with peak 30.64553 against
+32.71891. Restricted 80²/160² density difference is 0.01271 mean absolute,
+with 98.706% threshold agreement. See [bracket report](benchmarks/l-bracket-optimized-peaks.md).
+The portable switch screen is running in session 17188; the CUDA application
+build is running in 42267. The split residual correction requires scale pilots.
+
 **December 16 checkpoint: stress restoration.** Revision `b7a16cb` adds raw
 Gmsh design export and projected stress descent for feasible seeds. The 80²
 100-update bracket passes the independent sampled audit; its density differs
 from 40² by 0.01755 mean absolute after restriction. Both 80² and 160² seeds
 pass restoration in one step. See [bracket report](benchmarks/l-bracket-optimized-peaks.md).
-The 160² optimization remains to run. At `7f6d7dd` the CUDA 2D elasticity
+The 160² optimization passed as recorded above. At `7f6d7dd` the CUDA 2D elasticity
 pilot passed but Serial failed its true residual gate; see [pilot evidence](docs/assets/data/portable-scale-elasticity2d-refinement-20261216/).
 A split correction is being built for a new bounded pilot.
 

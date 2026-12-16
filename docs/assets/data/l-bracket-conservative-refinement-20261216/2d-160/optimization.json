@@ -1,0 +1,20 @@
+{
+  "active_cell_centers_csv": "/tmp/topd2-lbr-160-restored-20261216/l-bracket-160x160-conservative-restored.cell-centers.csv",
+  "active_cells": 16384,
+  "active_domain_measure": 0.6399999999999492,
+  "applied_vertical_resultant": -1.0000000000000004,
+  "density_csv": "/tmp/topd2-lbr-160-restored-20261216/l-bracket-160x160-conservative-restored.density.csv",
+  "density_order": "deal.II active_cell_index",
+  "dofs": 33410,
+  "filter_neighbor_count": 6499632,
+  "final_active_volume_fraction": 0.3997377195424037,
+  "final_compliance": 545.9927641689993,
+  "final_ks_von_mises_stress": 32.71843000579866,
+  "history_csv": "/tmp/topd2-lbr-160-restored-20261216/l-bracket-160x160-conservative-restored.history.csv",
+  "initial_compliance": 1728.6157283129658,
+  "initial_ks_von_mises_stress": 32.137599699569975,
+  "iterations": 100,
+  "relative_solve_residual": 3.822343910760188e-12,
+  "requested_vertical_resultant": -1,
+  "stop_reason": "iteration_limit"
+}

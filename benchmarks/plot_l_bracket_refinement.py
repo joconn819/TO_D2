@@ -26,12 +26,14 @@ def main():
          json.loads((refined / "2d-40-audit.json").read_text())[0]),
         (80, 0, read_field(refined / "2d-80", 80),
          json.loads((refined / "2d-80-audit.json").read_text())[0]),
+        (160, 0, read_field(refined / "2d-160", 160),
+         json.loads((refined / "2d-160-audit.json").read_text())[0]),
         (20, 2, read_density(old / "conservative-3d/density.csv", 20, 2), old_audit[-1]),
         (40, 4, read_density(refined / "3d-40/density.csv", 40, 4),
          json.loads((refined / "3d-40-audit.json").read_text())[0]),
     ]
     plt.rcParams["svg.hashsalt"] = "topd2-l-bracket-refinement"
-    fig, axes = plt.subplots(2, 2, figsize=(8.2, 8), layout="constrained")
+    fig, axes = plt.subplots(2, 3, figsize=(12, 8), layout="constrained")
     for ax, (n, nz, field, audit) in zip(axes.flat, panels):
         image = np.full((n, n), np.nan)
         for j in range(n):
@@ -47,6 +49,10 @@ def main():
                      f"sampled peak / bound = {audit['peak_over_bound']:.3f}")
         ax.set_xlabel("x")
         ax.set_ylabel("y")
+    axes.flat[-1].axis("off")
+    axes.flat[-1].text(0, .8, "Fixed budgets\n\n2D: 100 updates each\n"
+                       "3D: 100 and 40 updates\n\nStress samples exclude\nsupport and load regions.",
+                       transform=axes.flat[-1].transAxes, va="top", fontsize=12)
     fig.colorbar(im, ax=axes, label="Physical density", shrink=.8)
     fig.suptitle("Conservative L-bracket designs · fixed update budgets")
     a.output.parent.mkdir(parents=True, exist_ok=True)
