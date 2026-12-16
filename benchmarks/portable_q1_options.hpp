@@ -10,6 +10,7 @@ struct PortableOptions
   unsigned int dimension = 0;
   bool jacobi = false;
   double filter_radius = 0.;
+  double projection_beta = 0.;
 };
 
 inline PortableOptions portable_options(int argc, char **argv)
@@ -19,6 +20,13 @@ inline PortableOptions portable_options(int argc, char **argv)
     {
       const std::string arg(argv[i]);
       if (arg == "--jacobi") options.jacobi = true;
+      else if (arg == "--projection-beta")
+        {
+          if (++i == argc) throw std::runtime_error("--projection-beta requires a value in [1, 8]");
+          options.projection_beta = std::stod(argv[i]);
+          if (!(options.projection_beta >= 1. && options.projection_beta <= 8.))
+            throw std::runtime_error("--projection-beta requires a value in [1, 8]");
+        }
       else if (arg == "--filter-radius")
         {
           if (++i == argc) throw std::runtime_error("--filter-radius requires a nonnegative length");

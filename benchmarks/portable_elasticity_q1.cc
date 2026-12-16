@@ -174,9 +174,9 @@ void run(const std::array<unsigned int, dim> &sizes, const PortableOptions &opti
   std::unique_ptr<DensityMap> density_map;
   Field rho, gradient;
   Field energy("energy", nc);
-  if (options.filter_radius > 0.)
+  if (options.filter_radius > 0. || options.projection_beta > 0.)
     {
-      density_map = std::make_unique<DensityMap>(sizes, options.filter_radius);
+      density_map = std::make_unique<DensityMap>(sizes, options.filter_radius, options.projection_beta);
       rho = density_map->physical;
       gradient = density_map->physical_gradient;
     }
@@ -423,7 +423,8 @@ int main(int argc, char **argv)
       const auto options = portable_options(argc, argv);
       std::cout << "execution_space=" << Kokkos::DefaultExecutionSpace::name()
                 << " preconditioner=" << (options.jacobi ? "jacobi" : "identity")
-                << " filter_radius=" << options.filter_radius << '\n';
+                << " filter_radius=" << options.filter_radius
+                << " projection_beta=" << options.projection_beta << '\n';
       if (!options.dimension || options.dimension == 2)
         {
           if (options.scale_updates) run<2>({{512, 256}}, options);

@@ -52,7 +52,7 @@ def device_rss(pid):
         return 0
 
 
-def run(exe, backend, physics, root, env, jacobi=False, filter_radius=0.):
+def run(exe, backend, physics, root, env, jacobi=False, filter_radius=0., projection_beta=0.):
     name = f"{physics}-{backend}"
     fields = root / f"{name}-fields"
     command = [str(exe), str(fields)]
@@ -60,6 +60,8 @@ def run(exe, backend, physics, root, env, jacobi=False, filter_radius=0.):
         command.append("--jacobi")
     if filter_radius:
         command.extend(["--filter-radius", str(filter_radius)])
+    if projection_beta:
+        command.extend(["--projection-beta", str(projection_beta)])
     log = root / f"{name}.log"
     timing = root / f"{name}.time"
     peak_host = peak_device = 0
@@ -100,9 +102,12 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--jacobi", action="store_true")
     parser.add_argument("--filter-radius", type=float, default=0.)
+    parser.add_argument("--projection-beta", type=float, default=0.)
     args = parser.parse_args()
     if not 0. <= args.filter_radius < float("inf"):
         parser.error("filter radius must be finite and nonnegative")
+    if not (args.projection_beta == 0. or 1. <= args.projection_beta <= 8.):
+        parser.error("projection beta must be zero or in [1, 8]")
     root = args.output.resolve()
     root.mkdir(parents=True, exist_ok=False)
     gpu = command_output(["nvidia-smi", "--query-gpu=name,memory.total,driver_version",
@@ -111,7 +116,8 @@ def main():
                       source_dirty=bool(command_output(["git", "-C", str(ROOT), "status", "--porcelain"])),
                       gpu=gpu, time_limit_seconds=TIME_LIMIT, host_limit_bytes=HOST_LIMIT,
                       device_limit_bytes=DEVICE_LIMIT, device_sampling="nvidia-smi process samples; may miss peaks",
-                      threads=1, jacobi=args.jacobi, filter_radius=args.filter_radius)
+                      threads=1, jacobi=args.jacobi, filter_radius=args.filter_radius,
+                      projection_beta=args.projection_beta)
     (root / "environment.json").write_text(json.dumps(provenance, indent=2)+"\n")
     env = os.environ.copy()
     env.pop("DISPLAY", None)
@@ -121,7 +127,8 @@ def main():
     for physics in ("heat", "elasticity"):
         for backend in ("serial", "cuda"):
             exe = getattr(args, f"{physics}_{backend}").resolve()
-            ok = run(exe, backend, physics, root, env, args.jacobi, args.filter_radius) and ok
+            ok = run(exe, backend, physics, root, env, args.jacobi, args.filter_radius,
+                     args.projection_beta) and ok
     if not ok:
         raise SystemExit("one or more runs failed; inspect execution records")
     subprocess.run(["python3", str(ROOT / "tools/check_portable_q1.py"),
