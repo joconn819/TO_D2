@@ -38,6 +38,19 @@ int main()
       const auto local = topd2::evaluate_local_elasticity_transfer(problem, "local", x);
       const auto hp = topd2::evaluate_local_elasticity_transfer(problem, "hp", x);
       const auto uniform = topd2::evaluate_local_elasticity_transfer(problem, "uniform", x);
+      const auto adaptive = topd2::evaluate_local_elasticity_transfer(problem, "adaptive", x);
+      const auto adaptive_plus = topd2::evaluate_local_elasticity_transfer(problem, "adaptive", plus);
+      const auto adaptive_minus = topd2::evaluate_local_elasticity_transfer(problem, "adaptive", minus);
+      require(adaptive.selected_parents.size() == 8 && adaptive.free_residual < 1e-9 &&
+              adaptive_plus.selected_parents == adaptive.selected_parents &&
+              adaptive_minus.selected_parents == adaptive.selected_parents,
+              "3D adaptive elasticity selection mismatch");
+      double adaptive_derivative = 0;
+      for (unsigned int i = 0; i < x.size(); ++i)
+        adaptive_derivative += adaptive.gradient[i]*std::cos(i*.3);
+      const double adaptive_fd = (adaptive_plus.compliance-adaptive_minus.compliance)/(2*h);
+      require(std::abs(adaptive_fd-adaptive_derivative) < 1e-5*std::abs(adaptive_fd),
+              "3D adaptive elasticity derivative mismatch");
       require(coarse.analysis_cells == 64 && local.analysis_cells == 120 &&
               local.hanging_nodes > 0 && hp.q2_cells == 8 &&
               hp.degrees_of_freedom < uniform.degrees_of_freedom &&

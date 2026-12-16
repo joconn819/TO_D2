@@ -79,6 +79,22 @@ int main()
       const auto uniform = topd2::evaluate_local_heat_transfer("uniform", x);
       const auto p = topd2::evaluate_local_heat_transfer("p", x);
       const auto hp = topd2::evaluate_local_heat_transfer("hp", x);
+      const auto adaptive = topd2::evaluate_local_heat_transfer("adaptive", x);
+      require(adaptive.selected_parents.size() == 4 &&
+              adaptive.analysis_cells == 28 && adaptive.free_residual < 1e-9 &&
+              std::abs(adaptive.volume-coarse.volume) < 1e-12,
+              "adaptive heat selection or transfer mismatch");
+      const auto adaptive_plus = topd2::evaluate_local_heat_transfer("adaptive", plus);
+      const auto adaptive_minus = topd2::evaluate_local_heat_transfer("adaptive", minus);
+      require(adaptive_plus.selected_parents == adaptive.selected_parents &&
+              adaptive_minus.selected_parents == adaptive.selected_parents,
+              "adaptive gradient fixture crosses a selection boundary");
+      double adaptive_analytic = 0;
+      for (unsigned int i = 0; i < 13; ++i)
+        adaptive_analytic += adaptive.gradient[i]*direction[i];
+      const double adaptive_fd = (adaptive_plus.compliance-adaptive_minus.compliance)/(2*h);
+      require(std::abs(adaptive_fd-adaptive_analytic)/std::abs(adaptive_fd) < 1e-5,
+              "adaptive filtered gradient mismatch");
       require(coarse.analysis_cells == 16 && local.analysis_cells == 28 &&
               uniform.analysis_cells == 64 && local.hanging_nodes == 4,
               "unexpected refinement counts");

@@ -1,4 +1,5 @@
 #include "LocalElasticityTransfer.hpp"
+#include "LocalRefinementIndicator.hpp"
 
 #include <deal.II/base/function_lib.h>
 #include <deal.II/base/quadrature_lib.h>
@@ -28,7 +29,7 @@ namespace topd2
   {
     using namespace dealii;
     if (policy != "coarse" && policy != "local" && policy != "uniform" &&
-        policy != "p" && policy != "hp")
+        policy != "p" && policy != "hp" && policy != "adaptive")
       throw std::invalid_argument("unknown local elasticity refinement policy");
     if (!std::isfinite(problem.young_modulus) || !std::isfinite(problem.void_modulus) ||
         problem.void_modulus <= 0 || problem.young_modulus <= problem.void_modulus ||
@@ -44,15 +45,26 @@ namespace topd2
       return std::min(problem.ny-1, unsigned(center[1]/dy)) * problem.nx +
              std::min(problem.nx-1, unsigned(center[0]/dx));
     };
+    std::vector<unsigned int> selected;
+    std::vector<bool> refine(problem.nx*problem.ny, false);
+    if (policy == "adaptive")
+      {
+        const auto pilot = evaluate_local_elasticity_transfer(problem, "coarse", design);
+        selected = pilot.selected_parents;
+        for (const auto p : selected)
+          refine[p] = true;
+      }
     Triangulation<2> mesh;
     GridGenerator::subdivided_hyper_rectangle(mesh, {problem.nx, problem.ny},
       Point<2>(0, 0), Point<2>(problem.width, problem.height));
     if (policy == "uniform")
       mesh.refine_global(1);
-    else if (policy == "local" || policy == "hp")
+    else if (policy == "local" || policy == "hp" || policy == "adaptive")
       {
         for (const auto &cell : mesh.active_cell_iterators())
-          if (cell->center()[0] > .5*problem.width && cell->center()[1] > .5*problem.height)
+          if ((policy == "adaptive" && refine[parent(cell)]) ||
+              (policy != "adaptive" && cell->center()[0] > .5*problem.width &&
+               cell->center()[1] > .5*problem.height))
             cell->set_refine_flag();
         mesh.execute_coarsening_and_refinement();
       }
@@ -165,6 +177,36 @@ namespace topd2
     result.free_residual = residual.l2_norm()/rhs.l2_norm();
     result.compliance = rhs * solution;
     constraints.distribute(solution);
+    result.selected_parents = selected;
+    if (policy == "coarse")
+      {
+        std::vector<std::array<std::array<double, 2>, 2>> stress(problem.nx*problem.ny);
+        for (const auto &cell : dofs.active_cell_iterators())
+          {
+            const unsigned int p = parent(cell);
+            const int index = transfer.active_index[p];
+            const double r = index >= 0 ? rho[index] : (problem.roles[p] == 1 ? 1. : 0.);
+            const double modulus = problem.void_modulus +
+              (problem.young_modulus-problem.void_modulus)*r*r*r;
+            std::vector<types::global_dof_index> indices(cell->get_fe().n_dofs_per_cell());
+            cell->get_dof_indices(indices);
+            hp_fe.reinit(cell);
+            const auto &fe = hp_fe.get_present_fe_values();
+            SymmetricTensor<2, 2> average;
+            for (unsigned int q = 0; q < fe.n_quadrature_points; ++q)
+              for (unsigned int i = 0; i < indices.size(); ++i)
+                average += solution(indices[i])*fe[displacement].symmetric_gradient(i,q)*
+                           fe.JxW(q)/cell->measure();
+            SymmetricTensor<2, 2> sigma = 2*mu*average;
+            for (unsigned int d = 0; d < 2; ++d)
+              sigma[d][d] += lambda*trace(average);
+            for (unsigned int d = 0; d < 2; ++d)
+              for (unsigned int a = 0; a < 2; ++a)
+                stress[p][d][a] = modulus*sigma[d][a];
+          }
+        result.selected_parents = select_traction_jump_parents<2>(
+          {{problem.nx, problem.ny}}, {{dx, dy}}, stress);
+      }
     std::vector<double> physical_gradient(rho.size(), 0.);
     for (const auto &cell : dofs.active_cell_iterators())
       {

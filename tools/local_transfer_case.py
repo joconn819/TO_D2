@@ -62,10 +62,11 @@ def validate_local_transfer_case(case):
     if not isinstance(schedule, list) or not schedule:
         raise ValueError("local heat refinement requires a schedule")
     previous = -1
+    policies = ("coarse", "local", "uniform", "p", "hp", "adaptive")
     for entry in schedule:
         if (not isinstance(entry, dict) or set(entry) != {"iteration", "policy"} or
                 type(entry["iteration"]) is not int or not previous < entry["iteration"] < opt["iterations"] or
-                entry["policy"] not in ("coarse", "local", "uniform", "p", "hp")):
+                entry["policy"] not in policies):
             raise ValueError("invalid local heat refinement schedule")
         previous = entry["iteration"]
     if schedule[0]["iteration"] != 0:
@@ -221,10 +222,14 @@ def run_local_transfer_case(case, args):
         return values
 
     def record(iteration, policy, values, change):
-        return dict(iteration=iteration, policy=policy, compliance=values["compliance"],
+        row = dict(iteration=iteration, policy=policy, compliance=values["compliance"],
                     volume=values["volume"], max_design_change=change,
                     free_residual=values["free_residual"], analysis_cells=values["analysis_cells"],
                     design_cells=values["design_cells"], degrees_of_freedom=values["degrees_of_freedom"])
+        if any(entry["policy"] == "adaptive" for entry in schedule):
+            row["selected_parents"] = json.dumps(values.get("selected_parents", []),
+                                                  separators=(",", ":"))
+        return row
 
     def checkpoint_write(iteration):
         if args.checkpoint_file:

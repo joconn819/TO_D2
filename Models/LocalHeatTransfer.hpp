@@ -20,6 +20,8 @@ namespace topd2
     std::vector<double> gradient;
     std::vector<double> volume_gradient;
     std::vector<double> physical_density;
+    std::vector<double> cell_indicators;
+    std::vector<unsigned int> selected_parents;
   };
 
   struct LocalHeatTransferProblem : LocalDesignGrid2D
@@ -34,7 +36,7 @@ namespace topd2
   void run_local_heat_transfer_cli(const std::string &input_path);
 
   // A bounded 2D Q1 fixture with a fixed 4x4 design grid. The policy selects
-  // coarse, local, uniform, p, or hp analysis refinement.
+  // coarse, local, uniform, p, hp, or adaptive analysis refinement.
   LocalHeatTransferResult evaluate_local_heat_transfer(
     const std::string &policy, const std::vector<double> &design);
 }

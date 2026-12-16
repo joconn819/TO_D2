@@ -54,7 +54,7 @@ namespace topd2
     }
 
     template <typename Result>
-    void write_result(const Result &result)
+    void write_result(const Result &result, const bool report_selection)
     {
       std::cout << std::setprecision(17)
                 << "{\"compliance\":" << result.compliance
@@ -70,6 +70,13 @@ namespace topd2
       write_array(result.volume_gradient);
       std::cout << ",\"physical_density\":";
       write_array(result.physical_density);
+      if (report_selection && !result.selected_parents.empty())
+        {
+          std::cout << ",\"selected_parents\":[";
+          for (std::size_t i = 0; i < result.selected_parents.size(); ++i)
+            std::cout << (i ? "," : "") << result.selected_parents[i];
+          std::cout << "]";
+        }
       std::cout << "}\n";
     }
   }
@@ -83,8 +90,9 @@ namespace topd2
     problem.conductivity = input.get<double>("conductivity");
     problem.void_conductivity = input.get<double>("void_conductivity");
     problem.source = input.get<double>("source");
-    write_result(evaluate_local_heat_transfer(problem, input.get<std::string>("policy"),
-                                               read_design(input)));
+    const auto result = evaluate_local_heat_transfer(
+      problem, input.get<std::string>("policy"), read_design(input));
+    write_result(result, input.get<std::string>("policy") == "adaptive");
   }
 
   void run_local_heat_transfer_3d_cli(const std::string &input_path)
@@ -96,8 +104,9 @@ namespace topd2
     problem.conductivity = input.get<double>("conductivity");
     problem.void_conductivity = input.get<double>("void_conductivity");
     problem.source = input.get<double>("source");
-    write_result(evaluate_local_heat_transfer(problem, input.get<std::string>("policy"),
-                                               read_design(input)));
+    const auto result = evaluate_local_heat_transfer(
+      problem, input.get<std::string>("policy"), read_design(input));
+    write_result(result, input.get<std::string>("policy") == "adaptive");
   }
 
   void run_local_elasticity_transfer_3d_cli(const std::string &input_path)
@@ -110,8 +119,9 @@ namespace topd2
     problem.void_modulus = input.get<double>("void_modulus");
     problem.poisson_ratio = input.get<double>("poisson_ratio");
     problem.vertical_traction = input.get<double>("vertical_traction");
-    write_result(evaluate_local_elasticity_transfer(problem, input.get<std::string>("policy"),
-                                                    read_design(input)));
+    const auto result = evaluate_local_elasticity_transfer(
+      problem, input.get<std::string>("policy"), read_design(input));
+    write_result(result, input.get<std::string>("policy") == "adaptive");
   }
 
   void run_local_elasticity_transfer_cli(const std::string &input_path)
@@ -124,7 +134,8 @@ namespace topd2
     problem.void_modulus = input.get<double>("void_modulus");
     problem.poisson_ratio = input.get<double>("poisson_ratio");
     problem.vertical_traction = input.get<double>("vertical_traction");
-    write_result(evaluate_local_elasticity_transfer(problem, input.get<std::string>("policy"),
-                                                     read_design(input)));
+    const auto result = evaluate_local_elasticity_transfer(
+      problem, input.get<std::string>("policy"), read_design(input));
+    write_result(result, input.get<std::string>("policy") == "adaptive");
   }
 }

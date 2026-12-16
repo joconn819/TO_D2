@@ -40,6 +40,19 @@ int main()
       const auto hp = topd2::evaluate_local_elasticity_transfer(problem, "hp", design);
       const auto uniform = topd2::evaluate_local_elasticity_transfer(problem, "uniform", design);
       const auto p = topd2::evaluate_local_elasticity_transfer(problem, "p", design);
+      const auto adaptive = topd2::evaluate_local_elasticity_transfer(problem, "adaptive", design);
+      const auto adaptive_plus = topd2::evaluate_local_elasticity_transfer(problem, "adaptive", plus);
+      const auto adaptive_minus = topd2::evaluate_local_elasticity_transfer(problem, "adaptive", minus);
+      require(adaptive.selected_parents.size() == 6 && adaptive.free_residual < 1e-9 &&
+              adaptive_plus.selected_parents == adaptive.selected_parents &&
+              adaptive_minus.selected_parents == adaptive.selected_parents,
+              "adaptive elasticity selection mismatch");
+      double adaptive_derivative = 0;
+      for (unsigned int i = 0; i < design.size(); ++i)
+        adaptive_derivative += adaptive.gradient[i]*std::cos(i*.7);
+      const double adaptive_fd = (adaptive_plus.compliance-adaptive_minus.compliance)/(2*h);
+      require(std::abs(adaptive_fd-adaptive_derivative) < 1e-5*std::abs(adaptive_fd),
+              "adaptive elasticity derivative mismatch");
       for (const auto *r : {&coarse, &local, &hp, &uniform, &p})
         require(r->free_residual < 1e-9 && r->design_cells == 21 &&
                 std::abs(r->volume-coarse.volume) < 1e-12 &&

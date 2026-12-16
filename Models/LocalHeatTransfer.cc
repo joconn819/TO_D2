@@ -18,6 +18,7 @@
 #include <deal.II/numerics/vector_tools.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 #include <utility>
@@ -40,7 +41,7 @@ namespace topd2
   {
     using namespace dealii;
     if (policy != "coarse" && policy != "local" && policy != "uniform" &&
-        policy != "p" && policy != "hp")
+        policy != "p" && policy != "hp" && policy != "adaptive")
       throw std::invalid_argument("unknown local heat refinement policy");
     if (!std::isfinite(problem.conductivity) ||
         !std::isfinite(problem.void_conductivity) ||
@@ -56,17 +57,39 @@ namespace topd2
     const double dx_cell = transfer.dx, dy_cell = transfer.dy;
     std::vector<double> physical_gradient(active_count, 0.);
 
+    // A Q1 pilot selects one quarter of the parents by flux jump indicator.
+    // Selection is held fixed when differentiating the resulting FE response.
+    std::vector<unsigned int> selected;
+    std::vector<bool> refine(cells, false);
+    if (policy == "adaptive")
+      {
+        const auto pilot = evaluate_local_heat_transfer(problem, "coarse", design);
+        selected.resize(cells);
+        for (unsigned int p = 0; p < cells; ++p)
+          selected[p] = p;
+        std::stable_sort(selected.begin(), selected.end(),
+          [&](unsigned int a, unsigned int b) {
+            return pilot.cell_indicators[a] > pilot.cell_indicators[b];
+          });
+        selected.resize(std::max(1u, (cells + 3) / 4));
+        for (const auto p : selected)
+          refine[p] = true;
+      }
+
     Triangulation<2> triangulation;
     GridGenerator::subdivided_hyper_rectangle(
       triangulation, {problem.nx, problem.ny}, Point<2>(0, 0),
       Point<2>(problem.width, problem.height));
     if (policy == "uniform")
       triangulation.refine_global(1);
-    else if (policy == "local" || policy == "hp")
+    else if (policy == "local" || policy == "hp" || policy == "adaptive")
       {
         for (const auto &cell : triangulation.active_cell_iterators())
-          if (cell->center()[0] > .5 * problem.width &&
-              cell->center()[1] > .5 * problem.height)
+          if ((policy != "adaptive" && cell->center()[0] > .5 * problem.width &&
+               cell->center()[1] > .5 * problem.height) ||
+              (policy == "adaptive" &&
+               refine[std::min(problem.ny-1, unsigned(cell->center()[1]/dy_cell))*problem.nx +
+                      std::min(problem.nx-1, unsigned(cell->center()[0]/dx_cell))]))
             cell->set_refine_flag();
         triangulation.execute_coarsening_and_refinement();
       }
@@ -158,6 +181,52 @@ namespace topd2
     result.free_residual = residual.l2_norm() / rhs.l2_norm();
     result.compliance = rhs * solution;
     constraints.distribute(solution);
+    result.selected_parents = selected;
+    if (policy == "coarse")
+      {
+        std::vector<std::array<double, 2>> flux(cells);
+        for (const auto &cell : dofs.active_cell_iterators())
+          {
+            const unsigned int p = parent(cell);
+            const int index = active_index[p];
+            const double r = index >= 0 ? rho[index] : (problem.roles[p] == 1 ? 1. : 0.);
+            const double k = problem.void_conductivity +
+              (problem.conductivity-problem.void_conductivity)*r*r*r;
+            std::vector<types::global_dof_index> indices(cell->get_fe().n_dofs_per_cell());
+            cell->get_dof_indices(indices);
+            hp_fe.reinit(cell);
+            const auto &fe = hp_fe.get_present_fe_values();
+            Tensor<1, 2> average;
+            for (unsigned int q = 0; q < fe.n_quadrature_points; ++q)
+              for (unsigned int i = 0; i < indices.size(); ++i)
+                average += solution(indices[i])*fe.shape_grad(i,q)*fe.JxW(q)/cell->measure();
+            for (unsigned int d = 0; d < 2; ++d)
+              flux[p][d] = k*average[d];
+          }
+        result.cell_indicators.assign(cells, 0.);
+        const double h = std::hypot(dx_cell, dy_cell);
+        for (unsigned int j = 0; j < problem.ny; ++j)
+          for (unsigned int i = 0; i < problem.nx; ++i)
+            {
+              const unsigned int p = j*problem.nx+i;
+              // Cell residual plus jumps of the mean normal flux on interior faces.
+              result.cell_indicators[p] += h*h*dx_cell*dy_cell*problem.source*problem.source;
+              if (i+1 < problem.nx)
+                {
+                  const double jump = flux[p][0]-flux[p+1][0];
+                  const double term = .5*h*dy_cell*jump*jump;
+                  result.cell_indicators[p] += term;
+                  result.cell_indicators[p+1] += term;
+                }
+              if (j+1 < problem.ny)
+                {
+                  const double jump = flux[p][1]-flux[p+problem.nx][1];
+                  const double term = .5*h*dx_cell*jump*jump;
+                  result.cell_indicators[p] += term;
+                  result.cell_indicators[p+problem.nx] += term;
+                }
+            }
+      }
     for (const auto &cell : dofs.active_cell_iterators())
       {
         const int index = active_index[parent(cell)];

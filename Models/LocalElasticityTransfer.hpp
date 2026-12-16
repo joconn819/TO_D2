@@ -2,6 +2,7 @@
 
 #include "LocalDesignTransfer.hpp"
 #include <string>
+#include <vector>
 
 namespace topd2
 {
@@ -18,6 +19,7 @@ namespace topd2
     unsigned int analysis_cells = 0, design_cells = 0, hanging_nodes = 0;
     unsigned int degrees_of_freedom = 0, q2_cells = 0;
     std::vector<double> gradient, volume_gradient, physical_density;
+    std::vector<unsigned int> selected_parents;
   };
 
   void run_local_elasticity_transfer_cli(const std::string &input_path);

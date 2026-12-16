@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**Task 2.D.5 adaptive increment, December 16.** Bounded 2D and 3D heat and
+elasticity now select parents from a coarse solution using flux or traction
+jumps. All four case histories pass residual and volume gates and replay
+byte for byte; finite differences check derivatives on a fixed selection.
+The 2D heat selection is less accurate than the fixed local policy on its
+frozen fixture. Adaptive hp selection and coarsening remain open. See the
+[adaptive refinement report](benchmarks/local-adaptive-refinement.md).
+
 **L-bracket refinement, December 16.** The 2D 40/80/160 true-notch stress
 cases now share a physical filter and normalized stress bound. All 101 rows
 per case pass feasibility and state checks; 80-to-160 compliance changes by
