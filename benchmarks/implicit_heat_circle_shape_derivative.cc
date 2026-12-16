@@ -56,6 +56,63 @@ int main(const int argc, char **argv)
     return result;
   };
 
+  // An ellipse exercises varying curvature and normal speeds on a contour
+  // with an independent dilation reference.
+  if (argc > 4 && std::string(argv[4]) == "ellipse")
+    {
+      constexpr double a = 0.65, b = 0.38;
+      const double conductivity = minimum_conductivity_ratio +
+        (1.0 - minimum_conductivity_ratio) * std::pow(density_value, 3.0);
+      const double exact_compliance = source * source * pi * a * b /
+        (4.0 * conductivity * (1.0/(a*a) + 1.0/(b*b)));
+      std::vector<double> samples(nx*ny), speed(nx*ny), perturbation(nx*ny);
+      for (unsigned int j = 0; j < ny; ++j)
+        for (unsigned int i = 0; i < nx; ++i)
+          {
+            const double x = x_min + hx*i - cx, y = y_min + hy*j - cy;
+            samples[j*nx+i] = x*x/(a*a) + y*y/(b*b) - 1.0;
+          }
+      const auto base = solve_samples(samples);
+      for (const bool varying : {false, true})
+        {
+          for (unsigned int j = 0; j < ny; ++j)
+            for (unsigned int i = 0; i < nx; ++i)
+              {
+                const double x = x_min + hx*i - cx, y = y_min + hy*j - cy;
+                const double theta = std::atan2(y/b, x/a);
+                const double modulation = varying ? 1.0 + 0.3*std::cos(4*theta) : 1.0;
+                const double norm = 2.0*std::hypot(x/(a*a), y/(b*b));
+                perturbation[j*nx+i] = 2.0*modulation;
+                speed[j*nx+i] = 2.0*modulation/std::max(norm, 1.0);
+              }
+          const double prediction = std::inner_product(
+            speed.begin(), speed.end(),
+            base.compliance_nitsche_flux_hadamard_nodal_weights.begin(), 0.0);
+          const double epsilon = 0.5*hx;
+          auto plus_samples = samples, minus_samples = samples;
+          for (std::size_t i = 0; i < samples.size(); ++i)
+            {
+              plus_samples[i] -= epsilon*perturbation[i];
+              minus_samples[i] += epsilon*perturbation[i];
+            }
+          const auto plus = solve_samples(plus_samples), minus = solve_samples(minus_samples);
+          const double fd = (plus.thermal_compliance-minus.thermal_compliance)/(2*epsilon);
+          const double gap = std::abs(fd-prediction)/std::max(std::abs(fd), 1e-30);
+          std::cout << std::setprecision(12) << "ellipse nodes=" << nx
+                    << " varying=" << varying << " compliance=" << base.thermal_compliance
+                    << " exact_compliance=" << exact_compliance
+                    << " prediction=" << prediction << " fd=" << fd
+                    << " relative_gap=" << gap
+                    << " exact_dilation=" << 4*exact_compliance
+                    << " residual=" << std::max({base.relative_algebraic_residual,
+                         plus.relative_algebraic_residual, minus.relative_algebraic_residual})
+                    << '\n';
+          if (!std::isfinite(gap) || gap > 0.02)
+            return 1;
+        }
+      return 0;
+    }
+
   const double conductivity = minimum_conductivity_ratio +
     (1.0 - minimum_conductivity_ratio) *
       std::pow(density_value, 3.0);
