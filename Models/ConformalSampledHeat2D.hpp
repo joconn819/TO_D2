@@ -27,8 +27,8 @@ namespace topd2::models
     std::vector<double> sampled_state;
   };
 
-  /** Solve heat on the convex straight-segment contour preview of a sampled
-   * level set. The boundary polygon is held fixed under global refinement.
+  /** Solve heat on a closed straight-segment contour star shaped about its
+   * vertex mean. The boundary polygon is held fixed under global refinement.
    * Density values use the active-cell order from make_cut_cell_domain_2d;
    * points outside active background cells receive minimum_density.
    */

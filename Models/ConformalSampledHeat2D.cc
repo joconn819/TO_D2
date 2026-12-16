@@ -29,7 +29,7 @@ namespace topd2::models
 
   namespace
   {
-    std::vector<std::size_t> order_convex_contour(
+    std::vector<std::size_t> order_star_shaped_contour(
       const geometry::CutCellDomain2D &domain,
       std::vector<Point<2>> &polygon)
     {
@@ -109,16 +109,19 @@ namespace topd2::models
         scale = std::max(scale, std::hypot(point[0], point[1]));
       const double cross_tolerance =
         256.0 * std::numeric_limits<double>::epsilon() * scale * scale;
+      Point<2> center;
+      for (const auto &point : polygon)
+        center += point;
+      center /= static_cast<double>(polygon.size());
       for (std::size_t i = 0; i < polygon.size(); ++i)
         {
           const auto &a = polygon[i];
           const auto &b = polygon[(i + 1) % polygon.size()];
-          const auto &c = polygon[(i + 2) % polygon.size()];
-          const double cross = (b[0] - a[0]) * (c[1] - b[1]) -
-                               (b[1] - a[1]) * (c[0] - b[0]);
+          const double cross = (b[0] - a[0]) * (center[1] - a[1]) -
+                               (b[1] - a[1]) * (center[0] - a[0]);
           if (!(cross > cross_tolerance))
             throw std::invalid_argument(
-              "conformal sampled heat currently requires a strictly convex contour");
+              "conformal sampled heat requires a contour star shaped about its vertex mean");
         }
       return ordered_segments;
     }
@@ -230,7 +233,7 @@ namespace topd2::models
           "conformal sampled heat densities must lie in [0,1]");
 
     std::vector<Point<2>> polygon;
-    const auto ordered_segments = order_convex_contour(domain, polygon);
+    const auto ordered_segments = order_star_shaped_contour(domain, polygon);
     const std::size_t refinement_factor =
       std::size_t{1} << (2 * refinement_level);
     constexpr std::size_t maximum_conformal_cells = 300000;

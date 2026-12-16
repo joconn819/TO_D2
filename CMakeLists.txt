@@ -90,6 +90,11 @@ add_executable(implicit_heat_circle_shape_derivative
   Models/ImplicitHeat2D.cc)
 deal_ii_setup_target(implicit_heat_circle_shape_derivative)
 
+add_executable(implicit_heat_interface_evolution
+  benchmarks/implicit_heat_interface_evolution.cc Models/ImplicitHeat2D.cc
+  Models/ConformalSampledHeat2D.cc)
+deal_ii_setup_target(implicit_heat_interface_evolution)
+
 add_executable(implicit_heat_nested_nand
   benchmarks/implicit_heat_nested_nand.cc
   Models/ImplicitHeat2D.cc Models/ImplicitHeatNested2D.cc
@@ -113,6 +118,10 @@ deal_ii_setup_target(implicit_heat_cut_refinement)
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_test(NAME implicit_heat_interface_evolution
+    COMMAND implicit_heat_interface_evolution
+      ${CMAKE_CURRENT_BINARY_DIR}/implicit-heat-interface-evolution.csv --conformal)
+  set_tests_properties(implicit_heat_interface_evolution PROPERTIES RUN_SERIAL TRUE)
   if(Kokkos_ENABLE_CUDA AND CMAKE_GENERATOR MATCHES "Makefiles")
     add_test(NAME cuda_build_environment_rules
       COMMAND "${Python3_EXECUTABLE}"

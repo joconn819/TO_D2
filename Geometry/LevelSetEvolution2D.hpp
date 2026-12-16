@@ -20,6 +20,43 @@ namespace topd2::geometry
     double area_after = 0.0;
   };
 
+  /** Insert a circular void inside the represented material (phi < 0).
+   * The clearance and resolution checks keep the new interface separate from
+   * existing interfaces and ensure that the void is represented by grid nodes.
+   */
+  inline SampledLevelSet2D seed_circular_void_2d(
+    const SampledLevelSet2D &field, const Point2D center, const double radius)
+  {
+    const double dx = (field.x_max() - field.x_min()) / field.cells_x();
+    const double dy = (field.y_max() - field.y_min()) / field.cells_y();
+    const double margin = 2.0 * std::hypot(dx, dy);
+    if (!std::isfinite(center.x) || !std::isfinite(center.y) ||
+        !std::isfinite(radius) || radius < margin ||
+        center.x - radius - margin <= field.x_min() ||
+        center.x + radius + margin >= field.x_max() ||
+        center.y - radius - margin <= field.y_min() ||
+        center.y + radius + margin >= field.y_max())
+      throw std::invalid_argument("invalid or unresolved circular void");
+    const auto domain = make_cut_cell_domain_2d(field, 8);
+    const internal::SegmentDistanceBvh2D distance(domain.interface_segments);
+    if (distance.empty() || field.signed_distance(center) >= 0.0 ||
+        distance.distance(center) <= radius + margin)
+      throw std::invalid_argument("circular void must lie inside material");
+    std::vector<double> values;
+    values.reserve(field.nx() * field.ny());
+    for (std::size_t j = 0; j < field.ny(); ++j)
+      for (std::size_t i = 0; i < field.nx(); ++i)
+        {
+          const double x = field.x_min() + i * dx;
+          const double y = field.y_min() + j * dy;
+          values.push_back(std::max(field.sample(i, j),
+                                    radius - std::hypot(x-center.x, y-center.y)));
+        }
+    return SampledLevelSet2D(field.x_min(), field.x_max(), field.y_min(),
+                             field.y_max(), field.nx(), field.ny(),
+                             std::move(values));
+  }
+
   namespace internal
   {
     inline void validate_normal_speed_2d(

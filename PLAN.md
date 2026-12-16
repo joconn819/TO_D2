@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**Task 7.3 heat interface pilot, December 16.** Three accepted steps reduce
+cut compliance from 1.62604 to 1.57487 while sampled area drift stays below
+0.000516. A conformal refinement ladder independently confirms the decrease;
+the finest result differs by 0.68%. Circular void seeding and repeated
+redistancing also pass a separate geometry test. Elasticity evolution and
+general contours remain open. See the [pilot report](benchmarks/heat-interface-evolution.md).
+
 **Task 8.D.5 mean-temperature study, December 16.** The 32×16 and 12³
 120-update runs report original-problem KKT estimates and remain response-inactive.
 The 2D normalized stationarity estimate is 0.0107; 3D is near roundoff on

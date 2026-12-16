@@ -106,6 +106,43 @@ int main()
           !std::isfinite(update.volume_correction_speed))
         throw std::runtime_error(
           "sampled area derivative or volume correction failed");
+
+      const auto seeded = topd2::geometry::seed_circular_void_2d(
+        circle, {0.12, -0.05}, 0.12);
+      const auto seeded_domain = topd2::geometry::make_cut_cell_domain_2d(seeded, 8);
+      if (seeded.signed_distance({0.12, -0.05}) <= 0.0 ||
+          seeded_domain.closed_interface_component_count != 2)
+        throw std::runtime_error("void seed did not create a closed interface");
+      bool rejected = false;
+      try
+        {
+          (void)topd2::geometry::seed_circular_void_2d(circle, {0.55, 0.0}, 0.12);
+        }
+      catch (const std::invalid_argument &)
+        {
+          rejected = true;
+        }
+      if (!rejected)
+        throw std::runtime_error("void seed crossed the material boundary");
+
+      auto evolving = seeded;
+      const double seeded_area = sampled_area(evolving, volume_samples);
+      double maximum_area_error = 0.0;
+      for (unsigned int step = 0; step < 3; ++step)
+        {
+          const auto moved = topd2::geometry::advance_level_set_preserving_area_2d(
+            evolving, variable_speed, 0.01, seeded_area, volume_samples, 40);
+          evolving = topd2::geometry::reinitialize_signed_distance_2d(moved.level_set, 8);
+          maximum_area_error = std::max(maximum_area_error,
+            std::abs(sampled_area(evolving, volume_samples) - seeded_area));
+          if (topd2::geometry::make_cut_cell_domain_2d(evolving, 8)
+                .closed_interface_component_count != 2)
+            throw std::runtime_error("evolution lost a seeded interface");
+        }
+      std::cout << "seeded_area=" << seeded_area
+                << " maximum_evolution_area_error=" << maximum_area_error << '\n';
+      if (maximum_area_error > 2e-3)
+        throw std::runtime_error("reinitialized evolution lost area");
       return 0;
     }
   catch (const std::exception &error)
