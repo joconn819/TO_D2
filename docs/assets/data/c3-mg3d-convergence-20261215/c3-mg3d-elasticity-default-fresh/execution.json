@@ -1,0 +1,43 @@
+{
+  "case": "c3-mg3d-elasticity-default.json",
+  "mode": "fresh",
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 723.420736702974,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/scale_runner.py",
+    "run",
+    "cases/c3-mg3d-convergence/c3-mg3d-elasticity-default.json",
+    "--executable",
+    "/tmp/to_d2_mg3d_topd2_20261215",
+    "--run-id",
+    "c3-mg3d-elasticity-default-fresh",
+    "--tier",
+    "large_cpu",
+    "--output-dir",
+    "/tmp/to_d2_mg3d_convergence_resume_20261215",
+    "--output-cadence",
+    "optimization_only",
+    "--manifest-output",
+    "/tmp/to_d2_mg3d_convergence_resume_20261215/c3-mg3d-elasticity-default-fresh/scale-manifest.json"
+  ],
+  "qualified_residual_volume": true,
+  "measurements": {
+    "outer_iterations": 267,
+    "stop_reason": "change_tolerance",
+    "final_objective": 0.14374252323086545,
+    "final_volume_fraction": 0.40000000000004143,
+    "peak_host_rss_bytes": 248401920,
+    "elapsed_wall_seconds": 723.16,
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_compliance": {
+        "maximum": 4.999361961497412e-09,
+        "mean": 1.6321853981165034e-09,
+        "minimum": 5.160175934010965e-10,
+        "solve_count": 268
+      }
+    }
+  }
+}

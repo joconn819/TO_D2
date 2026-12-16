@@ -1,9 +1,9 @@
 # TO_D2 development plan
 
-## Paused checkpoint, December 15
+## Previous pause checkpoint, December 15
 
-The user paused the goal. All owned scale-run process groups were stopped.
-Do not restart until the user resumes the goal.
+The user later resumed this goal. At the pause, all owned scale-run process
+groups had been stopped. Interrupted records below remain preserved.
 
 The 3D elasticity multigrid pilot and both 20-update large probes passed.
 The full serial build, 263 CTests and 365 Python tests passed, with 14 Python
@@ -26,10 +26,43 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
-**Current checkpoint, December 15.** Task 2.C.3 remains active. The
-extended convergence scheduler is running from the preserved baseline
-executable in `/tmp/to_d2_c3_extended_20261215`. Inspect its execution records
-before resuming it and use `--repeat-converged` with the same executable.
+**Stress-problem candidate, December 15.** The user identified the 2D and 3D
+true-notch L-brackets as strong stress-test candidates. The repository has
+independent reference checks, native constrained 2D cases, and a fixed-geometry
+3D case-file pilot. All seven focused L-bracket CTests pass.
+
+The 40×40 2D feasibility case was rerun with
+`build/repo-serial/verified-bin/topd2` (SHA-256
+`73c4ba5f9cffef1c3c6c3790467cae4bfa7103c35357b61afade808457e97e63`). Its
+101-row history matches the archive byte for byte. The maximum normalized
+stress residual is −7.81e−8 and maximum volume is 0.4000000000000034. The
+20×20×2 3D pilot also matches its archived history and density byte for byte.
+Across 101 rows, the maximum true residual is 4.33e−13 and maximum normalized
+stress residual is 4.58e−7, within its 1e−6 feasibility tolerance. Both pilots
+stop at their 100-update limits. The preserved baseline executable lacks the
+L-bracket stress case integration and must not be used for these cases.
+
+Open work is a mesh-consistent stress measure and convergence/mesh study in
+both dimensions, plus broader 3D case-file and realized-solid stress checks.
+See `benchmarks/l-bracket-stress-reference.md` for existing caveats.
+
+**Current checkpoint, December 15.** Task 2.C.3 remains active. The preserved
+baseline scheduler in `/tmp/to_d2_c3_extended_20261215` is stopped. Its 2D
+default and stress runs reached their 750- and 350-update caps, while the 3D
+default reached change tolerance. No process is active against that directory.
+The fresh 3D MG convergence scheduler used the immutable executable
+`/tmp/to_d2_mg3d_topd2_20261215` in
+`/tmp/to_d2_mg3d_convergence_resume_20261215`, with the 3,600-second case cap
+and 4 GiB memory limit. Its default fresh and repeat runs completed in 723.4 s
+and 720.6 s. Both passed residual and volume gates and reached change tolerance
+at update 267. Their histories are byte-identical, and all 268 solver rows
+match after excluding timing fields. Against the preserved CG-Jacobi history,
+maximum absolute compliance difference is 1.10e−10 and maximum volume
+difference is 1.56e−14. The 350-update high-cost stress run reached the one-hour cap with exit −9 and
+no completed response or manifest, so its repeat was skipped. A validated
+225-update stress case is running from
+`cases/c3-mg3d-convergence-extended/c3-mg3d-elasticity-stress-225.json` into
+`/tmp/to_d2_mg3d_stress_225_20261215` with the same per-case cap.
 The OC move-limit screen completed in `/tmp/to_d2_oc_reuse_20261215`
 with an immutable copy of the updated binary. Three limits converged at
 128×64, and 0.02 reached the cap. See the
@@ -51,9 +84,11 @@ Its history is byte-identical to the baseline, while state solves fell from
 701 to 353. The [large comparison](benchmarks/c3-projection-reuse-convergence.md)
 records the residuals and resources. The baseline finished within its cap.
 An exploratory 256×128 MMA move screen ran to 550, beyond the original
-350-update cap. Its values at update 350 all miss tolerance. The 0.03
-large-grid candidate now runs in `/tmp/to_d2_mma_large_20261215` with the
-original 350-update cap. The large OC screen continues separately.
+350-update cap. Its values at update 350 all miss tolerance. The 512×256 MMA
+0.03 move-limit candidate completed 350 updates in 2,283.7 s with maximum
+change 0.03. The 512×256 OC 0.05 and 0.03 cases each completed 750 updates
+with their changes at the move limits. None reached the 0.01 tolerance. See
+the [large move screen](benchmarks/c3-large-move-screen.md).
 
 Independent work on 2.D.4 now includes a case-runner path for rectangular
 2D heat with separate design and analysis grids. The checkpoint replay crosses
@@ -90,36 +125,41 @@ qualification open.
 
 The [large move screen](benchmarks/c3-large-move-screen.md) completed.
 OC 0.05 and 0.03 reached 750 updates with changes 0.05 and 0.03.
-MMA 0.03 reached 350 with change 0.03. None qualified. The baseline
-3D elasticity extension repeat remains running. A separate updated 2D heat high-cost run is in
-`/tmp/to_d2_heat_reuse_20261215`, using
-`/tmp/to_d2_transfer_topd2_20261215`. All runs retain the 3,600-second
-per-case cap. Check process state before resuming.
+MMA 0.03 reached 350 with change 0.03. None qualified. The baseline 3D elasticity extension repeat and updated 2D heat high-cost run
+were interrupted at the pause and have no final execution records. Their partial
+outputs are preserved in `/tmp/to_d2_c3_extended_20261215` and
+`/tmp/to_d2_heat_reuse_20261215`. Use a new output directory to rerun them.
 
 The [3D elasticity multigrid pilot](benchmarks/elasticity-multigrid-3d.md)
 now passes fixed-operator and optimization parity checks. On 8×4×4, CGMG
 uses 9–12 iterations per solve versus 54–59 for CG-Jacobi. Uniform element
 matrices are reused for 3D sensitivity evaluation. Both 20-update large
 probes passed residual and volume gates. The default probe matches the
-earlier Jacobi history within 4.85e−10 relative. The convergence scheduler
-runs `cases/c3-mg3d-convergence` with the immutable executable
-`/tmp/to_d2_mg3d_topd2_20261215` into
-`/tmp/to_d2_mg3d_convergence_20261215`. Inspect the execution records before
-resuming. It repeats only converged cases. The serial build, all 263 CTests
-and 365 Python tests passed, with 14 Python skips.
+earlier Jacobi history within 4.85e−10 relative. The completed default fresh/repeat histories and time-censored high-cost stress
+attempt are in `docs/assets/data/c3-mg3d-convergence-20261215/`. The earlier serial
+build and all 263 CTests passed. The current Python rerun passed 351 tests and
+238 subtests, with 14 skips.
 
 **Active task: 2.C.3, remaining large-grid switch coverage.** The 6.B.4
 A–D queue is accounted for below. Follow the stage dependencies in order.
 Regularization, density mapping and iterative solver screens are complete.
-Next audit output and checkpoint coverage and the large-tier convergence
-gates. Plain 2D elasticity CG remains unqualified at 20 updates.
+The output modes and the large-grid convergence gates have been audited.
+Plain 2D elasticity CG remains unqualified at 20 updates.
 
-The [in-memory realization test](benchmarks/density-memory-realization.md)
-now covers saved-field and no-density-output paths for both physics and
-dimensions and both MBB variants. Cellwise densities agree within VTU Float32
-precision. Geometry and reanalysis artifacts match byte for byte. The
-structured transfer allocates a temporary triangulation and density buffers
-only when requested. Large-tier output and checkpoint coverage remains open.
+The [in-memory realization tests](benchmarks/c3-output-memory.md) now cover
+final density output on/off combined with realization on/off for heat and
+elasticity in both dimensions. The new final-output-plus-realization cases
+passed at 512×256 and 64×32×32 under 4 GiB, with valid density VTUs and solid
+reanalyses. The full matrix records all 128 defined scientific option pairs
+per large grid. Checkpoint on/off is covered for supported 2D elasticity; heat
+and 3D checkpointing remain unsupported by the current case path. The earlier
+[in-memory realization test](benchmarks/density-memory-realization.md) also
+checks saved-field and no-density-output paths for both physics and dimensions
+and both MBB variants. Cellwise densities agree within VTU Float32 precision.
+Geometry and reanalysis artifacts match byte for byte. The structured transfer
+allocates a temporary triangulation and density buffers only when requested.
+New artifacts are in
+`docs/assets/data/c3-output-memory-final-realization-20261215/`.
 
 The [regularization probes](docs/assets/data/c3-regularization-20261214/README.md)
 cover none, gradient and double-well on all four large grids, alongside the

@@ -39,6 +39,31 @@ Both volume fractions were 0.4.
 
 The [probe records](../docs/assets/data/elasticity-multigrid-3d-20261215/probes/comparisons.json)
 include resource and solver traces. Other runs were active during these
-measurements, so wall times include contention. The longer fresh and repeat
-runs use the 3,600-second per-case cap and the unchanged 0.01 design-change
-tolerance. Their results remain open.
+measurements, so wall times include contention.
+
+## Full default-stack convergence
+
+The 64×32×32 default stack completed 267 updates and met the 0.01
+design-change tolerance. Fresh and repeat runs took 723.4 s and 720.6 s,
+used 248,401,920 and 243,101,696 bytes peak RSS, and both finished at
+compliance 0.14374252323086545 and volume 0.40000000000004143. The maximum
+recomputed constrained-system residual was 4.9994e−9. The histories are
+byte-identical, and all 268 solver records match after timing fields are
+excluded.
+
+The preserved CG-Jacobi extension also converged at update 267, in 2,585.5 s.
+Across all 268 history rows, the CGMG compliance differs by at most
+1.10e−10 absolute and volume by at most 1.56e−14. The CGMG fresh run was
+3.58 times faster on this machine. Its peak RSS was about 248 MiB.
+
+The high-cost stress stack retained its 350-update budget and 3,600-second
+per-case limit, but the fresh run reached the time limit and was terminated
+with exit −9. It produced no completed response or manifest, so residual,
+volume, and convergence gates cannot be evaluated. The earlier 20-update
+high-cost probe still passes the residual and volume gates. A shorter
+225-update extension is being measured to obtain a complete stress history.
+
+The [convergence archive](../docs/assets/data/c3-mg3d-convergence-20261215/summary.json)
+contains the fresh and repeat default runs and the time-censored stress
+attempt. The 225-update extension will be archived separately when it
+finishes.

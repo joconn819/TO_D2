@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import xml.etree.ElementTree as ET
 
 from c3_manifest_coverage import accepted
 
@@ -25,8 +26,22 @@ def archive(source, destination):
         residual = solid["relative_free_residual"]
         balance = solid.get("relative_heat_imbalance",
                             solid.get("relative_vertical_force_imbalance"))
+        density_mode = manifest["protocol"]["current_cli_output"]["density_field"]
+        if density_mode not in ("final", "none"):
+            raise ValueError(f"unsupported density output mode for {name}: {density_mode}")
+        density_vtu = run / f"{name}.vtu"
+        density_vtu_present = density_vtu.is_file()
+        density_vtu_valid = False
+        if density_vtu_present:
+            try:
+                ET.parse(density_vtu)
+                density_vtu_valid = True
+            except ET.ParseError as error:
+                raise ValueError(f"invalid density VTU for {name}: {error}") from error
+        density_ok = (density_vtu_present == (density_mode == "final") and
+                      (density_mode != "final" or density_vtu_valid))
         qualified = (execution["return_code"] == 0 and accepted(manifest) and
-                     not (run / f"{name}.vtu").exists() and validation["watertight"] and
+                     density_ok and validation["watertight"] and
                      validation["consistently_oriented"] and residual <= 1e-8 and
                      balance is not None and balance <= 1e-8)
         if not qualified:
@@ -53,6 +68,8 @@ def archive(source, destination):
             "qualified": qualified, "runner_seconds": execution["elapsed_seconds"],
             "app_peak_rss_bytes": measurements["peak_host_rss_bytes"],
             "optimization_residuals": measurements["true_linear_residuals"],
+            "density_vtu_mode": density_mode,
+            "density_vtu_present": density_vtu_present,
             "solid_free_residual": residual, "solid_balance_error": balance,
             "uncompressed_sha256": hashes,
         }

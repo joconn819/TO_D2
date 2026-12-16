@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 
 from c3_manifest_coverage import accepted
 from c3_run_schedule import limit_memory
@@ -28,7 +29,11 @@ def main():
                DEAL_II_NUM_THREADS="1", KOKKOS_NUM_THREADS="1")
     summary = {}
     for case in sorted(args.cases.glob("*.json")):
+        case_data = json.loads(case.read_text())
         name = case.stem
+        density_mode = case_data.get("outputs", {}).get("density_field", "final")
+        if density_mode not in ("final", "none"):
+            raise ValueError(f"unsupported density output mode for {name}: {density_mode}")
         directory = args.output / name
         status = args.output / f"{name}.execution.json"
         if status.exists():
@@ -59,11 +64,24 @@ def main():
         manifest = directory / "scale-manifest.json"
         if manifest.is_file():
             result["qualified"] = accepted(json.loads(manifest.read_text()))
-        result["density_vtu_absent"] = not (directory / f"{name}.vtu").exists()
+        density_vtu = directory / f"{name}.vtu"
+        result["density_vtu_expected"] = density_mode == "final"
+        result["density_vtu_present"] = density_vtu.is_file()
+        result["density_vtu_valid_xml"] = False
+        if density_vtu.is_file():
+            try:
+                ET.parse(density_vtu)
+                result["density_vtu_valid_xml"] = True
+            except ET.ParseError as error:
+                result["density_vtu_error"] = str(error)
+        density_ok = (result["density_vtu_present"] ==
+                      result["density_vtu_expected"] and
+                      (not result["density_vtu_expected"] or
+                       result["density_vtu_valid_xml"]))
         for suffix in ("stl", "realization.json", "reanalysis.json"):
             result[suffix] = (directory / f"{name}.{suffix}").is_file()
         result["qualified"] = (result["qualified"] and code == 0 and
-                               result["density_vtu_absent"] and
+                               density_ok and
                                all(result[s] for s in ("stl", "realization.json",
                                                        "reanalysis.json")))
         status.write_text(json.dumps(result, indent=2) + "\n")

@@ -1,0 +1,47 @@
+{
+  "c3-memory-elasticity-2d-final-realization": {
+    "app_peak_rss_bytes": 221073408,
+    "density_vtu_mode": "final",
+    "density_vtu_present": true,
+    "optimization_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_compliance": {
+        "maximum": 9.972319066979515e-09,
+        "mean": 9.610766479670676e-09,
+        "minimum": 9.12819336113746e-09,
+        "solve_count": 21
+      }
+    },
+    "qualified": true,
+    "runner_seconds": 415.05972932401346,
+    "solid_balance_error": 3.4765051948326686e-11,
+    "solid_free_residual": 2.6562783587118317e-10,
+    "uncompressed_sha256": {
+      "c3-memory-elasticity-2d-final-realization.profile.json": "bf7a3baa6c492dfda913900c220c9c3e996ad788229db7db30d7860f284e845b",
+      "c3-memory-elasticity-2d-final-realization.stl": "acdda3eae0a291f26e876ef154d49dda536d0d9b6800675b0f4a131a93ccd4f8",
+      "c3-memory-elasticity-2d-final-realization.vtu": "d8f49b0e1e16e077a6e1f6756dbfe93a8dd327ace2644f77b5d89be7b30dbbd0"
+    }
+  },
+  "c3-memory-elasticity-3d-final-realization": {
+    "app_peak_rss_bytes": 421376000,
+    "density_vtu_mode": "final",
+    "density_vtu_present": true,
+    "optimization_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_compliance": {
+        "maximum": 9.978328049932586e-09,
+        "mean": 9.277067688833993e-09,
+        "minimum": 8.731677584296585e-09,
+        "solve_count": 21
+      }
+    },
+    "qualified": true,
+    "runner_seconds": 320.95408370904624,
+    "solid_balance_error": 2.397383680463605e-11,
+    "solid_free_residual": 5.3232510624759934e-11,
+    "uncompressed_sha256": {
+      "c3-memory-elasticity-3d-final-realization.stl": "576ce324f3442a6af1115ba37d64d5d1de519aa97390215190e7e7589e1b411f",
+      "c3-memory-elasticity-3d-final-realization.vtu": "5ec4f104ffa18aba71863269e667f7f1576a0d703a2d0faefb6ce9983a2ee8bd"
+    }
+  }
+}

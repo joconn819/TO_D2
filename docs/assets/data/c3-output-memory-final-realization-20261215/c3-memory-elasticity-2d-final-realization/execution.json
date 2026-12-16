@@ -1,0 +1,30 @@
+{
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 415.05972932401346,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/scale_runner.py",
+    "run",
+    "cases/c3-output-memory-final-realization/c3-memory-elasticity-2d-final-realization.json",
+    "--executable",
+    "/home/justin/TO_D2/build/repo-serial/verified-bin/topd2",
+    "--run-id",
+    "c3-memory-elasticity-2d-final-realization",
+    "--tier",
+    "large_cpu",
+    "--output-dir",
+    "/tmp/to_d2_c3_output_final_realization_20261215",
+    "--output-cadence",
+    "normal",
+    "--manifest-output",
+    "/tmp/to_d2_c3_output_final_realization_20261215/c3-memory-elasticity-2d-final-realization/scale-manifest.json"
+  ],
+  "qualified": true,
+  "density_vtu_expected": true,
+  "density_vtu_present": true,
+  "density_vtu_valid_xml": true,
+  "stl": true,
+  "realization.json": true,
+  "reanalysis.json": true
+}
