@@ -1,0 +1,25 @@
+{
+  "stages": [
+    {
+      "penalty": 2.0,
+      "compliance": 195.50260272813932,
+      "volume": 0.5,
+      "residual": 6.0346966383054354e-12
+    },
+    {
+      "penalty": 2.3,
+      "compliance": 195.75788903805434,
+      "volume": 0.5,
+      "residual": 6.058487956072638e-12
+    }
+  ],
+  "maximum_residual": 6.287024907438909e-12,
+  "published_q9_compliance": 197.2,
+  "design_cells": [
+    78,
+    26
+  ],
+  "optimizer": "OC with 0.2 move limit",
+  "filter": "identity",
+  "note": "80 updates at each penalty; restart from the first field"
+}

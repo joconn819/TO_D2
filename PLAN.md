@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**Task 2.D.3 published Q9 comparison, December 16.** A half-MBB case now
+matches the geometry, material and 26×78 Q9 design grid of Kurdi (2015).
+Native fixed-penalty runs give 195.50 and 199.46 versus the published 197.2;
+an independent Q9 OC restart gives 195.76. Fixed-field assembly agrees with
+the native results within 4.9e−11 relative. Update and restart conventions
+differ, so exact reproduction remains open. See the
+[published comparison](benchmarks/mbb-q9-kurdi-reference.md).
+
 **Task 2.D.5 adaptive increment, December 16.** Bounded 2D and 3D heat and
 elasticity now select parents from a coarse solution using flux or traction
 jumps. All four case histories pass residual and volume gates and replay
