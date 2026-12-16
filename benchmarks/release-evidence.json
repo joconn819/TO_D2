@@ -500,6 +500,16 @@
       "reproduce": "See linked report and implicit_heat_circle_shape_derivative",
       "limits": "4 GiB address space; one thread; 129 and 257 nodes",
       "source_revision": "1a3812d2f5cf8fd133936aad6433aad08fe965b3a"
+    },
+    {
+      "run_id": "portable-highcost-heat3d",
+      "cases": [],
+      "report": "benchmarks/portable-scale-results.md",
+      "artifacts": "docs/assets/data/portable-highcost-heat3d-20261216",
+      "classification": "prototype-parity",
+      "reproduce": "See scale protocol and tools/run_portable_scale_suite.py",
+      "limits": "600 s pilot; 3600 s full; 4 GiB host; 6 GiB sampled device",
+      "source_revision": "92f963415de0e01a751a86825635b78cefaca8b4"
     }
   ]
 }

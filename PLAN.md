@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 16 checkpoint: high-cost heat scale.** The 40³ Serial/CUDA
+20-update pair passed with 1.45e−12 maximum objective gap and valid robust
+fields. See [scale results](benchmarks/portable-scale-results.md). The 2D
+full pair is running in session 89644 using frozen revision 92f9634. A
+change to remove MMA dual transfers is building in session 85844; verify
+small parity and transfer profiles before using it for new pilots.
+
 **December 16 checkpoint: native bracket parity and ellipse shape screen.**
 The 80² Gmsh bracket passes on CUDA design kernels with maximum compliance
 gap 2.72e−7 and density gap 1.05e−6; independent peak is 31.07743. Both

@@ -93,8 +93,8 @@
       "sha256": "6d949f047c51064a8c7dfd4f9159affe043b0f5043cc8a19b917616bf852afa6"
     },
     "benchmarks/portable-scale-results.md": {
-      "bytes": 2960,
-      "sha256": "e40de0ab88d57d52ecd7fa5792479535a7cb69693fca964f5e88b4971cf10977"
+      "bytes": 3856,
+      "sha256": "846c409941f0b73fe1d966b4af16afdbc5479cae920cf770aaf38ccc1b6a30b8"
     },
     "benchmarks/portable-switch-coverage.md": {
       "bytes": 2065,
@@ -4508,6 +4508,90 @@
       "bytes": 1231,
       "sha256": "4575f6552775f8f8bb48b7863e09798a67a87065a754d84aaf10a00eb542790a"
     },
+    "docs/assets/data/portable-highcost-heat3d-20261216/parity.json": {
+      "bytes": 222,
+      "sha256": "6d226b4b9e73d8890c5bee2311c0b94bfb07681654a2dc395569698bf26d024f"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-cuda-20-20261216/execution.json": {
+      "bytes": 1127,
+      "sha256": "b0d7c4069e5ce04932d350e219481f2cec83e243a5d27aa659c3dff09fc7021c"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-cuda-20-20261216/field-check.json": {
+      "bytes": 64,
+      "sha256": "ac16b856c2a05d39a775bb0745922f965d831fd129798a7ad3d144d331ee4ed6"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-cuda-20-20261216/fields/heat-3d.vtu": {
+      "bytes": 4321136,
+      "sha256": "05283ed86a8ee2edf338c4fb4de000e934bb03c1d633d6a2736e51cf7892b821"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-cuda-20-20261216/run.log": {
+      "bytes": 5709,
+      "sha256": "ae27e0090eb537c768a3c495b0b63f73936e9de2db80f0abb29f7a6dd167008b"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-cuda-20-20261216/run.time": {
+      "bytes": 1124,
+      "sha256": "507d784688192d261c5f13e2281417282a0d00833e98cf70d96af08e3f7e2f20"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-cuda-pilot-20261216/execution.json": {
+      "bytes": 1124,
+      "sha256": "bbd761bfa1996755b3ef41fd5286171009b7f235e3195d2b6d17447091fe48e4"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-cuda-pilot-20261216/field-check.json": {
+      "bytes": 64,
+      "sha256": "fd88e45af55c8d25aa7612edaf66548ca40268bc215be5bcfb6fc07d074fea01"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-cuda-pilot-20261216/fields/heat-3d.vtu": {
+      "bytes": 5053512,
+      "sha256": "0b5ba6b4f114344598158c59a6103c4d16573ef5e0ad119d37f3f1359a8881ba"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-cuda-pilot-20261216/run.log": {
+      "bytes": 1276,
+      "sha256": "0794c1c493938625c2ddff5fbc6e794008b053175303a98da23dcd059ba44c3f"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-cuda-pilot-20261216/run.time": {
+      "bytes": 1122,
+      "sha256": "f510a79a48548d16eaf68f3f7e62d92a0b7d59520a7ac9229cafb5b4df1b5e1e"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-serial-20-20261216/execution.json": {
+      "bytes": 1125,
+      "sha256": "18cb53e507388453801a31f8f8f3a69e56e44010899bec1991af30e0c5a103ea"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-serial-20-20261216/field-check.json": {
+      "bytes": 65,
+      "sha256": "ac61d2ba14834d10a2bdfe6fd86b7691e812678d6a26b4db189c32f0cd638c72"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-serial-20-20261216/fields/heat-3d.vtu": {
+      "bytes": 4321144,
+      "sha256": "5af6f075bda301553bf5ed38591d02a948f9fd589bfab5d18729b0f290a6938b"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-serial-20-20261216/run.log": {
+      "bytes": 5588,
+      "sha256": "496808bc9e4781feb2a6a48e1128d3b25cdcca4cd673bcd3976ba5524ef328fd"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-serial-20-20261216/run.time": {
+      "bytes": 1126,
+      "sha256": "6bad8d466b48523a6831524ade9b5be01e1b8549a9f5d199087aeb8630a20388"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-serial-pilot-20261216/execution.json": {
+      "bytes": 1124,
+      "sha256": "ddd3e53943950efa68f115f1977a269e7e3dec3bf015e15b5a2ca7a84ee3f250"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-serial-pilot-20261216/field-check.json": {
+      "bytes": 64,
+      "sha256": "fd88e45af55c8d25aa7612edaf66548ca40268bc215be5bcfb6fc07d074fea01"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-serial-pilot-20261216/fields/heat-3d.vtu": {
+      "bytes": 5053512,
+      "sha256": "ab8fd54af29bb4975bd926f3631e9d1cd6c82001d97f4482361909bdab29f4ee"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-serial-pilot-20261216/run.log": {
+      "bytes": 1160,
+      "sha256": "59a8c4ff82892a334c4c699ec49b0c01d78e3cfbf64b118f62d8b590f10c3c9b"
+    },
+    "docs/assets/data/portable-highcost-heat3d-20261216/topd2-highcost-heat3d-serial-pilot-20261216/run.time": {
+      "bytes": 1126,
+      "sha256": "04259e9b754b6e946c06d780bacaf0266ad92269e5bca940f13fe371fda895a9"
+    },
     "docs/assets/data/portable-material-q1-20261216/README.md": {
       "bytes": 448,
       "sha256": "94eb531069efb7ae55523da7ed5615cc023262d227bfe8e04f1c36609bd85afa"
@@ -6330,5 +6414,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "19aaa64ce75cc47e83785938693a53293dcf53d0c20e5b38800c6b0f11d13634"
+  "spec_sha256": "e85ab8c9159f56dd7310b2bdde86436ed6767e1baa343681bc507bdcc9b45b0f"
 }

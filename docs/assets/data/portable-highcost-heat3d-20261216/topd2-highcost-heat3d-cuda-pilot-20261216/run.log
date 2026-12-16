@@ -1,0 +1,17 @@
+execution_space=Cuda preconditioner=jacobi optimizer=MMA filter_radius=0.05 projection_beta=1 robust_offset=0.1 material=SIMP
+dim=3 iteration=0 projection_beta=1
+dim=3 iteration=0 material_parameter=1
+dim=3 iteration=0 regularization=0.00532124764952 total_objective=0.938049902539
+dim=3 iteration=0 compliance=0.932728654889 residual=1.44636839229e-12 cg=202
+dim=3 iteration=1 projection_beta=8
+dim=3 iteration=1 material_parameter=3
+dim=3 iteration=1 regularization=0.00041420933185 total_objective=193.23842865
+dim=3 iteration=1 compliance=193.238014441 residual=1.18689775312e-12 cg=208
+dim=3 transfer_phase=setup h2d_bytes=56999496 d2h_bytes=512000 h2d_calls=12 d2h_calls=1
+dim=3 transfer_phase=iteration h2d_bytes=1072 d2h_bytes=0 h2d_calls=134 d2h_calls=0
+dim=3 transfer_phase=reference h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=3 transfer_phase=output h2d_bytes=0 d2h_bytes=2599368 h2d_calls=0 d2h_calls=5
+dim=3 iteration_copy_bytes=1072 label=1 H2D constrained_mma_dual_mirror -> constrained_mma_dual
+dim=3 mma_volume_corrections=0
+dim=3 setup_seconds=0.345116178 solve_seconds=2.763320082 residual_restarts=0 diagonal_seconds=0.057715284 reference_seconds=0 total_seconds=3.513882372 max_volume=0.4
+dim=3 reference_checked=0 max_residual=1.44636839229e-12

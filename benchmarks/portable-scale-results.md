@@ -58,3 +58,22 @@ residual gate before its first state after 293.44 s. The paired full run
 was skipped. The timings overlap compilation and bracket runs. A subsequent
 revision retains the correction as a separate component while evaluating the
 residual to reduce cancellation; it requires a new pilot.
+
+## High-cost 3D heat
+
+The [paired archive](../docs/assets/data/portable-highcost-heat3d-20261216/)
+uses revision `92f9634`, a 40³ grid, MMA, radial filtering, robust
+projection and SIMP continuation, and phase-field regularization. Both
+pilots and both 20-update runs passed the residual, volume, and exported
+field checks. The maximum relative objective gap was 1.45e−12.
+
+| Backend | Full wall time | Peak host RSS | Sampled device peak |
+| --- | ---: | ---: | ---: |
+| Serial | 181.33 s | 280,596,480 B | — |
+| CUDA | 109.71 s | 415,748,096 B | 190,840,832 B |
+
+These runs overlapped compilation and other probes. CUDA transferred
+21,560 bytes in 2,695 explicit iteration copies, from the MMA dual mirror;
+setup and output transfers are recorded separately. These timings do not
+establish isolated speedup. The [scale protocol](portable-scale-protocol.md)
+gives the limits and commands.
