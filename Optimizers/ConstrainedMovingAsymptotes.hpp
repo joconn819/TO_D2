@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Kokkos_Core.hpp>
+#include <Kokkos_Array.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -176,14 +177,14 @@ namespace topd2
         }
       ExecutionSpace().fence();
 
-      View dual_device("constrained_mma_dual", m);
-      auto dual_host = Kokkos::create_mirror_view(dual_device);
       std::vector<double> dual(m, 0.0);
       std::vector<double> residuals(m, 0.0);
       auto evaluate_residuals = [&](const std::vector<double> &multipliers) {
+        // The small dual fits in the kernel capture. Avoid a host to device
+        // copy for every coordinate bisection evaluation.
+        Kokkos::Array<double, maximum_constraints> device_multipliers{};
         for (std::size_t j = 0; j < m; ++j)
-          dual_host(j) = multipliers[j];
-        Kokkos::deep_copy(dual_device, dual_host);
+          device_multipliers[j] = multipliers[j];
         for (std::size_t j = 0; j < m; ++j)
           {
             double residual = 0.0;
@@ -195,8 +196,8 @@ namespace topd2
                 double combined_q = q0(i);
                 for (std::size_t k = 0; k < m; ++k)
                   {
-                    combined_p += dual_device(k) * p(k, i);
-                    combined_q += dual_device(k) * q(k, i);
+                    combined_p += device_multipliers[k] * p(k, i);
+                    combined_q += device_multipliers[k] * q(k, i);
                   }
                 const double root_p = sqrt(combined_p);
                 const double root_q = sqrt(combined_q);
@@ -311,9 +312,9 @@ namespace topd2
           ", objective gradient scale=" +
           std::to_string(objective_gradient_scale) + ")");
 
+      Kokkos::Array<double, maximum_constraints> device_multipliers{};
       for (std::size_t j = 0; j < m; ++j)
-        dual_host(j) = dual[j];
-      Kokkos::deep_copy(dual_device, dual_host);
+        device_multipliers[j] = dual[j];
       const auto result = updated;
       Kokkos::parallel_for(
         "constrained_mma_write_candidate",
@@ -323,8 +324,8 @@ namespace topd2
           double combined_q = q0(i);
           for (std::size_t j = 0; j < m; ++j)
             {
-              combined_p += dual_device(j) * p(j, i);
-              combined_q += dual_device(j) * q(j, i);
+              combined_p += device_multipliers[j] * p(j, i);
+              combined_q += device_multipliers[j] * q(j, i);
             }
           const double root_p = sqrt(combined_p);
           const double root_q = sqrt(combined_q);
