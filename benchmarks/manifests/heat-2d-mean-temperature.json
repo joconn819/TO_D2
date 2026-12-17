@@ -1,0 +1,106 @@
+{
+  "format": "TO_D2_BENCHMARK_MANIFEST",
+  "schema_version": 1,
+  "id": "heat-2d-mean-temperature",
+  "classification": "internal reference",
+  "classification_detail": "internal fixture",
+  "provenance": {
+    "case": "cases/heat-mean-temperature-constraint-2d.json",
+    "case_sha256": "78782a373a6a3d6819800f58fa6b758554dfa5ddbb0c760830d85b214223c23d",
+    "source_revision": "65d8418c3a6a9cc042f9db356dd1b082ab45baae",
+    "source_worktree_dirty": false,
+    "executable_sha256": "7edc6224d2b0da2c0efa8da9c0863b79699750bd6486d0f6bda8b44cce88bd98",
+    "created_utc": "2026-12-16T03:01:12Z",
+    "report": "benchmarks/constrained-heat-original-inequality-kkt.md",
+    "comparison": "response inequality and volume",
+    "source_citation": null
+  },
+  "setup": {
+    "physics": "heat",
+    "dimension": 2,
+    "formulation": "NAND",
+    "benchmark": "volume_to_sink",
+    "discretization": {
+      "polynomial_degree": 1,
+      "kinematics": "plane_strain"
+    },
+    "units": {
+      "length": "m",
+      "temperature": "K"
+    },
+    "material": {
+      "thermal_conductivity": 1.0
+    },
+    "load": {
+      "heat_source": 1.0,
+      "sink": {
+        "center_y": 0.5,
+        "width_y": 1.0
+      }
+    },
+    "response": {
+      "type": "thermal_compliance"
+    },
+    "constraints": [
+      {
+        "type": "mean_temperature",
+        "upper_bound": 6.967798101207339,
+        "scale": 7.038179900209434,
+        "region": {
+          "name": "hot-side",
+          "x_min": 0.5,
+          "x_max": 1.0,
+          "y_min": 0.0,
+          "y_max": 1.0
+        }
+      }
+    ]
+  },
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 8,
+    "ny": 4,
+    "width": 1.0,
+    "height": 1.0
+  },
+  "filter": {
+    "filter_radius": 0.35,
+    "design_filter": "two_field_density",
+    "filter_storage": "csr",
+    "minimum_density": 0.001
+  },
+  "initial_design": {
+    "type": "uniform",
+    "density": 0.4
+  },
+  "tolerances": {
+    "volume_fraction": 0.4,
+    "change_tolerance": 0.0,
+    "solver_relative_tolerance": 1e-09,
+    "solver_maximum_iterations": 1000,
+    "residual_gate": 1.1e-08,
+    "comparison_tolerance": 1e-08
+  },
+  "expected_artifacts": [
+    "resolved.json",
+    "optimization.json",
+    "timing.json",
+    "linear-solves.csv",
+    "history.csv",
+    "density.vtu",
+    "resource.txt",
+    "run.log",
+    "design.csv",
+    "design.json"
+  ],
+  "run_settings": {
+    "backend": "serial",
+    "optimizer": "MMA",
+    "linear_solver": "CGJacobi",
+    "operator_representation": "matrix_free",
+    "threads": 1,
+    "memory_limit_bytes": 4294967296,
+    "time_limit_seconds": 120,
+    "realization": false
+  }
+}

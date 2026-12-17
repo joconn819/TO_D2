@@ -1,0 +1,106 @@
+{
+  "format": "TO_D2_BENCHMARK_MANIFEST",
+  "schema_version": 1,
+  "id": "elasticity-2d-displacement",
+  "classification": "internal reference",
+  "classification_detail": "internal fixture",
+  "provenance": {
+    "case": "cases/elasticity-displacement-constraint-2d.json",
+    "case_sha256": "81ef254fad5fab2f87ae2ad2164ac88362cc49280b6a761a2e370dd3abe9c6eb",
+    "source_revision": "65d8418c3a6a9cc042f9db356dd1b082ab45baae",
+    "source_worktree_dirty": false,
+    "executable_sha256": "7edc6224d2b0da2c0efa8da9c0863b79699750bd6486d0f6bda8b44cce88bd98",
+    "created_utc": "2026-12-16T03:01:12Z",
+    "report": "benchmarks/displacement-constraint-cantilever-2d.md",
+    "comparison": "normalized displacement constraint",
+    "source_citation": null
+  },
+  "setup": {
+    "physics": "elasticity",
+    "dimension": 2,
+    "formulation": "NAND",
+    "benchmark": "cantilever",
+    "discretization": {
+      "polynomial_degree": 1,
+      "kinematics": "plane_strain"
+    },
+    "units": {
+      "length": "m",
+      "force": "N"
+    },
+    "material": {
+      "young_modulus": 1.0,
+      "poisson_ratio": 0.3
+    },
+    "load": {
+      "vertical_traction": -1.0,
+      "patch": {
+        "center_y": 0.5,
+        "width_y": 0.2
+      }
+    },
+    "response": {
+      "type": "compliance"
+    },
+    "constraints": [
+      {
+        "type": "displacement_projection",
+        "upper_bound": 60.0,
+        "scale": 60.0,
+        "point": {
+          "x": 0.8,
+          "y": 0.5
+        },
+        "direction": [
+          0.0,
+          -1.0
+        ]
+      }
+    ]
+  },
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 16,
+    "ny": 8,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "filter": {
+    "filter_radius": 0.25,
+    "design_filter": "two_field_density",
+    "filter_storage": "csr",
+    "minimum_density": 0.001
+  },
+  "initial_design": {
+    "type": "uniform",
+    "density": 0.4
+  },
+  "tolerances": {
+    "volume_fraction": 0.4,
+    "change_tolerance": 0.0,
+    "solver_relative_tolerance": 1e-10,
+    "solver_maximum_iterations": 1000,
+    "residual_gate": 1.1e-08,
+    "comparison_tolerance": 1e-08
+  },
+  "expected_artifacts": [
+    "resolved.json",
+    "optimization.json",
+    "timing.json",
+    "linear-solves.csv",
+    "history.csv",
+    "density.vtu",
+    "resource.txt",
+    "run.log"
+  ],
+  "run_settings": {
+    "backend": "serial",
+    "optimizer": "MMA",
+    "linear_solver": "SparseDirectUMFPACK",
+    "operator_representation": "assembled",
+    "threads": 1,
+    "memory_limit_bytes": 4294967296,
+    "time_limit_seconds": 120,
+    "realization": false
+  }
+}

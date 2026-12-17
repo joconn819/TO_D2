@@ -177,7 +177,10 @@ hashes and links each comparison report. A [benchmark manifest template](benchma
 defines the per-case provenance, setup and units, mesh and filter, initial
 design, tolerances, expected artifacts, and run settings, with a JSON Schema
 and a filled example; each case is labeled a reproduction, adaptation, or
-internal reference. A [matched optimizer screen](benchmarks/optimizer-family-screen.md)
+internal reference. The [manifests/](benchmarks/manifests/) directory now
+holds one manifest per suite case (16 total), generated from the archived
+2026-12-16 suite run and checked against the frozen index by
+`tools/validate_benchmark_manifests.py`; none is a `reproduction`. A [matched optimizer screen](benchmarks/optimizer-family-screen.md)
 records OC, MMA, GCMMA, ESO, BESO and connected BESO at two sizes, including
 failed realizations. Binary and continuous methods use different material laws
 and starts in the filtered screen; all runs reach the budget. The
@@ -1070,7 +1073,7 @@ Check stress only in A and displacement only in B. Either violation makes the de
 
 ### 8. Finish benchmark coverage and release evidence
 
-Give each case a manifest with provenance, boundary and load definitions, objective and constraints, mesh and filter settings, initial design, run configurations, metrics, and tolerances. Record whether the setup reproduces a published benchmark, adapts one, or uses an internal reference. The [manifest template](benchmarks/benchmark-manifest.md) and [schema](benchmarks/benchmark-manifest.schema.json) define these fields; the [example](benchmarks/benchmark-manifest.example.json) fills them in for the archived cantilever suite entry.
+Give each case a manifest with provenance, boundary and load definitions, objective and constraints, mesh and filter settings, initial design, run configurations, metrics, and tolerances. Record whether the setup reproduces a published benchmark, adapts one, or uses an internal reference. The [manifest template](benchmarks/benchmark-manifest.md) and [schema](benchmarks/benchmark-manifest.schema.json) define these fields; the [example](benchmarks/benchmark-manifest.example.json) fills them in for the archived cantilever suite entry. The [manifests/](benchmarks/manifests/) directory now holds one manifest per suite case (16 total), generated from the archived 2026-12-16 suite run and checked against the frozen index by `tools/validate_benchmark_manifests.py`; none is a `reproduction`.
 
 | Group | Planned runnable optimization cases |
 | --- | --- |

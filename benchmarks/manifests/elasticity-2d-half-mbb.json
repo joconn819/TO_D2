@@ -1,0 +1,89 @@
+{
+  "format": "TO_D2_BENCHMARK_MANIFEST",
+  "schema_version": 1,
+  "id": "elasticity-2d-half-mbb",
+  "classification": "adaptation",
+  "classification_detail": "literature-inspired",
+  "provenance": {
+    "case": "cases/mbb-reference.json",
+    "case_sha256": "06641ef47498b47f0a9020ab8af6caadee96010c91316fed4aeaf3bac3751059",
+    "source_revision": "65d8418c3a6a9cc042f9db356dd1b082ab45baae",
+    "source_worktree_dirty": false,
+    "executable_sha256": "7edc6224d2b0da2c0efa8da9c0863b79699750bd6486d0f6bda8b44cce88bd98",
+    "created_utc": "2026-12-16T03:01:12Z",
+    "report": "benchmarks/mbb-q9-kurdi-reference.md",
+    "comparison": "independent fixed-field response",
+    "source_citation": "Kurdi, A Structural Optimization Framework for Multidisciplinary Design, 2015, https://doi.org/10.1155/2015/345120 (Figures 11-12)"
+  },
+  "setup": {
+    "physics": "elasticity",
+    "dimension": 2,
+    "formulation": "NAND",
+    "benchmark": "mbb_half",
+    "discretization": {
+      "polynomial_degree": 1,
+      "kinematics": "plane_strain"
+    },
+    "units": {
+      "length": "m",
+      "force": "N"
+    },
+    "material": {
+      "young_modulus": 1.0,
+      "poisson_ratio": 0.3
+    },
+    "load": {
+      "point_force": -1.0
+    },
+    "response": {
+      "type": "compliance"
+    },
+    "notes": "Matches the DTU Top88 88-line code density-filter branch (ft=2) at 60x20; compliance 218.8032 vs 218.8005."
+  },
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 60,
+    "ny": 20,
+    "width": 3.0,
+    "height": 1.0
+  },
+  "filter": {
+    "filter_radius": 0.075,
+    "design_filter": "two_field_density",
+    "filter_storage": "csr",
+    "minimum_density": 0.0,
+    "minimum_stiffness_ratio": 1e-09
+  },
+  "initial_design": {
+    "type": "uniform",
+    "density": 0.5
+  },
+  "tolerances": {
+    "volume_fraction": 0.5,
+    "change_tolerance": 0.01,
+    "solver_relative_tolerance": 1e-10,
+    "solver_maximum_iterations": 1000,
+    "residual_gate": 1.1e-08,
+    "comparison_tolerance": 1e-08
+  },
+  "expected_artifacts": [
+    "resolved.json",
+    "optimization.json",
+    "timing.json",
+    "linear-solves.csv",
+    "history.csv",
+    "density.vtu",
+    "resource.txt",
+    "run.log"
+  ],
+  "run_settings": {
+    "backend": "serial",
+    "optimizer": "OC",
+    "linear_solver": "SparseDirectUMFPACK",
+    "operator_representation": "assembled",
+    "threads": 1,
+    "memory_limit_bytes": 4294967296,
+    "time_limit_seconds": 120,
+    "realization": false
+  }
+}

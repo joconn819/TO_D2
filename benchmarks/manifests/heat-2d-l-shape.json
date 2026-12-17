@@ -1,0 +1,97 @@
+{
+  "format": "TO_D2_BENCHMARK_MANIFEST",
+  "schema_version": 1,
+  "id": "heat-2d-l-shape",
+  "classification": "adaptation",
+  "classification_detail": "source-inspired adaptation",
+  "provenance": {
+    "case": "cases/heat-l-shaped-32x32.json",
+    "case_sha256": "d1932b1e06622e65fa31096e7dd334cae96ca4dcaed04bb423cecf0b724009af",
+    "source_revision": "65d8418c3a6a9cc042f9db356dd1b082ab45baae",
+    "source_worktree_dirty": false,
+    "executable_sha256": "7edc6224d2b0da2c0efa8da9c0863b79699750bd6486d0f6bda8b44cce88bd98",
+    "created_utc": "2026-12-16T03:01:12Z",
+    "report": "benchmarks/l-shaped-heat-adaptation.md",
+    "comparison": "flux integral and independent response",
+    "source_citation": "Onodera and Yamada, IJHMT 246 (2025) 127083, https://doi.org/10.1016/j.ijheatmasstransfer.2025.127083 (Appendix C)"
+  },
+  "setup": {
+    "physics": "heat",
+    "dimension": 2,
+    "formulation": "NAND",
+    "benchmark": "volume_to_sink",
+    "discretization": {
+      "polynomial_degree": 1,
+      "kinematics": "plane_strain"
+    },
+    "units": {
+      "length": "m",
+      "temperature": "K"
+    },
+    "material": {
+      "thermal_conductivity": 1.0
+    },
+    "load": {
+      "heat_source": 0.0
+    },
+    "response": {
+      "type": "thermal_compliance"
+    },
+    "notes": "Gmsh L-shaped domain (heat-l-shaped-32x32.msh, 768 active cells); physical boundaries TopLeftSink=4, RightFlux=2 (flux 100.0), Insulated=1; gmsh_boundary_flux_integral 50.0. Case has no material block; resolved defaults (E=1, nu=0.3, k=1.0) apply."
+  },
+  "mesh": {
+    "type": "gmsh",
+    "file": "heat-l-shaped-32x32.msh",
+    "nx": 32,
+    "ny": 32,
+    "width": 1.0,
+    "height": 1.0,
+    "physical_groups": {
+      "TopLeftSink": 4,
+      "RightFlux": 2,
+      "Insulated": 1,
+      "RightFlux_flux": 100.0
+    }
+  },
+  "filter": {
+    "filter_radius": 0.05,
+    "design_filter": "two_field_density",
+    "filter_storage": "csr",
+    "minimum_density": 0.001
+  },
+  "initial_design": {
+    "type": "uniform",
+    "density": 0.3
+  },
+  "tolerances": {
+    "volume_fraction": 0.3,
+    "change_tolerance": 0.0,
+    "solver_relative_tolerance": 1e-10,
+    "solver_maximum_iterations": 1000,
+    "residual_gate": 1.1e-08,
+    "comparison_tolerance": 1e-08
+  },
+  "expected_artifacts": [
+    "resolved.json",
+    "optimization.json",
+    "timing.json",
+    "linear-solves.csv",
+    "history.csv",
+    "density.vtu",
+    "resource.txt",
+    "run.log",
+    "design.csv",
+    "design.json",
+    "domain-regions.json"
+  ],
+  "run_settings": {
+    "backend": "serial",
+    "optimizer": "OC",
+    "linear_solver": "SparseDirectUMFPACK",
+    "operator_representation": "assembled",
+    "threads": 1,
+    "memory_limit_bytes": 4294967296,
+    "time_limit_seconds": 120,
+    "realization": false
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "format": "TO_D2_BENCHMARK_MANIFEST",
+  "schema_version": 1,
+  "id": "heat-3d-local-sink",
+  "classification": "adaptation",
+  "classification_detail": "source-inspired adaptation",
+  "provenance": {
+    "case": "cases/heat-local-sink-3d-realization.json",
+    "case_sha256": "a173120c96cc45ca6061855087c3e18737cf8b965c91b8313431cc4c41fcd67b",
+    "source_revision": "65d8418c3a6a9cc042f9db356dd1b082ab45baae",
+    "source_worktree_dirty": false,
+    "executable_sha256": "7edc6224d2b0da2c0efa8da9c0863b79699750bd6486d0f6bda8b44cce88bd98",
+    "created_utc": "2026-12-16T03:01:12Z",
+    "report": "benchmarks/heat-local-sink-3d-reference.md",
+    "comparison": "independent Q1 response and heat balance",
+    "source_citation": "Park et al., Conceptual design of efficient heat conductors, section 3.1 Problem 1, https://mae.osu.edu/sites/default/files/2023-04/engopt_19_heat.pdf"
+  },
+  "setup": {
+    "physics": "heat",
+    "dimension": 3,
+    "formulation": "NAND",
+    "benchmark": "volume_to_sink",
+    "discretization": {
+      "polynomial_degree": 1,
+      "kinematics": "plane_strain"
+    },
+    "units": {
+      "length": "m",
+      "temperature": "K"
+    },
+    "material": {
+      "thermal_conductivity": 1.0
+    },
+    "load": {
+      "heat_source": 1.0,
+      "sink_patch_3d": {
+        "face": "x_min",
+        "ranges": {
+          "y": [
+            0.25,
+            0.75
+          ],
+          "z": [
+            0.25,
+            0.75
+          ]
+        }
+      }
+    },
+    "response": {
+      "type": "thermal_compliance"
+    }
+  },
+  "mesh": {
+    "type": "generated_box",
+    "nx": 12,
+    "ny": 12,
+    "nz": 12,
+    "width": 1.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "filter": {
+    "filter_radius": 0.2,
+    "design_filter": "two_field_density",
+    "filter_storage": "csr",
+    "minimum_density": 0.001
+  },
+  "initial_design": {
+    "type": "uniform",
+    "density": 0.4
+  },
+  "tolerances": {
+    "volume_fraction": 0.4,
+    "change_tolerance": 0.0,
+    "solver_relative_tolerance": 1e-08,
+    "solver_maximum_iterations": 1500,
+    "residual_gate": 1.1e-08,
+    "comparison_tolerance": 1e-08
+  },
+  "expected_artifacts": [
+    "resolved.json",
+    "optimization.json",
+    "timing.json",
+    "linear-solves.csv",
+    "history.csv",
+    "density.vtu",
+    "resource.txt",
+    "run.log",
+    "design.csv",
+    "design.json"
+  ],
+  "run_settings": {
+    "backend": "serial",
+    "optimizer": "OC",
+    "linear_solver": "CGJacobi",
+    "operator_representation": "assembled",
+    "threads": 1,
+    "memory_limit_bytes": 4294967296,
+    "time_limit_seconds": 120,
+    "realization": false
+  }
+}

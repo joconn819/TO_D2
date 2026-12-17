@@ -4,16 +4,36 @@
   "title": "TO_D2 benchmark manifest",
   "type": "object",
   "required": [
-    "format", "schema_version", "id", "classification", "provenance",
-    "setup", "mesh", "filter", "initial_design", "tolerances",
-    "expected_artifacts", "run_settings"
+    "format",
+    "schema_version",
+    "id",
+    "classification",
+    "provenance",
+    "setup",
+    "mesh",
+    "filter",
+    "initial_design",
+    "tolerances",
+    "expected_artifacts",
+    "run_settings"
   ],
   "properties": {
-    "format": {"const": "TO_D2_BENCHMARK_MANIFEST"},
-    "schema_version": {"const": 1},
-    "id": {"type": "string", "minLength": 1},
+    "format": {
+      "const": "TO_D2_BENCHMARK_MANIFEST"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
     "classification": {
-      "enum": ["reproduction", "adaptation", "internal reference"],
+      "enum": [
+        "reproduction",
+        "adaptation",
+        "internal reference"
+      ],
       "description": "reproduction: matches a cited published benchmark exactly; adaptation: modifies a published setup; internal reference: no published source."
     },
     "classification_detail": {
@@ -23,106 +43,275 @@
     "provenance": {
       "type": "object",
       "required": [
-        "case", "case_sha256", "source_revision", "source_worktree_dirty",
-        "executable_sha256", "created_utc"
+        "case",
+        "case_sha256",
+        "source_revision",
+        "source_worktree_dirty",
+        "executable_sha256",
+        "created_utc"
       ],
       "properties": {
-        "case": {"type": "string", "minLength": 1},
-        "case_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-        "source_revision": {"type": ["string", "null"]},
-        "source_worktree_dirty": {"type": ["boolean", "null"]},
-        "executable_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
-        "created_utc": {"type": "string", "format": "date-time"},
-        "report": {"type": "string"},
-        "comparison": {"type": "string"},
-        "source_citation": {"type": ["string", "null"]}
+        "case": {
+          "type": "string",
+          "minLength": 1
+        },
+        "case_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_worktree_dirty": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "executable_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "created_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "report": {
+          "type": "string"
+        },
+        "comparison": {
+          "type": "string"
+        },
+        "source_citation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       },
       "additionalProperties": false
     },
     "setup": {
       "type": "object",
-      "required": ["physics", "dimension", "formulation", "units", "material", "load"],
+      "required": [
+        "physics",
+        "dimension",
+        "formulation",
+        "units",
+        "material",
+        "load"
+      ],
       "properties": {
-        "physics": {"enum": ["elasticity", "heat"]},
-        "dimension": {"enum": [2, 3]},
-        "formulation": {"enum": ["NAND", "SAND"]},
-        "benchmark": {"type": "string"},
+        "physics": {
+          "enum": [
+            "elasticity",
+            "heat"
+          ]
+        },
+        "dimension": {
+          "enum": [
+            2,
+            3
+          ]
+        },
+        "formulation": {
+          "enum": [
+            "NAND",
+            "SAND",
+            "local_transfer"
+          ],
+          "description": "NAND/SAND are the conformal density formulations. local_transfer is the structured local-elasticity/heat transfer path used by the bridge cases (projected OC-like update, no NAND/SAND formulation)."
+        },
+        "benchmark": {
+          "type": "string"
+        },
         "discretization": {
           "type": "object",
           "properties": {
-            "polynomial_degree": {"type": "integer", "minimum": 1},
-            "kinematics": {"type": "string"}
+            "polynomial_degree": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "kinematics": {
+              "type": "string"
+            }
           },
           "additionalProperties": true
         },
         "units": {
           "type": "object",
-          "required": ["length"],
+          "required": [
+            "length"
+          ],
           "properties": {
-            "length": {"type": "string", "minLength": 1},
-            "force": {"type": "string"},
-            "temperature": {"type": "string"},
-            "time": {"type": "string"}
+            "length": {
+              "type": "string",
+              "minLength": 1
+            },
+            "force": {
+              "type": "string"
+            },
+            "temperature": {
+              "type": "string"
+            },
+            "time": {
+              "type": "string"
+            }
           },
           "additionalProperties": true
         },
-        "material": {"type": "object", "minProperties": 1},
-        "load": {"type": "object", "minProperties": 1},
-        "response": {"type": "object"},
-        "constraints": {"type": "array"}
+        "material": {
+          "type": "object",
+          "minProperties": 1
+        },
+        "load": {
+          "type": "object",
+          "minProperties": 1
+        },
+        "response": {
+          "type": "object"
+        },
+        "constraints": {
+          "type": "array"
+        }
       },
       "additionalProperties": true
     },
     "mesh": {
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "properties": {
-        "type": {"enum": ["generated_rectangle", "generated_box", "gmsh"]},
-        "nx": {"type": "integer", "minimum": 1},
-        "ny": {"type": "integer", "minimum": 1},
-        "nz": {"type": "integer", "minimum": 1},
-        "width": {"type": "number", "exclusiveMinimum": 0},
-        "height": {"type": "number", "exclusiveMinimum": 0},
-        "depth": {"type": "number", "exclusiveMinimum": 0},
-        "file": {"type": "string"},
-        "physical_groups": {"type": "object"}
+        "type": {
+          "enum": [
+            "generated_rectangle",
+            "generated_box",
+            "gmsh"
+          ]
+        },
+        "nx": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ny": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "nz": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "depth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "file": {
+          "type": "string"
+        },
+        "physical_groups": {
+          "type": "object"
+        }
       },
       "additionalProperties": true
     },
     "filter": {
       "type": "object",
-      "required": ["filter_radius"],
+      "required": [
+        "filter_radius"
+      ],
       "properties": {
-        "filter_radius": {"type": "number", "exclusiveMinimum": 0},
-        "design_filter": {"type": "string"},
-        "filter_storage": {"enum": ["csr", "on_the_fly"]},
-        "minimum_density": {"type": "number", "minimum": 0}
+        "filter_radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "design_filter": {
+          "type": "string"
+        },
+        "filter_storage": {
+          "enum": [
+            "csr",
+            "on_the_fly"
+          ]
+        },
+        "minimum_density": {
+          "type": "number",
+          "minimum": 0
+        }
       },
       "additionalProperties": true
     },
     "initial_design": {
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "properties": {
-        "type": {"enum": ["uniform", "file"]},
-        "density": {"type": "number", "minimum": 0, "maximum": 1},
-        "file": {"type": "string"}
+        "type": {
+          "enum": [
+            "uniform",
+            "file"
+          ]
+        },
+        "density": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "file": {
+          "type": "string"
+        }
       },
       "additionalProperties": false
     },
     "tolerances": {
       "type": "object",
       "required": [
-        "volume_fraction", "change_tolerance",
-        "solver_relative_tolerance", "solver_maximum_iterations"
+        "volume_fraction",
+        "change_tolerance",
+        "solver_relative_tolerance",
+        "solver_maximum_iterations"
       ],
       "properties": {
-        "volume_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
-        "change_tolerance": {"type": "number", "minimum": 0},
-        "solver_relative_tolerance": {"type": "number", "exclusiveMinimum": 0},
-        "solver_maximum_iterations": {"type": "integer", "minimum": 1},
-        "residual_gate": {"type": "number", "exclusiveMinimum": 0},
-        "comparison_tolerance": {"type": "number", "exclusiveMinimum": 0}
+        "volume_fraction": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "change_tolerance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "solver_relative_tolerance": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "solver_maximum_iterations": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "residual_gate": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "comparison_tolerance": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
       },
       "additionalProperties": false
     },
@@ -132,27 +321,69 @@
       "uniqueItems": true,
       "items": {
         "enum": [
-          "resolved.json", "optimization.json", "timing.json",
-          "linear-solves.csv", "history.csv", "density.vtu",
-          "resource.txt", "run.log"
+          "resolved.json",
+          "optimization.json",
+          "timing.json",
+          "linear-solves.csv",
+          "history.csv",
+          "density.vtu",
+          "resource.txt",
+          "run.log",
+          "design.csv",
+          "design.json",
+          "density.csv",
+          "cell-centers.csv",
+          "domain-regions.json"
         ]
       }
     },
     "run_settings": {
       "type": "object",
       "required": [
-        "backend", "optimizer", "linear_solver", "operator_representation",
-        "threads", "memory_limit_bytes", "time_limit_seconds"
+        "backend",
+        "optimizer",
+        "linear_solver",
+        "operator_representation",
+        "threads",
+        "memory_limit_bytes",
+        "time_limit_seconds"
       ],
       "properties": {
-        "backend": {"enum": ["serial", "cuda"]},
-        "optimizer": {"type": "string", "minLength": 1},
-        "linear_solver": {"type": "string", "minLength": 1},
-        "operator_representation": {"enum": ["assembled", "matrix_free"]},
-        "threads": {"type": "integer", "minimum": 1},
-        "memory_limit_bytes": {"type": "integer", "minimum": 1},
-        "time_limit_seconds": {"type": "integer", "minimum": 1},
-        "realization": {"type": "boolean"}
+        "backend": {
+          "enum": [
+            "serial",
+            "cuda"
+          ]
+        },
+        "optimizer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linear_solver": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operator_representation": {
+          "enum": [
+            "assembled",
+            "matrix_free"
+          ]
+        },
+        "threads": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "memory_limit_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "time_limit_seconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "realization": {
+          "type": "boolean"
+        }
       },
       "additionalProperties": false
     }

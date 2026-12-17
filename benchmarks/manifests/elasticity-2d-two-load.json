@@ -1,0 +1,106 @@
+{
+  "format": "TO_D2_BENCHMARK_MANIFEST",
+  "schema_version": 1,
+  "id": "elasticity-2d-two-load",
+  "classification": "adaptation",
+  "classification_detail": "literature-inspired",
+  "provenance": {
+    "case": "cases/elasticity-two-load-cantilever-2d.json",
+    "case_sha256": "0528e4806726b2e05c4fd3684fd9bfc7085bf91ea47432715de58d3cd9feb313",
+    "source_revision": "65d8418c3a6a9cc042f9db356dd1b082ab45baae",
+    "source_worktree_dirty": false,
+    "executable_sha256": "7edc6224d2b0da2c0efa8da9c0863b79699750bd6486d0f6bda8b44cce88bd98",
+    "created_utc": "2026-12-16T03:01:12Z",
+    "report": "benchmarks/multiload-cantilever-reference-2d.md",
+    "comparison": "per-load equilibrium and weighted response",
+    "source_citation": null
+  },
+  "setup": {
+    "physics": "elasticity",
+    "dimension": 2,
+    "formulation": "NAND",
+    "benchmark": "cantilever",
+    "discretization": {
+      "polynomial_degree": 1,
+      "kinematics": "plane_strain"
+    },
+    "units": {
+      "length": "m",
+      "force": "N"
+    },
+    "material": {
+      "young_modulus": 1.0,
+      "poisson_ratio": 0.3
+    },
+    "load": {
+      "cases": [
+        {
+          "name": "upper-edge",
+          "weight": 0.5,
+          "vertical_traction": -1.0,
+          "patch": {
+            "center_y": 0.75,
+            "width_y": 0.2
+          }
+        },
+        {
+          "name": "lower-edge",
+          "weight": 0.5,
+          "vertical_traction": -1.0,
+          "patch": {
+            "center_y": 0.25,
+            "width_y": 0.2
+          }
+        }
+      ]
+    },
+    "response": {
+      "type": "compliance"
+    }
+  },
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 24,
+    "ny": 12,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "filter": {
+    "filter_radius": 0.15,
+    "design_filter": "two_field_density",
+    "filter_storage": "csr",
+    "minimum_density": 0.001
+  },
+  "initial_design": {
+    "type": "uniform",
+    "density": 0.4
+  },
+  "tolerances": {
+    "volume_fraction": 0.4,
+    "change_tolerance": 0.0,
+    "solver_relative_tolerance": 1e-09,
+    "solver_maximum_iterations": 2000,
+    "residual_gate": 1.1e-08,
+    "comparison_tolerance": 1e-08
+  },
+  "expected_artifacts": [
+    "resolved.json",
+    "optimization.json",
+    "timing.json",
+    "linear-solves.csv",
+    "history.csv",
+    "density.vtu",
+    "resource.txt",
+    "run.log"
+  ],
+  "run_settings": {
+    "backend": "serial",
+    "optimizer": "OC",
+    "linear_solver": "CGJacobi",
+    "operator_representation": "assembled",
+    "threads": 1,
+    "memory_limit_bytes": 4294967296,
+    "time_limit_seconds": 120,
+    "realization": false
+  }
+}

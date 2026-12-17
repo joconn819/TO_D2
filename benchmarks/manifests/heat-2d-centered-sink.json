@@ -1,0 +1,92 @@
+{
+  "format": "TO_D2_BENCHMARK_MANIFEST",
+  "schema_version": 1,
+  "id": "heat-2d-centered-sink",
+  "classification": "adaptation",
+  "classification_detail": "source-inspired adaptation",
+  "provenance": {
+    "case": "cases/heat-uniform-square-center-sink.json",
+    "case_sha256": "c3535abd28898d1da65fa5724daf2d02c1ce83e7deb083165bda6836f0335edb",
+    "source_revision": "65d8418c3a6a9cc042f9db356dd1b082ab45baae",
+    "source_worktree_dirty": false,
+    "executable_sha256": "7edc6224d2b0da2c0efa8da9c0863b79699750bd6486d0f6bda8b44cce88bd98",
+    "created_utc": "2026-12-16T03:01:12Z",
+    "report": "benchmarks/heat-uniform-square-center-sink-reference-results.md",
+    "comparison": "independent fixed-field response",
+    "source_citation": "Dirker-Meyer 2013, https://doi.org/10.1115/1.4024615"
+  },
+  "setup": {
+    "physics": "heat",
+    "dimension": 2,
+    "formulation": "NAND",
+    "benchmark": "uniform_square_center_sink",
+    "discretization": {
+      "polynomial_degree": 1,
+      "kinematics": "plane_strain"
+    },
+    "units": {
+      "length": "m",
+      "temperature": "K"
+    },
+    "material": {
+      "thermal_conductivity": 1.0
+    },
+    "load": {
+      "heat_source": 1.0,
+      "sink": {
+        "center_y": 0.5,
+        "width_y": 0.05
+      }
+    },
+    "response": {
+      "type": "thermal_compliance"
+    }
+  },
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 80,
+    "ny": 80,
+    "width": 1.0,
+    "height": 1.0
+  },
+  "filter": {
+    "filter_radius": 0.075,
+    "design_filter": "two_field_density",
+    "filter_storage": "csr",
+    "minimum_density": 0.001
+  },
+  "initial_design": {
+    "type": "uniform",
+    "density": 0.4
+  },
+  "tolerances": {
+    "volume_fraction": 0.4,
+    "change_tolerance": 0.0,
+    "solver_relative_tolerance": 1e-10,
+    "solver_maximum_iterations": 2000,
+    "residual_gate": 1.1e-08,
+    "comparison_tolerance": 1e-08
+  },
+  "expected_artifacts": [
+    "resolved.json",
+    "optimization.json",
+    "timing.json",
+    "linear-solves.csv",
+    "history.csv",
+    "density.vtu",
+    "resource.txt",
+    "run.log",
+    "design.csv",
+    "design.json"
+  ],
+  "run_settings": {
+    "backend": "serial",
+    "optimizer": "OC",
+    "linear_solver": "CGJacobi",
+    "operator_representation": "matrix_free",
+    "threads": 1,
+    "memory_limit_bytes": 4294967296,
+    "time_limit_seconds": 120,
+    "realization": false
+  }
+}

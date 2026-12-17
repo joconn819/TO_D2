@@ -1,0 +1,89 @@
+{
+  "format": "TO_D2_BENCHMARK_MANIFEST",
+  "schema_version": 1,
+  "id": "elasticity-2d-bridge",
+  "classification": "adaptation",
+  "classification_detail": "source-inspired adaptation",
+  "provenance": {
+    "case": "cases/bridge-local-elasticity-2d.json",
+    "case_sha256": "dd13daf9c952501cbb00acf049dd4a8910b3b38302b33b3c8bc100bbccd31ff2",
+    "source_revision": "65d8418c3a6a9cc042f9db356dd1b082ab45baae",
+    "source_worktree_dirty": false,
+    "executable_sha256": "7edc6224d2b0da2c0efa8da9c0863b79699750bd6486d0f6bda8b44cce88bd98",
+    "created_utc": "2026-12-16T03:01:12Z",
+    "report": "benchmarks/bridge-topology-reference.md",
+    "comparison": "independent initial response relative error < 1e-8",
+    "source_citation": "Zegard and Paulino, Bridging topology optimization and additive manufacturing, SMO 2016, Figure 12, https://paulino.scholar.princeton.edu/sites/g/files/toruqf6546/files/documents/SMO_16_BridgingTopologyOptimization_0.pdf#page=10"
+  },
+  "setup": {
+    "physics": "elasticity",
+    "dimension": 2,
+    "formulation": "local_transfer",
+    "benchmark": "local_elasticity_transfer",
+    "discretization": {
+      "polynomial_degree": 1,
+      "kinematics": "plane_strain"
+    },
+    "units": {
+      "length": "m",
+      "force": "N"
+    },
+    "material": {
+      "young_modulus": 1.0,
+      "void_modulus": 0.001,
+      "poisson_ratio": 0.3
+    },
+    "load": {
+      "vertical_traction": -0.2,
+      "clamp": "bottom_ends",
+      "loaded": "top"
+    },
+    "response": {
+      "type": "compliance"
+    },
+    "notes": "Structured local-elasticity transfer path (no NAND/SAND formulation): projected OC-like update with move limit and volume-target bisection, linear cone filter, direct SparseDirectUMFPACK solve, runner enforces free_residual <= 1e-8. analysis_refinement schedule: coarse at iteration 0, adaptive at iteration 2. No timing.json or linear-solves.csv are produced."
+  },
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 40,
+    "ny": 8,
+    "width": 5.0,
+    "height": 1.0,
+    "roles": "320 cells (0=design, 1=passive); bottom ends passive"
+  },
+  "filter": {
+    "filter_radius": 0.3,
+    "design_filter": "linear_cone"
+  },
+  "initial_design": {
+    "type": "uniform",
+    "density": 0.3
+  },
+  "tolerances": {
+    "volume_fraction": 0.3,
+    "change_tolerance": 0.0,
+    "solver_relative_tolerance": 1e-08,
+    "solver_maximum_iterations": 1,
+    "residual_gate": 1e-08,
+    "comparison_tolerance": 1e-08
+  },
+  "expected_artifacts": [
+    "resolved.json",
+    "optimization.json",
+    "history.csv",
+    "design.csv",
+    "density.vtu",
+    "resource.txt",
+    "run.log"
+  ],
+  "run_settings": {
+    "backend": "serial",
+    "optimizer": "projected_step",
+    "linear_solver": "SparseDirectUMFPACK",
+    "operator_representation": "assembled",
+    "threads": 1,
+    "memory_limit_bytes": 4294967296,
+    "time_limit_seconds": 120,
+    "realization": false
+  }
+}
