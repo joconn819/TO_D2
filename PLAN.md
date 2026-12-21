@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — displacement magnitude objective.** A 2D
+cantilever minimizes point displacement magnitude with MMA. Independent
+Serial/CUDA Q1 reanalysis agrees within 9.8e-9 relative error after five
+updates. See the [report](benchmarks/displacement-magnitude-objective.md).
+3D and broader response combinations remain open.
+
 **December 21 checkpoint — physical volume.** Generated 2D/3D cases
 accept physical-volume and fraction upper bounds and report their residuals.
 Independent VTU integration agrees within 8.4e-9 on Serial and CUDA.

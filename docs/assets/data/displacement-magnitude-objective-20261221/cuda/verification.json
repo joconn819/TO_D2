@@ -1,0 +1,19 @@
+{
+  "initial": {
+    "point_displacement": [
+      1.6204815267428784e-13,
+      -75.42534498404655
+    ],
+    "magnitude": 75.42534498404655,
+    "relative_error": 2.2573818269247169e-13
+  },
+  "final": {
+    "point_displacement": [
+      1.3944401189291967e-14,
+      -21.18685141728442
+    ],
+    "magnitude": 21.18685141728442,
+    "relative_error": 9.791535874771314e-09
+  },
+  "iterations": 5
+}

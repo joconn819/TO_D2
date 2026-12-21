@@ -1630,7 +1630,9 @@ namespace
     topd2::ElasticityDisplacementProjectionConstraint2D constraint;
     const auto &point = item->get_child("point");
     constraint.point = {{point.get<double>("x"), point.get<double>("y")}};
-    constraint.magnitude = magnitude.has_value();
+    constraint.magnitude = magnitude.has_value() ||
+      (objective != options.end() &&
+       item->get<std::string>("type", "") == "displacement_magnitude");
     if (!constraint.magnitude)
       {
         const auto &direction = item->get_child("direction");
@@ -4700,7 +4702,9 @@ int main(int argc, char **argv)
               (dimension != 2 || benchmark != "cantilever" ||
                formulation != topd2::OptimizationFormulation::nand ||
                required(options, "--response-type") !=
-                 (displacement_constraint->objective ? "displacement_projection" : "compliance") ||
+                 (displacement_constraint->objective ?
+                    (displacement_constraint->magnitude ? "displacement_magnitude" :
+                                                          "displacement_projection") : "compliance") ||
                (selected_design_filter != options.end() &&
                 selected_design_filter->second != "two_field_density")))
             throw std::invalid_argument(
@@ -5174,7 +5178,9 @@ int main(int argc, char **argv)
                 throw std::runtime_error("invalid optimization summary");
               std::ostringstream metric;
               metric << std::setprecision(17)
-                     << ",\n  \"objective_response\": {\"type\": \"displacement_projection\", "
+                     << ",\n  \"objective_response\": {\"type\": "
+                     << (displacement_constraint->magnitude ? "\"displacement_magnitude\", " :
+                                                              "\"displacement_projection\", ")
                      << "\"initial\": " << result.initial_displacement_projection
                      << ", \"final\": " << result.final_displacement_projection
                      << ", \"scale\": " << displacement_constraint->scale << "}";

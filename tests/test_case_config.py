@@ -14,6 +14,17 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_displacement_magnitude_objective_validation(self):
+        path = ROOT / "cases/elasticity-displacement-magnitude-objective-2d.json"
+        case = json.loads(path.read_text())
+        self.assertEqual(load_case(path)["response"]["type"], "displacement_magnitude")
+        for magnitude in ({}, {"point": {"x": 2, "y": 0}, "scale": 1},
+                          {"point": {"x": 0.5, "y": 0}, "scale": 0}):
+            with self.subTest(magnitude=magnitude):
+                case["response"]["magnitude"] = magnitude
+                with self.assertRaisesRegex(CaseConfigError, "response.magnitude"):
+                    load_case(self.write_case(case))
+
     def test_physical_volume_bounds(self):
         path = ROOT / "cases/volume-bound-elasticity-2d.json"
         case = json.loads(path.read_text())

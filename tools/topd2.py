@@ -1738,6 +1738,12 @@ def main():
                 "--elasticity-displacement-objective-json",
                 json.dumps(case["response"]["projection"], separators=(",", ":")),
             ])
+        elif case["response"]["type"] == "displacement_magnitude":
+            command.extend([
+                "--elasticity-displacement-objective-json",
+                json.dumps({**case["response"]["magnitude"], "type": "displacement_magnitude"},
+                           separators=(",", ":")),
+            ])
         if case["constraints"]:
             command.extend([
                 "--elasticity-constraints-json",

@@ -1968,8 +1968,8 @@ namespace topd2
         throw std::invalid_argument(
           "displacement objective requires one load and no response constraints or domain regions");
       if (displacement_constraint && displacement_constraint->magnitude &&
-          (displacement_constraint->objective || load_cases.size() != 1))
-        throw std::invalid_argument("displacement magnitude requires one load and is supported as a constraint");
+          load_cases.size() != 1)
+        throw std::invalid_argument("displacement magnitude requires one load");
       if (ks_stress_constraint &&
           !(std::isfinite(ks_stress_constraint->upper_bound) &&
             std::isfinite(ks_stress_constraint->scale) &&
@@ -3389,7 +3389,7 @@ namespace topd2
       result.has_displacement_constraint =
         displacement_constraint && !displacement_constraint->objective;
       result.has_displacement_magnitude_constraint =
-        result.has_displacement_constraint && displacement_constraint->magnitude;
+        displacement_constraint && displacement_constraint->magnitude;
       if (displacement_constraint)
         {
           result.initial_displacement_projection =
