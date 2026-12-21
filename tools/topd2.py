@@ -1182,8 +1182,10 @@ def main():
     if args.command == "validate":
         if args.explain:
             capabilities = optimizer_capabilities(case["optimizer"])
+            from case_explanation import explain_model
             report = {
                 "case": case,
+                "model": explain_model(case),
                 "optimizer_capabilities": {
                     "name": case["optimizer"],
                     "selected_formulation": case["formulation"],

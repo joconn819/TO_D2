@@ -28,3 +28,9 @@ python3 tools/topd2.py validate cases/templates/heat-volume-to-sink-2d.json --ex
 python3 tools/topd2.py run cases/templates/heat-volume-to-sink-2d.json \
   --executable build/repo-serial/projection-bin/topd2 --output-dir build/template-run
 ```
+
+The `--explain` report lists the selected model, optimizer capabilities,
+effective subdivisions and coordinate and unit conventions. Built-in patch
+coordinates and heat source boxes use normalized coordinates, while generated
+mesh origins, extents, regional bounds and filter radii use physical lengths.
+Supply a consistent unit system. The runner does not convert units.
