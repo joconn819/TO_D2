@@ -8,14 +8,15 @@
 
 namespace topd2
 {
-  // Single-rank Q1 operator on the imported quadrilateral mesh.
-  class PortableElasticityGmsh
+  // Single-rank Q1 elasticity on a quadrilateral or hexahedral mesh.
+  template <int dim>
+  class PortableElasticityQ1
   {
   public:
-    PortableElasticityGmsh(const dealii::DoFHandler<2> &dofs,
-                           const dealii::AffineConstraints<double> &constraints,
-                           double mu, double lambda);
-    ~PortableElasticityGmsh();
+    PortableElasticityQ1(const dealii::DoFHandler<dim> &dofs,
+                         const dealii::AffineConstraints<double> &constraints,
+                         double mu, double lambda);
+    ~PortableElasticityQ1();
     void set_stiffness(const std::vector<double> &active_cell_values);
     double solve(const dealii::Vector<double> &rhs, dealii::Vector<double> &solution,
                  double tolerance, unsigned int max_iterations, bool jacobi,
@@ -26,4 +27,6 @@ namespace topd2
     struct Impl;
     std::unique_ptr<Impl> impl;
   };
+
+  using PortableElasticityGmsh = PortableElasticityQ1<2>;
 }

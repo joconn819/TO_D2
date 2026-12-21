@@ -33,6 +33,16 @@ int main(int argc, char **argv)
           !std::isfinite(result.history.back().ks_stress) ||
           result.history.back().residual > 1e-8)
         throw std::runtime_error("3D L-bracket optimization smoke failed");
+      options.progress = {};
+      options.maximum_iterations = 2;
+      options.portable_matrix_free = true;
+      const auto portable = topd2::optimize_l_bracket_stress_3d(options);
+      if (portable.history.size() != 3 ||
+          (result.history.size() > 2 &&
+           std::abs(portable.final.compliance-result.history[2].compliance) >
+             1e-5 * result.history[2].compliance) ||
+          portable.final.relative_residual > 1e-10)
+        throw std::runtime_error("portable 3D bracket optimization mismatch");
       std::cout << std::setprecision(12) << "3D compliance "
                 << result.history.front().compliance << " -> "
                 << result.history.back().compliance << ", KS "

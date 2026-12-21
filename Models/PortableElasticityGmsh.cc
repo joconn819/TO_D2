@@ -20,29 +20,30 @@ namespace topd2
     using namespace dealii;
     using DeviceVector = LinearAlgebra::distributed::Vector<double, MemorySpace::Default>;
     using Field = Kokkos::View<double *, MemorySpace::Default::kokkos_space>;
-    using MF = Portable::MatrixFree<2, double>;
-    using FE = Portable::FEEvaluation<2, 1, 2, 2, double>;
+    template <int dim> using MF = Portable::MatrixFree<dim, double>;
+    template <int dim> using FE = Portable::FEEvaluation<dim, 1, 2, dim, double>;
 
+    template <int dim>
     struct Cell
     {
-      static constexpr unsigned int n_q_points = 4;
+      static constexpr unsigned int n_q_points = 1u << dim;
       const double *stiffness;
       double mu, lambda;
-      DEAL_II_HOST_DEVICE unsigned int index(const MF::Data *data) const
+      DEAL_II_HOST_DEVICE unsigned int index(const typename MF<dim>::Data *data) const
       {
-        return data->local_q_point_id(data->cell_index, 0) / 4;
+        return data->local_q_point_id(data->cell_index, 0) / n_q_points;
       }
-      DEAL_II_HOST_DEVICE void operator()(const MF::Data *data,
+      DEAL_II_HOST_DEVICE void operator()(const typename MF<dim>::Data *data,
         const Portable::DeviceVector<double> &src, Portable::DeviceVector<double> &dst) const
       {
-        FE fe(data);
+        FE<dim> fe(data);
         fe.read_dof_values(src);
         fe.evaluate(EvaluationFlags::gradients);
         const double k = stiffness[index(data)];
         data->for_each_quad_point([&](const int q) {
           const auto strain = fe.get_symmetric_gradient(q);
           auto stress = 2.*mu*strain;
-          for (unsigned int d = 0; d < 2; ++d)
+          for (unsigned int d = 0; d < dim; ++d)
             stress[d][d] += lambda*trace(strain);
           fe.submit_symmetric_gradient(k*stress, q);
         });
@@ -51,29 +52,31 @@ namespace topd2
       }
     };
 
+    template <int dim>
     struct Diagonal
     {
-      Cell cell;
-      DEAL_II_HOST_DEVICE void operator()(FE *fe, const int q) const
+      Cell<dim> cell;
+      DEAL_II_HOST_DEVICE void operator()(FE<dim> *fe, const int q) const
       {
         const double k = cell.stiffness[cell.index(fe->get_matrix_free_data())];
         const auto strain = fe->get_symmetric_gradient(q);
         auto stress = 2.*cell.mu*strain;
-        for (unsigned int d = 0; d < 2; ++d)
+        for (unsigned int d = 0; d < dim; ++d)
           stress[d][d] += cell.lambda*trace(strain);
         fe->submit_symmetric_gradient(k*stress, q);
       }
     };
 
+    template <int dim>
     struct Energy
     {
-      static constexpr unsigned int n_q_points = 4;
-      Cell cell;
+      static constexpr unsigned int n_q_points = 1u << dim;
+      Cell<dim> cell;
       double *energy;
-      DEAL_II_HOST_DEVICE void operator()(const MF::Data *data,
+      DEAL_II_HOST_DEVICE void operator()(const typename MF<dim>::Data *data,
         const Portable::DeviceVector<double> &src, Portable::DeviceVector<double> &) const
       {
-        FE fe(data);
+        FE<dim> fe(data);
         fe.read_dof_values(src);
         fe.evaluate(EvaluationFlags::gradients);
         const unsigned int i = cell.index(data);
@@ -87,11 +90,12 @@ namespace topd2
     };
   }
 
-  struct PortableElasticityGmsh::Impl
+  template <int dim>
+  struct PortableElasticityQ1<dim>::Impl
   {
-    MF data;
+    MF<dim> data;
     Field stiffness, energy;
-    Cell cell;
+    Cell<dim> cell;
     std::vector<unsigned int> active_to_portable;
     DeviceVector state, rhs, residual, scratch, correction, refinement;
     LinearAlgebra::distributed::Vector<double, MemorySpace::Host> host;
@@ -105,13 +109,14 @@ namespace topd2
     }
   };
 
-  PortableElasticityGmsh::PortableElasticityGmsh(
-    const DoFHandler<2> &dofs, const AffineConstraints<double> &constraints,
+  template <int dim>
+  PortableElasticityQ1<dim>::PortableElasticityQ1(
+    const DoFHandler<dim> &dofs, const AffineConstraints<double> &constraints,
     const double mu, const double lambda) : impl(std::make_unique<Impl>())
   {
-    MF::AdditionalData options;
+    typename MF<dim>::AdditionalData options;
     options.mapping_update_flags = update_values | update_gradients | update_quadrature_points;
-    impl->data.reinit(MappingQ1<2>(), dofs, constraints, QGauss<1>(2), options);
+    impl->data.reinit(MappingQ1<dim>(), dofs, constraints, QGauss<1>(2), options);
     const unsigned int n = dofs.get_triangulation().n_active_cells();
     impl->stiffness = Field("gmsh stiffness", n);
     impl->energy = Field("gmsh unit energy", n);
@@ -142,9 +147,11 @@ namespace topd2
     impl->data.initialize_dof_vector(impl->refinement);
   }
 
-  PortableElasticityGmsh::~PortableElasticityGmsh() = default;
+  template <int dim>
+  PortableElasticityQ1<dim>::~PortableElasticityQ1() = default;
 
-  void PortableElasticityGmsh::set_stiffness(const std::vector<double> &values)
+  template <int dim>
+  void PortableElasticityQ1<dim>::set_stiffness(const std::vector<double> &values)
   {
     if (values.size() != impl->active_to_portable.size())
       throw std::invalid_argument("portable stiffness size mismatch");
@@ -155,7 +162,8 @@ namespace topd2
     impl->diagonal_ready = false;
   }
 
-  double PortableElasticityGmsh::solve(const Vector<double> &rhs, Vector<double> &solution,
+  template <int dim>
+  double PortableElasticityQ1<dim>::solve(const Vector<double> &rhs, Vector<double> &solution,
                                         const double tolerance, const unsigned int max_iterations,
                                         const bool jacobi, const bool copy_solution)
   {
@@ -166,8 +174,8 @@ namespace topd2
       {
         auto &inverse = p.preconditioner.get_vector();
         p.data.initialize_dof_vector(inverse);
-        MatrixFreeTools::compute_diagonal<2, 1, 2, 2, double>(
-          p.data, inverse, Diagonal{p.cell}, EvaluationFlags::gradients, EvaluationFlags::gradients);
+        MatrixFreeTools::compute_diagonal<dim, 1, 2, dim, double>(
+          p.data, inverse, Diagonal<dim>{p.cell}, EvaluationFlags::gradients, EvaluationFlags::gradients);
         double *entries = inverse.get_values();
         Kokkos::parallel_for("gmsh invert diagonal", inverse.locally_owned_size(),
           KOKKOS_LAMBDA(const int i) { entries[i] = 1./entries[i]; });
@@ -206,19 +214,24 @@ namespace topd2
     return relative;
   }
 
-  double PortableElasticityGmsh::state_work() const
+  template <int dim>
+  double PortableElasticityQ1<dim>::state_work() const
   {
     return impl->rhs * impl->state;
   }
 
-  std::vector<double> PortableElasticityGmsh::unit_energies() const
+  template <int dim>
+  std::vector<double> PortableElasticityQ1<dim>::unit_energies() const
   {
     auto &p = *impl;
     Kokkos::deep_copy(p.energy, 0.);
-    p.data.cell_loop(Energy{p.cell, p.energy.data()}, p.state, p.scratch);
+    p.data.cell_loop(Energy<dim>{p.cell, p.energy.data()}, p.state, p.scratch);
     const auto host = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), p.energy);
     std::vector<double> result(p.active_to_portable.size());
     for (unsigned int i = 0; i < result.size(); ++i) result[i] = host(p.active_to_portable[i]);
     return result;
   }
+
+  template class PortableElasticityQ1<2>;
+  template class PortableElasticityQ1<3>;
 }

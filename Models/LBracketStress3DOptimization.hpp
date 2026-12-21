@@ -22,6 +22,7 @@ namespace topd2
     double stress_scale = 1;
     double ks_parameter = 2;
     bool volume_normalized_log_mean_exp = false;
+    bool portable_matrix_free = false;
     std::function<void(const LBracketStress3DIteration &)> progress;
   };
 
@@ -44,7 +45,7 @@ namespace topd2
     std::string stop_reason = "iteration_limit";
   };
 
-  // Bounded CPU Serial MMA pilot on the true-notch 3D bracket.
+  // Bounded MMA pilot on the true-notch 3D bracket.
   LBracketStress3DOptimizationResult optimize_l_bracket_stress_3d(
     const LBracketStress3DOptions &options);
 }

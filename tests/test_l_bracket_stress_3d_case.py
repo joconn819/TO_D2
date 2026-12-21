@@ -24,6 +24,16 @@ class LBracketStress3DCaseTests(unittest.TestCase):
     def test_valid_pilot(self):
         self.assertEqual(self.load()["mesh"]["effective_subdivisions"], [20, 20, 2])
 
+    def test_portable_pilot_contract(self):
+        self.case = json.loads(
+            (ROOT / "cases/l-bracket-3d-portable-ks-stress.json").read_text())
+        self.assertEqual(self.load()["linear_solver"], "CGJacobi")
+        self.case["backend"] = "cuda"
+        self.assertEqual(self.load()["backend"], "cuda")
+        self.case["linear_solver"] = "SparseDirectUMFPACK"
+        with self.assertRaises(CaseConfigError):
+            self.load()
+
     def test_valid_refined_normalized_pilot(self):
         self.case = json.loads(
             (ROOT / "cases/l-bracket-40x40x4-ks-stress-pilot.json").read_text())

@@ -304,8 +304,9 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             "kkt_failure_snapshot", "kkt_snapshot_qp", "kkt_snapshot_min_iterations",
             "kkt_snapshot")):
         parser.error("3D L-bracket stress pilot does not support KKT snapshots")
-    if args.backend not in (None, "serial"):
-        parser.error("3D L-bracket stress pilot requires the serial backend")
+    backend = args.backend or case["backend"]
+    if case["operator_representation"] == "assembled" and backend != "serial":
+        parser.error("assembled 3D L-bracket stress pilot requires the serial backend")
     executable = Path(args.executable)
     if not executable.is_file():
         parser.error(f"application executable not found: {executable}")
@@ -314,6 +315,7 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
     prefix = directory / case["name"]
     write_density = (args.density_output or case["outputs"]["density_field"]) != "none"
     resolved = deepcopy(case)
+    resolved["backend"] = backend
     resolved["outputs"]["directory"] = str(directory)
     resolved["outputs"]["density_field"] = "final" if write_density else "none"
     Path(str(prefix) + ".resolved.json").write_text(
@@ -331,6 +333,8 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             "--stress-upper-bound", str(stress["upper_bound"]),
             "--stress-scale", str(stress["scale"]),
             "--ks-parameter", str(stress["ks_parameter"]),
+            "--operator-representation", case["operator_representation"],
+            "--backend", backend,
             "--progress-path", str(prefix) + ".progress.csv",
         ]
         if stress.get("aggregation"):

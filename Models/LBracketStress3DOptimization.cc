@@ -36,7 +36,7 @@ namespace topd2
     result.density = result.design;
     result.final = evaluate_l_bracket_stress_3d(
       options.subdivisions, options.depth_subdivisions, result.density,
-      options.ks_parameter);
+      options.ks_parameter, options.portable_matrix_free);
     const auto normalize_stress_response = [&](LBracketStress3DResult &evaluation) {
       if (options.volume_normalized_log_mean_exp)
         evaluation.ks_maximum_stress -=
@@ -118,7 +118,7 @@ namespace topd2
               candidate_density[i] = density(i);
             candidate = evaluate_l_bracket_stress_3d(
               options.subdivisions, options.depth_subdivisions, candidate_density,
-              options.ks_parameter);
+              options.ks_parameter, options.portable_matrix_free);
             normalize_stress_response(candidate);
             if (candidate.volume_fraction <= options.volume_fraction + 1e-9 &&
                 candidate.ks_maximum_stress <= options.stress_upper_bound +

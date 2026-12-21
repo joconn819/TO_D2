@@ -1,4 +1,5 @@
 #include "../Models/LBracketStress3D.hpp"
+#include <Kokkos_Core.hpp>
 
 #include <cmath>
 #include <iomanip>
@@ -6,8 +7,9 @@
 #include <stdexcept>
 #include <vector>
 
-int main(int argc, char **)
+int main(int argc, char **argv)
 {
+  Kokkos::ScopeGuard kokkos(argc, argv);
   try
     {
       const bool refined = argc > 1;
@@ -31,6 +33,35 @@ int main(int argc, char **)
           minus[i] = density[i] - h*direction[i];
         }
       const auto base = topd2::evaluate_l_bracket_stress_3d(n, nz, density);
+      if (!refined)
+        {
+          const auto portable = topd2::evaluate_l_bracket_stress_3d(
+            n, nz, density, 2., true);
+          const auto gap = [](double a, double b) {
+            return std::abs(a-b)/std::max(1., std::abs(b));
+          };
+          double compliance_gradient_gap = 0., stress_gradient_gap = 0.;
+          for (unsigned int i = 0; i < count; ++i)
+            {
+              compliance_gradient_gap = std::max(compliance_gradient_gap,
+                gap(portable.compliance_density_gradient[i],
+                    base.compliance_density_gradient[i]));
+              stress_gradient_gap = std::max(stress_gradient_gap,
+                gap(portable.stress_density_gradient[i],
+                    base.stress_density_gradient[i]));
+            }
+          const double compliance_gap = gap(portable.compliance, base.compliance);
+          const double stress_gap = gap(portable.ks_maximum_stress, base.ks_maximum_stress);
+          if (compliance_gap > 1e-7 || stress_gap > 1e-7 ||
+              compliance_gradient_gap > 1e-6 || stress_gradient_gap > 1e-6 ||
+              portable.relative_residual > 1e-10)
+            throw std::runtime_error("portable 3D stress reference mismatch");
+          std::cout << std::setprecision(12) << "portable_compliance_gap=" << compliance_gap
+                    << " portable_stress_gap=" << stress_gap
+                    << " portable_compliance_gradient_gap=" << compliance_gradient_gap
+                    << " portable_stress_gradient_gap=" << stress_gradient_gap
+                    << " portable_residual=" << portable.relative_residual << '\n';
+        }
       const auto p = topd2::evaluate_l_bracket_stress_3d(n, nz, plus);
       const auto m = topd2::evaluate_l_bracket_stress_3d(n, nz, minus);
       double stress = 0, compliance = 0;

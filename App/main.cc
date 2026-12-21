@@ -3501,6 +3501,25 @@ namespace
     options.stress_scale = finite_number(arguments, "--stress-scale");
     options.ks_parameter = optional_finite_number(
       arguments, "--ks-parameter", options.ks_parameter);
+    const auto representation = selected_operator_representation(arguments);
+    if (representation == topd2::LinearOperatorRepresentation::matrix_free_cpu)
+      throw std::invalid_argument("3D bracket supports assembled or matrix_free");
+    options.portable_matrix_free =
+      representation == topd2::LinearOperatorRepresentation::matrix_free;
+    const auto backend = arguments.count("--backend") ? required(arguments, "--backend") : "serial";
+    if (backend != "serial" && backend != "cuda")
+      throw std::invalid_argument("--backend must be serial or cuda");
+    if (options.portable_matrix_free)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        if (backend != "cuda")
+#else
+        if (backend != "serial")
+#endif
+          throw std::invalid_argument("portable 3D bracket requires the build's default execution space");
+      }
+    else if (backend != "serial")
+      throw std::invalid_argument("assembled 3D bracket requires the serial backend");
     if (arguments.count("--stress-aggregation"))
       {
         const auto aggregation = required(arguments, "--stress-aggregation");

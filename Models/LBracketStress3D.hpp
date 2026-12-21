@@ -24,5 +24,5 @@ namespace topd2
   // Density is ordered x-fastest, then y, then z, over active cells only.
   LBracketStress3DResult evaluate_l_bracket_stress_3d(
     unsigned int n, unsigned int nz, const std::vector<double> &density,
-    double ks_parameter = 2.);
+    double ks_parameter = 2., bool portable_matrix_free = false);
 }

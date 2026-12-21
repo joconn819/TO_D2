@@ -1,4 +1,5 @@
 #include "LBracketStress3D.hpp"
+#include "PortableElasticityGmsh.hpp"
 #include "../Responses/ElasticityStress.hpp"
 #include "../Solvers/LinearSolver.hpp"
 
@@ -19,6 +20,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <memory>
 #include <limits>
 #include <set>
 #include <stdexcept>
@@ -28,7 +30,8 @@ namespace topd2
 {
   LBracketStress3DResult evaluate_l_bracket_stress_3d(
     const unsigned int n, const unsigned int nz,
-    const std::vector<double> &density, const double ks_parameter)
+    const std::vector<double> &density, const double ks_parameter,
+    const bool portable_matrix_free)
   {
     using namespace dealii;
     if (n < 20 || n > 100 || n % 20 || nz == 0 || nz > 10000 ||
@@ -70,10 +73,14 @@ namespace topd2
       dofs, 1, Functions::ZeroFunction<3>(3), constraints);
     constraints.close();
     DynamicSparsityPattern dynamic(dofs.n_dofs());
-    DoFTools::make_sparsity_pattern(dofs, dynamic, constraints, false);
     SparsityPattern pattern;
-    pattern.copy_from(dynamic);
-    SparseMatrix<double> matrix(pattern);
+    SparseMatrix<double> matrix;
+    if (!portable_matrix_free)
+      {
+        DoFTools::make_sparsity_pattern(dofs, dynamic, constraints, false);
+        pattern.copy_from(dynamic);
+        matrix.reinit(pattern);
+      }
     Vector<double> rhs(dofs.n_dofs()), solution(dofs.n_dofs()),
                    residual(dofs.n_dofs()), adjoint_rhs(dofs.n_dofs()),
                    adjoint(dofs.n_dofs());
@@ -108,6 +115,19 @@ namespace topd2
       index[order[i].second] = i;
     const double nu = .25, mu = 1/(2*(1+nu));
     const double lambda = nu/((1+nu)*(1-2*nu));
+    std::unique_ptr<PortableElasticityQ1<3>> portable;
+    if (portable_matrix_free)
+      {
+        portable = std::make_unique<PortableElasticityQ1<3>>(
+          dofs, constraints, mu, lambda);
+        std::vector<double> stiffness(order.size());
+        for (unsigned int active = 0; active < index.size(); ++active)
+          {
+            const double r = density[index[active]];
+            stiffness[active] = .001 + .999*r*r*r;
+          }
+        portable->set_stiffness(stiffness);
+      }
     double load_area = 0;
     for (const auto &cell : dofs.active_cell_iterators())
       {
@@ -119,6 +139,7 @@ namespace topd2
         local = 0.;
         load = 0.;
         fe.reinit(cell);
+        if (!portable)
         for (unsigned int q = 0; q < quadrature.size(); ++q)
           for (unsigned int i = 0; i < nd; ++i)
             for (unsigned int j = 0; j < nd; ++j)
@@ -141,16 +162,23 @@ namespace topd2
                 }
             }
         cell->get_dof_indices(indices);
-        constraints.distribute_local_to_global(local, load, indices, matrix, rhs);
+        if (portable)
+          constraints.distribute_local_to_global(load, indices, rhs);
+        else
+          constraints.distribute_local_to_global(local, load, indices, matrix, rhs);
       }
     if (std::abs(load_area - .01) > 1e-12)
       throw std::runtime_error("3D L-bracket load area mismatch");
     result.load_resultant = -100 * load_area;
-    const auto solve = solve_linear_system(matrix, rhs, solution,
-      LinearSolverType::sparse_direct, LinearSolverOptions{});
-    result.relative_residual = solve.relative_residual;
+    if (portable)
+      result.relative_residual = portable->solve(rhs, solution, 1e-10, 10000, true);
+    else
+      result.relative_residual = solve_linear_system(matrix, rhs, solution,
+        LinearSolverType::sparse_direct, LinearSolverOptions{}).relative_residual;
     result.compliance = rhs * solution;
     constraints.distribute(solution);
+    const auto portable_energy = portable ? portable->unit_energies() :
+      std::vector<double>();
 
     struct Sample
     {
@@ -218,8 +246,11 @@ namespace topd2
           }
         constraints.distribute_local_to_global(load, indices, adjoint_rhs);
       }
-    solve_linear_system(matrix, adjoint_rhs, adjoint,
-                        LinearSolverType::sparse_direct, LinearSolverOptions{});
+    if (portable)
+      portable->solve(adjoint_rhs, adjoint, 1e-10, 10000, true);
+    else
+      solve_linear_system(matrix, adjoint_rhs, adjoint,
+                          LinearSolverType::sparse_direct, LinearSolverOptions{});
     constraints.distribute(adjoint);
     result.stress_density_gradient.assign(order.size(), 0.);
     result.compliance_density_gradient.assign(order.size(), 0.);
@@ -244,6 +275,7 @@ namespace topd2
             cross_energy += (2*mu*scalar_product(strain,adjoint_strain) +
               lambda*trace(strain)*trace(adjoint_strain))*fe.JxW(q);
           }
+        if (portable) energy = portable_energy[cell->active_cell_index()];
         result.compliance_density_gradient[c] = -derivative*energy;
         result.stress_density_gradient[c] = -derivative*cross_energy;
       }

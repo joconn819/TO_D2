@@ -1231,12 +1231,19 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
             raise CaseConfigError(f"unsupported 3D L-bracket pilot {section} settings")
     fixed = {
         "physics": "elasticity", "dimension": 3, "formulation": "NAND",
-        "optimizer": "MMA", "linear_solver": "SparseDirectUMFPACK",
-        "operator_representation": "assembled", "backend": "serial",
+        "optimizer": "MMA",
     }
     for key, value in fixed.items():
         if resolved[key] != value:
             raise CaseConfigError(f"3D L-bracket pilot requires {key}={value}")
+    operator = resolved["operator_representation"]
+    if not ((operator == "assembled" and
+             resolved["linear_solver"] == "SparseDirectUMFPACK" and
+             resolved["backend"] == "serial") or
+            (operator == "matrix_free" and resolved["linear_solver"] == "CGJacobi" and
+             resolved["backend"] in {"serial", "cuda"})):
+        raise CaseConfigError("3D L-bracket pilot requires assembled Serial direct "
+                              "or portable matrix_free CGJacobi")
     mesh = resolved["mesh"]
     n, nz = mesh["nx"], mesh["nz"]
     if (mesh["type"] != "generated_box" or type(n) is not int or n not in (20, 40, 60)

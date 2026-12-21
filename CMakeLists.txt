@@ -243,7 +243,7 @@ if(BUILD_TESTING)
   endif()
   add_executable(test_l_bracket_stress_3d_optimization
     tests/test_l_bracket_stress_3d_optimization.cc Models/LBracketStress3D.cc
-    Models/LBracketStress3DOptimization.cc)
+    Models/LBracketStress3DOptimization.cc Models/PortableElasticityGmsh.cc)
   deal_ii_setup_target(test_l_bracket_stress_3d_optimization)
   target_link_libraries(test_l_bracket_stress_3d_optimization Kokkos::kokkos)
   add_test(NAME l_bracket_stress_3d_optimization
@@ -251,8 +251,10 @@ if(BUILD_TESTING)
   set_tests_properties(l_bracket_stress_3d_optimization PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
   add_executable(test_l_bracket_stress_3d
-    tests/test_l_bracket_stress_3d.cc Models/LBracketStress3D.cc)
+    tests/test_l_bracket_stress_3d.cc Models/LBracketStress3D.cc
+    Models/PortableElasticityGmsh.cc)
   deal_ii_setup_target(test_l_bracket_stress_3d)
+  target_link_libraries(test_l_bracket_stress_3d Kokkos::kokkos)
   add_test(NAME l_bracket_stress_3d COMMAND test_l_bracket_stress_3d)
   add_test(NAME l_bracket_stress_3d_refined
     COMMAND test_l_bracket_stress_3d --refined)
