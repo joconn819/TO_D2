@@ -2464,8 +2464,10 @@ namespace
       return topd2::LinearOperatorRepresentation::matrix_free;
     if (name == "matrix_free_cpu")
       return topd2::LinearOperatorRepresentation::matrix_free_cpu;
+    if (name == "matrix_free_portable")
+      return topd2::LinearOperatorRepresentation::matrix_free_portable;
     throw std::invalid_argument(
-      "--operator-representation must be assembled, matrix_free, or matrix_free_cpu");
+      "--operator-representation must be assembled, matrix_free, matrix_free_cpu, or matrix_free_portable");
   }
 
   topd2::OptimizerType selected_optimizer(
@@ -3502,7 +3504,8 @@ namespace
     options.ks_parameter = optional_finite_number(
       arguments, "--ks-parameter", options.ks_parameter);
     const auto representation = selected_operator_representation(arguments);
-    if (representation == topd2::LinearOperatorRepresentation::matrix_free_cpu)
+    if (representation != topd2::LinearOperatorRepresentation::assembled &&
+        representation != topd2::LinearOperatorRepresentation::matrix_free)
       throw std::invalid_argument("3D bracket supports assembled or matrix_free");
     options.portable_matrix_free =
       representation == topd2::LinearOperatorRepresentation::matrix_free;
@@ -3802,7 +3805,8 @@ int main(int argc, char **argv)
             options, "--iterations", problem.maximum_iterations);
           problem.solver = selected_solver(options);
           const auto gmsh_operator = selected_operator_representation(options);
-          if (gmsh_operator == topd2::LinearOperatorRepresentation::matrix_free_cpu)
+          if (gmsh_operator != topd2::LinearOperatorRepresentation::assembled &&
+              gmsh_operator != topd2::LinearOperatorRepresentation::matrix_free)
             throw std::invalid_argument("Gmsh elasticity supports assembled or matrix_free");
           problem.portable_matrix_free =
             gmsh_operator == topd2::LinearOperatorRepresentation::matrix_free;
@@ -4219,6 +4223,18 @@ int main(int argc, char **argv)
       const topd2::LinearSolverType linear_solver = selected_solver(options);
       const auto operator_representation =
         selected_operator_representation(options);
+      if (operator_representation ==
+          topd2::LinearOperatorRepresentation::matrix_free_portable)
+        {
+          if (physics != "heat" || (dimension != 2 && dimension != 3) || polynomial_degree != 1)
+            throw std::invalid_argument("portable heat requires 2D or 3D Q1 heat");
+#if defined(KOKKOS_ENABLE_CUDA)
+          if (!use_cuda)
+#else
+          if (use_cuda)
+#endif
+            throw std::invalid_argument("portable heat requires the build's default execution space");
+        }
       const std::uint64_t base_maximum_cells = dimension == 2 ?
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 8192 : 65536);

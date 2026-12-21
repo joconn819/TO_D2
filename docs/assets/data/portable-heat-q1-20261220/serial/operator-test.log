@@ -1,0 +1,4 @@
+portable_heat_3d_compliance_gap=0 portable_heat_3d_response_gap=4.53981e-14 portable_heat_3d_energy_gap=3.14521e-12 portable_heat_3d_sensitivity_gap=2.84456e-12 portable_heat_3d_residual=2.61453e-11
+portable_heat_compliance_gap=2.04908e-14 portable_heat_ks_gap=1.72549e-13 portable_heat_energy_gap=3.02902e-09 portable_heat_sensitivity_gap=2.91652e-09 portable_heat_residual=6.30551e-11
+Independent L-shaped KS reference on serial: response absolute error=1.08002e-12, maximum conductivity-gradient error=3.0056e-12, relative gradient L2 error=6.89384e-14
+heat NAND optimization and response gradients passed on serial

@@ -26,7 +26,8 @@ namespace topd2
   {
     assembled,
     matrix_free,
-    matrix_free_cpu
+    matrix_free_cpu,
+    matrix_free_portable
   };
 
   enum class LinearPreconditionerType

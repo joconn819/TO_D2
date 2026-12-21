@@ -116,6 +116,93 @@ namespace
       "central-half-internal-adaptation", 0.25, 0.75, 0.25, 0.75,
       "ks_maximum_temperature", 2.0};
     const auto gmsh_ks_result = topd2::solve_heat(gmsh_ks_reference);
+#if defined(KOKKOS_ENABLE_CUDA)
+    const bool test_portable_heat = backend == "cuda";
+#else
+    const bool test_portable_heat = backend == "serial";
+#endif
+    if (test_portable_heat)
+      {
+        topd2::HeatProblem3D cube;
+        cube.subdivisions_x = 4;
+        cube.subdivisions_y = 3;
+        cube.subdivisions_z = 2;
+        cube.source = [](const dealii::Point<3> &p) { return 1. + p[1]; };
+        cube.boundaries = {
+          {0, topd2::HeatBoundaryType::dirichlet,
+           [](const dealii::Point<3> &) { return 0.; }},
+          {1, topd2::HeatBoundaryType::insulated, {}},
+          {2, topd2::HeatBoundaryType::insulated, {}},
+          {3, topd2::HeatBoundaryType::insulated, {}},
+          {4, topd2::HeatBoundaryType::insulated, {}},
+          {5, topd2::HeatBoundaryType::insulated, {}}};
+        cube.mean_temperature_region = {
+          "hot", 0.25, 0.75, 0., 1., 0., 1.};
+        for (unsigned int i = 0; i < 24; ++i)
+          cube.cell_conductivity.push_back(0.3 + 0.02*i);
+        const auto cube_reference = topd2::solve_heat_3d(cube);
+        cube.operator_representation =
+          topd2::LinearOperatorRepresentation::matrix_free_portable;
+        cube.linear_solver = topd2::LinearSolverType::cg_jacobi;
+        const auto cube_portable = topd2::solve_heat_3d(cube);
+        const auto cube_gap = [](double a, double b) {
+          return std::abs(a-b)/std::max(1., std::abs(b));
+        };
+        double cube_energy_gap = 0., cube_sensitivity_gap = 0.;
+        for (unsigned int i = 0; i < 24; ++i)
+          {
+            cube_energy_gap = std::max(cube_energy_gap, cube_gap(
+              cube_portable.cell_gradient_energy[i], cube_reference.cell_gradient_energy[i]));
+            cube_sensitivity_gap = std::max(cube_sensitivity_gap, cube_gap(
+              cube_portable.cell_conductivity_sensitivities[i],
+              cube_reference.cell_conductivity_sensitivities[i]));
+          }
+        const double cube_objective_gap = cube_gap(cube_portable.compliance, cube_reference.compliance);
+        const double cube_response_gap = cube_gap(cube_portable.mean_temperature, cube_reference.mean_temperature);
+        if (cube_objective_gap > 1e-7 || cube_response_gap > 1e-7 ||
+            cube_energy_gap > 1e-6 || cube_sensitivity_gap > 1e-6 ||
+            cube_portable.state_solve_diagnostics.relative_residual > 1e-10 ||
+            cube_portable.adjoint_solve_diagnostics.relative_residual > 1e-10)
+          throw std::runtime_error("portable 3D heat response mismatch");
+        std::cout << "portable_heat_3d_compliance_gap=" << cube_objective_gap
+                  << " portable_heat_3d_response_gap=" << cube_response_gap
+                  << " portable_heat_3d_energy_gap=" << cube_energy_gap
+                  << " portable_heat_3d_sensitivity_gap=" << cube_sensitivity_gap
+                  << " portable_heat_3d_residual="
+                  << cube_portable.state_solve_diagnostics.relative_residual << '\n';
+        auto portable_problem = gmsh_ks_reference;
+        portable_problem.operator_representation =
+          topd2::LinearOperatorRepresentation::matrix_free_portable;
+        portable_problem.linear_solver = topd2::LinearSolverType::cg_jacobi;
+        portable_problem.linear_solver_options.maximum_iterations = 10000;
+        const auto portable = topd2::solve_heat(portable_problem);
+        const auto gap = [](double a, double b) {
+          return std::abs(a-b)/std::max(1., std::abs(b));
+        };
+        double energy_gap = 0., sensitivity_gap = 0.;
+        for (unsigned int i = 0; i < gmsh_ks_result.cell_gradient_energy.size(); ++i)
+          {
+            energy_gap = std::max(energy_gap, gap(portable.cell_gradient_energy[i],
+                                                 gmsh_ks_result.cell_gradient_energy[i]));
+            sensitivity_gap = std::max(sensitivity_gap,
+              gap(portable.cell_conductivity_sensitivities[i],
+                  gmsh_ks_result.cell_conductivity_sensitivities[i]));
+          }
+        if (gap(portable.compliance, gmsh_ks_result.compliance) > 1e-7 ||
+            gap(portable.ks_maximum_temperature, gmsh_ks_result.ks_maximum_temperature) > 1e-7 ||
+            energy_gap > 1e-6 || sensitivity_gap > 1e-6 ||
+            portable.state_solve_diagnostics.relative_residual > 1e-10 ||
+            portable.adjoint_solve_diagnostics.relative_residual > 1e-10)
+          throw std::runtime_error("portable imported heat response mismatch");
+        std::cout << "portable_heat_compliance_gap="
+                  << gap(portable.compliance, gmsh_ks_result.compliance)
+                  << " portable_heat_ks_gap="
+                  << gap(portable.ks_maximum_temperature, gmsh_ks_result.ks_maximum_temperature)
+                  << " portable_heat_energy_gap=" << energy_gap
+                  << " portable_heat_sensitivity_gap=" << sensitivity_gap
+                  << " portable_heat_residual="
+                  << portable.state_solve_diagnostics.relative_residual << '\n';
+      }
     double maximum_sensitivity_error = 0.0;
     double sensitivity_error_squared = 0.0;
     double reference_sensitivity_squared = 0.0;

@@ -1969,11 +1969,19 @@ def load_case(path):
     if resolved["linear_solver"].startswith("CG") and resolved["operator"] != "symmetric":
         raise CaseConfigError("CG requires a symmetric operator")
     if resolved["operator_representation"] not in {
-        "assembled", "matrix_free", "matrix_free_cpu"
+        "assembled", "matrix_free", "matrix_free_cpu", "matrix_free_portable"
     }:
         raise CaseConfigError(
-            "operator_representation must be assembled, matrix_free, or matrix_free_cpu"
+            "operator_representation must be assembled, matrix_free, matrix_free_cpu, or matrix_free_portable"
         )
+    if resolved["operator_representation"] == "matrix_free_portable":
+        if (resolved["physics"] != "heat" or resolved["dimension"] not in (2, 3) or
+                resolved["discretization"]["polynomial_degree"] != 1 or
+                resolved["formulation"] != "NAND" or
+                resolved["linear_solver"] not in {"CG", "CGJacobi"} or
+                resolved["preconditioner"] != "automatic"):
+            raise CaseConfigError("matrix_free_portable requires 2D or 3D Q1 NAND heat, "
+                                  "CG or CGJacobi, and automatic preconditioning")
     if resolved["operator_representation"] == "matrix_free_cpu":
         native_matrix_free_supported = (
             resolved["physics"] == "elasticity"
@@ -2496,10 +2504,11 @@ def load_case(path):
               resolved["run_mode"] != "optimization" or
               resolved["optimizer"] not in {"OC", "MMA"} or
               resolved["discretization"]["polynomial_degree"] != 1 or
-              resolved["operator_representation"] != "assembled"):
+              resolved["operator_representation"] not in
+                {"assembled", "matrix_free_portable"}):
             raise CaseConfigError(
                 "Gmsh optimization currently supports 2D Q1 NAND heat "
-                "volume_to_sink cases with OC or MMA and assembled operators"
+                "volume_to_sink cases with OC or MMA and assembled or portable operators"
             )
         mesh_file = mesh["file"]
         if (not isinstance(mesh_file, str) or not mesh_file.strip() or

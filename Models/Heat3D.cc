@@ -1,4 +1,5 @@
 #include "Heat.hpp"
+#include "PortableHeatQ1.hpp"
 
 #include "../Design/DensityFilter3D.hpp"
 #include "DesignMetrics.hpp"
@@ -269,6 +270,18 @@ namespace topd2
     if (problem.polynomial_degree > 1 &&
         problem.operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
       throw std::invalid_argument("Q2 3D heat does not support matrix_free_cpu");
+    const bool use_portable = problem.operator_representation ==
+      LinearOperatorRepresentation::matrix_free_portable;
+    if (use_portable &&
+        (problem.polynomial_degree != 1 ||
+         (problem.linear_solver != LinearSolverType::cg &&
+          problem.linear_solver != LinearSolverType::cg_jacobi) ||
+         problem.linear_solver_options.preconditioner !=
+           LinearPreconditionerType::automatic))
+      throw std::invalid_argument(
+        "portable 3D heat requires Q1, CG or CGJacobi, and automatic preconditioning");
+    if (use_portable && !Kokkos::is_initialized())
+      throw std::logic_error("Kokkos must be initialized for portable heat");
     const std::size_t n_cells = static_cast<std::size_t>(problem.subdivisions_x) *
       problem.subdivisions_y * problem.subdivisions_z;
     if (!problem.cell_conductivity.empty() &&
@@ -373,6 +386,8 @@ namespace topd2
                                                    constraints);
         }
     constraints.close();
+    if (use_portable && constraints.has_inhomogeneities())
+      throw std::invalid_argument("portable heat requires homogeneous Dirichlet data");
 
     std::unique_ptr<SparsityPattern> sparsity;
     std::unique_ptr<SparseMatrix<double>> matrix;
@@ -389,7 +404,7 @@ namespace topd2
         matrix = std::make_unique<SparseMatrix<double>>(*sparsity);
       }
     else if (problem.operator_representation !=
-             LinearOperatorRepresentation::matrix_free)
+               LinearOperatorRepresentation::matrix_free && !use_portable)
       throw std::invalid_argument("unsupported 3D heat operator representation");
     if (problem.operator_representation ==
           LinearOperatorRepresentation::matrix_free &&
@@ -495,6 +510,7 @@ namespace topd2
 
     std::function<LinearSolveDiagnostics(const Vector<double> &, Vector<double> &)>
       solve_state;
+    std::shared_ptr<PortableHeatQ1<3>> portable;
     if (matrix)
       {
         auto linear_solver =
@@ -503,6 +519,25 @@ namespace topd2
         solve_state = [linear_solver](const Vector<double> &source,
                                       Vector<double> &destination) {
           return linear_solver->solve(source, destination);
+        };
+      }
+    else if (use_portable)
+      {
+        portable = std::make_shared<PortableHeatQ1<3>>(dof_handler, constraints);
+        std::vector<double> conductivity = problem.cell_conductivity;
+        if (conductivity.empty())
+          conductivity.assign(n_cells, problem.conductivity);
+        portable->set_conductivity(conductivity);
+        const auto solver = problem.linear_solver;
+        const auto options = problem.linear_solver_options;
+        solve_state = [portable, solver, options](const Vector<double> &source,
+                                                 Vector<double> &destination) {
+          LinearSolveDiagnostics diagnostics;
+          diagnostics.relative_residual = portable->solve(
+            source, destination, options.relative_tolerance, options.maximum_iterations,
+            solver == LinearSolverType::cg_jacobi);
+          diagnostics.iterations = portable->last_iterations();
+          return diagnostics;
         };
       }
     else
@@ -552,6 +587,8 @@ namespace topd2
             }
       }
     result.state_solve_diagnostics = solve_state(rhs, solution);
+    const auto portable_energy = portable ? portable->unit_energies() :
+      std::vector<double>();
     constraints.distribute(solution);
     result.dofs = dof_handler.n_dofs();
     result.compliance = rhs * solution;
@@ -660,16 +697,20 @@ namespace topd2
               sensitivity;
           }
       }
-    result.cell_gradient_energy.assign(n_cells, 0.0);
+    result.cell_gradient_energy = portable ? portable_energy :
+      std::vector<double>(n_cells, 0.0);
     std::vector<Tensor<1, 3>> temperature_gradients(fe_values.n_quadrature_points);
 
     for (const auto &cell : dof_handler.active_cell_iterators())
       {
         fe_values.reinit(cell);
-        fe_values.get_function_gradients(solution, temperature_gradients);
-        for (const unsigned int q : fe_values.quadrature_point_indices())
-          result.cell_gradient_energy[cell->active_cell_index()] +=
-            temperature_gradients[q].norm_square() * fe_values.JxW(q);
+        if (!portable)
+          {
+            fe_values.get_function_gradients(solution, temperature_gradients);
+            for (const unsigned int q : fe_values.quadrature_point_indices())
+              result.cell_gradient_energy[cell->active_cell_index()] +=
+                temperature_gradients[q].norm_square() * fe_values.JxW(q);
+          }
         const double conductivity = problem.cell_conductivity.empty() ?
           problem.conductivity :
           problem.cell_conductivity[cell->active_cell_index()];

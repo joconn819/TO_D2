@@ -60,7 +60,7 @@ add_executable(topd2
   Models/LBracketStress3DOptimization.cc
   Models/ElasticityGmshSolidReanalysis.cc
   Models/Elasticity3D.cc
-  Models/Heat.cc
+  Models/Heat.cc Models/PortableHeatQ1.cc
   Models/LocalHeatTransfer.cc
   Models/LocalHeatTransfer3D.cc
   Models/LocalElasticityTransfer.cc
@@ -358,7 +358,7 @@ if(BUILD_TESTING)
   set_tests_properties(local_elasticity_transfer PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
   add_executable(test_heat_optimization
-    tests/test_heat_optimization.cc Models/Heat.cc)
+    tests/test_heat_optimization.cc Models/Heat.cc Models/Heat3D.cc Models/PortableHeatQ1.cc)
   deal_ii_setup_target(test_heat_optimization)
   target_compile_definitions(test_heat_optimization PRIVATE
     TO_D2_CASES_DIR="${CMAKE_SOURCE_DIR}/cases"
@@ -713,7 +713,7 @@ if(BUILD_TESTING)
 
   if(NOT Kokkos_ENABLE_CUDA)
     add_executable(test_heat_sand
-      tests/test_heat_sand.cc Models/HeatSAND.cc Models/Heat.cc)
+      tests/test_heat_sand.cc Models/HeatSAND.cc Models/Heat.cc Models/PortableHeatQ1.cc)
     deal_ii_setup_target(test_heat_sand)
     target_link_libraries(test_heat_sand Kokkos::kokkos)
     add_test(NAME heat_sand_actions COMMAND test_heat_sand)

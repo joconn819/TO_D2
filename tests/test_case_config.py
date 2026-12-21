@@ -2756,6 +2756,25 @@ class CaseConfigTests(unittest.TestCase):
         )
         self.assertEqual(case["operator_representation"], "matrix_free")
 
+    def test_portable_heat_operator_contract(self):
+        base = {
+            "name": "portable-heat",
+            "physics": "heat",
+            "linear_solver": "CGJacobi",
+            "operator_representation": "matrix_free_portable",
+            "mesh": {"type": "generated_rectangle", "nx": 4, "ny": 4,
+                     "width": 1.0, "height": 1.0},
+        }
+        self.assertEqual(load_case(self.write_case(base))["operator_representation"],
+                         "matrix_free_portable")
+        for overrides in (
+                {"linear_solver": "SparseDirect"},
+                {"discretization": {"polynomial_degree": 2}},
+                {"preconditioner": "geometric_multigrid"},
+                {"physics": "elasticity"}):
+            with self.subTest(overrides=overrides), self.assertRaises(CaseConfigError):
+                load_case(self.write_case({**base, **overrides}))
+
     def test_accepts_unpreconditioned_cg_for_matrix_free_heat(self):
         case = load_case(self.write_case({
             "name": "matrix-free-heat-cg",

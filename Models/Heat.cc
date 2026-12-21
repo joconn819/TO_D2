@@ -1,4 +1,5 @@
 #include "Heat.hpp"
+#include "PortableHeatQ1.hpp"
 
 #include "../Design/DensityFilter.hpp"
 #include "DesignMetrics.hpp"
@@ -2539,8 +2540,23 @@ namespace topd2
         system_matrix = std::make_unique<SparseMatrix<double>>(*sparsity);
       }
     else if (problem.operator_representation !=
-             LinearOperatorRepresentation::matrix_free)
+               LinearOperatorRepresentation::matrix_free &&
+             problem.operator_representation !=
+               LinearOperatorRepresentation::matrix_free_portable)
       throw std::invalid_argument("unsupported heat operator representation");
+    const bool use_portable = problem.operator_representation ==
+      LinearOperatorRepresentation::matrix_free_portable;
+    if (use_portable &&
+        (problem.polynomial_degree != 1 ||
+         (problem.linear_solver != LinearSolverType::cg &&
+          problem.linear_solver != LinearSolverType::cg_jacobi) ||
+         problem.linear_solver_options.preconditioner !=
+           LinearPreconditionerType::automatic ||
+         constraints.has_inhomogeneities()))
+      throw std::invalid_argument(
+        "portable heat requires Q1, CG or CGJacobi, automatic preconditioning, and homogeneous Dirichlet data");
+    if (use_portable && !Kokkos::is_initialized())
+      throw std::logic_error("Kokkos must be initialized for portable heat");
     if (problem.operator_representation ==
           LinearOperatorRepresentation::matrix_free &&
         (problem.linear_solver == LinearSolverType::sparse_direct ||
@@ -2660,6 +2676,7 @@ namespace topd2
 
     std::function<LinearSolveDiagnostics(const Vector<double> &, Vector<double> &)>
       solve_state;
+    std::shared_ptr<PortableHeatQ1<2>> portable;
     if (system_matrix)
       {
         auto linear_solver =
@@ -2670,6 +2687,25 @@ namespace topd2
         solve_state = [linear_solver](const Vector<double> &right_hand_side,
                                       Vector<double> &solution) {
           return linear_solver->solve(right_hand_side, solution);
+        };
+      }
+    else if (use_portable)
+      {
+        portable = std::make_shared<PortableHeatQ1<2>>(dof_handler, constraints);
+        std::vector<double> conductivity = active_cell_conductivity;
+        if (conductivity.empty())
+          conductivity.assign(triangulation.n_active_cells(), problem.conductivity);
+        portable->set_conductivity(conductivity);
+        const auto solver = problem.linear_solver;
+        const auto options = problem.linear_solver_options;
+        solve_state = [portable, solver, options](const Vector<double> &rhs,
+                                                 Vector<double> &solution) {
+          LinearSolveDiagnostics diagnostics;
+          diagnostics.relative_residual = portable->solve(
+            rhs, solution, options.relative_tolerance, options.maximum_iterations,
+            solver == LinearSolverType::cg_jacobi);
+          diagnostics.iterations = portable->last_iterations();
+          return diagnostics;
         };
       }
     else
@@ -2747,6 +2783,8 @@ namespace topd2
           }
       }
     result.state_solve_diagnostics = solve_state(right_hand_side, solution);
+    const auto portable_energy = portable ? portable->unit_energies() :
+      std::vector<double>();
     constraints.distribute(solution);
 
     result.dofs = dof_handler.n_dofs();
@@ -2866,7 +2904,9 @@ namespace topd2
           }
       }
     result.cell_gradient_energy.assign(triangulation.n_active_cells(), 0.0);
-    for (const auto &cell : dof_handler.active_cell_iterators())
+    if (portable)
+      result.cell_gradient_energy = portable_energy;
+    else for (const auto &cell : dof_handler.active_cell_iterators())
       {
         fe_values.reinit(cell);
         std::vector<Tensor<1, 2>> temperature_gradients(

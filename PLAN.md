@@ -1,5 +1,17 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — portable heat integration.** The
+`matrix_free_portable` option now connects 2D imported and 3D generated Q1
+heat to the portable operator with CG or CG-Jacobi and homogeneous Dirichlet
+data. Serial and CUDA assembled-reference checks cover nonuniform
+conductivity, energy and temperature adjoints. Two-update case runs pass
+with maximum design differences of 1.33e−14 in 2D and 1.61e−15 in 3D.
+See [the report](benchmarks/portable-heat-q1.md) and
+[the evidence](docs/assets/data/portable-heat-q1-20261220/).
+State transfers, response assembly, adjoint contractions and boundary flux
+evaluation still use host data. Stage 5 remains open for broader options,
+transfer profiling and scale qualification.
+
 **December 20 checkpoint — 3D portable bracket integration.** The Q1
 portable elasticity operator now supports 3D and the true-notch stress pilot
 can select matrix-free CG-Jacobi. The assembled path remains available for
