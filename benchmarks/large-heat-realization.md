@@ -9,8 +9,10 @@ Thresholded and density volumes therefore differ.
 The grid-solid heat compliance is 0.0121225060. An independent TetGen/P1
 analysis with 42,073 tetrahedra gives 0.0120711748, a 0.4234% difference.
 Its relative free residual is 9.61e−11 and heat imbalance is 7.71e−13.
-One tetrahedral resolution was tested, so this does not establish mesh
-convergence. The density objective is 2.91010 and uses the density-dependent
+A second mesh with 60,982 tetrahedra gives 0.0120843822, a 0.3145%
+gap from grid-solid compliance and a 0.1094% change from the first mesh.
+The next requested refinement exceeded the existing 100,000-tetrahedron cap
+and was rejected. These two levels do not establish convergence. The density objective is 2.91010 and uses the density-dependent
 conductivity and the full design-domain source, which differ from the
 solid-only problem.
 
@@ -39,6 +41,9 @@ build/repo-serial/projection-bin/topd2 \
 python3 realization/remeshed_volume.py build/large-heat/solid.stl \
   build/large-heat/record.json build/large-heat/remesh --physics heat \
   --max-volume 0.00002 --levels 1 --reference build/large-heat/grid.json
+python3 realization/remeshed_volume.py build/large-heat/solid.stl \
+  build/large-heat/record.json build/large-heat/remesh-middle --physics heat \
+  --max-volume 0.00001 --levels 1 --reference build/large-heat/grid.json
 ```
 
 The [archive](../docs/assets/data/large-heat-realization-20261220/) contains

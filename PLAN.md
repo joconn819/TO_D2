@@ -1101,8 +1101,9 @@ Historical 512×256 runs include a multi-threaded assembled CG-SSOR baseline (33
 
 The 40³ portable heat result now exports a validated 17,988-voxel solid
 and independently remeshes to 42,073 tetrahedra. Heat balance passes and
-grid/remeshed compliance differs by 0.4234%. Resource measurements and the
-single-resolution limitation are recorded in the [large heat realization report](benchmarks/large-heat-realization.md).
+grid/remeshed compliance differs by 0.4234% and 0.3145% on two levels. The
+next refinement exceeded the 100,000-tetrahedron cap. Resource measurements
+and the refinement limit are recorded in the [large heat realization report](benchmarks/large-heat-realization.md).
 
 ### 4. Expand conformal inputs, design and nondesign domains, materials, responses, and optimizers
 
