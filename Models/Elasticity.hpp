@@ -107,12 +107,49 @@ namespace topd2
     double width_z = 0.2;
   };
 
+  struct ElasticityBodyForceGrid3D
+  {
+    std::array<double, 3> lower{}, upper{};
+    unsigned int nx = 0, ny = 0, nz = 0;
+    std::vector<std::array<double, 3>> values;
+
+    std::array<double, 3> evaluate(const double x, const double y,
+                                   const double z) const
+    {
+      const std::array<double, 3> point{{x, y, z}};
+      const std::array<unsigned int, 3> sizes{{nx, ny, nz}};
+      std::array<unsigned int, 3> index{};
+      std::array<double, 3> fraction{};
+      for (unsigned int axis = 0; axis < 3; ++axis)
+        {
+          const double u = std::clamp((point[axis] - lower[axis]) /
+            (upper[axis] - lower[axis]), 0.0, 1.0) * (sizes[axis] - 1);
+          index[axis] = std::min(static_cast<unsigned int>(u), sizes[axis] - 2);
+          fraction[axis] = u - index[axis];
+        }
+      std::array<double, 3> result{};
+      for (unsigned int k = 0; k < 2; ++k)
+        for (unsigned int j = 0; j < 2; ++j)
+          for (unsigned int i = 0; i < 2; ++i)
+            {
+              const double weight = (i ? fraction[0] : 1-fraction[0]) *
+                (j ? fraction[1] : 1-fraction[1]) *
+                (k ? fraction[2] : 1-fraction[2]);
+              const auto &value = values[((index[2]+k)*ny+index[1]+j)*nx+index[0]+i];
+              for (unsigned int c = 0; c < 3; ++c)
+                result[c] += weight * value[c];
+            }
+      return result;
+    }
+  };
+
   struct ElasticityLoadCase3D
   {
     std::string name;
     double weight = 1.0;
     double vertical_traction = -1.0;
     ElasticityLoadPatch3D patch;
+    std::optional<ElasticityBodyForceGrid3D> body_force;
   };
 
   struct ElasticityPatchResult

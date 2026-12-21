@@ -1,10 +1,10 @@
 # TO_D2 development plan
 
-**December 21 checkpoint — sampled elasticity force.** Generated 2D
+**December 21 checkpoint — sampled elasticity force.** Generated 2D/3D
 assembled cantilevers now accept aligned global Cartesian body-force grids.
 Independent Q1 integration and first OC updates pass on both backends.
 See the [report](benchmarks/elasticity-sampled-body-force.md).
-3D and imported mesh fields remain open.
+Imported mesh fields remain open.
 
 **December 21 checkpoint — reusable components.** A constrained elasticity
 template and explicit case resolve identically, including capability reports.

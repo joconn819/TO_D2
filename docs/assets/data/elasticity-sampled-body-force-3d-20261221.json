@@ -1,0 +1,18 @@
+[
+  {
+    "backend": "serial",
+    "initial_relative_error": 4.41870382058423e-14,
+    "final_relative_error": 4.0472270169808844e-08,
+    "resultant_error": 5.688200336284365e-16,
+    "reference_force_imbalance": 3.739975106971806e-12,
+    "reference_moment_imbalance": 3.103258995880765e-12
+  },
+  {
+    "backend": "cuda",
+    "initial_relative_error": 4.41870382058423e-14,
+    "final_relative_error": 4.047226926198815e-08,
+    "resultant_error": 5.688200336284365e-16,
+    "reference_force_imbalance": 3.739975106971806e-12,
+    "reference_moment_imbalance": 3.103258995880765e-12
+  }
+]

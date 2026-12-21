@@ -1690,7 +1690,7 @@ def main():
                 cli_load_cases = [dict(
                     name="default", weight=1.0,
                     vertical_traction=case["load"]["vertical_traction"],
-                    patch=patch, body_force=body_force_grid)]
+                    patch=patch, body_force_file=str(copy_path.resolve()))]
                 command.extend([
                     "--elasticity-load-cases-json",
                     json.dumps(cli_load_cases, separators=(",", ":")),

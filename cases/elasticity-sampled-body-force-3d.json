@@ -1,0 +1,42 @@
+{
+  "name": "elasticity-sampled-body-force-3d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "dimension": 3,
+  "formulation": "NAND",
+  "optimizer": "OC",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 8,
+    "ny": 4,
+    "nz": 4,
+    "width": 2.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": 0.0,
+    "sampled_body_force": "loads/cantilever-body-force-3d.json",
+    "patch": {
+      "center_y": 0.5,
+      "center_z": 0.5,
+      "width_y": 0.2,
+      "width_z": 0.2
+    }
+  },
+  "optimization": {
+    "iterations": 1,
+    "volume_fraction": 0.4,
+    "filter_radius": 0.35,
+    "move_limit": 0.2,
+    "change_tolerance": 0.0
+  },
+  "realization": {
+    "enabled": false
+  }
+}

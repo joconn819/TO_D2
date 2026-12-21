@@ -336,31 +336,36 @@ def load_body_force_grid(reference, case_path, mesh):
         grid = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as error:
         raise CaseConfigError(f"cannot read sampled body force: {error}") from error
-    fields = {"frame", "units", "interpolation", "lower", "upper", "nx", "ny", "values"}
+    dimension = len(mesh["origin"])
+    axes = ("x", "y", "z")[:dimension]
+    fields = {"frame", "units", "interpolation", "lower", "upper", "values"} | {
+        "n" + axis for axis in axes}
     if not isinstance(grid, dict) or set(grid) != fields:
         raise CaseConfigError("sampled body force has invalid fields")
-    if (grid["frame"] != "global_cartesian" or grid["interpolation"] != "bilinear" or
+    interpolation = "bilinear" if dimension == 2 else "trilinear"
+    if (grid["frame"] != "global_cartesian" or grid["interpolation"] != interpolation or
             not isinstance(grid["units"], str) or not grid["units"].strip()):
-        raise CaseConfigError("sampled body force requires global_cartesian, bilinear and a force-density unit label")
-    nx, ny = grid["nx"], grid["ny"]
-    sx, sy = mesh["effective_subdivisions"][:2]
-    if (type(nx) is not int or type(ny) is not int or nx < 2 or ny < 2 or
-            nx * ny > 4096 or sx % (nx-1) or sy % (ny-1)):
+        raise CaseConfigError(f"sampled body force requires global_cartesian, {interpolation} and a force-density unit label")
+    sizes = [grid["n" + axis] for axis in axes]
+    cells = mesh["effective_subdivisions"]
+    if (any(type(n) is not int or n < 2 for n in sizes) or
+            math.prod(sizes) > 4096 or any(s % (n-1) for s, n in zip(cells, sizes))):
         raise CaseConfigError("sampled body-force grid must have at most 4096 nodes aligned with mesh faces")
     origin = mesh["origin"]
-    expected = (origin, [origin[0]+mesh["width"], origin[1]+mesh["height"]])
+    extents = [mesh["width"], mesh["height"]] + ([mesh["depth"]] if dimension == 3 else [])
+    expected = (origin, [a+b for a, b in zip(origin, extents)])
     for key, bounds in zip(("lower", "upper"), expected):
         value = grid[key]
-        if (not isinstance(value, list) or len(value) != 2 or
+        if (not isinstance(value, list) or len(value) != dimension or
                 any(not _finite_number(v) for v in value) or
                 any(not math.isclose(v, b, rel_tol=0., abs_tol=1e-12)
                     for v, b in zip(value, bounds))):
             raise CaseConfigError("sampled body-force bounds must match the physical mesh")
     values = grid["values"]
-    if (not isinstance(values, list) or len(values) != nx*ny or
-            any(not isinstance(v, list) or len(v) != 2 or
+    if (not isinstance(values, list) or len(values) != math.prod(sizes) or
+            any(not isinstance(v, list) or len(v) != dimension or
                 any(not _finite_number(c) for c in v) for v in values)):
-        raise CaseConfigError("sampled body-force values must be finite Cartesian pairs in y/x order")
+        raise CaseConfigError("sampled body-force values must be finite Cartesian vectors with x varying fastest")
     return grid
 
 
@@ -3152,8 +3157,9 @@ def load_case(path):
             for name, properties in sorted(table.items())]
     body_force = resolved["load"]["sampled_body_force"]
     if body_force is not None:
-        if not (resolved["physics"] == "elasticity" and dimension == 2 and
-                resolved["benchmark"] == "cantilever" and mesh["type"] == "generated_rectangle" and
+        if not (resolved["physics"] == "elasticity" and dimension in (2, 3) and
+                resolved["benchmark"] == "cantilever" and
+                mesh["type"] == ("generated_rectangle" if dimension == 2 else "generated_box") and
                 resolved["formulation"] == "NAND" and resolved["run_mode"] == "optimization" and
                 resolved["optimizer"] in {"OC", "MMA"} and
                 resolved["operator_representation"] == "assembled" and
@@ -3161,7 +3167,7 @@ def load_case(path):
                 not resolved["load"]["cases"] and not resolved["constraints"] and
                 not resolved["domain_regions"] and not resolved["realization"]["enabled"]):
             raise CaseConfigError(
-                "sampled body force requires generated 2D assembled NAND elasticity "
+                "sampled body force requires generated 2D/3D assembled NAND elasticity "
                 "with OC/MMA, compliance, and no regions, other loads, constraints or realization")
         grid = load_body_force_grid(body_force, case_path, mesh)
         if (resolved["load"]["vertical_traction"] == 0 and

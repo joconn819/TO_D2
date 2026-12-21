@@ -1692,6 +1692,27 @@ namespace
     return patch;
   }
 
+  std::optional<boost::property_tree::ptree> body_force_tree(
+    const boost::property_tree::ptree &item)
+  {
+    const auto inline_grid = item.get_child_optional("body_force");
+    const auto file = item.get_optional<std::string>("body_force_file");
+    if (inline_grid && file)
+      throw std::invalid_argument("body force must use either a file or an inline grid");
+    if (file)
+      {
+        std::ifstream input(*file);
+        if (!input)
+          throw std::invalid_argument("cannot open body-force grid");
+        boost::property_tree::ptree result;
+        boost::property_tree::read_json(input, result);
+        return result;
+      }
+    if (inline_grid)
+      return *inline_grid;
+    return std::nullopt;
+  }
+
   std::vector<topd2::ElasticityLoadCase2D> elasticity_load_cases(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -1715,7 +1736,7 @@ namespace
                               item.get<double>("vertical_traction"),
                               {patch.get<double>("center_y"),
                                patch.get<double>("width_y")}});
-        if (const auto grid = item.get_child_optional("body_force"))
+        if (const auto grid = body_force_tree(item))
           {
             topd2::ElasticityBodyForceGrid2D value;
             value.nx = grid->get<unsigned int>("nx");
@@ -1768,6 +1789,32 @@ namespace
                                patch.get<double>("center_z"),
                                patch.get<double>("width_y"),
                                patch.get<double>("width_z")}});
+        if (const auto grid = body_force_tree(item))
+          {
+            topd2::ElasticityBodyForceGrid3D value;
+            value.nx = grid->get<unsigned int>("nx");
+            value.ny = grid->get<unsigned int>("ny");
+            value.nz = grid->get<unsigned int>("nz");
+            auto vector = [](const pt::ptree &node) {
+              std::array<double, 3> result{};
+              unsigned int i = 0;
+              for (const auto &entry : node)
+                {
+                  if (!entry.first.empty() || i >= 3)
+                    throw std::invalid_argument("3D body-force vectors require three values");
+                  result[i++] = entry.second.get_value<double>();
+                }
+              if (i != 3 || !std::all_of(result.begin(), result.end(),
+                                         [](double x) { return std::isfinite(x); }))
+                throw std::invalid_argument("3D body-force vectors must be finite");
+              return result;
+            };
+            value.lower = vector(grid->get_child("lower"));
+            value.upper = vector(grid->get_child("upper"));
+            for (const auto &entry : grid->get_child("values"))
+              value.values.push_back(vector(entry.second));
+            load_cases.back().body_force = std::move(value);
+          }
       }
     return load_cases;
   }

@@ -300,7 +300,8 @@ namespace topd2
       const ElasticityLoadPatch3D &load_patch = {},
       const unsigned int polynomial_degree = 1,
       const std::vector<double> &material_scales = {},
-      const std::vector<double> &poisson_ratios = {})
+      const std::vector<double> &poisson_ratios = {},
+      const ElasticityBodyForceGrid3D *body_force = nullptr)
     {
       using namespace dealii;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
@@ -355,6 +356,23 @@ namespace topd2
       constexpr double width = 2.0;
       constexpr double height = 1.0;
       constexpr double depth = 1.0;
+      if (body_force)
+        {
+          const auto &g = *body_force;
+          if (g.nx < 2 || g.ny < 2 || g.nz < 2 ||
+              static_cast<std::size_t>(g.nx) * g.ny * g.nz != g.values.size() ||
+              g.values.size() > 4096 || nx % (g.nx-1) ||
+              ny % (g.ny-1) || nz % (g.nz-1) ||
+              std::abs(g.lower[0]) > 1e-12 || std::abs(g.lower[1]) > 1e-12 ||
+              std::abs(g.lower[2]) > 1e-12 ||
+              std::abs(g.upper[0]-width) > 1e-12 ||
+              std::abs(g.upper[1]-height) > 1e-12 ||
+              std::abs(g.upper[2]-depth) > 1e-12 ||
+              std::any_of(g.values.begin(), g.values.end(), [](const auto &v) {
+                return !std::isfinite(v[0]) || !std::isfinite(v[1]) || !std::isfinite(v[2]);
+              }))
+            throw std::invalid_argument("invalid aligned 3D Cartesian body-force grid");
+        }
       constexpr double tolerance = 1e-12;
       const bool use_mg = operator_representation ==
         LinearOperatorRepresentation::matrix_free_cpu && solver == LinearSolverType::cg_mg;
@@ -430,7 +448,8 @@ namespace topd2
       const QGauss<2> face_quadrature(polynomial_degree + 1);
       FEValues<3> fe_values(finite_element,
                             volume_quadrature,
-                            update_gradients | update_JxW_values);
+                            update_gradients | update_JxW_values |
+                            update_values | update_quadrature_points);
       const FEValuesExtractors::Vector displacement(0);
       const double lambda_unit = poisson_ratio /
         ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
@@ -510,6 +529,19 @@ namespace topd2
                                       patch_z_min * depth,
                                       patch_z_max * depth),
                 face_quadrature, vertical_traction, cell_rhs);
+          if (body_force)
+            {
+              fe_values.reinit(cell);
+              for (unsigned int q = 0; q < volume_quadrature.size(); ++q)
+                {
+                  const auto &point = fe_values.quadrature_point(q);
+                  const auto force = body_force->evaluate(point[0], point[1], point[2]);
+                  for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                    for (unsigned int c = 0; c < 3; ++c)
+                      cell_rhs(i) += force[c] *
+                        fe_values.shape_value_component(i, q, c) * fe_values.JxW(q);
+                }
+            }
           cell->get_dof_indices(dof_indices);
           if (system_matrix)
             constraints.distribute_local_to_global(cell_matrix,
@@ -881,6 +913,13 @@ namespace topd2
       if (active_load_cases.empty())
         active_load_cases.push_back(
           {"default", 1.0, vertical_traction, load_patch});
+      if (std::any_of(active_load_cases.begin(), active_load_cases.end(),
+                      [](const auto &load) { return load.body_force.has_value(); }) &&
+          (active_load_cases.size() != 1 || !domain_regions.empty() ||
+           (optimizer_type != OptimizerType::optimality_criteria &&
+            optimizer_type != OptimizerType::moving_asymptotes)))
+        throw std::invalid_argument(
+          "sampled 3D body force requires single-load OC/MMA without regions");
       if (!domain_regions.empty() &&
           (active_load_cases.size() != 1 || sensitivity_filter ||
            projection.enabled ||
@@ -1099,7 +1138,8 @@ namespace topd2
               physical_density, solver, solver_options, operator_representation,
               material_interpolation, current_ramp_parameter, load_case.patch,
               polynomial_degree, role_mapping.material_scales,
-              role_mapping.poisson_ratios);
+              role_mapping.poisson_ratios,
+              load_case.body_force ? &*load_case.body_force : nullptr);
             linear_solve_history.push_back({linear_solve_evaluation++,
                                             linear_solve_optimization_iteration,
                                             linear_solve_phase,

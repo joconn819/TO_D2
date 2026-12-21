@@ -15,6 +15,7 @@ import sys
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import LinearOperator, cg
+from scipy.interpolate import RegularGridInterpolator
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "realization"))
@@ -130,6 +131,30 @@ def _load_vector(case: dict, nx: int, ny: int, nz: int,
         raise ValueError(
             f"vertical load resultant {applied_force:.16g} != expected {expected_force:.16g}"
         )
+    if "body_force" in load:
+        grid = load["body_force"]
+        lower, upper = np.asarray(grid["lower"]), np.asarray(grid["upper"])
+        axes = [np.linspace(lower[a], upper[a], grid["n"+axis])
+                for a, axis in enumerate(("x", "y", "z"))]
+        force = RegularGridInterpolator(
+            (axes[2], axes[1], axes[0]),
+            np.asarray(grid["values"]).reshape(grid["nz"], grid["ny"], grid["nx"], 3),
+            bounds_error=True)
+        for k in range(nz):
+            for j in range(ny):
+                for i in range(nx):
+                    for gx in gauss:
+                        for gy in gauss:
+                            for gz in gauss:
+                                point = np.asarray(origin) + np.array(
+                                    [(i+gx)*dx, (j+gy)*dy, (k+gz)*dz])
+                                value = force((point[2], point[1], point[0]))
+                                for corner in _CORNERS:
+                                    shape = np.prod([g if c else 1-g for g, c in
+                                                     zip((gx, gy, gz), corner)])
+                                    ii, jj, kk = np.array([i, j, k]) + corner
+                                    node = (kk*(ny+1)+jj)*(nx+1)+ii
+                                    rhs[3*node:3*node+3] += value*shape*dx*dy*dz/8
     return rhs, {
         "patch_area": integrated_area,
         "expected_vertical_force": expected_force,
