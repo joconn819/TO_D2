@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — worst-case elasticity.** A bounded 2D cantilever
+selects the maximum compliance and its active gradient. Independent Q1
+solves and first OC updates pass on Serial and CUDA, including duplicate
+loads and a weighted control. See the [report](benchmarks/worst-case-elasticity-2d.md).
+Nonsmooth convergence and broader combinations remain open.
+
 **December 21 checkpoint — frozen bridge slab.** Independent Q1 checks
 now compare a native 3D bridge design on coarse and uniformly refined
 analysis meshes. Load, force and moment balance pass. Compliance changes

@@ -589,7 +589,8 @@ namespace topd2
                                  const std::optional<ElasticityDisplacementProjectionConstraint2D> &displacement_constraint = {},
                                  bool report_maximum_von_mises_stress = false,
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
-                                   ks_stress_constraint = {});
+                                   ks_stress_constraint = {},
+                                 bool worst_case_loads = false);
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

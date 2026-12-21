@@ -193,7 +193,8 @@ def read_density_vtu(path: Path, case: dict) -> np.ndarray:
 
 
 def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
-                    material_scales=None, material_poisson=None, solid_mask=None) -> dict:
+                    material_scales=None, material_poisson=None, solid_mask=None,
+                    return_gradient=False) -> dict:
     nx, ny = int(case["mesh"]["nx"]), int(case["mesh"]["ny"])
     width, height = float(case["mesh"]["width"]), float(case["mesh"]["height"])
     dx, dy = width / nx, height / ny
@@ -283,13 +284,31 @@ def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
                           max(np.linalg.norm(rhs[free]), np.finfo(float).tiny))
     force_imbalance = float(abs(vertical_reaction + applied_vertical_force) /
                             max(1.0, abs(applied_vertical_force)))
-    return {
+    result = {
         "compliance": float(rhs @ displacement),
         "relative_free_residual": free_residual,
         "applied_vertical_force": applied_vertical_force,
         "vertical_support_reaction": vertical_reaction,
         "relative_vertical_force_imbalance": force_imbalance,
     }
+    if return_gradient:
+        gradient = np.zeros((ny, nx))
+        for j in range(ny):
+            for i in range(nx):
+                n0 = j * (nx + 1) + i
+                nodes = (n0, n0 + 1, n0 + nx + 1, n0 + nx + 2)
+                dofs = [d for node in nodes for d in (2 * node, 2 * node + 1)]
+                rho = density_field[j, i]
+                derivative = young * (1 - floor) * penalty * rho**(penalty - 1)
+                if material_scales is not None:
+                    derivative *= material_scales[j, i]
+                if solid_mask is not None and not solid_mask[j, i]:
+                    derivative = 0.0
+                unit = _element_stiffness(dx, dy, 1.0,
+                                          poisson if material_poisson is None else material_poisson[j, i])
+                gradient[j, i] = -derivative * (displacement[dofs] @ unit @ displacement[dofs])
+        result["gradient"] = gradient
+    return result
 
 
 def evaluate(case_path: Path, density: float | np.ndarray, density_field_path: Path | None = None) -> dict:

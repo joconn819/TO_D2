@@ -3444,9 +3444,15 @@ def load_case(path):
             "load.aggregation must be weighted_sum or worst_case"
         )
     if resolved["physics"] == "elasticity":
-        if resolved["load"]["aggregation"] != "weighted_sum":
+        if resolved["load"]["aggregation"] == "worst_case" and not (
+                resolved["dimension"] == 2 and resolved["benchmark"] == "cantilever" and
+                resolved["formulation"] == "NAND" and resolved["run_mode"] == "optimization" and
+                resolved["optimizer"] in {"OC", "MMA"} and
+                len(resolved["load"]["cases"]) >= 2 and not resolved["constraints"] and
+                not resolved["domain_regions"]):
             raise CaseConfigError(
-                "load.aggregation=worst_case is supported only for heat load.cases"
+                "worst-case elasticity requires a 2D NAND cantilever with OC or MMA, "
+                "multiple loads, and no response constraints or domain regions"
             )
         if not _finite_number(material["young_modulus"]) or material["young_modulus"] <= 0:
             raise CaseConfigError("material.young_modulus must be positive and finite")

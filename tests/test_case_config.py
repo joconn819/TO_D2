@@ -1569,7 +1569,7 @@ class CaseConfigTests(unittest.TestCase):
                 with self.assertRaises(CaseConfigError):
                     load_case(self.write_case(case))
 
-    def test_rejects_worst_case_without_heat_load_cases(self):
+    def test_worst_case_load_case_validation(self):
         base = json.loads((ROOT / "cases/heat-single-source-reference-2d.json").read_text())
         base["load"]["aggregation"] = "worst_case"
         with self.assertRaisesRegex(CaseConfigError, "requires heat load.cases"):
@@ -1584,8 +1584,14 @@ class CaseConfigTests(unittest.TestCase):
             (ROOT / "cases/elasticity-two-load-cantilever-2d.json").read_text()
         )
         elasticity["load"]["aggregation"] = "worst_case"
-        with self.assertRaisesRegex(CaseConfigError, "only for heat load.cases"):
-            load_case(self.write_case(elasticity))
+        self.assertEqual(load_case(self.write_case(elasticity))["load"]["aggregation"],
+                         "worst_case")
+        elasticity_3d = json.loads(
+            (ROOT / "cases/elasticity-two-load-cantilever-3d.json").read_text()
+        )
+        elasticity_3d["load"]["aggregation"] = "worst_case"
+        with self.assertRaisesRegex(CaseConfigError, "requires a 2D NAND cantilever"):
+            load_case(self.write_case(elasticity_3d))
 
     def test_rejects_malformed_heat_load_cases(self):
         base = json.loads((ROOT / "cases/heat-two-source-cases-2d.json").read_text())

@@ -1865,7 +1865,8 @@ namespace topd2
                                   displacement_constraint,
                                 const bool report_maximum_von_mises_stress,
                                 const std::optional<ElasticityKsMaximumStressConstraint2D> &
-                                  ks_stress_constraint)
+                                  ks_stress_constraint,
+                                const bool worst_case_loads)
     {
       const bool checkpoint_enabled = !checkpoint.checkpoint_file.empty() ||
                                       !checkpoint.resume_file.empty();
@@ -2285,8 +2286,24 @@ namespace topd2
               ks_stress_constraint ?
                 ks_stress_constraint->ks_parameter : 0.0,
               role_mapping.material_scales, role_mapping.poisson_ratios);
-            evaluation.compliance += load_case.weight *
-              load_evaluation.compliance;
+            const bool selected_worst_case = worst_case_loads &&
+              (current_load_case_responses.empty() ||
+               load_evaluation.compliance > evaluation.compliance);
+            if (worst_case_loads)
+              {
+                if (selected_worst_case)
+                  {
+                    evaluation.compliance = load_evaluation.compliance;
+                    evaluation.sensitivities = load_evaluation.sensitivities;
+                  }
+              }
+            else
+              {
+                evaluation.compliance += load_case.weight * load_evaluation.compliance;
+                for (unsigned int i = 0; i < n_cells; ++i)
+                  evaluation.sensitivities[i] += load_case.weight *
+                    load_evaluation.sensitivities[i];
+              }
             evaluation.maximum_von_mises_stress = std::max(
               evaluation.maximum_von_mises_stress,
               load_evaluation.maximum_von_mises_stress);
@@ -2299,9 +2316,6 @@ namespace topd2
                 evaluation.ks_von_mises_adjoint_solve =
                   load_evaluation.ks_von_mises_adjoint_solve;
               }
-          for (unsigned int i = 0; i < n_cells; ++i)
-            evaluation.sensitivities[i] += load_case.weight *
-              load_evaluation.sensitivities[i];
             evaluation.state_solve = load_evaluation.state_solve;
             evaluation.dofs = load_evaluation.dofs;
           if (displacement_constraint)
@@ -5163,7 +5177,8 @@ namespace topd2
                                    displacement_constraint,
                                  const bool report_maximum_von_mises_stress,
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
-                                   ks_stress_constraint)
+                                   ks_stress_constraint,
+                                 const bool worst_case_loads)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -5281,6 +5296,15 @@ namespace topd2
     if (active_load_cases.empty())
       active_load_cases.push_back({"default", 1.0, vertical_traction, load_patch});
     validate_elasticity_load_cases(active_load_cases);
+    if (worst_case_loads &&
+        (active_load_cases.size() < 2 ||
+         (optimizer_type != OptimizerType::optimality_criteria &&
+          optimizer_type != OptimizerType::moving_asymptotes) ||
+         displacement_constraint || ks_stress_constraint ||
+         !domain_regions.empty() || !checkpoint.checkpoint_file.empty() ||
+         !checkpoint.resume_file.empty()))
+      throw std::invalid_argument(
+        "worst-case elasticity requires multiple loads, OC or MMA, and no response constraints, regions, or checkpoint");
     if (topd2::is_binary_design_optimizer(optimizer_type))
       {
         if (active_load_cases.size() != 1)
@@ -5333,7 +5357,8 @@ namespace topd2
                                                           domain_regions,
                                                           displacement_constraint,
                                                           report_maximum_von_mises_stress,
-                                                          ks_stress_constraint);
+                                                          ks_stress_constraint,
+                                                          worst_case_loads);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -5370,7 +5395,8 @@ namespace topd2
                                                         domain_regions,
                                                         displacement_constraint,
                                                         report_maximum_von_mises_stress,
-                                                        ks_stress_constraint);
+                                                        ks_stress_constraint,
+                                                        worst_case_loads);
   }
 
   void

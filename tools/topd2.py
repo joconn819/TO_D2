@@ -1642,6 +1642,7 @@ def main():
                 command.extend([
                     "--elasticity-load-cases-json",
                     json.dumps(case["load"]["cases"], separators=(",", ":")),
+                    "--elasticity-case-aggregation", case["load"]["aggregation"],
                 ])
         if case["benchmark"] in {"mbb_half", "mbb_full"}:
             command.extend(["--point-force", str(case["load"]["point_force"])])

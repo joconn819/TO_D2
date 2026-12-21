@@ -1903,7 +1903,7 @@ namespace
     const std::vector<topd2::ElasticityLoadCaseResponse> &final_load_cases = {},
     const std::vector<topd2::HeatLoadCaseResponse> &initial_heat_cases = {},
     const std::vector<topd2::HeatLoadCaseResponse> &final_heat_cases = {},
-    const std::string &heat_case_aggregation = {},
+    const std::string &load_case_aggregation = {},
     const std::vector<double> &initial_heat_constraints = {},
     const std::vector<double> &final_heat_constraints = {},
     const bool has_displacement_constraint = false,
@@ -2266,11 +2266,11 @@ namespace
              << "    \"last_ks_violation\": " << beso_local_volume_violation << ",\n"
              << "    \"last_max_local_fraction\": "
              << beso_local_volume_max_fraction << "\n  }";
-    if (!initial_load_cases.empty())
-      output << ",\n  \"load_case_aggregation\": \"weighted_sum\"";
-    else if (!heat_case_aggregation.empty())
+    if (!load_case_aggregation.empty())
       output << ",\n  \"load_case_aggregation\": \""
-             << heat_case_aggregation << "\"";
+             << load_case_aggregation << "\"";
+    else if (!initial_load_cases.empty())
+      output << ",\n  \"load_case_aggregation\": \"weighted_sum\"";
     if (!initial_load_cases.empty() &&
         initial_load_cases.size() == final_load_cases.size())
       {
@@ -4455,6 +4455,16 @@ int main(int argc, char **argv)
       const auto elasticity_load_cases_3d = dimension == 3 ?
         ::elasticity_load_cases_3d(options) :
         std::vector<topd2::ElasticityLoadCase3D>{};
+      const std::string elasticity_aggregation =
+        options.count("--elasticity-case-aggregation") ?
+          required(options, "--elasticity-case-aggregation") : "weighted_sum";
+      if (elasticity_aggregation != "weighted_sum" &&
+          elasticity_aggregation != "worst_case")
+        throw std::invalid_argument("elasticity case aggregation must be weighted_sum or worst_case");
+      const bool worst_case_elasticity = elasticity_aggregation == "worst_case";
+      if (worst_case_elasticity &&
+          (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
+        throw std::invalid_argument("worst-case elasticity currently requires a 2D cantilever");
       if ((!elasticity_load_cases.empty() && dimension != 2) ||
           (!elasticity_load_cases_3d.empty() && dimension != 3) ||
           (benchmark != "cantilever" &&
@@ -4828,7 +4838,7 @@ int main(int argc, char **argv)
               geometry_2d, selected_on_the_fly_filter(options), checkpoint,
               beso_options, design_regions, displacement_constraint,
               report_maximum_von_mises_stress,
-              ks_stress_constraint);
+              ks_stress_constraint, worst_case_elasticity);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =
@@ -4874,7 +4884,8 @@ int main(int argc, char **argv)
             result.filter_neighbor_count,
             result.initial_load_case_responses,
             result.final_load_case_responses,
-            {}, {}, {}, {}, {},
+            {}, {}, elasticity_load_cases.empty() && elasticity_load_cases_3d.empty() ?
+              std::string{} : elasticity_aggregation, {}, {},
             result.has_displacement_constraint,
             result.initial_displacement_projection,
             result.final_displacement_projection,
