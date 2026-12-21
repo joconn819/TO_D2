@@ -1,6 +1,6 @@
 # Physical volume bounds
 
-Generated rectangular and box cases without fixed roles accept
+Generated rectangular and box cases accept
 `{"type":"volume","upper_bound":0.6}` and
 `{"type":"volume_fraction","upper_bound":0.35}` in `constraints`.
 The physical bound uses the case mesh length squared in 2D and cubed in 3D.
@@ -10,8 +10,12 @@ positive and finite, and fraction bounds cannot exceed one.
 
 Successful generated-domain runs write `<name>.volumes.json` with the domain
 measure, material measure, fraction and each explicit constraint's signed
-residual. A nonpositive residual satisfies the upper bound. Fixed-role and
-imported-domain volume bounds remain unsupported.
+residual. A nonpositive residual satisfies the upper bound. For regional cases, `volume` and `volume_fraction` refer to design material and
+the design-domain measure. `total_volume` and `total_volume_fraction` include
+fixed solids and use the entire domain as the fraction denominator. Keep-out
+material at the numerical density floor is reported separately and excluded
+from total material. A total budget below the fixed-solid volume is rejected.
+Imported-domain bounds remain unsupported.
 
 Three-update Q1 pilots on Serial and CUDA check a 2×1 elasticity domain with
 a physical bound of 0.6 and a unit 3D heat domain with a physical bound of
@@ -30,3 +34,8 @@ build/reference-venv/bin/python benchmarks/check_volume_bounds.py \
   --backend cuda --executable build/repo-cuda/projection-bin/topd2 \
   --output /tmp/volume-cuda
 ```
+
+Regional 2D elasticity and 3D heat pilots also check fixed solids and keep-outs
+against independent VTU integration on Serial and CUDA. Maximum measure error
+is 1.4e-9. Reproduce with `benchmarks/check_regional_volume_bounds.py` using
+the same arguments as the checker above.

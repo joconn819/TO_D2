@@ -1,0 +1,60 @@
+{
+  "volume-bound-regional-elasticity-2d": {
+    "maximum_error": 2.048908820384554e-10,
+    "volumes": {
+      "constraints": [
+        {
+          "residual": 5.551115123125783e-17,
+          "type": "total_volume_fraction",
+          "upper_bound": 0.36,
+          "value": 0.36000000000000004
+        },
+        {
+          "residual": -0.10076923076923072,
+          "type": "volume_fraction",
+          "upper_bound": 0.39,
+          "value": 0.2892307692307693
+        }
+      ],
+      "design_domain": 1.625,
+      "design_material": 0.4700000000000001,
+      "fixed_solid": 0.25,
+      "keepout": 0.125,
+      "keepout_ersatz_density_volume": 0.000125,
+      "schema_version": 1,
+      "total_domain": 2.0,
+      "total_material": 0.7200000000000001,
+      "volume_fraction": 0.2892307692307693,
+      "volume_units": "case mesh length squared"
+    }
+  },
+  "volume-bound-regional-heat-3d": {
+    "maximum_error": 1.3245476937484568e-09,
+    "volumes": {
+      "constraints": [
+        {
+          "residual": 0.0,
+          "type": "total_volume_fraction",
+          "upper_bound": 0.45,
+          "value": 0.45
+        },
+        {
+          "residual": -0.0442372881355933,
+          "type": "volume_fraction",
+          "upper_bound": 0.39,
+          "value": 0.3457627118644067
+        }
+      ],
+      "design_domain": 0.8194444444444444,
+      "design_material": 0.28333333333333327,
+      "fixed_solid": 0.16666666666666666,
+      "keepout": 0.013888888888888888,
+      "keepout_ersatz_density_volume": 1.3888888888888888e-05,
+      "schema_version": 1,
+      "total_domain": 0.9999999999999999,
+      "total_material": 0.44999999999999996,
+      "volume_fraction": 0.3457627118644067,
+      "volume_units": "case mesh length cubed"
+    }
+  }
+}

@@ -9,8 +9,8 @@ updates. See the [report](benchmarks/displacement-magnitude-objective.md).
 **December 21 checkpoint — physical volume.** Generated 2D/3D cases
 accept physical-volume and fraction upper bounds and report their residuals.
 Independent VTU integration agrees within 8.4e-9 on Serial and CUDA.
-See the [report](benchmarks/volume-bounds.md). Imported and fixed-role bounds
-remain open.
+See the [report](benchmarks/volume-bounds.md). Regional design and total-material budgets now pass
+independent fixed-role checks. Imported-domain bounds remain open.
 
 **December 21 checkpoint — heat KS objectives.** Generated 2D and 3D
 heat cases now minimize named-region KS maximum temperature with MMA.

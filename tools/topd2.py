@@ -294,7 +294,15 @@ def _domain_role_map(case):
     }
 
 
-def _regional_volumes(role_map, design_fraction, minimum_density):
+def _volume_bound_measures(bounds, design_fraction, design_material, total_domain, total_material):
+    values = {"volume": design_material, "volume_fraction": design_fraction,
+              "total_volume": total_material,
+              "total_volume_fraction": total_material / total_domain}
+    return [{**bound, "value": values[bound["type"]],
+             "residual": values[bound["type"]] - bound["upper_bound"]} for bound in bounds]
+
+
+def _regional_volumes(role_map, design_fraction, minimum_density, bounds=()):
     """Measure physical design volume and the geometric volume of fixed roles."""
     spacing = role_map.get("cell_spacing_xy", role_map.get("cell_spacing_xyz"))
     cell_volume = math.prod(spacing)
@@ -303,7 +311,7 @@ def _regional_volumes(role_map, design_fraction, minimum_density):
     fixed_solid = counts["nondesign_solid"] * cell_volume
     keepout = counts["nondesign_void"] * cell_volume
     design_material = design_fraction * design_domain
-    return {
+    result = {
         "schema_version": 1,
         "volume_units": "case mesh length squared" if len(spacing) == 2 else "case mesh length cubed",
         "design_domain": design_domain,
@@ -314,6 +322,12 @@ def _regional_volumes(role_map, design_fraction, minimum_density):
         "total_material": design_material + fixed_solid,
         "keepout_ersatz_density_volume": keepout * minimum_density,
     }
+    if bounds:
+        result["volume_fraction"] = design_fraction
+        result["constraints"] = _volume_bound_measures(
+            bounds, design_fraction, design_material, result["total_domain"],
+            result["total_material"])
+    return result
 
 
 def _generated_volumes(case, fraction):
@@ -322,10 +336,8 @@ def _generated_volumes(case, fraction):
     keys = ("width", "height") if dimension == 2 else ("width", "height", "depth")
     domain = math.prod(case["mesh"][key] for key in keys)
     material = domain * fraction
-    measures = []
-    for bound in case.get("volume_constraints", []):
-        value = material if bound["type"] == "volume" else fraction
-        measures.append({**bound, "value": value, "residual": value - bound["upper_bound"]})
+    measures = _volume_bound_measures(case.get("volume_constraints", []), fraction,
+                                      material, domain, material)
     return {
         "schema_version": 1,
         "volume_units": "case mesh length squared" if dimension == 2 else "case mesh length cubed",
@@ -1892,7 +1904,8 @@ def main():
         volumes = None
         if role_map is not None:
             volumes = _regional_volumes(
-                role_map, summary["volume_fraction"], case["optimization"]["minimum_density"])
+                role_map, summary["volume_fraction"], case["optimization"]["minimum_density"],
+                case.get("volume_constraints", []))
         elif case["mesh"]["type"] in ("generated_rectangle", "generated_box"):
             volumes = _generated_volumes(case, summary["volume_fraction"])
         if volumes is not None:

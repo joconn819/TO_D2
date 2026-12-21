@@ -44,6 +44,16 @@ class CaseConfigTests(unittest.TestCase):
                 with self.assertRaises(CaseConfigError):
                     load_case(self.write_case(case))
 
+    def test_regional_total_volume_bounds(self):
+        path = ROOT / "cases/volume-bound-regional-elasticity-2d.json"
+        case = json.loads(path.read_text())
+        resolved = load_case(path)
+        self.assertAlmostEqual(resolved["optimization"]["volume_fraction"],
+                               (0.72 - 0.25) / 1.625)
+        case["constraints"] = [{"type": "total_volume", "upper_bound": 0.1}]
+        with self.assertRaises(CaseConfigError):
+            load_case(self.write_case(case))
+
     def test_displacement_magnitude_validation(self):
         path = ROOT / "cases/elasticity-displacement-magnitude-2d.json"
         case = json.loads(path.read_text())
