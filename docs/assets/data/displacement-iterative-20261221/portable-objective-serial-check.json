@@ -1,0 +1,14 @@
+{
+  "initial": {
+    "projection": 75.42534498404655,
+    "normalized_objective": 1.2570890830675494,
+    "relative_error": 8.513756186053371e-14,
+    "raw_relative_error": 8.516111305331013e-14
+  },
+  "final": {
+    "projection": 21.18685141728442,
+    "normalized_objective": 0.3531141868308655,
+    "relative_error": 9.790623869929605e-09,
+    "raw_relative_error": 9.790623669270269e-09
+  }
+}

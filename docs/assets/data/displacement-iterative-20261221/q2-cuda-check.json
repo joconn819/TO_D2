@@ -1,0 +1,14 @@
+{
+  "initial": {
+    "projection": 76.53316222945017,
+    "relative_error": 1.8633220281588106e-12,
+    "free_residual": 4.401559504746895e-14,
+    "directional_error": 5.8994355066678775e-09
+  },
+  "final": {
+    "projection": 22.042378355829218,
+    "relative_error": 3.758566798974023e-09,
+    "free_residual": 1.5604046940335368e-14,
+    "directional_error": 2.6104372133014596e-08
+  }
+}

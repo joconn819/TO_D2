@@ -1069,9 +1069,10 @@ namespace topd2
           const auto &constraint = *displacement_constraint;
           const double direction_norm = std::hypot(
             constraint.direction[0], constraint.direction[1]);
-          if (!system_matrix)
+          if (!system_matrix &&
+              operator_representation != LinearOperatorRepresentation::matrix_free_portable)
             throw std::invalid_argument(
-              "displacement response constraints currently require an assembled operator");
+              "displacement responses require assembled or portable Q1 operators");
           if (!(std::isfinite(constraint.point[0]) &&
                 std::isfinite(constraint.point[1]) &&
                 constraint.point[0] >= 0.0 && constraint.point[0] <= 1.0 &&
@@ -1252,7 +1253,8 @@ namespace topd2
             system_rhs, solution, active_solver_options.relative_tolerance,
             active_solver_options.maximum_iterations,
             solver_type == LinearSolverType::cg_jacobi,
-            capture_state_solution || capture_von_mises_stress);
+            capture_state_solution || capture_von_mises_stress ||
+              bool(displacement_constraint));
           evaluation.state_solve.iterations = portable->last_iterations();
         }
       else if (system_matrix)
@@ -1418,9 +1420,19 @@ namespace topd2
             displacement_projection_load * solution;
           LinearSolverOptions adjoint_options = solver_options;
           adjoint_options.use_initial_guess = false;
-          evaluation.displacement_adjoint_solve = solve_linear_system(
-            *system_matrix, displacement_projection_load,
-            displacement_adjoint, solver_type, adjoint_options);
+          if (portable)
+            {
+              evaluation.displacement_adjoint_solve.relative_residual =
+                portable->solve(displacement_projection_load, displacement_adjoint,
+                  active_solver_options.relative_tolerance,
+                  active_solver_options.maximum_iterations,
+                  solver_type == LinearSolverType::cg_jacobi, true);
+              evaluation.displacement_adjoint_solve.iterations = portable->last_iterations();
+            }
+          else
+            evaluation.displacement_adjoint_solve = solve_linear_system(
+              *system_matrix, displacement_projection_load,
+              displacement_adjoint, solver_type, adjoint_options);
           constraints.distribute(displacement_adjoint);
         }
       if (capture_state_solution)
@@ -1924,12 +1936,13 @@ namespace topd2
           "GCMMA currently requires a single-load 2D cantilever with identity or two-field density mapping, differentiable SIMP/RAMP, no projection, and no regularization");
       if ((displacement_constraint || ks_stress_constraint) &&
           (optimizer_type != OptimizerType::moving_asymptotes ||
-           operator_representation != LinearOperatorRepresentation::assembled ||
+           (operator_representation != LinearOperatorRepresentation::assembled &&
+            operator_representation != LinearOperatorRepresentation::matrix_free_portable) ||
            sensitivity_filter || projection.enabled ||
            regularization.type != DensityRegularizationType::none ||
            checkpoint_enabled || is_beso_optimizer(optimizer_type)))
         throw std::invalid_argument(
-          "elasticity response constraints require NAND MMA with assembled operators, two-field density filtering, no projection, regularization, or checkpoint");
+          "elasticity responses require NAND MMA with assembled or portable Q1 operators, two-field density filtering, no projection, regularization, or checkpoint");
       if (displacement_constraint && displacement_constraint->objective &&
           (ks_stress_constraint || !domain_regions.empty() || load_cases.size() != 1))
         throw std::invalid_argument(

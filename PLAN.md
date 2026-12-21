@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — iterative displacement responses.** Portable
+Q1 state and adjoint solves and assembled Q2 CG pass independent response
+checks on both backends. Q2 reference directional differences pass. See the
+[report](benchmarks/displacement-iterative.md). Other operators and bounds
+remain open.
+
 **December 21 checkpoint — displacement objective.** A bounded generated
 2D cantilever minimizes signed projected displacement with MMA. Independent
 Q1 responses pass on both backends. See the
