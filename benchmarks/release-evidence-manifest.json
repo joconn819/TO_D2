@@ -113,8 +113,8 @@
       "sha256": "40185036ac1f0cf26874bac4390126a3342c45c58a5cecf371f216ebdbfba4a6"
     },
     "benchmarks/research-report.md": {
-      "bytes": 4581,
-      "sha256": "55b063470af56cd13d30a1d58880c97eb80773144b2289bfb9797be77ba64e36"
+      "bytes": 5149,
+      "sha256": "64e90db5a0e44ebdf64b1d5d05a73cb6a46d4746fdae35c134ebb650ba48ad93"
     },
     "benchmarks/suite-manifest.json": {
       "bytes": 6066,

@@ -2132,6 +2132,13 @@ def load_case(path):
         raise CaseConfigError(
             "discretization.kinematics for 2D elasticity must be plane_strain or plane_stress"
         )
+    if (resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
+            resolved["mesh"]["type"] == "generated_rectangle" and
+            kinematics == "plane_stress"):
+        raise CaseConfigError(
+            "generated 2D elasticity currently supports plane_strain only; "
+            "plane_stress requires a supported Gmsh case"
+        )
     if (resolved["physics"] == "elasticity" and
             resolved["dimension"] == 3 and
             kinematics != DEFAULTS["discretization"]["kinematics"]):

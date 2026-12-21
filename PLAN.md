@@ -1,5 +1,15 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — portable elasticity energy.** The 2D compliance
+path computes unit energies on the execution space. Nonunit-modulus checks
+and 12 switch stacks pass on Serial and CUDA. Fresh 512×256 pilots agree to
+7.65e−13 relative compliance. Serial takes 296.36 s, exceeding the 180 s
+pilot gate, so the full pair is skipped. Generated 2D elasticity now rejects
+unsupported plane stress during validation. See the
+[scale report](benchmarks/production-portable-elasticity-scale.md) and
+[archive](docs/assets/data/portable-elasticity-energy-20261220/).
+
+
 **December 20 checkpoint — stress norms.** Independent solid reanalysis
 now reports volume-weighted RMS and p=4 von Mises norms. The 2D RMS changes
 more slowly under refinement than the peak, though both norms still change.

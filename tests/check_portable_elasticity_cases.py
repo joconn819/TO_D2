@@ -33,6 +33,7 @@ def run(executable, backend, root):
             mesh.update(nz=counts[2], depth=1.)
         base = dict(name=f"portable-elasticity-{dimension}d", physics="elasticity",
                     benchmark="cantilever", dimension=dimension, mesh=mesh,
+                    material=dict(young_modulus=7., poisson_ratio=.3),
                     optimization=dict(iterations=3, volume_fraction=.4,
                                       filter_radius=.4, change_tolerance=0.),
                     solver_options=dict(relative_tolerance=1e-8, maximum_iterations=3000))

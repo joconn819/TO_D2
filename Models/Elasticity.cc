@@ -1081,21 +1081,24 @@ namespace topd2
       std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
       for (const auto &cell : dof_handler.active_cell_iterators())
         {
-          fe_values.reinit(cell);
-          unit_cell_matrix = 0.0;
           cell_matrix = 0.0;
           cell_rhs = 0.0;
-          for (unsigned int i = 0; i < dofs_per_cell; ++i)
-            for (unsigned int j = 0; j < dofs_per_cell; ++j)
-              for (unsigned int q = 0; q < quadrature.size(); ++q)
-                {
-                  const auto strain_i = fe_values[displacement].symmetric_gradient(i, q);
-                  const auto strain_j = fe_values[displacement].symmetric_gradient(j, q);
-                  unit_cell_matrix(i, j) += young_modulus *
-                    (2.0 * mu_unit * scalar_product(strain_i, strain_j) +
-                     lambda_unit * trace(strain_i) * trace(strain_j)) *
-                    fe_values.JxW(q);
-                }
+          if (system_matrix)
+            {
+              fe_values.reinit(cell);
+              unit_cell_matrix = 0.0;
+              for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                  for (unsigned int q = 0; q < quadrature.size(); ++q)
+                    {
+                      const auto strain_i = fe_values[displacement].symmetric_gradient(i, q);
+                      const auto strain_j = fe_values[displacement].symmetric_gradient(j, q);
+                      unit_cell_matrix(i, j) += young_modulus *
+                        (2.0 * mu_unit * scalar_product(strain_i, strain_j) +
+                         lambda_unit * trace(strain_i) * trace(strain_j)) *
+                        fe_values.JxW(q);
+                    }
+            }
 
           const unsigned int active_cell_index = cell->active_cell_index();
           const unsigned int design_index =
@@ -1150,6 +1153,7 @@ namespace topd2
                                                    system_rhs);
         }
 
+      std::unique_ptr<PortableElasticityQ1<2>> portable;
       if (operator_representation == LinearOperatorRepresentation::matrix_free_portable)
         {
           if (polynomial_degree != 1 ||
@@ -1165,13 +1169,15 @@ namespace topd2
                 young_modulus * void_fraction, penalty, ramp_parameter,
                 material_interpolation);
             }
-          PortableElasticityQ1<2> portable(dof_handler, constraints, mu_unit, lambda_unit);
-          portable.set_stiffness(cell_young_modulus);
-          evaluation.state_solve.relative_residual = portable.solve(
+          portable = std::make_unique<PortableElasticityQ1<2>>(
+            dof_handler, constraints, mu_unit, lambda_unit);
+          portable->set_stiffness(cell_young_modulus);
+          evaluation.state_solve.relative_residual = portable->solve(
             system_rhs, solution, active_solver_options.relative_tolerance,
             active_solver_options.maximum_iterations,
-            solver_type == LinearSolverType::cg_jacobi);
-          evaluation.state_solve.iterations = portable.last_iterations();
+            solver_type == LinearSolverType::cg_jacobi,
+            capture_state_solution || capture_von_mises_stress);
+          evaluation.state_solve.iterations = portable->last_iterations();
         }
       else if (system_matrix)
         evaluation.state_solve = solve_linear_system(*system_matrix,
@@ -1357,6 +1363,22 @@ namespace topd2
             }
         }
 
+      if (portable && !capture_von_mises_stress && stress_ks_parameter == 0.0 &&
+          !displacement_constraint)
+        {
+          evaluation.compliance = portable->state_work();
+          evaluation.sensitivities.resize(density.size());
+          const auto energies = portable->unit_energies();
+          for (unsigned int active = 0; active < energies.size(); ++active)
+            {
+              const auto design_index = structured_index_by_active_cell[active];
+              evaluation.sensitivities[design_index] =
+                -material_stiffness_derivative(
+                  density[design_index], young_modulus, young_modulus * void_fraction,
+                  penalty, ramp_parameter, material_interpolation) * energies[active];
+            }
+          return evaluation;
+        }
       evaluation.compliance = system_rhs * solution;
       evaluation.sensitivities.resize(density.size());
       if (displacement_constraint)

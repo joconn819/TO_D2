@@ -267,6 +267,12 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "tag 10 must be finite"):
             load_case(self.write_case_in_cases_directory(nonfinite))
 
+    def test_generated_elasticity_rejects_unsupported_plane_stress(self):
+        data = json.loads((ROOT / "cases" / "elasticity-single-load-cantilever-reference-2d.json").read_text())
+        data["discretization"] = {"kinematics": "plane_stress"}
+        with self.assertRaisesRegex(CaseConfigError, "generated 2D elasticity currently supports plane_strain only"):
+            load_case(self.write_case_in_cases_directory(data))
+
     def test_accepts_true_notch_gmsh_l_bracket_case(self):
         case_path = ROOT / "cases" / "l-bracket-40x40.json"
         resolved = load_case(case_path)

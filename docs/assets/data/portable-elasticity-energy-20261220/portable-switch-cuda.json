@@ -1,0 +1,98 @@
+[
+  {
+    "physics": "heat",
+    "dimension": 2,
+    "stack": "default",
+    "objective_relative_gap": 1.5723939820602953e-13,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 1.1102230246251565e-16
+  },
+  {
+    "physics": "heat",
+    "dimension": 2,
+    "stack": "ramp_mma",
+    "objective_relative_gap": 3.638699251430924e-14,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 5.551115123125783e-17
+  },
+  {
+    "physics": "heat",
+    "dimension": 2,
+    "stack": "robust_phase_mma",
+    "objective_relative_gap": 1.0949953964952308e-13,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 3.7192471324942744e-15
+  },
+  {
+    "physics": "heat",
+    "dimension": 3,
+    "stack": "default",
+    "objective_relative_gap": 1.818323670047654e-14,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 2.220446049250313e-16
+  },
+  {
+    "physics": "heat",
+    "dimension": 3,
+    "stack": "ramp_mma",
+    "objective_relative_gap": 9.374853033392898e-14,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 5.551115123125783e-17
+  },
+  {
+    "physics": "heat",
+    "dimension": 3,
+    "stack": "robust_phase_mma",
+    "objective_relative_gap": 7.994015032012271e-13,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 5.218048215738236e-15
+  },
+  {
+    "physics": "elasticity",
+    "dimension": 2,
+    "stack": "default",
+    "objective_relative_gap": 3.2338888827218636e-11,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 1.1102230246251565e-16
+  },
+  {
+    "physics": "elasticity",
+    "dimension": 2,
+    "stack": "ramp_mma",
+    "objective_relative_gap": 7.836575663784835e-12,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 1.6653345369377348e-16
+  },
+  {
+    "physics": "elasticity",
+    "dimension": 2,
+    "stack": "robust_phase_mma",
+    "objective_relative_gap": 5.072599149633772e-11,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 1.2878587085651816e-14
+  },
+  {
+    "physics": "elasticity",
+    "dimension": 3,
+    "stack": "default",
+    "objective_relative_gap": 2.4085178296218146e-11,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 1.1102230246251565e-16
+  },
+  {
+    "physics": "elasticity",
+    "dimension": 3,
+    "stack": "ramp_mma",
+    "objective_relative_gap": 6.420641796012205e-12,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 1.6653345369377348e-16
+  },
+  {
+    "physics": "elasticity",
+    "dimension": 3,
+    "stack": "robust_phase_mma",
+    "objective_relative_gap": 2.2967784019244214e-11,
+    "density_absolute_gap": 0.0,
+    "volume_absolute_gap": 1.0658141036401503e-14
+  }
+]

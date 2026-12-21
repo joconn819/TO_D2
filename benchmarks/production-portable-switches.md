@@ -2,9 +2,10 @@
 
 Generated Q1 cantilever elasticity now uses the same portable elasticity
 operator previously used for imported meshes. It supports 2D plane strain
-and 3D with CG or CG-Jacobi. The state is copied to the host for the
-existing sensitivity calculation. This path does not qualify device-resident
-stress or response adjoints.
+and 3D with CG or CG-Jacobi. Compliance-only evaluations compute unit
+energies on the execution space. Stress and displacement responses still
+use the host. This path does not qualify device-resident stress or response
+adjoints.
 
 Small 2D and 3D cantilevers on Serial and CUDA agree with assembled direct
 references within 6.9e−11 relative compliance. The exported Float32 density
@@ -18,8 +19,8 @@ complete switch matrix or convergence study.
 
 The elasticity starter now declares plane strain explicitly. The generated
 cantilever solver uses plane strain; its earlier starter declaration of
-plane stress did not change the computed operator. Portable cases reject
-plane stress before solving.
+plane stress did not change the computed operator. Generated 2D cases reject
+plane stress before solving. Supported Gmsh cases retain plane stress.
 
 ## Reproduce
 

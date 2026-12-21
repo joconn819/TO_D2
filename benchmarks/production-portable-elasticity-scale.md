@@ -29,6 +29,21 @@ and sampled device memory at 6 GiB. The full-run gate requires a successful
 matching pilot with its elapsed time multiplied by 20 at most 3600 s.
 A fixed-budget result does not establish design convergence.
 
+## Execution-space energy update
+
+The 2D compliance-only path now evaluates unit cell energies and state work on
+the execution space. Stress and displacement responses retain the host path.
+Fresh 512×256 pilots passed with a 3,000-iteration CG cap. Serial took
+296.36 s and CUDA took 119.80 s. Their maximum relative compliance gap was
+7.65e−13 and their exported physical-density gap was 2.98e−8. The Serial
+projection is 5927 s, so the full pair remains ineligible. Timing includes
+case setup and output and does not isolate the energy kernel speedup.
+
+The [pilot archive](../docs/assets/data/portable-elasticity-energy-20261220/)
+also records nonunit-modulus reference checks and the 12 production switch
+stacks on both backends. Generated 2D cases reject plane stress until their
+operator implements it. Supported Gmsh cases retain plane-stress selection.
+
 ## Reproduce
 
 ```sh

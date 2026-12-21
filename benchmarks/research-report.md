@@ -24,8 +24,11 @@ preserves attachments and checks the resulting solid by reanalysis.
 See the [option matrix](option-compatibility-matrix.md), [registered optimizer table](optimizer-capabilities.md), the
 [method screen](method-mesh-screen.md), and the
 [release evidence inventory](release-evidence.md) for actual supported paths.
-Different adapters have different restrictions; CUDA design parity does not
-imply a CUDA finite element solve.
+Different adapters have different restrictions. Portable Q1 heat and elasticity
+operators now run on Serial and CUDA for supported cases. Other paths retain
+CPU solves. The [scale report](production-portable-elasticity-scale.md)
+records the measured limits and the [switch screen](production-portable-switches.md)
+records tested combinations.
 
 ## Selected evidence
 
@@ -37,6 +40,8 @@ imply a CUDA finite element solve.
 | [Implicit elasticity](implicit-elasticity-nested-nand.md) | Filtered cut-cell pilot reduces compliance 438.19 to 143.41; gradient and design backend checks pass | 30 updates, CPU PDE solve |
 | [Interface evolution](elasticity-interface-evolution.md) | Three area controlled plate steps have independent body fitted checks | Bounded pilot, approximate shape derivative |
 | [Matched methods](method-mesh-screen.md) | Heat and elasticity screens preserve matched inputs; both longer SAND runs fail line search | No converged method ranking |
+| [Portable elasticity](production-portable-elasticity-scale.md) | 64×32×32 passes paired 20-update checks; 512×256 pilots agree | The Serial 2D pilot exceeds the full-run time gate |
+| [Portable heat](production-portable-heat-scale.md) | 512×256 and 40³ pass paired 20-update checks | Fixed budgets do not establish convergence |
 | [Scale inventory](scale-coverage-inventory.md) | Records measured large CPU paths and solver traces | Fixed-budget runs are not converged designs |
 
 ## Verification and performance
