@@ -1,0 +1,21 @@
+{
+  "active_cells": 512,
+  "integrated_material": 0.04469906398786376,
+  "volume_error": 1.1102230246251565e-16,
+  "stress_error": 5.226752364251297e-11,
+  "compliance_error": 2.7412170311436057e-09,
+  "constraints": [
+    {
+      "residual": -0.0001009360121362532,
+      "type": "volume",
+      "upper_bound": 0.0448,
+      "value": 0.044699063987863746
+    },
+    {
+      "residual": -0.0007885625948144681,
+      "type": "volume_fraction",
+      "upper_bound": 0.35,
+      "value": 0.3492114374051855
+    }
+  ]
+}

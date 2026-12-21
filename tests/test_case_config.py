@@ -14,6 +14,17 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_bracket_volume_bounds_3d(self):
+        path = ROOT / "cases/volume-bound-l-bracket-3d.json"
+        case = json.loads(path.read_text())
+        self.assertAlmostEqual(load_case(path)["optimization"]["volume_fraction"], .35)
+        for bounds in ([{"type": "volume", "upper_bound": .00001}],
+                       [{"type": "volume_fraction", "upper_bound": 1.1}],
+                       [{"type": "volume", "upper_bound": .04}] * 2):
+            case["constraints"] = bounds
+            with self.assertRaises(CaseConfigError):
+                load_case(self.write_case(case))
+
     def test_structured_gmsh_volume_bounds(self):
         bracket = load_case(ROOT / "cases/volume-bound-l-bracket-2d.json")
         notched = load_case(ROOT / "cases/volume-bound-gmsh-notched-heat-2d.json")

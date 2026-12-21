@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3D bracket volume bounds.** The bounded 3D
+stress pilot now accepts physical and fraction bounds on the 0.128-volume
+notched domain. Serial and CUDA pass independent volume integration and Q1
+stress/compliance reanalysis. See the [report](benchmarks/volume-bounds.md).
+The two-update pilots remain iteration-limited.
+
 **December 21 checkpoint — structured Gmsh volume.** The 2D L-bracket
 and structured Gmsh heat cases now accept physical and fraction bounds.
 Active-cell integration, role measures, refinement and missing-cell accounting

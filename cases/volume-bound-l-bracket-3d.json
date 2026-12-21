@@ -1,0 +1,57 @@
+{
+  "name": "volume-bound-l-bracket-3d",
+  "physics": "elasticity",
+  "benchmark": "l_bracket_stress_3d_pilot",
+  "dimension": 3,
+  "formulation": "NAND",
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 20,
+    "ny": 20,
+    "nz": 2,
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "width": 1.0,
+    "height": 1.0,
+    "depth": 0.2
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.25
+  },
+  "load": {
+    "vertical_resultant": -1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 2,
+    "filter_radius": 0.075,
+    "move_limit": 0.02
+  },
+  "constraints": [
+    {
+      "type": "volume",
+      "upper_bound": 0.0448
+    },
+    {
+      "type": "volume_fraction",
+      "upper_bound": 0.35
+    }
+  ],
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "response": {
+    "type": "ks_maximum_von_mises_stress",
+    "ks_parameter": 2.0,
+    "aggregation": "volume_normalized_log_mean_exp"
+  }
+}

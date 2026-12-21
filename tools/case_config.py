@@ -1363,6 +1363,24 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
             or not _finite_number(opt["move_limit"]) or not 0 < opt["move_limit"] <= 1):
         raise CaseConfigError("invalid 3D L-bracket pilot optimization settings")
     limits = resolved["constraints"]
+    if not isinstance(limits, list):
+        raise CaseConfigError("constraints must be an array")
+    volume_types = ("volume", "volume_fraction", "total_volume", "total_volume_fraction")
+    bounds = [item for item in limits if isinstance(item, dict) and item.get("type") in volume_types]
+    seen = set()
+    for bound in bounds:
+        kind = bound["type"]
+        if (kind in seen or set(bound) != {"type", "upper_bound"} or
+                not _finite_number(bound["upper_bound"]) or bound["upper_bound"] <= 0 or
+                (kind.endswith("fraction") and bound["upper_bound"] > 1)):
+            raise CaseConfigError("volume bounds require unique types and positive finite upper_bound")
+        seen.add(kind)
+        fraction = bound["upper_bound"] if kind.endswith("fraction") else bound["upper_bound"] / .128
+        opt["volume_fraction"] = min(opt["volume_fraction"], fraction)
+    if opt["volume_fraction"] <= .001:
+        raise CaseConfigError("3D L-bracket volume bound is below the minimum density")
+    resolved["volume_constraints"] = bounds
+    limits = resolved["constraints"] = [item for item in limits if item not in bounds]
     if stress_objective and limits != []:
         raise CaseConfigError("3D stress objective uses only the implicit volume bound")
     if not stress_objective and (not isinstance(limits, list) or len(limits) != 1 or

@@ -15,10 +15,25 @@ the design-domain measure. `total_volume` and `total_volume_fraction` include
 fixed solids and use the entire domain as the fraction denominator. Keep-out
 material at the numerical density floor is reported separately and excluded
 from total material. A total budget below the fixed-solid volume is rejected.
+The bounded 3D L-bracket stress pilot also accepts these bounds. Its
+1×1×0.2 envelope contains a notch, leaving 0.128 cubic units of design
+domain. The missing notch has no density variables or material contribution.
+The pilot reports bounds in `volumes.json`. Independent Q1 reanalysis and
+cell integration agree on Serial and CUDA after two updates. The final
+material volume is 0.0446991 against a bound of 0.0448.
+
+```sh
+OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python benchmarks/check_bracket_volume_bounds_3d.py \
+  --executable build/repo-serial/projection-bin/topd2 --output /tmp/bracket-volume
+```
+
+Repeat with `--backend cuda` and the CUDA executable. These pilots establish
+integration only. General imported domains remain outside this slice.
+
 Structured Gmsh heat and 2D L-bracket bounds use the active domain measure.
 Missing heat cells are excluded from physical volume and reported separately
 as outside-domain volume and numerical-floor contribution. General imported
-domains and the 3D bracket pilot remain unsupported.
+domains remain unsupported.
 
 Three-update Q1 pilots on Serial and CUDA check a 2×1 elasticity domain with
 a physical bound of 0.6 and a unit 3D heat domain with a physical bound of

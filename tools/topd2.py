@@ -456,6 +456,10 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             density_path = Path(str(prefix) + ".density.csv")
             shutil.copyfile(str(native) + ".density.csv", density_path)
             result["density_csv"] = str(density_path)
+    # The notch is absent from the analysis mesh and the design field.
+    volumes = _generated_volumes(case, result["volume_fraction"], .128)
+    Path(str(prefix) + ".volumes.json").write_text(
+        json.dumps(volumes, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     Path(str(prefix) + ".optimization.json").write_text(
         json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(result, sort_keys=True))
