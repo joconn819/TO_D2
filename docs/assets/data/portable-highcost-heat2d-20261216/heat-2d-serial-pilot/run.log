@@ -1,0 +1,16 @@
+execution_space=Serial preconditioner=jacobi optimizer=MMA filter_radius=0.0078125 projection_beta=1 robust_offset=0.1 material=SIMP
+dim=2 iteration=0 projection_beta=1
+dim=2 iteration=0 material_parameter=1
+dim=2 iteration=0 regularization=0.031836975958 total_objective=0.965913303231
+dim=2 iteration=0 compliance=0.934076327273 residual=3.95743447015e-13 cg=2448
+dim=2 iteration=1 projection_beta=8
+dim=2 iteration=1 material_parameter=3
+dim=2 iteration=1 regularization=0.00704151504602 total_objective=216.708889133
+dim=2 iteration=1 compliance=216.701847618 residual=2.72844896738e-13 cg=2270
+dim=2 transfer_phase=setup h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=2 transfer_phase=iteration h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=2 transfer_phase=reference h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=2 transfer_phase=output h2d_bytes=0 d2h_bytes=0 h2d_calls=0 d2h_calls=0
+dim=2 mma_volume_corrections=0
+dim=2 setup_seconds=0.369018894 solve_seconds=155.778683767 residual_restarts=2 diagonal_seconds=0.298223216 reference_seconds=0 total_seconds=158.053881282 max_volume=0.4
+dim=2 reference_checked=0 max_residual=3.95743447015e-13

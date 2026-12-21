@@ -77,3 +77,13 @@ These runs overlapped compilation and other probes. CUDA transferred
 setup and output transfers are recorded separately. These timings do not
 establish isolated speedup. The [scale protocol](portable-scale-protocol.md)
 gives the limits and commands.
+
+## High-cost 2D heat
+
+The [paired archive](../docs/assets/data/portable-highcost-heat2d-20261216/)
+records the 512×256 high-cost stack at revision `943da0f`. Both pilots
+and 20-update runs passed. The maximum relative objective gap was 1.53e−12.
+Serial took 1748.16 s and CUDA took 653.72 s. Peak host RSS was
+306,622,464 B and 450,408,448 B respectively. The sampled CUDA peak was
+228,589,568 B. Other work overlapped the runs, so these times do not
+establish isolated speedup.

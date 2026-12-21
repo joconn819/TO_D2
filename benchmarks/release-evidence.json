@@ -540,6 +540,16 @@
       "reproduce": "See benchmarks/elasticity-interface-evolution.md",
       "limits": "4 GiB address space, one thread",
       "source_revision": "efe38848d59a470a92ea7ec7148ef6fde077679c"
+    },
+    {
+      "run_id": "portable-highcost-heat2d",
+      "cases": [],
+      "report": "benchmarks/portable-scale-results.md",
+      "artifacts": "docs/assets/data/portable-highcost-heat2d-20261216",
+      "classification": "prototype-parity",
+      "reproduce": "See scale protocol and tools/run_portable_scale_suite.py",
+      "limits": "600 s pilot; 3600 s full; 4 GiB host; 6 GiB sampled device",
+      "source_revision": "943da0f14957fda0cf1785af158c66d3fa38c2dc"
     }
   ]
 }

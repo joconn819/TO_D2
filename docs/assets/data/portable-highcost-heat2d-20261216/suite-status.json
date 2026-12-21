@@ -1,0 +1,23 @@
+[
+  {
+    "run": "build/goal-qualification/highcost-heat2d/heat-2d-serial-pilot",
+    "return_code": 0
+  },
+  {
+    "run": "build/goal-qualification/highcost-heat2d/heat-2d-cuda-pilot",
+    "return_code": 0
+  },
+  {
+    "run": "build/goal-qualification/highcost-heat2d/heat-2d-serial-20",
+    "return_code": 0
+  },
+  {
+    "run": "build/goal-qualification/highcost-heat2d/heat-2d-cuda-20",
+    "return_code": 0
+  },
+  {
+    "physics": "heat",
+    "dimension": 2,
+    "parity_return_code": 0
+  }
+]

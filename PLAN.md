@@ -14,7 +14,7 @@ triangulation now supports holes and disconnected regions. Seeded annulus
 heat and elasticity checks pass at 65, 129 and 257 nodes. Three heat steps
 reduce compliance from 2.04212 to 1.98177 with a final conformal gap of
 1.37%. Five focused CTests pass. See [results](benchmarks/implicit-holes-conformal.md).
-The high-cost 2D heat suite status is unknown and it is not currently running. Native Serial and
+The high-cost 2D heat pair passed with maximum objective gap 1.53e−12. See [scale results](benchmarks/portable-scale-results.md). Native Serial and
 CUDA app builds and both MMA constraint checks passed.
 
 **December 16 checkpoint: MMA dual residency.** Revision `943da0f` passes
