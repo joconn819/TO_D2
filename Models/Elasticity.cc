@@ -1891,13 +1891,12 @@ namespace topd2
           "GCMMA currently requires a single-load 2D cantilever with identity or two-field density mapping, differentiable SIMP/RAMP, no projection, and no regularization");
       if ((displacement_constraint || ks_stress_constraint) &&
           (optimizer_type != OptimizerType::moving_asymptotes ||
-           load_cases.size() != 1 ||
            operator_representation != LinearOperatorRepresentation::assembled ||
            sensitivity_filter || projection.enabled ||
            regularization.type != DensityRegularizationType::none ||
            checkpoint_enabled || is_beso_optimizer(optimizer_type)))
         throw std::invalid_argument(
-          "elasticity response constraints currently require one-load NAND MMA with assembled operators, two-field density filtering, no projection, regularization, or checkpoint");
+          "elasticity response constraints require NAND MMA with assembled operators, two-field density filtering, no projection, regularization, or checkpoint");
       if (ks_stress_constraint &&
           !(std::isfinite(ks_stress_constraint->upper_bound) &&
             std::isfinite(ks_stress_constraint->scale) &&
@@ -2268,6 +2267,8 @@ namespace topd2
         evaluation.sensitivities.assign(n_cells, 0.0);
         if (displacement_constraint)
           evaluation.displacement_projection_sensitivities.assign(n_cells, 0.0);
+        if (ks_stress_constraint)
+          evaluation.ks_von_mises_density_sensitivities.assign(n_cells, 0.0);
         current_load_case_responses.clear();
         for (const auto &load_case : load_cases)
           {
@@ -2306,10 +2307,12 @@ namespace topd2
               load_evaluation.maximum_von_mises_stress);
             if (ks_stress_constraint)
               {
-                evaluation.ks_maximum_von_mises_stress =
+                evaluation.ks_maximum_von_mises_stress += load_case.weight *
                   load_evaluation.ks_maximum_von_mises_stress;
-                evaluation.ks_von_mises_density_sensitivities =
-                  load_evaluation.ks_von_mises_density_sensitivities;
+                for (unsigned int i = 0; i < n_cells; ++i)
+                  evaluation.ks_von_mises_density_sensitivities[i] +=
+                    load_case.weight *
+                    load_evaluation.ks_von_mises_density_sensitivities[i];
                 evaluation.ks_von_mises_adjoint_solve =
                   load_evaluation.ks_von_mises_adjoint_solve;
               }
@@ -2317,10 +2320,12 @@ namespace topd2
             evaluation.dofs = load_evaluation.dofs;
           if (displacement_constraint)
             {
-              evaluation.displacement_projection =
+              evaluation.displacement_projection += load_case.weight *
                 load_evaluation.displacement_projection;
-              evaluation.displacement_projection_sensitivities =
-                load_evaluation.displacement_projection_sensitivities;
+              for (unsigned int i = 0; i < n_cells; ++i)
+                evaluation.displacement_projection_sensitivities[i] +=
+                  load_case.weight *
+                  load_evaluation.displacement_projection_sensitivities[i];
             }
             if (beso_options.candidate_reanalysis_count > 0)
               {

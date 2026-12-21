@@ -479,14 +479,13 @@ class CaseConfigTests(unittest.TestCase):
                 with self.assertRaisesRegex(CaseConfigError, message):
                     load_case(self.write_case(data))
 
-    def test_rejects_displacement_projection_with_load_cases(self):
-        data = self.displacement_constraint_case()
-        data["load"] = {"cases": [
-            {"name": "first", "weight": 0.5, "vertical_traction": -1.0},
-            {"name": "second", "weight": 0.5, "vertical_traction": -2.0},
-        ]}
-        with self.assertRaisesRegex(CaseConfigError,
-                                    "response constraints currently do not support load.cases"):
+    def test_weighted_displacement_and_stress_constraints(self):
+        data = json.loads((ROOT / "cases/elasticity-weighted-response-constraints-2d.json").read_text())
+        resolved = load_case(self.write_case(data))
+        self.assertEqual(len(resolved["load"]["cases"]), 2)
+        self.assertEqual(len(resolved["constraints"]), 2)
+        data["load"]["aggregation"] = "worst_case"
+        with self.assertRaisesRegex(CaseConfigError, "weighted_sum aggregation"):
             load_case(self.write_case(data))
 
     def test_rejects_mean_temperature_as_an_elasticity_constraint(self):

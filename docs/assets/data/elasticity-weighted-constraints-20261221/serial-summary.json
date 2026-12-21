@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "initial_objective": 24.090620537666311,
+  "final_objective": 8.260452762191413,
+  "volume_fraction": 0.39999997878024512,
+  "optimization_dofs": 90,
+  "filter_neighbor_count": 32,
+  "filter_storage": "csr",
+  "iterations": 40,
+  "stop_reason": "iteration_limit",
+  "load_case_aggregation": "weighted_sum",
+  "load_case_responses": [
+    {"name": "upper", "weight": 0.34999999999999998, "initial_compliance": 13.291376848367882, "final_compliance": 5.2565739661919357},
+    {"name": "lower", "weight": 0.65000000000000002, "initial_compliance": 29.905597908827005, "final_compliance": 9.8779259600372846}
+  ],
+  "response_constraints": [{"type": "displacement_projection", "initial": -77.277620048023266, "final": -25.000003500578082, "normalized_final_residual": -1.4002312326510946e-07, "upper_bound": -25, "scale": 25}, {"type": "ks_maximum_von_mises_stress", "initial": 1.7996843731565373, "final": 2.4999999709980703, "normalized_final_residual": -1.1600771898656603e-08, "upper_bound": 2.5, "scale": 2.5, "ks_parameter": 12, "independent_state_reanalysis_relative_gap": 0, "total_design_sensitivity_available": true, "sampling": "state_solver_quadrature_points"}]
+}

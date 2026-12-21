@@ -15,6 +15,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def responses(case, density):
+    loads = case["load"].get("cases", [])
+    if loads:
+        values = []
+        for load in loads:
+            single = dict(case, load={"vertical_traction": load["vertical_traction"],
+                                      "patch": load["patch"]})
+            values.append(responses(single, density))
+        return {key: float(sum(load["weight"] * value[key]
+                               for load, value in zip(loads, values)))
+                for key in values[0]}
     state = solve_load_case(case, case["load"], density, return_displacement=True)
     u = state["displacement"]
     mesh, mat, opt = case["mesh"], case["material"], case["optimization"]
@@ -73,7 +83,16 @@ def check(case, prefix):
             assert gap < 2e-6, (kind, label, gap)
             gaps[kind+"_"+label] = gap
     assert abs(summary["volume_fraction"] - case["optimization"]["volume_fraction"]) < 2e-5
-    return {"gaps": gaps, "final_responses": independent,
+    per_load = {}
+    for load in case["load"].get("cases", []):
+        single = dict(case, load={"vertical_traction": load["vertical_traction"],
+                                  "patch": load["patch"]})
+        per_load[load["name"]] = responses(single, density)
+    for entry in summary.get("load_case_responses", []):
+        if entry["name"] in per_load:
+            expected = per_load[entry["name"]]["compliance"]
+            assert abs(entry["final_compliance"] - expected) / abs(expected) < 2e-6
+    return {"gaps": gaps, "final_responses": independent, "per_load": per_load,
             "normalized_residuals": {kind: c["normalized_final_residual"] for kind,c in constraints.items()},
             "volume_fraction": summary["volume_fraction"], "iterations": summary["iterations"]}
 

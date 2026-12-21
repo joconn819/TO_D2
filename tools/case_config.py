@@ -2403,9 +2403,16 @@ def load_case(path):
             raise CaseConfigError(
                 "mean_temperature constraints currently require a thermal_compliance objective"
             )
-        if resolved["load"]["cases"]:
+        if resolved["load"]["cases"] and not (
+                resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
+                resolved["benchmark"] == "cantilever" and
+                resolved["mesh"]["type"] == "generated_rectangle" and
+                resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA" and
+                resolved["load"]["aggregation"] == "weighted_sum" and
+                not resolved["domain_regions"]):
             raise CaseConfigError(
-                "response constraints currently do not support load.cases"
+                "response constraints with load.cases require a generated 2D NAND "
+                "elasticity MMA cantilever with weighted_sum aggregation"
             )
     for index, constraint in enumerate(constraints):
         label = f"constraints[{index}]"

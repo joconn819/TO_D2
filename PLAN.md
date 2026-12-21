@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — weighted response constraints.** A two-load
+2D cantilever applies weighted displacement and per-load KS stress bounds.
+Independent responses and backend histories pass. See the
+[report](benchmarks/elasticity-weighted-constraints.md).
+
 **December 21 checkpoint — combined response bounds.** A 2D MMA
 cantilever checks displacement and KS stress constraints together.
 Independent final responses pass on Serial and CUDA. Strict trajectory
