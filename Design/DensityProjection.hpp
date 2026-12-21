@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#include <vector>
 
 namespace topd2
 {
@@ -187,6 +188,81 @@ namespace topd2
         "projected target volume is infeasible under move limits");
     double lower = lower_shift;
     double upper = upper_shift;
+    for (unsigned int iteration = 0; iteration < 48; ++iteration)
+      {
+        const double midpoint = 0.5 * (lower + upper);
+        if (volume_at_shift(midpoint) > target_volume)
+          upper = midpoint;
+        else
+          lower = midpoint;
+      }
+    (void)volume_at_shift(0.5 * (lower + upper));
+  }
+
+  // Correct only active variables while retaining fixed values in the filter input.
+  template <typename ExecutionSpace, typename Filter, typename DesignView,
+            typename DensityView, typename VolumeView>
+  void correct_regional_projected_design_volume(
+    const Filter &filter, const DesignView &original, const DesignView &candidate,
+    const DensityView &full_input, const DensityView &filtered,
+    const DensityView &physical, const VolumeView &volumes,
+    const std::vector<unsigned int> &active_cells,
+    const std::vector<double> &fixed_input, const double target_volume,
+    const double move_limit, const double minimum_density, const double beta,
+    const double threshold)
+  {
+    const auto n = candidate.extent(0);
+    if (n == 0 || original.extent(0) != n || active_cells.size() != n ||
+        fixed_input.size() != full_input.extent(0) ||
+        filtered.extent(0) != fixed_input.size() ||
+        physical.extent(0) != fixed_input.size() ||
+        volumes.extent(0) != fixed_input.size() ||
+        !std::isfinite(target_volume) || !(move_limit > 0.0) ||
+        !(minimum_density >= 0.0 && minimum_density < 1.0))
+      throw std::invalid_argument("invalid regional projected-volume inputs");
+    const auto base = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), candidate);
+    const auto previous = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), original);
+    std::vector<double> base_values(n), previous_values(n);
+    for (std::size_t i = 0; i < n; ++i)
+      {
+        base_values[i] = base(i);
+        previous_values[i] = previous(i);
+      }
+    auto trial = Kokkos::create_mirror(candidate);
+    auto full = Kokkos::create_mirror_view(full_input);
+    for (const auto cell : active_cells)
+      if (cell >= fixed_input.size())
+        throw std::invalid_argument("regional projected-volume cell out of bounds");
+    auto volume_at_shift = [&](const double shift) {
+      for (std::size_t i = 0; i < fixed_input.size(); ++i)
+        full(i) = fixed_input[i];
+      for (std::size_t i = 0; i < n; ++i)
+        {
+          trial(i) = std::clamp(base_values[i] + shift,
+            std::max(minimum_density, previous_values[i] - move_limit),
+            std::min(1.0, previous_values[i] + move_limit));
+          full(active_cells[i]) = trial(i);
+        }
+      Kokkos::deep_copy(candidate, trial);
+      Kokkos::deep_copy(full_input, full);
+      filter.apply_density(full_input, filtered, minimum_density, 1.0);
+      apply_smooth_heaviside_projection<ExecutionSpace>(
+        filtered, physical, beta, threshold);
+      double volume = 0.0;
+      Kokkos::parallel_reduce("regional_projected_volume",
+        Kokkos::RangePolicy<ExecutionSpace>(0, physical.extent(0)),
+        KOKKOS_LAMBDA(const std::size_t i, double &sum) {
+          sum += physical(i) * volumes(i);
+        }, volume);
+      ExecutionSpace().fence();
+      return volume;
+    };
+    const double low_volume = volume_at_shift(-2.0);
+    const double high_volume = volume_at_shift(2.0);
+    const double tolerance = 1e-12 * std::max(1.0, high_volume);
+    if (target_volume < low_volume - tolerance || target_volume > high_volume + tolerance)
+      throw std::invalid_argument("regional projected target volume is infeasible under move limits");
+    double lower = -2.0, upper = 2.0;
     for (unsigned int iteration = 0; iteration < 48; ++iteration)
       {
         const double midpoint = 0.5 * (lower + upper);

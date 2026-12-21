@@ -3758,7 +3758,7 @@ class CaseConfigTests(unittest.TestCase):
 
         data = json.loads(json.dumps(base))
         data["optimization"] = {"design_filter": "three_field_projected"}
-        with self.assertRaisesRegex(CaseConfigError, "do not support smooth projection"):
+        with self.assertRaisesRegex(CaseConfigError, "regional smooth projection requires"):
             load_case(self.write_case(data))
 
         data = json.loads(json.dumps(base))
@@ -3791,6 +3791,14 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(resolved["domain_regions"], base["domain_regions"])
         self.assertEqual(resolved["response"]["type"], "compliance")
 
+        projected = json.loads(json.dumps(base))
+        projected["optimization"] = {"design_filter": "three_field_projected"}
+        self.assertEqual(load_case(self.write_case(projected))["optimization"]["design_filter"],
+                         "three_field_projected")
+        projected["optimizer"] = "GCMMA"
+        with self.assertRaisesRegex(CaseConfigError, "GCMMA currently requires"):
+            load_case(self.write_case(projected))
+
         unsupported = json.loads(json.dumps(base))
         unsupported["optimizer"] = "BESO"
         unsupported["optimization"] = {
@@ -3808,7 +3816,7 @@ class CaseConfigTests(unittest.TestCase):
         unsupported = json.loads(json.dumps(base))
         unsupported["optimization"] = {"design_filter": "one_field_sensitivity"}
         with self.assertRaisesRegex(
-                CaseConfigError, "require design_filter=two_field_density"):
+                CaseConfigError, "require density filtering"):
             load_case(self.write_case(unsupported))
 
         unsupported = json.loads(json.dumps(base))

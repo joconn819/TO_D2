@@ -978,10 +978,11 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
                 "elasticity domain_regions currently support OC, MMA, or "
                 "GCMMA optimization"
             )
-        if design_filter != "two_field_density":
+        if (design_filter not in {"two_field_density", "three_field_projected"} or
+                (design_filter == "three_field_projected" and optimizer == "GCMMA")):
             raise CaseConfigError(
                 "elasticity domain_regions currently require "
-                "design_filter=two_field_density"
+                "density filtering, with OC or MMA for smooth projection"
             )
         if regularization_type != "none":
             raise CaseConfigError(
@@ -3110,9 +3111,12 @@ def load_case(path):
             dict(physical_id=groups[name], **properties)
             for name, properties in sorted(table.items())]
     if resolved["domain_regions"]:
-        if resolved["optimization"]["design_filter"] == "three_field_projected":
+        if (resolved["optimization"]["design_filter"] == "three_field_projected" and
+                not (resolved["physics"] == "elasticity" and dimension == 2 and
+                     mesh["type"] == "generated_rectangle" and
+                     resolved["optimizer"] in {"OC", "MMA"})):
             raise CaseConfigError(
-                "domain_regions currently do not support smooth projection"
+                "regional smooth projection requires generated 2D elasticity with OC or MMA"
             )
         if resolved["optimization"]["regularization_type"] != "none":
             raise CaseConfigError(

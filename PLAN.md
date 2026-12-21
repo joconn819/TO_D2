@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — regional projection.** Generated 2D elasticity
+roles now support robust projection with OC and MMA. Independent gradient
+and first OC update checks pass on Serial and CUDA. See the
+[report](benchmarks/elasticity-regional-projection.md). Regularization and
+other regional combinations remain open.
+
 **December 21 checkpoint — trust-region reference.** SLSQP and
 trust-constr pass bounded 2D cantilever stationarity and volume checks.
 The exact reduced Hessian passes directional differences. See the

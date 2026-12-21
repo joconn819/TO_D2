@@ -2071,11 +2071,12 @@ namespace topd2
               optimizer_type != OptimizerType::gcmma)
             throw std::invalid_argument(
               "elasticity domain regions currently support OC, MMA, and GCMMA only");
-          if (sensitivity_filter || projection.enabled ||
+          if (sensitivity_filter ||
+              (projection.enabled && optimizer_type == OptimizerType::gcmma) ||
               regularization.type != DensityRegularizationType::none ||
               checkpoint_enabled || load_cases.size() > 1)
             throw std::invalid_argument(
-              "elasticity domain regions require two-field density filtering, no projection or regularization, no checkpoint, and one load case");
+              "elasticity domain regions require density filtering, no regularization, no checkpoint, one load case, and OC or MMA when projected");
         }
       const unsigned int n_design = has_domain_regions ?
         static_cast<unsigned int>(role_mapping.active_cells.size()) : n_cells;
@@ -2189,7 +2190,7 @@ namespace topd2
               unprojected, physical_volume_gradient, current_projection_beta,
               thresholds.dilated);
             filter.apply_transpose(physical_volume_gradient,
-                                   design_volume_gradient);
+                                   full_design_volume_gradient);
           }
         else
           filter.apply_transpose(cell_volume, full_design_volume_gradient);
@@ -2398,6 +2399,35 @@ namespace topd2
         ExecutionSpace().fence();
         projection_volume_correction_seconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - correction_start).count();
       };
+      std::vector<double> regional_fixed_input;
+      if (has_domain_regions && projection.enabled)
+        {
+          regional_fixed_input.resize(n_cells, minimum_density);
+          for (unsigned int i = 0; i < n_cells; ++i)
+            if (role_mapping.roles[i] == DomainRegionRole::nondesign_solid)
+              regional_fixed_input[i] = 1.0;
+        }
+      auto correct_volume = [&](const auto &original, const auto &candidate,
+                                const double move) {
+        if (!has_domain_regions)
+          time_projection_correction(
+            filter, original, candidate, unprojected, volume_field, cell_volume,
+            volume_fraction * domain_area, move, minimum_density, 1.0,
+            current_projection_beta, thresholds.dilated);
+        else
+          {
+            ExecutionSpace().fence();
+            const auto start = std::chrono::steady_clock::now();
+            correct_regional_projected_design_volume<ExecutionSpace>(
+              filter, original, candidate, filter_input, unprojected, volume_field,
+              cell_volume, role_mapping.active_cells, regional_fixed_input,
+              volume_fraction * design_area, move, minimum_density,
+              current_projection_beta, thresholds.dilated);
+            ExecutionSpace().fence();
+            projection_volume_correction_seconds += std::chrono::duration<double>(
+              std::chrono::steady_clock::now() - start).count();
+          }
+      };
       auto time_optimizer_update = [&](auto update) {
         ExecutionSpace().fence();
         const auto update_start = std::chrono::steady_clock::now();
@@ -2406,10 +2436,7 @@ namespace topd2
         optimizer_update_seconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - update_start).count();
       };
       if (projection.enabled)
-        time_projection_correction(
-          filter, design, design, unprojected, volume_field, cell_volume,
-          volume_fraction * domain_area, domain_area, minimum_density, 1.0,
-          current_projection_beta, thresholds.dilated);
+        correct_volume(design, design, domain_area);
       auto current_evaluation = evaluate_timed_design();
       auto initial_load_case_responses = current_load_case_responses;
       update_volume_gradient();
@@ -3092,11 +3119,7 @@ namespace topd2
           const double beso_local_volume_max_local_fraction =
             connected_bidirectional_evolution.local_volume_max_fraction();
           if (projection.enabled)
-            time_projection_correction(
-              filter, design, updated_design, unprojected, volume_field,
-              cell_volume, volume_fraction * domain_area, move_limit,
-              minimum_density, 1.0, current_projection_beta,
-              thresholds.dilated);
+            correct_volume(design, updated_design, move_limit);
           double max_design_change = 0.0;
           if (is_beso_optimizer(optimizer_type))
             {
