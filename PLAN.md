@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — production transfer profiling.** Optional Kokkos
+regions and a loadable tool measure explicit CUDA copies and host-region
+time in the production portable operators. Compliance-only heat optimization
+now retains its state on the execution space. Solve-region D2H copies fell
+from 19,992 B (2D) and 7,560 B (3D) to zero in the two-update pilots. Response
+cases and backend parity pass. Stress/temperature responses still copy state,
+and heat and 3D elasticity rebuild setup per evaluation. See
+[the profile report](benchmarks/portable-production-profile.md).
+
 **December 20 checkpoint — portable heat integration.** The
 `matrix_free_portable` option now connects 2D imported and 3D generated Q1
 heat to the portable operator with CG or CG-Jacobi and homogeneous Dirichlet

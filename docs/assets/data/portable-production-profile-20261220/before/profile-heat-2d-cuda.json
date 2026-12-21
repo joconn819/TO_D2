@@ -1,0 +1,7 @@
+{
+  "outside": {"calls": 0, "host_region_seconds": 0, "h2d_bytes": 278068, "d2h_bytes": 282624, "h2d_calls": 25, "d2h_calls": 37},
+  "topd2.heat.coefficients": {"calls": 3, "host_region_seconds": 0.000114155, "h2d_bytes": 18432, "d2h_bytes": 0, "h2d_calls": 3, "d2h_calls": 0},
+  "topd2.heat.energy": {"calls": 3, "host_region_seconds": 0.000605683, "h2d_bytes": 0, "d2h_bytes": 18432, "h2d_calls": 0, "d2h_calls": 3},
+  "topd2.heat.setup": {"calls": 3, "host_region_seconds": 0.005165704, "h2d_bytes": 557952, "d2h_bytes": 0, "h2d_calls": 27, "d2h_calls": 0},
+  "topd2.heat.solve": {"calls": 3, "host_region_seconds": 0.103608846, "h2d_bytes": 19992, "d2h_bytes": 19992, "h2d_calls": 3, "d2h_calls": 3}
+}

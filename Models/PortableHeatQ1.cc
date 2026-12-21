@@ -10,6 +10,7 @@
 #include <deal.II/matrix_free/portable_matrix_free.h>
 #include <deal.II/matrix_free/tools.h>
 #include <Kokkos_Core.hpp>
+#include <Kokkos_Profiling_ScopedRegion.hpp>
 #include <cmath>
 #include <stdexcept>
 
@@ -104,6 +105,7 @@ namespace topd2
   PortableHeatQ1<dim>::PortableHeatQ1(
     const DoFHandler<dim> &dofs, const AffineConstraints<double> &constraints) : impl(std::make_unique<Impl>())
   {
+    const Kokkos::Profiling::ScopedRegion profile_region("topd2.heat.setup");
     typename MF<dim>::AdditionalData options;
     options.mapping_update_flags = update_values | update_gradients | update_quadrature_points;
     impl->data.reinit(MappingQ1<dim>(), dofs, constraints, QGauss<1>(2), options);
@@ -143,6 +145,7 @@ namespace topd2
   template <int dim>
   void PortableHeatQ1<dim>::set_conductivity(const std::vector<double> &values)
   {
+    const Kokkos::Profiling::ScopedRegion profile_region("topd2.heat.coefficients");
     if (values.size() != impl->active_to_portable.size())
       throw std::invalid_argument("portable conductivity size mismatch");
     auto host = Kokkos::create_mirror_view(impl->stiffness);
@@ -155,8 +158,9 @@ namespace topd2
   template <int dim>
   double PortableHeatQ1<dim>::solve(const Vector<double> &rhs, Vector<double> &solution,
                                         const double tolerance, const unsigned int max_iterations,
-                                        const bool jacobi)
+                                        const bool jacobi, const bool copy_solution)
   {
+    const Kokkos::Profiling::ScopedRegion profile_region("topd2.heat.solve");
     auto &p = *impl;
     for (unsigned int i = 0; i < rhs.size(); ++i) p.host.local_element(i) = rhs(i);
     p.rhs.import_elements(p.host, VectorOperation::insert);
@@ -198,9 +202,18 @@ namespace topd2
     if (!std::isfinite(relative) || relative > tolerance)
       throw std::runtime_error("portable heat true residual gate failed");
     p.state += p.refinement;
-    p.host.import_elements(p.state, VectorOperation::insert);
-    for (unsigned int i = 0; i < solution.size(); ++i) solution(i) = p.host.local_element(i);
+    if (copy_solution)
+      {
+        p.host.import_elements(p.state, VectorOperation::insert);
+        for (unsigned int i = 0; i < solution.size(); ++i) solution(i) = p.host.local_element(i);
+      }
     return relative;
+  }
+
+  template <int dim>
+  double PortableHeatQ1<dim>::state_work() const
+  {
+    return impl->rhs * impl->state;
   }
 
   template <int dim>
@@ -212,6 +225,7 @@ namespace topd2
   template <int dim>
   std::vector<double> PortableHeatQ1<dim>::unit_energies() const
   {
+    const Kokkos::Profiling::ScopedRegion profile_region("topd2.heat.energy");
     auto &p = *impl;
     Kokkos::deep_copy(p.energy, 0.);
     p.data.cell_loop(Energy<dim>{p.cell, p.energy.data()}, p.state, p.scratch);

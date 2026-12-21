@@ -57,6 +57,9 @@
 
 namespace topd2
 {
+  static HeatManufacturedResult solve_heat_impl(const HeatProblem &problem,
+                                                bool compute_boundary_flux);
+
   namespace
   {
     using namespace dealii;
@@ -726,7 +729,8 @@ namespace topd2
           problem.operator_representation = operator_representation;
           problem.linear_solver_options = solver_options;
           problem.polynomial_degree = polynomial_degree;
-          const auto state = solve_heat(problem);
+          const auto state = solve_heat_impl(problem,
+            operator_representation != LinearOperatorRepresentation::matrix_free_portable);
           const double integrated_heat_input =
             state.source_integral + state.prescribed_boundary_flux;
           if (!std::isfinite(integrated_heat_input) ||
@@ -2221,7 +2225,8 @@ namespace topd2
             std::move(sink_heat_rates)};
   }
 
-  HeatManufacturedResult solve_heat(const HeatProblem &problem)
+  static HeatManufacturedResult solve_heat_impl(const HeatProblem &problem,
+                                                const bool compute_boundary_flux)
   {
     using namespace dealii;
     const bool imported_mesh = !problem.gmsh_mesh_file.empty();
@@ -2698,12 +2703,14 @@ namespace topd2
         portable->set_conductivity(conductivity);
         const auto solver = problem.linear_solver;
         const auto options = problem.linear_solver_options;
-        solve_state = [portable, solver, options](const Vector<double> &rhs,
+        const bool copy_solution = compute_boundary_flux || has_temperature_response ||
+          problem.return_state_solution || static_cast<bool>(problem.exact_temperature);
+        solve_state = [portable, solver, options, copy_solution](const Vector<double> &rhs,
                                                  Vector<double> &solution) {
           LinearSolveDiagnostics diagnostics;
           diagnostics.relative_residual = portable->solve(
             rhs, solution, options.relative_tolerance, options.maximum_iterations,
-            solver == LinearSolverType::cg_jacobi);
+            solver == LinearSolverType::cg_jacobi, copy_solution);
           diagnostics.iterations = portable->last_iterations();
           return diagnostics;
         };
@@ -2785,7 +2792,9 @@ namespace topd2
     result.state_solve_diagnostics = solve_state(right_hand_side, solution);
     const auto portable_energy = portable ? portable->unit_energies() :
       std::vector<double>();
-    constraints.distribute(solution);
+    if (!portable || compute_boundary_flux || has_temperature_response ||
+        problem.return_state_solution || problem.exact_temperature)
+      constraints.distribute(solution);
 
     result.dofs = dof_handler.n_dofs();
     if (problem.return_state_solution)
@@ -2794,7 +2803,7 @@ namespace topd2
         for (unsigned int i = 0; i < solution.size(); ++i)
           result.state_solution[i] = solution[i];
       }
-    result.compliance = right_hand_side * solution;
+    result.compliance = portable ? portable->state_work() : right_hand_side * solution;
     if (has_temperature_response)
       {
         if (use_ks_temperature_response)
@@ -2934,7 +2943,8 @@ namespace topd2
         reorder_to_structured(result.cell_gradient_energy);
         reorder_to_structured(result.cell_conductivity_sensitivities);
       }
-    for (const auto &cell : dof_handler.active_cell_iterators())
+    if (compute_boundary_flux)
+      for (const auto &cell : dof_handler.active_cell_iterators())
       {
         const double cell_conductivity = active_cell_conductivity.empty() ?
           problem.conductivity :
@@ -2972,6 +2982,11 @@ namespace topd2
                                                             VectorTools::L2_norm);
       }
     return result;
+  }
+
+  HeatManufacturedResult solve_heat(const HeatProblem &problem)
+  {
+    return solve_heat_impl(problem, true);
   }
 
   HeatManufacturedResult

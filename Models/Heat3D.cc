@@ -259,7 +259,8 @@ namespace topd2
     };
   }
 
-  HeatManufacturedResult solve_heat_3d(const HeatProblem3D &problem)
+  static HeatManufacturedResult solve_heat_3d_impl(const HeatProblem3D &problem,
+                                                   const bool compute_boundary_flux)
   {
     using namespace dealii;
     if (!(std::isfinite(problem.conductivity) && problem.conductivity > 0.0) ||
@@ -530,12 +531,13 @@ namespace topd2
         portable->set_conductivity(conductivity);
         const auto solver = problem.linear_solver;
         const auto options = problem.linear_solver_options;
-        solve_state = [portable, solver, options](const Vector<double> &source,
+        const bool copy_solution = compute_boundary_flux || has_temperature_response;
+        solve_state = [portable, solver, options, copy_solution](const Vector<double> &source,
                                                  Vector<double> &destination) {
           LinearSolveDiagnostics diagnostics;
           diagnostics.relative_residual = portable->solve(
             source, destination, options.relative_tolerance, options.maximum_iterations,
-            solver == LinearSolverType::cg_jacobi);
+            solver == LinearSolverType::cg_jacobi, copy_solution);
           diagnostics.iterations = portable->last_iterations();
           return diagnostics;
         };
@@ -589,9 +591,10 @@ namespace topd2
     result.state_solve_diagnostics = solve_state(rhs, solution);
     const auto portable_energy = portable ? portable->unit_energies() :
       std::vector<double>();
-    constraints.distribute(solution);
+    if (!portable || compute_boundary_flux || has_temperature_response)
+      constraints.distribute(solution);
     result.dofs = dof_handler.n_dofs();
-    result.compliance = rhs * solution;
+    result.compliance = portable ? portable->state_work() : rhs * solution;
     if (has_temperature_response)
       {
         if (use_ks_temperature_response)
@@ -714,7 +717,8 @@ namespace topd2
         const double conductivity = problem.cell_conductivity.empty() ?
           problem.conductivity :
           problem.cell_conductivity[cell->active_cell_index()];
-        for (const unsigned int face : cell->face_indices())
+        if (compute_boundary_flux)
+          for (const unsigned int face : cell->face_indices())
           if (cell->face(face)->at_boundary())
             {
               face_values.reinit(cell, face);
@@ -730,6 +734,11 @@ namespace topd2
                                 result.prescribed_boundary_flux +
                                 result.computed_boundary_flux;
     return result;
+  }
+
+  HeatManufacturedResult solve_heat_3d(const HeatProblem3D &problem)
+  {
+    return solve_heat_3d_impl(problem, true);
   }
 
   HeatSolidReanalysis3DResult solve_heat_solid_mask_3d(
@@ -1711,7 +1720,8 @@ namespace topd2
             problem.linear_solver = solver;
             problem.operator_representation = operator_representation;
             problem.linear_solver_options = solver_options;
-            const auto state = solve_heat_3d(problem);
+            const auto state = solve_heat_3d_impl(problem,
+              operator_representation != LinearOperatorRepresentation::matrix_free_portable);
             optimization_dofs = state.dofs;
             current_state_solve_diagnostics = state.state_solve_diagnostics;
             current_adjoint_solve_diagnostics = state.adjoint_solve_diagnostics;

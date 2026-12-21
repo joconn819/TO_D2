@@ -10,6 +10,7 @@
 #include <deal.II/matrix_free/portable_matrix_free.h>
 #include <deal.II/matrix_free/tools.h>
 #include <Kokkos_Core.hpp>
+#include <Kokkos_Profiling_ScopedRegion.hpp>
 #include <cmath>
 #include <stdexcept>
 
@@ -114,6 +115,7 @@ namespace topd2
     const DoFHandler<dim> &dofs, const AffineConstraints<double> &constraints,
     const double mu, const double lambda) : impl(std::make_unique<Impl>())
   {
+    const Kokkos::Profiling::ScopedRegion profile_region("topd2.elasticity.setup");
     typename MF<dim>::AdditionalData options;
     options.mapping_update_flags = update_values | update_gradients | update_quadrature_points;
     impl->data.reinit(MappingQ1<dim>(), dofs, constraints, QGauss<1>(2), options);
@@ -153,6 +155,7 @@ namespace topd2
   template <int dim>
   void PortableElasticityQ1<dim>::set_stiffness(const std::vector<double> &values)
   {
+    const Kokkos::Profiling::ScopedRegion profile_region("topd2.elasticity.coefficients");
     if (values.size() != impl->active_to_portable.size())
       throw std::invalid_argument("portable stiffness size mismatch");
     auto host = Kokkos::create_mirror_view(impl->stiffness);
@@ -167,6 +170,7 @@ namespace topd2
                                         const double tolerance, const unsigned int max_iterations,
                                         const bool jacobi, const bool copy_solution)
   {
+    const Kokkos::Profiling::ScopedRegion profile_region("topd2.elasticity.solve");
     auto &p = *impl;
     for (unsigned int i = 0; i < rhs.size(); ++i) p.host.local_element(i) = rhs(i);
     p.rhs.import_elements(p.host, VectorOperation::insert);
@@ -223,6 +227,7 @@ namespace topd2
   template <int dim>
   std::vector<double> PortableElasticityQ1<dim>::unit_energies() const
   {
+    const Kokkos::Profiling::ScopedRegion profile_region("topd2.elasticity.energy");
     auto &p = *impl;
     Kokkos::deep_copy(p.energy, 0.);
     p.data.cell_loop(Energy<dim>{p.cell, p.energy.data()}, p.state, p.scratch);
