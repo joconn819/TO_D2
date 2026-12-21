@@ -749,6 +749,15 @@ if(BUILD_TESTING)
     RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
 
+  add_executable(test_displacement_objective_3d
+    tests/test_displacement_objective_3d.cc Models/Elasticity3D.cc
+    Models/PortableElasticityGmsh.cc)
+  deal_ii_setup_target(test_displacement_objective_3d)
+  add_test(NAME displacement_objective_3d_gradient
+    COMMAND test_displacement_objective_3d)
+  set_tests_properties(displacement_objective_3d_gradient PROPERTIES
+    RUN_SERIAL TRUE ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1")
+
   add_executable(test_elasticity_stress_gradient
     tests/test_elasticity_stress_gradient.cc Models/Elasticity.cc
     Models/PortableElasticityGmsh.cc)

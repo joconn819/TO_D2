@@ -1,4 +1,5 @@
 #include "Elasticity.hpp"
+#include "DisplacementObjective3D.hpp"
 #include "PortableElasticityGmsh.hpp"
 
 #include "../Design/DensityFilter3D.hpp"
@@ -53,6 +54,7 @@ namespace topd2
     {
       unsigned int dofs = 0;
       double compliance = 0.0;
+      double displacement = 0.0;
       std::vector<double> sensitivities;
       LinearSolveDiagnostics state_solve;
     };
@@ -301,7 +303,8 @@ namespace topd2
       const unsigned int polynomial_degree = 1,
       const std::vector<double> &material_scales = {},
       const std::vector<double> &poisson_ratios = {},
-      const ElasticityBodyForceGrid3D *body_force = nullptr)
+      const ElasticityBodyForceGrid3D *body_force = nullptr,
+      const DisplacementObjective3D *objective = nullptr)
     {
       using namespace dealii;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
@@ -561,6 +564,61 @@ namespace topd2
         throw std::logic_error(
           "3D cantilever clipped load integration did not cover the requested patch");
 
+      Vector<double> response_rhs(objective ? dof_handler.n_dofs() : 0);
+      Vector<double> response_adjoint(objective ? dof_handler.n_dofs() : 0);
+      const auto prepare_response = [&]() {
+        if (!objective)
+          return false;
+        constraints.distribute(solution);
+        std::array<double, 3> direction = objective->direction;
+        std::array<unsigned int, 3> target{};
+        const std::array<unsigned int, 3> counts{{nx, ny, nz}};
+        Point<3> reference;
+        for (unsigned int axis = 0; axis < 3; ++axis)
+          {
+            const double p = objective->point[axis];
+            if (!std::isfinite(p) || p < 0.0 || p > 1.0)
+              throw std::invalid_argument("invalid 3D displacement point");
+            const double position = p * counts[axis];
+            target[axis] = std::min(counts[axis] - 1, unsigned(std::floor(position)));
+            reference[axis] = std::clamp(position - target[axis], 0.0, 1.0);
+          }
+        std::vector<types::global_dof_index> indices(dofs_per_cell);
+        bool found = false;
+        for (const auto &cell : dof_handler.active_cell_iterators())
+          {
+            const auto center = cell->center();
+            if (std::min(nx-1, unsigned(center[0]*nx/width)) != target[0] ||
+                std::min(ny-1, unsigned(center[1]*ny/height)) != target[1] ||
+                std::min(nz-1, unsigned(center[2]*nz/depth)) != target[2])
+              continue;
+            cell->get_dof_indices(indices);
+            if (objective->magnitude)
+              {
+                direction = {{0.0, 0.0, 0.0}};
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  for (unsigned int c = 0; c < 3; ++c)
+                    direction[c] += solution[indices[i]] *
+                      finite_element.shape_value_component(i, reference, c);
+              }
+            const double norm = std::hypot(direction[0], direction[1], direction[2]);
+            if (!std::isfinite(norm) || (!objective->magnitude && norm == 0.0))
+              throw std::invalid_argument("invalid 3D displacement direction");
+            for (double &v : direction)
+              v = norm > 0.0 ? v / norm : 0.0;
+            for (unsigned int i = 0; i < dofs_per_cell; ++i)
+              if (!constraints.is_constrained(indices[i]))
+                for (unsigned int c = 0; c < 3; ++c)
+                  response_rhs[indices[i]] += direction[c] *
+                    finite_element.shape_value_component(i, reference, c);
+            found = true;
+            break;
+          }
+        if (!found)
+          throw std::runtime_error("could not locate 3D displacement point");
+        evaluation.displacement = response_rhs * solution;
+        return response_rhs.l2_norm() > 0.0;
+      };
       if (operator_representation == LinearOperatorRepresentation::matrix_free_portable)
         {
           if (polynomial_degree != 1 ||
@@ -596,15 +654,23 @@ namespace topd2
             system_rhs, solution, solver_options.relative_tolerance,
             solver_options.maximum_iterations, solver == LinearSolverType::cg_jacobi);
           evaluation.state_solve.iterations = portable.last_iterations();
+          if (prepare_response())
+            portable.solve(response_rhs, response_adjoint,
+              solver_options.relative_tolerance, solver_options.maximum_iterations,
+              solver == LinearSolverType::cg_jacobi);
         }
       else if (system_matrix)
         {
           LinearSystemSolver<SparseMatrix<double>, Vector<double>> linear_solver(
             *system_matrix, solver, solver_options);
           evaluation.state_solve = linear_solver.solve(system_rhs, solution);
+          if (prepare_response())
+            linear_solver.solve(response_rhs, response_adjoint);
         }
       else
         {
+          if (objective)
+            throw std::invalid_argument("3D displacement objective requires assembled or portable operators");
           std::vector<double> cell_young_modulus(n_cells);
           for (const auto &cell : dof_handler.active_cell_iterators())
             {
@@ -651,6 +717,8 @@ namespace topd2
             }
         }
       constraints.distribute(solution);
+      if (objective)
+        constraints.distribute(response_adjoint);
 
       evaluation.compliance = system_rhs * solution;
       evaluation.sensitivities.resize(n_cells);
@@ -664,7 +732,13 @@ namespace topd2
           for (const unsigned int i : fe_values.dof_indices())
             local_solution(i) = solution(dof_indices[i]);
           unit_cell_matrix.vmult(local_product, local_solution);
-          const double unit_energy = local_solution * local_product;
+          double unit_energy = local_solution * local_product;
+          if (objective)
+            {
+              for (const unsigned int i : fe_values.dof_indices())
+                local_solution(i) = response_adjoint(dof_indices[i]);
+              unit_energy = local_solution * local_product;
+            }
           const double rho = density[design_index];
           evaluation.sensitivities[design_index] =
             -material_scale(design_index) * material_stiffness_derivative(
@@ -679,6 +753,7 @@ namespace topd2
     {
       unsigned int dofs = 0;
       double compliance = 0.0;
+      double displacement = 0.0;
       std::vector<double> physical_density;
       std::vector<double> volume_density;
       std::vector<double> design_sensitivities;
@@ -838,7 +913,8 @@ namespace topd2
       const double minimum_density,
       const unsigned int polynomial_degree, const bool on_the_fly_filter,
       const DomainRegions3D &domain_regions,
-      const std::vector<double> &initial_design)
+      const std::vector<double> &initial_design,
+      const DisplacementObjective3D *objective = nullptr)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -1139,17 +1215,18 @@ namespace topd2
               material_interpolation, current_ramp_parameter, load_case.patch,
               polynomial_degree, role_mapping.material_scales,
               role_mapping.poisson_ratios,
-              load_case.body_force ? &*load_case.body_force : nullptr);
+              load_case.body_force ? &*load_case.body_force : nullptr, objective);
             linear_solve_history.push_back({linear_solve_evaluation++,
                                             linear_solve_optimization_iteration,
                                             linear_solve_phase,
                                             state.state_solve});
             representative_solve = state.state_solve;
             state_dofs = state.dofs;
-            aggregate_compliance += load_case.weight * state.compliance;
+            aggregate_compliance += load_case.weight *
+              (objective ? state.displacement / objective->scale : state.compliance);
             for (std::size_t i = 0; i < n_cells; ++i)
-              aggregate_sensitivities[i] +=
-                load_case.weight * state.sensitivities[i];
+              aggregate_sensitivities[i] += load_case.weight * state.sensitivities[i] /
+                (objective ? objective->scale : 1.0);
             case_responses.push_back(
               {load_case.name, load_case.weight, state.compliance});
           }
@@ -1194,6 +1271,7 @@ namespace topd2
             Kokkos::HostSpace(), regularization_sensitivity);
         OptimizationEvaluation3D result;
         result.compliance = aggregate_compliance + regularization_value;
+        result.displacement = objective ? aggregate_compliance * objective->scale : 0.0;
         result.dofs = state_dofs;
         result.state_solve = representative_solve;
         result.load_case_responses = std::move(case_responses);
@@ -1239,6 +1317,10 @@ namespace topd2
       update_volume_gradient();
       ElasticityOptimizationResult result;
       result.initial_compliance = current.compliance;
+      result.has_displacement_objective = objective != nullptr;
+      result.has_displacement_magnitude_constraint = objective && objective->magnitude;
+      result.displacement_constraint_scale = objective ? objective->scale : 1.0;
+      result.initial_displacement_projection = current.displacement;
       result.initial_load_case_responses = current.load_case_responses;
       result.history.reserve(iterations + 1);
       auto physical_volume_fraction = [&](const std::vector<double> &densities) {
@@ -1257,6 +1339,7 @@ namespace topd2
                                                          current_ramp_parameter),
                                 projection.enabled ? current_projection_beta : 0.0,
                                 gray_fraction(current.physical_density)});
+      result.history.back().displacement_projection = current.displacement;
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
       BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
@@ -1356,6 +1439,7 @@ namespace topd2
                                                              current_ramp_parameter),
                                     projection.enabled ? current_projection_beta : 0.0,
                                     gray_fraction(current.physical_density)});
+          result.history.back().displacement_projection = current.displacement;
           completed_iterations = iteration + 1;
           if (change_tolerance > 0.0 && maximum_change <= change_tolerance)
             {
@@ -1372,6 +1456,7 @@ namespace topd2
       result.optimization_dofs = current.dofs;
       result.filter_neighbor_count = filter.neighbor_count();
       result.final_compliance = current.compliance;
+      result.final_displacement_projection = current.displacement;
       result.final_volume_fraction =
         physical_volume_fraction(current.volume_density);
       result.iterations = completed_iterations;
@@ -1795,6 +1880,62 @@ namespace topd2
             relative_free_residual,
             std::abs(vertical_support_reaction + applied_vertical_force) /
               force_scale};
+  }
+
+  DisplacementEvaluation3D evaluate_elasticity_displacement_3d(
+    const unsigned int nx, const unsigned int ny, const unsigned int nz,
+    const std::vector<double> &density, const DisplacementObjective3D &objective,
+    const LinearOperatorRepresentation representation)
+  {
+    if (representation != LinearOperatorRepresentation::assembled &&
+        representation != LinearOperatorRepresentation::matrix_free_portable)
+      throw std::invalid_argument("unsupported displacement evaluation operator");
+    LinearSolverOptions options;
+    options.relative_tolerance = 1e-11;
+    options.maximum_iterations = 3000;
+    const auto state = evaluate_cantilever_3d(
+      nx, ny, nz, 1.0, 0.3, -1.0, 3.0, 1e-3, density,
+      LinearSolverType::cg_jacobi, options, representation,
+      MaterialInterpolation::simp, 3.0, {}, 1, {}, {}, nullptr, &objective);
+    return {state.displacement, state.sensitivities};
+  }
+
+  ElasticityOptimizationResult optimize_elasticity_displacement_3d(
+    const unsigned int nx, const unsigned int ny, const unsigned int nz,
+    const double young_modulus, const double poisson_ratio,
+    const double vertical_traction, const double volume_fraction,
+    const unsigned int iterations, const double filter_radius,
+    const double move_limit, const bool use_cuda, const LinearSolverType solver,
+    const LinearSolverOptions &solver_options,
+    const LinearOperatorRepresentation representation, const double penalty,
+    const ElasticityLoadPatch3D &patch, const double change_tolerance,
+    const double minimum_stiffness_ratio, const double minimum_density,
+    const unsigned int polynomial_degree, const bool on_the_fly_filter,
+    const DisplacementObjective3D &objective)
+  {
+    if (!std::isfinite(objective.scale) || objective.scale <= 0.0 ||
+        (representation != LinearOperatorRepresentation::assembled &&
+         representation != LinearOperatorRepresentation::matrix_free_portable))
+      throw std::invalid_argument("invalid 3D displacement objective");
+    const auto run = [&](auto execution_space) {
+      using ExecutionSpace = decltype(execution_space);
+      return run_optimization_3d<ExecutionSpace>(
+        nx, ny, nz, young_modulus, poisson_ratio, vertical_traction,
+        volume_fraction, iterations, filter_radius, move_limit, solver,
+        solver_options, representation, OptimizerType::moving_asymptotes,
+        false, penalty, penalty, 0, MaterialInterpolation::simp, 3.0, -1.0, 0,
+        {}, {}, patch, {}, change_tolerance, minimum_stiffness_ratio,
+        minimum_density, polynomial_degree, on_the_fly_filter, {}, {}, &objective);
+    };
+    if (use_cuda)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        return run(Kokkos::Cuda{});
+#else
+        throw std::invalid_argument("CUDA optimization requested but unavailable");
+#endif
+      }
+    return run(Kokkos::Serial{});
   }
 
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(

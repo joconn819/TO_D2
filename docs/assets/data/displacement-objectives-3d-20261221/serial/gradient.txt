@@ -1,0 +1,4 @@
+magnitude=0 operator=0 derivative=-28.9108 finite_difference=-28.9108 error=1.87739e-10
+magnitude=1 operator=0 derivative=-34.0556 finite_difference=-34.0556 error=1.24424e-10
+magnitude=0 operator=3 derivative=-28.9108 finite_difference=-28.9108 error=1.75477e-10
+magnitude=1 operator=3 derivative=-34.0556 finite_difference=-34.0556 error=1.87027e-10

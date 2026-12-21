@@ -1,10 +1,16 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3D point objectives.** Generated cantilevers
+now support displacement projection and magnitude objectives. Independent
+Serial/CUDA Q1 reanalysis and native directional gradient checks pass.
+See the [report](benchmarks/displacement-objectives-3d.md). Broader 3D
+response constraints and load combinations remain open.
+
 **December 21 checkpoint — displacement magnitude objective.** A 2D
 cantilever minimizes point displacement magnitude with MMA. Independent
 Serial/CUDA Q1 reanalysis agrees within 9.8e-9 relative error after five
 updates. See the [report](benchmarks/displacement-magnitude-objective.md).
-3D and broader response combinations remain open.
+Broader response combinations remain open.
 
 **December 21 checkpoint — physical volume.** Generated 2D/3D cases
 accept physical-volume and fraction upper bounds and report their residuals.

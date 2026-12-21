@@ -2365,7 +2365,38 @@ def load_case(path):
             f"response.type for {resolved['physics']} must be one of "
             + ", ".join(sorted(supported_responses))
         )
-    if response["type"] in ("displacement_projection", "displacement_magnitude"):
+    if response["type"] in ("displacement_projection", "displacement_magnitude") and resolved["dimension"] == 3:
+        opt = resolved["optimization"]
+        if not (resolved["benchmark"] == "cantilever" and resolved["mesh"]["type"] == "generated_box"
+                and resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA"
+                and resolved["operator_representation"] in {"assembled", "matrix_free_portable"}
+                and opt["design_filter"] == "two_field_density" and opt["projection_mode"] == "single"
+                and opt["regularization_type"] == "none" and opt["material_interpolation"] == "SIMP"
+                and opt["penalty_continuation_iterations"] == 0
+                and opt["initial_design_file"] is None and resolved["run_mode"] == "optimization"
+                and not resolved["constraints"] and not resolved["load"]["cases"]
+                and not resolved["domain_regions"] and not resolved["material_table"]
+                and resolved["load"]["sampled_body_force"] is None):
+            raise CaseConfigError("3D displacement objectives require a single-load generated MMA "
+                                  "cantilever with fixed SIMP and density filtering")
+        key = "magnitude" if response["type"] == "displacement_magnitude" else "projection"
+        spec = response[key]
+        fields = {"point", "scale"} | ({"direction"} if key == "projection" else set())
+        if (not isinstance(spec, dict) or set(spec) != fields or
+                not isinstance(spec["point"], dict) or set(spec["point"]) != {"x", "y", "z"} or
+                any(not _finite_number(v) or not 0 <= v <= 1 for v in spec["point"].values()) or
+                not _finite_number(spec["scale"]) or spec["scale"] <= 0):
+            raise CaseConfigError(f"response.{key} requires a normalized 3D point and positive scale")
+        if key == "projection":
+            direction = spec["direction"]
+            if (not isinstance(direction, list) or len(direction) != 3 or
+                    any(not _finite_number(v) for v in direction) or
+                    not math.isfinite(math.hypot(*direction)) or math.hypot(*direction) == 0):
+                raise CaseConfigError("response.projection requires a finite nonzero 3D direction")
+        other = "projection" if key == "magnitude" else "magnitude"
+        if response[other] is not None:
+            raise CaseConfigError(f"response.{other} is incompatible with {response['type']}")
+    elif response["type"] in ("displacement_projection", "displacement_magnitude"):
         if not (resolved["dimension"] == 2 and resolved["benchmark"] == "cantilever" and
                 resolved["mesh"]["type"] == "generated_rectangle" and
                 resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA" and

@@ -164,7 +164,7 @@ def _load_vector(case: dict, nx: int, ny: int, nz: int,
 
 def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
           maximum_iterations: int = 3000, material_scales=None, solid_mask=None,
-          material_poisson=None) -> dict:
+          material_poisson=None, point=None) -> dict:
     """Solve one 3D Q1 NAND state with independent sparse assembly and CG."""
     mesh = case["mesh"]
     nx, ny, nz = int(mesh["nx"]), int(mesh["ny"]), int(mesh["nz"])
@@ -283,6 +283,21 @@ def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
         np.linalg.norm(applied_moment + support_moment)
         / max(1.0, np.linalg.norm(applied_moment))
     )
+    point_result = {}
+    if point is not None:
+        normalized = np.asarray([point[axis] for axis in ("x", "y", "z")], dtype=float)
+        if not np.all(np.isfinite(normalized)) or np.any(normalized < 0) or np.any(normalized > 1):
+            raise ValueError("point must be normalized inside the domain")
+        position = normalized * np.asarray([nx, ny, nz])
+        cell = np.minimum(np.floor(position).astype(int), [nx-1, ny-1, nz-1])
+        local = position - cell
+        displacement = np.zeros(3)
+        for corner in _CORNERS:
+            weight = np.prod(np.where(corner, local, 1-local))
+            i, j, k = cell + corner
+            node = (k * (ny+1) + j) * (nx+1) + i
+            displacement += weight * solution[3*node:3*node+3]
+        point_result["point_displacement"] = displacement.tolist()
     return {
         "compliance": float(rhs @ solution),
         "global_dofs": size,
@@ -295,6 +310,7 @@ def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
         "applied_moment_xyz": applied_moment.tolist(),
         "support_reaction_moment_xyz": support_moment.tolist(),
         "relative_moment_imbalance": moment_imbalance,
+        **point_result,
         **load_metrics,
     }
 

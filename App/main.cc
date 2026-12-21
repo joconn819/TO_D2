@@ -1,4 +1,5 @@
 #include "../Models/Elasticity.hpp"
+#include "../Models/DisplacementObjective3D.hpp"
 #include "../Models/ElasticityGmshDesignExport.hpp"
 #include "../Models/LBracketStress3DOptimization.hpp"
 #include "../Models/ElasticitySANDOptimization.hpp"
@@ -1647,6 +1648,33 @@ namespace
     constraint.upper_bound = constraint.objective ? 0.0 : item->get<double>("upper_bound");
     constraint.scale = item->get<double>("scale");
     return constraint;
+  }
+
+  std::optional<topd2::DisplacementObjective3D>
+  elasticity_displacement_objective_3d(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto item = options.find("--elasticity-displacement-objective-json");
+    if (item == options.end())
+      return {};
+    std::istringstream input(item->second);
+    boost::property_tree::ptree root;
+    boost::property_tree::read_json(input, root);
+    topd2::DisplacementObjective3D result;
+    const auto &point = root.get_child("point");
+    result.point = {{point.get<double>("x"), point.get<double>("y"), point.get<double>("z")}};
+    result.scale = root.get<double>("scale");
+    result.magnitude = root.get<std::string>("type", "") == "displacement_magnitude";
+    if (!result.magnitude)
+      {
+        const auto &direction = root.get_child("direction");
+        if (direction.size() != 3)
+          throw std::invalid_argument("3D displacement direction must have three components");
+        unsigned int i = 0;
+        for (const auto &component : direction)
+          result.direction[i++] = component.second.get_value<double>();
+      }
+    return result;
   }
 
   std::optional<topd2::ElasticityKsMaximumStressConstraint2D>
@@ -4694,7 +4722,11 @@ int main(int argc, char **argv)
           const auto design_regions = dimension == 2 ?
             domain_regions(options, dimension) : topd2::DomainRegions2D{};
           const auto displacement_constraint =
-            elasticity_displacement_constraint(options);
+            dimension == 2 ? elasticity_displacement_constraint(options) :
+                             std::optional<topd2::ElasticityDisplacementProjectionConstraint2D>{};
+          const auto displacement_objective_3d = dimension == 3 ?
+            elasticity_displacement_objective_3d(options) :
+            std::optional<topd2::DisplacementObjective3D>{};
           const auto ks_stress_constraint =
             elasticity_ks_maximum_stress_constraint(options);
           const auto selected_design_filter = options.find("--design-filter");
@@ -4938,7 +4970,34 @@ int main(int argc, char **argv)
               if (benchmark != "cantilever")
                 throw std::invalid_argument(
                   "3D elasticity currently supports the cantilever benchmark only");
-              result = topd2::optimize_elasticity_cantilever_3d(
+              if (displacement_objective_3d)
+                {
+                  if (benchmark != "cantilever" ||
+                      formulation != topd2::OptimizationFormulation::nand ||
+                      optimizer != topd2::OptimizerType::moving_asymptotes ||
+                      sensitivity_filter || projection.enabled ||
+                      regularization.type != topd2::DensityRegularizationType::none ||
+                      material_interpolation != topd2::MaterialInterpolation::simp ||
+                      penalty_continuation_iterations != 0 ||
+                      !elasticity_load_cases_3d.empty() || !design_regions_3d.empty() ||
+                      !initial_design.empty() || options.count("--elasticity-constraints-json") ||
+                      options.count("--sampled-body-force-json") ||
+                      (selected_design_filter != options.end() &&
+                       selected_design_filter->second != "two_field_density"))
+                    throw std::invalid_argument("unsupported 3D displacement objective configuration");
+                  result = topd2::optimize_elasticity_displacement_3d(
+                    subdivisions_x, subdivisions_y, subdivisions_z,
+                    finite_number(options, "--young-modulus"),
+                    finite_number(options, "--poisson-ratio"),
+                    finite_number(options, "--vertical-traction"),
+                    volume_fraction, iterations, filter_radius, move_limit, use_cuda,
+                    linear_solver, solver_options, operator_representation, penalty,
+                    load_patch, change_tolerance, minimum_stiffness_ratio,
+                    minimum_density, polynomial_degree, selected_on_the_fly_filter(options),
+                    *displacement_objective_3d);
+                }
+              else
+                result = topd2::optimize_elasticity_cantilever_3d(
                 subdivisions_x,
                 subdivisions_y,
                 subdivisions_z,
@@ -5179,11 +5238,11 @@ int main(int argc, char **argv)
               std::ostringstream metric;
               metric << std::setprecision(17)
                      << ",\n  \"objective_response\": {\"type\": "
-                     << (displacement_constraint->magnitude ? "\"displacement_magnitude\", " :
+                     << (result.has_displacement_magnitude_constraint ? "\"displacement_magnitude\", " :
                                                               "\"displacement_projection\", ")
                      << "\"initial\": " << result.initial_displacement_projection
                      << ", \"final\": " << result.final_displacement_projection
-                     << ", \"scale\": " << displacement_constraint->scale << "}";
+                     << ", \"scale\": " << result.displacement_constraint_scale << "}";
               contents.insert(end, metric.str());
               std::ofstream output(path, std::ios::trunc);
               output << contents;
