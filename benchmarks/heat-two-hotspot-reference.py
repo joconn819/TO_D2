@@ -206,6 +206,25 @@ def solve(case: dict, density=None) -> dict:
             stiffness[np.ix_(nodes, nodes)] += element_stiffness
             load_vector[nodes] += element_load
 
+    # Positive prescribed flux enters the domain. Each Q1 edge has two
+    # endpoint shape functions whose integrals are half the edge length.
+    boundary_flux_integral = 0.0
+    for face, flux in load.get("boundary_fluxes", {}).items():
+        if face == "x_max":
+            edges = [(j * (nx + 1) + nx, (j + 1) * (nx + 1) + nx)
+                     for j in range(ny)]
+            edge_length = hy
+        elif face in ("y_min", "y_max"):
+            row = 0 if face == "y_min" else ny
+            edges = [(row * (nx + 1) + i, row * (nx + 1) + i + 1)
+                     for i in range(nx)]
+            edge_length = hx
+        else:
+            raise ValueError(f"unsupported boundary flux face {face!r}")
+        for endpoints in edges:
+            load_vector[list(endpoints)] += float(flux) * edge_length / 2
+            boundary_flux_integral += float(flux) * edge_length
+
     sink_rows = [selected_sink_rows(sink, ny) for sink in sinks]
     sink_nodes = []
     boundary_union = set()
@@ -253,7 +272,8 @@ def solve(case: dict, density=None) -> dict:
                 outward_flux = -cell_k * gradient_x * outward_normal_x
                 patch_fluxes[patch_index] += outward_flux * hy / 2.0
 
-    total_generated_heat = background_integral + sum(region_integrals)
+    total_generated_heat = (background_integral + sum(region_integrals) +
+                            boundary_flux_integral)
     free_residual = float(np.linalg.norm(residual[free]))
     relative_free_residual = free_residual / max(
         1.0, float(np.linalg.norm(load_vector)))
@@ -269,6 +289,7 @@ def solve(case: dict, density=None) -> dict:
         "origin": [origin_x, origin_y],
         "thermal_conductivity": conductivity,
         "background_heat": background_integral,
+        "prescribed_boundary_heat": boundary_flux_integral,
         "source_regions": [
             {"name": region["name"], "integrated_heat": amount}
             for region, amount in zip(regions, region_integrals)

@@ -1,0 +1,18 @@
+{
+  "analytic_initial": 16.663041302205244,
+  "initial": {
+    "native": 16.663041302205357,
+    "reference": 16.663041302205148,
+    "relative_error": 1.2579342705073149e-14,
+    "sink_heat_rate": 1.499999999999992,
+    "prescribed_boundary_heat": 0.5
+  },
+  "final": {
+    "native": 14.804963552920386,
+    "reference": 14.804963507997037,
+    "relative_error": 3.03434374803068e-09,
+    "sink_heat_rate": 1.4999999999999984,
+    "prescribed_boundary_heat": 0.5
+  },
+  "analytic_relative_error": 6.822694348514297e-15
+}

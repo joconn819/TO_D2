@@ -1361,9 +1361,10 @@ namespace
   }
 
   topd2::HeatBoundaryFluxes2D gmsh_heat_boundary_fluxes(
-    const std::unordered_map<std::string, std::string> &options)
+    const std::unordered_map<std::string, std::string> &options,
+    const std::string &option = "--gmsh-heat-boundary-fluxes")
   {
-    const auto found = options.find("--gmsh-heat-boundary-fluxes");
+    const auto found = options.find(option);
     if (found == options.end())
       return {};
     topd2::HeatBoundaryFluxes2D fluxes;
@@ -5183,6 +5184,16 @@ int main(int argc, char **argv)
             gmsh_boundary_remapping(options);
           const auto imported_heat_boundary_fluxes =
             gmsh_heat_boundary_fluxes(options);
+          auto heat_boundary_fluxes = imported_heat_boundary_fluxes;
+          const auto generated_fluxes = gmsh_heat_boundary_fluxes(
+            options, "--generated-heat-boundary-fluxes");
+          if (!generated_fluxes.empty())
+            {
+              if (!imported_heat_boundary_fluxes.empty() || dimension != 2 ||
+                  options.count("--gmsh-heat-optimization"))
+                throw std::invalid_argument("generated heat fluxes require a 2D generated mesh");
+              heat_boundary_fluxes = generated_fluxes;
+            }
           const std::string imported_heat_mesh = options.count(
             "--gmsh-heat-optimization") != 0 ?
             required(options, "--gmsh-heat-optimization") : std::string{};
@@ -5463,7 +5474,7 @@ int main(int argc, char **argv)
               geometry_2d, selected_on_the_fly_filter(options),
               design_regions, imported_heat_roles, imported_heat_mesh,
               imported_heat_boundary_remapping,
-              imported_heat_boundary_fluxes, initial_design);
+              heat_boundary_fluxes, initial_design);
           else if (response_type == "mean_temperature")
             {
               const topd2::HeatRegion region{

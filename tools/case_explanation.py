@@ -36,6 +36,11 @@ def explain_model(case):
                 "bilinear grid aligned with mesh faces. Plane strain uses unit thickness. "
                 "The body force is added to the specified end traction."
             )
+        if case["load"].get("boundary_fluxes"):
+            conventions["boundary_fluxes"] = (
+                "Constant heat flux per unit boundary length on each selected full "
+                "face. Positive values enter the domain. The sink is on x_min."
+            )
         if case["material_table"]:
             conventions["materials"] = (
                 "Named regions use their assigned material. Unassigned cells "

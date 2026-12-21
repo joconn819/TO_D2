@@ -74,6 +74,7 @@ DEFAULTS = {
         "source_regions": [],
         "sampled_source": None,
         "sampled_body_force": None,
+        "boundary_fluxes": {},
         "patch": {
             "center_y": 0.5,
             "center_z": 0.5,
@@ -3155,6 +3156,22 @@ def load_case(path):
         mesh["gmsh_elastic_materials"] = [
             dict(physical_id=groups[name], **properties)
             for name, properties in sorted(table.items())]
+    fluxes = resolved["load"]["boundary_fluxes"]
+    if fluxes:
+        if not (resolved["physics"] == "heat" and dimension == 2 and
+                resolved["benchmark"] == "volume_to_sink" and
+                mesh["type"] == "generated_rectangle" and
+                resolved["formulation"] == "NAND" and
+                resolved["run_mode"] == "optimization" and
+                resolved["operator_representation"] == "assembled" and
+                resolved["response"]["type"] == "thermal_compliance" and
+                not resolved["load"]["cases"] and not resolved["constraints"]):
+            raise CaseConfigError("boundary fluxes require single-load generated 2D assembled NAND heat compliance")
+        if (not isinstance(fluxes, dict) or set(fluxes) - {"x_max", "y_min", "y_max"} or
+                any(not _finite_number(v) or v == 0 for v in fluxes.values())):
+            raise CaseConfigError("boundary fluxes must map x_max, y_min or y_max to finite nonzero values")
+    elif not isinstance(fluxes, dict):
+        raise CaseConfigError("load.boundary_fluxes must be an object")
     body_force = resolved["load"]["sampled_body_force"]
     if body_force is not None:
         generated = (dimension in (2, 3) and
@@ -3660,7 +3677,9 @@ def load_case(path):
                 source_measure *= mesh["depth"]
         total_heat_input = (
             heat_source * source_measure +
-            mesh.get("gmsh_boundary_flux_integral", 0.0)
+            mesh.get("gmsh_boundary_flux_integral", 0.0) +
+            sum(value * (mesh["height"] if face == "x_max" else mesh["width"])
+                for face, value in resolved["load"]["boundary_fluxes"].items())
         )
         if (not _finite_number(heat_source) or heat_source < 0.0 or
                 not _finite_number(total_heat_input) or

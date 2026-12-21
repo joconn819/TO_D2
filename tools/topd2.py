@@ -1727,6 +1727,13 @@ def main():
                 json.dumps(case["load"]["source_regions"], separators=(",", ":")),
             ]
         )
+        if case["load"]["boundary_fluxes"]:
+            ids = {"x_max": 1, "y_min": 2, "y_max": 3}
+            command.extend([
+                "--generated-heat-boundary-fluxes",
+                ",".join(f"{ids[face]}:{flux}" for face, flux in
+                         sorted(case["load"]["boundary_fluxes"].items())),
+            ])
         if sampled_source_path is not None:
             command.extend([
                 "--heat-source-samples-csv", str(sampled_source_copy_path)

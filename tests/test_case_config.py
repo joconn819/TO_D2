@@ -14,6 +14,19 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_generated_heat_boundary_flux_validation(self):
+        path = ROOT / "cases/heat-boundary-flux-2d.json"
+        case = json.loads(path.read_text())
+        self.assertEqual(load_case(path)["load"]["boundary_fluxes"], {"x_max": 0.5})
+        for fluxes in ({"x_min": 1}, {"x_max": 0}, {"y_max": float("inf")}, []):
+            with self.subTest(fluxes=fluxes):
+                case["load"]["boundary_fluxes"] = fluxes
+                with self.assertRaisesRegex(CaseConfigError, "boundary.fluxes"):
+                    load_case(self.write_case(case))
+        case["load"]["boundary_fluxes"] = {"x_max": -2}
+        with self.assertRaisesRegex(CaseConfigError, "positive"):
+            load_case(self.write_case(case))
+
     @staticmethod
     def displacement_constraint_case():
         return {

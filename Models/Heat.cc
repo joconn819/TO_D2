@@ -1021,9 +1021,6 @@ namespace topd2
       if (imported_mesh != !gmsh_boundary_id_remapping.empty())
         throw std::invalid_argument(
           "imported heat optimization requires both a Gmsh mesh file and boundary remapping");
-      if (!imported_mesh && !gmsh_boundary_fluxes.empty())
-        throw std::invalid_argument(
-          "Gmsh boundary heat fluxes require an imported heat mesh");
       if (heat_source < 0.0 ||
           (heat_source == 0.0 && gmsh_boundary_fluxes.empty()))
         throw std::invalid_argument(
@@ -1032,13 +1029,14 @@ namespace topd2
       for (const auto &[boundary_id, flux] : gmsh_boundary_fluxes)
         if (boundary_id >= 4 || !std::isfinite(flux) || flux == 0.0 ||
             !configured_flux_ids.insert(boundary_id).second ||
-            std::none_of(gmsh_boundary_id_remapping.begin(),
+            (!imported_mesh && boundary_id == 0) ||
+            (imported_mesh && std::none_of(gmsh_boundary_id_remapping.begin(),
                          gmsh_boundary_id_remapping.end(),
                          [boundary_id](const auto &remapping) {
                            return remapping.second == boundary_id;
-                         }))
+                         })))
           throw std::invalid_argument(
-            "Gmsh heat fluxes must target unique, remapped non-sink boundary IDs in [0, 3]");
+            "heat fluxes must target unique non-sink boundary IDs");
       if (imported_mesh && !domain_regions.empty() && explicit_cell_roles.empty())
         throw std::invalid_argument(
           "imported heat material regions require an explicit cell role map");

@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — generated heat flux.** Full-face prescribed
+flux on three non-sink faces is supported for 2D assembled NAND thermal
+compliance. Independent Q1 and analytical checks pass on Serial and CUDA.
+See the [report](benchmarks/heat-boundary-flux.md). Other boundary types
+and per-load overrides remain open.
+
 **December 21 checkpoint — sampled elasticity force.** Generated 2D/3D
 assembled cantilevers now accept aligned global Cartesian body-force grids.
 Independent Q1 integration and first OC updates pass on both backends.
