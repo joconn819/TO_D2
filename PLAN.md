@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — bracket principal stress.** Independent
+2D and 3D fixed-solid Q1 reanalyses now report signed principal stress
+extrema. Both extrema grow in magnitude across the refinement ladder.
+See the [report](benchmarks/l-bracket-principal-stress.md). Native
+principal-stress constraints and objectives remain open.
+
 **December 21 checkpoint — displacement magnitude.** A 2D point-norm
 constraint passes independent Q1 responses and native directional checks
 on both backends. See the [report](benchmarks/displacement-magnitude.md).

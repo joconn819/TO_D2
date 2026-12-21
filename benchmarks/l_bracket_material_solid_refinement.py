@@ -9,7 +9,8 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import splu
 
-from l_bracket_stress_reference import LBracket, element_operators, von_mises
+from l_bracket_stress_reference import (LBracket, element_operators,
+                                       principal_stresses, von_mises)
 from l_bracket_material_solid_reference import read_rows
 
 
@@ -48,7 +49,9 @@ def evaluate(directory, refinement):
     residual = float(np.linalg.norm((matrix @ u-model.force)[free]) /
                      np.linalg.norm(model.force[free]))
     strain = np.einsum("qai,ci->cqa", model.b, u[model.dofs[retained]])
-    vm, _ = von_mises(np.einsum("cab,cqb->cqa", d[retained], strain))
+    stress = np.einsum("cab,cqb->cqa", d[retained], strain)
+    vm, _ = von_mises(stress)
+    principal = principal_stresses(stress)
     quadrature = operators[.26][1]
     points = (model.origins[retained, None, :] + quadrature[None, :, :]) / n
     c, q = np.unravel_index(np.argmax(vm), vm.shape)
@@ -64,6 +67,10 @@ def evaluate(directory, refinement):
                 region_quadrature_area=float(region.sum() / (4 * n**2)),
                 region_mean_von_mises=float(vm[region].mean()),
                 region_rms_von_mises=float(np.sqrt(np.mean(vm[region]**2))),
+                region_maximum_principal_stress=float(principal[..., 2][region].max()),
+                region_minimum_principal_stress=float(principal[..., 0][region].min()),
+                maximum_principal_stress=float(principal[..., 2].max()),
+                minimum_principal_stress=float(principal[..., 0].min()),
                 free_residual=residual, continuous_peak_bound=False)
 
 

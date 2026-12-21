@@ -73,6 +73,26 @@ def von_mises(stress):
     return value, numerator / value[..., None]
 
 
+def principal_stresses(stress):
+    """Sorted three-dimensional principal stresses from Voigt stress.
+
+    Three-component inputs describe plane stress with sigma_zz = 0.
+    Six-component inputs use xx, yy, zz, xy, yz, xz ordering.
+    """
+    stress = np.asarray(stress, dtype=float)
+    if stress.shape[-1] == 3:
+        xx, yy, xy = np.moveaxis(stress, -1, 0)
+        middle = (xx + yy) / 2
+        radius = np.hypot((xx - yy) / 2, xy)
+        return np.sort(np.stack((middle-radius, np.zeros_like(xx), middle+radius),
+                                axis=-1), axis=-1)
+    if stress.shape[-1] != 6:
+        raise ValueError("stress must have three or six Voigt components")
+    xx, yy, zz, xy, yz, xz = np.moveaxis(stress, -1, 0)
+    tensor = np.stack((xx, xy, xz, xy, yy, yz, xz, yz, zz), axis=-1)
+    return np.linalg.eigvalsh(tensor.reshape(stress.shape[:-1] + (3, 3)))
+
+
 class LBracket:
     def __init__(self, n, nz=0):
         if n < 20 or n % 20 or nz < 0:

@@ -13,7 +13,7 @@ from scipy.ndimage import label, generate_binary_structure
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import splu
 
-from l_bracket_stress_reference import element_operators, von_mises
+from l_bracket_stress_reference import element_operators, principal_stresses, von_mises
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from compare_l_bracket_stress_3d import read_density
 
@@ -82,6 +82,7 @@ def evaluate(path, n, nz, threshold, refinement=1):
     strain = np.einsum("qai,ci->cqa", b, u[dofs])
     stress = np.einsum("ab,cqb->cqa", d, strain)
     vm, _ = von_mises(stress)
+    principal = principal_stresses(stress)
     sample_points = (origins[:, None, :] + quadrature[None, :, :]) * spacing
     peak_cell, peak_q = np.unravel_index(np.argmax(vm), vm.shape)
     x, y = sample_points[..., 0], sample_points[..., 1]
@@ -102,6 +103,10 @@ def evaluate(path, n, nz, threshold, refinement=1):
             "region_quadrature_volume": float(response_region.sum() * np.prod(spacing) / len(quadrature)),
             "region_mean_von_mises": float(vm[response_region].mean()),
             "region_rms_von_mises": float(np.sqrt(np.mean(vm[response_region]**2))),
+            "region_maximum_principal_stress": float(principal[..., 2][response_region].max()),
+            "region_minimum_principal_stress": float(principal[..., 0][response_region].min()),
+            "maximum_principal_stress": float(principal[..., 2].max()),
+            "minimum_principal_stress": float(principal[..., 0].min()),
             "compliance": float(force @ u), "relative_free_residual": relative,
             "vertical_force_imbalance": balance,
             "solid_volume": float(len(origins)*np.prod(spacing)),
