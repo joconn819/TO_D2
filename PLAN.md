@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3.A.3 fixture.** The [subcell contract](benchmarks/subcell-surface.md)
+freezes the interpolation, tie, box closure and attachment rules. The
+voxel reference passes the 174-cell, volume 0.087, single-component and
+Euler characteristic zero checks. The next independent geometry task is
+3.A.4, marching tetrahedra on this fixture and the archived 24×12×12
+prismatic cantilever. The 2.C.3 schedule and 3.A.1 backend verification
+are in progress.
+
 **Active 2.C.3 checkpoint, December 21 — regularization schedules.**
 All four large grids pass the four-update phase-field schedule and residual
 and volume checks. Coverage now distinguishes fixed and continued weights,

@@ -1,0 +1,31 @@
+{
+  "name": "subcell-hole-neck",
+  "origin": [0.0, 0.0, 0.0],
+  "spacing": [0.1, 0.1, 0.05],
+  "layers": 3,
+  "rows_y_increasing": [
+    ".............",
+    "#######......",
+    "#######...###",
+    "##...##...###",
+    "##...######=.",
+    "##...##...###",
+    "#######...###",
+    "#######......",
+    "............."
+  ],
+  "density": {".": 0.0, "#": 1.0, "=": 0.5},
+  "threshold": 0.5,
+  "attachments": [
+    {"name": "clamp", "kind": "support", "face": "x_min", "ranges": {"y": [0.46, 0.54], "z": [0.0, 1.0]}},
+    {"name": "load", "kind": "load", "face": "x_max", "ranges": {"y": [0.46, 0.54], "z": [0.0, 1.0]}}
+  ],
+  "expected": {
+    "attachment_added_cells": 3,
+    "retained_cells": 174,
+    "voxel_volume": 0.087,
+    "subcell_volume_interval": [0.0783, 0.0957],
+    "surface_components": 1,
+    "euler_characteristic": 0
+  }
+}
