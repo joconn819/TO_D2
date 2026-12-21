@@ -36,13 +36,13 @@ def filter_matrix(case):
     return coo_matrix((values, (rows, cols)), shape=(nx * ny, nx * ny)).tocsr(), dx * dy
 
 
-def oc_update(design, gradient, volume_gradient, fraction, move):
+def oc_update(design, gradient, volume_gradient, fraction, move, target_volume=None):
     def trial(multiplier):
         return np.clip(design * np.sqrt(np.maximum(-gradient, 1e-30) /
                                         (multiplier * volume_gradient)),
                        np.maximum(.001, design - move), np.minimum(1., design + move))
     lower, upper = 0., 1.
-    target = fraction * volume_gradient.sum()
+    target = fraction * volume_gradient.sum() if target_volume is None else target_volume
     while trial(upper) @ volume_gradient > target:
         upper *= 2
     for _ in range(80):

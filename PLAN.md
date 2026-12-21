@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — regional elasticity derivatives.** Independent
+Q1 objective and volume differences and first OC updates verify the 2D
+role-map transpose and fixed-volume offset on Serial and CUDA. See the
+[report](benchmarks/elasticity-region-gradients.md). Projection and
+regularization remain outside this check.
+
 **December 21 checkpoint — worst-case elasticity.** A bounded 2D cantilever
 selects the maximum compliance and its active gradient. Independent Q1
 solves and first OC updates pass on Serial and CUDA, including duplicate

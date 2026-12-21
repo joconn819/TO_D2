@@ -1,0 +1,42 @@
+[
+  {
+    "case": "elasticity-domain-regions-2d",
+    "backend": "serial",
+    "design_cells": 26,
+    "density_max_error": 2.5840898310036664e-08,
+    "objective_gradient_fd_relative_error": 2.0474164912718574e-09,
+    "volume_gradient_fd_relative_error": 2.2909770159815097e-10,
+    "initial_relative_error": 3.310116772063134e-14,
+    "final_relative_error": 1.9720028687949442e-08
+  },
+  {
+    "case": "elasticity-domain-regions-2d",
+    "backend": "cuda",
+    "design_cells": 26,
+    "density_max_error": 2.5840898310036664e-08,
+    "objective_gradient_fd_relative_error": 2.0474164912718574e-09,
+    "volume_gradient_fd_relative_error": 2.2909770159815097e-10,
+    "initial_relative_error": 1.2215907134994899e-14,
+    "final_relative_error": 1.9720027552716893e-08
+  },
+  {
+    "case": "elasticity-named-materials-2d",
+    "backend": "serial",
+    "design_cells": 26,
+    "density_max_error": 2.8016395869912003e-08,
+    "objective_gradient_fd_relative_error": 5.913448199332011e-09,
+    "volume_gradient_fd_relative_error": 2.2909770159815097e-10,
+    "initial_relative_error": 6.384474077798951e-15,
+    "final_relative_error": 1.6682449994186328e-08
+  },
+  {
+    "case": "elasticity-named-materials-2d",
+    "backend": "cuda",
+    "design_cells": 26,
+    "density_max_error": 2.8016395869912003e-08,
+    "objective_gradient_fd_relative_error": 5.913448199332011e-09,
+    "volume_gradient_fd_relative_error": 2.2909770159815097e-10,
+    "initial_relative_error": 7.640773815688422e-14,
+    "final_relative_error": 1.668241739840098e-08
+  }
+]
