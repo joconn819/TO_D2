@@ -48,3 +48,53 @@ python3 realization/remeshed_volume.py build/large-heat/solid.stl \
 
 The [archive](../docs/assets/data/large-heat-realization-20261220/) contains
 the surface, mask, record, independent mesh and state, reports and timing logs.
+
+## Finite source and sink transfer
+
+The [patch fixture](fixtures/heat-finite-patches.json) applies a new
+thermal problem to the saved 12³ and 40³ solids. Both use unit conductivity,
+a zero-temperature sink on x-min over y,z ∈ [0.25,0.75], and unit inward
+flux on y-min over x ∈ [0.135,0.235], z ∈ [0.37,0.63]. There is no body
+source. The original density optimization and its full-face heat sink
+are unchanged. These two solids have different material distributions,
+so comparing 12³ against 40³ is not a mesh-convergence test.
+
+The Q1 reference integrates the linear factors over the overlap of each
+retained face with the heater. P1 clips boundary triangles to the same
+rectangle and integrates the interpolated shape functions. The sink edges
+are fitted to both meshes. A missing patch, a partial Dirichlet facet or
+shared source and sink nodes fails validation. A cube with full opposing
+faces and flux 2 reproduces T=2x at every node within 1e-8.
+
+| Mask | Method | Elements | Compliance | Seconds | Peak RSS (KiB) |
+|---|---|---:|---:|---:|---:|
+| 12³ | Grid Q1 | 576 | 0.00194771 | 0.006 | 62,088 |
+| 12³ | P1 coarse | 3,109 | 0.00168867 | 0.211 | 70,808 |
+| 12³ | P1 fine | 11,851 | 0.00192426 | 0.672 | 92,884 |
+| 40³ | Grid Q1 | 17,988 | 0.00290719 | 0.104 | 105,780 |
+| 40³ | P1 coarse | 42,073 | 0.00275534 | 3.024 | 182,980 |
+| 40³ | P1 fine | 60,982 | 0.00278814 | 3.990 | 216,876 |
+
+Each process checks the archived mask digest, volume, source area 0.026,
+sink area 0.25, generated heat 0.026 and corresponding sink heat rate.
+All relative free residuals are below 1e-10 and relative imbalances below
+1.14e-11. The finer P1 compliance is 1.20% and 4.09% below the respective
+Q1 values. Further refinement of the 40³ solid remains capped.
+
+Times cover loading and solving plus compressed mesh/state output for P1,
+excluding Python startup and final JSON serialization. The saved 40³
+[extraction record](../docs/assets/data/large-heat-realization-20261220/export.log)
+reports 2.00 seconds and 178,380 KiB. The [patch archive](../docs/assets/data/finite-heat-20261221/)
+holds the six reports, four P1 meshes and temperatures. Use one process
+per measurement with NumPy, SciPy and TetGen installed.
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+for n in 12 40; do
+  for method in grid coarse fine; do
+    timeout 180 python3 benchmarks/finite_heat_patches.py /tmp/finite-heat \
+      --grid "$n" --method "$method"
+  done
+done
+```

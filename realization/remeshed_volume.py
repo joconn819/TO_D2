@@ -142,7 +142,9 @@ def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
     from scipy.sparse.linalg import cg
     if physics not in ("heat", "elasticity"):
         raise ValueError("unsupported physics")
-    if not (all(math.isfinite(v) and v > 0 for v in (conductivity, source, young)) and
+    has_flux = physics == "heat" and "physical_patches" in record
+    if not (all(math.isfinite(v) and v > 0 for v in (conductivity, young)) and
+            math.isfinite(source) and (source > 0 or (source == 0 and has_flux)) and
             math.isfinite(poisson) and -1 < poisson < .5 and math.isfinite(force) and force != 0):
         raise ValueError("invalid material or load")
     xy, cells, faces, volume = tetra_mesh(stl, record, max_volume, preserve_facets=preserve_facets)
@@ -151,7 +153,20 @@ def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
     rhs = np.zeros(ndof)
     rows, cols, values = [], [], []
     if physics == "heat":
-        attachments, _ = attachment_faces(xy, faces, record, "sink")
+        if has_flux:
+            patches = record["physical_patches"]
+            flux = patches["source"]["inward_flux"]
+            if not math.isfinite(flux) or flux <= 0:
+                raise ValueError("inward heat flux must be positive")
+            support, sink_area = rectangular_patch(
+                xy, faces, record["mesh"], patches["sink"], fitted=True)
+            weights, source_area = rectangular_patch(xy, faces, record["mesh"], patches["source"])
+            if np.any((support > 0) & (weights > 0)):
+                raise ValueError("heat source and sink must have disjoint nodal support")
+            attachments = [np.flatnonzero(support > 0)]
+            rhs[:] = flux*weights
+        else:
+            attachments, sink_area = attachment_faces(xy, faces, record, "sink")
     else:
         if "physical_patches" in record:
             patches = record["physical_patches"]
@@ -219,6 +234,10 @@ def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
     if physics == "heat":
         generated = float(rhs.sum())
         sink = float(-residual[fixed].sum())
+        if has_flux:
+            report.update(source_area=source_area, surface_heat=source_area*flux,
+                          body_heat=volume*source, sink_area=sink_area,
+                          source_name=patches["source"]["name"], sink_name=patches["sink"]["name"])
         report.update(generated_heat=generated, sink_heat_rate=sink,
                       relative_heat_imbalance=abs(sink-generated)/generated)
     else:

@@ -1,0 +1,13 @@
+{
+  "sink": {
+    "name": "cold-pad",
+    "face": "x_min",
+    "ranges": {"y": [0.25, 0.75], "z": [0.25, 0.75]}
+  },
+  "source": {
+    "name": "heater",
+    "face": "y_min",
+    "ranges": {"x": [0.135, 0.235], "z": [0.37, 0.63]},
+    "inward_flux": 1.0
+  }
+}

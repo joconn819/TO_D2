@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3.B.4 finite heat patches.** The 12³ and
+40³ solids pass independent grid and two-level P1 checks for finite
+sink area, clipped source area, heat balance and residuals. The finer
+P1 responses differ from Q1 by 1.20% and 4.09%. All 461 Python tests
+passed with OCP, TetGen and MeshPy. See the [report and commands](benchmarks/large-heat-realization.md)
+and [archive](docs/assets/data/finite-heat-20261221/). The prior 40³
+remesh cap remains binding. Next check 3.B.2 CAD tag recovery for the
+trimmed bracket and 3.B.1 per-operation geometry validation.
+
 **December 21 checkpoint — 3.B.3 subcell response.** Clipped P1 traction
 integration preserves the patch area, resultant and moment on both
 cantilever STLs. Both independent mesh pairs pass equilibrium. Subcell

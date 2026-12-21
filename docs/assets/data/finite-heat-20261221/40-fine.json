@@ -1,0 +1,51 @@
+{
+  "nodes": 14701,
+  "tetrahedra": 60982,
+  "volume": 0.2810625,
+  "max_tetrahedron_volume": 1e-05,
+  "compliance": 0.0027881417516842366,
+  "relative_free_residual": 9.363595901192617e-11,
+  "source_area": 0.025999999999999995,
+  "surface_heat": 0.025999999999999995,
+  "body_heat": 0.0,
+  "sink_area": 0.25,
+  "source_name": "heater",
+  "sink_name": "cold-pad",
+  "generated_heat": 0.025999999999999995,
+  "sink_heat_rate": 0.025999999999896245,
+  "relative_heat_imbalance": 3.990397755816189e-12,
+  "mask_sha256": "4ec443d6e7c9cd157c83abe670d868d2362b2c7d9023f374398c6f228fc0b944",
+  "patches": {
+    "sink": {
+      "name": "cold-pad",
+      "face": "x_min",
+      "ranges": {
+        "y": [
+          0.25,
+          0.75
+        ],
+        "z": [
+          0.25,
+          0.75
+        ]
+      }
+    },
+    "source": {
+      "name": "heater",
+      "face": "y_min",
+      "ranges": {
+        "x": [
+          0.135,
+          0.235
+        ],
+        "z": [
+          0.37,
+          0.63
+        ]
+      },
+      "inward_flux": 1.0
+    }
+  },
+  "seconds_including_output": 3.9903095650006435,
+  "process_peak_rss_kib": 216876
+}

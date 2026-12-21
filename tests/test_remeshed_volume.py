@@ -76,6 +76,19 @@ class RemeshedVolumeTests(unittest.TestCase):
             heat, _ = reanalyze(stl, record, .002, "heat")
             self.assertLess(abs(heat["compliance"]-1/3), .02)
             self.assertLess(heat["relative_heat_imbalance"], 1e-8)
+            tagged = dict(record, physical_patches={
+                "source": dict(name="heater", face="x_max", ranges=dict(y=[0, 1], z=[0, 1]),
+                               inward_flux=2.),
+                "sink": dict(name="cold", face="x_min", ranges=dict(y=[0, 1], z=[0, 1]))})
+            flux, (xyz, _, state) = reanalyze(stl, tagged, .002, "heat", source=0.)
+            import numpy as np
+            np.testing.assert_allclose(state[:, 0], 2*xyz[:, 0], atol=1e-8)
+            self.assertAlmostEqual(flux["compliance"], 4., places=8)
+            self.assertAlmostEqual(flux["surface_heat"], 2.)
+            self.assertAlmostEqual(flux["sink_heat_rate"], 2., places=8)
+            tagged["physical_patches"]["source"]["face"] = "x_min"
+            with self.assertRaisesRegex(ValueError, "disjoint"):
+                reanalyze(stl, tagged, .002, "heat", source=0.)
             solid, _ = reanalyze(stl, record, .002, "elasticity", force=-1.)
             self.assertLess(solid["relative_vertical_force_imbalance"], 1e-8)
             self.assertLess(solid["relative_free_residual"], 1e-8)
