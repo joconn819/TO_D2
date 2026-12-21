@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — heat KS objectives.** Generated 2D and 3D
+heat cases now minimize named-region KS maximum temperature with MMA.
+Independent Q1 responses and directional derivatives pass on Serial and CUDA.
+See the [report](benchmarks/heat-ks-temperature-objective.md). Broader
+load, region and optimizer combinations remain open.
+
 **December 21 checkpoint — 2D stress objectives.** Imported plane-stress
 L-bracket pilots now support von Mises and maximum-principal minimization
 and minimum-principal maximization. Normalized constrained MMA and feasible

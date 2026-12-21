@@ -5344,6 +5344,12 @@ int main(int argc, char **argv)
           const auto heat_cases = heat_load_cases(options, dimension);
           const auto response_constraints =
             heat_response_constraints(options, dimension);
+          if (response_type == "ks_maximum_temperature" &&
+              (!response_constraints.empty() ||
+               formulation != topd2::OptimizationFormulation::nand ||
+               optimizer != topd2::OptimizerType::moving_asymptotes))
+            throw std::invalid_argument(
+              "KS temperature objective requires NAND MMA without response constraints");
           const auto aggregation = heat_load_case_aggregation(options);
           topd2::validate_heat_load_case_aggregation(aggregation, heat_cases);
           if (!heat_cases.empty() && response_type != "thermal_compliance")
@@ -5523,9 +5529,10 @@ int main(int argc, char **argv)
                   response_constraints,
                   polynomial_degree, selected_on_the_fly_filter(options),
                   design_regions_3d, initial_design);
-              else if (response_type == "mean_temperature")
+              else if (response_type == "mean_temperature" ||
+                       response_type == "ks_maximum_temperature")
                 {
-                  const topd2::HeatRegion3D region{
+                  topd2::HeatRegion3D region{
                     required(options, "--response-region-name"),
                     finite_number(options, "--response-x-min"),
                     finite_number(options, "--response-x-max"),
@@ -5533,6 +5540,11 @@ int main(int argc, char **argv)
                     finite_number(options, "--response-y-max"),
                     finite_number(options, "--response-z-min"),
                     finite_number(options, "--response-z-max")};
+                  if (response_type == "ks_maximum_temperature")
+                    {
+                      region.response_type = response_type;
+                      region.ks_parameter = finite_number(options, "--response-ks-parameter");
+                    }
                   result = topd2::optimize_heat_mean_temperature_3d(
                     subdivisions_x,
                     subdivisions_y,
@@ -5567,7 +5579,7 @@ int main(int argc, char **argv)
                 }
               else
                 throw std::invalid_argument(
-                  "--response-type must be thermal_compliance or mean_temperature");
+                  "--response-type must be thermal_compliance, mean_temperature or ks_maximum_temperature");
             }
           else if (response_type == "thermal_compliance")
             result = topd2::optimize_heat_volume_to_sink(
@@ -5607,14 +5619,20 @@ int main(int argc, char **argv)
               design_regions, imported_heat_roles, imported_heat_mesh,
               imported_heat_boundary_remapping,
               heat_boundary_fluxes, initial_design);
-          else if (response_type == "mean_temperature")
+          else if (response_type == "mean_temperature" ||
+                   response_type == "ks_maximum_temperature")
             {
-              const topd2::HeatRegion region{
+              topd2::HeatRegion region{
                 required(options, "--response-region-name"),
                 finite_number(options, "--response-x-min"),
                 finite_number(options, "--response-x-max"),
                 finite_number(options, "--response-y-min"),
                 finite_number(options, "--response-y-max")};
+              if (response_type == "ks_maximum_temperature")
+                {
+                  region.response_type = response_type;
+                  region.ks_parameter = finite_number(options, "--response-ks-parameter");
+                }
               result = topd2::optimize_heat_mean_temperature(
                 subdivisions_x,
                 subdivisions_y,
@@ -5649,7 +5667,7 @@ int main(int argc, char **argv)
             }
           else
             throw std::invalid_argument(
-              "--response-type must be thermal_compliance or mean_temperature");
+              "--response-type must be thermal_compliance, mean_temperature or ks_maximum_temperature");
           const double optimization_call_seconds =
             std::chrono::duration<double>(Clock::now() -
                                           optimization_call_start).count();
@@ -5749,7 +5767,8 @@ int main(int argc, char **argv)
                                          result.projection_volume_correction_seconds,
                                          result.gradient_evaluation_seconds,
                                          result.optimizer_update_seconds);
-          std::cout << "{\"response_type\":\"" << response_type
+          std::cout << std::setprecision(17)
+                    << "{\"response_type\":\"" << response_type
                     << "\",\"initial_objective\":" << result.initial_objective
                     << ",\"final_objective\":" << result.final_objective
                     << ",\"volume_fraction\":" << result.final_volume_fraction;

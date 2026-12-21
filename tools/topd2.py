@@ -1811,8 +1811,11 @@ def main():
                 "--heat-sink-z-min", str(ranges["z"][0]),
                 "--heat-sink-z-max", str(ranges["z"][1]),
             ])
-        if case["response"]["type"] == "mean_temperature":
+        if case["response"]["type"] in ("mean_temperature", "ks_maximum_temperature"):
             region = case["response"]["region"]
+            if case["response"]["type"] == "ks_maximum_temperature":
+                command.extend(["--response-ks-parameter",
+                                str(case["response"]["ks_parameter"])])
             command.extend(
                 [
                     "--response-region-name", region["name"],

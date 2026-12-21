@@ -1486,6 +1486,9 @@ def load_case(path):
             if section == "response" and case.get("benchmark") in (
                     "l_bracket_stress_3d_pilot", "l_bracket"):
                 unknown_nested -= {"ks_parameter", "aggregation"}
+            if section == "response" and case.get("physics") == "heat" and \
+                    case[section].get("type") == "ks_maximum_temperature":
+                unknown_nested.discard("ks_parameter")
             if unknown_nested:
                 raise CaseConfigError(
                     f"unknown {section} field(s): {', '.join(sorted(unknown_nested))}"
@@ -2305,8 +2308,19 @@ def load_case(path):
     response = resolved["response"]
     supported_responses = (
         {"compliance", "displacement_projection"} if resolved["physics"] == "elasticity"
-        else {"thermal_compliance", "mean_temperature"}
+        else {"thermal_compliance", "mean_temperature", "ks_maximum_temperature"}
     )
+    if response["type"] == "ks_maximum_temperature":
+        if not (resolved["physics"] == "heat" and resolved["benchmark"] == "volume_to_sink"
+                and resolved["mesh"]["type"] in ("generated_rectangle", "generated_box")
+                and resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA"
+                and resolved["run_mode"] == "optimization"
+                and resolved["discretization"]["polynomial_degree"] == 1
+                and not resolved["constraints"] and not resolved["load"]["cases"]
+                and not resolved["domain_regions"] and not resolved["material_table"]
+                and _finite_number(response.get("ks_parameter")) and response["ks_parameter"] > 0):
+            raise CaseConfigError("KS temperature objective requires a positive ks_parameter "
+                                  "and a single-load generated Q1 heat MMA/NAND case")
     bracket_stress_objective = (
         resolved["physics"] == "elasticity" and resolved["benchmark"] == "l_bracket"
         and resolved["mesh"]["type"] == "gmsh"
@@ -2361,7 +2375,7 @@ def load_case(path):
             "uniform_square_center_sink requires thermal_compliance response"
         )
     region = response["region"]
-    if response["type"] == "mean_temperature":
+    if response["type"] in ("mean_temperature", "ks_maximum_temperature"):
         if not isinstance(region["name"], str) or not region["name"].strip():
             raise CaseConfigError("response.region.name is required for mean_temperature")
         region_keys = ["x_min", "x_max", "y_min", "y_max"]

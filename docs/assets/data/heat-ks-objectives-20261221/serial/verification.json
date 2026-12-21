@@ -1,0 +1,20 @@
+{
+  "2d": {
+    "initial_ks": 9.705683787563977,
+    "final_ks": 8.016489301908951,
+    "initial_error": 1.0480505352461478e-13,
+    "final_error": 8.205756074630699e-08,
+    "directional_error": 1.823441186526807e-11,
+    "residual": 4.929305154040273e-15,
+    "volume_fraction": 0.4
+  },
+  "3d": {
+    "initial_ks": 9.992196220812575,
+    "final_ks": 8.553876000599923,
+    "initial_error": 1.7763568394002505e-15,
+    "final_error": 4.9209651464821036e-08,
+    "directional_error": 2.1620809435558788e-10,
+    "residual": 2.4209042023035204e-15,
+    "volume_fraction": 0.4
+  }
+}
