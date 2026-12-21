@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3D L-bracket independent remeshing.**
+The inner-notch load face and top support now survive three tetrahedral
+remeshes, with per-cell area, force and moment checks. On the same solid,
+three Q1 subdivisions and three P1 meshes still differ in compliance by
+11.58% at their finest levels. The next levels exceed existing caps.
+See the [report and command](benchmarks/l-bracket-3d-case-realization.md)
+and [archive](docs/assets/data/bracket-tet-refinement-20261221/).
+The Python suite with TetGen ran 457 tests with six optional skips.
+
 **Active 2.C.3 checkpoint, December 21 — 164/164 scientific pairs.**
 The [coverage inventory](docs/assets/data/c3-weight-pairs-20261221/coverage.json)
 now includes all applicable weight schedules for both physics in both

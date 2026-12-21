@@ -7,8 +7,31 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "realization"))
 from density_grid_3d import DensityGrid3D
 from extrude import write_ascii_stl
-from remeshed_volume import reanalyze
+from remeshed_volume import attachment_faces, reanalyze
 from voxel_surface import extract_voxel_surface
+
+
+@unittest.skipUnless(importlib.util.find_spec("numpy"), "optional NumPy")
+class AttachmentFaceTests(unittest.TestCase):
+    def test_axes_and_interior_plane(self):
+        import numpy as np
+        faces = np.array([[0, 1, 2], [0, 2, 3]])
+        for axis, name in enumerate("xyz"):
+            for side, layer in (("min", 1), ("max", 0)):
+                tag = dict(kind="load", name="patch", face=f"{name}_{side}", cells=[[0, 0, 0]])
+                tag["cells"][0][axis] = layer
+                record = dict(mesh=dict(origin=[0.]*3, spacing=[.5]*3, physical_dimensions=[1.]*3),
+                              attachments=[tag])
+                points = np.array([[.5, 0., 0.], [.5, .5, 0.], [.5, .5, .5], [.5, 0., .5]])
+                points = np.roll(points, axis, axis=1)
+                selected, area = attachment_faces(points, faces, record, "load")
+                self.assertEqual(len(selected), 2)
+                self.assertAlmostEqual(area, .25)
+                with self.assertRaisesRegex(ValueError, "area"):
+                    attachment_faces(points, faces[:1], record, "load")
+                tag["cells"].append(tag["cells"][0])
+                with self.assertRaisesRegex(ValueError, "duplicate"):
+                    attachment_faces(points, faces, record, "load")
 
 
 @unittest.skipUnless(all(importlib.util.find_spec(p) for p in ("numpy", "scipy", "tetgen")),

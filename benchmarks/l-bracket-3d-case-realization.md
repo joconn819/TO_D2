@@ -61,3 +61,46 @@ for backend in serial cuda; do
     --output-dir "/tmp/bracket-realization-final/$backend"
 done
 ```
+
+## Independent tetrahedral and fixed-grid refinement
+
+The remeshing study holds the 306-cell STL fixed. Each original voxel
+is subdivided into 1, 8 or 27 Q1 cells for the grid study. Separately,
+TetGen creates three conforming P1 tetrahedral meshes directly from that
+STL. Both methods use unit modulus, Poisson ratio 0.25 and the same
+downward resultant of −1. The Q1 values use eight Gauss points per cell.
+P1 stress is constant within each tetrahedron. The norms use all retained
+material, with actual element volumes as weights.
+
+| Discretization | Elements | Compliance | RMS von Mises | Fourth-power mean | Sampled peak |
+|---|---:|---:|---:|---:|---:|
+| Q1 | 306 | 7908.64 | 312.52 | 499.56 | 1295.01 |
+| Q1 | 2,448 | 9336.53 | 341.99 | 573.35 | 1894.09 |
+| Q1 | 8,262 | 9830.33 | 351.44 | 596.68 | 2286.29 |
+| P1 | 3,744 | 5907.98 | 268.10 | 426.85 | 2133.15 |
+| P1 | 11,763 | 7465.97 | 305.87 | 512.09 | 1719.47 |
+| P1 | 44,942 | 8691.76 | 331.13 | 561.87 | 2302.31 |
+
+The finest tetrahedral compliance is 9.90% above the original Q1 result
+and 11.58% below the refined Q1 result. The two finest meshes happen to
+give similar sampled peaks, but the tetrahedral sequence is nonmonotone
+and both compliance sequences are still changing. Mesh convergence and
+a continuous peak bound remain open.
+
+The remesher selects the exposed positive-y faces of the recorded cells
+on the top clamp and the inner notch. Each cell's triangulated face area
+is checked independently. All levels preserve 0.08 support area, 0.01
+load area and 0.0765 volume. Across all six solves the free residual stays
+below 2.41e-10 and force and moment errors below 6e-11. The combined run
+used 1,026,908 KiB peak RSS and took 14.51 seconds, overlapping other work.
+
+[Reports, tetrahedral meshes and displacements](../docs/assets/data/bracket-tet-refinement-20261221/)
+can be regenerated with NumPy, SciPy and TetGen 0.8.4. The next fourfold
+tetrahedral volume reduction would exceed the 60,000-element preflight
+estimate. The next uniform Q1 subdivision exceeds the 60×60×6 box cap.
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+timeout 180 python3 benchmarks/l_bracket_tetrahedral.py --output /tmp/bracket-tets
+```

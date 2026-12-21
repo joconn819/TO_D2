@@ -42,25 +42,44 @@ def attachment_faces(points, faces, record, kind, name=None):
     attachment = matches[0]
     origin, spacing = record["mesh"]["origin"], record["mesh"]["spacing"]
     face_name = attachment["face"]
-    if face_name not in ("x_min", "x_max"):
-        raise ValueError("only x_min and x_max attachments are supported")
-    x = origin[0] + (record["mesh"]["physical_dimensions"][0] if face_name == "x_max" else 0.)
-    selected_cells = {(int(y), int(z)) for _, y, z in attachment["cells"]}
-    chosen, area = [], 0.
+    if face_name not in {axis + side for axis in "xyz" for side in ("_min", "_max")}:
+        raise ValueError("unknown attachment face")
+    axis = "xyz".index(face_name[0])
+    other = [d for d in range(3) if d != axis]
+    counts = [round(length/h) for length, h in zip(record["mesh"]["physical_dimensions"], spacing)]
+    cells = attachment["cells"]
+    if not cells or any(len(c) != 3 or any(type(v) is not int or not 0 <= v < counts[d]
+                                           for d, v in enumerate(c)) for c in cells):
+        raise ValueError("invalid attachment cell")
+    planes = {c[axis] + int(face_name.endswith("_max")) for c in cells}
+    if len(planes) != 1:
+        raise ValueError("attachment cells must select one plane")
+    plane = origin[axis] + planes.pop() * spacing[axis]
+    selected_cells = {tuple(c[d] for d in other) for c in cells}
+    if len(selected_cells) != len(cells):
+        raise ValueError("duplicate attachment cell")
+    chosen = []
+    areas = dict.fromkeys(selected_cells, 0.)
     tol = min(spacing)*1e-7
     for face in faces:
         xyz = points[face]
-        if not np.all(abs(xyz[:, 0]-x) <= tol):
+        if not np.all(abs(xyz[:, axis]-plane) <= tol):
             continue
         center = xyz.mean(axis=0)
-        cell = (int(math.floor((center[1]-origin[1])/spacing[1])),
-                int(math.floor((center[2]-origin[2])/spacing[2])))
-        if cell in selected_cells:
+        cell = tuple(math.floor((center[d]-origin[d])/spacing[d]) for d in other)
+        if cell in areas:
+            # TetGen retains the voxel face seams with nomergefacet.
+            for d, index in zip(other, cell):
+                low = origin[d]+index*spacing[d]
+                if xyz[:, d].min() < low-tol or xyz[:, d].max() > low+spacing[d]+tol:
+                    raise ValueError("boundary facet crosses an attachment cell edge")
             chosen.append(face)
-            area += float(np.linalg.norm(np.cross(xyz[1]-xyz[0], xyz[2]-xyz[0]))/2)
-    expected = len(selected_cells)*spacing[1]*spacing[2]
-    if not math.isclose(area, expected, rel_tol=1e-7, abs_tol=tol**2):
+            areas[cell] += float(np.linalg.norm(np.cross(xyz[1]-xyz[0], xyz[2]-xyz[0]))/2)
+    expected = math.prod(spacing[d] for d in other)
+    if not all(math.isclose(area, expected, rel_tol=1e-7, abs_tol=tol**2)
+               for area in areas.values()):
         raise ValueError(f"{kind} boundary area differs from attachment")
+    area = math.fsum(areas.values())
     return chosen, area
 
 
@@ -82,7 +101,7 @@ def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
     if physics == "heat":
         attachments, _ = attachment_faces(xy, faces, record, "sink")
     else:
-        attachments, _ = attachment_faces(xy, faces, record, "support")
+        attachments, support_area = attachment_faces(xy, faces, record, "support")
         loaded, load_area = attachment_faces(xy, faces, record, "load")
         for face in loaded:
             a, b, c = xy[face]
@@ -157,7 +176,11 @@ def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
         def stress_norm(power):
             return (peak_stress*(sum(v*(s/peak_stress)**power for s, v in stresses)/volume)**(1/power)
                     if peak_stress else 0.)
-        report.update(maximum_element_von_mises=peak_stress,
+        external = (rhs + np.where(fixed, residual, 0.)).reshape(-1, 3)
+        report.update(support_area=support_area, load_area=load_area,
+                      force_imbalance=float(np.linalg.norm(external.sum(axis=0))),
+                      moment_imbalance=float(np.linalg.norm(np.cross(xy, external).sum(axis=0))),
+                      maximum_element_von_mises=peak_stress,
                       volume_weighted_von_mises_rms=stress_norm(2),
                       volume_weighted_von_mises_p4=stress_norm(4),
                       applied_vertical_force=float(rhs[1::3].sum()),

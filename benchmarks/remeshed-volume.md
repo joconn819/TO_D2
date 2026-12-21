@@ -40,7 +40,8 @@ python3 tests/test_remeshed_volume.py
 ```
 
 [Meshes, states and reports](../docs/assets/data/remeshed-volume-20261220/)
-are archived. The adapter supports one x-face attachment per role and uniform
-heat input. The requested mesh has a 60,000-tetrahedron estimate limit and
+are archived. The adapter supports one planar attachment per role on any
+coordinate axis, including the [bracket's inner load face](l-bracket-3d-case-realization.md),
+and uniform heat input. The requested mesh has a 60,000-tetrahedron estimate limit and
 the generated mesh a 100,000-tetrahedron limit. General boundary tags and
 cavity handling remain open.
