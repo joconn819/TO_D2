@@ -55,6 +55,28 @@ class VoxelControlsTests(unittest.TestCase):
         self.assertEqual(report["operations"][0]["changed_volume"], 6.)
         self.assertLess(report["operations"][0]["area_change"], 0.)
 
+    def test_face_protection_preserves_an_internal_void(self):
+        values = tuple(tuple(tuple(float((x, y, z) != (1, 1, 1))
+                                   for x in range(3)) for y in range(3)) for z in range(3))
+        source = grid(values)
+        result, _, report = apply_controls(source, fill_holes_at_most=1,
+                                             protected_faces=[(0, 1, 1, "x_max")])
+        self.assertEqual(result.density, source.density)
+        self.assertEqual(report["operations"][0]["protected_faces"], 1)
+        self.assertTrue(report["operations"][0]["topology_validated"])
+        with self.assertRaisesRegex(ValueError, "exposed"):
+            apply_controls(source, protected_faces=[(0, 0, 0, "x_max")])
+
+    def test_intermediate_nonmanifold_result_is_rejected(self):
+        # Smoothing leaves four components of sizes 1, 8, 6 and 1.
+        # Removing the singletons would hide the intermediate contact.
+        rows = ("01001", "11011", "10000", "00111", "11101", "10111",
+                "00010", "10001", "11001", "11010", "00011", "01010")
+        source = grid(tuple(tuple(tuple(map(float, row)) for row in rows[i:i+4])
+                            for i in range(0, len(rows), 4)))
+        with self.assertRaisesRegex(ValueError, "non-manifold"):
+            apply_controls(source, smoothing_steps=1, remove_below=2)
+
     def test_invalid_protection(self):
         with self.assertRaisesRegex(ValueError, "protected"):
             apply_controls(grid((((1., 0.),),)), protected=[(1, 0, 0)])

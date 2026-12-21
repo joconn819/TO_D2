@@ -22,6 +22,8 @@ def main():
     p.add_argument("--fill-holes-at-most", type=int, default=0)
     p.add_argument("--feature-radius", type=float)
     p.add_argument("--protected", type=Path, help="JSON list of occupied [x,y,z] cell indices")
+    p.add_argument("--protected-faces", type=Path,
+                   help='JSON list of exposed [x,y,z,face] entries, e.g. [[0,1,2,"x_min"]]')
     args = p.parse_args()
     paths = [args.source.resolve(), args.stl.resolve(), args.report.resolve()]
     if len(set(paths)) != 3 or args.stl.exists() or args.report.exists():
@@ -30,10 +32,11 @@ def main():
     if grid.nx*grid.ny*grid.nz > 250000:
         p.error("voxel controls are limited to 250000 cells")
     protected = json.loads(args.protected.read_text()) if args.protected else []
+    faces = json.loads(args.protected_faces.read_text()) if args.protected_faces else []
     _, surface, report = apply_controls(
         grid, args.threshold, smoothing_steps=args.smoothing_steps,
         remove_below=args.remove_components_below, fill_holes_at_most=args.fill_holes_at_most,
-        feature_radius=args.feature_radius, protected=protected)
+        feature_radius=args.feature_radius, protected=protected, protected_faces=faces)
     report.update(source=str(args.source), threshold=args.threshold)
     write_ascii_stl(surface, args.stl)
     with args.report.open("x") as stream:

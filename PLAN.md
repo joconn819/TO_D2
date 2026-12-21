@@ -1,5 +1,18 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3.B.1 independent control audit.** Exposed
+face protection and intermediate manifold checks are active. Four separate
+controls give a common verified tagged solid. CAD self-interference,
+round-trip geometry and P1 equilibrium pass. Discovery with all optional
+meshing and CAD packages ran 464 tests with no skips. See the
+[report and commands](benchmarks/voxel-geometry-controls.md) and
+[archive](docs/assets/data/voxel-control-audit-20261221/).
+The independent 3.A and 3.B checklist examples now have measured results.
+The broad Stage 2 gate remains open at the documented solver and
+convergence limits. Keep those runs stopped. Next implement 4.A.1
+generated 3D cantilever geometry, including filters, normal and in-memory
+export and sharp-solid replay. Follow with 4.A.2 heat and canonical cases.
+
 **December 21 checkpoint — 3.B.2 tagged STEP.** Both 204-cell brackets
 pass single-solid topology, self-interference and volume checks before
 and after conversion. The reopened STEP files retain 32 TopSupport and

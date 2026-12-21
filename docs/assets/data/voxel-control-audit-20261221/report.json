@@ -1,0 +1,515 @@
+{
+  "smoothing": {
+    "operations": [
+      {
+        "operation": "six_neighbor_majority",
+        "before": {
+          "volume": 1.015625,
+          "surface_area": 6.25,
+          "cells": 65,
+          "components": 1
+        },
+        "after": {
+          "volume": 1.0,
+          "surface_area": 6.0,
+          "cells": 64,
+          "components": 1
+        },
+        "bounds_before": [
+          [
+            0.0,
+            1.25
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "bounds_after": [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "topology_validated": true,
+        "protected_faces": 17,
+        "boundary_triangles": 192,
+        "changed_volume": 0.015625,
+        "volume_change": -0.015625,
+        "area_change": -0.25
+      }
+    ],
+    "final": {
+      "volume": 1.0,
+      "surface_area": 6.0,
+      "cells": 64,
+      "components": 1
+    },
+    "protected_cells": 17,
+    "protected_faces": 17,
+    "bounds": [
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ]
+    ],
+    "topology_validated": true,
+    "initial": {
+      "volume": 1.015625,
+      "surface_area": 6.25,
+      "cells": 65,
+      "components": 1
+    },
+    "max_center_distance": 0.25,
+    "cad": {
+      "triangles": 192,
+      "mesh_volume": 1.0,
+      "cad_volume": 1.0000000000000027,
+      "roundtrip_volume": 1.0000000000000027,
+      "tolerance": 1e-07,
+      "input_units": "m",
+      "step_units": "mm",
+      "representation": "faceted planar solid",
+      "tag_rectangles": {
+        "Support": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "Load": [
+          [
+            1.0,
+            1.0
+          ],
+          [
+            0.5,
+            0.75
+          ],
+          [
+            0.5,
+            0.75
+          ]
+        ]
+      },
+      "roundtrip_tags": {
+        "Support": {
+          "faces": 32,
+          "area": 1.0
+        },
+        "Load": {
+          "faces": 2,
+          "area": 0.06249999999999999
+        }
+      }
+    }
+  },
+  "component": {
+    "operations": [
+      {
+        "operation": "remove_small_components",
+        "before": {
+          "volume": 1.015625,
+          "surface_area": 6.375,
+          "cells": 65,
+          "components": 2
+        },
+        "after": {
+          "volume": 1.0,
+          "surface_area": 6.0,
+          "cells": 64,
+          "components": 1
+        },
+        "bounds_before": [
+          [
+            0.0,
+            1.75
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "bounds_after": [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "topology_validated": true,
+        "protected_faces": 17,
+        "boundary_triangles": 192,
+        "changed_volume": 0.015625,
+        "volume_change": -0.015625,
+        "area_change": -0.375
+      }
+    ],
+    "final": {
+      "volume": 1.0,
+      "surface_area": 6.0,
+      "cells": 64,
+      "components": 1
+    },
+    "protected_cells": 17,
+    "protected_faces": 17,
+    "bounds": [
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ]
+    ],
+    "topology_validated": true,
+    "initial": {
+      "volume": 1.015625,
+      "surface_area": 6.375,
+      "cells": 65,
+      "components": 2
+    },
+    "max_center_distance": 0.75,
+    "cad": {
+      "triangles": 192,
+      "mesh_volume": 1.0,
+      "cad_volume": 1.0000000000000027,
+      "roundtrip_volume": 1.0000000000000027,
+      "tolerance": 1e-07,
+      "input_units": "m",
+      "step_units": "mm",
+      "representation": "faceted planar solid",
+      "tag_rectangles": {
+        "Support": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "Load": [
+          [
+            1.0,
+            1.0
+          ],
+          [
+            0.5,
+            0.75
+          ],
+          [
+            0.5,
+            0.75
+          ]
+        ]
+      },
+      "roundtrip_tags": {
+        "Support": {
+          "faces": 32,
+          "area": 1.0
+        },
+        "Load": {
+          "faces": 2,
+          "area": 0.06249999999999999
+        }
+      }
+    }
+  },
+  "cavity": {
+    "operations": [
+      {
+        "operation": "fill_enclosed_holes",
+        "before": {
+          "volume": 0.984375,
+          "surface_area": 6.375,
+          "cells": 63,
+          "components": 1
+        },
+        "after": {
+          "volume": 1.0,
+          "surface_area": 6.0,
+          "cells": 64,
+          "components": 1
+        },
+        "bounds_before": [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "bounds_after": [
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "topology_validated": true,
+        "protected_faces": 17,
+        "boundary_triangles": 192,
+        "changed_volume": 0.015625,
+        "volume_change": 0.015625,
+        "area_change": -0.375
+      }
+    ],
+    "final": {
+      "volume": 1.0,
+      "surface_area": 6.0,
+      "cells": 64,
+      "components": 1
+    },
+    "protected_cells": 17,
+    "protected_faces": 17,
+    "bounds": [
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ]
+    ],
+    "topology_validated": true,
+    "initial": {
+      "volume": 0.984375,
+      "surface_area": 6.375,
+      "cells": 63,
+      "components": 1
+    },
+    "max_center_distance": 0.25,
+    "cad": {
+      "triangles": 192,
+      "mesh_volume": 1.0,
+      "cad_volume": 1.0000000000000027,
+      "roundtrip_volume": 1.0000000000000027,
+      "tolerance": 1e-07,
+      "input_units": "m",
+      "step_units": "mm",
+      "representation": "faceted planar solid",
+      "tag_rectangles": {
+        "Support": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "Load": [
+          [
+            1.0,
+            1.0
+          ],
+          [
+            0.5,
+            0.75
+          ],
+          [
+            0.5,
+            0.75
+          ]
+        ]
+      },
+      "roundtrip_tags": {
+        "Support": {
+          "faces": 32,
+          "area": 1.0
+        },
+        "Load": {
+          "faces": 2,
+          "area": 0.06249999999999999
+        }
+      }
+    }
+  },
+  "feature": {
+    "operations": [],
+    "final": {
+      "volume": 1.0,
+      "surface_area": 6.0,
+      "cells": 64,
+      "components": 1
+    },
+    "protected_cells": 17,
+    "protected_faces": 17,
+    "bounds": [
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        1.0
+      ]
+    ],
+    "topology_validated": true,
+    "feature_check": {
+      "radius": 0.25,
+      "neighborhood_points": 7,
+      "removed_cells": 32,
+      "removed_volume": 0.5,
+      "method": "discrete spherical opening"
+    },
+    "initial": {
+      "volume": 1.0,
+      "surface_area": 6.0,
+      "cells": 64,
+      "components": 1
+    },
+    "max_center_distance": 0.0,
+    "cad": {
+      "triangles": 192,
+      "mesh_volume": 1.0,
+      "cad_volume": 1.0000000000000027,
+      "roundtrip_volume": 1.0000000000000027,
+      "tolerance": 1e-07,
+      "input_units": "m",
+      "step_units": "mm",
+      "representation": "faceted planar solid",
+      "tag_rectangles": {
+        "Support": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0
+          ]
+        ],
+        "Load": [
+          [
+            1.0,
+            1.0
+          ],
+          [
+            0.5,
+            0.75
+          ],
+          [
+            0.5,
+            0.75
+          ]
+        ]
+      },
+      "roundtrip_tags": {
+        "Support": {
+          "faces": 32,
+          "area": 1.0
+        },
+        "Load": {
+          "faces": 2,
+          "area": 0.06249999999999999
+        }
+      }
+    }
+  },
+  "common_solid": {
+    "nodes": 233,
+    "tetrahedra": 883,
+    "volume": 1.0000000000000002,
+    "max_tetrahedron_volume": 0.002,
+    "compliance": 0.028619572051843893,
+    "relative_free_residual": 7.943069884303606e-11,
+    "support_area": 1.0,
+    "load_area": 0.0625,
+    "force_imbalance": 6.600994603204351e-13,
+    "moment_imbalance": 4.022339725978667e-13,
+    "maximum_element_von_mises": 0.45910466939288563,
+    "volume_weighted_von_mises_rms": 0.16758602231543993,
+    "volume_weighted_von_mises_p4": 0.1900152320255338,
+    "applied_moment": [
+      0.0390625,
+      0.0,
+      -0.0625
+    ],
+    "applied_vertical_force": -0.0625,
+    "vertical_support_reaction": 0.06249999999975052,
+    "relative_vertical_force_imbalance": 3.991695862737288e-12,
+    "maximum_displacement": 0.4958114254405332
+  }
+}
