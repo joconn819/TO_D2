@@ -267,6 +267,25 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "tag 10 must be finite"):
             load_case(self.write_case_in_cases_directory(nonfinite))
 
+    def test_named_heat_materials_validate(self):
+        data = json.loads((ROOT / "cases" / "heat-domain-regions-2d.json").read_text())
+        data["material_table"] = {"copper": {"thermal_conductivity": 4.0}}
+        data["domain_regions"][0]["material"] = "copper"
+        resolved = load_case(self.write_case_in_cases_directory(data))
+        self.assertEqual(resolved["domain_regions"][0]["material"], "copper")
+        for invalid in ("missing", None):
+            data["domain_regions"][0]["material"] = invalid
+            with self.assertRaisesRegex(CaseConfigError, "region material"):
+                load_case(self.write_case_in_cases_directory(data))
+        data["domain_regions"][0]["material"] = "copper"
+        data["domain_regions"][1]["material"] = "copper"
+        with self.assertRaisesRegex(CaseConfigError, "region material"):
+            load_case(self.write_case_in_cases_directory(data))
+        del data["domain_regions"][1]["material"]
+        data["material_table"]["copper"]["thermal_conductivity"] = -1
+        with self.assertRaisesRegex(CaseConfigError, "material_table entries"):
+            load_case(self.write_case_in_cases_directory(data))
+
     def test_generated_elasticity_rejects_unsupported_plane_stress(self):
         data = json.loads((ROOT / "cases" / "elasticity-single-load-cantilever-reference-2d.json").read_text())
         data["discretization"] = {"kinematics": "plane_stress"}

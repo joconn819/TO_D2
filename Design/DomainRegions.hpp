@@ -20,6 +20,8 @@ namespace topd2
     // Physical axis-aligned bounds. Cell-face alignment is required.
     std::array<double, 2> lower{{0.0, 0.0}};
     std::array<double, 2> upper{{1.0, 1.0}};
+    // Optional multiplier relative to the default material.
+    double material_scale = 1.0;
   };
 
   using DomainRegions2D = std::vector<DomainRegion2D>;

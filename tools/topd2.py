@@ -156,6 +156,15 @@ def _density_grid_from_memory(case, values):
     return DensityGrid3D(nx, ny, counts[2], origin, spacing, dimensions, planes)
 
 
+def _material_regions(case):
+    """Resolve named heat materials to multipliers of the default conductivity."""
+    table = case["material_table"]
+    base = case["material"]["thermal_conductivity"]
+    return [dict(region, material_scale=(
+        table[region["material"]]["thermal_conductivity"] / base
+        if "material" in region else 1.0)) for region in case["domain_regions"]]
+
+
 def _domain_role_map(case):
     """Build a compact cell-role map from resolved rectangles or boxes."""
     if not case["domain_regions"]:
@@ -1369,6 +1378,13 @@ def main():
     )
     role_map = _domain_role_map(resolved_case)
     if role_map is not None:
+        if case["material_table"]:
+            role_map["material_table"] = case["material_table"]
+            role_map["default_material"] = case["material"]
+            role_map["region_materials"] = {
+                region["name"]: region.get("material", "default")
+                for region in case["domain_regions"]
+            }
         Path(str(output_prefix) + ".domain-regions.json").write_text(
             json.dumps(role_map, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
@@ -1545,7 +1561,8 @@ def main():
     elif case["domain_regions"]:
         command.extend([
             "--domain-regions-json",
-            json.dumps(case["domain_regions"], separators=(",", ":")),
+            json.dumps(_material_regions(case) if case["material_table"] else
+                       case["domain_regions"], separators=(",", ":")),
         ])
     if case["dimension"] == 2:
         origin_x, origin_y = case["mesh"]["origin"]

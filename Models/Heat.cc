@@ -402,6 +402,7 @@ namespace topd2
     {
       std::vector<HeatDomainRegionRole> roles;
       std::vector<unsigned int> active_cells;
+      std::vector<double> material_scales;
     };
 
     HeatDomainRoleMapping resolve_heat_domain_roles(
@@ -442,6 +443,7 @@ namespace topd2
         return mapping;
 
       mapping.roles.assign(n_cells, HeatDomainRegionRole::design);
+      mapping.material_scales.assign(n_cells, 1.0);
       std::vector<unsigned char> assigned(n_cells, 0);
       std::set<std::string> names;
       const double dx = domain.width / subdivisions_x;
@@ -471,6 +473,10 @@ namespace topd2
           if (region.name.empty() || !names.insert(region.name).second)
             throw std::invalid_argument(
               "heat domain region names must be nonempty and unique");
+          if (!std::isfinite(region.material_scale) || region.material_scale <= 0.0 ||
+              (region.role == HeatDomainRegionRole::nondesign_void &&
+               region.material_scale != 1.0))
+            throw std::invalid_argument("invalid heat region material scale");
           if (region.role != HeatDomainRegionRole::design &&
               region.role != HeatDomainRegionRole::nondesign_solid &&
               region.role != HeatDomainRegionRole::nondesign_void)
@@ -502,6 +508,7 @@ namespace topd2
                     "heat domain regions may not overlap selected cells");
                 assigned[cell] = 1;
                 mapping.roles[cell] = region.role;
+                mapping.material_scales[cell] = region.material_scale;
               }
         }
       for (unsigned int cell = 0; cell < n_cells; ++cell)
@@ -550,12 +557,15 @@ namespace topd2
       const std::string &gmsh_mesh_file = {},
       const std::vector<std::pair<unsigned int, unsigned int>> &
           gmsh_boundary_id_remapping = {},
-        const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {})
+        const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {},
+      const std::vector<double> &material_scales = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (!domain.is_valid())
         throw std::invalid_argument("invalid 2D heat domain geometry");
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
+      if (!material_scales.empty() && material_scales.size() != n_cells)
+        throw std::invalid_argument("heat material map does not match cell count");
       if (!domain_roles.empty() && domain_roles.size() != n_cells)
         throw std::invalid_argument(
           "heat domain role map does not match generated cell count");
@@ -635,7 +645,8 @@ namespace topd2
       for (unsigned int i = 0; i < n_cells; ++i)
         {
           physical_density[i] = host_physical(i);
-          cell_conductivity[i] = material_stiffness(
+          const double scale = material_scales.empty() ? 1.0 : material_scales[i];
+          cell_conductivity[i] = scale * material_stiffness(
             physical_density[i], solid_conductivity, void_conductivity,
             penalty, ramp_parameter, material_interpolation);
         }
@@ -787,6 +798,7 @@ namespace topd2
                     std::numeric_limits<unsigned int>::max())
                 continue;
               const double conductivity_derivative =
+                (material_scales.empty() ? 1.0 : material_scales[i]) *
                 material_stiffness_derivative(
                   physical_density[i], solid_conductivity, void_conductivity,
                   penalty, ramp_parameter, material_interpolation);
@@ -864,6 +876,7 @@ namespace topd2
             Kokkos::create_mirror_view(physical_constraint_sensitivity);
           for (unsigned int i = 0; i < n_cells; ++i)
             host_constraint_sensitivity(i) =
+              (material_scales.empty() ? 1.0 : material_scales[i]) *
               material_stiffness_derivative(
                 physical_density[i], solid_conductivity, void_conductivity,
                 penalty, ramp_parameter, material_interpolation) *
@@ -1281,7 +1294,8 @@ namespace topd2
                                                     structured_to_active_cell,
                                                     gmsh_mesh_file,
                                                     gmsh_boundary_id_remapping,
-                                                    gmsh_boundary_fluxes);
+                                                    gmsh_boundary_fluxes,
+                                                    role_mapping.material_scales);
         record_solve_traces(evaluation);
         return evaluation;
       };
@@ -1423,7 +1437,8 @@ namespace topd2
                     {}, sink_patch, minimum_density, source_regions, {},
                     aggregation, {}, false, polynomial_degree, domain,
                     role_mapping.roles, structured_to_active_cell,
-                    gmsh_mesh_file, gmsh_boundary_id_remapping);
+                    gmsh_mesh_file, gmsh_boundary_id_remapping, {},
+                    role_mapping.material_scales);
                   record_solve_traces(evaluation);
                   return evaluation.objective;
                 };
@@ -3424,7 +3439,7 @@ namespace topd2
           LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
           1e-3, source_regions, {},
           HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain,
-          role_mapping.roles);
+          role_mapping.roles, {}, {}, {}, {}, role_mapping.material_scales);
         return {evaluation.objective, evaluation.sensitivities};
 #else
         throw std::invalid_argument("CUDA heat evaluation requested but unavailable");
@@ -3443,7 +3458,7 @@ namespace topd2
       LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
       1e-3, source_regions, {},
       HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain,
-      role_mapping.roles);
+      role_mapping.roles, {}, {}, {}, {}, role_mapping.material_scales);
     return {evaluation.objective, evaluation.sensitivities};
   }
 

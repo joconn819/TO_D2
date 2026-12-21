@@ -80,7 +80,7 @@ def _cell_density(nx: int, ny: int, density_path: Path | None) -> tuple[np.ndarr
     return density.copy(), str(density_path)
 
 
-def _assemble(nx: int, ny: int, density: np.ndarray):
+def _assemble(nx: int, ny: int, density: np.ndarray, material_scales=None):
     """Assemble K and F with independent tensor-product Q1 element routines."""
     n_nodes_x = nx + 1
     n_dofs = n_nodes_x * (ny + 1)
@@ -109,6 +109,8 @@ def _assemble(nx: int, ny: int, density: np.ndarray):
             )
             rho = density[j, i]
             conductivity = k_min + (k_s - k_min) * rho**penalty
+            if material_scales is not None:
+                conductivity *= material_scales[j, i]
             ke = np.zeros((4, 4), dtype=np.float64)
             fe = np.zeros(4, dtype=np.float64)
             jacobian = hx * hy / 4.0

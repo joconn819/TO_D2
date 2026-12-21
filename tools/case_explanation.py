@@ -30,6 +30,12 @@ def explain_model(case):
             "displacement points use coordinates normalized to the mesh extents. "
             "Filter radius uses physical length."
         )
+        if case["material_table"]:
+            conventions["materials"] = (
+                "Named regions use their assigned thermal conductivity. "
+                "Unassigned cells use the default material. The conductivity "
+                "floor scales with each assigned material."
+            )
     elif mesh["type"] == "gmsh":
         conventions["geometry"] = (
             "Imported mesh coordinates follow the mesh file. Physical group names "
@@ -55,6 +61,7 @@ def explain_model(case):
             "load_cases": [item["name"] for item in case["load"]["cases"]],
             "constraints": [item["type"] for item in case["constraints"]],
             "domain_regions": [item["name"] for item in case["domain_regions"]],
+            "material_table": sorted(case["material_table"]),
             "material_interpolation": case["optimization"]["material_interpolation"],
             "design_filter": case["optimization"]["design_filter"],
         },

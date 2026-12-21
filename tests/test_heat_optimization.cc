@@ -722,6 +722,46 @@ namespace
         return EXIT_FAILURE;
       }
 
+    auto scaled_regions = heat_domain_regions;
+    scaled_regions[0].material_scale = 4.0;
+    scaled_regions.push_back({"design_material", topd2::HeatDomainRegionRole::design,
+                              {0.0, 0.25}, {0.25, 1.0}, 2.0});
+    const auto evaluate_scaled_heat = [&](const std::vector<double> &field) {
+      return topd2::evaluate_heat_volume_to_sink(
+        8, 4, 1.0, 1.0, field, 0.35, use_cuda, 1e-3,
+        topd2::MaterialInterpolation::simp, 3.0, 3.0, {}, {}, {},
+        topd2::HeatLoadCaseAggregation::weighted_sum, {}, scaled_regions);
+    };
+    const auto scaled_evaluation = evaluate_scaled_heat(density);
+    double scaled_directional_gradient = 0.0;
+    for (std::size_t i = 0; i < density.size(); ++i)
+      scaled_directional_gradient +=
+        scaled_evaluation.design_sensitivities[i] * regional_direction[i];
+    const double scaled_difference =
+      (evaluate_scaled_heat(regional_plus).compliance -
+       evaluate_scaled_heat(regional_minus).compliance) / (2.0 * epsilon);
+    if (std::abs(scaled_difference - scaled_directional_gradient) >
+        3e-5 * std::max({1e-12, std::abs(scaled_difference),
+                         std::abs(scaled_directional_gradient)}))
+      {
+        std::cerr << "scaled heat material gradient failed on " << backend << '\n';
+        return EXIT_FAILURE;
+      }
+    const topd2::HeatDomainRegions uniform_scale{
+      {"all", topd2::HeatDomainRegionRole::design, {0.0, 0.0}, {1.0, 1.0}, 2.0}};
+    const auto twice_conductivity = topd2::evaluate_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, density, 0.35, use_cuda, 1e-3,
+      topd2::MaterialInterpolation::simp, 3.0, 3.0, {}, {}, {},
+      topd2::HeatLoadCaseAggregation::weighted_sum, {}, uniform_scale);
+    const auto uniform = topd2::evaluate_heat_volume_to_sink(
+      8, 4, 1.0, 1.0, density, 0.35, use_cuda);
+    if (std::abs(2.0 * twice_conductivity.compliance - uniform.compliance) >
+        1e-10 * std::abs(uniform.compliance))
+      {
+        std::cerr << "uniform conductivity scaling failed on " << backend << '\n';
+        return EXIT_FAILURE;
+      }
+
     const auto regional_optimization = topd2::optimize_heat_volume_to_sink(
       8, 4, 1.0, 1.0, 0.4, 20, 0.35, 0.2, use_cuda,
       topd2::LinearSolverType::sparse_direct, {},

@@ -1,0 +1,25 @@
+{
+  "name": "heat-named-materials-2d",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "dimension": 2,
+  "optimizer": "OC",
+  "mesh": {"type": "generated_rectangle", "nx": 8, "ny": 4, "width": 1.0, "height": 1.0},
+  "material": {"thermal_conductivity": 1.0},
+  "material_table": {
+    "design_alloy": {"thermal_conductivity": 2.0},
+    "attachment": {"thermal_conductivity": 4.0}
+  },
+  "domain_regions": [
+    {"name": "alloy", "role": "design", "material": "design_alloy",
+     "bounds": {"x": [0.0, 0.25], "y": [0.25, 1.0]}},
+    {"name": "right_attachment", "role": "nondesign_solid", "material": "attachment",
+     "bounds": {"x": [0.75, 1.0], "y": [0.0, 1.0]}},
+    {"name": "lower_keepout", "role": "nondesign_void",
+     "bounds": {"x": [0.25, 0.5], "y": [0.0, 0.25]}}
+  ],
+  "load": {"heat_source": 1.0, "sink": {"center_y": 0.5, "width_y": 0.25}},
+  "response": {"type": "thermal_compliance"},
+  "optimization": {"volume_fraction": 0.4, "iterations": 20, "filter_radius": 0.35,
+                   "move_limit": 0.2, "change_tolerance": 0.0}
+}

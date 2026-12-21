@@ -25,6 +25,7 @@ DEFAULTS = {
     "formulation": "NAND",
     "dimension": 2,
     "domain_regions": [],
+    "material_table": {},
     "optimizer": "OC",
     "linear_solver": "SparseDirectUMFPACK",
     "operator_representation": "assembled",
@@ -1055,10 +1056,11 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
     roles = {"design", "nondesign_solid", "nondesign_void"}
     for index, region in enumerate(regions):
         label = f"domain_regions[{index}]"
-        if (not isinstance(region, dict) or set(region) !=
-                {"name", "role", "bounds"}):
+        if (not isinstance(region, dict) or
+                not {"name", "role", "bounds"} <= set(region) or
+                set(region) - {"name", "role", "bounds", "material"}):
             raise CaseConfigError(
-                f"{label} must contain exactly name, role, and bounds"
+                f"{label} must contain name, role, bounds, and optionally material"
             )
         name = region["name"]
         if (not isinstance(name, str) or
@@ -1129,6 +1131,7 @@ def _resolve_domain_regions(regions, physics, benchmark, formulation,
             "name": name,
             "role": role,
             "bounds": physical_bounds,
+            **({"material": region["material"]} if "material" in region else {}),
         })
     return resolved
 
@@ -2983,6 +2986,40 @@ def load_case(path):
             resolved["response"]["type"],
             resolved["constraints"],
         )
+    table = resolved["material_table"]
+    if not isinstance(table, dict):
+        raise CaseConfigError("material_table must be an object")
+    if table and not (
+            resolved["physics"] == "heat" and dimension == 2 and
+            mesh["type"] == "generated_rectangle" and
+            resolved["benchmark"] == "volume_to_sink" and
+            resolved["formulation"] == "NAND" and
+            resolved["run_mode"] == "optimization" and
+            resolved["response"]["type"] == "thermal_compliance" and
+            not resolved["constraints"] and not resolved["realization"]["enabled"] and
+            resolved["optimizer"] in {"OC", "MMA", "GCMMA"}):
+        raise CaseConfigError(
+            "material_table currently requires generated 2D NAND heat compliance "
+            "with OC, MMA or GCMMA and realization disabled"
+        )
+    base_conductivity = resolved["material"]["thermal_conductivity"]
+    if table and (not _finite_number(base_conductivity) or base_conductivity <= 0):
+        raise CaseConfigError("material.thermal_conductivity must be positive and finite")
+    for name, properties in table.items():
+        if (not isinstance(name, str) or name == "default" or
+                re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) is None or
+                not isinstance(properties, dict) or
+                set(properties) != {"thermal_conductivity"} or
+                not _finite_number(properties["thermal_conductivity"]) or
+                properties["thermal_conductivity"] <= 0 or
+                not 0 < properties["thermal_conductivity"] / base_conductivity < math.inf):
+            raise CaseConfigError("material_table entries require valid names and positive finite thermal_conductivity")
+    for region in resolved["domain_regions"]:
+        if "material" in region:
+            if (region["role"] == "nondesign_void" or
+                    not isinstance(region["material"], str) or
+                    region["material"] not in table):
+                raise CaseConfigError("region material must reference a table entry on a design or solid region")
     if resolved["domain_regions"]:
         if resolved["optimization"]["design_filter"] == "three_field_projected":
             raise CaseConfigError(
