@@ -1,0 +1,27 @@
+{
+  "method": "bounded_2d_q1_slsqp_pilot",
+  "success": true,
+  "message": "Optimization terminated successfully",
+  "iterations": 63,
+  "initial_compliance": 127.21184140792235,
+  "compliance": 59.0669253622681,
+  "volume_fraction": 0.4000000000000011,
+  "constraints": [
+    {
+      "name": "A-stress",
+      "case": "A",
+      "units": "Pa",
+      "value": 2.0500000000093963,
+      "bound": 2.05,
+      "residual": 9.396483591217475e-12
+    },
+    {
+      "name": "B-displacement",
+      "case": "B",
+      "units": "m",
+      "value": 65.00000000285812,
+      "bound": 65,
+      "residual": 2.8581155220308574e-09
+    }
+  ]
+}

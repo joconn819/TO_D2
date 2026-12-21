@@ -1,0 +1,81 @@
+{
+  "name": "elasticity-ab-supports-2d",
+  "mesh": {
+    "nx": 8,
+    "ny": 4,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young": 1.0,
+    "poisson": 0.3,
+    "minimum_ratio": 0.001,
+    "penalty": 3.0
+  },
+  "filter_radius": 0.35,
+  "volume_fraction": 0.4,
+  "cases": [
+    {
+      "name": "A",
+      "support": "left",
+      "traction": {
+        "side": "right",
+        "range": [
+          0.25,
+          0.75
+        ],
+        "vector": [
+          0.0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "name": "B",
+      "support": "bottom",
+      "traction": {
+        "side": "top",
+        "range": [
+          0.25,
+          0.75
+        ],
+        "vector": [
+          1.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "objective": {
+    "case": "A",
+    "response": "compliance"
+  },
+  "constraints": [
+    {
+      "name": "A-stress",
+      "case": "A",
+      "response": "ks_von_mises",
+      "region": [
+        0.25,
+        0.75,
+        0.25,
+        0.75
+      ],
+      "scale": 10.0,
+      "beta": 30.0,
+      "bound": 2.05,
+      "units": "Pa"
+    },
+    {
+      "name": "B-displacement",
+      "case": "B",
+      "response": "displacement_magnitude",
+      "point": [
+        2.0,
+        1.0
+      ],
+      "bound": 65,
+      "units": "m"
+    }
+  ]
+}

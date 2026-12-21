@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — independent A/B supports.** A standalone 8×4
+plane-strain Q1 pilot now solves the A/B example with separate supports,
+regional stress and point displacement limits. Both limits are active and
+pass independent final response checks. Directional, isolated, reordered and
+changed-support tests pass. See the [report](benchmarks/elasticity-ab-supports.md).
+General runner integration and scale qualification remain open.
+
 **December 20 checkpoint — planar regional solid reanalysis.** Generated 2D
 heat and plane-strain elasticity now carry named properties through planar
 realization and independent Q1 reanalysis. Serial and CUDA pass uniform
