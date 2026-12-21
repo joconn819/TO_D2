@@ -31,3 +31,10 @@ Runs use one thread and a 120 s cap per case. Realization is disabled in the
 suite run; see the linked case reports for solid analyses. The archived run
 uses a replacement hotspot directory for its audit because the index was
 updated after the first run.
+
+To audit the archived runs, use the replacement case directory explicitly.
+
+```sh
+python3 tools/audit_benchmark_suite.py docs/assets/data/benchmark-suite-20261216 \
+  --hotspots docs/assets/data/hotspot-suite-20261216/heat-2d-hotspots
+```

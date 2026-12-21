@@ -28,7 +28,10 @@ def main():
         folder = args.suite/case["id"]
         if case["id"] == "heat-2d-hotspots" and args.hotspots:
             folder = args.hotspots
-        path, = folder.glob("*.optimization.json")
+        paths = list(folder.glob("*.optimization.json"))
+        if len(paths) != 1:
+            raise ValueError(f"{case['id']}: expected one optimization result in {folder}, found {len(paths)}")
+        path = paths[0]
         summary = json.loads(path.read_text())
         config = json.loads((ROOT/case["case"]).read_text())
         target = config["optimization"]["volume_fraction"]
