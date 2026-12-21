@@ -1,0 +1,32 @@
+{
+  "executable_sha256": "90c6787a9ed8d0453b43c638f0bb6ace6e0bbb4b388cc92a794b33434039e817",
+  "source_sha256": "0e5f4ebca1e81bf76ce22b508ecd5f45c93bd505df4d487864c0fb038897de68",
+  "dimension": 3,
+  "backend": "serial",
+  "physics": "elasticity",
+  "updates": 1,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/topd2.py",
+    "run",
+    "/home/justin/TO_D2/build/production-portable-scale/elasticity-3d-serial-pilot-v2/case.json",
+    "--executable",
+    "/home/justin/TO_D2/build/repo-serial/projection-bin/topd2",
+    "--backend",
+    "serial",
+    "--output-dir",
+    "/home/justin/TO_D2/build/production-portable-scale/elasticity-3d-serial-pilot-v2/outputs"
+  ],
+  "return_code": 0,
+  "stop": null,
+  "elapsed_seconds": 89.10281318099987,
+  "time_limit_seconds": 600,
+  "peak_host_bytes": 682606592,
+  "sampled_peak_device_bytes": 0,
+  "host_limit_bytes": 4294967296,
+  "device_limit_bytes": 6442450944,
+  "completed_states": 2,
+  "max_residual": 9.7025963678634e-09,
+  "max_volume": 0.40000000000038516,
+  "accepted": true
+}

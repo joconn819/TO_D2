@@ -1,0 +1,32 @@
+{
+  "executable_sha256": "9be36d32114ac2eb9ff598dd5cbeb43dca78e800fc82c7a777b8e51f69a04ff0",
+  "source_sha256": "965a562ce2f6c49ec6525998ad9982fe35a87aab31e71ecd43e43a24c666d72d",
+  "dimension": 2,
+  "backend": "cuda",
+  "physics": "elasticity",
+  "updates": 1,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/topd2.py",
+    "run",
+    "/home/justin/TO_D2/build/production-portable-scale/elasticity-2d-cuda-pilot/case.json",
+    "--executable",
+    "/home/justin/TO_D2/build/repo-cuda/projection-bin/topd2",
+    "--backend",
+    "cuda",
+    "--output-dir",
+    "/home/justin/TO_D2/build/production-portable-scale/elasticity-2d-cuda-pilot/outputs"
+  ],
+  "return_code": 0,
+  "stop": null,
+  "elapsed_seconds": 120.92634330400142,
+  "time_limit_seconds": 600,
+  "peak_host_bytes": 482578432,
+  "sampled_peak_device_bytes": 327155712,
+  "host_limit_bytes": 4294967296,
+  "device_limit_bytes": 6442450944,
+  "completed_states": 2,
+  "max_residual": 9.999818686758713e-09,
+  "max_volume": 0.4000000000009202,
+  "accepted": true
+}

@@ -1,0 +1,10 @@
+{
+  "physics": "elasticity",
+  "dimension": 3,
+  "updates": 20,
+  "maximum_objective_relative_gap": 8.2439610693541e-13,
+  "maximum_design_absolute_gap": 5.960464477539063e-08,
+  "tolerance": 0.0001,
+  "field": "physical_density",
+  "passed": true
+}
