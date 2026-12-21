@@ -127,7 +127,7 @@ def _sink_axis_nodes(count: int, bounds: list[float]) -> np.ndarray:
     return np.asarray(sorted({node for i in cells for node in (i, i + 1)}))
 
 
-def solve(case: dict, density: np.ndarray) -> dict:
+def solve(case: dict, density: np.ndarray, material_scales=None) -> dict:
     (nx, ny, nz), lengths, origin = _mesh(case)
     if density.shape != (nz, ny, nx):
         raise ValueError(f"density shape {density.shape} does not match {(nz, ny, nx)}")
@@ -170,6 +170,10 @@ def solve(case: dict, density: np.ndarray) -> dict:
     element, element_load = _element_matrices((dx, dy, dz), source)
     stiffness_ratio = conductivity_floor + (1.0 - conductivity_floor) * density.ravel() ** penalty
     coefficients = conductivity_solid * stiffness_ratio
+    if material_scales is not None:
+        if material_scales.shape != density.shape or not np.all(np.isfinite(material_scales)) or np.any(material_scales <= 0):
+            raise ValueError("material scales must be positive and match density shape")
+        coefficients *= material_scales.ravel()
 
     kz, jy, ix = np.indices((nz, ny, nx), dtype=np.int64)
     cells = np.stack((ix.ravel(), jy.ravel(), kz.ravel()), axis=1)

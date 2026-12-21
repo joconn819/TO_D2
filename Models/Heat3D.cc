@@ -1257,6 +1257,7 @@ namespace topd2
     {
       std::vector<DomainRegionRole> roles;
       std::vector<std::size_t> active_cells;
+      std::vector<double> material_scales;
     };
 
     HeatDomainRoleMapping3D resolve_heat_domain_roles_3d(
@@ -1268,6 +1269,7 @@ namespace topd2
         return mapping;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
       mapping.roles.assign(n_cells, DomainRegionRole::design);
+      mapping.material_scales.assign(n_cells, 1.0);
       std::vector<unsigned char> assigned(n_cells, 0);
       std::set<std::string> names;
       const std::array<unsigned int, 3> extent{{nx, ny, nz}};
@@ -1284,6 +1286,10 @@ namespace topd2
             "3D domain region bounds must align with generated cell faces");
         return static_cast<unsigned int>(index);
       };
+      for (const auto &region : regions)
+        if (!std::isfinite(region.material_scale) || region.material_scale <= 0.0 ||
+            (region.role == DomainRegionRole::nondesign_void && region.material_scale != 1.0))
+          throw std::invalid_argument("invalid 3D heat region material scale");
       for (const auto &region : regions)
         {
           if (region.name.empty() || !names.insert(region.name).second)
@@ -1318,6 +1324,7 @@ namespace topd2
                       "3D domain regions may not overlap selected cells");
                   assigned[cell] = 1;
                   mapping.roles[cell] = region.role;
+                  mapping.material_scales[cell] = region.material_scale;
                 }
         }
       for (std::size_t cell = 0; cell < n_cells; ++cell)
@@ -1662,7 +1669,8 @@ namespace topd2
                 reported_density[i] = fixed_density;
                 volume_density[i] = fixed_density;
               }
-            conductivity[i] = material_stiffness(
+            conductivity[i] = (role_mapping.material_scales.empty() ? 1.0 :
+              role_mapping.material_scales[i]) * material_stiffness(
               physical_density[i], solid_conductivity, void_conductivity,
               current_penalty, current_ramp_parameter, material_interpolation);
           }
@@ -1753,7 +1761,8 @@ namespace topd2
                 for (std::size_t i = 0; i < n_cells; ++i)
                   {
                     const double conductivity_derivative =
-                      material_stiffness_derivative(
+                      (role_mapping.material_scales.empty() ? 1.0 :
+                     role_mapping.material_scales[i]) * material_stiffness_derivative(
                         physical_density[i], solid_conductivity,
                         void_conductivity, current_penalty,
                         current_ramp_parameter, material_interpolation);
@@ -1776,7 +1785,8 @@ namespace topd2
             for (std::size_t i = 0; i < n_cells; ++i)
               {
                 const double conductivity_derivative =
-                  material_stiffness_derivative(
+                  (role_mapping.material_scales.empty() ? 1.0 :
+                   role_mapping.material_scales[i]) * material_stiffness_derivative(
                     physical_density[i], solid_conductivity,
                     void_conductivity, current_penalty, current_ramp_parameter,
                     material_interpolation);

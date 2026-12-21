@@ -298,10 +298,19 @@ namespace topd2
         MaterialInterpolation::simp,
       const double ramp_parameter = 3.0,
       const ElasticityLoadPatch3D &load_patch = {},
-      const unsigned int polynomial_degree = 1)
+      const unsigned int polynomial_degree = 1,
+      const std::vector<double> &material_scales = {})
     {
       using namespace dealii;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
+      const auto material_scale = [&material_scales](const std::size_t index) {
+        return material_scales.empty() ? 1.0 : material_scales[index];
+      };
+      if (!material_scales.empty() &&
+          (material_scales.size() != n_cells ||
+           std::any_of(material_scales.begin(), material_scales.end(),
+             [](const double value) { return !std::isfinite(value) || value <= 0.0; })))
+        throw std::invalid_argument("invalid 3D elasticity material map");
       if (nx == 0 || ny == 0 || nz == 0 || density.size() != n_cells ||
           !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
           !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
@@ -451,7 +460,8 @@ namespace topd2
           cell_matrix = 0.0;
           cell_rhs = 0.0;
           const double rho = density[design_index_by_active[cell->active_cell_index()]];
-          const double material = material_stiffness(
+          const double material = material_scale(
+            design_index_by_active[cell->active_cell_index()]) * material_stiffness(
             rho, young_modulus, young_modulus * void_fraction, penalty,
             ramp_parameter, material_interpolation);
           if (system_matrix)
@@ -493,7 +503,8 @@ namespace topd2
           for (const auto &cell : dof_handler.active_cell_iterators())
             {
               const auto active = cell->active_cell_index();
-              cell_young_modulus[active] = material_stiffness(
+              cell_young_modulus[active] =
+                material_scale(design_index_by_active[active]) * material_stiffness(
                 density[design_index_by_active[active]], young_modulus,
                 young_modulus * void_fraction, penalty, ramp_parameter,
                 material_interpolation);
@@ -519,7 +530,8 @@ namespace topd2
           for (const auto &cell : dof_handler.active_cell_iterators())
             {
               const auto active = cell->active_cell_index();
-              cell_young_modulus[active] = material_stiffness(
+              cell_young_modulus[active] =
+                material_scale(design_index_by_active[active]) * material_stiffness(
                 density[design_index_by_active[active]], young_modulus,
                 young_modulus * void_fraction, penalty, ramp_parameter,
                 material_interpolation);
@@ -575,7 +587,7 @@ namespace topd2
           const auto design_index = design_index_by_active[cell->active_cell_index()];
           const double rho = density[design_index];
           evaluation.sensitivities[design_index] =
-            -material_stiffness_derivative(
+            -material_scale(design_index) * material_stiffness_derivative(
               rho, young_modulus, young_modulus * void_fraction, penalty,
               ramp_parameter, material_interpolation) / young_modulus *
               unit_energy;
@@ -598,6 +610,7 @@ namespace topd2
     {
       std::vector<DomainRegionRole> roles;
       std::vector<std::size_t> active_cells;
+      std::vector<double> material_scales;
     };
 
     ElasticityDomainRoleMapping3D resolve_elasticity_domain_roles_3d(
@@ -610,6 +623,7 @@ namespace topd2
         return mapping;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
       mapping.roles.assign(n_cells, DomainRegionRole::design);
+      mapping.material_scales.assign(n_cells, 1.0);
       std::vector<unsigned char> assigned(n_cells, 0);
       std::set<std::string> names;
       const std::array<unsigned int, 3> extent{{nx, ny, nz}};
@@ -629,6 +643,10 @@ namespace topd2
             "3D elasticity domain region bounds must align with generated cell faces");
         return static_cast<unsigned int>(index);
       };
+      for (const auto &region : regions)
+        if (!std::isfinite(region.material_scale) || region.material_scale <= 0.0 ||
+            (region.role == DomainRegionRole::nondesign_void && region.material_scale != 1.0))
+          throw std::invalid_argument("invalid 3D elasticity region material scale");
       for (const auto &region : regions)
         {
           if (region.name.empty() || !names.insert(region.name).second)
@@ -664,6 +682,7 @@ namespace topd2
                       "3D elasticity domain regions may not overlap selected cells");
                   assigned[cell] = 1;
                   mapping.roles[cell] = region.role;
+                  mapping.material_scales[cell] = region.material_scale;
                 }
         }
       for (std::size_t cell = 0; cell < n_cells; ++cell)
@@ -1020,7 +1039,7 @@ namespace topd2
               load_case.vertical_traction, current_penalty, void_fraction,
               physical_density, solver, solver_options, operator_representation,
               material_interpolation, current_ramp_parameter, load_case.patch,
-              polynomial_degree);
+              polynomial_degree, role_mapping.material_scales);
             linear_solve_history.push_back({linear_solve_evaluation++,
                                             linear_solve_optimization_iteration,
                                             linear_solve_phase,

@@ -2996,16 +2996,16 @@ def load_case(path):
             resolved["physics"] == "elasticity" and
             resolved["benchmark"] == "cantilever")
     if table and not (
-            (heat_materials or elastic_materials) and dimension == 2 and
-            mesh["type"] == "generated_rectangle" and
+            (heat_materials or elastic_materials) and dimension in {2, 3} and
+            mesh["type"] == ("generated_rectangle" if dimension == 2 else "generated_box") and
             resolved["formulation"] == "NAND" and
             resolved["run_mode"] == "optimization" and
             resolved["response"]["type"] == ("thermal_compliance" if heat_materials else "compliance") and
             not resolved["constraints"] and not resolved["realization"]["enabled"] and
-            resolved["optimizer"] in {"OC", "MMA", "GCMMA"}):
+            resolved["optimizer"] in ({"OC", "MMA", "GCMMA"} if dimension == 2 else {"OC", "MMA"})):
         raise CaseConfigError(
-            "material_table currently requires generated 2D NAND heat or "
-            "elasticity compliance with OC, MMA or GCMMA and realization disabled"
+            "material_table requires generated NAND heat or elasticity compliance "
+            "with supported regional optimizers and realization disabled"
         )
     property_name = "thermal_conductivity" if heat_materials else "young_modulus"
     base_property = resolved["material"][property_name]

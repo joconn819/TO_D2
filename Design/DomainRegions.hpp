@@ -33,6 +33,7 @@ namespace topd2
     // Physical axis-aligned bounds. Cell-face alignment is required.
     std::array<double, 3> lower{{0.0, 0.0, 0.0}};
     std::array<double, 3> upper{{1.0, 1.0, 1.0}};
+    double material_scale = 1.0;
   };
 
   using DomainRegions3D = std::vector<DomainRegion3D>;

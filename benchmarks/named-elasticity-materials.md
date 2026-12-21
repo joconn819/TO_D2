@@ -12,8 +12,8 @@ floor and cannot reference a material. Region boundaries align with cell
 faces. Existing density filtering and design-only volume accounting apply.
 The resolved case and region map record assignments.
 
-OC, MMA and GCMMA are supported with realization disabled. Variable Poisson
-ratios, 3D, imported meshes and material-aware realization remain open.
+OC, MMA and GCMMA are supported with realization disabled. [3D cases](named-materials-3d.md) use the same table. Variable Poisson
+ratios, imported meshes and material-aware realization remain open.
 
 ## Verification
 

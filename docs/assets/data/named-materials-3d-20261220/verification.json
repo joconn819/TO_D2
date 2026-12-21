@@ -1,0 +1,28 @@
+{
+  "heat-serial": {
+    "executable_sha256": "5778d250528cdcdce634f02183b81c0c04def16db27637016ccc8cc7e59b7f94",
+    "initial_objective": 3.6596868426725093,
+    "final_objective": 2.353315445242992,
+    "independent_reference_relative_gap": 4.032093528623509e-09
+  },
+  "heat-cuda": {
+    "executable_sha256": "cd8ed1aec464988d136ded9f4bef55c49e8dabef7fd8ca906fc25a94463ae405",
+    "initial_objective": 3.6596868426725346,
+    "final_objective": 2.353315445242994,
+    "independent_reference_relative_gap": 4.032093528623509e-09
+  },
+  "heat-maximum-backend-relative-gap": 6.9167352425620464e-15,
+  "elasticity-serial": {
+    "executable_sha256": "5778d250528cdcdce634f02183b81c0c04def16db27637016ccc8cc7e59b7f94",
+    "initial_objective": 0.5443422555163757,
+    "final_objective": 0.3643434598194578,
+    "independent_reference_relative_gap": 1.5144461669565676e-08
+  },
+  "elasticity-cuda": {
+    "executable_sha256": "cd8ed1aec464988d136ded9f4bef55c49e8dabef7fd8ca906fc25a94463ae405",
+    "initial_objective": 0.5443422555163719,
+    "final_objective": 0.36434345981945254,
+    "independent_reference_relative_gap": 1.5144461669565676e-08
+  },
+  "elasticity-maximum-backend-relative-gap": 3.5981336459629946e-14
+}

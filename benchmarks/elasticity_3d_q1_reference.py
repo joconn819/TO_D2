@@ -138,7 +138,7 @@ def _load_vector(case: dict, nx: int, ny: int, nz: int,
 
 
 def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
-          maximum_iterations: int = 3000) -> dict:
+          maximum_iterations: int = 3000, material_scales=None) -> dict:
     """Solve one 3D Q1 NAND state with independent sparse assembly and CG."""
     mesh = case["mesh"]
     nx, ny, nz = int(mesh["nx"]), int(mesh["ny"]), int(mesh["nz"])
@@ -170,6 +170,10 @@ def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
         raise ValueError("CG tolerance and maximum iterations must be positive")
     element = _element_stiffness(dx, dy, dz, poisson)
     modulus = young * (floor + (1.0 - floor) * density.ravel() ** penalty)
+    if material_scales is not None:
+        if material_scales.shape != density.shape or not np.all(np.isfinite(material_scales)) or np.any(material_scales <= 0):
+            raise ValueError("material scales must be positive and match density shape")
+        modulus *= material_scales.ravel()
 
     kk, jj, ii = np.indices((nz, ny, nx), dtype=np.int64)
     cell_origins = np.stack((ii.ravel(), jj.ravel(), kk.ravel()), axis=1)
