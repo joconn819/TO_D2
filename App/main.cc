@@ -1715,6 +1715,30 @@ namespace
                               item.get<double>("vertical_traction"),
                               {patch.get<double>("center_y"),
                                patch.get<double>("width_y")}});
+        if (const auto grid = item.get_child_optional("body_force"))
+          {
+            topd2::ElasticityBodyForceGrid2D value;
+            value.nx = grid->get<unsigned int>("nx");
+            value.ny = grid->get<unsigned int>("ny");
+            auto pair = [](const pt::ptree &node) {
+              std::array<double, 2> result{};
+              unsigned int i = 0;
+              for (const auto &entry : node)
+                {
+                  if (!entry.first.empty() || i >= 2)
+                    throw std::invalid_argument("body-force vectors require two values");
+                  result[i++] = entry.second.get_value<double>();
+                }
+              if (i != 2 || !std::isfinite(result[0]) || !std::isfinite(result[1]))
+                throw std::invalid_argument("body-force vectors must be finite pairs");
+              return result;
+            };
+            value.lower = pair(grid->get_child("lower"));
+            value.upper = pair(grid->get_child("upper"));
+            for (const auto &entry : grid->get_child("values"))
+              value.values.push_back(pair(entry.second));
+            load_cases.back().body_force = std::move(value);
+          }
       }
     return load_cases;
   }

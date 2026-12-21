@@ -901,7 +901,8 @@ namespace topd2
                              const bool capture_von_mises_stress = false,
                              const double stress_ks_parameter = 0.0,
                              const std::vector<double> &material_scales = {},
-                             const std::vector<double> &poisson_ratios = {})
+                             const std::vector<double> &poisson_ratios = {},
+                             const ElasticityBodyForceGrid2D *body_force = nullptr)
     {
       using namespace dealii;
       const auto material_scale = [&material_scales](const unsigned int index) {
@@ -931,6 +932,23 @@ namespace topd2
         throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
       if (!domain.is_valid())
         throw std::invalid_argument("invalid 2D cantilever domain geometry");
+      if (body_force)
+        {
+          const auto &g = *body_force;
+          if (g.nx < 2 || g.ny < 2 ||
+              static_cast<std::size_t>(g.nx) * g.ny != g.values.size() ||
+              g.values.size() > 4096 ||
+              std::abs(g.lower[0] - domain.origin_x) > 1e-12 ||
+              std::abs(g.lower[1] - domain.origin_y) > 1e-12 ||
+              std::abs(g.upper[0] - domain.origin_x - domain.width) > 1e-12 ||
+              std::abs(g.upper[1] - domain.origin_y - domain.height) > 1e-12 ||
+              subdivisions_x % (g.nx - 1) != 0 ||
+              subdivisions_y % (g.ny - 1) != 0 ||
+              std::any_of(g.values.begin(), g.values.end(), [](const auto &v) {
+                return !std::isfinite(v[0]) || !std::isfinite(v[1]);
+              }))
+            throw std::invalid_argument("invalid aligned Cartesian body-force grid");
+        }
       if (polynomial_degree > 1 &&
           operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
         throw std::invalid_argument(
@@ -1094,7 +1112,8 @@ namespace topd2
       const QGauss<2> quadrature(polynomial_degree + 1);
       FEValues<2> fe_values(finite_element,
                             quadrature,
-                            update_gradients | update_JxW_values);
+                            update_gradients | update_JxW_values |
+                            update_values | update_quadrature_points);
       const FEValuesExtractors::Vector displacement(0);
       const double lambda_unit = poisson_ratio /
         ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
@@ -1148,6 +1167,20 @@ namespace topd2
             domain.origin_y + (load_patch.center_y + 0.5 * load_patch.width_y) *
               domain.height,
             vertical_traction, cell_rhs);
+          if (body_force)
+            {
+              fe_values.reinit(cell);
+              for (unsigned int q = 0; q < quadrature.size(); ++q)
+                {
+                  const auto &point = fe_values.quadrature_point(q);
+                  const auto force = body_force->evaluate(point[0], point[1]);
+                  for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                    for (unsigned int component = 0; component < 2; ++component)
+                      cell_rhs(i) += force[component] *
+                        fe_values.shape_value_component(i, q, component) *
+                        fe_values.JxW(q);
+                }
+            }
 
           cell->get_dof_indices(local_dof_indices);
           if (capture_state_solution && system_matrix)
@@ -2285,7 +2318,8 @@ namespace topd2
               report_maximum_von_mises_stress,
               ks_stress_constraint ?
                 ks_stress_constraint->ks_parameter : 0.0,
-              role_mapping.material_scales, role_mapping.poisson_ratios);
+              role_mapping.material_scales, role_mapping.poisson_ratios,
+              load_case.body_force ? &*load_case.body_force : nullptr);
             const bool selected_worst_case = worst_case_loads &&
               (current_load_case_responses.empty() ||
                load_evaluation.compliance > evaluation.compliance);
@@ -5328,6 +5362,14 @@ namespace topd2
     if (active_load_cases.empty())
       active_load_cases.push_back({"default", 1.0, vertical_traction, load_patch});
     validate_elasticity_load_cases(active_load_cases);
+    if (std::any_of(active_load_cases.begin(), active_load_cases.end(),
+                    [](const auto &load) { return load.body_force.has_value(); }) &&
+        (active_load_cases.size() != 1 || !domain_regions.empty() ||
+         displacement_constraint || ks_stress_constraint ||
+         (optimizer_type != OptimizerType::optimality_criteria &&
+          optimizer_type != OptimizerType::moving_asymptotes)))
+      throw std::invalid_argument(
+        "sampled body force requires single-load OC/MMA without regions or response constraints");
     if (worst_case_loads &&
         (active_load_cases.size() < 2 ||
          (optimizer_type != OptimizerType::optimality_criteria &&

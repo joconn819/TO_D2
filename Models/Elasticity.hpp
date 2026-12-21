@@ -21,6 +21,7 @@
 #include <vector>
 #include <array>
 #include <optional>
+#include <algorithm>
 
 namespace topd2
 {
@@ -31,12 +32,38 @@ namespace topd2
     double width_y = 0.2;
   };
 
+  // Global Cartesian force per unit volume, sampled on a rectangular grid.
+  struct ElasticityBodyForceGrid2D
+  {
+    std::array<double, 2> lower{}, upper{};
+    unsigned int nx = 0, ny = 0;
+    std::vector<std::array<double, 2>> values;
+
+    std::array<double, 2> evaluate(const double x, const double y) const
+    {
+      const double u = std::clamp((x - lower[0]) / (upper[0] - lower[0]),
+                                  0.0, 1.0) * (nx - 1);
+      const double v = std::clamp((y - lower[1]) / (upper[1] - lower[1]),
+                                  0.0, 1.0) * (ny - 1);
+      const auto i = std::min(static_cast<unsigned int>(u), nx - 2);
+      const auto j = std::min(static_cast<unsigned int>(v), ny - 2);
+      const double a = u - i, b = v - j;
+      std::array<double, 2> result{};
+      for (unsigned int k = 0; k < 2; ++k)
+        result[k] = (1-a)*(1-b)*values[j*nx+i][k] +
+          a*(1-b)*values[j*nx+i+1][k] +
+          (1-a)*b*values[(j+1)*nx+i][k] + a*b*values[(j+1)*nx+i+1][k];
+      return result;
+    }
+  };
+
   struct ElasticityLoadCase2D
   {
     std::string name;
     double weight = 1.0;
     double vertical_traction = -1.0;
     ElasticityLoadPatch2D patch;
+    std::optional<ElasticityBodyForceGrid2D> body_force;
   };
 
   struct ElasticityLoadCaseResponse

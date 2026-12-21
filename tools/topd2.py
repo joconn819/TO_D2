@@ -12,7 +12,7 @@ import tempfile
 from copy import deepcopy
 from pathlib import Path
 
-from case_config import (CaseConfigError, heat_design_domain_identity,
+from case_config import (CaseConfigError, heat_design_domain_identity, load_body_force_grid,
                          load_case, optimizer_capabilities,
                          structured_design_domain_identity)
 from gmsh_mesh import GmshMeshError, inspect_gmsh
@@ -1378,6 +1378,17 @@ def main():
         )
     sampled_source_path = None
     sampled_source_copy_path = None
+    body_force_grid = None
+    if case["load"]["sampled_body_force"] is not None:
+        if args.checkpoint_file or args.resume_from:
+            parser.error("sampled body force does not support checkpoints")
+        body_force_grid = load_body_force_grid(
+            case["load"]["sampled_body_force"], args.case, case["mesh"])
+        source = (Path(args.case).resolve().parent / case["load"]["sampled_body_force"]).resolve()
+        copy_path = output_directory / (case["name"] + ".body-force.json")
+        if source != copy_path.resolve():
+            shutil.copyfile(source, copy_path)
+        resolved_case["load"]["sampled_body_force"] = copy_path.name
     sampled_load_case_paths = {}
     if case["load"]["sampled_source"] is not None:
         sampled_source_path = (
@@ -1675,7 +1686,16 @@ def main():
                     "--load-patch-z-center", str(patch["center_z"]),
                     "--load-patch-z-width", str(patch["width_z"]),
                 ])
-            if case["load"]["cases"]:
+            if body_force_grid is not None:
+                cli_load_cases = [dict(
+                    name="default", weight=1.0,
+                    vertical_traction=case["load"]["vertical_traction"],
+                    patch=patch, body_force=body_force_grid)]
+                command.extend([
+                    "--elasticity-load-cases-json",
+                    json.dumps(cli_load_cases, separators=(",", ":")),
+                ])
+            elif case["load"]["cases"]:
                 command.extend([
                     "--elasticity-load-cases-json",
                     json.dumps(case["load"]["cases"], separators=(",", ":")),

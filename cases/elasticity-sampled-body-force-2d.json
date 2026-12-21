@@ -1,0 +1,38 @@
+{
+  "name": "elasticity-sampled-body-force-2d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "dimension": 2,
+  "formulation": "NAND",
+  "optimizer": "OC",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 8,
+    "ny": 4,
+    "origin": [
+      1.0,
+      -0.5
+    ],
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": 0.0,
+    "sampled_body_force": "loads/cantilever-body-force-2d.json"
+  },
+  "optimization": {
+    "iterations": 1,
+    "volume_fraction": 0.4,
+    "filter_radius": 0.35,
+    "move_limit": 0.2,
+    "change_tolerance": 0.0
+  },
+  "realization": {
+    "enabled": false
+  }
+}

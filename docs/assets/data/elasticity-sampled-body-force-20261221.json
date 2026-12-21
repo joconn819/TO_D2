@@ -1,0 +1,18 @@
+[
+  {
+    "backend": "serial",
+    "gradient_fd_relative_error": 1.839074355476454e-08,
+    "initial_relative_error": 4.219858128609678e-15,
+    "final_relative_error": 3.0645815771547613e-08,
+    "density_max_error": 2.4458943426175495e-08,
+    "vertical_resultant_error": 4.440892098500626e-16
+  },
+  {
+    "backend": "cuda",
+    "gradient_fd_relative_error": 1.839074355476454e-08,
+    "initial_relative_error": 1.687943251443871e-14,
+    "final_relative_error": 3.06458152200139e-08,
+    "density_max_error": 2.4458943426175495e-08,
+    "vertical_resultant_error": 4.440892098500626e-16
+  }
+]

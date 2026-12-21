@@ -73,6 +73,7 @@ DEFAULTS = {
         "heat_source": 1.0,
         "source_regions": [],
         "sampled_source": None,
+        "sampled_body_force": None,
         "patch": {
             "center_y": 0.5,
             "center_z": 0.5,
@@ -323,6 +324,45 @@ def structured_design_domain_identity(case, case_path=None):
 
 # Kept for callers that use the original heat-specific helper name.
 heat_design_domain_identity = structured_design_domain_identity
+
+def load_body_force_grid(reference, case_path, mesh):
+    """Read an aligned Cartesian force-density grid in physical coordinates."""
+    if not isinstance(reference, str) or not reference or Path(reference).is_absolute():
+        raise CaseConfigError("load.sampled_body_force must be a relative JSON path")
+    path = (Path(case_path).resolve().parent / reference).resolve()
+    try:
+        if path.stat().st_size > 256 * 1024:
+            raise CaseConfigError("sampled body force must be at most 256 KiB")
+        grid = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise CaseConfigError(f"cannot read sampled body force: {error}") from error
+    fields = {"frame", "units", "interpolation", "lower", "upper", "nx", "ny", "values"}
+    if not isinstance(grid, dict) or set(grid) != fields:
+        raise CaseConfigError("sampled body force has invalid fields")
+    if (grid["frame"] != "global_cartesian" or grid["interpolation"] != "bilinear" or
+            not isinstance(grid["units"], str) or not grid["units"].strip()):
+        raise CaseConfigError("sampled body force requires global_cartesian, bilinear and a force-density unit label")
+    nx, ny = grid["nx"], grid["ny"]
+    sx, sy = mesh["effective_subdivisions"][:2]
+    if (type(nx) is not int or type(ny) is not int or nx < 2 or ny < 2 or
+            nx * ny > 4096 or sx % (nx-1) or sy % (ny-1)):
+        raise CaseConfigError("sampled body-force grid must have at most 4096 nodes aligned with mesh faces")
+    origin = mesh["origin"]
+    expected = (origin, [origin[0]+mesh["width"], origin[1]+mesh["height"]])
+    for key, bounds in zip(("lower", "upper"), expected):
+        value = grid[key]
+        if (not isinstance(value, list) or len(value) != 2 or
+                any(not _finite_number(v) for v in value) or
+                any(not math.isclose(v, b, rel_tol=0., abs_tol=1e-12)
+                    for v, b in zip(value, bounds))):
+            raise CaseConfigError("sampled body-force bounds must match the physical mesh")
+    values = grid["values"]
+    if (not isinstance(values, list) or len(values) != nx*ny or
+            any(not isinstance(v, list) or len(v) != 2 or
+                any(not _finite_number(c) for c in v) for v in values)):
+        raise CaseConfigError("sampled body-force values must be finite Cartesian pairs in y/x order")
+    return grid
+
 
 def _validate_sampled_source(sampled_source, case_path, label, dimension,
                              physics, mesh_type, source_regions):
@@ -1329,7 +1369,7 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
 
 COMPONENT_SECTIONS = {"mesh", "material", "load", "response", "optimization",
                       "domain_regions", "constraints"}
-COMPONENT_PATH_FIELDS = {"file", "samples_file", "sampled_source", "initial_design_file",
+COMPONENT_PATH_FIELDS = {"file", "samples_file", "sampled_source", "sampled_body_force", "initial_design_file",
                          "source_samples_file"}
 
 
@@ -3110,6 +3150,23 @@ def load_case(path):
         mesh["gmsh_elastic_materials"] = [
             dict(physical_id=groups[name], **properties)
             for name, properties in sorted(table.items())]
+    body_force = resolved["load"]["sampled_body_force"]
+    if body_force is not None:
+        if not (resolved["physics"] == "elasticity" and dimension == 2 and
+                resolved["benchmark"] == "cantilever" and mesh["type"] == "generated_rectangle" and
+                resolved["formulation"] == "NAND" and resolved["run_mode"] == "optimization" and
+                resolved["optimizer"] in {"OC", "MMA"} and
+                resolved["operator_representation"] == "assembled" and
+                resolved["response"]["type"] == "compliance" and
+                not resolved["load"]["cases"] and not resolved["constraints"] and
+                not resolved["domain_regions"] and not resolved["realization"]["enabled"]):
+            raise CaseConfigError(
+                "sampled body force requires generated 2D assembled NAND elasticity "
+                "with OC/MMA, compliance, and no regions, other loads, constraints or realization")
+        grid = load_body_force_grid(body_force, case_path, mesh)
+        if (resolved["load"]["vertical_traction"] == 0 and
+                not any(component != 0 for pair in grid["values"] for component in pair)):
+            raise CaseConfigError("sampled body force and traction cannot both be zero")
     if resolved["domain_regions"]:
         if (resolved["optimization"]["design_filter"] == "three_field_projected" and
                 not (resolved["physics"] == "elasticity" and dimension == 2 and

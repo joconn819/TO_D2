@@ -30,6 +30,12 @@ def explain_model(case):
             "displacement points use coordinates normalized to the mesh extents. "
             "Filter radius uses physical length."
         )
+        if case["load"].get("sampled_body_force"):
+            conventions["sampled_body_force"] = (
+                "Global Cartesian force per unit volume on a physical-coordinate "
+                "bilinear grid aligned with mesh faces. Plane strain uses unit thickness. "
+                "The body force is added to the specified end traction."
+            )
         if case["material_table"]:
             conventions["materials"] = (
                 "Named regions use their assigned material. Unassigned cells "

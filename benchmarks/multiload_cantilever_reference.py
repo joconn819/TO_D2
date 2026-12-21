@@ -24,6 +24,7 @@ from xml.etree import ElementTree as ET
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
+from scipy.interpolate import RegularGridInterpolator
 
 
 @lru_cache(maxsize=256)
@@ -269,6 +270,29 @@ def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
         top_right = (j + 1) * (nx + 1) + nx
         rhs[2 * bottom_right + 1] += traction * bottom_weight
         rhs[2 * top_right + 1] += traction * top_weight
+
+    if "body_force" in load_case:
+        grid = load_case["body_force"]
+        lower, upper = np.asarray(grid["lower"]), np.asarray(grid["upper"])
+        gx = np.linspace(lower[0], upper[0], grid["nx"])
+        gy = np.linspace(lower[1], upper[1], grid["ny"])
+        field = RegularGridInterpolator(
+            (gy, gx), np.asarray(grid["values"]).reshape(grid["ny"], grid["nx"], 2),
+            bounds_error=True)
+        x0 = float(origin[0])
+        for j in range(ny):
+            for i in range(nx):
+                n0 = j*(nx+1)+i
+                nodes = (n0, n0+1, n0+nx+1, n0+nx+2)
+                for xi in (-1/np.sqrt(3), 1/np.sqrt(3)):
+                    for eta in (-1/np.sqrt(3), 1/np.sqrt(3)):
+                        shape = np.array([(1-xi)*(1-eta), (1+xi)*(1-eta),
+                                          (1-xi)*(1+eta), (1+xi)*(1+eta)])/4
+                        x = x0 + (i+(xi+1)/2)*dx
+                        y = y0 + (j+(eta+1)/2)*dy
+                        force = field((y, x))
+                        for node, basis in zip(nodes, shape):
+                            rhs[2*node:2*node+2] += basis*force*dx*dy/4
 
     fixed = np.asarray(
         [dof for j in range(ny + 1) for dof in (2 * j * (nx + 1),
