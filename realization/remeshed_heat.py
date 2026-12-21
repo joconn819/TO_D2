@@ -7,39 +7,13 @@ from pathlib import Path
 
 def remesh_heat(profile, record, max_area, conductivity=1., source=1.):
     import numpy as np
-    import meshpy.triangle as triangle
+    from planar_meshing import triangulate_profile
     from scipy.sparse import coo_matrix
     from scipy.sparse.linalg import spsolve
 
     if not all(math.isfinite(v) and v > 0 for v in (max_area, conductivity, source)):
         raise ValueError("area, conductivity and source must be positive and finite")
-    if float(record["geometry"]["area"]) / max_area > 250000:
-        raise ValueError("requested mesh exceeds the 250000 triangle estimate limit")
-    points, facets, holes = [], [], []
-    for loop in profile["loops"]:
-        polygon = loop["points"]
-        if len(polygon) < 4 or polygon[0] != polygon[-1]:
-            raise ValueError("profile loops must be closed")
-        start = len(points)
-        points.extend(polygon[:-1])
-        n = len(polygon)-1
-        facets.extend((start+i, start+(i+1) % n) for i in range(n))
-        if loop["is_hole"]:
-            a, b = polygon[0], polygon[1]
-            dx, dy = b[0]-a[0], b[1]-a[1]
-            # Hole loops are clockwise. Move just to the right of the edge.
-            holes.append(((a[0]+b[0])/2 + dy*1e-5,
-                          (a[1]+b[1])/2 - dx*1e-5))
-    info = triangle.MeshInfo()
-    info.set_points(points)
-    info.set_facets(facets)
-    if holes:
-        info.set_holes(holes)
-    mesh = triangle.build(info, max_volume=max_area, min_angle=25)
-    xy = np.asarray(mesh.points, dtype=float)
-    elements = np.asarray(mesh.elements, dtype=int)
-    if not len(elements):
-        raise ValueError("triangulation produced no elements")
+    xy, elements, _ = triangulate_profile(profile, max_area, float(record["geometry"]["area"]))
     rows, cols, values = [], [], []
     rhs = np.zeros(len(xy))
     area = 0.

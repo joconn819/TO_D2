@@ -1,8 +1,15 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — independent elasticity remeshing.** A separate
+P1 plane-stress analysis uses constrained triangular meshes and the original
+named Gmsh support and load segments. Four levels pass force balance and
+residual checks. The finest compliance is 9.16% above the grid-solid value.
+Peak element stress rises with refinement, so stress qualification remains
+open. See [the report](benchmarks/remeshed-elasticity.md).
+
 **December 20 checkpoint — independent heat remeshing.** A MeshPy
 constrained triangulation and separate P1 heat assembly reanalyze the 80×80
-realized heat profile at four mesh levels. Area and heat balance pass; the
+realized heat profile at four mesh levels. Area and heat balance pass. The
 finest compliance differs by 1.71% from the grid-solid result. See
 [the report](benchmarks/remeshed-heat.md). The adapter currently supports
 left-side sinks and uniform sources. Elasticity and broader boundary tags
