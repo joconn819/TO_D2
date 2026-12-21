@@ -138,7 +138,8 @@ def _load_vector(case: dict, nx: int, ny: int, nz: int,
 
 
 def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
-          maximum_iterations: int = 3000, material_scales=None, solid_mask=None) -> dict:
+          maximum_iterations: int = 3000, material_scales=None, solid_mask=None,
+          material_poisson=None) -> dict:
     """Solve one 3D Q1 NAND state with independent sparse assembly and CG."""
     mesh = case["mesh"]
     nx, ny, nz = int(mesh["nx"]), int(mesh["ny"]), int(mesh["nz"])
@@ -178,6 +179,10 @@ def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
         if solid_mask.shape != density.shape or solid_mask.dtype != np.bool_:
             raise ValueError("solid mask must be boolean and match density shape")
         modulus *= solid_mask.ravel()
+    if material_poisson is not None and (
+            material_poisson.shape != density.shape or not np.all(np.isfinite(material_poisson)) or
+            np.any(material_poisson <= -1) or np.any(material_poisson >= .5)):
+        raise ValueError("invalid regional Poisson ratios")
 
     kk, jj, ii = np.indices((nz, ny, nx), dtype=np.int64)
     cell_origins = np.stack((ii.ravel(), jj.ravel(), kk.ravel()), axis=1)
@@ -187,7 +192,15 @@ def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
     dofs = (3 * node_ids[:, :, None] + np.arange(3, dtype=np.int64)).reshape(-1, 24)
     rows = np.repeat(dofs, 24, axis=1).ravel()
     columns = np.tile(dofs, (1, 24)).ravel()
-    values = (modulus[:, None, None] * element[None, :, :]).ravel()
+    if material_poisson is None:
+        values = (modulus[:, None, None] * element[None, :, :]).ravel()
+    else:
+        values = np.empty((len(modulus), 24, 24))
+        for nu in np.unique(material_poisson):
+            indices = np.flatnonzero(material_poisson.ravel() == nu)
+            values[indices] = modulus[indices, None, None] * _element_stiffness(
+                dx, dy, dz, float(nu))
+        values = values.ravel()
     size = 3 * (nx + 1) * (ny + 1) * (nz + 1)
     matrix = coo_matrix((values, (rows, columns)), shape=(size, size)).tocsr()
     matrix.sum_duplicates()

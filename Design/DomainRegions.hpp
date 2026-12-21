@@ -22,6 +22,8 @@ namespace topd2
     std::array<double, 2> upper{{1.0, 1.0}};
     // Optional multiplier relative to the default material.
     double material_scale = 1.0;
+    // Values below -1 select the default Poisson ratio.
+    double poisson_ratio = -2.0;
   };
 
   using DomainRegions2D = std::vector<DomainRegion2D>;

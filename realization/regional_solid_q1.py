@@ -100,7 +100,13 @@ def analyse(case_path, record_path):
     solid_case["mesh"].update(zip(("nx", "ny", "nz"), counts))
     solid_case["optimization"]["minimum_stiffness_ratio"] = 0.0
     solid_case["optimization"]["minimum_conductivity_ratio"] = 0.0
-    result = solve(solid_case, np.ones(mask.shape), material_scales=scales, solid_mask=mask)
+    options = {"material_scales": scales, "solid_mask": mask}
+    if case["physics"] == "elasticity":
+        poisson = np.full(mask.shape, case["material"]["poisson_ratio"])
+        for name, properties in case["material_table"].items():
+            poisson[names == name] = properties["poisson_ratio"]
+        options["material_poisson"] = poisson
+    result = solve(solid_case, np.ones(mask.shape), **options)
     if result["relative_free_residual"] > 1e-8:
         raise ArithmeticError("regional solid solve failed the residual gate")
     for key in ("relative_heat_imbalance", "relative_force_imbalance", "relative_moment_imbalance"):

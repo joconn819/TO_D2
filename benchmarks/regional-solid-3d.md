@@ -29,10 +29,14 @@ within 2e−8 relative tolerance. Doubling every material property halves
 compliance on the same mask. A conflicting keep-out is rejected. The
 largest reported free residual is 9.05e−11.
 
+The archived runs were refreshed with the CMake target's
+`projection-bin/topd2` executable after an older build-tree executable was
+identified. The executable hashes in the archive identify the refreshed runs.
+
 ```sh
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
   build/reference-venv/bin/python tests/check_regional_solid_3d.py \
-  --executable "$PWD/build/repo-serial/topd2" --backend serial
+  --executable "$PWD/build/repo-serial/projection-bin/topd2" --backend serial
 ```
 
 Repeat with the CUDA executable and backend. Set the CUDA toolkit library

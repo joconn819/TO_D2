@@ -900,12 +900,27 @@ namespace topd2
                                displacement_constraint = {},
                              const bool capture_von_mises_stress = false,
                              const double stress_ks_parameter = 0.0,
-                             const std::vector<double> &material_scales = {})
+                             const std::vector<double> &material_scales = {},
+                             const std::vector<double> &poisson_ratios = {})
     {
       using namespace dealii;
       const auto material_scale = [&material_scales](const unsigned int index) {
         return material_scales.empty() ? 1.0 : material_scales[index];
       };
+      if (!poisson_ratios.empty() &&
+          (poisson_ratios.size() != density.size() ||
+           std::any_of(poisson_ratios.begin(), poisson_ratios.end(), [](double nu) {
+             return !std::isfinite(nu) || nu <= -1.0 || nu >= 0.5;
+           })))
+        throw std::invalid_argument("invalid regional Poisson ratios");
+      const bool variable_poisson = !poisson_ratios.empty() &&
+        std::any_of(poisson_ratios.begin(), poisson_ratios.end(),
+          [poisson_ratio](double nu) { return nu != poisson_ratio; });
+      if (variable_poisson &&
+          (operator_representation != LinearOperatorRepresentation::assembled ||
+           capture_von_mises_stress || stress_ks_parameter > 0.0))
+        throw std::invalid_argument(
+          "variable Poisson ratios require assembled compliance or displacement");
       if (!material_scales.empty() &&
           (material_scales.size() != density.size() ||
            std::any_of(material_scales.begin(), material_scales.end(),
@@ -1083,6 +1098,9 @@ namespace topd2
       const double lambda_unit = poisson_ratio /
         ((1.0 + poisson_ratio) * (1.0 - 2.0 * poisson_ratio));
       const double mu_unit = 1.0 / (2.0 * (1.0 + poisson_ratio));
+      const auto cell_poisson = [&poisson_ratios, poisson_ratio](unsigned int index) {
+        return poisson_ratios.empty() ? poisson_ratio : poisson_ratios[index];
+      };
       const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
       FullMatrix<double> unit_cell_matrix(dofs_per_cell, dofs_per_cell);
       FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
@@ -1090,6 +1108,11 @@ namespace topd2
       std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
       for (const auto &cell : dof_handler.active_cell_iterators())
         {
+          const unsigned int design_index =
+            structured_index_by_active_cell[cell->active_cell_index()];
+          const double nu = cell_poisson(design_index);
+          const double lambda_unit = nu / ((1.0 + nu) * (1.0 - 2.0 * nu));
+          const double mu_unit = 1.0 / (2.0 * (1.0 + nu));
           cell_matrix = 0.0;
           cell_rhs = 0.0;
           if (system_matrix)
@@ -1110,8 +1133,6 @@ namespace topd2
             }
 
           const unsigned int active_cell_index = cell->active_cell_index();
-          const unsigned int design_index =
-            structured_index_by_active_cell[active_cell_index];
           const double rho = density[design_index];
           const double material = material_scale(design_index) * material_stiffness(
             rho, young_modulus, young_modulus * void_fraction, penalty,
@@ -1398,6 +1419,11 @@ namespace topd2
       Vector<double> local_adjoint_product(dofs_per_cell);
       for (const auto &cell : dof_handler.active_cell_iterators())
         {
+          const unsigned int index =
+            structured_index_by_active_cell[cell->active_cell_index()];
+          const double nu = cell_poisson(index);
+          const double lambda_unit = nu / ((1.0 + nu) * (1.0 - 2.0 * nu));
+          const double mu_unit = 1.0 / (2.0 * (1.0 + nu));
           cell->get_dof_indices(local_dof_indices);
           for (unsigned int i = 0; i < dofs_per_cell; ++i)
             {
@@ -1925,12 +1951,14 @@ namespace topd2
         std::vector<DomainRegionRole> roles;
         std::vector<unsigned int> active_cells;
         std::vector<double> material_scales;
+        std::vector<double> poisson_ratios;
       } role_mapping;
       const bool has_domain_regions = !domain_regions.empty();
       if (has_domain_regions)
         {
           role_mapping.roles.assign(n_cells, DomainRegionRole::design);
           role_mapping.material_scales.assign(n_cells, 1.0);
+          role_mapping.poisson_ratios.assign(n_cells, poisson_ratio);
           std::vector<unsigned char> assigned(n_cells, 0);
           std::set<std::string> names;
           const double tolerance = domain.coordinate_tolerance();
@@ -1958,6 +1986,11 @@ namespace topd2
                   (region.role == DomainRegionRole::nondesign_void &&
                    region.material_scale != 1.0))
                 throw std::invalid_argument("invalid elasticity region material scale");
+              if (region.poisson_ratio != -2.0 &&
+                  (!std::isfinite(region.poisson_ratio) ||
+                   region.poisson_ratio <= -1.0 || region.poisson_ratio >= 0.5 ||
+                   region.role == DomainRegionRole::nondesign_void))
+                throw std::invalid_argument("invalid regional Poisson ratio");
               if (region.name.empty() || !names.insert(region.name).second)
                 throw std::invalid_argument(
                   "elasticity domain region names must be nonempty and unique");
@@ -1993,6 +2026,8 @@ namespace topd2
                     assigned[cell] = 1;
                     role_mapping.roles[cell] = region.role;
                     role_mapping.material_scales[cell] = region.material_scale;
+                    if (region.poisson_ratio != -2.0)
+                      role_mapping.poisson_ratios[cell] = region.poisson_ratio;
                   }
             }
           for (unsigned int cell = 0; cell < n_cells; ++cell)
@@ -2236,7 +2271,7 @@ namespace topd2
               report_maximum_von_mises_stress,
               ks_stress_constraint ?
                 ks_stress_constraint->ks_parameter : 0.0,
-              role_mapping.material_scales);
+              role_mapping.material_scales, role_mapping.poisson_ratios);
             evaluation.compliance += load_case.weight *
               load_evaluation.compliance;
             evaluation.maximum_von_mises_stress = std::max(
@@ -2770,7 +2805,7 @@ namespace topd2
                             operator_representation, material_interpolation,
                             current_ramp_parameter, load_case.patch,
                             polynomial_degree, domain, {}, false, {}, false, 0.0,
-                            role_mapping.material_scales);
+                            role_mapping.material_scales, role_mapping.poisson_ratios);
                         objective += load_case.weight *
                                      candidate_evaluation.compliance;
                         linear_solve_history.push_back(

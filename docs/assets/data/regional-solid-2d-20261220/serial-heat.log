@@ -1,1 +1,1 @@
-{"response_type":"thermal_compliance","initial_objective":0.997668,"final_objective":0.898624,"volume_fraction":0.7,"gray_fraction":0.734375,"material_interpolation":"SIMP","material_parameter":3,"iterations":2}
+{"response_type":"thermal_compliance","initial_objective":0.866734,"final_objective":0.802693,"volume_fraction":0.7,"gray_fraction":0.734375,"material_interpolation":"SIMP","material_parameter":3,"iterations":2}

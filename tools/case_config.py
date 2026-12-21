@@ -3031,10 +3031,15 @@ def load_case(path):
                 properties[property_name] <= 0 or
                 not 0 < properties[property_name] / base_property < math.inf):
             raise CaseConfigError(f"material_table entries require valid names and positive finite {property_name}")
-        if elastic_materials and (
-                not _finite_number(properties["poisson_ratio"]) or
-                properties["poisson_ratio"] != resolved["material"]["poisson_ratio"]):
-            raise CaseConfigError("elastic material_table entries must share the default poisson_ratio")
+        if elastic_materials:
+            nu = properties["poisson_ratio"]
+            if not _finite_number(nu) or not -1 < nu < 0.5:
+                raise CaseConfigError("elastic material_table poisson_ratio must lie in (-1, 0.5)")
+            if (nu != resolved["material"]["poisson_ratio"] and
+                    (dimension != 2 or resolved["operator_representation"] != "assembled")):
+                raise CaseConfigError(
+                    "variable Poisson ratios require assembled 2D elasticity"
+                )
     for region in resolved["domain_regions"]:
         if "material" in region:
             if (region["role"] == "nondesign_void" or

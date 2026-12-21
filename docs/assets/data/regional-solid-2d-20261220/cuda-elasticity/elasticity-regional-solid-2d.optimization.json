@@ -2,9 +2,9 @@
   "schema_version": 1,
   "physics": "elasticity",
   "formulation": "NAND",
-  "initial_objective": 26.918577178514539,
-  "final_objective": 22.566852903249927,
-  "volume_fraction": 0.70000000000000029,
+  "initial_objective": 23.502505163845342,
+  "final_objective": 19.889165328959098,
+  "volume_fraction": 0.69999999999999962,
   "optimization_dofs": 162,
   "filter_neighbor_count": 968,
   "filter_storage": "csr",
@@ -12,6 +12,6 @@
   "stop_reason": "iteration_limit",
   "load_case_aggregation": "weighted_sum",
   "load_case_responses": [
-    {"name": "default", "weight": 1, "initial_compliance": 26.918577178514539, "final_compliance": 22.566852903249927}
+    {"name": "default", "weight": 1, "initial_compliance": 23.502505163845342, "final_compliance": 19.889165328959098}
   ]
 }

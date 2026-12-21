@@ -163,7 +163,10 @@ def _material_regions(case):
     base = case["material"][property_name]
     return [dict(region, material_scale=(
         table[region["material"]][property_name] / base
-        if "material" in region else 1.0)) for region in case["domain_regions"]]
+        if "material" in region else 1.0),
+        **({"poisson_ratio": table[region["material"]]["poisson_ratio"]}
+           if case["physics"] == "elasticity" and "material" in region else {}))
+        for region in case["domain_regions"]]
 
 
 def _domain_role_map(case):

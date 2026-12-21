@@ -36,5 +36,5 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 build/reference-venv/bin/python benchmarks/elasticity_ab_supports.py \
   benchmarks/fixtures/elasticity-ab-supports-2d.json --output /tmp/ab.json
 build/reference-venv/bin/python tests/check_elasticity_ab_supports.py \
-  --solution /tmp/ab.json --executable "$PWD/build/repo-serial/topd2"
+  --solution /tmp/ab.json --executable "$PWD/build/repo-serial/projection-bin/topd2"
 ```

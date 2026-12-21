@@ -1,14 +1,14 @@
 {
   "schema_version": 2,
   "seconds": {
-    "application_initialization": 0.000204716,
-    "optimization_call": 0.31888472800000001,
-    "optimization_loop": 0.209896374,
-    "output_files": 0.003836417,
-    "model_setup": 0.0010970999999999999,
+    "application_initialization": 0.00012378399999999999,
+    "optimization_call": 0.13450176699999999,
+    "optimization_loop": 0.086190605000000003,
+    "output_files": 0.015275324,
+    "model_setup": 0.00078973100000000001,
     "projection_volume_correction": 0,
-    "gradient_evaluation": 0.316493788,
-    "optimizer_update": 0.000953078
+    "gradient_evaluation": 0.13240317500000001,
+    "optimizer_update": 0.00096918999999999998
   },
   "scope": {
     "application_initialization": "CLI parsing, Kokkos initialization, output directory creation, and shared input validation before physics dispatch; excludes response-region validation and finite-element setup",

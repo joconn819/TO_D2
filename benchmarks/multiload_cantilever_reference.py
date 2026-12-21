@@ -193,7 +193,7 @@ def read_density_vtu(path: Path, case: dict) -> np.ndarray:
 
 
 def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
-                    material_scales=None) -> dict:
+                    material_scales=None, material_poisson=None, solid_mask=None) -> dict:
     nx, ny = int(case["mesh"]["nx"]), int(case["mesh"]["ny"])
     width, height = float(case["mesh"]["width"]), float(case["mesh"]["height"])
     dx, dy = width / nx, height / ny
@@ -210,6 +210,13 @@ def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
         raise ValueError(f"density field must have shape {(ny, nx)}")
     if not np.all(np.isfinite(density_field)) or np.any(density_field < 0.0) or np.any(density_field > 1.0):
         raise ValueError("density field values must be finite and in [0, 1]")
+    if material_poisson is not None and (
+            material_poisson.shape != (ny, nx) or
+            not np.all(np.isfinite(material_poisson)) or
+            np.any(material_poisson <= -1) or np.any(material_poisson >= .5)):
+        raise ValueError("invalid regional Poisson ratios")
+    if solid_mask is not None and (solid_mask.shape != (ny, nx) or solid_mask.dtype != np.bool_):
+        raise ValueError("solid mask must be boolean and match the mesh")
 
     n_nodes = (nx + 1) * (ny + 1)
     n_dofs = 2 * n_nodes
@@ -222,7 +229,10 @@ def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
             cell_young = floor * young + (young - floor * young) * rho**penalty
             if material_scales is not None:
                 cell_young *= material_scales[j, i]
-            element = _element_stiffness(dx, dy, cell_young, poisson)
+            if solid_mask is not None and not solid_mask[j, i]:
+                cell_young = 0.0
+            element = _element_stiffness(dx, dy, cell_young,
+                                         poisson if material_poisson is None else material_poisson[j, i])
             n0 = j * (nx + 1) + i
             nodes = (n0, n0 + 1, n0 + nx + 1, n0 + nx + 2)
             dofs = np.asarray([d for node in nodes for d in (2 * node, 2 * node + 1)])
@@ -261,7 +271,9 @@ def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
                                                  2 * j * (nx + 1) + 1)],
         dtype=np.int64,
     )
-    free = np.setdiff1d(np.arange(n_dofs, dtype=np.int64), fixed)
+    free = np.setdiff1d(np.flatnonzero(stiffness.diagonal() > 0), fixed)
+    if np.any((stiffness.diagonal() <= 0) & (rhs != 0)):
+        raise ValueError("load acts on a node outside the solid")
     displacement = np.zeros(n_dofs, dtype=np.float64)
     displacement[free] = spsolve(stiffness[free][:, free], rhs[free])
     equilibrium_residual = stiffness @ displacement - rhs

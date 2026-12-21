@@ -1,2 +1,2 @@
-8fa3693b7c6be8b029cab2093b4af8bde2a180e9a56940f8dfd6ea378234981f  build/repo-serial/topd2
-73126bd9918c84d5b36259d45c74be0c6e7e9a45f0c9b5a25b367351194bdbc0  build/repo-cuda/topd2
+50113d834a5123f1f7973f262b05e744a010839d45ca05319c34b82baa97dc8b  /home/justin/TO_D2/build/repo-serial/projection-bin/topd2
+e7bc563b4fe52d252fd7aa093b1fd6d5670b7cfdc5f03cbb9e5ca0251eaa5205  /home/justin/TO_D2/build/repo-cuda/projection-bin/topd2

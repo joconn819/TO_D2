@@ -2,8 +2,7 @@
 
 Generated 2D NAND cantilever compliance cases can assign named Young's
 moduli to design and fixed-solid regions. Each table entry supplies
-`young_modulus` and `poisson_ratio`. The Poisson ratio must equal the
-default material's value. Unassigned cells use the default material.
+`young_modulus` and `poisson_ratio`. Unassigned cells use the default material.
 See [the example](../cases/elasticity-named-materials-2d.json).
 
 The assigned modulus scales the SIMP or RAMP stiffness and its floor.
@@ -12,8 +11,10 @@ floor and cannot reference a material. Region boundaries align with cell
 faces. Existing density filtering and design-only volume accounting apply.
 The resolved case and region map record assignments.
 
-OC, MMA and GCMMA are supported with realization disabled. [3D cases](named-materials-3d.md) use the same table. Variable Poisson
-ratios, imported meshes and material-aware realization remain open.
+OC, MMA and GCMMA are supported. The [variable-ratio path](variable-poisson-2d.md)
+supports assembled 2D plane strain. [Planar solid reanalysis](regional-solid-2d.md)
+preserves the assignments. [3D cases](named-materials-3d.md) use the same
+table with a shared Poisson ratio. Imported meshes remain open.
 
 ## Verification
 

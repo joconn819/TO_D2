@@ -1,2 +1,2 @@
-{"response_type":"thermal_compliance","initial_objective":0.932309,"final_objective":0.854404,"volume_fraction":0.7,"gray_fraction":0.748047,"material_interpolation":"SIMP","material_parameter":3,"iterations":2}
+{"response_type":"thermal_compliance","initial_objective":0.807965,"final_objective":0.767437,"volume_fraction":0.7,"gray_fraction":0.748047,"material_interpolation":"SIMP","material_parameter":3,"iterations":2}
 3D regional voxel solid and reanalysis exported.

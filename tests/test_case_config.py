@@ -286,12 +286,20 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "material_table entries"):
             load_case(self.write_case_in_cases_directory(data))
 
-    def test_named_elastic_materials_share_poisson_ratio(self):
+    def test_variable_poisson_requires_assembled_2d_elasticity(self):
         data = json.loads((ROOT / "cases" / "elasticity-named-materials-2d.json").read_text())
         resolved = load_case(self.write_case_in_cases_directory(data))
         self.assertEqual(resolved["material_table"]["core"]["young_modulus"], 4.0)
         data["material_table"]["core"]["poisson_ratio"] = 0.25
-        with self.assertRaisesRegex(CaseConfigError, "share the default poisson_ratio"):
+        resolved = load_case(self.write_case_in_cases_directory(data))
+        self.assertEqual(resolved["material_table"]["core"]["poisson_ratio"], 0.25)
+        data["operator_representation"] = "matrix_free_portable"
+        data["linear_solver"] = "CGJacobi"
+        with self.assertRaisesRegex(CaseConfigError, "variable Poisson ratios require assembled 2D"):
+            load_case(self.write_case_in_cases_directory(data))
+        data["operator_representation"] = "assembled"
+        data["material_table"]["core"]["poisson_ratio"] = 0.5
+        with self.assertRaisesRegex(CaseConfigError, "poisson_ratio must lie"):
             load_case(self.write_case_in_cases_directory(data))
 
     def test_generated_elasticity_rejects_unsupported_plane_stress(self):

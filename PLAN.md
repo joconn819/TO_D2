@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — variable Poisson ratios.** Generated 2D
+plane-strain elasticity now supports distinct regional Poisson ratios with
+assembled OC, MMA and GCMMA. Independent final-density and solid Q1 checks
+pass. See the [report](benchmarks/variable-poisson-2d.md). Portable and 3D
+variable-ratio operators, imported materials and stress responses remain open.
+
 **December 20 checkpoint — independent A/B supports.** A standalone 8×4
 plane-strain Q1 pilot now solves the A/B example with separate supports,
 regional stress and point displacement limits. Both limits are active and

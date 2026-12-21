@@ -1,0 +1,16 @@
+{
+  "GCMMA": {
+    "native_compliance": 20.049147456059885,
+    "relative_compliance_gap": 2.4128887032063027e-08
+  },
+  "MMA": {
+    "native_compliance": 21.008950076433592,
+    "relative_compliance_gap": 7.524003069133275e-09
+  },
+  "OC": {
+    "native_compliance": 19.826686857502747,
+    "relative_compliance_gap": 5.029432403683771e-09,
+    "solid_compliance": 7.852354756277524,
+    "solid_reference_relative_gap": 3.151239537805052e-13
+  }
+}

@@ -42,35 +42,48 @@ def analyse(case_path, profile_path):
     heat = case["physics"] == "heat"
     hx, hy = mesh["width"] / nx, mesh["height"] / ny
     corners = ((0, 0), (1, 0), (0, 1), (1, 1))
-    if not heat:
-        nu = case["material"]["poisson_ratio"]
+    def elastic_matrix(nu):
         lam = nu / ((1 + nu) * (1 - 2 * nu))
         mu = 1 / (2 * (1 + nu))
         constitutive = np.array([[lam + 2 * mu, lam, 0],
                                  [lam, lam + 2 * mu, 0], [0, 0, mu]])
-    nd = 1 if heat else 2
-    local = np.zeros((4 * nd, 4 * nd))
-    source = np.zeros(4)
-    for xi in (.5 - .5 / math.sqrt(3), .5 + .5 / math.sqrt(3)):
-        for eta in (.5 - .5 / math.sqrt(3), .5 + .5 / math.sqrt(3)):
-            gradients = []
-            for x, y in corners:
-                fx, fy = (xi if x else 1 - xi), (eta if y else 1 - eta)
-                gradients.append(((1 if x else -1) * fy / hx,
-                                  (1 if y else -1) * fx / hy))
-            gradients = np.asarray(gradients)
-            weight = hx * hy / 4
-            if heat:
-                local += gradients @ gradients.T * weight
-                source += np.array([(xi if x else 1 - xi) * (eta if y else 1 - eta)
-                                    for x, y in corners]) * weight
-            else:
+        return element_matrix(constitutive)[0]
+
+    def element_matrix(constitutive=None):
+        nd = 1 if constitutive is None else 2
+        local = np.zeros((4 * nd, 4 * nd))
+        source = np.zeros(4)
+        for xi in (.5 - .5 / math.sqrt(3), .5 + .5 / math.sqrt(3)):
+            for eta in (.5 - .5 / math.sqrt(3), .5 + .5 / math.sqrt(3)):
+                gradients = []
+                for x, y in corners:
+                    fx, fy = (xi if x else 1 - xi), (eta if y else 1 - eta)
+                    gradients.append(((1 if x else -1) * fy / hx,
+                                      (1 if y else -1) * fx / hy))
+                gradients = np.asarray(gradients)
+                weight = hx * hy / 4
+                if constitutive is None:
+                    local += gradients @ gradients.T * weight
+                    source += np.array([(xi if x else 1 - xi) * (eta if y else 1 - eta)
+                                        for x, y in corners]) * weight
+                    continue
                 b = np.zeros((3, 8))
                 b[0, 0::2] = gradients[:, 0]
                 b[1, 1::2] = gradients[:, 1]
                 b[2, 0::2] = gradients[:, 1]
                 b[2, 1::2] = gradients[:, 0]
                 local += b.T @ constitutive @ b * weight
+        return local, source
+
+    nd = 1 if heat else 2
+    if heat:
+        local, source = element_matrix()
+    else:
+        local_by_name = {
+            name: elastic_matrix(case["material"]["poisson_ratio"] if name == "default" else
+                                 case["material_table"][name]["poisson_ratio"])
+            for name in set(names[mask])
+        }
     prop = "thermal_conductivity" if heat else "young_modulus"
     rows, cols, values = [], [], []
     size = nd * (nx + 1) * (ny + 1)
@@ -80,7 +93,8 @@ def analyse(case_path, profile_path):
         dofs = np.array([nd * n + c for n in nodes for c in range(nd)])
         rows.extend(np.repeat(dofs, len(dofs)))
         cols.extend(np.tile(dofs, len(dofs)))
-        values.extend((local * case["material"][prop] * scales[j, i]).ravel())
+        cell_matrix = local if heat else local_by_name[names[j, i]]
+        values.extend((cell_matrix * case["material"][prop] * scales[j, i]).ravel())
         if heat:
             rhs[dofs] += source * case["load"]["heat_source"]
     matrix = coo_matrix((values, (rows, cols)), shape=(size, size)).tocsr()

@@ -8,10 +8,11 @@ support and traction coverage, or the configured heat-sink rows. The result
 records material cell counts and hashes of the profile and resolved case.
 
 Run with NumPy and SciPy in the Python environment. The path supports SIMP,
-Q1, one uniform load and at most 32,768 cells. Elastic materials share a
-Poisson ratio. The exterior STL carries geometry, while the resolved case
-and region map carry material assignments. Imported meshes, variable
-Poisson ratios and multiple loads remain outside this path.
+Q1, one uniform load and at most 32,768 cells. Elastic materials may use
+distinct Poisson ratios with the [assembled variable-ratio path](variable-poisson-2d.md).
+The exterior STL carries geometry, while the resolved case
+and region map carry material assignments. Imported meshes and multiple
+loads remain outside this path.
 
 ## Verification
 
@@ -22,10 +23,14 @@ reanalysis within 2e−8 relative tolerance. Doubling all material properties
 halves compliance on the same mask. An incompatible keep-out is rejected.
 These are integration checks on short runs.
 
+The archived runs were refreshed with the CMake target's
+`projection-bin/topd2` executable after an older build-tree executable was
+identified. The executable hashes in the archive identify the refreshed runs.
+
 ```sh
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
   build/reference-venv/bin/python tests/check_regional_solid_2d.py \
-  --executable "$PWD/build/repo-serial/topd2" --backend serial
+  --executable "$PWD/build/repo-serial/projection-bin/topd2" --backend serial
 ```
 
 Repeat with the CUDA executable and backend. Set the CUDA toolkit library
