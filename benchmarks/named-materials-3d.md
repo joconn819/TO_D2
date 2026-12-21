@@ -3,8 +3,9 @@
 Generated 3D heat and cantilever elasticity cases support named material
 properties on design and fixed-solid regions. The default material applies
 to unassigned cells and the numerical floor in keep-outs. Material entries
-supply conductivity or Young's modulus and Poisson ratio. Elastic entries
-must share the default Poisson ratio. Region bounds must align with cell
+supply conductivity or Young's modulus and Poisson ratio. The
+[assembled variable-ratio path](variable-poisson-3d.md) supports distinct
+elastic Poisson ratios. Region bounds must align with cell
 faces. The existing design-only volume convention and density filter apply.
 
 The supported optimizers are OC and MMA. A bounded

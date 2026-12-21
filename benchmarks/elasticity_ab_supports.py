@@ -67,6 +67,8 @@ class Problem:
             lo, hi = traction["range"]
             if not 0 <= lo < hi <= 1:
                 raise ValueError("invalid traction range")
+            if np.shape(traction["vector"]) != (2,) or not np.any(traction["vector"]):
+                raise ValueError("traction requires a nonzero two-component vector")
             n = ny if edge in ("left", "right") else nx
             length = h if edge in ("left", "right") else w
             for t in range(n):
@@ -92,6 +94,17 @@ class Problem:
             names.add(c["name"])
             if c["response"] == "ks_von_mises" and not (c["scale"] > 0 and c["beta"] > 0):
                 raise ValueError("KS scale and beta must be positive")
+            if c["response"] == "ks_von_mises":
+                x0, x1, y0, y1 = c["region"]
+                if not (0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1):
+                    raise ValueError("invalid normalized stress region")
+                if not np.any((self.centers[:, 0] >= x0*w) & (self.centers[:, 0] <= x1*w) &
+                              (self.centers[:, 1] >= y0*h) & (self.centers[:, 1] <= y1*h)):
+                    raise ValueError("empty stress region")
+            else:
+                px, py = c["point"]
+                if not (0 <= px <= w and 0 <= py <= h):
+                    raise ValueError("displacement point outside domain")
 
     @staticmethod
     def strain(xi, eta, hx, hy):
@@ -171,18 +184,15 @@ class Problem:
         return obj, grad, constraints, float(rho.mean()), self.filter.T @ np.full(len(rho), 1/len(rho))
 
 
-def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("case", type=Path)
-    p.add_argument("--output", type=Path, required=True)
-    p.add_argument("--iterations", type=int, default=200)
-    args = p.parse_args()
-    case = json.loads(args.case.read_text())
+def optimize(case, iterations=200):
+    if not 1 <= iterations <= 200:
+        raise ValueError("pilot iteration cap must be in [1, 200]")
     problem = Problem(case)
     x0 = np.full(len(problem.edofs), case["volume_fraction"])
     initial = problem.evaluate(x0)
     scale = initial[0]
     last_x, last_result = None, None
+    history = []
     def evaluate(x):
         nonlocal last_x, last_result
         if last_x is None or not np.array_equal(x, last_x):
@@ -198,9 +208,14 @@ def main():
     def jac(x):
         _, _, cs, _, vg = evaluate(x)
         return np.array([-vg] + [-g/c["bound"] for c, (_, g) in zip(case["constraints"], cs)])
+    def record(x):
+        f, _, cs, volume, _ = evaluate(x)
+        history.append({"compliance": f, "volume_fraction": volume,
+                        **{c["name"]: value for c, (value, _) in zip(case["constraints"], cs)}})
+    record(x0)
     result = minimize(objective, x0, jac=True, method="SLSQP", bounds=[(.001, 1)]*len(x0),
                       constraints=[{"type": "ineq", "fun": bounds, "jac": jac}],
-                      options={"maxiter": args.iterations, "ftol": 1e-10})
+                      callback=record, options={"maxiter": iterations, "ftol": 1e-10})
     f, _, cs, volume, _ = problem.evaluate(result.x)
     report = {"method": "bounded_2d_q1_slsqp_pilot", "success": bool(result.success),
               "message": str(result.message), "iterations": int(result.nit),
@@ -209,6 +224,17 @@ def main():
                                "bound": c["bound"], "residual": v-c["bound"]}
                               for c, (v, _) in zip(case["constraints"], cs)],
               "design": result.x.tolist()}
+    return report, history
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("case", type=Path)
+    p.add_argument("--output", type=Path, required=True)
+    p.add_argument("--iterations", type=int, default=200)
+    args = p.parse_args()
+    case = json.loads(args.case.read_text())
+    report, _ = optimize(case, args.iterations)
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k != "design"}, indent=2))
 

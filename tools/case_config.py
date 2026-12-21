@@ -3036,9 +3036,9 @@ def load_case(path):
             if not _finite_number(nu) or not -1 < nu < 0.5:
                 raise CaseConfigError("elastic material_table poisson_ratio must lie in (-1, 0.5)")
             if (nu != resolved["material"]["poisson_ratio"] and
-                    (dimension != 2 or resolved["operator_representation"] != "assembled")):
+                    resolved["operator_representation"] != "assembled"):
                 raise CaseConfigError(
-                    "variable Poisson ratios require assembled 2D elasticity"
+                    "variable Poisson ratios require assembled elasticity"
                 )
     for region in resolved["domain_regions"]:
         if "material" in region:

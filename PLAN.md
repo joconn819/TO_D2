@@ -1,17 +1,33 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — A/B pilot case runner.** The bounded 2D Q1
+independent-supports pilot is now available through `topd2 validate` and
+`topd2 run`. It writes the resolved input, response/design report and
+iteration history. CLI tests and independent response checks pass. The
+pilot remains serial and limited to 128 cells; general native integration
+and scale qualification remain open. See the
+[report](benchmarks/elasticity-ab-supports.md).
+
+**December 21 checkpoint — 3D variable Poisson ratios.** Generated assembled
+3D elasticity now supports distinct regional Poisson ratios with OC and MMA.
+Independent Q1 density and solid checks cover the new constitutive mapping.
+See the [report](benchmarks/variable-poisson-3d.md). Portable operators,
+imported materials and regional stress responses remain open.
+
 **December 21 checkpoint — variable Poisson ratios.** Generated 2D
 plane-strain elasticity now supports distinct regional Poisson ratios with
 assembled OC, MMA and GCMMA. Independent final-density and solid Q1 checks
-pass. See the [report](benchmarks/variable-poisson-2d.md). Portable and 3D
-variable-ratio operators, imported materials and stress responses remain open.
+pass. See the [report](benchmarks/variable-poisson-2d.md). The subsequent
+checkpoint covers 3D assembled operators. Portable variable-ratio operators,
+imported materials and stress responses remain open.
 
 **December 20 checkpoint — independent A/B supports.** A standalone 8×4
 plane-strain Q1 pilot now solves the A/B example with separate supports,
 regional stress and point displacement limits. Both limits are active and
 pass independent final response checks. Directional, isolated, reordered and
 changed-support tests pass. See the [report](benchmarks/elasticity-ab-supports.md).
-General runner integration and scale qualification remain open.
+The subsequent checkpoint adds a bounded case-runner adapter. General
+native integration and scale qualification remain open.
 
 **December 20 checkpoint — planar regional solid reanalysis.** Generated 2D
 heat and plane-strain elasticity now carry named properties through planar

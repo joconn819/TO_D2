@@ -1,6 +1,6 @@
 # Independent supports and limits for elasticity A/B
 
-The [bounded Q1 pilot](fixtures/elasticity-ab-supports-2d.json) minimizes
+The [bounded Q1 pilot](../cases/elasticity-ab-supports-2d.json) minimizes
 case A compliance with a shared volume limit. A clamps the left edge and
 loads the right edge downward. B clamps the bottom edge and applies lateral
 traction on the top. A has a regional von Mises limit and B has a point
@@ -27,14 +27,19 @@ within 5.72e−14. Isolated, reordered and changed-B-support checks
 pass. The [archive](../docs/assets/data/elasticity-ab-supports-20261220/)
 contains the design and verification output.
 
-This is a standalone, dense, CPU reference pilot capped at 128 cells.
-General case-file integration, other boundary conditions, broader response
-types, scale qualification and full native backend comparisons remain open.
+The case runner now exposes this dense CPU reference pilot, capped at
+128 cells. It writes the resolved case, iteration history and final design
+and response report. The pilot accepts only its documented boundary and
+response choices. General native integration, broader response types,
+scale qualification and full native backend comparisons remain open.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-build/reference-venv/bin/python benchmarks/elasticity_ab_supports.py \
-  benchmarks/fixtures/elasticity-ab-supports-2d.json --output /tmp/ab.json
+build/reference-venv/bin/python tools/topd2.py validate \
+  cases/elasticity-ab-supports-2d.json --explain
+build/reference-venv/bin/python tools/topd2.py run \
+  cases/elasticity-ab-supports-2d.json --output-dir /tmp/ab
 build/reference-venv/bin/python tests/check_elasticity_ab_supports.py \
-  --solution /tmp/ab.json --executable "$PWD/build/repo-serial/projection-bin/topd2"
+  --solution /tmp/ab/elasticity-ab-supports-2d.optimization.json \
+  --executable "$PWD/build/repo-serial/projection-bin/topd2"
 ```

@@ -299,7 +299,8 @@ namespace topd2
       const double ramp_parameter = 3.0,
       const ElasticityLoadPatch3D &load_patch = {},
       const unsigned int polynomial_degree = 1,
-      const std::vector<double> &material_scales = {})
+      const std::vector<double> &material_scales = {},
+      const std::vector<double> &poisson_ratios = {})
     {
       using namespace dealii;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
@@ -311,6 +312,18 @@ namespace topd2
            std::any_of(material_scales.begin(), material_scales.end(),
              [](const double value) { return !std::isfinite(value) || value <= 0.0; })))
         throw std::invalid_argument("invalid 3D elasticity material map");
+      if (!poisson_ratios.empty() &&
+          (poisson_ratios.size() != n_cells ||
+           std::any_of(poisson_ratios.begin(), poisson_ratios.end(), [](double nu) {
+             return !std::isfinite(nu) || nu <= -1.0 || nu >= 0.5;
+           })))
+        throw std::invalid_argument("invalid 3D regional Poisson ratios");
+      const bool variable_poisson = !poisson_ratios.empty() &&
+        std::any_of(poisson_ratios.begin(), poisson_ratios.end(),
+          [poisson_ratio](double nu) { return nu != poisson_ratio; });
+      if (variable_poisson &&
+          operator_representation != LinearOperatorRepresentation::assembled)
+        throw std::invalid_argument("variable 3D Poisson ratios require assembled elasticity");
       if (nx == 0 || ny == 0 || nz == 0 || density.size() != n_cells ||
           !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
           !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
@@ -423,6 +436,8 @@ namespace topd2
       const double mu_unit = 1.0 / (2.0 * (1.0 + poisson_ratio));
       const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
       FullMatrix<double> unit_cell_matrix(dofs_per_cell, dofs_per_cell);
+      FullMatrix<double> shear_cell_matrix(dofs_per_cell, dofs_per_cell);
+      FullMatrix<double> bulk_cell_matrix(dofs_per_cell, dofs_per_cell);
       FullMatrix<double> cell_matrix(dofs_per_cell, dofs_per_cell);
       Vector<double> cell_rhs(dofs_per_cell);
       std::vector<types::global_dof_index> dof_indices(dofs_per_cell);
@@ -444,7 +459,23 @@ namespace topd2
               unit_cell_matrix(i, j) += young_modulus *
                 (2.0 * mu_unit * scalar_product(strain_i, strain_j) +
                  lambda_unit * trace(strain_i) * trace(strain_j)) * fe_values.JxW(q);
+              if (variable_poisson)
+                {
+                  shear_cell_matrix(i, j) += young_modulus * 2.0 *
+                    scalar_product(strain_i, strain_j) * fe_values.JxW(q);
+                  bulk_cell_matrix(i, j) += young_modulus *
+                    trace(strain_i) * trace(strain_j) * fe_values.JxW(q);
+                }
             }
+      const auto select_cell_matrix = [&](const std::size_t index) {
+        if (variable_poisson)
+          {
+            const double nu = poisson_ratios[index];
+            unit_cell_matrix.equ(1.0 / (2.0 * (1.0 + nu)), shear_cell_matrix);
+            unit_cell_matrix.add(nu / ((1.0 + nu) * (1.0 - 2.0 * nu)),
+                                 bulk_cell_matrix);
+          }
+      };
       std::vector<unsigned int> design_index_by_active(n_cells);
       for (const auto &cell : dof_handler.active_cell_iterators())
         {
@@ -465,7 +496,10 @@ namespace topd2
             rho, young_modulus, young_modulus * void_fraction, penalty,
             ramp_parameter, material_interpolation);
           if (system_matrix)
-            cell_matrix.equ(material / young_modulus, unit_cell_matrix);
+            {
+              select_cell_matrix(design_index_by_active[cell->active_cell_index()]);
+              cell_matrix.equ(material / young_modulus, unit_cell_matrix);
+            }
           for (const auto &face : cell->face_iterators())
             if (face->at_boundary() && face->boundary_id() == 2)
               integrated_patch_area += add_clipped_vertical_traction_3d(
@@ -579,12 +613,13 @@ namespace topd2
       Vector<double> local_product(dofs_per_cell);
       for (const auto &cell : dof_handler.active_cell_iterators())
         {
+          const auto design_index = design_index_by_active[cell->active_cell_index()];
+          select_cell_matrix(design_index);
           cell->get_dof_indices(dof_indices);
           for (const unsigned int i : fe_values.dof_indices())
             local_solution(i) = solution(dof_indices[i]);
           unit_cell_matrix.vmult(local_product, local_solution);
           const double unit_energy = local_solution * local_product;
-          const auto design_index = design_index_by_active[cell->active_cell_index()];
           const double rho = density[design_index];
           evaluation.sensitivities[design_index] =
             -material_scale(design_index) * material_stiffness_derivative(
@@ -611,12 +646,14 @@ namespace topd2
       std::vector<DomainRegionRole> roles;
       std::vector<std::size_t> active_cells;
       std::vector<double> material_scales;
+      std::vector<double> poisson_ratios;
     };
 
     ElasticityDomainRoleMapping3D resolve_elasticity_domain_roles_3d(
       const unsigned int nx, const unsigned int ny, const unsigned int nz,
       const DomainRegions3D &regions,
-      const ElasticityLoadPatch3D &load_patch)
+      const ElasticityLoadPatch3D &load_patch,
+      const double poisson_ratio)
     {
       ElasticityDomainRoleMapping3D mapping;
       if (regions.empty())
@@ -624,6 +661,7 @@ namespace topd2
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
       mapping.roles.assign(n_cells, DomainRegionRole::design);
       mapping.material_scales.assign(n_cells, 1.0);
+      mapping.poisson_ratios.assign(n_cells, poisson_ratio);
       std::vector<unsigned char> assigned(n_cells, 0);
       std::set<std::string> names;
       const std::array<unsigned int, 3> extent{{nx, ny, nz}};
@@ -647,6 +685,11 @@ namespace topd2
         if (!std::isfinite(region.material_scale) || region.material_scale <= 0.0 ||
             (region.role == DomainRegionRole::nondesign_void && region.material_scale != 1.0))
           throw std::invalid_argument("invalid 3D elasticity region material scale");
+      for (const auto &region : regions)
+        if (region.poisson_ratio != -2.0 &&
+            (!std::isfinite(region.poisson_ratio) || region.poisson_ratio <= -1.0 ||
+             region.poisson_ratio >= 0.5 || region.role == DomainRegionRole::nondesign_void))
+          throw std::invalid_argument("invalid 3D regional Poisson ratio");
       for (const auto &region : regions)
         {
           if (region.name.empty() || !names.insert(region.name).second)
@@ -683,6 +726,8 @@ namespace topd2
                   assigned[cell] = 1;
                   mapping.roles[cell] = region.role;
                   mapping.material_scales[cell] = region.material_scale;
+                  if (region.poisson_ratio != -2.0)
+                    mapping.poisson_ratios[cell] = region.poisson_ratio;
                 }
         }
       for (std::size_t cell = 0; cell < n_cells; ++cell)
@@ -838,7 +883,7 @@ namespace topd2
       constexpr double total_volume = 2.0;
       const double void_fraction = minimum_stiffness_ratio;
       const auto role_mapping = resolve_elasticity_domain_roles_3d(
-        nx, ny, nz, domain_regions, active_load_cases.front().patch);
+        nx, ny, nz, domain_regions, active_load_cases.front().patch, poisson_ratio);
       const bool has_domain_regions = !domain_regions.empty();
       const std::size_t n_design = has_domain_regions ?
         role_mapping.active_cells.size() : n_cells;
@@ -1039,7 +1084,8 @@ namespace topd2
               load_case.vertical_traction, current_penalty, void_fraction,
               physical_density, solver, solver_options, operator_representation,
               material_interpolation, current_ramp_parameter, load_case.patch,
-              polynomial_degree, role_mapping.material_scales);
+              polynomial_degree, role_mapping.material_scales,
+              role_mapping.poisson_ratios);
             linear_solve_history.push_back({linear_solve_evaluation++,
                                             linear_solve_optimization_iteration,
                                             linear_solve_phase,

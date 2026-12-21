@@ -7,8 +7,9 @@ sensitivities. The default material remains active in unassigned cells and
 keep-outs. Regional solid reanalysis uses the same assignments.
 
 The supported path uses assembled operators with OC, MMA or GCMMA. Portable
-and matrix-free operators, 3D variable ratios, and regional stress responses
-remain guarded. Imported meshes and plane stress are outside this path.
+and matrix-free operators and regional stress responses remain guarded.
+[3D assembled cases](variable-poisson-3d.md) also support variable ratios.
+Imported meshes and plane stress are outside this path.
 
 The [8×8 case](../cases/elasticity-variable-poisson-2d.json) uses ratios 0.15,
 0.30 and 0.40. Independent Q1 final-density comparisons cover all three

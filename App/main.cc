@@ -1406,6 +1406,7 @@ namespace
         topd2::DomainRegion3D region;
         region.name = item.get<std::string>("name");
         region.material_scale = item.get<double>("material_scale", 1.0);
+        region.poisson_ratio = item.get<double>("poisson_ratio", -2.0);
         const auto role = item.get<std::string>("role");
         if (role == "design")
           region.role = topd2::DomainRegionRole::design;

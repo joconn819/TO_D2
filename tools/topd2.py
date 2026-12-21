@@ -870,7 +870,7 @@ def main():
     )
     run = commands.add_parser("run", help="run a supported case")
     run.add_argument("case")
-    run.add_argument("--executable", required=True, help="path to the compiled TO_D2 app")
+    run.add_argument("--executable", help="path to the compiled TO_D2 app")
     run.add_argument("--output-dir", help="override the case output directory")
     run.add_argument("--backend", choices=("serial", "cuda"), help="override case backend")
     run.add_argument("--density-output", choices=("final", "none"),
@@ -1175,6 +1175,27 @@ def main():
             payload["density_csv"] = str(args.output_density)
         print(json.dumps(payload, indent=2, sort_keys=True))
         return 0
+    try:
+        raw_case = json.loads(Path(args.case).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        raw_case = {}
+    if isinstance(raw_case, dict) and raw_case.get("benchmark") == "elasticity_ab_supports_pilot":
+        try:
+            from ab_supports_case import load_pilot, run_pilot
+            pilot = load_pilot(args.case)
+            if args.command == "validate":
+                if args.explain:
+                    pilot = dict(pilot, capabilities={"backend": "serial", "maximum_cells": 128,
+                        "responses": ["compliance", "ks_von_mises", "displacement_magnitude"]})
+                print(json.dumps(pilot, indent=2, sort_keys=True))
+                return 0
+            if args.command != "run":
+                parser.error("the A/B Q1 pilot supports validate and run only")
+            return run_pilot(pilot, args)
+        except (ImportError, OSError, ValueError, KeyError, TypeError) as error:
+            parser.error(str(error))
+    if args.command == "run" and not args.executable:
+        parser.error("run requires --executable for native cases")
     try:
         case = load_case(args.case)
     except CaseConfigError as error:

@@ -1,0 +1,89 @@
+{
+  "backend": "serial",
+  "benchmark": "elasticity_ab_supports_pilot",
+  "cases": [
+    {
+      "name": "A",
+      "support": "left",
+      "traction": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "side": "right",
+        "vector": [
+          0.0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "name": "B",
+      "support": "bottom",
+      "traction": {
+        "range": [
+          0.25,
+          0.75
+        ],
+        "side": "top",
+        "vector": [
+          1.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "constraints": [
+    {
+      "beta": 30.0,
+      "bound": 2.05,
+      "case": "A",
+      "name": "A-stress",
+      "region": [
+        0.25,
+        0.75,
+        0.25,
+        0.75
+      ],
+      "response": "ks_von_mises",
+      "scale": 10.0,
+      "units": "Pa"
+    },
+    {
+      "bound": 65,
+      "case": "B",
+      "name": "B-displacement",
+      "point": [
+        2.0,
+        1.0
+      ],
+      "response": "displacement_magnitude",
+      "units": "m"
+    }
+  ],
+  "dimension": 2,
+  "filter_radius": 0.35,
+  "formulation": "NAND",
+  "iterations": 200,
+  "material": {
+    "minimum_ratio": 0.001,
+    "penalty": 3.0,
+    "poisson": 0.3,
+    "young": 1.0
+  },
+  "mesh": {
+    "height": 1.0,
+    "nx": 8,
+    "ny": 4,
+    "width": 2.0
+  },
+  "name": "elasticity-ab-supports-2d",
+  "objective": {
+    "case": "A",
+    "response": "compliance"
+  },
+  "optimizer": "SLSQP",
+  "physics": "elasticity",
+  "schema_version": 1,
+  "volume_fraction": 0.4
+}

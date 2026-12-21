@@ -120,7 +120,7 @@ def main():
     parser.add_argument("--executable", type=Path, help="optional native A-compliance control")
     parser.add_argument("--backend", choices=("serial", "cuda"), default="serial")
     args = parser.parse_args()
-    case = json.loads((ROOT / "benchmarks/fixtures/elasticity-ab-supports-2d.json").read_text())
+    case = json.loads((ROOT / "cases/elasticity-ab-supports-2d.json").read_text())
     problem = Problem(case)
     rng = np.random.default_rng(21)
     worst = 0.

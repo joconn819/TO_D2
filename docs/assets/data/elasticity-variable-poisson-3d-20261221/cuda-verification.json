@@ -1,0 +1,12 @@
+{
+  "MMA": {
+    "native_compliance": 4.808697880401521,
+    "relative_compliance_gap": 7.240098175280408e-09
+  },
+  "OC": {
+    "native_compliance": 4.5530807579505534,
+    "relative_compliance_gap": 3.1837477265541975e-09,
+    "solid_compliance": 1.9034628879244064,
+    "solid_reference_relative_gap": 0.0
+  }
+}
