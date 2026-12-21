@@ -59,3 +59,25 @@ The [coverage index](../docs/assets/data/c3-weight-pairs-20261221/coverage.json)
 maps every observed pair to its source manifest. The
 [summary](../docs/assets/data/c3-weight-pairs-20261221/summary.json)
 lists resources and stop conditions.
+
+## Fixed weights after the 2D elasticity gradient correction
+
+On the same frozen executable, 21 sequential 512×256 probes crossed all
+seven mappings with gradient, double-well and phase-field penalties.
+The [new inventory](../docs/assets/data/c3-fixed-elasticity-recheck-20261221/coverage.json)
+covers all 45 pairs involving those penalties and all 18 involving the
+fixed schedule. The selected OC/MMA and material combinations vary by
+case. This screen checks pair coverage only.
+
+All 63 history rows have weight 0.08 and volume fraction within 1e-12
+of 0.4. All 75 recomputed relative residuals pass, with maximum 4.74e-9
+(rounded up). Peak app RSS was 229.34 MiB and the longest app run took
+19.75 seconds. Each run stopped at the requested two updates.
+See the [run summary](../docs/assets/data/c3-fixed-elasticity-recheck-20261221/summary.json).
+
+```sh
+python3 tools/c3_run_schedule.py cases/c3-fixed-elasticity-recheck /tmp/c3-fixed \
+  --executable build/repo-serial/projection-bin/topd2
+python3 tools/c3_archive_pairs.py /tmp/c3-fixed /tmp/c3-fixed-archive
+python3 tools/c3_manifest_coverage.py /tmp/c3-fixed-archive --output /tmp/c3-fixed-archive/coverage.json
+```

@@ -1,0 +1,24 @@
+{
+  "case": "c3-fixed-phase_field-elasticity-2d-05.json",
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 18.406158331999904,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/scale_runner.py",
+    "run",
+    "cases/c3-fixed-elasticity-recheck/c3-fixed-phase_field-elasticity-2d-05.json",
+    "--executable",
+    "/tmp/topd2-c3-015bf5e1",
+    "--run-id",
+    "c3-fixed-phase_field-elasticity-2d-05",
+    "--tier",
+    "large_cpu",
+    "--output-dir",
+    "/tmp/c3-fixed-elasticity-recheck-20261221",
+    "--output-cadence",
+    "optimization_only",
+    "--manifest-output",
+    "/tmp/c3-fixed-elasticity-recheck-20261221/c3-fixed-phase_field-elasticity-2d-05/scale-manifest.json"
+  ]
+}

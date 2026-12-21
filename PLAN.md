@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 2.C.3 fixed-weight recheck complete.**
+All 21 corrected 512×256 elasticity probes pass. The 75 solves have
+maximum recomputed relative residual 4.74e-9 or lower. All 45 penalty
+pairs and 18 fixed-schedule pairs are covered. See the [report and commands](benchmarks/c3-regularization-continuation.md)
+and [archive](docs/assets/data/c3-fixed-elasticity-recheck-20261221/).
+Next verify the 12 normal-output runs from `cases/c3-projection-fields`
+in `/tmp/c3-projection-fields-20261221`. Preserve the existing stops.
+
 **December 21 checkpoint — 3.A.1 and 3.A.2 robust output selection.**
 Generated cases accept `outputs.projection_field`. Serial and CUDA pass
 all three field selections for both physics and dimensions. Saved and

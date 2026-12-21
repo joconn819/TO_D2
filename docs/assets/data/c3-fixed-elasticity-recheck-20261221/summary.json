@@ -1,0 +1,233 @@
+{
+  "c3-fixed-double_well-elasticity-2d-01": {
+    "elapsed_wall_seconds": 6.69,
+    "final_objective": 13.260981940368325,
+    "final_volume_fraction": 0.4,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 235073536,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-double_well-elasticity-2d-02": {
+    "elapsed_wall_seconds": 6.93,
+    "final_objective": 13.667579507859974,
+    "final_volume_fraction": 0.4,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 226140160,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-double_well-elasticity-2d-03": {
+    "elapsed_wall_seconds": 6.86,
+    "final_objective": 3.6312314537750066,
+    "final_volume_fraction": 0.39999999999993796,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 232439808,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-double_well-elasticity-2d-04": {
+    "elapsed_wall_seconds": 14.66,
+    "final_objective": 5.52973281786234,
+    "final_volume_fraction": 0.39999999999999436,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 234151936,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-double_well-elasticity-2d-05": {
+    "elapsed_wall_seconds": 18.36,
+    "final_objective": 5.819628644809379,
+    "final_volume_fraction": 0.4000000000000177,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 236408832,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-double_well-elasticity-2d-06": {
+    "elapsed_wall_seconds": 14.41,
+    "final_objective": 6.586755293724561,
+    "final_volume_fraction": 0.400000000000034,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 234344448,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-double_well-elasticity-2d-07": {
+    "elapsed_wall_seconds": 19.25,
+    "final_objective": 111.79806905400083,
+    "final_volume_fraction": 0.39999999999998564,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 240480256,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-gradient-elasticity-2d-01": {
+    "elapsed_wall_seconds": 6.56,
+    "final_objective": 2.8106360166247857,
+    "final_volume_fraction": 0.4000000000000001,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 226508800,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-gradient-elasticity-2d-02": {
+    "elapsed_wall_seconds": 6.66,
+    "final_objective": 12.376396037890641,
+    "final_volume_fraction": 0.4,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 230035456,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-gradient-elasticity-2d-03": {
+    "elapsed_wall_seconds": 7.22,
+    "final_objective": 12.655265870320088,
+    "final_volume_fraction": 0.39999999999995584,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 229777408,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-gradient-elasticity-2d-04": {
+    "elapsed_wall_seconds": 14.09,
+    "final_objective": 2.6322547176603983,
+    "final_volume_fraction": 0.4000000000000004,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 240377856,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-gradient-elasticity-2d-05": {
+    "elapsed_wall_seconds": 18.86,
+    "final_objective": 5.70478054987458,
+    "final_volume_fraction": 0.3999999999999912,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 233709568,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-gradient-elasticity-2d-06": {
+    "elapsed_wall_seconds": 14.45,
+    "final_objective": 15.22186042180803,
+    "final_volume_fraction": 0.3999999999999934,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 239120384,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-gradient-elasticity-2d-07": {
+    "elapsed_wall_seconds": 18.79,
+    "final_objective": 6.309283158162298,
+    "final_volume_fraction": 0.40000000000013236,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 238751744,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-phase_field-elasticity-2d-01": {
+    "elapsed_wall_seconds": 6.71,
+    "final_objective": 13.665905113926431,
+    "final_volume_fraction": 0.4000000000000001,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 227008512,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-phase_field-elasticity-2d-02": {
+    "elapsed_wall_seconds": 6.47,
+    "final_objective": 3.6328747415482576,
+    "final_volume_fraction": 0.4,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 229896192,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-phase_field-elasticity-2d-03": {
+    "elapsed_wall_seconds": 6.92,
+    "final_objective": 6.918602400533221,
+    "final_volume_fraction": 0.3999999999999473,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 229470208,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-phase_field-elasticity-2d-04": {
+    "elapsed_wall_seconds": 14.12,
+    "final_objective": 5.650369980652127,
+    "final_volume_fraction": 0.39999999999999547,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 240328704,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-phase_field-elasticity-2d-05": {
+    "elapsed_wall_seconds": 18.18,
+    "final_objective": 3.3258757706745468,
+    "final_volume_fraction": 0.4000000000002763,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 233717760,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-phase_field-elasticity-2d-06": {
+    "elapsed_wall_seconds": 15.06,
+    "final_objective": 107.03673895060814,
+    "final_volume_fraction": 0.4000000000000115,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 239009792,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-fixed-phase_field-elasticity-2d-07": {
+    "elapsed_wall_seconds": 19.75,
+    "final_objective": 125.3109591807507,
+    "final_volume_fraction": 0.40000000000033736,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 238665728,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  }
+}

@@ -1,0 +1,362 @@
+{
+  "elasticity_2d": {
+    "selected": [
+      {
+        "case": "c3-fixed-gradient-elasticity-2d-01.json",
+        "values": {
+          "mapping": "identity",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=identity + material=SIMP_linear",
+          "mapping=identity + regularization=gradient",
+          "mapping=identity + regularization_schedule=fixed",
+          "material=SIMP_linear + regularization=gradient",
+          "material=SIMP_linear + regularization_schedule=fixed",
+          "optimizer=OC + mapping=identity",
+          "optimizer=OC + material=SIMP_linear",
+          "optimizer=OC + regularization=gradient",
+          "optimizer=OC + regularization_schedule=fixed",
+          "regularization=gradient + regularization_schedule=fixed"
+        ]
+      },
+      {
+        "case": "c3-fixed-gradient-elasticity-2d-02.json",
+        "values": {
+          "mapping": "one_field_sensitivity",
+          "material": "SIMP_fixed",
+          "optimizer": "MMA",
+          "regularization": "gradient",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=one_field_sensitivity + material=SIMP_fixed",
+          "mapping=one_field_sensitivity + regularization=gradient",
+          "mapping=one_field_sensitivity + regularization_schedule=fixed",
+          "material=SIMP_fixed + regularization=gradient",
+          "material=SIMP_fixed + regularization_schedule=fixed",
+          "optimizer=MMA + mapping=one_field_sensitivity",
+          "optimizer=MMA + material=SIMP_fixed",
+          "optimizer=MMA + regularization=gradient",
+          "optimizer=MMA + regularization_schedule=fixed"
+        ]
+      },
+      {
+        "case": "c3-fixed-gradient-elasticity-2d-03.json",
+        "values": {
+          "mapping": "two_field_density",
+          "material": "SIMP_continued",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=two_field_density + material=SIMP_continued",
+          "mapping=two_field_density + regularization=gradient",
+          "mapping=two_field_density + regularization_schedule=fixed",
+          "material=SIMP_continued + regularization=gradient",
+          "material=SIMP_continued + regularization_schedule=fixed",
+          "optimizer=OC + mapping=two_field_density",
+          "optimizer=OC + material=SIMP_continued"
+        ]
+      },
+      {
+        "case": "c3-fixed-gradient-elasticity-2d-04.json",
+        "values": {
+          "mapping": "single_fixed",
+          "material": "RAMP_linear",
+          "optimizer": "MMA",
+          "regularization": "gradient",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=single_fixed + material=RAMP_linear",
+          "mapping=single_fixed + regularization=gradient",
+          "mapping=single_fixed + regularization_schedule=fixed",
+          "material=RAMP_linear + regularization=gradient",
+          "material=RAMP_linear + regularization_schedule=fixed",
+          "optimizer=MMA + mapping=single_fixed",
+          "optimizer=MMA + material=RAMP_linear"
+        ]
+      },
+      {
+        "case": "c3-fixed-gradient-elasticity-2d-05.json",
+        "values": {
+          "mapping": "single_continued",
+          "material": "RAMP_fixed",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=single_continued + material=RAMP_fixed",
+          "mapping=single_continued + regularization=gradient",
+          "mapping=single_continued + regularization_schedule=fixed",
+          "material=RAMP_fixed + regularization=gradient",
+          "material=RAMP_fixed + regularization_schedule=fixed",
+          "optimizer=OC + mapping=single_continued",
+          "optimizer=OC + material=RAMP_fixed"
+        ]
+      },
+      {
+        "case": "c3-fixed-gradient-elasticity-2d-06.json",
+        "values": {
+          "mapping": "robust_fixed",
+          "material": "RAMP_continued",
+          "optimizer": "MMA",
+          "regularization": "gradient",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=robust_fixed + material=RAMP_continued",
+          "mapping=robust_fixed + regularization=gradient",
+          "mapping=robust_fixed + regularization_schedule=fixed",
+          "material=RAMP_continued + regularization=gradient",
+          "material=RAMP_continued + regularization_schedule=fixed",
+          "optimizer=MMA + mapping=robust_fixed",
+          "optimizer=MMA + material=RAMP_continued"
+        ]
+      },
+      {
+        "case": "c3-fixed-gradient-elasticity-2d-07.json",
+        "values": {
+          "mapping": "robust_continued",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=robust_continued + material=SIMP_linear",
+          "mapping=robust_continued + regularization=gradient",
+          "mapping=robust_continued + regularization_schedule=fixed",
+          "optimizer=OC + mapping=robust_continued"
+        ]
+      },
+      {
+        "case": "c3-fixed-double_well-elasticity-2d-01.json",
+        "values": {
+          "mapping": "identity",
+          "material": "SIMP_fixed",
+          "optimizer": "MMA",
+          "regularization": "double_well",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=identity + material=SIMP_fixed",
+          "mapping=identity + regularization=double_well",
+          "material=SIMP_fixed + regularization=double_well",
+          "optimizer=MMA + mapping=identity",
+          "optimizer=MMA + regularization=double_well",
+          "regularization=double_well + regularization_schedule=fixed"
+        ]
+      },
+      {
+        "case": "c3-fixed-double_well-elasticity-2d-02.json",
+        "values": {
+          "mapping": "one_field_sensitivity",
+          "material": "SIMP_continued",
+          "optimizer": "OC",
+          "regularization": "double_well",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=one_field_sensitivity + material=SIMP_continued",
+          "mapping=one_field_sensitivity + regularization=double_well",
+          "material=SIMP_continued + regularization=double_well",
+          "optimizer=OC + mapping=one_field_sensitivity",
+          "optimizer=OC + regularization=double_well"
+        ]
+      },
+      {
+        "case": "c3-fixed-double_well-elasticity-2d-03.json",
+        "values": {
+          "mapping": "two_field_density",
+          "material": "RAMP_linear",
+          "optimizer": "MMA",
+          "regularization": "double_well",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=two_field_density + material=RAMP_linear",
+          "mapping=two_field_density + regularization=double_well",
+          "material=RAMP_linear + regularization=double_well",
+          "optimizer=MMA + mapping=two_field_density"
+        ]
+      },
+      {
+        "case": "c3-fixed-double_well-elasticity-2d-04.json",
+        "values": {
+          "mapping": "single_fixed",
+          "material": "RAMP_fixed",
+          "optimizer": "OC",
+          "regularization": "double_well",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=single_fixed + material=RAMP_fixed",
+          "mapping=single_fixed + regularization=double_well",
+          "material=RAMP_fixed + regularization=double_well",
+          "optimizer=OC + mapping=single_fixed"
+        ]
+      },
+      {
+        "case": "c3-fixed-double_well-elasticity-2d-05.json",
+        "values": {
+          "mapping": "single_continued",
+          "material": "RAMP_continued",
+          "optimizer": "MMA",
+          "regularization": "double_well",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=single_continued + material=RAMP_continued",
+          "mapping=single_continued + regularization=double_well",
+          "material=RAMP_continued + regularization=double_well",
+          "optimizer=MMA + mapping=single_continued"
+        ]
+      },
+      {
+        "case": "c3-fixed-double_well-elasticity-2d-06.json",
+        "values": {
+          "mapping": "robust_fixed",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "double_well",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=robust_fixed + material=SIMP_linear",
+          "mapping=robust_fixed + regularization=double_well",
+          "material=SIMP_linear + regularization=double_well",
+          "optimizer=OC + mapping=robust_fixed"
+        ]
+      },
+      {
+        "case": "c3-fixed-double_well-elasticity-2d-07.json",
+        "values": {
+          "mapping": "robust_continued",
+          "material": "SIMP_fixed",
+          "optimizer": "MMA",
+          "regularization": "double_well",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=robust_continued + material=SIMP_fixed",
+          "mapping=robust_continued + regularization=double_well",
+          "optimizer=MMA + mapping=robust_continued"
+        ]
+      },
+      {
+        "case": "c3-fixed-phase_field-elasticity-2d-01.json",
+        "values": {
+          "mapping": "identity",
+          "material": "SIMP_continued",
+          "optimizer": "OC",
+          "regularization": "phase_field",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=identity + material=SIMP_continued",
+          "mapping=identity + regularization=phase_field",
+          "material=SIMP_continued + regularization=phase_field",
+          "optimizer=OC + regularization=phase_field",
+          "regularization=phase_field + regularization_schedule=fixed"
+        ]
+      },
+      {
+        "case": "c3-fixed-phase_field-elasticity-2d-02.json",
+        "values": {
+          "mapping": "one_field_sensitivity",
+          "material": "RAMP_linear",
+          "optimizer": "MMA",
+          "regularization": "phase_field",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=one_field_sensitivity + material=RAMP_linear",
+          "mapping=one_field_sensitivity + regularization=phase_field",
+          "material=RAMP_linear + regularization=phase_field",
+          "optimizer=MMA + regularization=phase_field"
+        ]
+      },
+      {
+        "case": "c3-fixed-phase_field-elasticity-2d-03.json",
+        "values": {
+          "mapping": "two_field_density",
+          "material": "RAMP_fixed",
+          "optimizer": "OC",
+          "regularization": "phase_field",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=two_field_density + material=RAMP_fixed",
+          "mapping=two_field_density + regularization=phase_field",
+          "material=RAMP_fixed + regularization=phase_field"
+        ]
+      },
+      {
+        "case": "c3-fixed-phase_field-elasticity-2d-04.json",
+        "values": {
+          "mapping": "single_fixed",
+          "material": "RAMP_continued",
+          "optimizer": "MMA",
+          "regularization": "phase_field",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=single_fixed + material=RAMP_continued",
+          "mapping=single_fixed + regularization=phase_field",
+          "material=RAMP_continued + regularization=phase_field"
+        ]
+      },
+      {
+        "case": "c3-fixed-phase_field-elasticity-2d-05.json",
+        "values": {
+          "mapping": "single_continued",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "phase_field",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=single_continued + material=SIMP_linear",
+          "mapping=single_continued + regularization=phase_field",
+          "material=SIMP_linear + regularization=phase_field"
+        ]
+      },
+      {
+        "case": "c3-fixed-phase_field-elasticity-2d-06.json",
+        "values": {
+          "mapping": "robust_fixed",
+          "material": "SIMP_fixed",
+          "optimizer": "MMA",
+          "regularization": "phase_field",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=robust_fixed + material=SIMP_fixed",
+          "mapping=robust_fixed + regularization=phase_field",
+          "material=SIMP_fixed + regularization=phase_field"
+        ]
+      },
+      {
+        "case": "c3-fixed-phase_field-elasticity-2d-07.json",
+        "values": {
+          "mapping": "robust_continued",
+          "material": "SIMP_continued",
+          "optimizer": "OC",
+          "regularization": "phase_field",
+          "regularization_schedule": "fixed"
+        },
+        "new_pairs": [
+          "mapping=robust_continued + material=SIMP_continued",
+          "mapping=robust_continued + regularization=phase_field"
+        ]
+      }
+    ]
+  }
+}
