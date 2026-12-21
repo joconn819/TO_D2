@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — frozen bridge slab.** Independent Q1 checks
+now compare a native 3D bridge design on coarse and uniformly refined
+analysis meshes. Load, force and moment balance pass. Compliance changes
+by 11.0%, leaving convergence open. See the [report](benchmarks/bridge-frozen-3d.md).
+
 **December 21 checkpoint — fixed regional 2D solid refinement.** The same
 40×40 bracket solid is subdivided twice and three times with material
 interfaces preserved. Compliance approaches a limit, while sampled peaks

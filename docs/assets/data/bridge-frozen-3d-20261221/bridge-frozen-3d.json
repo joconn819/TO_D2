@@ -1,0 +1,38 @@
+[
+  {
+    "compliance": 34.706698451172294,
+    "applied_force": -1.0,
+    "applied_moment": [
+      -0.5000000000000002,
+      2.5,
+      0.0
+    ],
+    "loaded_area": 5.0,
+    "free_residual": 3.9020872978120535e-13,
+    "force_imbalance": 2.5120147282520144e-13,
+    "moment_imbalance": 6.662420265584385e-13,
+    "design_volume": 0.3,
+    "cells": 160,
+    "relative_native_gap": 4.544958016120782e-14,
+    "native_density_gap": 1.1102230246251565e-16,
+    "native_free_residual": 4.414360050163139e-13
+  },
+  {
+    "compliance": 38.53959907860751,
+    "applied_force": -1.0,
+    "applied_moment": [
+      -0.4999999999999999,
+      2.4999999999999996,
+      0.0
+    ],
+    "loaded_area": 5.0,
+    "free_residual": 1.5786199150483417e-12,
+    "force_imbalance": 8.137767489166182e-13,
+    "moment_imbalance": 1.9989520722136603e-12,
+    "design_volume": 0.3,
+    "cells": 1280,
+    "relative_native_gap": 1.1246382400855053e-13,
+    "native_density_gap": 1.1102230246251565e-16,
+    "native_free_residual": 1.0841129430426794e-12
+  }
+]
