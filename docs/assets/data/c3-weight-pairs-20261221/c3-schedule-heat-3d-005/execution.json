@@ -1,0 +1,24 @@
+{
+  "case": "c3-schedule-heat-3d-005.json",
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 60.29245957000239,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/scale_runner.py",
+    "run",
+    "cases/c3-weight-pairs/c3-schedule-heat-3d-005.json",
+    "--executable",
+    "/tmp/topd2-c3-015bf5e1",
+    "--run-id",
+    "c3-schedule-heat-3d-005",
+    "--tier",
+    "large_cpu",
+    "--output-dir",
+    "/tmp/c3-weight-pairs-20261221",
+    "--output-cadence",
+    "optimization_only",
+    "--manifest-output",
+    "/tmp/c3-weight-pairs-20261221/c3-schedule-heat-3d-005/scale-manifest.json"
+  ]
+}

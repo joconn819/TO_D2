@@ -38,3 +38,24 @@ python3 tools/c3_run_schedule.py cases/c3-weight-pairs /tmp/c3-weight-pairs \
   --executable build/repo-serial/projection-bin/topd2
 python3 tools/c3_manifest_coverage.py docs/assets/data --output /tmp/c3-coverage.json
 ```
+
+## Pair coverage after the follow-up runs
+
+All 24 two-update cases finished under the 360-second and 4 GiB caps.
+Their weight sequences are 0.04, 0.06 and 0.08. All 88 recorded solves
+pass the recomputed residual gate, with maximum 4.96e-9. Every history
+row passes the volume gate. Peak app RSS was 227.4 MiB and the longest
+app run took 60.21 seconds. Runs were sequential, using the same frozen
+binary as the four preliminary probes. A separate build overlapped the
+batch, so these times are unsuitable for speed comparisons.
+
+Each of the four grids now covers 164 of 164 pairs in the defined
+five-axis inventory. These are cumulative measurements over archived
+versions. They do not requalify every pair on the latest build, test
+higher-order combinations, or demonstrate optimizer convergence.
+The 2D elasticity regularization gradient was corrected after the
+original 128-pair screen. See the [correction](elasticity-regularization-gradient.md).
+The [coverage index](../docs/assets/data/c3-weight-pairs-20261221/coverage.json)
+maps every observed pair to its source manifest. The
+[summary](../docs/assets/data/c3-weight-pairs-20261221/summary.json)
+lists resources and stop conditions.

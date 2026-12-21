@@ -1,5 +1,16 @@
 # TO_D2 development plan
 
+**Active 2.C.3 checkpoint, December 21 — 164/164 scientific pairs.**
+The [coverage inventory](docs/assets/data/c3-weight-pairs-20261221/coverage.json)
+now includes all applicable weight schedules for both physics in both
+dimensions. All 24 additional runs and 88 recorded solves pass weight,
+residual and volume checks. See the [report and commands](benchmarks/c3-regularization-continuation.md).
+The next scale work is to recheck affected fixed-regularization pairs
+after the 2D elasticity gradient correction, then qualify the new robust
+field choices. Do not extend any stopped convergence budget. The 2D
+default and high-cost stacks remain iteration-limited and the large
+3D high-cost elasticity run remains time-limited.
+
 **December 21 checkpoint — 3.A.4 surfaces.** Marching tetrahedra and
 whole voxels both pass STL closure, orientation, topology and physical patch
 checks on the thin-neck fixture and archived 24×12×12 beam. The subcell
@@ -23,10 +34,7 @@ and volume checks. Coverage now distinguishes fixed and continued weights,
 with 164 applicable pairs per grid. The Python suite ran 450 tests with
 seven skips. See the [report and commands](benchmarks/c3-regularization-continuation.md)
 and [archive](docs/assets/data/c3-continued-phase-field-20261221/).
-The remaining 24 two-update probes are running sequentially in
-`/tmp/c3-weight-pairs-20261221` with the frozen `/tmp/topd2-c3-015bf5e1`.
-Check execution records and weight histories before crediting coverage.
-Retain the 360-second and 4 GiB caps. Convergence remains separate.
+The 24 subsequent probes completed and are archived below.
 
 **December 21 checkpoint — bracket threshold limits.** The exact search
 over 14 saved fields rules out simultaneous connectivity and 40% volume
