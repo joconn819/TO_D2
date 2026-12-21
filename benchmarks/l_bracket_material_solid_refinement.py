@@ -61,6 +61,9 @@ def evaluate(directory, refinement):
                 area=float(retained.sum()/n**2), compliance=float(model.force @ u),
                 sampled_peak=float(vm.max()), peak_xy=points[c, q].tolist(),
                 optimization_region_peak=float(vm[region].max()),
+                region_quadrature_area=float(region.sum() / (4 * n**2)),
+                region_mean_von_mises=float(vm[region].mean()),
+                region_rms_von_mises=float(np.sqrt(np.mean(vm[region]**2))),
                 free_residual=residual, continuous_peak_bound=False)
 
 

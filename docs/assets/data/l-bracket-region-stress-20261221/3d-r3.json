@@ -1,0 +1,39 @@
+[
+  {
+    "threshold": 0.3,
+    "box_shape": [
+      60,
+      60,
+      6
+    ],
+    "source_box_shape": [
+      20,
+      20,
+      2
+    ],
+    "refinement": 3,
+    "active_cells": 512,
+    "solid_cells": 9558,
+    "initial_face_components": 1,
+    "removed_unanchored_cells": 0,
+    "added_anchor_cells": 6,
+    "dofs": 37758,
+    "sample_count": 76464,
+    "maximum_sampled_von_mises_stress": 377.19529532415265,
+    "peak_sample_xyz": [
+      0.3964779189099135,
+      0.40352208109008647,
+      0.05962250448649376
+    ],
+    "optimization_region_sampled_maximum": 205.61432677425697,
+    "region_quadrature_volume": 0.07522222222222222,
+    "region_mean_von_mises": 77.92564045065704,
+    "region_rms_von_mises": 83.73287510250968,
+    "compliance": 670.8294296101687,
+    "relative_free_residual": 4.51341890618237e-12,
+    "vertical_force_imbalance": 1.0317524612446505e-11,
+    "solid_volume": 0.0885,
+    "stress_sampling": "all solid cells, eight Q1 Gauss points per cell",
+    "continuous_peak_bound": false
+  }
+]

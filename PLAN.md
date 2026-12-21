@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — bracket regional stress.** Fixed-region RMS
+stress changes by 0.408% in 2D and 0.547% in 3D on the last refinement
+step. Sampled peaks continue to grow. See the
+[report](benchmarks/l-bracket-region-stress.md).
+
 **December 21 checkpoint — regional volume reports.** Successful regional
 runs now archive design material, fixed-solid, keep-out and total volumes.
 2D and 3D Serial/CUDA outputs agree. See the [report](benchmarks/regional-volumes.md).

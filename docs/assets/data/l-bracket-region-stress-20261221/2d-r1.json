@@ -1,0 +1,21 @@
+{
+  "refinement": 1,
+  "grid": [
+    40,
+    40
+  ],
+  "solid_cells": 431,
+  "area": 0.269375,
+  "compliance": 110.41105806959965,
+  "sampled_peak": 16078347.449038304,
+  "peak_xy": [
+    0.39471687836487035,
+    0.4052831216351297
+  ],
+  "optimization_region_peak": 8994371.6419661,
+  "region_quadrature_area": 0.21734375,
+  "region_mean_von_mises": 4964441.53321503,
+  "region_rms_von_mises": 5263284.861052733,
+  "free_residual": 1.221282454771962e-12,
+  "continuous_peak_bound": false
+}
