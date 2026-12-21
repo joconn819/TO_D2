@@ -15,7 +15,10 @@ the design-domain measure. `total_volume` and `total_volume_fraction` include
 fixed solids and use the entire domain as the fraction denominator. Keep-out
 material at the numerical density floor is reported separately and excluded
 from total material. A total budget below the fixed-solid volume is rejected.
-Imported-domain bounds remain unsupported.
+Structured Gmsh heat and 2D L-bracket bounds use the active domain measure.
+Missing heat cells are excluded from physical volume and reported separately
+as outside-domain volume and numerical-floor contribution. General imported
+domains and the 3D bracket pilot remain unsupported.
 
 Three-update Q1 pilots on Serial and CUDA check a 2×1 elasticity domain with
 a physical bound of 0.6 and a unit 3D heat domain with a physical bound of
@@ -39,3 +42,10 @@ Regional 2D elasticity and 3D heat pilots also check fixed solids and keep-outs
 against independent VTU integration on Serial and CUDA. Maximum measure error
 is 1.4e-9. Reproduce with `benchmarks/check_regional_volume_bounds.py` using
 the same arguments as the checker above.
+
+The 20×20 bracket has 256 active cells and area 0.64. The independent
+active-density integral agrees within 2e-16 on Serial and CUDA. Structured
+Gmsh heat checks cover role maps, refinement and a notched domain with 0.36
+outside the physical domain. Reproduce with
+`benchmarks/check_bracket_volume_bounds.py` and
+`benchmarks/check_gmsh_heat_volume_bounds.py` using the arguments above.

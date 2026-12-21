@@ -1,0 +1,91 @@
+{
+  "volume-bound-gmsh-heat-2d": {
+    "maximum_error": 2.6822090326561465e-08,
+    "volumes": {
+      "constraints": [
+        {
+          "residual": 0.0,
+          "type": "total_volume_fraction",
+          "upper_bound": 0.45,
+          "value": 0.45
+        },
+        {
+          "residual": -0.1499999999999999,
+          "type": "volume_fraction",
+          "upper_bound": 0.5,
+          "value": 0.3500000000000001
+        }
+      ],
+      "design_domain": 2.0,
+      "design_material": 0.7000000000000002,
+      "fixed_solid": 2.0,
+      "keepout": 2.0,
+      "keepout_ersatz_density_volume": 0.002,
+      "schema_version": 1,
+      "total_domain": 6.0,
+      "total_material": 2.7,
+      "volume_fraction": 0.3500000000000001,
+      "volume_units": "case mesh length squared"
+    }
+  },
+  "volume-bound-gmsh-heat-refined-2d": {
+    "maximum_error": 8.614737811996065e-10,
+    "volumes": {
+      "constraints": [
+        {
+          "residual": 0.0,
+          "type": "total_volume_fraction",
+          "upper_bound": 0.45,
+          "value": 0.45
+        },
+        {
+          "residual": -0.1499999999999998,
+          "type": "volume_fraction",
+          "upper_bound": 0.5,
+          "value": 0.3500000000000002
+        }
+      ],
+      "design_domain": 2.0,
+      "design_material": 0.7000000000000004,
+      "fixed_solid": 2.0,
+      "keepout": 2.0,
+      "keepout_ersatz_density_volume": 0.002,
+      "schema_version": 1,
+      "total_domain": 6.0,
+      "total_material": 2.7,
+      "volume_fraction": 0.3500000000000002,
+      "volume_units": "case mesh length squared"
+    }
+  },
+  "volume-bound-gmsh-notched-heat-2d": {
+    "maximum_error": 2.9150382108156236e-10,
+    "volumes": {
+      "constraints": [
+        {
+          "residual": -1.1102230246251565e-16,
+          "type": "volume",
+          "upper_bound": 0.192,
+          "value": 0.1919999999999999
+        },
+        {
+          "residual": -2.220446049250313e-16,
+          "type": "total_volume_fraction",
+          "upper_bound": 0.3,
+          "value": 0.29999999999999977
+        }
+      ],
+      "design_domain": 0.6400000000000001,
+      "design_material": 0.1919999999999999,
+      "fixed_solid": 0.0,
+      "keepout": 0.0,
+      "keepout_ersatz_density_volume": 0.0,
+      "outside_domain": 0.3600000000000001,
+      "outside_domain_ersatz_density_volume": 0.00036000000000000013,
+      "schema_version": 1,
+      "total_domain": 0.6400000000000001,
+      "total_material": 0.1919999999999999,
+      "volume_fraction": 0.29999999999999977,
+      "volume_units": "case mesh length squared"
+    }
+  }
+}

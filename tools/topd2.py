@@ -200,6 +200,8 @@ def _domain_role_map(case):
             "role_counts": {
                 role: roles.count(code) for role, code in codes.items()
             },
+            "outside_domain_count": nx * ny - case["mesh"]["active_cell_count"] *
+                (1 << case["mesh"]["refinement_level"]) ** 2,
             "rows_yx_run_length_encoded": rows_rle,
             "regions": case["domain_regions"],
             "region_materials": {region["name"]: region["material"]
@@ -309,7 +311,8 @@ def _regional_volumes(role_map, design_fraction, minimum_density, bounds=()):
     counts = role_map["role_counts"]
     design_domain = counts["design"] * cell_volume
     fixed_solid = counts["nondesign_solid"] * cell_volume
-    keepout = counts["nondesign_void"] * cell_volume
+    outside = role_map.get("outside_domain_count", 0) * cell_volume
+    keepout = counts["nondesign_void"] * cell_volume - outside
     design_material = design_fraction * design_domain
     result = {
         "schema_version": 1,
@@ -327,14 +330,18 @@ def _regional_volumes(role_map, design_fraction, minimum_density, bounds=()):
         result["constraints"] = _volume_bound_measures(
             bounds, design_fraction, design_material, result["total_domain"],
             result["total_material"])
+    if outside:
+        result["outside_domain"] = outside
+        result["outside_domain_ersatz_density_volume"] = outside * minimum_density
     return result
 
 
-def _generated_volumes(case, fraction):
-    """Measure material volume on a generated rectangular domain."""
+def _generated_volumes(case, fraction, domain=None):
+    """Measure material on a uniform structured domain."""
     dimension = case["dimension"]
     keys = ("width", "height") if dimension == 2 else ("width", "height", "depth")
-    domain = math.prod(case["mesh"][key] for key in keys)
+    if domain is None:
+        domain = math.prod(case["mesh"][key] for key in keys)
     material = domain * fraction
     measures = _volume_bound_measures(case.get("volume_constraints", []), fraction,
                                       material, domain, material)
@@ -617,6 +624,10 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         writer.writeheader()
         writer.writerows(history)
     payload["density_order"] = "deal.II active_cell_index" if write_density else None
+    volumes = _generated_volumes(case, payload["final_active_volume_fraction"],
+                                 mesh["active_domain_measure"])
+    Path(str(output_prefix) + ".volumes.json").write_text(
+        json.dumps(volumes, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     payload["history_csv"] = str(history_path)
     if write_density:
         payload["density_csv"] = str(density_path)

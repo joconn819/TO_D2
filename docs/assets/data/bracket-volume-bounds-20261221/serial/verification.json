@@ -1,0 +1,32 @@
+{
+  "active_cells": 256,
+  "integrated_domain": 0.6400000000000001,
+  "integrated_material": 0.18968227278006158,
+  "maximum_error": 1.1102230246251565e-16,
+  "volumes": {
+    "constraints": [
+      {
+        "residual": -0.0023177272199383925,
+        "type": "volume",
+        "upper_bound": 0.192,
+        "value": 0.1896822727800616
+      },
+      {
+        "residual": -0.05362144878115371,
+        "type": "volume_fraction",
+        "upper_bound": 0.35,
+        "value": 0.29637855121884626
+      }
+    ],
+    "design_domain": 0.64,
+    "design_material": 0.1896822727800616,
+    "fixed_solid": 0.0,
+    "keepout": 0.0,
+    "keepout_ersatz_density_volume": 0.0,
+    "schema_version": 1,
+    "total_domain": 0.64,
+    "total_material": 0.1896822727800616,
+    "volume_fraction": 0.29637855121884626,
+    "volume_units": "case mesh length squared"
+  }
+}

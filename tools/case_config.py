@@ -2313,9 +2313,13 @@ def load_case(path):
     if volume_bounds:
         dimension = resolved["dimension"]
         mesh = resolved["mesh"]
-        if (dimension not in (2, 3) or mesh["type"] !=
-                ("generated_rectangle" if dimension == 2 else "generated_box")):
-            raise CaseConfigError("volume bounds currently require a generated domain")
+        bracket = (dimension == 2 and mesh["type"] == "gmsh" and
+                   resolved["physics"] == "elasticity" and resolved["benchmark"] == "l_bracket")
+        gmsh_heat = (dimension == 2 and mesh["type"] == "gmsh" and
+                     resolved["physics"] == "heat" and resolved["benchmark"] == "volume_to_sink")
+        if (not (bracket or gmsh_heat) and (dimension not in (2, 3) or mesh["type"] !=
+                ("generated_rectangle" if dimension == 2 else "generated_box"))):
+            raise CaseConfigError("volume bounds require a generated or supported structured Gmsh domain")
         seen = set()
         for bound in volume_bounds:
             kind = bound["type"]
@@ -2948,6 +2952,8 @@ def load_case(path):
                             supplied_origin, gmsh_mesh_info["origin_xy"]))):
                 raise CaseConfigError("mesh.origin must match the Gmsh file")
         mesh["nx"], mesh["ny"] = gmsh_mesh_info["nx"], gmsh_mesh_info["ny"]
+        mesh["active_cell_count"] = gmsh_mesh_info["active_cell_count"]
+        mesh["active_domain_measure"] = gmsh_mesh_info["active_domain_measure"]
         mesh["origin"] = list(gmsh_mesh_info["origin_xy"])
         mesh["width"], mesh["height"] = gmsh_mesh_info["extent_xy"]
         mesh["gmsh_boundary_groups"] = gmsh_mesh_info["boundary_groups"]
@@ -3305,18 +3311,25 @@ def load_case(path):
         lengths = [mesh[key] for key in ("width", "height", "depth")[:dimension]]
         if any(not _finite_number(value) or value <= 0 for value in lengths):
             raise CaseConfigError("volume bounds require positive finite domain dimensions")
-        domain = math.prod(lengths)
+        domain = (mesh["active_domain_measure"] if mesh["type"] == "gmsh" else
+                  math.prod(lengths))
         if not math.isfinite(domain) or domain <= 0:
             raise CaseConfigError("volume bounds require a finite domain measure")
-        fixed = sum(math.prod(region["bounds"][axis][1] - region["bounds"][axis][0]
-                              for axis in axes)
-                    for region in resolved["domain_regions"]
-                    if region["role"] == "nondesign_solid")
-        passive = sum(math.prod(region["bounds"][axis][1] - region["bounds"][axis][0]
-                                for axis in axes)
-                      for region in resolved["domain_regions"]
-                      if region["role"] != "design")
-        design = domain - passive
+        if mesh["type"] == "gmsh" and "domain_role_codes_yx" in mesh:
+            roles = mesh["domain_role_codes_yx"]
+            cell_measure = math.prod(mesh["cell_spacing"])
+            design = roles.count(0) * cell_measure
+            fixed = roles.count(1) * cell_measure
+        else:
+            fixed = sum(math.prod(region["bounds"][axis][1] - region["bounds"][axis][0]
+                                  for axis in axes)
+                        for region in resolved["domain_regions"]
+                        if region["role"] == "nondesign_solid")
+            passive = sum(math.prod(region["bounds"][axis][1] - region["bounds"][axis][0]
+                                    for axis in axes)
+                          for region in resolved["domain_regions"]
+                          if region["role"] != "design")
+            design = domain - passive
         fraction = resolved["optimization"]["volume_fraction"]
         if not _finite_number(fraction) or design <= 0:
             raise CaseConfigError("volume bounds require a finite fraction and nonempty design domain")

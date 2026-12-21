@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — structured Gmsh volume.** The 2D L-bracket
+and structured Gmsh heat cases now accept physical and fraction bounds.
+Active-cell integration, role measures, refinement and missing-cell accounting
+pass on Serial and CUDA. See the [volume report](benchmarks/volume-bounds.md).
+General imported domains and the 3D bracket pilot remain open.
+
 **December 21 checkpoint — 3D point constraints.** Generated cantilevers
 now support displacement projection and magnitude bounds with compliance
 MMA. Independent Serial/CUDA Q1 reanalysis checks the bounded pilots.
@@ -21,7 +27,7 @@ Broader response combinations remain open.
 accept physical-volume and fraction upper bounds and report their residuals.
 Independent VTU integration agrees within 8.4e-9 on Serial and CUDA.
 See the [report](benchmarks/volume-bounds.md). Regional design and total-material budgets now pass
-independent fixed-role checks. Imported-domain bounds remain open.
+independent fixed-role checks. Structured Gmsh bounds now pass. General imported domains remain open.
 
 **December 21 checkpoint — heat KS objectives.** Generated 2D and 3D
 heat cases now minimize named-region KS maximum temperature with MMA.

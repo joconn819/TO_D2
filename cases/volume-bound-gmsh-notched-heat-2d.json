@@ -1,0 +1,57 @@
+{
+  "name": "volume-bound-gmsh-notched-heat-2d",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "OC",
+  "backend": "serial",
+  "mesh": {
+    "type": "gmsh",
+    "file": "meshes/l-bracket-20x20.msh",
+    "nx": 20,
+    "ny": 20,
+    "width": 1.0,
+    "height": 1.0,
+    "origin": [
+      0.0,
+      0.0
+    ],
+    "physical_boundary_ids": {
+      "TopSupport": 4,
+      "InnerLoad": 0,
+      "OtherBoundary": 3
+    }
+  },
+  "domain_regions": [
+    {
+      "name": "design",
+      "role": "design",
+      "physical_group": "LBracket"
+    }
+  ],
+  "optimization": {
+    "iterations": 3,
+    "volume_fraction": 0.5,
+    "filter_radius": 0.075,
+    "move_limit": 0.2,
+    "design_filter": "two_field_density",
+    "regularization_type": "none"
+  },
+  "outputs": {
+    "directory": "results/heat-gmsh-domain-regions-2d"
+  },
+  "realization": {
+    "enabled": false
+  },
+  "constraints": [
+    {
+      "type": "volume",
+      "upper_bound": 0.192
+    },
+    {
+      "type": "total_volume_fraction",
+      "upper_bound": 0.3
+    }
+  ]
+}
