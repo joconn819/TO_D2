@@ -31,6 +31,77 @@ int main(int argc, char **argv)
       problem.stress_constraint->aggregation =
         topd2::ElasticityKsStressAggregation::volume_normalized_log_mean_exp;
       const auto base = topd2::optimize_elasticity_gmsh_l_bracket(problem, false);
+      auto portable_problem = problem;
+      portable_problem.portable_matrix_free = true;
+      portable_problem.solver = topd2::LinearSolverType::cg_jacobi;
+      portable_problem.solver_options.relative_tolerance = 1e-9;
+      portable_problem.solver_options.maximum_iterations = 10000;
+#if defined(KOKKOS_ENABLE_CUDA)
+      constexpr bool portable_cuda = true;
+#else
+      constexpr bool portable_cuda = false;
+#endif
+      const auto portable = topd2::optimize_elasticity_gmsh_l_bracket(
+        portable_problem, portable_cuda);
+      const auto relative_gap = [](double a, double b) {
+        return std::abs(a-b) / std::max(1., std::abs(b));
+      };
+      double objective_gradient_gap = 0., stress_gradient_gap = 0.;
+      if (relative_gap(portable.initial_compliance, base.initial_compliance) > 1e-7 ||
+          relative_gap(portable.initial_ks_von_mises_stress,
+                       base.initial_ks_von_mises_stress) > 1e-7)
+        throw std::runtime_error("portable Gmsh response mismatch");
+      for (unsigned int i = 0; i < base.active_cells; ++i)
+        {
+          objective_gradient_gap = std::max(objective_gradient_gap,
+            relative_gap(portable.initial_design_objective_gradient[i],
+                         base.initial_design_objective_gradient[i]));
+          stress_gradient_gap = std::max(stress_gradient_gap,
+            relative_gap(portable.initial_design_stress_gradient[i],
+                         base.initial_design_stress_gradient[i]));
+        }
+      if (objective_gradient_gap > 1e-6 || stress_gradient_gap > 1e-6)
+        throw std::runtime_error("portable Gmsh sensitivity mismatch");
+      std::cout << std::setprecision(12)
+                << "portable_compliance_gap="
+                << relative_gap(portable.initial_compliance, base.initial_compliance)
+                << " portable_stress_gap="
+                << relative_gap(portable.initial_ks_von_mises_stress,
+                                base.initial_ks_von_mises_stress)
+                << " portable_objective_gradient_gap=" << objective_gradient_gap
+                << " portable_stress_gradient_gap=" << stress_gradient_gap
+                << " portable_residual=" << portable.relative_solve_residual << '\n';
+      portable_problem.maximum_iterations = 2;
+      const auto portable_updates = topd2::optimize_elasticity_gmsh_l_bracket(
+        portable_problem, portable_cuda);
+      if (portable_updates.history.size() != 3 ||
+          portable_updates.final_compliance >= portable_updates.initial_compliance)
+        throw std::runtime_error("portable Gmsh repeated solve failed");
+      auto strain_problem = problem;
+      strain_problem.plane_stress = false;
+      strain_problem.stress_constraint.reset();
+      for (unsigned int i = 0; i < base.active_cells; ++i)
+        strain_problem.initial_design_active_cell_order.push_back(
+          .4 + .05 * std::sin(.37 * (i+1)));
+      const auto strain_reference = topd2::optimize_elasticity_gmsh_l_bracket(
+        strain_problem, false);
+      strain_problem.portable_matrix_free = true;
+      strain_problem.solver = topd2::LinearSolverType::cg;
+      strain_problem.solver_options.relative_tolerance = 1e-9;
+      strain_problem.solver_options.maximum_iterations = 10000;
+      const auto strain_portable = topd2::optimize_elasticity_gmsh_l_bracket(
+        strain_problem, portable_cuda);
+      double strain_gradient_gap = 0.;
+      for (unsigned int i = 0; i < base.active_cells; ++i)
+        strain_gradient_gap = std::max(strain_gradient_gap,
+          relative_gap(strain_portable.initial_design_objective_gradient[i],
+                       strain_reference.initial_design_objective_gradient[i]));
+      const double strain_gap = relative_gap(strain_portable.initial_compliance,
+                                             strain_reference.initial_compliance);
+      if (strain_gap > 1e-7 || strain_gradient_gap > 1e-6)
+        throw std::runtime_error("portable plane strain mismatch");
+      std::cout << "portable_plane_strain_gap=" << strain_gap
+                << " portable_plane_strain_gradient_gap=" << strain_gradient_gap << '\n';
       if (std::abs(base.initial_ks_von_mises_stress -
                    27.26575981655137) > 1e-8)
         throw std::runtime_error("independent stress reference mismatch");

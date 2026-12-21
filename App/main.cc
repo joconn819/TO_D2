@@ -3782,6 +3782,11 @@ int main(int argc, char **argv)
           problem.maximum_iterations = nonnegative_integer(
             options, "--iterations", problem.maximum_iterations);
           problem.solver = selected_solver(options);
+          const auto gmsh_operator = selected_operator_representation(options);
+          if (gmsh_operator == topd2::LinearOperatorRepresentation::matrix_free_cpu)
+            throw std::invalid_argument("Gmsh elasticity supports assembled or matrix_free");
+          problem.portable_matrix_free =
+            gmsh_operator == topd2::LinearOperatorRepresentation::matrix_free;
           problem.solver_options.relative_tolerance = optional_finite_number(
             options, "--solver-tolerance",
             problem.solver_options.relative_tolerance);

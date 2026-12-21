@@ -55,6 +55,7 @@ add_executable(topd2
   Models/ElasticitySANDOptimizationCallbacks.cc
   Models/ElasticitySANDOptimization.cc
   Models/ElasticityGmshOptimization.cc
+  Models/PortableElasticityGmsh.cc
   Models/LBracketStress3D.cc
   Models/LBracketStress3DOptimization.cc
   Models/ElasticityGmshSolidReanalysis.cc
@@ -203,8 +204,7 @@ if(BUILD_TESTING)
   add_executable(test_elasticity_gmsh_solid_reanalysis
     tests/test_elasticity_gmsh_solid_reanalysis.cc
     Models/Elasticity.cc
-    Models/ElasticityGmshSolidReanalysis.cc
-    Models/ElasticityGmshOptimization.cc)
+    Models/ElasticityGmshSolidReanalysis.cc)
   deal_ii_setup_target(test_elasticity_gmsh_solid_reanalysis)
   target_compile_definitions(test_elasticity_gmsh_solid_reanalysis PRIVATE
     TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
@@ -259,7 +259,8 @@ if(BUILD_TESTING)
   set_tests_properties(l_bracket_stress_3d l_bracket_stress_3d_refined PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1")
   add_executable(test_gmsh_l_bracket_stress
-    tests/test_gmsh_l_bracket_stress.cc Models/ElasticityGmshOptimization.cc)
+    tests/test_gmsh_l_bracket_stress.cc Models/ElasticityGmshOptimization.cc
+    Models/PortableElasticityGmsh.cc)
   deal_ii_setup_target(test_gmsh_l_bracket_stress)
   target_link_libraries(test_gmsh_l_bracket_stress Kokkos::kokkos)
   target_compile_definitions(test_gmsh_l_bracket_stress PRIVATE

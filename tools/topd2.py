@@ -418,6 +418,7 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         "--solver-max-iterations",
         str(case["solver_options"]["maximum_iterations"]),
     ]
+    command.extend(["--operator-representation", case["operator_representation"]])
     if initial_csv is not None:
         command.extend(["--initial-design-csv", str(initial_csv),
                         "--initial-design-structured-order", "true"])

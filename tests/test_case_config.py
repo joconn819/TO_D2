@@ -303,6 +303,15 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "upper_bound must be positive"):
             load_case(self.write_case_in_cases_directory(data))
 
+    def test_gmsh_l_bracket_portable_operator(self):
+        data = json.loads((ROOT / "cases" / "l-bracket-20x20-portable-ks-stress.json").read_text())
+        resolved = load_case(self.write_case_in_cases_directory(data))
+        self.assertEqual(resolved["operator_representation"], "matrix_free")
+        self.assertEqual(resolved["linear_solver"], "CGJacobi")
+        data["linear_solver"] = "SparseDirectUMFPACK"
+        with self.assertRaises(CaseConfigError):
+            load_case(self.write_case_in_cases_directory(data))
+
     def test_accepts_gmsh_l_bracket_realization_from_named_boundary_groups(self):
         data = json.loads((ROOT / "cases" / "l-bracket-40x40.json").read_text())
         data["realization"]["enabled"] = True

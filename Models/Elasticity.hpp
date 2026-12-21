@@ -143,6 +143,8 @@ namespace topd2
     // and sensitivity evaluation only.
     std::vector<double> initial_design_active_cell_order;
     bool initial_design_structured_order = false;
+    // Use the portable Q1 operator for state and stress-adjoint solves.
+    bool portable_matrix_free = false;
     LinearSolverType solver = LinearSolverType::sparse_direct;
     LinearSolverOptions solver_options;
   };

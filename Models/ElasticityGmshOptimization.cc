@@ -1,4 +1,5 @@
 #include "ElasticityGmshDesignExport.hpp"
+#include "PortableElasticityGmsh.hpp"
 
 #include "Material.hpp"
 #include "../Responses/ElasticityStress.hpp"
@@ -27,8 +28,10 @@
 #include <cmath>
 #include <fstream>
 #include <limits>
+#include <memory>
 #include <numeric>
 #include <stdexcept>
+#include <type_traits>
 #include <vector>
 
 namespace topd2
@@ -94,6 +97,14 @@ namespace topd2
         throw std::invalid_argument("invalid L-bracket stress constraint");
       if (!Kokkos::is_initialized())
         throw std::logic_error("Kokkos must be initialized before optimization");
+      if (problem.portable_matrix_free &&
+          problem.solver != LinearSolverType::cg &&
+          problem.solver != LinearSolverType::cg_jacobi)
+        throw std::invalid_argument("portable Gmsh elasticity requires CG or CGJacobi");
+      if (problem.portable_matrix_free &&
+          !std::is_same_v<ExecutionSpace, Kokkos::DefaultExecutionSpace>)
+        throw std::invalid_argument(
+          "portable Gmsh elasticity requires the build's default execution space");
 
       Triangulation<2> triangulation;
       std::ifstream input(problem.mesh_file);
@@ -256,11 +267,19 @@ namespace topd2
         throw std::runtime_error("integrated Gmsh load does not match resultant");
 
       DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
-      DoFTools::make_sparsity_pattern(dof_handler, dynamic_sparsity,
-                                      constraints, false);
       SparsityPattern sparsity;
-      sparsity.copy_from(dynamic_sparsity);
-      SparseMatrix<double> system_matrix(sparsity);
+      SparseMatrix<double> system_matrix;
+      std::unique_ptr<PortableElasticityGmsh> portable;
+      if (problem.portable_matrix_free)
+        portable = std::make_unique<PortableElasticityGmsh>(
+          dof_handler, constraints, mu, lambda);
+      else
+        {
+          DoFTools::make_sparsity_pattern(dof_handler, dynamic_sparsity,
+                                          constraints, false);
+          sparsity.copy_from(dynamic_sparsity);
+          system_matrix.reinit(sparsity);
+        }
       Vector<double> system_rhs(dof_handler.n_dofs());
       Vector<double> solution(dof_handler.n_dofs());
       Vector<double> local_rhs(dofs_per_cell);
@@ -332,8 +351,9 @@ namespace topd2
         for (unsigned int i = 0; i < n_cells; ++i)
           evaluation.volume += host_density(i) * measures[i];
 
-        system_matrix = 0.0;
+        if (!portable) system_matrix = 0.0;
         system_rhs = 0.0;
+        std::vector<double> stiffness_values(portable ? n_cells : 0);
         for (unsigned int cell_index = 0; cell_index < n_cells; ++cell_index)
           {
             const double rho = host_density(cell_index);
@@ -341,39 +361,66 @@ namespace topd2
               rho, 1.0, stiffness_floor, problem.simp_penalty, 0.0,
               MaterialInterpolation::simp);
             for (unsigned int i = 0; i < dofs_per_cell; ++i)
-              for (unsigned int j = 0; j < dofs_per_cell; ++j)
-                cell_matrix(i, j) = stiffness_factor *
-                  cells[cell_index].unit_stiffness[
-                    static_cast<std::size_t>(i) * dofs_per_cell + j];
-            for (unsigned int i = 0; i < dofs_per_cell; ++i)
               local_rhs(i) = cells[cell_index].load[i];
-            constraints.distribute_local_to_global(
-              cell_matrix, local_rhs, cells[cell_index].dofs,
-              system_matrix, system_rhs);
+            if (portable)
+              {
+                stiffness_values[cell_index] = stiffness_factor;
+                constraints.distribute_local_to_global(
+                  local_rhs, cells[cell_index].dofs, system_rhs);
+              }
+            else
+              {
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                    cell_matrix(i, j) = stiffness_factor *
+                      cells[cell_index].unit_stiffness[
+                        static_cast<std::size_t>(i) * dofs_per_cell + j];
+                constraints.distribute_local_to_global(
+                  cell_matrix, local_rhs, cells[cell_index].dofs,
+                  system_matrix, system_rhs);
+              }
           }
         solution = 0.0;
-        const LinearSolveDiagnostics solve = solve_linear_system(
-          system_matrix, system_rhs, solution, problem.solver,
-          problem.solver_options);
-        constraints.distribute(solution);
-        evaluation.compliance = system_rhs * solution;
-        evaluation.residual = solve.relative_residual;
+        if (portable)
+          {
+            portable->set_stiffness(stiffness_values);
+            evaluation.residual = portable->solve(system_rhs, solution,
+              problem.solver_options.relative_tolerance,
+              problem.solver_options.maximum_iterations,
+              problem.solver == LinearSolverType::cg_jacobi,
+              problem.stress_constraint.has_value());
+          }
+        else
+          evaluation.residual = solve_linear_system(
+            system_matrix, system_rhs, solution, problem.solver,
+            problem.solver_options).relative_residual;
+        if (!portable || problem.stress_constraint)
+          constraints.distribute(solution);
+        evaluation.compliance = portable ? portable->state_work() :
+          system_rhs * solution;
+        const auto portable_energy = portable ? portable->unit_energies() :
+          std::vector<double>();
         evaluation.physical_gradient.assign(n_cells, 0.0);
         for (unsigned int cell_index = 0; cell_index < n_cells; ++cell_index)
           {
-            for (unsigned int i = 0; i < dofs_per_cell; ++i)
-              local_solution(i) =
-                solution(cells[cell_index].dofs[i]);
-            for (unsigned int i = 0; i < dofs_per_cell; ++i)
+            double unit_energy = 0.;
+            if (portable)
+              unit_energy = portable_energy[cell_index];
+            else
               {
-                double value = 0.0;
-                for (unsigned int j = 0; j < dofs_per_cell; ++j)
-                  value += cells[cell_index].unit_stiffness[
-                    static_cast<std::size_t>(i) * dofs_per_cell + j] *
-                    local_solution(j);
-                local_product(i) = value;
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  local_solution(i) = solution(cells[cell_index].dofs[i]);
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  {
+                    double value = 0.0;
+                    for (unsigned int j = 0; j < dofs_per_cell; ++j)
+                      value += cells[cell_index].unit_stiffness[
+                        static_cast<std::size_t>(i) * dofs_per_cell + j] *
+                        local_solution(j);
+                    local_product(i) = value;
+                  }
+                unit_energy = local_solution * local_product;
               }
-            const double unit_energy = local_solution * local_product;
             const double derivative = material_stiffness_derivative(
               host_density(cell_index), 1.0, stiffness_floor,
               problem.simp_penalty, 0.0, MaterialInterpolation::simp);
@@ -432,8 +479,14 @@ namespace topd2
               }
             auto adjoint_options = problem.solver_options;
             adjoint_options.use_initial_guess = false;
-            solve_linear_system(system_matrix, response_rhs, adjoint,
-                                problem.solver, adjoint_options);
+            if (portable)
+              portable->solve(response_rhs, adjoint,
+                adjoint_options.relative_tolerance,
+                adjoint_options.maximum_iterations,
+                problem.solver == LinearSolverType::cg_jacobi);
+            else
+              solve_linear_system(system_matrix, response_rhs, adjoint,
+                                  problem.solver, adjoint_options);
             constraints.distribute(adjoint);
             evaluation.stress_gradient.assign(n_cells, 0.);
             sample_index = 0;

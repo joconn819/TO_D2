@@ -2000,12 +2000,14 @@ def load_case(path):
             resolved["physics"] == "heat"
             or (
                 resolved["physics"] == "elasticity"
-                and resolved["benchmark"] == "cantilever"
+                and (resolved["benchmark"] == "cantilever" or
+                     (resolved["benchmark"] == "l_bracket" and
+                      resolved["mesh"]["type"] == "gmsh"))
             )
         )
         if not matrix_free_supported:
             raise CaseConfigError(
-                "matrix_free is supported for heat and elasticity cantilever only"
+                "matrix_free is supported for heat, elasticity cantilever, and Gmsh L-brackets"
             )
         if resolved["linear_solver"] not in {"CG", "CGJacobi"}:
             raise CaseConfigError(
@@ -2454,7 +2456,9 @@ def load_case(path):
                     resolved["discretization"]["polynomial_degree"] != 1 or
                     resolved["discretization"]["kinematics"] not in
                       {"plane_stress", "plane_strain"} or
-                    resolved["operator_representation"] != "assembled" or
+                    resolved["operator_representation"] not in {"assembled", "matrix_free"} or
+                    (resolved["operator_representation"] == "matrix_free" and
+                     resolved["linear_solver"] not in {"CG", "CGJacobi"}) or
                     resolved["optimization"]["design_filter"] !=
                       "two_field_density" or
                     resolved["optimization"]["filter_storage"] != "csr" or
@@ -2472,7 +2476,7 @@ def load_case(path):
                     resolved["domain_regions"]):
                 raise CaseConfigError(
                     "Gmsh l_bracket currently requires 2D Q1 plane elasticity, "
-                    "NAND, MMA, SIMP, assembled operators, two_field_density, "
+                    "NAND, MMA, SIMP, assembled or portable CG operators, two_field_density, "
                     "and no response constraints, load cases, or domain regions"
                 )
             if mesh["refinement_level"] != 0:
