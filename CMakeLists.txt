@@ -1956,6 +1956,14 @@ if(BUILD_TESTING)
   if(Kokkos_ENABLE_CUDA)
     list(APPEND _geometry_backends cuda)
   endif()
+  foreach(_geometry_backend IN LISTS _geometry_backends)
+    add_test(NAME geometry_elasticity_box_3d_${_geometry_backend}
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_box_geometry.py"
+        --executable "$<TARGET_FILE:topd2>" --backend "${_geometry_backend}")
+    set_tests_properties(geometry_elasticity_box_3d_${_geometry_backend}
+      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT
+      "DEAL_II_NUM_THREADS=1;OMP_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
+  endforeach()
   foreach(_geometry_case_name IN LISTS _geometry_case_names)
     set(_geometry_case_file
       "${CMAKE_SOURCE_DIR}/cases/${_geometry_case_name}.json")

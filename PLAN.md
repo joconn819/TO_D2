@@ -1,5 +1,17 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 4.A.1 generated cantilever box verified.**
+Physical origins and extents now pass through optimization, VTU, in-memory
+realization and sharp replay. The anisotropic, translated, origin and
+double-length checks pass on Serial and CUDA with identical density
+exports, masks and STL bytes. Independent Q1 relative compliance errors
+stay below 2.2e−8. Thresholding retains 111/128 cells and exceeds 40%.
+[Report and commands](benchmarks/generated-box-geometry.md). Serial
+geometry CTest passed 5/5 and the CUDA tree passed 2/2 box tests.
+Python discovery passed 465 tests. Next run 4.A.2 heat on the same
+geometry, then check the half-MBB and centered-sink rules. Keep the
+documented Stage 2 convergence and cost stops in force.
+
 **December 21 checkpoint — 3.B.1 independent control audit.** Exposed
 face protection and intermediate manifold checks are active. Four separate
 controls give a common verified tagged solid. CAD self-interference,

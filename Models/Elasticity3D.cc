@@ -305,7 +305,8 @@ namespace topd2
       const std::vector<double> &material_scales = {},
       const std::vector<double> &poisson_ratios = {},
       const ElasticityBodyForceGrid3D *body_force = nullptr,
-      const DisplacementObjective3D *objective = nullptr)
+      const DisplacementObjective3D *objective = nullptr,
+      const DomainGeometry3D &domain = {})
     {
       using namespace dealii;
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
@@ -357,9 +358,10 @@ namespace topd2
         if (!(std::isfinite(value) && value >= 0.001 && value <= 1.0))
           throw std::invalid_argument("3D elasticity densities must be in [0.001, 1]");
 
-      constexpr double width = 2.0;
-      constexpr double height = 1.0;
-      constexpr double depth = 1.0;
+      if (!domain.is_valid())
+        throw std::invalid_argument("invalid 3D elasticity domain");
+      const auto &[width, height, depth] = domain.extent;
+      const auto &[ox, oy, oz] = domain.origin;
       if (body_force)
         {
           const auto &g = *body_force;
@@ -367,17 +369,17 @@ namespace topd2
               static_cast<std::size_t>(g.nx) * g.ny * g.nz != g.values.size() ||
               g.values.size() > 4096 || nx % (g.nx-1) ||
               ny % (g.ny-1) || nz % (g.nz-1) ||
-              std::abs(g.lower[0]) > 1e-12 || std::abs(g.lower[1]) > 1e-12 ||
-              std::abs(g.lower[2]) > 1e-12 ||
-              std::abs(g.upper[0]-width) > 1e-12 ||
-              std::abs(g.upper[1]-height) > 1e-12 ||
-              std::abs(g.upper[2]-depth) > 1e-12 ||
+              std::abs(g.lower[0]-ox) > 1e-12 || std::abs(g.lower[1]-oy) > 1e-12 ||
+              std::abs(g.lower[2]-oz) > 1e-12 ||
+              std::abs(g.upper[0]-domain.position(0, 1.)) > 1e-12 ||
+              std::abs(g.upper[1]-domain.position(1, 1.)) > 1e-12 ||
+              std::abs(g.upper[2]-domain.position(2, 1.)) > 1e-12 ||
               std::any_of(g.values.begin(), g.values.end(), [](const auto &v) {
                 return !std::isfinite(v[0]) || !std::isfinite(v[1]) || !std::isfinite(v[2]);
               }))
             throw std::invalid_argument("invalid aligned 3D Cartesian body-force grid");
         }
-      constexpr double tolerance = 1e-12;
+      const double tolerance = domain.tolerance();
       const bool use_mg = operator_representation ==
         LinearOperatorRepresentation::matrix_free_cpu && solver == LinearSolverType::cg_mg;
       if (use_mg && (ny < 2 || (ny & (ny - 1)) || nx != 2 * ny || nz != ny))
@@ -387,7 +389,7 @@ namespace topd2
       if (use_mg)
         {
           GridGenerator::subdivided_hyper_rectangle(
-            triangulation, {2, 1, 1}, Point<3>(0, 0, 0), Point<3>(width, height, depth));
+            triangulation, {2, 1, 1}, Point<3>(ox, oy, oz), Point<3>(ox+width, oy+height, oz+depth));
           unsigned int levels = 0;
           for (unsigned int n = ny; n > 1; n /= 2)
             ++levels;
@@ -395,14 +397,14 @@ namespace topd2
         }
       else
         GridGenerator::subdivided_hyper_rectangle(
-          triangulation, {nx, ny, nz}, Point<3>(0, 0, 0), Point<3>(width, height, depth));
+          triangulation, {nx, ny, nz}, Point<3>(ox, oy, oz), Point<3>(ox+width, oy+height, oz+depth));
       for (const auto &cell : triangulation.cell_iterators())
         for (const auto &face : cell->face_iterators())
           if (face->at_boundary())
             {
-              if (std::abs(face->center()[0]) < tolerance)
+              if (std::abs(face->center()[0] - ox) < tolerance)
                 face->set_boundary_id(1);
-              else if (std::abs(face->center()[0] - width) < tolerance)
+              else if (std::abs(face->center()[0] - (ox+width)) < tolerance)
                 face->set_boundary_id(2);
             }
 
@@ -504,9 +506,9 @@ namespace topd2
       for (const auto &cell : dof_handler.active_cell_iterators())
         {
           const auto c = cell->center();
-          const unsigned int x = std::min(nx-1, unsigned(c[0] * nx / width));
-          const unsigned int y = std::min(ny-1, unsigned(c[1] * ny / height));
-          const unsigned int z = std::min(nz-1, unsigned(c[2] * nz / depth));
+          const unsigned int x = std::min(nx-1, unsigned((c[0] - ox) * nx / width));
+          const unsigned int y = std::min(ny-1, unsigned((c[1] - oy) * ny / height));
+          const unsigned int z = std::min(nz-1, unsigned((c[2] - oz) * nz / depth));
           design_index_by_active[cell->active_cell_index()] = use_mg ?
             (z * ny + y) * nx + x : cell->active_cell_index();
         }
@@ -528,10 +530,10 @@ namespace topd2
             if (face->at_boundary() && face->boundary_id() == 2)
               integrated_patch_area += add_clipped_vertical_traction_3d(
                 finite_element, cell,
-                clipped_face_patch_3d(cell, patch_y_min * height,
-                                      patch_y_max * height,
-                                      patch_z_min * depth,
-                                      patch_z_max * depth),
+                clipped_face_patch_3d(cell, domain.position(1, patch_y_min),
+                                      domain.position(1, patch_y_max),
+                                      domain.position(2, patch_z_min),
+                                      domain.position(2, patch_z_max)),
                 face_quadrature, vertical_traction, cell_rhs);
           if (body_force)
             {
@@ -589,9 +591,9 @@ namespace topd2
         for (const auto &cell : dof_handler.active_cell_iterators())
           {
             const auto center = cell->center();
-            if (std::min(nx-1, unsigned(center[0]*nx/width)) != target[0] ||
-                std::min(ny-1, unsigned(center[1]*ny/height)) != target[1] ||
-                std::min(nz-1, unsigned(center[2]*nz/depth)) != target[2])
+            if (std::min(nx-1, unsigned((center[0]-ox)*nx/width)) != target[0] ||
+                std::min(ny-1, unsigned((center[1]-oy)*ny/height)) != target[1] ||
+                std::min(nz-1, unsigned((center[2]-oz)*nz/depth)) != target[2])
               continue;
             cell->get_dof_indices(indices);
             if (objective->magnitude)
@@ -781,7 +783,7 @@ namespace topd2
       const unsigned int nx, const unsigned int ny, const unsigned int nz,
       const DomainRegions3D &regions,
       const ElasticityLoadPatch3D &load_patch,
-      const double poisson_ratio)
+      const double poisson_ratio, const DomainGeometry3D &domain)
     {
       ElasticityDomainRoleMapping3D mapping;
       if (regions.empty())
@@ -793,15 +795,13 @@ namespace topd2
       std::vector<unsigned char> assigned(n_cells, 0);
       std::set<std::string> names;
       const std::array<unsigned int, 3> extent{{nx, ny, nz}};
-      const std::array<double, 3> physical_extent{{2.0, 1.0, 1.0}};
-      const std::array<double, 3> spacing{{2.0 / nx, 1.0 / ny, 1.0 / nz}};
-      const auto aligned_index = [&extent, &spacing, &physical_extent](
+      const auto aligned_index = [&extent, &domain](
         const double coordinate, const unsigned int axis) {
-        if (!std::isfinite(coordinate) || coordinate < 0.0 ||
-            coordinate > physical_extent[axis])
+        if (!std::isfinite(coordinate) || coordinate < domain.origin[axis] - domain.tolerance() ||
+            coordinate > domain.position(axis, 1.) + domain.tolerance())
           throw std::invalid_argument(
             "3D elasticity domain region bounds must lie inside the generated cantilever");
-        const double position = coordinate / spacing[axis];
+        const double position = (coordinate-domain.origin[axis]) * extent[axis] / domain.extent[axis];
         const auto index = static_cast<long long>(std::llround(position));
         if (index < 0 || index > extent[axis] ||
             std::abs(position - static_cast<double>(index)) > 1e-9)
@@ -922,7 +922,8 @@ namespace topd2
       const unsigned int polynomial_degree, const bool on_the_fly_filter,
       const DomainRegions3D &domain_regions,
       const std::vector<double> &initial_design,
-      const DisplacementObjective3D *objective = nullptr)
+      const DisplacementObjective3D *objective = nullptr,
+      const DomainGeometry3D &domain = {})
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
@@ -1015,11 +1016,13 @@ namespace topd2
       const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
       if (n_cells > static_cast<std::size_t>(std::numeric_limits<int>::max()))
         throw std::invalid_argument("3D elasticity grid is too large");
-      constexpr double width = 2.0;
-      constexpr double total_volume = 2.0;
+      if (!domain.is_valid())
+        throw std::invalid_argument("invalid 3D elasticity domain");
+      const auto &[width, height, depth] = domain.extent;
+      const double total_volume = domain.volume();
       const double void_fraction = minimum_stiffness_ratio;
       const auto role_mapping = resolve_elasticity_domain_roles_3d(
-        nx, ny, nz, domain_regions, active_load_cases.front().patch, poisson_ratio);
+        nx, ny, nz, domain_regions, active_load_cases.front().patch, poisson_ratio, domain);
       const bool has_domain_regions = !domain_regions.empty();
       const std::size_t n_design = has_domain_regions ?
         role_mapping.active_cells.size() : n_cells;
@@ -1044,8 +1047,8 @@ namespace topd2
       double current_projection_beta = projection.beta;
       const double cell_volume = total_volume / n_cells;
       DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
-                                             width / nx, 1.0 / ny,
-                                             1.0 / nz, filter_radius, on_the_fly_filter);
+                                             width / nx, height / ny,
+                                             depth / nz, filter_radius, on_the_fly_filter);
       Kokkos::View<double *, MemorySpace> design("elasticity_3d_design", n_design);
       Kokkos::View<double *, MemorySpace> updated("elasticity_3d_updated", n_design);
       Kokkos::View<double *, MemorySpace> cell_volumes(
@@ -1227,7 +1230,7 @@ namespace topd2
               material_interpolation, current_ramp_parameter, load_case.patch,
               polynomial_degree, role_mapping.material_scales,
               role_mapping.poisson_ratios,
-              load_case.body_force ? &*load_case.body_force : nullptr, objective);
+              load_case.body_force ? &*load_case.body_force : nullptr, objective, domain);
             linear_solve_history.push_back({linear_solve_evaluation++,
                                             linear_solve_optimization_iteration,
                                             linear_solve_phase,
@@ -1282,8 +1285,8 @@ namespace topd2
           regularization_value =
             evaluate_density_regularization_design_gradient<ExecutionSpace>(
               filter, unprojected, reported, physical_sensitivity,
-              regularization_sensitivity, nx, ny, nz, width / nx, 1.0 / ny,
-              1.0 / nz, cell_volume, current_regularization, sensitivity_filter,
+              regularization_sensitivity, nx, ny, nz, width / nx, height / ny,
+              depth / nz, cell_volume, current_regularization, sensitivity_filter,
               projection.enabled, current_projection_beta,
               thresholds.intermediate);
         const auto host_regularization_sensitivity =
@@ -1699,7 +1702,7 @@ namespace topd2
     const double vertical_traction,
     const LinearSolverType solver_type,
     const LinearSolverOptions &solver_options,
-    const ElasticityLoadPatch3D &load_patch)
+    const ElasticityLoadPatch3D &load_patch, const DomainGeometry3D &domain)
   {
     using namespace dealii;
     const std::size_t nx = subdivisions_x;
@@ -1798,24 +1801,25 @@ namespace topd2
     const double z_max = load_patch.center_z + 0.5 * load_patch.width_z;
     bool has_support = false;
     bool has_load = false;
-    constexpr double width = 2.0;
-    constexpr double height = 1.0;
-    constexpr double depth = 1.0;
-    constexpr double coordinate_tolerance = 1e-12;
+    if (!domain.is_valid())
+      throw std::invalid_argument("invalid 3D solid domain");
+    const auto &[width, height, depth] = domain.extent;
+    const auto &[ox, oy, oz] = domain.origin;
+    const double coordinate_tolerance = domain.tolerance();
     Triangulation<3> full_grid;
     GridGenerator::subdivided_hyper_rectangle(
       full_grid,
       {subdivisions_x, subdivisions_y, subdivisions_z},
-      Point<3>(0.0, 0.0, 0.0), Point<3>(width, height, depth));
+      Point<3>(ox, oy, oz), Point<3>(ox+width, oy+height, oz+depth));
     std::set<Triangulation<3>::active_cell_iterator> cells_to_remove;
     for (const auto &cell : full_grid.active_cell_iterators())
       {
         const unsigned int x = static_cast<unsigned int>(std::llround(
-          cell->center()[0] / width * subdivisions_x - 0.5));
+          (cell->center()[0] - ox) / width * subdivisions_x - 0.5));
         const unsigned int y = static_cast<unsigned int>(std::llround(
-          cell->center()[1] / height * subdivisions_y - 0.5));
+          (cell->center()[1] - oy) / height * subdivisions_y - 0.5));
         const unsigned int z = static_cast<unsigned int>(std::llround(
-          cell->center()[2] / depth * subdivisions_z - 0.5));
+          (cell->center()[2] - oz) / depth * subdivisions_z - 0.5));
         if (x >= subdivisions_x || y >= subdivisions_y || z >= subdivisions_z)
           throw std::runtime_error("could not map 3D solid cell to source mask");
         if (!cell_mask_zyx[index(x, y, z)])
@@ -1829,16 +1833,16 @@ namespace topd2
         if (face->at_boundary())
           {
             const double x = face->center()[0];
-            if (std::abs(x) <= coordinate_tolerance)
+            if (std::abs(x - ox) <= coordinate_tolerance)
               {
                 face->set_boundary_id(1);
                 has_support = true;
               }
-            else if (std::abs(x - width) <= coordinate_tolerance)
+            else if (std::abs(x - (ox+width)) <= coordinate_tolerance)
               {
                 const auto intersection = clipped_face_patch_3d(
-                  cell, y_min * height, y_max * height,
-                  z_min * depth, z_max * depth);
+                  cell, domain.position(1, y_min), domain.position(1, y_max),
+                  domain.position(2, z_min), domain.position(2, z_max));
                 if (intersection.area() > 0.0)
                   {
                     face->set_boundary_id(2);
@@ -1896,8 +1900,8 @@ namespace topd2
           if (face->at_boundary() && face->boundary_id() == 2)
             {
               const auto intersection = clipped_face_patch_3d(
-                cell, y_min * height, y_max * height,
-                z_min * depth, z_max * depth);
+                cell, domain.position(1, y_min), domain.position(1, y_max),
+                domain.position(2, z_min), domain.position(2, z_max));
               const double area = add_clipped_vertical_traction_3d(
                 finite_element, cell, intersection, face_quadrature,
                 vertical_traction, cell_rhs);
@@ -1986,7 +1990,7 @@ namespace topd2
     const ElasticityLoadPatch3D &patch, const double change_tolerance,
     const double minimum_stiffness_ratio, const double minimum_density,
     const unsigned int polynomial_degree, const bool on_the_fly_filter,
-    const DisplacementObjective3D &objective)
+    const DisplacementObjective3D &objective, const DomainGeometry3D &domain)
   {
     if (!std::isfinite(objective.scale) || objective.scale <= 0.0 ||
         (objective.constraint && (!std::isfinite(objective.upper_bound) ||
@@ -2002,7 +2006,7 @@ namespace topd2
         solver_options, representation, OptimizerType::moving_asymptotes,
         false, penalty, penalty, 0, MaterialInterpolation::simp, 3.0, -1.0, 0,
         {}, {}, patch, {}, change_tolerance, minimum_stiffness_ratio,
-        minimum_density, polynomial_degree, on_the_fly_filter, {}, {}, &objective);
+        minimum_density, polynomial_degree, on_the_fly_filter, {}, {}, &objective, domain);
     };
     if (use_cuda)
       {
@@ -2048,7 +2052,7 @@ namespace topd2
     const std::vector<ElasticityLoadCase3D> &load_cases,
     const unsigned int polynomial_degree, const bool on_the_fly_filter,
     const DomainRegions3D &domain_regions,
-    const std::vector<double> &initial_design)
+    const std::vector<double> &initial_design, const DomainGeometry3D &domain)
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
@@ -2090,7 +2094,7 @@ namespace topd2
                                                   polynomial_degree,
                                                   on_the_fly_filter,
                                                   domain_regions,
-                                                  initial_design);
+                                                  initial_design, nullptr, domain);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -2127,7 +2131,7 @@ namespace topd2
                                                 polynomial_degree,
                                                 on_the_fly_filter,
                                                 domain_regions,
-                                                initial_design);
+                                                initial_design, nullptr, domain);
   }
 
   ElasticityComplianceResult
@@ -2165,13 +2169,13 @@ namespace topd2
     const unsigned int subdivisions_y,
     const unsigned int subdivisions_z,
     const std::vector<double> &physical_density,
-    const std::string &file_path)
+    const std::string &file_path, const DomainGeometry3D &domain)
   {
     using namespace dealii;
     const std::size_t n_cells = static_cast<std::size_t>(subdivisions_x) *
       subdivisions_y * subdivisions_z;
     if (subdivisions_x == 0 || subdivisions_y == 0 || subdivisions_z == 0 ||
-        file_path.empty() || physical_density.size() != n_cells)
+        !domain.is_valid() || file_path.empty() || physical_density.size() != n_cells)
       throw std::invalid_argument("invalid 3D elasticity density output inputs");
     for (const double density : physical_density)
       if (!std::isfinite(density) || density < 0.0 || density > 1.0)
@@ -2181,7 +2185,8 @@ namespace topd2
     GridGenerator::subdivided_hyper_rectangle(
       triangulation,
       {subdivisions_x, subdivisions_y, subdivisions_z},
-      Point<3>(0.0, 0.0, 0.0), Point<3>(2.0, 1.0, 1.0));
+      Point<3>(domain.origin[0], domain.origin[1], domain.origin[2]),
+      Point<3>(domain.position(0, 1.), domain.position(1, 1.), domain.position(2, 1.)));
     FE_Q<3> finite_element(1);
     DoFHandler<3> dof_handler(triangulation);
     dof_handler.distribute_dofs(finite_element);

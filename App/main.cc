@@ -3174,26 +3174,15 @@ namespace
     const auto spacing = read_triplet(mesh.get_child("spacing"), "mesh spacing");
     const auto physical_dimensions = read_triplet(
       mesh.get_child("physical_dimensions"), "mesh physical dimensions");
-    if (dimensions[0] == 0 || dimensions[1] == 0 || dimensions[2] == 0 ||
-        mesh.get<std::string>("array_order", "") != "density[z][y][x]" ||
-        !std::isfinite(origin[0]) || !std::isfinite(origin[1]) ||
-        !std::isfinite(origin[2]) ||
-        std::abs(origin[0]) > 1e-12 || std::abs(origin[1]) > 1e-12 ||
-        std::abs(origin[2]) > 1e-12 ||
-        !std::isfinite(spacing[0]) || !std::isfinite(spacing[1]) ||
-        !std::isfinite(spacing[2]) || spacing[0] <= 0.0 ||
-        spacing[1] <= 0.0 || spacing[2] <= 0.0 ||
-        !std::isfinite(physical_dimensions[0]) ||
-        !std::isfinite(physical_dimensions[1]) ||
-        !std::isfinite(physical_dimensions[2]) ||
-        std::abs(physical_dimensions[0] - 2.0) > 1e-10 ||
-        std::abs(physical_dimensions[1] - 1.0) > 1e-10 ||
-        std::abs(physical_dimensions[2] - 1.0) > 1e-10 ||
-        std::abs(spacing[0] - 2.0 / dimensions[0]) > 1e-10 ||
-        std::abs(spacing[1] - 1.0 / dimensions[1]) > 1e-10 ||
-        std::abs(spacing[2] - 1.0 / dimensions[2]) > 1e-10)
-      throw std::invalid_argument(
-        "3D realization must match a zero-origin uniform 2×1×1 grid");
+    const topd2::DomainGeometry3D domain{origin, physical_dimensions};
+    if (!domain.is_valid() ||
+        mesh.get<std::string>("array_order", "") != "density[z][y][x]")
+      throw std::invalid_argument("invalid 3D realization geometry");
+    for (unsigned int axis = 0; axis < 3; ++axis)
+      if (!dimensions[axis] || !std::isfinite(spacing[axis]) || spacing[axis] <= 0. ||
+          std::abs(spacing[axis] * dimensions[axis] - physical_dimensions[axis]) >
+            1e-10 * physical_dimensions[axis])
+        throw std::invalid_argument("3D realization spacing does not match box dimensions");
     const std::size_t nx = dimensions[0];
     const std::size_t ny = dimensions[1];
     const std::size_t nz = dimensions[2];
@@ -3322,7 +3311,7 @@ namespace
       finite_number(options, "--young-modulus"),
       finite_number(options, "--poisson-ratio"),
       finite_number(options, "--vertical-traction"),
-      selected_solver(options), solver_options, patch);
+      selected_solver(options), solver_options, patch, domain);
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
       std::filesystem::create_directories(output_path.parent_path());
@@ -3336,6 +3325,9 @@ namespace
            << "  \"material_model\": \"three_dimensional_linear_elasticity\",\n"
            << "  \"dimensions\": [" << dimensions[0] << ", "
            << dimensions[1] << ", " << dimensions[2] << "],\n"
+           << "  \"origin\": [" << origin[0] << ", " << origin[1] << ", " << origin[2] << "],\n"
+           << "  \"physical_dimensions\": [" << physical_dimensions[0] << ", "
+           << physical_dimensions[1] << ", " << physical_dimensions[2] << "],\n"
            << "  \"dofs\": " << result.dofs << ",\n"
            << "  \"retained_voxels\": " << result.retained_cells << ",\n"
            << "  \"compliance\": " << result.compliance << ",\n"
@@ -4423,6 +4415,10 @@ int main(int argc, char **argv)
         optional_finite_number(options, "--origin-y", 0.0),
         width,
         height};
+      const topd2::DomainGeometry3D geometry_3d{
+        {{geometry_2d.origin_x, geometry_2d.origin_y,
+          optional_finite_number(options, "--origin-z", 0.0)}},
+        {{width, height, depth}}};
       const std::string benchmark = required(options, "--benchmark");
       if (report_maximum_von_mises_stress &&
           (physics != "elasticity" || dimension != 2 ||
@@ -4441,11 +4437,13 @@ int main(int argc, char **argv)
           "uniform_square_center_sink is supported in 2D only");
       if (dimension == 3)
         {
-          const double expected_width = physics == "heat" ? 1.0 : 2.0;
-          if (std::abs(width - expected_width) > 1e-12 ||
-              std::abs(height - 1.0) > 1e-12 || std::abs(depth - 1.0) > 1e-12)
-            throw std::invalid_argument(
-              "3D mesh extents do not match the selected benchmark");
+          if (!geometry_3d.is_valid())
+            throw std::invalid_argument("3D mesh origin and extents must define a finite positive box");
+          if (physics == "heat" &&
+              (std::abs(width - 1.) > 1e-12 || std::abs(height - 1.) > 1e-12 ||
+               std::abs(depth - 1.) > 1e-12 ||
+               geometry_3d.origin != std::array<double, 3>{}))
+            throw std::invalid_argument("3D heat currently requires the zero-origin unit cube");
         }
       else if (benchmark == "mbb_half" || benchmark == "mbb_full")
         {
@@ -5035,7 +5033,7 @@ int main(int argc, char **argv)
                     linear_solver, solver_options, operator_representation, penalty,
                     load_patch, change_tolerance, minimum_stiffness_ratio,
                     minimum_density, polynomial_degree, selected_on_the_fly_filter(options),
-                    *displacement_objective_3d);
+                    *displacement_objective_3d, geometry_3d);
                 }
               else
                 result = topd2::optimize_elasticity_cantilever_3d(
@@ -5071,7 +5069,7 @@ int main(int argc, char **argv)
                 elasticity_load_cases_3d,
                 polynomial_degree, selected_on_the_fly_filter(options),
                 design_regions_3d,
-                initial_design);
+                initial_design, geometry_3d);
             }
           else if (benchmark == "mbb_half")
             result = topd2::optimize_elasticity_mbb_half_beam(
@@ -5170,7 +5168,7 @@ int main(int argc, char **argv)
                   subdivisions_y,
                   subdivisions_z,
                   result.final_density,
-                  output_prefix.string() + ".vtu");
+                  output_prefix.string() + ".vtu", geometry_3d);
               else
                 topd2::write_elasticity_density_vtu(
                   subdivisions_x,

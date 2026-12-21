@@ -22,7 +22,7 @@ sys.path.insert(0, str(REALIZATION_PATH))
 from boundary_attachments import BoundaryAttachment  # noqa: E402
 from boundary_attachments_3d import BoundaryAttachment3D  # noqa: E402
 from density_input import DensityGrid2D  # noqa: E402
-from density_grid_3d import DensityGrid3D  # noqa: E402
+from density_grid_3d import DensityGrid3D, read_vtu_density_3d  # noqa: E402
 from realization_pipeline import (  # noqa: E402
     realize_gmsh_active_density_to_solid,
     realize_vtu_to_mbb_full_solid,
@@ -95,6 +95,23 @@ def _extract_density_field(case, density_field, output_prefix, source_run_id):
     output_prefix = Path(output_prefix)
     if case["dimension"] == 3:
         record_path = Path(str(output_prefix) + ".realization.json")
+        if not isinstance(density_field, DensityGrid3D):
+            density_field = read_vtu_density_3d(density_field)
+        mesh = case["mesh"]
+        counts = tuple(mesh["effective_subdivisions"])
+        origin = tuple(mesh["origin"])
+        lengths = tuple(mesh[k] for k in ("width", "height", "depth"))
+        if (counts != (density_field.nx, density_field.ny, density_field.nz) or
+                any(abs(actual_o-o) > 2e-7*max(abs(o), length) or
+                    abs(actual_l-length) > 2e-7*max(abs(o), abs(o+length), length)
+                    for o, length, actual_o, actual_l in
+                    zip(origin, lengths, density_field.origin, density_field.dimensions))):
+            raise ValueError("3D density field does not match the case box")
+        # VTUs may carry Float32 coordinates. Restore exact case bounds after
+        # checking the saved grid so both extraction routes use the same box.
+        density_field = DensityGrid3D(*counts, origin,
+                                      tuple(h/n for h, n in zip(lengths, counts)),
+                                      lengths, density_field.density)
         result = realize_vtu_to_voxel_solid(
             density_field,
             stl_path=Path(str(output_prefix) + ".stl"),
@@ -1803,6 +1820,9 @@ def main():
     if case["dimension"] == 3:
         command.extend(["--nz", str(case["mesh"]["effective_subdivisions"][2]),
                         "--depth", str(case["mesh"]["depth"])])
+        if any(case["mesh"]["origin"]):
+            for axis, value in zip("xyz", case["mesh"]["origin"]):
+                command.extend([f"--origin-{axis}", str(value)])
     if case["physics"] == "elasticity":
         command.extend(["--response-type", case["response"]["type"],
                         "--young-modulus", str(case["material"]["young_modulus"]),

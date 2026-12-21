@@ -12,7 +12,7 @@ from extrude import validate_closed_surface  # noqa: E402
 from voxel_surface import extract_voxel_surface  # noqa: E402
 
 
-def write_ascii_hex_vtu(path, densities, *, nx, ny=1, nz=1):
+def write_ascii_hex_vtu(path, densities, *, nx, ny=1, nz=1, spacing=(1, 1, 1)):
     points = []
     point_ids = {}
     cells = []
@@ -30,7 +30,7 @@ def write_ascii_hex_vtu(path, densities, *, nx, ny=1, nz=1):
                         points.append(point)
                     ids.append(point_ids[point])
                 cells.append(ids)
-    point_text = " ".join(str(value) for point in points for value in point)
+    point_text = " ".join(str(value*h) for point in points for value, h in zip(point, spacing))
     connectivity = " ".join(str(value) for cell in cells for value in cell)
     offsets = " ".join(str(8 * (index + 1)) for index in range(len(cells)))
     types = " ".join("12" for _ in cells)

@@ -14,6 +14,7 @@
 #include "../Design/DensityRegularization.hpp"
 #include "Material.hpp"
 #include "DomainGeometry.hpp"
+#include "DomainGeometry3D.hpp"
 #include "../Design/DomainRegions.hpp"
 
 #include <string>
@@ -542,7 +543,8 @@ namespace topd2
     double vertical_traction,
     LinearSolverType solver = LinearSolverType::sparse_direct,
     const LinearSolverOptions &solver_options = {},
-    const ElasticityLoadPatch3D &load_patch = {});
+    const ElasticityLoadPatch3D &load_patch = {},
+    const DomainGeometry3D &domain = {});
   ElasticityMBBResult solve_elasticity_mbb_half_beam(unsigned int subdivisions_x,
                                                      unsigned int subdivisions_y,
                                                      double young_modulus,
@@ -694,13 +696,15 @@ namespace topd2
     const std::vector<ElasticityLoadCase3D> &load_cases = {},
     unsigned int polynomial_degree = 1, bool on_the_fly_filter = false,
     const DomainRegions3D &domain_regions = {},
-    const std::vector<double> &initial_design = {});
+    const std::vector<double> &initial_design = {},
+    const DomainGeometry3D &domain = {});
   void write_elasticity_density_vtu_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
     unsigned int subdivisions_z,
     const std::vector<double> &physical_density,
-    const std::string &file_path);
+    const std::string &file_path,
+    const DomainGeometry3D &domain = {});
   void write_elasticity_optimization_history_csv(
     const ElasticityOptimizationResult &result,
     const std::string &file_path);

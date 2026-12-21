@@ -1,0 +1,199 @@
+{
+  "attachments": [
+    {
+      "added_cells": 0,
+      "cells": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          3
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          2
+        ],
+        [
+          0,
+          2,
+          3
+        ],
+        [
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          3,
+          1
+        ],
+        [
+          0,
+          3,
+          2
+        ],
+        [
+          0,
+          3,
+          3
+        ]
+      ],
+      "face": "x_min",
+      "kind": "support",
+      "name": "clamp-left"
+    },
+    {
+      "added_cells": 1,
+      "cells": [
+        [
+          7,
+          0,
+          1
+        ],
+        [
+          7,
+          0,
+          2
+        ],
+        [
+          7,
+          0,
+          3
+        ],
+        [
+          7,
+          1,
+          1
+        ],
+        [
+          7,
+          1,
+          2
+        ],
+        [
+          7,
+          1,
+          3
+        ],
+        [
+          7,
+          2,
+          1
+        ],
+        [
+          7,
+          2,
+          2
+        ],
+        [
+          7,
+          2,
+          3
+        ]
+      ],
+      "face": "x_max",
+      "kind": "load",
+      "name": "centered-load"
+    }
+  ],
+  "format": "TO_D2_VOXEL_REALIZATION",
+  "geometry": {
+    "attachment_added_voxel_count": 1,
+    "boundary_triangle_count": 328,
+    "enclosed_volume": 2.9267578125,
+    "retained_voxel_count": 111,
+    "surface_area": 15.890625,
+    "threshold_retained_voxel_count": 110
+  },
+  "mask_artifact": {
+    "array_order": "mask[z][y][x]",
+    "byte_count": 128,
+    "file": "elasticity-cantilever-geometry-3d.mask.bin",
+    "format": "uint8_binary",
+    "sha256": "01f37612959df640537123098cf0dff38dcd74d1379c2ef542ea66c0f0bdf6f4"
+  },
+  "mesh": {
+    "array_order": "density[z][y][x]",
+    "dimensions": [
+      8,
+      4,
+      4
+    ],
+    "origin": [
+      -1.25,
+      2.5,
+      0.375
+    ],
+    "physical_dimensions": [
+      3.0,
+      1.5,
+      0.75
+    ],
+    "spacing": [
+      0.375,
+      0.375,
+      0.1875
+    ]
+  },
+  "method": "thresholded_grid_aligned_voxel_boundary",
+  "schema_version": 1,
+  "source_field": "density",
+  "source_run_id": "elasticity-cantilever-geometry-3d",
+  "threshold": 0.29,
+  "threshold_operator": "greater_than_or_equal_to",
+  "units": "m",
+  "validation": {
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "thresholded_cells_equal_surface_volume": true,
+    "vertex_manifold": true,
+    "volume_relative_error": 0.0,
+    "watertight": true
+  }
+}

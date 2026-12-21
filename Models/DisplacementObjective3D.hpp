@@ -35,5 +35,5 @@ namespace topd2
     const ElasticityLoadPatch3D &patch, double change_tolerance,
     double minimum_stiffness_ratio, double minimum_density,
     unsigned int polynomial_degree, bool on_the_fly_filter,
-    const DisplacementObjective3D &objective);
+    const DisplacementObjective3D &objective, const DomainGeometry3D &domain = {});
 }

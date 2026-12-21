@@ -320,7 +320,9 @@ heat cases, plus 3D elastic cantilever and heat volume-to-sink optimization
 through the NAND workflow. OC accepts the single volume bound; MMA also
 accepts one named-region mean-temperature upper bound for heat alongside
 volume.
-Current 3D cases use generated boxes with fixed benchmark extents. Both
+Generated 3D cantilevers accept a physical `mesh.origin` triplet and
+positive `width`, `height` and `depth`. See the [translated box checks](benchmarks/generated-box-geometry.md).
+Both
 dimensions run the filter, sensitivity transpose, and optimizer update with
 Kokkos Serial or CUDA, while finite-element assembly and solves
 run on the CPU. The 3D state models support assembled direct and CG solves.
@@ -328,14 +330,12 @@ Heat and elasticity cantilever optimization support matrix-free CG-Jacobi in
 2D and 3D. Four `mma-*.json` cases exercise MMA on both physics and dimensions.
 The cases `minimal-elasticity-matrix-free.json`,
 `minimal-elasticity-3d-matrix-free.json`, `minimal-heat-matrix-free.json`, and
-`minimal-heat-3d-matrix-free.json` exercise these paths. Arbitrary box extents
-and broader benchmark coverage remain in progress.
+`minimal-heat-3d-matrix-free.json` exercise these paths.
 
-The 3D elasticity cantilever applies its end-face traction to a centered patch
-instead of the whole face. `load.patch` sets the normalized `center_y`,
-`center_z`, `width_y`, and `width_z` of that patch. The mesh selects face cells
-by their centers and falls back to the nearest center cell if the patch is
-narrower than the local mesh spacing. The 16×16×32 reference case uses a 20%
+The 3D elasticity cantilever applies its end-face traction over a patch.
+`load.patch` sets normalized `center_y`, `center_z`, `width_y`, and `width_z`.
+The solver integrates the overlap of each boundary face with the patch.
+The 16×16×32 reference case uses a 20%
 by 20% centered patch.
 
 Run the 3D heat optimization case on either backend with:

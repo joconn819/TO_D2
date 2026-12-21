@@ -717,7 +717,7 @@ class CaseRunnerTests(unittest.TestCase):
             temporary = Path(temporary_directory)
             density_field = write_ascii_hex_vtu(
                 temporary / "saved-density-3d.vtu", [0.0] * 8,
-                nx=2, ny=2, nz=2,
+                nx=2, ny=2, nz=2, spacing=(1., .5, .5),
             )
             case = json.loads(
                 (ROOT / "cases/elasticity-cantilever-16x16x32-realization.json")
@@ -742,6 +742,15 @@ class CaseRunnerTests(unittest.TestCase):
             self.assertTrue(Path(str(prefix) + ".mask.bin").is_file())
             record = json.loads(Path(str(prefix) + ".realization.json").read_text())
             self.assertEqual(record["mesh"]["dimensions"], [2, 2, 2])
+            case["mesh"]["origin"] = [0., 0., .25]
+            case_path.write_text(json.dumps(case))
+            rejected = subprocess.run(
+                [sys.executable, str(ROOT / "tools/topd2.py"), "realize",
+                 str(case_path), "--density-field", str(density_field),
+                 "--output-dir", str(temporary/"mismatch")],
+                capture_output=True, text=True, check=False)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn("does not match the case box", rejected.stderr)
 
     def test_optimization_only_mode_disables_case_realization(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -917,7 +926,7 @@ class CaseRunnerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)
             fixture = write_ascii_hex_vtu(
-                temporary / "fixture.vtu", [0.0] * 8, nx=2, ny=2, nz=2
+                temporary / "fixture.vtu", [0.0] * 8, nx=2, ny=2, nz=2, spacing=(1., .5, .5)
             )
             case = json.loads((ROOT / "cases/elasticity-cantilever-16x16x32.json").read_text())
             case.update({"name": "realizable-cantilever-3d", "dimension": 3})
@@ -983,7 +992,7 @@ class CaseRunnerTests(unittest.TestCase):
             temporary = Path(temporary_directory)
             fixture = write_ascii_hex_vtu(
                 temporary / "heat-fixture.vtu", [0.0] * 8,
-                nx=2, ny=2, nz=2,
+                nx=2, ny=2, nz=2, spacing=(.5, .5, .5),
             )
             case = json.loads(
                 (ROOT / "cases/heat-volume-to-sink-3d-realization.json").read_text()

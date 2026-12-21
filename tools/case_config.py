@@ -3294,13 +3294,15 @@ def load_case(path):
             raise CaseConfigError(f"mesh.{key} must be a positive finite number")
 
     variable_geometry = (
-        dimension == 2 and (
-            (resolved["physics"] == "elasticity" and
-             resolved["benchmark"] == "cantilever") or
-            (resolved["physics"] == "heat" and
-             resolved["benchmark"] == "volume_to_sink")
-        )
+        (resolved["physics"] == "elasticity" and resolved["benchmark"] == "cantilever") or
+        (dimension == 2 and resolved["physics"] == "heat" and
+         resolved["benchmark"] == "volume_to_sink")
     )
+    if dimension == 3:
+        if (not all(math.isfinite(o + mesh[key]) and o + mesh[key] > o
+                    for o, key in zip(origin, extent_keys)) or
+                not 0 < math.prod(mesh[key] for key in extent_keys) < math.inf):
+            raise CaseConfigError("3D mesh bounds must define a finite positive box")
     if not variable_geometry:
         if resolved["physics"] == "heat":
             required_extent = (1.0, 1.0) if dimension == 2 else (1.0, 1.0, 1.0)

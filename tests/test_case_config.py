@@ -1111,7 +1111,19 @@ class CaseConfigTests(unittest.TestCase):
                          "depth": 1.0, "origin": [0.0, 0.0]},
             }))
 
-    def test_keeps_canonical_geometry_for_mbb_centered_sink_and_3d_paths(self):
+    def test_translated_cantilever_box(self):
+        case = {"name": "moved-3d-cantilever", "physics": "elasticity",
+                "benchmark": "cantilever", "dimension": 3,
+                "mesh": {"type": "generated_box", "nx": 4, "ny": 3, "nz": 2,
+                         "width": 3.0, "height": 1.5, "depth": .75,
+                         "origin": [-1.25, 2.0, .1]}}
+        resolved = load_case(self.write_case(case))
+        self.assertEqual(resolved["mesh"]["origin"], [-1.25, 2.0, .1])
+        case["mesh"]["origin"][0] = 1e100
+        with self.assertRaisesRegex(CaseConfigError, "finite positive box"):
+            load_case(self.write_case(case))
+
+    def test_keeps_canonical_geometry_for_mbb_centered_sink_and_3d_heat(self):
         cases = [
             ({"name": "moved-mbb", "physics": "elasticity",
               "benchmark": "mbb_half",
@@ -1128,12 +1140,6 @@ class CaseConfigTests(unittest.TestCase):
             ({"name": "stretched-centered-sink", "physics": "heat",
               "benchmark": "uniform_square_center_sink",
               "mesh": {"width": 1.1, "height": 1.0}},
-             "mesh geometry variation"),
-            ({"name": "moved-3d-cantilever", "physics": "elasticity",
-              "dimension": 3,
-              "mesh": {"type": "generated_box", "nx": 4, "ny": 3,
-                       "nz": 2, "width": 2.0, "height": 1.0,
-                       "depth": 1.0, "origin": [0.0, 0.0, 0.1]}},
              "mesh geometry variation"),
             ({"name": "stretched-3d-heat", "physics": "heat",
               "dimension": 3,

@@ -1,0 +1,335 @@
+{
+  "translated": {
+    "origin": [
+      -1.25,
+      2.5,
+      0.375
+    ],
+    "dimensions": [
+      3.0,
+      1.5,
+      0.75
+    ],
+    "filter_radius": 0.56,
+    "filter_neighbors": 2240,
+    "density_compliance": 8.237962465193062,
+    "max_relative_residual": 9.404448071669825e-11,
+    "volume_fraction": 0.4000000000000001,
+    "material_volume": 1.3500000000000003,
+    "solid": {
+      "schema_version": 1,
+      "analysis": "solid_only_elasticity_3d",
+      "material_model": "three_dimensional_linear_elasticity",
+      "dimensions": [
+        8,
+        4,
+        4
+      ],
+      "origin": [
+        -1.25,
+        2.5,
+        0.375
+      ],
+      "physical_dimensions": [
+        3,
+        1.5,
+        0.75
+      ],
+      "dofs": 633,
+      "retained_voxels": 111,
+      "compliance": 0.9446896203649621,
+      "maximum_displacement": 7.027326970856185,
+      "applied_vertical_force": -0.135,
+      "vertical_support_reaction": 0.1350000000004282,
+      "relative_free_residual": 6.138836877703191e-12,
+      "relative_vertical_force_imbalance": 4.2818526502230725e-13
+    },
+    "field_mean": 0.4000000022351742,
+    "density_reference": {
+      "compliance": 8.237962286995142,
+      "global_dofs": 675,
+      "free_dofs": 600,
+      "cg_iterations": 189,
+      "relative_free_residual": 8.252941348539959e-11,
+      "applied_force_xyz": [
+        0.0,
+        -0.13500000000000004,
+        0.0
+      ],
+      "support_reaction_xyz": [
+        3.142069937567271e-13,
+        0.13500000000077783,
+        3.4630631695620195e-13
+      ],
+      "relative_force_imbalance": 9.075342292626604e-13,
+      "applied_moment_xyz": [
+        0.11390625000000001,
+        0.0,
+        -0.23625000000000004
+      ],
+      "support_reaction_moment_xyz": [
+        -0.11390624999904192,
+        7.067558344120428e-13,
+        0.23624999999791996
+      ],
+      "relative_moment_imbalance": 2.39670763531253e-12,
+      "patch_area": 0.135,
+      "expected_vertical_force": -0.13500000000000004,
+      "applied_vertical_force": -0.13500000000000004
+    },
+    "solid_reference": {
+      "compliance": 0.9446896203649273,
+      "global_dofs": 675,
+      "free_dofs": 558,
+      "cg_iterations": 196,
+      "relative_free_residual": 8.944655963482446e-11,
+      "applied_force_xyz": [
+        0.0,
+        -0.13500000000000004,
+        0.0
+      ],
+      "support_reaction_xyz": [
+        -6.773921701341834e-13,
+        0.13500000000042922,
+        -2.6698747379594323e-12
+      ],
+      "relative_force_imbalance": 2.7877034587971174e-12,
+      "applied_moment_xyz": [
+        0.11390625000000001,
+        0.0,
+        -0.23625000000000004
+      ],
+      "support_reaction_moment_xyz": [
+        -0.11390625001006342,
+        -3.596095643487729e-12,
+        0.23625000000138713
+      ],
+      "relative_moment_imbalance": 1.0776274764557523e-11,
+      "patch_area": 0.135,
+      "expected_vertical_force": -0.13500000000000004,
+      "applied_vertical_force": -0.13500000000000004
+    }
+  },
+  "origin": {
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dimensions": [
+      3.0,
+      1.5,
+      0.75
+    ],
+    "filter_radius": 0.56,
+    "filter_neighbors": 2240,
+    "density_compliance": 8.23796246519311,
+    "max_relative_residual": 9.561205316144952e-11,
+    "volume_fraction": 0.4000000000000003,
+    "material_volume": 1.350000000000001,
+    "solid": {
+      "schema_version": 1,
+      "analysis": "solid_only_elasticity_3d",
+      "material_model": "three_dimensional_linear_elasticity",
+      "dimensions": [
+        8,
+        4,
+        4
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "physical_dimensions": [
+        3,
+        1.5,
+        0.75
+      ],
+      "dofs": 633,
+      "retained_voxels": 111,
+      "compliance": 0.9446896203649576,
+      "maximum_displacement": 7.027326970856247,
+      "applied_vertical_force": -0.13499999999999998,
+      "vertical_support_reaction": 0.1350000000004429,
+      "relative_free_residual": 5.476464215533576e-12,
+      "relative_vertical_force_imbalance": 4.429234756742062e-13
+    },
+    "field_mean": 0.4000000022351742,
+    "density_reference": {
+      "compliance": 8.237962286995138,
+      "global_dofs": 675,
+      "free_dofs": 600,
+      "cg_iterations": 189,
+      "relative_free_residual": 9.334176954111686e-11,
+      "applied_force_xyz": [
+        0.0,
+        -0.13499999999999998,
+        0.0
+      ],
+      "support_reaction_xyz": [
+        3.5447339508110076e-13,
+        0.13500000000090015,
+        3.955030747349042e-13
+      ],
+      "relative_force_imbalance": 1.045168880854688e-12,
+      "applied_moment_xyz": [
+        0.06328124999999998,
+        0.0,
+        -0.405
+      ],
+      "support_reaction_moment_xyz": [
+        -0.06328124999954092,
+        2.3243212909918043e-13,
+        0.40499999999964564
+      ],
+      "relative_moment_imbalance": 6.247809955490965e-13,
+      "patch_area": 0.13499999999999998,
+      "expected_vertical_force": -0.13499999999999998,
+      "applied_vertical_force": -0.13499999999999998
+    },
+    "solid_reference": {
+      "compliance": 0.9446896203649318,
+      "global_dofs": 675,
+      "free_dofs": 558,
+      "cg_iterations": 197,
+      "relative_free_residual": 8.824773393801471e-11,
+      "applied_force_xyz": [
+        0.0,
+        -0.13499999999999998,
+        0.0
+      ],
+      "support_reaction_xyz": [
+        2.4817647936714593e-13,
+        0.13500000000022158,
+        -2.0647598214518226e-12
+      ],
+      "relative_force_imbalance": 2.0913946241104447e-12,
+      "applied_moment_xyz": [
+        0.06328124999999998,
+        0.0,
+        -0.405
+      ],
+      "support_reaction_moment_xyz": [
+        -0.06328125000247886,
+        4.389960617245947e-13,
+        0.40499999999949604
+      ],
+      "relative_moment_imbalance": 2.5674026503972737e-12,
+      "patch_area": 0.13499999999999998,
+      "expected_vertical_force": -0.13499999999999998,
+      "applied_vertical_force": -0.13499999999999998
+    }
+  },
+  "scaled": {
+    "origin": [
+      -1.25,
+      2.5,
+      0.375
+    ],
+    "dimensions": [
+      6.0,
+      3.0,
+      1.5
+    ],
+    "filter_radius": 1.12,
+    "filter_neighbors": 2240,
+    "density_compliance": 65.90369972154444,
+    "max_relative_residual": 8.736407684115466e-11,
+    "volume_fraction": 0.39999999999999997,
+    "material_volume": 10.799999999999999,
+    "solid": {
+      "schema_version": 1,
+      "analysis": "solid_only_elasticity_3d",
+      "material_model": "three_dimensional_linear_elasticity",
+      "dimensions": [
+        8,
+        4,
+        4
+      ],
+      "origin": [
+        -1.25,
+        2.5,
+        0.375
+      ],
+      "physical_dimensions": [
+        6,
+        3,
+        1.5
+      ],
+      "dofs": 633,
+      "retained_voxels": 111,
+      "compliance": 7.557516962919724,
+      "maximum_displacement": 14.054653941711765,
+      "applied_vertical_force": -0.54,
+      "vertical_support_reaction": 0.5400000000009088,
+      "relative_free_residual": 2.023061195151938e-11,
+      "relative_vertical_force_imbalance": 9.087175456556906e-13
+    },
+    "field_mean": 0.4000000022351742,
+    "density_reference": {
+      "compliance": 65.9036982959612,
+      "global_dofs": 675,
+      "free_dofs": 600,
+      "cg_iterations": 189,
+      "relative_free_residual": 9.465220647176956e-11,
+      "applied_force_xyz": [
+        0.0,
+        -0.54,
+        0.0
+      ],
+      "support_reaction_xyz": [
+        3.367445211566178e-13,
+        0.5400000000029772,
+        1.2969764151549157e-12
+      ],
+      "relative_force_imbalance": 3.26482925961121e-12,
+      "applied_moment_xyz": [
+        0.7087499999999999,
+        0.0,
+        -2.565000000000001
+      ],
+      "support_reaction_moment_xyz": [
+        -0.7087499999949457,
+        2.915223618060736e-12,
+        2.5649999999949333
+      ],
+      "relative_moment_imbalance": 2.9040627137691927e-12,
+      "patch_area": 0.54,
+      "expected_vertical_force": -0.5400000000000001,
+      "applied_vertical_force": -0.54
+    },
+    "solid_reference": {
+      "compliance": 7.557516962919431,
+      "global_dofs": 675,
+      "free_dofs": 558,
+      "cg_iterations": 197,
+      "relative_free_residual": 9.680312402955755e-11,
+      "applied_force_xyz": [
+        0.0,
+        -0.54,
+        0.0
+      ],
+      "support_reaction_xyz": [
+        5.192235530415701e-13,
+        0.5400000000009504,
+        -8.301796750043167e-12
+      ],
+      "relative_force_imbalance": 8.372131701511146e-12,
+      "applied_moment_xyz": [
+        0.7087499999999999,
+        0.0,
+        -2.565000000000001
+      ],
+      "support_reaction_moment_xyz": [
+        -0.7087500000412253,
+        -7.841227667171324e-12,
+        2.5649999999939133
+      ],
+      "relative_moment_imbalance": 1.593457948817293e-11,
+      "patch_area": 0.54,
+      "expected_vertical_force": -0.5400000000000001,
+      "applied_vertical_force": -0.54
+    }
+  }
+}
