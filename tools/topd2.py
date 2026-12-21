@@ -202,6 +202,9 @@ def _domain_role_map(case):
             },
             "rows_yx_run_length_encoded": rows_rle,
             "regions": case["domain_regions"],
+            "region_materials": {region["name"]: region["material"]
+                                 for region in case["domain_regions"] if "material" in region},
+            "material_table": case["material_table"],
             "physical_groups": case["mesh"]["gmsh_domain_groups"],
         }
 
@@ -1578,6 +1581,13 @@ def main():
             "--heat-cell-roles-json",
             json.dumps(case["mesh"]["domain_role_codes_yx"], separators=(",", ":")),
         ])
+        material_regions = case["mesh"].get("gmsh_material_regions", [])
+        if material_regions:
+            material_case = dict(case, domain_regions=material_regions)
+            command.extend([
+                "--domain-regions-json",
+                json.dumps(_material_regions(material_case), separators=(",", ":")),
+            ])
         if case["mesh"].get("gmsh_boundary_fluxes"):
             command.extend([
                 "--gmsh-heat-boundary-fluxes",

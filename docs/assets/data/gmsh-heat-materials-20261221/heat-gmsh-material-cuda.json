@@ -1,0 +1,10 @@
+{
+  "0-MMA-assembled": 2.5320681145702587e-08,
+  "0-MMA-matrix_free_portable": 2.532068155601497e-08,
+  "0-OC-assembled": 2.3475983276112633e-08,
+  "0-OC-matrix_free_portable": 2.3475983276112633e-08,
+  "1-MMA-assembled": 3.5771322661561186e-09,
+  "1-MMA-matrix_free_portable": 3.577131626111806e-09,
+  "1-OC-assembled": 3.2388397662887917e-09,
+  "1-OC-matrix_free_portable": 3.2388200664794696e-09
+}

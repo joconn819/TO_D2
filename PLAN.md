@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — imported heat materials.** Structured 2D Gmsh
+heat cases now assign named conductivities to design and fixed-solid groups.
+Independent Q1 checks cover two refinement levels, OC and MMA, and assembled
+and portable operators on Serial and CUDA. See the
+[report](benchmarks/gmsh-heat-materials.md). Imported realization, elasticity
+materials and general unstructured meshes remain open.
+
 **December 21 checkpoint — regularization comparison.** A 36-case
 fixed-weight and linear-schedule screen completes on Serial and CUDA.
 All runs reach the 20-update cap with high gray fractions. The

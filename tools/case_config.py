@@ -1155,10 +1155,11 @@ def _resolve_gmsh_domain_regions(regions, mesh_info, refinement_level=0):
     resolved = []
     for index, region in enumerate(regions):
         label = f"domain_regions[{index}]"
-        if (not isinstance(region, dict) or set(region) !=
-                {"name", "role", "physical_group"}):
+        if (not isinstance(region, dict) or
+                not {"name", "role", "physical_group"} <= set(region) or
+                set(region) - {"name", "role", "physical_group", "material"}):
             raise CaseConfigError(
-                f"{label} must contain exactly name, role, and physical_group"
+                f"{label} requires name, role, and physical_group, with optional material"
             )
         name = region["name"]
         if (not isinstance(name, str) or
@@ -1181,7 +1182,7 @@ def _resolve_gmsh_domain_regions(regions, mesh_info, refinement_level=0):
                 f"Gmsh physical domain group {group!r} is assigned more than once"
             )
         mapped[group] = role
-        resolved.append({"name": name, "role": role, "physical_group": group})
+        resolved.append(dict(region))
     if set(mapped) != groups:
         missing = sorted(groups - set(mapped))
         extra = sorted(set(mapped) - groups)
@@ -1201,6 +1202,30 @@ def _resolve_gmsh_domain_regions(regions, mesh_info, refinement_level=0):
     if len(roles) != len(base_roles) * scale * scale:
         raise CaseConfigError("Gmsh structured role map has an invalid cell count")
     return resolved, roles
+
+
+def _gmsh_heat_material_regions(mesh, mesh_info, regions):
+    """Represent named material groups as cell-aligned horizontal rectangles."""
+    by_group = {region["physical_group"]: region for region in regions}
+    nx, ny = mesh_info["nx"], mesh_info["ny"]
+    ox, oy = mesh["origin"]
+    dx, dy = mesh["width"] / nx, mesh["height"] / ny
+    result = []
+    for y, row in enumerate(mesh_info["cells_yx"]):
+        x = 0
+        while x < nx:
+            group = row[x]
+            end = x + 1
+            while end < nx and row[end] == group:
+                end += 1
+            region = by_group.get(group, {})
+            if "material" in region:
+                result.append(dict(name=f"material-row-{y}-{x}", role=region["role"],
+                    material=region["material"],
+                    bounds={"x": [ox + x*dx, ox + end*dx],
+                            "y": [oy + y*dy, oy + (y+1)*dy]}))
+            x = end
+    return result
 
 
 ALLOWED_FIELDS = set(DEFAULTS) | {"name"}
@@ -3001,7 +3026,10 @@ def load_case(path):
             resolved["benchmark"] == "cantilever")
     if table and not (
             (heat_materials or elastic_materials) and dimension in {2, 3} and
-            mesh["type"] == ("generated_rectangle" if dimension == 2 else "generated_box") and
+            (mesh["type"] == ("generated_rectangle" if dimension == 2 else "generated_box") or
+             (heat_materials and dimension == 2 and mesh["type"] == "gmsh" and
+              not resolved["realization"]["enabled"] and
+              resolved["discretization"]["polynomial_degree"] == 1)) and
             resolved["formulation"] == "NAND" and
             resolved["run_mode"] == "optimization" and
             resolved["response"]["type"] == ("thermal_compliance" if heat_materials else "compliance") and
@@ -3050,6 +3078,9 @@ def load_case(path):
                     not isinstance(region["material"], str) or
                     region["material"] not in table):
                 raise CaseConfigError("region material must reference a table entry on a design or solid region")
+    if table and heat_materials and mesh["type"] == "gmsh":
+        mesh["gmsh_material_regions"] = _gmsh_heat_material_regions(
+            mesh, gmsh_mesh_info, resolved["domain_regions"])
     if resolved["domain_regions"]:
         if resolved["optimization"]["design_filter"] == "three_field_projected":
             raise CaseConfigError(

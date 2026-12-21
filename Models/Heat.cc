@@ -414,9 +414,6 @@ namespace topd2
     {
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
       HeatDomainRoleMapping mapping;
-      if (!regions.empty() && !explicit_cell_roles.empty())
-        throw std::invalid_argument(
-          "generated heat regions and an explicit cell role map cannot be combined");
       if (!explicit_cell_roles.empty())
         {
           if (explicit_cell_roles.size() != n_cells)
@@ -437,6 +434,17 @@ namespace topd2
           if (mapping.active_cells.empty())
             throw std::invalid_argument(
               "explicit heat cell role map must leave at least one design cell");
+          if (!regions.empty())
+            {
+              const auto material_regions = resolve_heat_domain_roles(
+                subdivisions_x, subdivisions_y, domain, regions);
+              mapping.material_scales = material_regions.material_scales;
+              for (unsigned int cell = 0; cell < n_cells; ++cell)
+                if (mapping.material_scales[cell] != 1.0 &&
+                    mapping.roles[cell] == HeatDomainRegionRole::nondesign_void)
+                  throw std::invalid_argument(
+                    "heat material assignment cannot select a keep-out cell");
+            }
           return mapping;
         }
       if (regions.empty())
@@ -1031,9 +1039,9 @@ namespace topd2
                          }))
           throw std::invalid_argument(
             "Gmsh heat fluxes must target unique, remapped non-sink boundary IDs in [0, 3]");
-      if (imported_mesh && !domain_regions.empty())
+      if (imported_mesh && !domain_regions.empty() && explicit_cell_roles.empty())
         throw std::invalid_argument(
-          "imported heat optimization uses explicit cell roles, not generated geometric regions");
+          "imported heat material regions require an explicit cell role map");
       if (imported_mesh &&
           (sink_patch.center_y != 0.5 || sink_patch.width_y != 1.0 ||
            !sink_patch.intervals.empty()))

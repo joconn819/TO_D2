@@ -530,6 +530,13 @@ class CaseConfigTests(unittest.TestCase):
                                     "physical_boundary_fluxes require mesh.type=gmsh"):
             load_case(self.write_case_in_cases_directory(data))
 
+    def test_imported_gmsh_heat_material_groups(self):
+        case = load_case(ROOT / "cases/heat-gmsh-materials-2d.json")
+        regions = case["mesh"]["gmsh_material_regions"]
+        self.assertEqual({r["material"] for r in regions}, {"core", "support"})
+        self.assertEqual(len(regions), 4)
+        self.assertTrue(all(r["role"] != "nondesign_void" for r in regions))
+
     def test_gmsh_heat_flux_cannot_reuse_sink_or_insulated_boundary_id(self):
         data = json.loads((ROOT / "cases" /
                            "heat-l-shaped-32x32.json").read_text())
