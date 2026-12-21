@@ -28,11 +28,12 @@
         "continuous_density"
       ],
       "requires_objective_gradient": true,
-      "maximum_inequality_constraints": 2,
+      "maximum_inequality_constraints": 3,
       "constraint_kinds": [
         "volume",
         "mean_temperature",
         "ks_maximum_temperature",
+        "ks_maximum_von_mises_stress",
         "displacement_projection"
       ],
       "equality_constraints": false,

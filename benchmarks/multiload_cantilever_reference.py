@@ -194,7 +194,7 @@ def read_density_vtu(path: Path, case: dict) -> np.ndarray:
 
 def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
                     material_scales=None, material_poisson=None, solid_mask=None,
-                    return_gradient=False) -> dict:
+                    return_gradient=False, return_displacement=False) -> dict:
     nx, ny = int(case["mesh"]["nx"]), int(case["mesh"]["ny"])
     width, height = float(case["mesh"]["width"]), float(case["mesh"]["height"])
     dx, dy = width / nx, height / ny
@@ -308,6 +308,8 @@ def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
                                           poisson if material_poisson is None else material_poisson[j, i])
                 gradient[j, i] = -derivative * (displacement[dofs] @ unit @ displacement[dofs])
         result["gradient"] = gradient
+    if return_displacement:
+        result["displacement"] = displacement
     return result
 
 

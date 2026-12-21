@@ -1,0 +1,19 @@
+{
+  "gaps": {
+    "displacement_projection_initial": 4.64841089275002e-14,
+    "displacement_projection_final": 1.6339205172618863e-08,
+    "ks_maximum_von_mises_stress_initial": 4.606581581190809e-14,
+    "ks_maximum_von_mises_stress_final": 3.0448044109195052e-09
+  },
+  "final_responses": {
+    "displacement_projection": -24.000070342281198,
+    "ks_maximum_von_mises_stress": 2.500001310761153,
+    "compliance": 6.48391786113468
+  },
+  "normalized_residuals": {
+    "displacement_projection": -2.9472676363144026e-06,
+    "ks_maximum_von_mises_stress": 5.212596551729121e-07
+  },
+  "volume_fraction": 0.3999999419217545,
+  "iterations": 40
+}

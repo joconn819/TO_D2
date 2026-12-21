@@ -2271,6 +2271,8 @@ def load_case(path):
     if not isinstance(constraints, list):
         raise CaseConfigError("constraints must be an array")
     if constraints:
+        if resolved["physics"] == "heat" and len(constraints) > 1:
+            raise CaseConfigError("heat currently supports one response inequality alongside volume")
         if resolved["optimizer"] == "GCMMA":
             raise CaseConfigError(
                 "GCMMA currently supports only the volume inequality; response constraints are unsupported"
@@ -2285,6 +2287,17 @@ def load_case(path):
             item.get("type") == "ks_maximum_von_mises_stress"
             for item in constraints
         )
+        if displacement_requested and ks_stress_requested and not (
+                resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
+                resolved["benchmark"] == "cantilever" and
+                resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA" and
+                len(constraints) == 2 and
+                {item.get("type") for item in constraints if isinstance(item, dict)} ==
+                {"displacement_projection", "ks_maximum_von_mises_stress"}):
+            raise CaseConfigError(
+                "combined elasticity constraints require one displacement and one stress bound "
+                "on a 2D NAND MMA cantilever"
+            )
         if (constraints and resolved["physics"] == "elasticity" and
                 not displacement_requested and not ks_stress_requested):
             raise CaseConfigError(
@@ -2342,7 +2355,7 @@ def load_case(path):
                 "MMA/NAND or SAND_SQP/SAND elasticity with the supported response constraint"
             )
         if displacement_requested and elasticity_displacement_case:
-            if len(constraints) != 1:
+            if len(constraints) != 1 and not ks_stress_requested:
                 raise CaseConfigError(
                     "2D elasticity displacement constraints support exactly one inequality"
                 )
@@ -2359,7 +2372,7 @@ def load_case(path):
                     "displacement_projection constraints require a compliance objective"
                 )
         if ks_stress_requested:
-            if not elasticity_ks_stress_case or len(constraints) != 1:
+            if not elasticity_ks_stress_case or (len(constraints) != 1 and not displacement_requested):
                 raise CaseConfigError(
                     "ks_maximum_von_mises_stress currently supports one 2D elasticity response constraint alongside volume"
                 )
@@ -2401,12 +2414,7 @@ def load_case(path):
         constraint_type = constraint.get("type")
         if not isinstance(constraint_type, str):
             raise CaseConfigError(f"{label}.type must be a string")
-        if (displacement_requested and elasticity_displacement_case and
-                constraint_type != "displacement_projection"):
-            raise CaseConfigError(
-                "2D elasticity constraints currently support only displacement_projection"
-            )
-        if (ks_stress_requested and
+        if (ks_stress_requested and not displacement_requested and
                 constraint_type != "ks_maximum_von_mises_stress"):
             raise CaseConfigError(
                 "KS maximum stress currently supports a single stress constraint"

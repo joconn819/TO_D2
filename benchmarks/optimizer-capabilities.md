@@ -8,7 +8,7 @@ for the selected case. Standalone implicit pilots have separate limits.
 | Optimizer | Formulation | Design | Inequalities | Equality | Dimensions |
 |---|---|---|---|---|---|
 | OC | NAND | continuous_density | volume | no | case dependent |
-| MMA | NAND | continuous_density | volume, mean_temperature, ks_maximum_temperature, displacement_projection | no | case dependent |
+| MMA | NAND | continuous_density | volume, mean_temperature, ks_maximum_temperature, ks_maximum_von_mises_stress, displacement_projection | no | case dependent |
 | GCMMA | NAND | continuous_density | volume | no | 2 |
 | SAND_SQP | SAND | continuous_density | volume, mean_temperature, ks_maximum_von_mises_stress | yes | 2 |
 | ESO | NAND | binary_design | volume | no | 2 |

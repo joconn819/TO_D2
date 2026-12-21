@@ -1,0 +1,8 @@
+{
+  "compliance": 0.008068592933964726,
+  "volume_fraction": 0.00020811958002586728,
+  "max_design_change": 0.01751447197918693,
+  "displacement_projection": 0.017074225152023663,
+  "displacement_constraint_residual": 0.017350517739851263,
+  "final_density_max_difference": 0.017101049423217773
+}

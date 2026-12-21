@@ -1898,9 +1898,6 @@ namespace topd2
            checkpoint_enabled || is_beso_optimizer(optimizer_type)))
         throw std::invalid_argument(
           "elasticity response constraints currently require one-load NAND MMA with assembled operators, two-field density filtering, no projection, regularization, or checkpoint");
-      if (displacement_constraint && ks_stress_constraint)
-        throw std::invalid_argument(
-          "elasticity supports at most one response constraint alongside volume");
       if (ks_stress_constraint &&
           !(std::isfinite(ks_stress_constraint->upper_bound) &&
             std::isfinite(ks_stress_constraint->scale) &&
@@ -2698,70 +2695,59 @@ namespace topd2
             }
           if (displacement_constraint || ks_stress_constraint)
             {
-              Kokkos::View<double *, MemorySpace> response_physical(
-                "elasticity_response_physical_sensitivity", n_cells);
-              Kokkos::View<double *, MemorySpace> response_full(
-                "elasticity_response_full_sensitivity", n_cells);
-              Kokkos::View<double *, MemorySpace> response_design(
-                "elasticity_response_design_sensitivity", n_design);
-              const auto &physical_response_gradient = displacement_constraint ?
-                current_evaluation.displacement_projection_sensitivities :
-                current_evaluation.ks_von_mises_density_sensitivities;
-              const double response_scale = displacement_constraint ?
-                displacement_constraint->scale : ks_stress_constraint->scale;
-              const double response_value = displacement_constraint ?
-                current_evaluation.displacement_projection :
-                current_evaluation.ks_maximum_von_mises_stress;
-              const double response_upper_bound = displacement_constraint ?
-                displacement_constraint->upper_bound :
-                ks_stress_constraint->upper_bound;
-              auto host_response = Kokkos::create_mirror_view(response_physical);
-              for (unsigned int i = 0; i < n_cells; ++i)
-                host_response(i) = has_domain_regions &&
-                    role_mapping.roles[i] != DomainRegionRole::design ?
-                  0.0 : physical_response_gradient[i] / response_scale;
-              Kokkos::deep_copy(response_physical, host_response);
-              filter.apply_transpose(response_physical, response_full);
-              if (has_domain_regions)
-                {
-                  const auto host_full = Kokkos::create_mirror_view_and_copy(
-                    Kokkos::HostSpace(), response_full);
-                  auto host_active = Kokkos::create_mirror_view(response_design);
-                  for (unsigned int i = 0; i < n_design; ++i)
-                    host_active(i) = host_full(role_mapping.active_cells[i]);
-                  Kokkos::deep_copy(response_design, host_active);
-                }
-              else
-                Kokkos::deep_copy(response_design, response_full);
-
               using ConstraintGradientView = typename
                 topd2::ConstrainedMovingAsymptotes<ExecutionSpace>::
                   ConstraintGradientView;
-              ConstraintGradientView constraint_gradients(
-                "elasticity_constraint_gradients", 2, n_design);
-              auto host_constraint_gradients =
-                Kokkos::create_mirror_view(constraint_gradients);
-              const auto host_volume_gradient =
-                Kokkos::create_mirror_view_and_copy(
-                  Kokkos::HostSpace(), design_volume_gradient);
-              const auto host_response_design =
-                Kokkos::create_mirror_view_and_copy(
-                  Kokkos::HostSpace(), response_design);
+              const unsigned int count = 1 + unsigned(displacement_constraint.has_value()) +
+                                         unsigned(ks_stress_constraint.has_value());
+              ConstraintGradientView gradients("elasticity_constraint_gradients",
+                                               count, n_design);
+              auto host_gradients = Kokkos::create_mirror_view(gradients);
+              const auto host_volume = Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design_volume_gradient);
               for (unsigned int i = 0; i < n_design; ++i)
-                {
-                  host_constraint_gradients(0, i) = host_volume_gradient(i);
-                  host_constraint_gradients(1, i) = host_response_design(i);
-                }
-              Kokkos::deep_copy(constraint_gradients,
-                                host_constraint_gradients);
-              const std::vector<double> residuals{
+                host_gradients(0, i) = host_volume(i);
+              std::vector<double> residuals{
                 current_volume_fraction() * volume_constraint_area -
-                  optimizer_target_volume,
-                (response_value - response_upper_bound) / response_scale};
+                  optimizer_target_volume};
+              unsigned int row = 1;
+              auto add_response = [&](const std::vector<double> &physical_gradient,
+                                      const double value, const double bound,
+                                      const double scale) {
+                Kokkos::View<double *, MemorySpace> physical(
+                  "elasticity_response_physical_sensitivity", n_cells);
+                Kokkos::View<double *, MemorySpace> full(
+                  "elasticity_response_full_sensitivity", n_cells);
+                auto host_physical = Kokkos::create_mirror_view(physical);
+                for (unsigned int i = 0; i < n_cells; ++i)
+                  host_physical(i) = has_domain_regions &&
+                      role_mapping.roles[i] != DomainRegionRole::design ?
+                    0.0 : physical_gradient[i] / scale;
+                Kokkos::deep_copy(physical, host_physical);
+                filter.apply_transpose(physical, full);
+                const auto host_full = Kokkos::create_mirror_view_and_copy(
+                  Kokkos::HostSpace(), full);
+                for (unsigned int i = 0; i < n_design; ++i)
+                  host_gradients(row, i) = host_full(
+                    has_domain_regions ? role_mapping.active_cells[i] : i);
+                residuals.push_back((value - bound) / scale);
+                ++row;
+              };
+              if (displacement_constraint)
+                add_response(current_evaluation.displacement_projection_sensitivities,
+                             current_evaluation.displacement_projection,
+                             displacement_constraint->upper_bound,
+                             displacement_constraint->scale);
+              if (ks_stress_constraint)
+                add_response(current_evaluation.ks_von_mises_density_sensitivities,
+                             current_evaluation.ks_maximum_von_mises_stress,
+                             ks_stress_constraint->upper_bound,
+                             ks_stress_constraint->scale);
+              Kokkos::deep_copy(gradients, host_gradients);
               time_optimizer_update([&]() {
                 topd2::update_design_with_constraints(
                   optimizer_type, constrained_moving_asymptotes, design,
-                  design_sensitivity, constraint_gradients, residuals,
+                  design_sensitivity, gradients, residuals,
                   updated_design, move_limit, minimum_density, 1.0);
               });
             }

@@ -425,6 +425,15 @@ class CaseConfigTests(unittest.TestCase):
         self.assertIn("displacement_projection",
                       optimizer_capabilities("MMA")["constraint_kinds"])
 
+    def test_combined_elasticity_response_constraints(self):
+        case = json.loads((ROOT / "cases/elasticity-multiple-constraints-2d.json").read_text())
+        self.assertEqual(len(load_case(self.write_case(case))["constraints"]), 2)
+        case["constraints"].reverse()
+        self.assertEqual(len(load_case(self.write_case(case))["constraints"]), 2)
+        case["constraints"][1] = case["constraints"][0].copy()
+        with self.assertRaises(CaseConfigError):
+            load_case(self.write_case(case))
+
     def test_rejects_invalid_displacement_projection_inputs(self):
         cases = []
         case = self.displacement_constraint_case()

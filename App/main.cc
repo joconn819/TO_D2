@@ -44,6 +44,7 @@
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <cstdint>
 #include <utility>
 
@@ -1563,9 +1564,10 @@ namespace
     return constraints;
   }
 
-  std::optional<topd2::ElasticityDisplacementProjectionConstraint2D>
-  elasticity_displacement_constraint(
-    const std::unordered_map<std::string, std::string> &options)
+  std::optional<boost::property_tree::ptree>
+  elasticity_constraint_item(
+    const std::unordered_map<std::string, std::string> &options,
+    const std::string &type)
   {
     const auto found = options.find("--elasticity-constraints-json");
     if (found == options.end())
@@ -1574,28 +1576,42 @@ namespace
     std::istringstream input(found->second);
     pt::ptree root;
     pt::read_json(input, root);
-    if (root.size() != 1 || !root.begin()->first.empty())
-      throw std::invalid_argument(
-        "elasticity displacement constraints require a one-item JSON array");
-    const auto &item = root.begin()->second;
-    if (item.get<std::string>("type") ==
-        "ks_maximum_von_mises_stress")
+    if (root.empty() || root.size() > 2)
+      throw std::invalid_argument("elasticity requires one or two response constraints");
+    std::optional<pt::ptree> result;
+    std::unordered_set<std::string> types;
+    for (const auto &entry : root)
+      {
+        const auto name = entry.second.get<std::string>("type");
+        if (!entry.first.empty() ||
+            (name != "displacement_projection" &&
+             name != "ks_maximum_von_mises_stress") || !types.insert(name).second)
+          throw std::invalid_argument("unsupported or duplicate elasticity response constraint");
+        if (name == type)
+          result = entry.second;
+      }
+    return result;
+  }
+
+  std::optional<topd2::ElasticityDisplacementProjectionConstraint2D>
+  elasticity_displacement_constraint(
+    const std::unordered_map<std::string, std::string> &options)
+  {
+    const auto item = elasticity_constraint_item(options, "displacement_projection");
+    if (!item)
       return {};
-    if (item.get<std::string>("type") != "displacement_projection")
-      throw std::invalid_argument(
-        "unsupported elasticity response constraint type");
     topd2::ElasticityDisplacementProjectionConstraint2D constraint;
-    const auto &point = item.get_child("point");
+    const auto &point = item->get_child("point");
     constraint.point = {{point.get<double>("x"), point.get<double>("y")}};
-    const auto &direction = item.get_child("direction");
+    const auto &direction = item->get_child("direction");
     if (direction.size() != 2)
       throw std::invalid_argument(
         "elasticity displacement direction must have two components");
     auto component = direction.begin();
     constraint.direction[0] = component++->second.get_value<double>();
     constraint.direction[1] = component->second.get_value<double>();
-    constraint.upper_bound = item.get<double>("upper_bound");
-    constraint.scale = item.get<double>("scale");
+    constraint.upper_bound = item->get<double>("upper_bound");
+    constraint.scale = item->get<double>("scale");
     return constraint;
   }
 
@@ -1603,23 +1619,13 @@ namespace
   elasticity_ks_maximum_stress_constraint(
     const std::unordered_map<std::string, std::string> &options)
   {
-    const auto found = options.find("--elasticity-constraints-json");
-    if (found == options.end())
-      return {};
-    namespace pt = boost::property_tree;
-    std::istringstream input(found->second);
-    pt::ptree root;
-    pt::read_json(input, root);
-    if (root.size() != 1 || !root.begin()->first.empty())
-      throw std::invalid_argument(
-        "elasticity response constraints require a one-item JSON array");
-    const auto &item = root.begin()->second;
-    if (item.get<std::string>("type") != "ks_maximum_von_mises_stress")
+    const auto item = elasticity_constraint_item(options, "ks_maximum_von_mises_stress");
+    if (!item)
       return {};
     topd2::ElasticityKsMaximumStressConstraint2D constraint;
-    constraint.upper_bound = item.get<double>("upper_bound");
-    constraint.scale = item.get<double>("scale");
-    constraint.ks_parameter = item.get<double>("ks_parameter");
+    constraint.upper_bound = item->get<double>("upper_bound");
+    constraint.scale = item->get<double>("scale");
+    constraint.ks_parameter = item->get<double>("ks_parameter");
     return constraint;
   }
 
@@ -1861,7 +1867,8 @@ namespace
                                path.string());
     std::ostringstream constraint;
     constraint << std::setprecision(17)
-               << ",\n  \"response_constraints\": [{\"type\": "
+               << (result.has_displacement_constraint ? ", {\"type\": " :
+                   ",\n  \"response_constraints\": [{\"type\": ")
                << "\"ks_maximum_von_mises_stress\", \"initial\": "
                << result.initial_ks_maximum_von_mises_stress
                << ", \"final\": "
@@ -1878,7 +1885,20 @@ namespace
                << result.ks_maximum_von_mises_state_reanalysis_relative_gap
                << ", \"total_design_sensitivity_available\": true, "
                   "\"sampling\": \"state_solver_quadrature_points\"}]";
-    contents.insert(closing_brace, constraint.str());
+    if (result.has_displacement_constraint)
+      {
+        const auto key = contents.find("\"response_constraints\"");
+        const auto end = key == std::string::npos ? std::string::npos :
+                         contents.find(']', key);
+        if (end == std::string::npos)
+          throw std::runtime_error("missing displacement constraint summary");
+        // The existing array already supplies its closing bracket.
+        std::string entry = constraint.str();
+        entry.pop_back();
+        contents.insert(end, entry);
+      }
+    else
+      contents.insert(closing_brace, constraint.str());
     std::ofstream output(path, std::ios::trunc);
     if (!output)
       throw std::runtime_error("cannot update optimization summary with KS stress constraint: " +
@@ -4996,8 +5016,20 @@ int main(int argc, char **argv)
                          "\"kinematics\":\"plane_strain\","
                          "\"total_design_sensitivity_available\":false,"
                          "\"sampling\":\"maximum_over_state_solver_quadrature_points\"}]";
-          if (result.has_ks_maximum_von_mises_constraint)
+          if (result.has_displacement_constraint)
             std::cout << ",\"response_constraints\":[{\"type\":"
+                      << "\"displacement_projection\",\"initial\":"
+                      << result.initial_displacement_projection
+                      << ",\"final\":" << result.final_displacement_projection
+                      << ",\"normalized_final_residual\":"
+                      << result.final_displacement_constraint_residual
+                      << ",\"upper_bound\":"
+                      << result.displacement_constraint_upper_bound
+                      << ",\"scale\":" << result.displacement_constraint_scale
+                      << '}';
+          if (result.has_ks_maximum_von_mises_constraint)
+            std::cout << (result.has_displacement_constraint ? ",{\"type\":" :
+                           ",\"response_constraints\":[{\"type\":")
                       << "\"ks_maximum_von_mises_stress\",\"initial\":"
                       << result.initial_ks_maximum_von_mises_stress
                       << ",\"final\":"
@@ -5013,7 +5045,10 @@ int main(int argc, char **argv)
                       << ",\"independent_state_reanalysis_relative_gap\":"
                       << result.ks_maximum_von_mises_state_reanalysis_relative_gap
                       << ",\"total_design_sensitivity_available\":true,"
-                         "\"sampling\":\"state_solver_quadrature_points\"}]";
+                         "\"sampling\":\"state_solver_quadrature_points\"}";
+          if (result.has_displacement_constraint ||
+              result.has_ks_maximum_von_mises_constraint)
+            std::cout << ']';
           std::cout << "}\n";
         }
       else

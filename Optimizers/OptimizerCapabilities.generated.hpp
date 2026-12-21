@@ -4,7 +4,7 @@
 inline constexpr std::array<OptimizerCapabilities, 7>
   optimizer_capability_registry{{
       {OptimizerType::optimality_criteria, "OC", true, true, false, 1, false, true, false, false, true},
-      {OptimizerType::moving_asymptotes, "MMA", true, true, false, 2, false, true, false, false, false},
+      {OptimizerType::moving_asymptotes, "MMA", true, true, false, 3, false, true, false, false, false},
       {OptimizerType::gcmma, "GCMMA", true, true, false, 1, false, true, false, false, true},
       {OptimizerType::sand_sqp, "SAND_SQP", true, true, false, 2, true, false, true, false, false},
       {OptimizerType::evolutionary_structural_optimization, "ESO", true, false, true, 1, false, true, false, false, true},

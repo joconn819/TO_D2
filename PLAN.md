@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — combined response bounds.** A 2D MMA
+cantilever checks displacement and KS stress constraints together.
+Independent final responses pass on Serial and CUDA. Strict trajectory
+parity fails and is recorded in the [report](benchmarks/elasticity-multiple-constraints.md).
+
 **December 21 checkpoint — bracket regional stress.** Fixed-region RMS
 stress changes by 0.408% in 2D and 0.547% in 3D on the last refinement
 step. Sampled peaks continue to grow. See the
