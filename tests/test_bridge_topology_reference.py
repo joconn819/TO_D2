@@ -13,6 +13,18 @@ if importlib.util.find_spec("scipy") is not None:
 
 @unittest.skipUnless(importlib.util.find_spec("scipy"), "NumPy and SciPy required")
 class BridgeReferenceTest(unittest.TestCase):
+    def test_planar_solid_bridge(self):
+        data = dict(dimension=2, counts=[40, 8], lengths=[5, 1],
+                    density=[1.0]*320, support_width=.25, deck_thickness=.125,
+                    poisson_ratio=.3)
+        result = solid_bridge(data, .5)
+        self.assertEqual(result["surface_status"], "valid")
+        self.assertEqual(result["volume_fraction"], 1)
+        self.assertAlmostEqual(result["applied_vertical_force"], -1)
+        self.assertLess(result["moment_imbalance"], 1e-8)
+        data["density"] = [0.0]*320
+        self.assertEqual(solid_bridge(data, .5)["status"], "rejected")
+
     def test_full_solid_bridge(self):
         data = dict(dimension=3, counts=[20, 2, 4], lengths=[5, 1, 1],
                     density=[1.0]*160, support_width=.25, deck_thickness=.25,

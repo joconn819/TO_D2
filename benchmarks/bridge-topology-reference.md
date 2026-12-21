@@ -36,8 +36,7 @@ filtered derivative checks pass within 4.0e−8 on the coarse cases and
 1.4e−7 on the refined 2D case. These native cases use the
 local transfer projected update, so their trajectories differ from the OC
 reference. The native 80×16 initial response also matches within 4.93e−12 and its
-six-update run passes the gates. Source matching, native 3D refinement and
-solid reanalysis remain open.
+six-update run passes the gates. Source matching and native 3D refinement remain open.
 
 The [run archive](../docs/assets/data/bridge-reference-20261216/) contains
 histories, densities and transfer comparisons. With NumPy and SciPy:
@@ -74,3 +73,25 @@ volume or mesh convergence. The native local transfer path retains its
 The [archive](../docs/assets/data/bridge-reference-20261216/) records all
 thresholds. Reproduce with `benchmarks/bridge_solid_reference.py` and the
 archived `bridge-3d.json` or `bridge-3d-refined.json`.
+
+## 2D bridge solid check
+
+The same threshold sweep now reanalyzes the 40×8 and 80×16 plane-strain
+fields. It preserves the deck and bottom strips, removes unanchored cells,
+checks the planar boundary loops, and applies the unit top resultant to
+full-material Q1 cells.
+
+| Threshold | 40×8 compliance | 80×16 compliance | 40×8 volume | 80×16 volume |
+|---:|---:|---:|---:|---:|
+| 0.3 | 6.8053 | 7.1026 | 0.50625 | 0.50000 |
+| 0.4 | 7.4311 | 7.6930 | 0.44375 | 0.44219 |
+| 0.5 | 31.1354 | 47.7101 | 0.38750 | 0.38125 |
+| 0.6 | 51.6334 | 62.7399 | 0.33750 | 0.33438 |
+
+All eight masks have valid boundary loops and pass equilibrium gates.
+The nominal combined volume is 0.3875. At threshold 0.5 the solid response
+is much worse than the density response and worsens with refinement.
+Connectivity alone does not establish a satisfactory solid design.
+
+Run the sweep using `benchmarks/bridge_solid_reference.py` with either
+archived 2D field and repeated `--threshold` arguments.

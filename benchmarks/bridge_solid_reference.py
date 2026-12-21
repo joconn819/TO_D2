@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Threshold and independently reanalyze the 3D bridge adaptation."""
+"""Threshold and independently reanalyze the bridge adaptations."""
 import argparse
 import json
 from pathlib import Path
@@ -11,14 +11,18 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 
 from elasticity_3d_q1_reference import _CORNERS, _element_stiffness
+from displacement_constraint_reference import _unit_element_stiffness
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "realization"))
 from density_grid_3d import DensityGrid3D  # noqa: E402
 from voxel_surface import extract_voxel_surface  # noqa: E402
 from extrude import validate_closed_surface  # noqa: E402
+from planar_profile import trace_boundary_loops  # noqa: E402
 
 
 def solve(data, threshold):
+    if data["dimension"] == 2:
+        return solve_planar(data, threshold)
     if data["dimension"] != 3 or not 0 <= threshold <= 1:
         raise ValueError("requires a 3D bridge and threshold in [0, 1]")
     nx, ny, nz = data["counts"]
@@ -92,6 +96,73 @@ def solve(data, threshold):
                 volume_fraction=float(kept.mean()), compliance=float(rhs @ u),
                 maximum_displacement=float(np.linalg.norm(u.reshape(-1, 3), axis=1).max()),
                 applied_vertical_force=float(rhs.reshape(-1, 3)[:, 2].sum()),
+                free_residual=free_error, force_imbalance=force_error,
+                moment_imbalance=moment_error)
+
+
+def solve_planar(data, threshold):
+    if not 0 <= threshold <= 1:
+        raise ValueError("threshold must be in [0, 1]")
+    nx, ny = data["counts"]
+    hx, hy = np.asarray(data["lengths"]) / (nx, ny)
+    rho = np.asarray(data["density"]).reshape(ny, nx)
+    if not np.all(np.isfinite(rho)) or np.any((rho < 0) | (rho > 1)):
+        raise ValueError("invalid density")
+    strip = round(data["support_width"] / hx)
+    deck = round(data["deck_thickness"] / hy)
+    if (strip < 1 or deck < 1 or not np.isclose(strip*hx, data["support_width"]) or
+            not np.isclose(deck*hy, data["deck_thickness"])):
+        raise ValueError("supports and deck must align with cells")
+    mask = rho >= threshold
+    before = int(mask.sum())
+    mask[-deck:] = True
+    mask[0, :strip] = mask[0, -strip:] = True
+    labels, count = label(mask)
+    anchors = np.concatenate((labels[-deck:].ravel(), labels[0, :strip], labels[0, -strip:]))
+    if len(set(anchors)) != 1:
+        return dict(threshold=threshold, status="rejected", components=count,
+                    reason="deck and support strips are not face connected")
+    kept = mask & (labels == anchors[0])
+    try:
+        trace_boundary_loops(kept.tolist())
+        surface_status = "valid"
+    except ValueError as error:
+        surface_status = str(error)
+    cells = np.argwhere(kept)[:, ::-1]
+    corners = np.array([[0, 0], [1, 0], [1, 1], [0, 1]])
+    nodes = cells[:, None, :] + corners
+    ids = nodes[:, :, 1]*(nx+1)+nodes[:, :, 0]
+    dofs = (2*ids[:, :, None]+np.arange(2)).reshape(-1, 8)
+    size = 2*(nx+1)*(ny+1)
+    ke = _unit_element_stiffness(hx, hy, data["poisson_ratio"])
+    rows, cols = np.repeat(dofs, 8, axis=1).ravel(), np.tile(dofs, (1, 8)).ravel()
+    matrix = coo_matrix((np.tile(ke.ravel(), len(cells)), (rows, cols)),
+                        shape=(size, size)).tocsr()
+    xy = np.array([(i*hx, j*hy) for j in range(ny+1) for i in range(nx+1)])
+    fixed_nodes = np.flatnonzero((xy[:, 1] == 0) &
+        ((xy[:, 0] <= data["support_width"]+1e-12) |
+         (xy[:, 0] >= data["lengths"][0]-data["support_width"]-1e-12)))
+    fixed = (2*fixed_nodes[:, None]+np.arange(2)).ravel()
+    free = np.setdiff1d(np.unique(dofs), fixed)
+    rhs = np.zeros(size)
+    top = np.flatnonzero(cells[:, 1] == ny-1)
+    np.add.at(rhs, (2*ids[top][:, corners[:, 1] == 1]+1).ravel(), -1/(2*len(top)))
+    u = np.zeros(size)
+    u[free] = spsolve(matrix[free][:, free], rhs[free])
+    residual = matrix @ u-rhs
+    free_error = float(np.linalg.norm(residual[free])/np.linalg.norm(rhs[free]))
+    reaction = np.zeros(size)
+    reaction[fixed] = residual[fixed]
+    forces = (reaction+rhs).reshape(-1, 2)
+    force_error = float(np.linalg.norm(forces.sum(axis=0)))
+    moment_error = float(abs(np.sum(xy[:, 0]*forces[:, 1]-xy[:, 1]*forces[:, 0])))
+    if not np.all(np.isfinite(u)) or max(free_error, force_error, moment_error) > 1e-8:
+        raise ArithmeticError("solid equilibrium gate failed")
+    return dict(threshold=threshold, status="pass", surface_status=surface_status,
+                components_before=count, threshold_cells=before, retained_cells=int(kept.sum()),
+                volume_fraction=float(kept.mean()), compliance=float(rhs @ u),
+                maximum_displacement=float(np.linalg.norm(u.reshape(-1, 2), axis=1).max()),
+                applied_vertical_force=float(rhs.reshape(-1, 2)[:, 1].sum()),
                 free_residual=free_error, force_imbalance=force_error,
                 moment_imbalance=moment_error)
 

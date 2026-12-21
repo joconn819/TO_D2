@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — bridge solid reanalysis.** The 2D bridge
+threshold sweep now checks boundary loops and independent plane-strain
+equilibrium on both grids. At threshold 0.5 compliance rises from 31.14
+to 47.71 under refinement. Solid quality and source matching remain open.
+See the [bridge report](benchmarks/bridge-topology-reference.md).
+
 **December 21 checkpoint — 3D bracket volume bounds.** The bounded 3D
 stress pilot now accepts physical and fraction bounds on the 0.128-volume
 notched domain. Serial and CUDA pass independent volume integration and Q1
