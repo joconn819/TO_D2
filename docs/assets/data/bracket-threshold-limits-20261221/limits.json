@@ -1,0 +1,456 @@
+{
+  "normalized-2d-20": {
+    "field": "docs/assets/data/l-bracket-native-stress-normalized-20261216/20x20/density.csv",
+    "shape": [
+      20,
+      20
+    ],
+    "active_cells": 256,
+    "budget_cells": 102,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 225,
+    "maximum_connected_threshold": 0.5519871462656835,
+    "minimum_anchored_cells": 106,
+    "minimum_anchored_fraction": 0.4140625,
+    "next_disconnected_threshold": 0.558916566722452,
+    "candidates_checked": 0,
+    "status": "connected_component_exceeds_budget"
+  },
+  "conservative-2d-20": {
+    "field": "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-2d/density.csv",
+    "shape": [
+      20,
+      20
+    ],
+    "active_cells": 256,
+    "budget_cells": 102,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 242,
+    "maximum_connected_threshold": 0.445106780724043,
+    "minimum_anchored_cells": 122,
+    "minimum_anchored_fraction": 0.4765625,
+    "next_disconnected_threshold": 0.4453244905279457,
+    "candidates_checked": 0,
+    "status": "connected_component_exceeds_budget"
+  },
+  "normalized-2d-40": {
+    "field": "docs/assets/data/l-bracket-native-stress-normalized-20261216/40x40/density.csv",
+    "shape": [
+      40,
+      40
+    ],
+    "active_cells": 1024,
+    "budget_cells": 409,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 915,
+    "maximum_connected_threshold": 0.5946441425919976,
+    "minimum_anchored_cells": 365,
+    "minimum_anchored_fraction": 0.3564453125,
+    "next_disconnected_threshold": 0.5955812403628923,
+    "candidates_checked": 15,
+    "status": "geometry_feasible",
+    "threshold": 0.5752227105232274,
+    "threshold_lower_exclusive": 0.5748960540505308,
+    "retained_cells": 395,
+    "fraction": 0.3857421875,
+    "native": {
+      "threshold": 0.5752227105232274,
+      "status": "realized",
+      "area": 0.246875,
+      "solid": {
+        "dofs": 2210,
+        "retained_cells": 395,
+        "compliance": 8604.843285329356,
+        "maximum_displacement": 11542.970141470747,
+        "applied_vertical_force": -1,
+        "vertical_support_reaction": 1.0000000000266525,
+        "relative_free_residual": 1.7194989039969637e-11,
+        "relative_vertical_force_imbalance": 2.6652458018361358e-11,
+        "maximum_sampled_von_mises_stress": 1096.7461066283877,
+        "stress_sample_count": 1580
+      }
+    },
+    "independent": {
+      "compliance": 8604.843285552417,
+      "free_residual": 1.6819564210287788e-11,
+      "sampled_peak": 1096.746106658332,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.1739030681715,
+        "sampled_extreme": 1096.746106658332,
+        "sample_count": 1267,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.893285880284644,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    "relative_errors": {
+      "compliance": 2.5922819446577705e-11,
+      "sampled_peak": 2.73030487107917e-11
+    }
+  },
+  "conservative-2d-40": {
+    "field": "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/density.csv",
+    "shape": [
+      40,
+      40
+    ],
+    "active_cells": 1024,
+    "budget_cells": 409,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 955,
+    "maximum_connected_threshold": 0.5732729124783243,
+    "minimum_anchored_cells": 376,
+    "minimum_anchored_fraction": 0.3671875,
+    "next_disconnected_threshold": 0.5738107371891522,
+    "candidates_checked": 34,
+    "status": "no_valid_geometry_within_budget"
+  },
+  "normalized-2d-80": {
+    "field": "docs/assets/data/l-bracket-optimized-refinement-20261216/80x80/density.csv",
+    "shape": [
+      80,
+      80
+    ],
+    "active_cells": 4096,
+    "budget_cells": 1638,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 3639,
+    "maximum_connected_threshold": 0.6310039643264357,
+    "minimum_anchored_cells": 1257,
+    "minimum_anchored_fraction": 0.306884765625,
+    "next_disconnected_threshold": 0.631100989952876,
+    "candidates_checked": 28,
+    "status": "geometry_feasible",
+    "threshold": 0.5561080576943569,
+    "threshold_lower_exclusive": 0.5556436144226656,
+    "retained_cells": 1611,
+    "fraction": 0.393310546875,
+    "native": {
+      "threshold": 0.5561080576943569,
+      "status": "realized",
+      "area": 0.25171875000000005,
+      "solid": {
+        "dofs": 8514,
+        "retained_cells": 1611,
+        "compliance": 7966.869406062218,
+        "maximum_displacement": 10575.699951588424,
+        "applied_vertical_force": -1,
+        "vertical_support_reaction": 1.000000000165148,
+        "relative_free_residual": 3.97766524762757e-11,
+        "relative_vertical_force_imbalance": 1.6514789535904129e-10,
+        "maximum_sampled_von_mises_stress": 1436.7080667829937,
+        "stress_sample_count": 6444
+      }
+    },
+    "independent": {
+      "compliance": 7966.869406190846,
+      "free_residual": 6.074073326324634e-11,
+      "sampled_peak": 1436.7080668065184,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1432.4262192939846,
+        "sampled_extreme": 1436.7080668065184,
+        "sample_count": 5238,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 51.335716185119715,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    "relative_errors": {
+      "compliance": 1.6145307313308876e-11,
+      "sampled_peak": 1.637401325638166e-11
+    }
+  },
+  "conservative-2d-80": {
+    "field": "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/density.csv",
+    "shape": [
+      80,
+      80
+    ],
+    "active_cells": 4096,
+    "budget_cells": 1638,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 3795,
+    "maximum_connected_threshold": 0.5666590041613472,
+    "minimum_anchored_cells": 1447,
+    "minimum_anchored_fraction": 0.353271484375,
+    "next_disconnected_threshold": 0.566698338348243,
+    "candidates_checked": 1,
+    "status": "geometry_feasible",
+    "threshold": 0.536747145365554,
+    "threshold_lower_exclusive": 0.5363322642063061,
+    "retained_cells": 1638,
+    "fraction": 0.39990234375,
+    "native": {
+      "threshold": 0.536747145365554,
+      "status": "realized",
+      "area": 0.25593750000000004,
+      "solid": {
+        "dofs": 8514,
+        "retained_cells": 1638,
+        "compliance": 16635.54982456047,
+        "maximum_displacement": 19565.266994735284,
+        "applied_vertical_force": -1,
+        "vertical_support_reaction": 1.0000000003542697,
+        "relative_free_residual": 8.385765063704942e-11,
+        "relative_vertical_force_imbalance": 3.542697246672333e-10,
+        "maximum_sampled_von_mises_stress": 1591.0956668529932,
+        "stress_sample_count": 6552
+      }
+    },
+    "independent": {
+      "compliance": 16635.54982537166,
+      "free_residual": 1.2150710298644625e-10,
+      "sampled_peak": 1591.0956668839958,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.0956668839958,
+        "sampled_extreme": 1591.0956668839958,
+        "sample_count": 5300,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.155082623376565,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    "relative_errors": {
+      "compliance": 4.876254955377135e-11,
+      "sampled_peak": 1.9485080215986272e-11
+    }
+  },
+  "normalized-2d-160": {
+    "field": "docs/assets/data/l-bracket-optimized-refinement-20261216/160x160/density.csv",
+    "shape": [
+      160,
+      160
+    ],
+    "active_cells": 16384,
+    "budget_cells": 6553,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 14519,
+    "maximum_connected_threshold": 0.6381478213276176,
+    "minimum_anchored_cells": 4827,
+    "minimum_anchored_fraction": 0.29461669921875,
+    "next_disconnected_threshold": 0.6381575469605505,
+    "candidates_checked": 1,
+    "status": "geometry_feasible",
+    "threshold": 0.5483201243100617,
+    "threshold_lower_exclusive": 0.5482973933796016,
+    "retained_cells": 6553,
+    "fraction": 0.39996337890625,
+    "native": {
+      "threshold": 0.5483201243100617,
+      "status": "realized",
+      "area": 0.25597656250000006,
+      "solid": {
+        "dofs": 33410,
+        "retained_cells": 6553,
+        "compliance": 1525.3008406102015,
+        "maximum_displacement": 2494.1047155582573,
+        "applied_vertical_force": -1,
+        "vertical_support_reaction": 0.9999999998569975,
+        "relative_free_residual": 2.1889216569154288e-11,
+        "relative_vertical_force_imbalance": 1.4300249873144821e-10,
+        "maximum_sampled_von_mises_stress": 773.2222098503674,
+        "stress_sample_count": 26212
+      }
+    },
+    "independent": {
+      "compliance": 1525.3008412124486,
+      "free_residual": 3.90638751906185e-11,
+      "sampled_peak": 773.2222101931881,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 768.2354003058298,
+        "sampled_extreme": 773.2222101931881,
+        "sample_count": 21453,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 26.975829519318264,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    "relative_errors": {
+      "compliance": 3.948383842100611e-10,
+      "sampled_peak": 4.433662326164267e-10
+    }
+  },
+  "conservative-2d-160": {
+    "field": "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-160/density.csv",
+    "shape": [
+      160,
+      160
+    ],
+    "active_cells": 16384,
+    "budget_cells": 6553,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 15612,
+    "maximum_connected_threshold": 0.557178964510228,
+    "minimum_anchored_cells": 5805,
+    "minimum_anchored_fraction": 0.35430908203125,
+    "next_disconnected_threshold": 0.5571971347757106,
+    "candidates_checked": 1,
+    "status": "geometry_feasible",
+    "threshold": 0.5248512262749963,
+    "threshold_lower_exclusive": 0.5248301071028039,
+    "retained_cells": 6553,
+    "fraction": 0.39996337890625,
+    "native": {
+      "threshold": 0.5248512262749963,
+      "status": "realized",
+      "area": 0.25597656250000006,
+      "solid": {
+        "dofs": 33410,
+        "retained_cells": 6553,
+        "compliance": 14983.839799389041,
+        "maximum_displacement": 17420.677590023133,
+        "applied_vertical_force": -1,
+        "vertical_support_reaction": 1.000000000701451,
+        "relative_free_residual": 2.1252380375637507e-10,
+        "relative_vertical_force_imbalance": 7.014508973668399e-10,
+        "maximum_sampled_von_mises_stress": 1730.6008752021392,
+        "stress_sample_count": 26212
+      }
+    },
+    "independent": {
+      "compliance": 14983.839809210707,
+      "free_residual": 3.880355903259992e-10,
+      "sampled_peak": 1730.6008762677789,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1730.6008762677789,
+        "sampled_extreme": 1730.6008762677789,
+        "sample_count": 21284,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 62.27158076325595,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    "relative_errors": {
+      "compliance": 6.554838893890746e-10,
+      "sampled_peak": 6.157627741032456e-10
+    }
+  },
+  "normalized-3d-20": {
+    "field": "docs/assets/data/l-bracket-native-stress-3d-normalized-20261216/20x20x2/density.csv",
+    "shape": [
+      20,
+      20,
+      2
+    ],
+    "active_cells": 512,
+    "budget_cells": 204,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 506,
+    "maximum_connected_threshold": 0.41163865568665214,
+    "minimum_anchored_cells": 251,
+    "minimum_anchored_fraction": 0.490234375,
+    "next_disconnected_threshold": 0.4123120096518536,
+    "candidates_checked": 0,
+    "status": "connected_component_exceeds_budget"
+  },
+  "conservative-3d-20": {
+    "field": "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-20-equal40/density.csv",
+    "shape": [
+      20,
+      20,
+      2
+    ],
+    "active_cells": 512,
+    "budget_cells": 204,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 503,
+    "maximum_connected_threshold": 0.37960592543909516,
+    "minimum_anchored_cells": 287,
+    "minimum_anchored_fraction": 0.560546875,
+    "next_disconnected_threshold": 0.38052337450242707,
+    "candidates_checked": 0,
+    "status": "connected_component_exceeds_budget"
+  },
+  "normalized-3d-40": {
+    "field": "docs/assets/data/l-bracket-native-stress-3d-normalized-20261216/40x40x4/density.csv",
+    "shape": [
+      40,
+      40,
+      4
+    ],
+    "active_cells": 4096,
+    "budget_cells": 1638,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 3927,
+    "maximum_connected_threshold": 0.45490758821918664,
+    "minimum_anchored_cells": 1677,
+    "minimum_anchored_fraction": 0.409423828125,
+    "next_disconnected_threshold": 0.45506463976050326,
+    "candidates_checked": 0,
+    "status": "connected_component_exceeds_budget"
+  },
+  "conservative-3d-40": {
+    "field": "docs/assets/data/l-bracket-conservative-refinement-20261216/3d-40/density.csv",
+    "shape": [
+      40,
+      40,
+      4
+    ],
+    "active_cells": 4096,
+    "budget_cells": 1638,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 3887,
+    "maximum_connected_threshold": 0.4099721860612883,
+    "minimum_anchored_cells": 1963,
+    "minimum_anchored_fraction": 0.479248046875,
+    "next_disconnected_threshold": 0.41016263948227427,
+    "candidates_checked": 0,
+    "status": "connected_component_exceeds_budget"
+  },
+  "portable-3d-serial": {
+    "field": "docs/assets/data/bracket-realization-3d-20261221/serial/l-bracket-3d-realized-stress.density.csv",
+    "shape": [
+      20,
+      20,
+      2
+    ],
+    "active_cells": 512,
+    "budget_cells": 204,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 500,
+    "maximum_connected_threshold": 0.38974503407420147,
+    "minimum_anchored_cells": 277,
+    "minimum_anchored_fraction": 0.541015625,
+    "next_disconnected_threshold": 0.3902242873520434,
+    "candidates_checked": 0,
+    "status": "connected_component_exceeds_budget"
+  },
+  "portable-3d-cuda": {
+    "field": "docs/assets/data/bracket-realization-3d-20261221/cuda/l-bracket-3d-realized-stress.density.csv",
+    "shape": [
+      20,
+      20,
+      2
+    ],
+    "active_cells": 512,
+    "budget_cells": 204,
+    "target_fraction": 0.4,
+    "distinct_thresholds": 498,
+    "maximum_connected_threshold": 0.39012403444922145,
+    "minimum_anchored_cells": 275,
+    "minimum_anchored_fraction": 0.537109375,
+    "next_disconnected_threshold": 0.39012498542861224,
+    "candidates_checked": 0,
+    "status": "connected_component_exceeds_budget"
+  }
+}

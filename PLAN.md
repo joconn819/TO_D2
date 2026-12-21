@@ -1,5 +1,15 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — bracket threshold limits.** The exact search
+over 14 saved fields rules out simultaneous connectivity and 40% volume
+for all six 3D fields. Five 2D fields yield valid in-budget solids. The
+largest valid mask from each fails its regional stress bound, with native
+and independent compliance and peak agreement within 6.6e-10. The Python
+suite ran 448 tests with seven skips. See the [report and command](benchmarks/l-bracket-threshold-limits.md)
+and [archive](docs/assets/data/bracket-threshold-limits-20261221/). Further
+3D progress requires a different design or a change to mask construction.
+Do not rerun the timed-out 60×60×6 optimization.
+
 **December 21 checkpoint — 3D case realization.** The bracket runner now
 exports the connected anchored mask and STL, then checks full-material Q1
 equilibrium, signed stress responses and volume. Serial and CUDA produce
