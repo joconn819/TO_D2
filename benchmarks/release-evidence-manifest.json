@@ -97,8 +97,8 @@
       "sha256": "1c20bac524e6cc59ffa655be12240ed7734dc72c94a3bf8e8a403a0527ffe726"
     },
     "benchmarks/portable-scale-results.md": {
-      "bytes": 4339,
-      "sha256": "b00fd5a3a627fc00d0b7366b8546ae036a92b939eb442ff10552c8f383d4c603"
+      "bytes": 4737,
+      "sha256": "50fe0a9868ad9e1fd545204bec85dfb02cf538646acf43bfdd015d5944d7f4f5"
     },
     "benchmarks/portable-switch-coverage.md": {
       "bytes": 2065,
@@ -4564,6 +4564,58 @@
       "bytes": 1231,
       "sha256": "8788a46402c672df3e89d4e9e65124c3e14bf83ca479d0d5993d7a8cb27653e2"
     },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-2d-cuda-pilot/execution.json": {
+      "bytes": 665,
+      "sha256": "2e00ad56ec791d77ad870216562253b39df5c13dac00e8bcab3e2ef5b307bd1c"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-2d-cuda-pilot/run.log": {
+      "bytes": 505,
+      "sha256": "54939ecaffc9bbe3b44bea4f7493f6c5ecd174593fa44187f1cf8d3f1ad152d3"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-2d-cuda-pilot/run.time": {
+      "bytes": 843,
+      "sha256": "30f9cc70678276f46dc5db5d9fa795bc4266de12b764cbaa8bcf7ef5518c7860"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-2d-serial-pilot/execution.json": {
+      "bytes": 661,
+      "sha256": "277d353174d74c81072b17542e094afa080e1f68b7a85b3ff8ac2fa0a7e028b3"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-2d-serial-pilot/run.log": {
+      "bytes": 507,
+      "sha256": "1614e15434ded29583ad4d7d4479d56cc4061ccf77e4a9847aaab0b214943672"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-2d-serial-pilot/run.time": {
+      "bytes": 843,
+      "sha256": "38293b5b1513f1c38eb78961cde0fdf678b06d4e0f4a78c53a575edd6fbf0cf4"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-3d-cuda-pilot/execution.json": {
+      "bytes": 669,
+      "sha256": "67f270af5b02981e2147103a99f15a8c85e652e1e9d59e2488e9fd107b4c2bac"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-3d-cuda-pilot/run.log": {
+      "bytes": 502,
+      "sha256": "32e05071280e8eaa4f4d5ed7d62f6536066383d49ccb5280656e0ee160b8c5f7"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-3d-cuda-pilot/run.time": {
+      "bytes": 834,
+      "sha256": "b4877cf9e41c17990c2927e527a4f4c000e82ea9d654f1b89c5c41d61dada8d0"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-3d-serial-pilot/execution.json": {
+      "bytes": 665,
+      "sha256": "e9ce43cfeed243ae998fb2743e383fd05a1de4581e5fe0f91e768d70d7266b06"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-3d-serial-pilot/run.log": {
+      "bytes": 505,
+      "sha256": "6ba92b2800c3db592e62de60f42027255c1bc7000fd55c2c393aa74bb9a3f61d"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/elasticity-3d-serial-pilot/run.time": {
+      "bytes": 838,
+      "sha256": "b7d56842e6301cc39740e572567a979ce4a47cc6ab61f8d310483cb24380ddcd"
+    },
+    "docs/assets/data/portable-default-elasticity-20261220/suite-status.json": {
+      "bytes": 759,
+      "sha256": "f8cd7947e71cd9e60d16c5fc81d11961f8495930e0f0db675273444e123400e6"
+    },
     "docs/assets/data/portable-filter-q1-20261216/elasticity-cuda-fields/elasticity-2d.vtu": {
       "bytes": 10587,
       "sha256": "a45e298361f4ca66a3a77d50d466f4b17234bdf4a84edd8a34e845da68a762c2"
@@ -6746,5 +6798,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "c623355701beaacdfe6fbbdf61d52a350e42d5d33714f2b46f32d67ec904add5"
+  "spec_sha256": "3c66511c718a17d97d77681ff591a6e8890790ccf0b917ed93135ff55f14e53d"
 }
