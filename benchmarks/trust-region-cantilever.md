@@ -4,7 +4,8 @@ A standalone SciPy reference compares SLSQP and trust-constr on 8×4 and
 16×8 generated plane-strain cantilevers. Both use the same two-field
 density filter, SIMP compliance, bounds and one physical-volume inequality.
 The objective is scaled by initial compliance. This pilot uses Serial
-NumPy/SciPy and is not a native optimizer adapter.
+NumPy/SciPy. The case runner exposes both methods through a bounded
+reference adapter. It has no native CUDA implementation.
 
 Trust-constr uses an exact reduced Hessian. Its directional product is
 checked against central differences of the design gradient. The largest
@@ -32,3 +33,20 @@ Run `build/reference-venv/bin/python benchmarks/trust_region_cantilever.py
 --nx 16 --method trust-constr` on one line with BLAS threads set to one.
 [Measured results](../docs/assets/data/trust-region-cantilever-20261221/)
 are archived.
+
+## Case runner
+
+Use the reference Python environment to validate or run
+`cases/elasticity-slsqp-pilot.json` and
+`cases/elasticity-trust-constr-pilot.json`. The adapter supports 8×4 and
+16×8 meshes with fixed geometry, load, material, filter and volume settings.
+It writes design and physical density CSVs, an iteration history and a
+qualification summary. The 16×8 case-runner outputs pass an independent
+Q1 reanalysis. See the [pilot outputs](../docs/assets/data/trust-region-pilot-20261221/).
+
+```bash
+OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python tools/topd2.py run   cases/elasticity-trust-constr-pilot.json --output-dir /tmp/trust-pilot
+```
+
+The pilot rejects native executable, CUDA, checkpoint and realization
+options. It does not extend the native optimizer registry.

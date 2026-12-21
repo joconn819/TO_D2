@@ -3,7 +3,7 @@
 **December 21 checkpoint — trust-region reference.** SLSQP and
 trust-constr pass bounded 2D cantilever stationarity and volume checks.
 The exact reduced Hessian passes directional differences. See the
-[report](benchmarks/trust-region-cantilever.md). Native integration remains open.
+[report](benchmarks/trust-region-cantilever.md). The case runner exposes a bounded Serial reference adapter. Native integration remains open.
 
 **December 21 checkpoint — weighted response constraints.** A two-load
 2D cantilever applies weighted displacement and per-load KS stress bounds.

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "benchmark": "elasticity_trust_region_pilot",
+  "physics": "elasticity",
+  "dimension": 2,
+  "formulation": "NAND",
+  "backend": "serial",
+  "mesh": {
+    "nx": 16,
+    "ny": 8
+  },
+  "iterations": 300,
+  "name": "elasticity-slsqp-pilot",
+  "optimizer": "SLSQP"
+}

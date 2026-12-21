@@ -15,7 +15,7 @@ from worst_case_elasticity_2d import filter_matrix
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(nx, method, max_iterations):
+def run(nx, method, max_iterations, include_artifacts=False):
     case = json.loads((ROOT / "cases/elasticity-domain-regions-2d.json").read_text())
     case["mesh"].update(nx=nx, ny=nx//2)
     case["domain_regions"] = []
@@ -80,12 +80,20 @@ def run(nx, method, max_iterations):
         hessian_error = float(np.linalg.norm(product-finite) / np.linalg.norm(finite))
         if hessian_error > 1e-5:
             raise ValueError(f"reduced Hessian directional error {hessian_error}")
+    history = []
+    def record(x, *_):
+        if include_artifacts:
+            value, _gradient = objective(x)
+            history.append(dict(compliance=float(value*initial),
+                                volume_fraction=float(volume_gradient @ x)))
+        return False
+    record(x0)
     start = time.monotonic()
     result = minimize(objective, x0, method=method, jac=True,
                       hess=hessian if method == "trust-constr" else None,
                       bounds=Bounds(.001, 1., keep_feasible=method == "trust-constr"),
                       constraints=[LinearConstraint(volume_gradient, -np.inf, .4)],
-                      options=options)
+                      options=options, callback=record if include_artifacts else None)
     elapsed = time.monotonic() - start
     value, gradient = objective(result.x)
     def stationarity(multiplier):
@@ -108,7 +116,14 @@ def run(nx, method, max_iterations):
         row.update(solver_optimality=float(result.optimality),
                    solver_constraint_violation=float(result.constr_violation),
                    hessian_fd_relative_error=hessian_error)
+    if include_artifacts:
+        return row, result.x, np.asarray(w @ result.x).reshape(nx//2, nx), history
     return row
+
+
+def qualifies(row):
+    return (row["success"] and row["volume_fraction"] <= .40001 and
+            row["projected_stationarity"] < 3e-5 and row["complementarity"] < 3e-5)
 
 
 def main():
@@ -121,8 +136,7 @@ def main():
         parser.error("iterations must be in [1, 300]")
     row = run(args.nx, args.method, args.iterations)
     print(json.dumps(row, indent=2))
-    if not (row["success"] and row["volume_fraction"] <= .40001 and
-            row["projected_stationarity"] < 3e-5 and row["complementarity"] < 3e-5):
+    if not qualifies(row):
         raise SystemExit(1)
 
 

@@ -1212,6 +1212,21 @@ def main():
         raw_case = json.loads(Path(args.case).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         raw_case = {}
+    if isinstance(raw_case, dict) and raw_case.get("benchmark") == "elasticity_trust_region_pilot":
+        try:
+            from trust_region_case import load_pilot, run_pilot
+            pilot = load_pilot(args.case)
+            if args.command == "validate":
+                if args.explain:
+                    pilot = dict(pilot, capabilities={"backend": "serial", "maximum_cells": 128,
+                        "optimizers": ["SLSQP", "TRUST_CONSTR"], "responses": ["compliance", "volume"]})
+                print(json.dumps(pilot, indent=2, sort_keys=True))
+                return 0
+            if args.command != "run":
+                parser.error("the trust-region pilot supports validate and run only")
+            return run_pilot(pilot, args)
+        except (ImportError, OSError, ValueError, KeyError, TypeError) as error:
+            parser.error(str(error))
     if isinstance(raw_case, dict) and raw_case.get("benchmark") == "elasticity_ab_supports_pilot":
         try:
             from ab_supports_case import load_pilot, run_pilot
