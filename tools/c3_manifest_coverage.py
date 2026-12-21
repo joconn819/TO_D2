@@ -3,6 +3,7 @@
 
 import argparse
 from collections import defaultdict
+import csv
 from itertools import combinations, product
 import json
 import math
@@ -18,6 +19,20 @@ AXES = {
                  "RAMP_linear", "RAMP_fixed", "RAMP_continued"),
     "regularization": ("none", "gradient", "double_well", "phase_field"),
 }
+# The portable fixture still has a fixed regularization weight. Keep its
+# existing axes distinct from the production CPU schedule coverage.
+CPU_AXES = {**AXES, "regularization_schedule": ("fixed", "continued")}
+
+
+def scientific_pairs(values):
+    """Emit only applicable pairs. Disabled regularization has no schedule."""
+    for a, b in combinations(CPU_AXES, 2):
+        if (values[a] in CPU_AXES[a] and values[b] in CPU_AXES[b] and
+                not (a == "regularization" and values[a] == "none" and
+                     b == "regularization_schedule")):
+            yield f"{a}={values[a]} + {b}={values[b]}"
+
+
 GRIDS = {
     ("elasticity", 2): (512, 256),
     ("elasticity", 3): (64, 32, 32),
@@ -48,8 +63,15 @@ def classify(case, protocol):
     realized = (protocol["requested_output_cadence"] != "optimization_only" and
                 case["settings"]["realization"]["enabled"])
     checkpoint = protocol.get("restart_checkpoint", {}).get("enabled", False)
+    regularization_schedule = "none"
+    if opt["regularization_type"] != "none":
+        regularization_schedule = (
+            "continued" if opt.get("regularization_continuation_iterations", 0)
+            and opt["regularization_weight"] != opt["regularization_weight_final"]
+            else "fixed")
     return {
         "optimizer": case["optimizer"],
+        "regularization_schedule": regularization_schedule,
         "mapping": mapping,
         "material": f"{law}_{schedule}",
         "regularization": opt["regularization_type"],
@@ -74,6 +96,29 @@ def accepted(manifest):
             and volume is not None and math.isfinite(volume) and volume <= target + 0.001)
 
 
+def verified_weight_history(path, opt, updates):
+    """Confirm all scheduled evaluations, including the final weight."""
+    steps = opt["regularization_continuation_iterations"]
+    if updates < steps or not path.is_file():
+        return False
+    start = opt["regularization_weight"]
+    end = opt["regularization_weight_final"]
+    with path.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    if len(rows) != updates + 1:
+        return False
+    for index, row in enumerate(rows):
+        expected = start + (end-start) * min(index, steps) / steps
+        try:
+            if (int(row["iteration"]) != index or
+                    not math.isclose(float(row["regularization_weight"]), expected,
+                                     rel_tol=1e-12, abs_tol=1e-15)):
+                return False
+        except (KeyError, ValueError, TypeError):
+            return False
+    return True
+
+
 def summarize(root):
     observed = {grid: defaultdict(dict) for grid in GRIDS}
     for path in sorted(Path(root).rglob("scale-manifest.json")):
@@ -92,20 +137,23 @@ def summarize(root):
         if counts != GRIDS[grid] or case["backend"] != "serial":
             continue
         values = classify(case, manifest["protocol"])
+        if values["regularization_schedule"] == "continued" and not verified_weight_history(
+                path.parent / (case["name"] + ".csv"), settings["optimization"],
+                manifest["measurements"]["outer_iterations"]):
+            continue
         for axis, value in values.items():
             observed[grid][axis].setdefault(value, str(path))
-        for a, b in combinations(AXES, 2):
-            if values[a] in AXES[a] and values[b] in AXES[b]:
-                pair = f"{a}={values[a]} + {b}={values[b]}"
-                observed[grid]["pairs"].setdefault(pair, str(path))
+        for pair in scientific_pairs(values):
+            observed[grid]["pairs"].setdefault(pair, str(path))
     result = {}
+    all_pairs = set()
+    for selection in product(*CPU_AXES.values()):
+        values = dict(zip(CPU_AXES, selection))
+        if values["regularization"] == "none":
+            values["regularization_schedule"] = "none"
+        all_pairs.update(scientific_pairs(values))
     for grid, entries in observed.items():
-        missing = []
-        for a, b in combinations(AXES, 2):
-            for av, bv in product(AXES[a], AXES[b]):
-                pair = f"{a}={av} + {b}={bv}"
-                if pair not in entries["pairs"]:
-                    missing.append(pair)
+        missing = sorted(all_pairs.difference(entries["pairs"]))
         result[f"{grid[0]}_{grid[1]}d"] = {
             "observed": dict(entries), "missing_scientific_pairs": missing,
             "covered_scientific_pairs": len(entries["pairs"]),

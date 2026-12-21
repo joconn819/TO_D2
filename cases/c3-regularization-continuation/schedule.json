@@ -1,0 +1,30 @@
+{
+  "heat-2d": {
+    "selected": [
+      {
+        "case": "c3-continued-phase-field-heat-2d.json"
+      }
+    ]
+  },
+  "heat-3d": {
+    "selected": [
+      {
+        "case": "c3-continued-phase-field-heat-3d.json"
+      }
+    ]
+  },
+  "elasticity-2d": {
+    "selected": [
+      {
+        "case": "c3-continued-phase-field-elasticity-2d.json"
+      }
+    ]
+  },
+  "elasticity-3d": {
+    "selected": [
+      {
+        "case": "c3-continued-phase-field-elasticity-3d.json"
+      }
+    ]
+  }
+}

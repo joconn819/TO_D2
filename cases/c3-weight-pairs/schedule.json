@@ -1,0 +1,370 @@
+{
+  "elasticity_2d": {
+    "preflight_rejected": [],
+    "remaining": [],
+    "selected": [
+      {
+        "case": "c3-schedule-elasticity-2d-001.json",
+        "new_pairs": [
+          "mapping=identity + regularization_schedule=continued",
+          "material=SIMP_linear + regularization_schedule=continued",
+          "optimizer=OC + regularization_schedule=continued",
+          "regularization=gradient + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "identity",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-elasticity-2d-002.json",
+        "new_pairs": [
+          "mapping=one_field_sensitivity + regularization_schedule=continued",
+          "material=SIMP_continued + regularization_schedule=continued",
+          "regularization=double_well + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "one_field_sensitivity",
+          "material": "SIMP_continued",
+          "optimizer": "OC",
+          "regularization": "double_well",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-elasticity-2d-003.json",
+        "new_pairs": [
+          "mapping=two_field_density + regularization_schedule=continued",
+          "material=RAMP_linear + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "two_field_density",
+          "material": "RAMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-elasticity-2d-004.json",
+        "new_pairs": [
+          "mapping=single_fixed + regularization_schedule=continued",
+          "material=RAMP_fixed + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "single_fixed",
+          "material": "RAMP_fixed",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-elasticity-2d-005.json",
+        "new_pairs": [
+          "mapping=single_continued + regularization_schedule=continued",
+          "material=RAMP_continued + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "single_continued",
+          "material": "RAMP_continued",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-elasticity-2d-006.json",
+        "new_pairs": [
+          "mapping=robust_continued + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "robust_continued",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      }
+    ]
+  },
+  "elasticity_3d": {
+    "preflight_rejected": [],
+    "remaining": [],
+    "selected": [
+      {
+        "case": "c3-schedule-elasticity-3d-001.json",
+        "new_pairs": [
+          "mapping=identity + regularization_schedule=continued",
+          "material=SIMP_linear + regularization_schedule=continued",
+          "optimizer=OC + regularization_schedule=continued",
+          "regularization=gradient + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "identity",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-elasticity-3d-002.json",
+        "new_pairs": [
+          "mapping=one_field_sensitivity + regularization_schedule=continued",
+          "material=SIMP_continued + regularization_schedule=continued",
+          "regularization=double_well + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "one_field_sensitivity",
+          "material": "SIMP_continued",
+          "optimizer": "OC",
+          "regularization": "double_well",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-elasticity-3d-003.json",
+        "new_pairs": [
+          "mapping=two_field_density + regularization_schedule=continued",
+          "material=RAMP_linear + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "two_field_density",
+          "material": "RAMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-elasticity-3d-004.json",
+        "new_pairs": [
+          "mapping=single_fixed + regularization_schedule=continued",
+          "material=RAMP_fixed + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "single_fixed",
+          "material": "RAMP_fixed",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-elasticity-3d-005.json",
+        "new_pairs": [
+          "mapping=single_continued + regularization_schedule=continued",
+          "material=RAMP_continued + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "single_continued",
+          "material": "RAMP_continued",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-elasticity-3d-006.json",
+        "new_pairs": [
+          "mapping=robust_continued + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "robust_continued",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      }
+    ]
+  },
+  "heat_2d": {
+    "preflight_rejected": [],
+    "remaining": [],
+    "selected": [
+      {
+        "case": "c3-schedule-heat-2d-001.json",
+        "new_pairs": [
+          "mapping=identity + regularization_schedule=continued",
+          "material=SIMP_linear + regularization_schedule=continued",
+          "optimizer=OC + regularization_schedule=continued",
+          "regularization=gradient + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "identity",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-heat-2d-002.json",
+        "new_pairs": [
+          "mapping=one_field_sensitivity + regularization_schedule=continued",
+          "material=SIMP_continued + regularization_schedule=continued",
+          "regularization=double_well + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "one_field_sensitivity",
+          "material": "SIMP_continued",
+          "optimizer": "OC",
+          "regularization": "double_well",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-heat-2d-003.json",
+        "new_pairs": [
+          "mapping=two_field_density + regularization_schedule=continued",
+          "material=RAMP_linear + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "two_field_density",
+          "material": "RAMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-heat-2d-004.json",
+        "new_pairs": [
+          "mapping=single_fixed + regularization_schedule=continued",
+          "material=RAMP_fixed + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "single_fixed",
+          "material": "RAMP_fixed",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-heat-2d-005.json",
+        "new_pairs": [
+          "mapping=single_continued + regularization_schedule=continued",
+          "material=RAMP_continued + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "single_continued",
+          "material": "RAMP_continued",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-heat-2d-006.json",
+        "new_pairs": [
+          "mapping=robust_continued + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "robust_continued",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      }
+    ]
+  },
+  "heat_3d": {
+    "preflight_rejected": [],
+    "remaining": [],
+    "selected": [
+      {
+        "case": "c3-schedule-heat-3d-001.json",
+        "new_pairs": [
+          "mapping=identity + regularization_schedule=continued",
+          "material=SIMP_linear + regularization_schedule=continued",
+          "optimizer=OC + regularization_schedule=continued",
+          "regularization=gradient + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "identity",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-heat-3d-002.json",
+        "new_pairs": [
+          "mapping=one_field_sensitivity + regularization_schedule=continued",
+          "material=SIMP_continued + regularization_schedule=continued",
+          "regularization=double_well + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "one_field_sensitivity",
+          "material": "SIMP_continued",
+          "optimizer": "OC",
+          "regularization": "double_well",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-heat-3d-003.json",
+        "new_pairs": [
+          "mapping=two_field_density + regularization_schedule=continued",
+          "material=RAMP_linear + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "two_field_density",
+          "material": "RAMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-heat-3d-004.json",
+        "new_pairs": [
+          "mapping=single_fixed + regularization_schedule=continued",
+          "material=RAMP_fixed + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "single_fixed",
+          "material": "RAMP_fixed",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-heat-3d-005.json",
+        "new_pairs": [
+          "mapping=single_continued + regularization_schedule=continued",
+          "material=RAMP_continued + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "single_continued",
+          "material": "RAMP_continued",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      },
+      {
+        "case": "c3-schedule-heat-3d-006.json",
+        "new_pairs": [
+          "mapping=robust_continued + regularization_schedule=continued"
+        ],
+        "values": {
+          "mapping": "robust_continued",
+          "material": "SIMP_linear",
+          "optimizer": "OC",
+          "regularization": "gradient",
+          "regularization_schedule": "continued"
+        }
+      }
+    ]
+  }
+}

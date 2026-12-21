@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from c3_manifest_coverage import accepted, classify, summarize
+from c3_manifest_coverage import accepted, classify, summarize, verified_weight_history
 from c3_schedule_pairs import make_case, schedule
 from case_config import load_case
 
@@ -46,6 +46,41 @@ class CoverageTests(unittest.TestCase):
             })
             for key, value in values.items():
                 self.assertEqual(result[key], value)
+
+    def test_schedule_coverage_requires_actual_weight_history(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "case.csv"
+            opt = dict(regularization_weight=.04, regularization_weight_final=.08,
+                       regularization_continuation_iterations=2)
+            self.assertFalse(verified_weight_history(path, opt, 2))
+            text = "iteration,regularization_weight\n0,0.04\n1,0.06\n2,0.08\n3,0.08\n"
+            path.write_text(text)
+            self.assertTrue(verified_weight_history(path, opt, 3))
+            for invalid in (text.replace("0.06", "0.04"), text.replace("2,", "1,"),
+                            text.replace("3,0.08", "3,nan"), text.replace("3,0.08", "")):
+                path.write_text(invalid)
+                self.assertFalse(verified_weight_history(path, opt, 3))
+            path.write_text("iteration,regularization_weight\n0,0.04\n1,0.06\n")
+            self.assertFalse(verified_weight_history(path, opt, 1))
+
+    def test_continuation_pair_inventory_and_preflight(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            coverage = summarize(root)
+            for grid in coverage.values():
+                pairs = grid["missing_scientific_pairs"]
+                self.assertEqual(len(pairs), 164)
+                self.assertNotIn("regularization=none + regularization_schedule=continued", pairs)
+                grid["missing_scientific_pairs"] = [p for p in pairs if p.endswith("=continued")]
+            schedule(coverage, root / "schedule", 0)
+            plan = json.loads((root / "schedule/schedule.json").read_text())
+            for grid in plan.values():
+                self.assertFalse(grid["remaining"])
+                self.assertEqual(len(grid["selected"]), 7)
+                for item in grid["selected"]:
+                    opt = load_case(root / "schedule" / item["case"])["optimization"]
+                    self.assertEqual(opt["regularization_continuation_iterations"], 2)
+                    self.assertNotEqual(opt["regularization_type"], "none")
 
     def test_empty_inventory_schedules_each_grid(self):
         with tempfile.TemporaryDirectory() as temporary:

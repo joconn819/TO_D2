@@ -7,24 +7,19 @@ import json
 from pathlib import Path
 import tempfile
 
-from c3_manifest_coverage import AXES, GRIDS
+from c3_manifest_coverage import CPU_AXES, GRIDS, scientific_pairs
 from case_config import CaseConfigError, load_case
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def pairs(values):
-    names = list(AXES)
-    return {f"{a}={values[a]} + {b}={values[b]}"
-            for i, a in enumerate(names) for b in names[i + 1:]}
-
-
 def make_case(physics, dimension, values, index):
     grid = f"{physics}-{dimension}d"
     base = ROOT / "cases/c3-mapping" / f"c3-map-density-{grid}.json"
     case = json.loads(base.read_text(encoding="utf-8"))
-    case["name"] = f"c3-pair-{grid}-{index:03d}"
+    tag = "c3-schedule" if values.get("regularization_schedule") == "continued" else "c3-pair"
+    case["name"] = f"{tag}-{grid}-{index:03d}"
     case["optimizer"] = values["optimizer"]
     if grid == "elasticity-2d":
         case.update(operator_representation="matrix_free_cpu", linear_solver="CGMG")
@@ -64,6 +59,9 @@ def make_case(physics, dimension, values, index):
     if regularization != "none":
         opt.update(regularization_type=regularization, regularization_weight=0.08,
                    regularization_length_scale=opt["filter_radius"] / 2)
+        if values.get("regularization_schedule") == "continued":
+            opt.update(regularization_weight=0.04, regularization_weight_final=0.08,
+                       regularization_continuation_iterations=2)
     if mapping == "identity":
         opt["filter_radius"] = 0.0
     return case
@@ -80,9 +78,13 @@ def schedule(coverage, destination, limit):
             grid = f"{physics}_{dimension}d"
             missing = set(coverage[grid]["missing_scientific_pairs"])
             candidates = []
-            for selection in product(*AXES.values()):
-                values = dict(zip(AXES, selection))
-                candidates.append((values, pairs(values)))
+            for selection in product(*CPU_AXES.values()):
+                values = dict(zip(CPU_AXES, selection))
+                if values["regularization"] == "none":
+                    if values["regularization_schedule"] == "continued":
+                        continue
+                    values["regularization_schedule"] = "none"
+                candidates.append((values, set(scientific_pairs(values))))
             selected, rejected = [], []
             while missing and candidates and (not limit or len(selected) < limit):
                 index = max(range(len(candidates)),

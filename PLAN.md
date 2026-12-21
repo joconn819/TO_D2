@@ -1,5 +1,16 @@
 # TO_D2 development plan
 
+**Active 2.C.3 checkpoint, December 21 — regularization schedules.**
+All four large grids pass the four-update phase-field schedule and residual
+and volume checks. Coverage now distinguishes fixed and continued weights,
+with 164 applicable pairs per grid. The Python suite ran 450 tests with
+seven skips. See the [report and commands](benchmarks/c3-regularization-continuation.md)
+and [archive](docs/assets/data/c3-continued-phase-field-20261221/).
+The remaining 24 two-update probes are running sequentially in
+`/tmp/c3-weight-pairs-20261221` with the frozen `/tmp/topd2-c3-015bf5e1`.
+Check execution records and weight histories before crediting coverage.
+Retain the 360-second and 4 GiB caps. Convergence remains separate.
+
 **December 21 checkpoint — bracket threshold limits.** The exact search
 over 14 saved fields rules out simultaneous connectivity and 40% volume
 for all six 3D fields. Five 2D fields yield valid in-budget solids. The

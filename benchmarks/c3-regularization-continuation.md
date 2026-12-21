@@ -1,0 +1,40 @@
+# Large-grid regularization weight schedules
+
+Task 2.C.3 now distinguishes fixed and continued weights for active
+regularization on the four large CPU grids. With regularization disabled
+no weight schedule applies. The inventory keeps the 128 original option
+pairs and adds 18 valid pairs per schedule. This gives 164 per grid.
+The portable fixture retains its earlier switch inventory.
+
+A continued case counts only when the saved CSV has consecutive evaluations
+from zero through the full schedule, with the expected weight at every
+row, and the manifest passes the residual and final volume gates. The
+initial four Serial probes use four MMA updates, robust projection at
+beta 8, SIMP p=3, on-the-fly filtering and phase-field regularization.
+All four histories show 0.04, 0.06, 0.08, 0.08, 0.08. Each ends at
+volume fraction 0.4 and maximum design change 0.1 at the iteration limit.
+
+| Case | Grid | Largest recomputed residual | App RSS, MiB | App wall time, s |
+|---|---|---:|---:|---:|
+| Heat | 512×256 | 5.13e-9 | 149.9 | 26.45 |
+| Heat | 40³ | 4.57e-9 | 123.8 | 91.59 |
+| Elasticity | 512×256 | 5.31e-9 | 212.6 | 78.83 |
+| Elasticity | 64×32×32 | 4.97e-9 | 402.3 | 81.26 |
+
+These are switch checks. Compilation overlapped part of the last run,
+so times are resource records only. The executable from `015bf5e1` has
+SHA-256 `45338843d78135918c575484df414054986e7d92d48ec322376786d11d2a7365`.
+See the [archive](../docs/assets/data/c3-continued-phase-field-20261221/)
+for manifests, histories, traces and execution logs.
+
+Each case has a 360-second timeout and a 4 GiB address-space cap. Run
+the two schedules sequentially in fresh output directories. The second
+schedule contains six two-update probes per grid for the remaining pairs.
+
+```sh
+python3 tools/c3_run_schedule.py cases/c3-regularization-continuation /tmp/c3-weights \
+  --executable build/repo-serial/projection-bin/topd2
+python3 tools/c3_run_schedule.py cases/c3-weight-pairs /tmp/c3-weight-pairs \
+  --executable build/repo-serial/projection-bin/topd2
+python3 tools/c3_manifest_coverage.py docs/assets/data --output /tmp/c3-coverage.json
+```
