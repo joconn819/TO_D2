@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 2D stress objectives.** Imported plane-stress
+L-bracket pilots now support von Mises and maximum-principal minimization
+and minimum-principal maximization. Normalized constrained MMA and feasible
+descent pass independent Serial/CUDA reanalysis. See the
+[combined report](benchmarks/l-bracket-stress-objectives.md).
+Broader response catalog coverage remains open.
+
+# TO_D2 development plan
+
 **December 21 checkpoint — stress objectives.** The 3D bracket now
 supports von Mises and maximum-principal minimization and minimum-principal
 maximization with a volume bound. Two-update Serial/CUDA pilots pass independent

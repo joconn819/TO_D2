@@ -18,14 +18,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", required=True)
     parser.add_argument("--backend", choices=("serial", "cuda"), default="serial")
+    parser.add_argument("--objectives", action="store_true",
+                        help="check the three stress-objective cases")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     args.output.mkdir(parents=True, exist_ok=True)
     model = LBracket(20)
     report = {}
-    for kind in ("maximum", "minimum"):
-        name = f"l-bracket-2d-{kind}-principal-pilot"
+    kinds = ("von-mises", "maximum-principal", "minimum-principal") if args.objectives else (
+        "maximum", "minimum")
+    for kind in kinds:
+        name = (f"l-bracket-2d-{kind}-objective" if args.objectives else
+                f"l-bracket-2d-{kind}-principal-pilot")
         case = json.loads((root / "cases" / (name + ".json")).read_text())
         mesh = root / "cases" / case["mesh"]["file"]
         if args.backend == "cuda":
@@ -49,17 +54,25 @@ def main():
                       round(float(c["y_center"])*20-.5)): values[i]
                      for i, c in enumerate(centers)}
         density = np.array([by_origin[tuple(origin)] for origin in model.origins])
-        metrics, _, _ = model.evaluate(density, measure=kind + "_principal")
-        stress_error = abs(metrics["ks"] - result[f"final_ks_{kind}_principal_stress"])
+        measure = kind.replace("-", "_") + ("" if args.objectives else "_principal")
+        metrics, _, _ = model.evaluate(density, measure=measure)
+        stress_error = abs(metrics["ks"] - result[f"final_ks_{measure}_stress"])
         compliance_error = abs(metrics["compliance"] - result["final_compliance"])
-        bound = case["constraints"][0].get("lower_bound", case["constraints"][0].get("upper_bound"))
+        sign = -1 if measure == "minimum_principal" else 1
+        if args.objectives:
+            bound = None
+            response_failed = sign*(result[f"final_ks_{measure}_stress"] -
+                                    result[f"initial_ks_{measure}_stress"]) >= 0
+        else:
+            bound = case["constraints"][0].get("lower_bound", case["constraints"][0].get("upper_bound"))
+            response_failed = sign*(metrics["ks"]-bound) > 1e-5
         if (stress_error > 1e-5 or compliance_error > 1e-4 or
-                (1 if kind == "maximum" else -1)*(metrics["ks"]-bound) > 1e-5 or
+                response_failed or
                 result["iterations"] != 2 or result["final_active_volume_fraction"] > .400000001):
             raise SystemExit(f"{kind} principal verification failed: {result}, {metrics}")
         report[kind] = dict(initial_compliance=result["initial_compliance"],
                             final_compliance=result["final_compliance"], normalized_ks=metrics["ks"],
-                            sampled_extreme=metrics["sampled_minimum" if kind == "minimum"
+                            sampled_extreme=metrics["sampled_minimum" if sign < 0
                                                     else "sampled_maximum"],
                             stress_bound=bound, independent_stress_error=stress_error,
                             independent_compliance_error=compliance_error)

@@ -494,15 +494,19 @@ def _run_gmsh_l_bracket_case(case, args, parser):
                         "--initial-design-structured-order", "true"])
     if args.raw_design_output:
         command.extend(["--export-raw-design", "true"])
-    if case["constraints"]:
-        stress = case["constraints"][0]
-        command.extend([
-            ("--ks-stress-lower-bound" if stress["type"] == "ks_minimum_principal_stress"
-             else "--ks-stress-upper-bound"),
-            str(stress.get("lower_bound", stress.get("upper_bound"))),
-            "--ks-stress-scale", str(stress["scale"]),
-            "--ks-stress-parameter", str(stress["ks_parameter"]),
-        ])
+    stress_objective = case["response"]["type"] != "compliance"
+    if case["constraints"] or stress_objective:
+        stress = case["response"] if stress_objective else case["constraints"][0]
+        command.extend(["--ks-stress-parameter", str(stress["ks_parameter"])])
+        if stress_objective:
+            command.extend(["--ks-stress-objective", "true"])
+        else:
+            command.extend([
+                ("--ks-stress-lower-bound" if stress["type"] == "ks_minimum_principal_stress"
+                 else "--ks-stress-upper-bound"),
+                str(stress.get("lower_bound", stress.get("upper_bound"))),
+                "--ks-stress-scale", str(stress["scale"]),
+            ])
         if stress["type"] in ("ks_maximum_principal_stress", "ks_minimum_principal_stress"):
             command.extend(["--ks-stress-measure",
                 "maximum_principal" if stress["type"] == "ks_maximum_principal_stress"
@@ -566,8 +570,8 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         fields = [
             "iteration", "compliance", "volume_fraction",
             "max_design_change", "relative_solve_residual"]
-        if case["constraints"]:
-            kind = case["constraints"][0]["type"]
+        if case["constraints"] or stress_objective:
+            kind = (case["response"] if stress_objective else case["constraints"][0])["type"]
             fields.append(kind if kind in ("ks_maximum_principal_stress",
                                            "ks_minimum_principal_stress")
                           else "ks_von_mises_stress")

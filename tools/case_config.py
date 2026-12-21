@@ -1483,7 +1483,8 @@ def load_case(path):
             if not isinstance(case[section], dict):
                 raise CaseConfigError(f"{section} must be an object")
             unknown_nested = set(case[section]) - set(DEFAULTS[section])
-            if section == "response" and case.get("benchmark") == "l_bracket_stress_3d_pilot":
+            if section == "response" and case.get("benchmark") in (
+                    "l_bracket_stress_3d_pilot", "l_bracket"):
                 unknown_nested -= {"ks_parameter", "aggregation"}
             if unknown_nested:
                 raise CaseConfigError(
@@ -2306,6 +2307,21 @@ def load_case(path):
         {"compliance", "displacement_projection"} if resolved["physics"] == "elasticity"
         else {"thermal_compliance", "mean_temperature"}
     )
+    bracket_stress_objective = (
+        resolved["physics"] == "elasticity" and resolved["benchmark"] == "l_bracket"
+        and resolved["mesh"]["type"] == "gmsh"
+        and resolved["discretization"]["kinematics"] == "plane_stress"
+        and response["type"] in ("ks_maximum_von_mises_stress",
+                                  "ks_maximum_principal_stress", "ks_minimum_principal_stress"))
+    if bracket_stress_objective:
+        supplied = case.get("response", {})
+        if (set(supplied) != {"type", "ks_parameter", "aggregation"} or
+                not _finite_number(supplied["ks_parameter"]) or supplied["ks_parameter"] <= 0 or
+                supplied["aggregation"] not in ("conservative_maximum", "volume_normalized_log_mean_exp") or
+                resolved["constraints"]):
+            raise CaseConfigError("2D bracket stress objective requires positive ks_parameter, "
+                                  "aggregation and no additional response constraints")
+        supported_responses.add(response["type"])
     if response["type"] not in supported_responses:
         raise CaseConfigError(
             f"response.type for {resolved['physics']} must be one of "
@@ -2739,7 +2755,7 @@ def load_case(path):
                       resolved["optimization"]["penalty"] or
                     resolved["optimization"]["penalty_continuation_iterations"] != 0 or
                     resolved["optimization"]["regularization_type"] != "none" or
-                    resolved["response"]["type"] != "compliance" or
+                    (resolved["response"]["type"] != "compliance" and not bracket_stress_objective) or
                     (resolved["constraints"] and not
                      (len(resolved["constraints"]) == 1 and
                       resolved["constraints"][0]["type"] in

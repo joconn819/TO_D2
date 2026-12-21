@@ -75,7 +75,8 @@ namespace topd2
     ElasticityGmshOptimizationResult
     optimize_gmsh_l_bracket(const ElasticityGmshOptimizationProblem &problem,
                            std::vector<double> *raw_design = nullptr,
-                           const std::optional<PrincipalStress> principal = {})
+                           const std::optional<PrincipalStress> principal = {},
+                           const bool stress_objective = false)
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (problem.mesh_file.empty() ||
@@ -619,23 +620,28 @@ namespace topd2
       result.applied_vertical_resultant = applied_vertical_resultant;
       result.filter_neighbor_count = filter.neighbor_count();
       auto current = evaluate();
-      const bool feasible_line_search = problem.stress_constraint &&
-        problem.stress_constraint->feasible_line_search;
+      const bool feasible_line_search = stress_objective || (problem.stress_constraint &&
+        problem.stress_constraint->feasible_line_search);
       const double stress_sign = principal && *principal == PrincipalStress::minimum ? -1. : 1.;
       const auto stress_residual = [&](const double stress) {
         return stress_sign*(stress-problem.stress_constraint->upper_bound);
       };
       if (feasible_line_search &&
           (current.volume > maximum_volume + 1e-9 * active_domain_measure ||
-           stress_residual(current.stress) > 1e-6 * problem.stress_constraint->scale))
+           (!stress_objective &&
+            stress_residual(current.stress) > 1e-6 * problem.stress_constraint->scale)))
         throw std::invalid_argument(
           "L-bracket stress line search requires a feasible initial design");
       result.initial_compliance = current.compliance;
       result.initial_ks_von_mises_stress = current.stress;
+      const double objective_scale = stress_objective ?
+        std::max(std::abs(current.stress), 1e-12) : 1.;
       auto host_physical_gradient = Kokkos::create_mirror_view(
         physical_gradient);
       for (unsigned int i = 0; i < n_cells; ++i)
-        host_physical_gradient(i) = current.physical_gradient[i];
+        host_physical_gradient(i) = stress_objective ?
+          stress_sign * current.stress_gradient[i] / objective_scale :
+          current.physical_gradient[i];
       Kokkos::deep_copy(physical_gradient, host_physical_gradient);
       filter.apply_transpose(physical_gradient, design_gradient);
       const auto host_initial_objective_gradient =
@@ -676,10 +682,27 @@ namespace topd2
           host_physical_gradient = Kokkos::create_mirror_view(
             physical_gradient);
           for (unsigned int i = 0; i < n_cells; ++i)
-            host_physical_gradient(i) = current.physical_gradient[i];
+            host_physical_gradient(i) = stress_objective ?
+              stress_sign * current.stress_gradient[i] / objective_scale :
+              current.physical_gradient[i];
           Kokkos::deep_copy(physical_gradient, host_physical_gradient);
           filter.apply_transpose(physical_gradient, design_gradient);
-          if (problem.stress_constraint)
+          if (stress_objective)
+            {
+              using GradientView = typename
+                ConstrainedMovingAsymptotes<ExecutionSpace>::ConstraintGradientView;
+              GradientView gradients("gmsh_l_volume_constraint", 1, n_cells);
+              auto host_gradients = Kokkos::create_mirror_view(gradients);
+              const auto volume = Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), volume_gradient);
+              for (unsigned int i = 0; i < n_cells; ++i)
+                host_gradients(0,i) = volume(i) / active_domain_measure;
+              Kokkos::deep_copy(gradients, host_gradients);
+              constrained_mma.update(design, design_gradient, gradients,
+                {(current.volume-maximum_volume)/active_domain_measure}, updated,
+                problem.move_limit, problem.minimum_density, 1.);
+            }
+          else if (problem.stress_constraint)
             {
               View objective_gradient("gmsh_l_objective_gradient", n_cells);
               Kokkos::deep_copy(objective_gradient, design_gradient);
@@ -745,9 +768,11 @@ namespace topd2
                     }
                   Kokkos::deep_copy(design, trial);
                   auto candidate = evaluate();
+                  const bool stress_acceptable = stress_objective ?
+                    stress_sign*(candidate.stress-current.stress) <= 1e-10*objective_scale :
+                    stress_residual(candidate.stress) <= 1e-6 * problem.stress_constraint->scale;
                   if (candidate.volume <= maximum_volume + 1e-9 * active_domain_measure &&
-                      stress_residual(candidate.stress) <=
-                        1e-6 * problem.stress_constraint->scale)
+                      stress_acceptable)
                     {
                       current = std::move(candidate);
                       accepted = true;
@@ -859,5 +884,22 @@ namespace topd2
 #endif
       }
     return optimize_gmsh_l_bracket<Kokkos::Serial>(problem, design, selection);
+  }
+
+  ElasticityGmshOptimizationResult optimize_elasticity_gmsh_l_bracket_stress_objective(
+    const ElasticityGmshOptimizationProblem &problem, const bool use_cuda,
+    const std::optional<PrincipalStress> selection, std::vector<double> *design)
+  {
+    if (!problem.stress_constraint)
+      throw std::invalid_argument("stress objective requires stress response settings");
+    if (use_cuda)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        return optimize_gmsh_l_bracket<Kokkos::Cuda>(problem, design, selection, true);
+#else
+        throw std::invalid_argument("CUDA Gmsh elasticity optimization unavailable");
+#endif
+      }
+    return optimize_gmsh_l_bracket<Kokkos::Serial>(problem, design, selection, true);
   }
 }

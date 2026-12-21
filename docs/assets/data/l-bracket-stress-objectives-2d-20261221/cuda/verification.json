@@ -1,0 +1,29 @@
+{
+  "von-mises": {
+    "initial_compliance": 1678.030177878716,
+    "final_compliance": 1539.7956478689757,
+    "normalized_ks": 25.529478111375777,
+    "sampled_extreme": 27.842576773665552,
+    "stress_bound": null,
+    "independent_stress_error": 1.3343992577574681e-11,
+    "independent_compliance_error": 1.1300471669528633e-09
+  },
+  "maximum-principal": {
+    "initial_compliance": 1678.0301778787043,
+    "final_compliance": 1803.3870922519345,
+    "normalized_ks": 20.87904969629763,
+    "sampled_extreme": 23.41446661525163,
+    "stress_bound": null,
+    "independent_stress_error": 4.559197464004683e-11,
+    "independent_compliance_error": 1.4788383850827813e-09
+  },
+  "minimum-principal": {
+    "initial_compliance": 1678.030177878701,
+    "final_compliance": 1432.0113281988665,
+    "normalized_ks": -16.564670032276723,
+    "sampled_extreme": -19.216253306329875,
+    "stress_bound": null,
+    "independent_stress_error": 6.819433906457562e-11,
+    "independent_compliance_error": 9.149516699835658e-10
+  }
+}

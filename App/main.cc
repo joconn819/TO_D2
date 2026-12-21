@@ -4049,13 +4049,21 @@ int main(int argc, char **argv)
           const std::string gmsh_stress_name = gmsh_principal ?
             (gmsh_lower_bound ? "minimum_principal_stress" : "maximum_principal_stress") :
             "von_mises_stress";
+          bool gmsh_stress_objective = false;
+          if (options.count("--ks-stress-objective"))
+            {
+              const auto value = required(options, "--ks-stress-objective");
+              if (value != "true" && value != "false")
+                throw std::invalid_argument("stress objective must be true or false");
+              gmsh_stress_objective = value == "true";
+            }
           if (options.count("--ks-stress-upper-bound") ||
-              options.count("--ks-stress-lower-bound"))
+              options.count("--ks-stress-lower-bound") || gmsh_stress_objective)
             {
               problem.stress_constraint = topd2::ElasticityKsMaximumStressConstraint2D{
-                finite_number(options, gmsh_lower_bound ?
+                gmsh_stress_objective ? 1. : finite_number(options, gmsh_lower_bound ?
                   "--ks-stress-lower-bound" : "--ks-stress-upper-bound"),
-                finite_number(options, "--ks-stress-scale"),
+                gmsh_stress_objective ? 1. : finite_number(options, "--ks-stress-scale"),
                 finite_number(options, "--ks-stress-parameter")};
               if (options.count("--ks-stress-aggregation"))
                 {
@@ -4088,7 +4096,10 @@ int main(int argc, char **argv)
           std::vector<double> raw_design;
           const bool export_design = options.count("--export-raw-design") &&
             required(options, "--export-raw-design") == "true";
-          const auto result = gmsh_principal ?
+          const auto result = gmsh_stress_objective ?
+            topd2::optimize_elasticity_gmsh_l_bracket_stress_objective(
+              problem, backend == "cuda", gmsh_principal, export_design ? &raw_design : nullptr) :
+            gmsh_principal ?
             topd2::optimize_elasticity_gmsh_l_bracket_principal(
               problem, backend == "cuda", *gmsh_principal, export_design ? &raw_design : nullptr) :
             export_design ?
@@ -4122,6 +4133,8 @@ int main(int argc, char **argv)
                       << result.initial_ks_von_mises_stress
                       << ",\"final_ks_" << gmsh_stress_name << "\":"
                       << result.final_ks_von_mises_stress;
+          if (gmsh_stress_objective)
+            std::cout << ",\"objective_response\":\"stress\"";
           std::cout << ",\"history\":[";
           for (std::size_t i = 0; i < result.history.size(); ++i)
             {
