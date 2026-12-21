@@ -1,0 +1,18 @@
+{
+  "refinement": 2,
+  "grid": [
+    80,
+    80
+  ],
+  "solid_cells": 1724,
+  "area": 0.269375,
+  "compliance": 113.19302796663132,
+  "sampled_peak": 22375096.501166515,
+  "peak_xy": [
+    0.39735843918243513,
+    0.40264156081756486
+  ],
+  "optimization_region_peak": 9276570.968942372,
+  "free_residual": 4.602831336397917e-12,
+  "continuous_peak_bound": false
+}

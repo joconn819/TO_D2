@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — fixed regional 2D solid refinement.** The same
+40×40 bracket solid is subdivided twice and three times with material
+interfaces preserved. Compliance approaches a limit, while sampled peaks
+continue to grow near the notch. See the [report](benchmarks/l-bracket-regional-solid-refinement.md).
+
 **December 21 checkpoint — fixed 3D solid refinement.** A single thresholded
 20×20×2 bracket solid is independently reanalyzed at 1×, 2× and 3× voxel
 subdivision. Equilibrium passes, while sampled peaks grow near the notch.
