@@ -422,6 +422,13 @@ def _run_gmsh_l_bracket_case(case, args, parser):
     write_density = (args.density_output or
                      case["outputs"]["density_field"]) != "none"
     output_prefix = output_directory / case["name"]
+    body_force_path = None
+    if case["load"]["sampled_body_force"] is not None:
+        source = (Path(args.case).resolve().parent / case["load"]["sampled_body_force"]).resolve()
+        body_force_path = Path(str(output_prefix) + ".body-force.json")
+        if source != body_force_path.resolve():
+            shutil.copyfile(source, body_force_path)
+        resolved_case["load"]["sampled_body_force"] = body_force_path.name
     density_path = Path(str(output_prefix) + ".density.csv")
     history_path = Path(str(output_prefix) + ".history.csv")
     result_path = Path(str(output_prefix) + ".optimization.json")
@@ -461,6 +468,8 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         str(case["solver_options"]["maximum_iterations"]),
     ]
     command.extend(["--operator-representation", case["operator_representation"]])
+    if body_force_path is not None:
+        command.extend(["--gmsh-body-force-file", str(body_force_path.resolve())])
     if mesh.get("gmsh_elastic_materials"):
         command.extend(["--gmsh-elastic-materials-json",
                         json.dumps(mesh["gmsh_elastic_materials"], separators=(",", ":"))])

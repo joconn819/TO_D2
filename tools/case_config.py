@@ -3157,19 +3157,25 @@ def load_case(path):
             for name, properties in sorted(table.items())]
     body_force = resolved["load"]["sampled_body_force"]
     if body_force is not None:
-        if not (resolved["physics"] == "elasticity" and dimension in (2, 3) and
+        generated = (dimension in (2, 3) and
                 resolved["benchmark"] == "cantilever" and
                 mesh["type"] == ("generated_rectangle" if dimension == 2 else "generated_box") and
+                resolved["optimizer"] in {"OC", "MMA"})
+        imported = (dimension == 2 and gmsh_l_bracket and mesh["type"] == "gmsh" and
+                    resolved["optimizer"] == "MMA")
+        if not (resolved["physics"] == "elasticity" and (generated or imported) and
                 resolved["formulation"] == "NAND" and resolved["run_mode"] == "optimization" and
-                resolved["optimizer"] in {"OC", "MMA"} and
                 resolved["operator_representation"] == "assembled" and
                 resolved["response"]["type"] == "compliance" and
                 not resolved["load"]["cases"] and not resolved["constraints"] and
                 not resolved["domain_regions"] and not resolved["realization"]["enabled"]):
             raise CaseConfigError(
-                "sampled body force requires generated 2D/3D assembled NAND elasticity "
-                "with OC/MMA, compliance, and no regions, other loads, constraints or realization")
+                "sampled body force requires generated cantilever or imported 2D L-bracket "
+                "assembled NAND elasticity with compatible OC/MMA and no regions, other loads, "
+                "constraints or realization")
         grid = load_body_force_grid(body_force, case_path, mesh)
+        if imported and (grid["nx"], grid["ny"]) != (2, 2):
+            raise CaseConfigError("imported L-bracket body force requires a global bilinear 2x2 grid")
         if (resolved["load"]["vertical_traction"] == 0 and
                 not any(component != 0 for pair in grid["values"] for component in pair)):
             raise CaseConfigError("sampled body force and traction cannot both be zero")

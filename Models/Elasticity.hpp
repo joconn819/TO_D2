@@ -202,6 +202,7 @@ namespace topd2
     std::vector<Material> materials;
     // Optional fixed-region stress aggregation for the true-notch bracket.
     std::optional<ElasticityKsMaximumStressConstraint2D> stress_constraint;
+    std::optional<ElasticityBodyForceGrid2D> body_force;
     double volume_fraction = 0.4;
     double filter_radius = 0.036;
     double simp_penalty = 3.0;

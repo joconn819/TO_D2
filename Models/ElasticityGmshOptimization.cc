@@ -99,6 +99,20 @@ namespace topd2
              std::isfinite(problem.stress_constraint->ks_parameter) &&
              problem.stress_constraint->ks_parameter > 0)))
         throw std::invalid_argument("invalid L-bracket stress constraint");
+      if (problem.body_force)
+        {
+          const auto &g = *problem.body_force;
+          if (problem.stress_constraint || g.nx != 2 || g.ny != 2 ||
+              g.values.size() != 4 ||
+              !(std::isfinite(g.lower[0]) && std::isfinite(g.lower[1]) &&
+                std::isfinite(g.upper[0]) && std::isfinite(g.upper[1]) &&
+                g.upper[0] > g.lower[0] && g.upper[1] > g.lower[1]) ||
+              std::any_of(g.values.begin(), g.values.end(), [](const auto &v) {
+                return !std::isfinite(v[0]) || !std::isfinite(v[1]);
+              }))
+            throw std::invalid_argument(
+              "imported body force requires a finite bilinear 2x2 grid without stress constraints");
+        }
       if (!Kokkos::is_initialized())
         throw std::logic_error("Kokkos must be initialized before optimization");
       std::map<unsigned int, ElasticityGmshOptimizationProblem::Material> materials;
@@ -152,11 +166,11 @@ namespace topd2
       constraints.close();
 
       const unsigned int dofs_per_cell = finite_element.n_dofs_per_cell();
-      const QGauss<2> quadrature(2);
+      const QGauss<2> quadrature(problem.body_force ? 3 : 2);
       const QGauss<1> face_quadrature(2);
       FEValues<2> fe_values(finite_element, quadrature,
                             update_gradients | update_JxW_values |
-                            update_quadrature_points);
+                            update_quadrature_points | update_values);
       FEFaceValues<2> face_values(finite_element, face_quadrature,
                                   update_values | update_JxW_values);
       const FEValuesExtractors::Vector displacement(0);
@@ -253,6 +267,21 @@ namespace topd2
                 static_cast<std::size_t>(i) * dofs_per_cell + j] =
                 unit_matrix(i, j);
           cells[cell_index].load.assign(dofs_per_cell, 0.0);
+          if (problem.body_force)
+            for (unsigned int q = 0; q < quadrature.size(); ++q)
+              {
+                const auto point = fe_values.quadrature_point(q);
+                const auto &grid = *problem.body_force;
+                if (point[0] < grid.lower[0]-1e-12 || point[0] > grid.upper[0]+1e-12 ||
+                    point[1] < grid.lower[1]-1e-12 || point[1] > grid.upper[1]+1e-12)
+                  throw std::invalid_argument("imported mesh extends outside body-force bounds");
+                const auto force = grid.evaluate(point[0], point[1]);
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  cells[cell_index].load[i] +=
+                    (force[0] * fe_values[displacement].value(i, q)[0] +
+                     force[1] * fe_values[displacement].value(i, q)[1]) *
+                    fe_values.JxW(q);
+              }
           for (const auto &face : cell->face_iterators())
             if (face->at_boundary())
               {

@@ -4,7 +4,8 @@
 assembled cantilevers now accept aligned global Cartesian body-force grids.
 Independent Q1 integration and first OC updates pass on both backends.
 See the [report](benchmarks/elasticity-sampled-body-force.md).
-Imported mesh fields remain open.
+The imported true-notch L-bracket also passes a bilinear force check.
+Other imported meshes and piecewise grids remain open.
 
 **December 21 checkpoint — reusable components.** A constrained elasticity
 template and explicit case resolve identically, including capability reports.

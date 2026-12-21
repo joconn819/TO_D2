@@ -17,7 +17,7 @@ The runner archives the input beside the resolved case.
 The current contract covers generated 2D/3D assembled NAND elasticity with
 OC or MMA and a compliance objective. Regions, additional load cases,
 response constraints, checkpoints and solid realization are rejected.
-Imported mesh force fields remain open.
+Other imported mesh types and general piecewise grids remain open.
 
 The [independent reference](elasticity_sampled_body_force.py) uses SciPy
 interpolation and Q1 quadrature on a shifted mesh. It checks the integrated
@@ -29,3 +29,13 @@ See the [results](../docs/assets/data/elasticity-sampled-body-force-20261221.jso
 Run with `build/reference-venv/bin/python benchmarks/elasticity_sampled_body_force.py --serial build/repo-serial/projection-bin/topd2 --cuda build/repo-cuda/projection-bin/topd2`.
 
 Run the 3D check with `build/reference-venv/bin/python benchmarks/elasticity_sampled_body_force_3d.py --serial build/repo-serial/projection-bin/topd2 --cuda build/repo-cuda/projection-bin/topd2`.
+
+The imported true-notch L-bracket also accepts a global 2×2 bilinear
+Cartesian grid with assembled MMA. It is integrated over the active Gmsh
+cells and added to the named-boundary vertical resultant. The reported
+requested and applied vertical resultant fields describe the boundary
+traction alone. The imported path excludes stress constraints and solid
+realization. Its [independent check](l_bracket_sampled_body_force.py)
+matches initial and final compliance within 1.68e−12 relative and the
+analytical body-force resultant within 5.56e−17 on both backends.
+See the [results](../docs/assets/data/l-bracket-sampled-body-force-20261221.json).

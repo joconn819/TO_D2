@@ -1,0 +1,33 @@
+{
+  "frame": "global_cartesian",
+  "units": "N/m^3",
+  "interpolation": "bilinear",
+  "lower": [
+    0.0,
+    0.0
+  ],
+  "upper": [
+    1.0,
+    1.0
+  ],
+  "nx": 2,
+  "ny": 2,
+  "values": [
+    [
+      0.2,
+      -0.3
+    ],
+    [
+      0.4,
+      -0.4
+    ],
+    [
+      0.1,
+      -0.6
+    ],
+    [
+      0.3,
+      -0.8
+    ]
+  ]
+}

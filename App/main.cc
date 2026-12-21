@@ -1713,6 +1713,33 @@ namespace
     return std::nullopt;
   }
 
+  topd2::ElasticityBodyForceGrid2D body_force_grid_2d(
+    const boost::property_tree::ptree &grid)
+  {
+    namespace pt = boost::property_tree;
+    topd2::ElasticityBodyForceGrid2D value;
+    value.nx = grid.get<unsigned int>("nx");
+    value.ny = grid.get<unsigned int>("ny");
+    auto pair = [](const pt::ptree &node) {
+      std::array<double, 2> result{};
+      unsigned int i = 0;
+      for (const auto &entry : node)
+        {
+          if (!entry.first.empty() || i >= 2)
+            throw std::invalid_argument("body-force vectors require two values");
+          result[i++] = entry.second.get_value<double>();
+        }
+      if (i != 2 || !std::isfinite(result[0]) || !std::isfinite(result[1]))
+        throw std::invalid_argument("body-force vectors must be finite pairs");
+      return result;
+    };
+    value.lower = pair(grid.get_child("lower"));
+    value.upper = pair(grid.get_child("upper"));
+    for (const auto &entry : grid.get_child("values"))
+      value.values.push_back(pair(entry.second));
+    return value;
+  }
+
   std::vector<topd2::ElasticityLoadCase2D> elasticity_load_cases(
     const std::unordered_map<std::string, std::string> &options)
   {
@@ -1738,27 +1765,7 @@ namespace
                                patch.get<double>("width_y")}});
         if (const auto grid = body_force_tree(item))
           {
-            topd2::ElasticityBodyForceGrid2D value;
-            value.nx = grid->get<unsigned int>("nx");
-            value.ny = grid->get<unsigned int>("ny");
-            auto pair = [](const pt::ptree &node) {
-              std::array<double, 2> result{};
-              unsigned int i = 0;
-              for (const auto &entry : node)
-                {
-                  if (!entry.first.empty() || i >= 2)
-                    throw std::invalid_argument("body-force vectors require two values");
-                  result[i++] = entry.second.get_value<double>();
-                }
-              if (i != 2 || !std::isfinite(result[0]) || !std::isfinite(result[1]))
-                throw std::invalid_argument("body-force vectors must be finite pairs");
-              return result;
-            };
-            value.lower = pair(grid->get_child("lower"));
-            value.upper = pair(grid->get_child("upper"));
-            for (const auto &entry : grid->get_child("values"))
-              value.values.push_back(pair(entry.second));
-            load_cases.back().body_force = std::move(value);
+            load_cases.back().body_force = body_force_grid_2d(*grid);
           }
       }
     return load_cases;
@@ -3885,6 +3892,12 @@ int main(int argc, char **argv)
         {
           topd2::ElasticityGmshOptimizationProblem problem;
           problem.mesh_file = required(options, "--gmsh-elasticity-optimize");
+          if (options.count("--gmsh-body-force-file"))
+            {
+              boost::property_tree::ptree reference;
+              reference.put("body_force_file", required(options, "--gmsh-body-force-file"));
+              problem.body_force = body_force_grid_2d(*body_force_tree(reference));
+            }
           if (options.count("--gmsh-elastic-materials-json"))
             {
               namespace pt = boost::property_tree;
