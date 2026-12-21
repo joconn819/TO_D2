@@ -1,0 +1,50 @@
+{
+  "triangles": 1000,
+  "mesh_volume": 0.05100000000000005,
+  "cad_volume": 0.050999999999999907,
+  "roundtrip_volume": 0.05099999999999991,
+  "tolerance": 1e-07,
+  "input_units": "m",
+  "step_units": "mm",
+  "representation": "faceted planar solid",
+  "tag_rectangles": {
+    "TopSupport": [
+      [
+        0.0,
+        0.4
+      ],
+      [
+        1.0,
+        1.0
+      ],
+      [
+        0.0,
+        0.2
+      ]
+    ],
+    "InnerLoad": [
+      [
+        0.95,
+        1.0
+      ],
+      [
+        0.4,
+        0.4
+      ],
+      [
+        0.0,
+        0.2
+      ]
+    ]
+  },
+  "roundtrip_tags": {
+    "TopSupport": {
+      "faces": 32,
+      "area": 0.08000000000000003
+    },
+    "InnerLoad": {
+      "faces": 4,
+      "area": 0.009999999999999998
+    }
+  }
+}

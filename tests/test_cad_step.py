@@ -43,10 +43,26 @@ class CadStepTests(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("OCP"), "optional OCP dependency")
     def test_l_solid_round_trip(self):
         self.make_grid((((1., 1.), (1., 0.)),))
-        result = export_step(self.source, self.output, units="m")
+        tags = {"TopSupport": [[0., 1.], [2., 2.], [0., 1.]],
+                "InnerLoad": [[1., 2.], [1., 1.], [0., 1.]]}
+        result = export_step(self.source, self.output, units="m", tags=tags)
+        for name in tags:
+            self.assertEqual(result["roundtrip_tags"][name]["faces"], 2)
+            self.assertAlmostEqual(result["roundtrip_tags"][name]["area"], 1.)
+            self.assertEqual(self.output.read_text().count("ADVANCED_FACE('"+name+"'"), 2)
         self.assertAlmostEqual(result["mesh_volume"], 3.)
         self.assertAlmostEqual(result["roundtrip_volume"], 3., places=7)
         self.assertTrue(self.output.read_text().startswith("ISO-10303-21"))
+
+    @unittest.skipUnless(importlib.util.find_spec("OCP"), "optional OCP dependency")
+    def test_missing_tag_rejected_before_publication(self):
+        self.make_grid((((1., 1.), (1., 0.)),))
+        original = self.source.read_bytes()
+        with self.assertRaisesRegex(ValueError, "area mismatch"):
+            export_step(self.source, self.output, units="mm",
+                        tags={"missing": [[1., 2.], [2., 2.], [0., 1.]]})
+        self.assertFalse(self.output.exists())
+        self.assertEqual(self.source.read_bytes(), original)
 
     @unittest.skipUnless(importlib.util.find_spec("OCP"), "optional OCP dependency")
     def test_disconnected_shell_rejected(self):

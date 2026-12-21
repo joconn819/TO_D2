@@ -1,5 +1,15 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3.B.2 tagged STEP.** Both 204-cell brackets
+pass single-solid topology, self-interference and volume checks before
+and after conversion. The reopened STEP files retain 32 TopSupport and
+four InnerLoad faces at the correct locations and areas. All four CAD
+tests pass, including rejection without overwriting the STL. See the
+[report and commands](benchmarks/cad-step-adapter.md) and
+[archive](docs/assets/data/bracket-step-20261221/). Next verify each
+3.B.1 voxel operation independently, including intermediate geometry,
+attachment surfaces, dimensional changes and self-interference.
+
 **December 21 checkpoint — 3.B.4 finite heat patches.** The 12³ and
 40³ solids pass independent grid and two-level P1 checks for finite
 sink area, clipped source area, heat balance and residuals. The finer
