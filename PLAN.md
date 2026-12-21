@@ -1,11 +1,18 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 2D principal-stress constraints.** Imported
+plane-stress L-bracket pilots now support maximum-principal upper and
+minimum-principal lower bounds. Native directional checks and independent
+Serial/CUDA final reanalysis pass. Sampled extremes exceed the normalized
+bounds. See the [2D report](benchmarks/l-bracket-principal-2d.md).
+Response objectives and broader catalog coverage remain open.
+
 **December 21 checkpoint — principal-stress optimization.** The bounded
 3D true-notch bracket supports maximum-principal upper and minimum-principal
 lower KS constraints. Two-update Serial/CUDA pilots pass independent Q1
 reanalysis and directional checks. Normalized KS does not bound sampled
 extremes. See the [report](benchmarks/l-bracket-principal-optimization.md).
-The 2D optimization path and broader catalog remain open.
+Broader catalog coverage remains open.
 
 **December 21 checkpoint — bracket principal stress.** Independent
 2D and 3D fixed-solid Q1 reanalyses now report signed principal stress

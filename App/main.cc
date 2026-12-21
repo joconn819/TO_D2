@@ -4021,10 +4021,28 @@ int main(int argc, char **argv)
             throw std::invalid_argument(
               "--kinematics must be plane_strain or plane_stress");
           problem.plane_stress = kinematics == "plane_stress";
-          if (options.count("--ks-stress-upper-bound"))
+          std::optional<topd2::PrincipalStress> gmsh_principal;
+          if (options.count("--ks-stress-measure"))
+            {
+              const auto measure = required(options, "--ks-stress-measure");
+              if (measure == "maximum_principal")
+                gmsh_principal = topd2::PrincipalStress::maximum;
+              else if (measure == "minimum_principal")
+                gmsh_principal = topd2::PrincipalStress::minimum;
+              else
+                throw std::invalid_argument("invalid Gmsh principal stress measure");
+            }
+          const bool gmsh_lower_bound = gmsh_principal &&
+            *gmsh_principal == topd2::PrincipalStress::minimum;
+          const std::string gmsh_stress_name = gmsh_principal ?
+            (gmsh_lower_bound ? "minimum_principal_stress" : "maximum_principal_stress") :
+            "von_mises_stress";
+          if (options.count("--ks-stress-upper-bound") ||
+              options.count("--ks-stress-lower-bound"))
             {
               problem.stress_constraint = topd2::ElasticityKsMaximumStressConstraint2D{
-                finite_number(options, "--ks-stress-upper-bound"),
+                finite_number(options, gmsh_lower_bound ?
+                  "--ks-stress-lower-bound" : "--ks-stress-upper-bound"),
                 finite_number(options, "--ks-stress-scale"),
                 finite_number(options, "--ks-stress-parameter")};
               if (options.count("--ks-stress-aggregation"))
@@ -4058,7 +4076,10 @@ int main(int argc, char **argv)
           std::vector<double> raw_design;
           const bool export_design = options.count("--export-raw-design") &&
             required(options, "--export-raw-design") == "true";
-          const auto result = export_design ?
+          const auto result = gmsh_principal ?
+            topd2::optimize_elasticity_gmsh_l_bracket_principal(
+              problem, backend == "cuda", *gmsh_principal, export_design ? &raw_design : nullptr) :
+            export_design ?
             topd2::optimize_elasticity_gmsh_l_bracket_with_design(
               problem, backend == "cuda", raw_design) :
             topd2::optimize_elasticity_gmsh_l_bracket(problem, backend == "cuda");
@@ -4085,9 +4106,9 @@ int main(int argc, char **argv)
                     << ",\"stop_reason\":\"" << result.stop_reason
                     << "\"";
           if (problem.stress_constraint)
-            std::cout << ",\"initial_ks_von_mises_stress\":"
+            std::cout << ",\"initial_ks_" << gmsh_stress_name << "\":"
                       << result.initial_ks_von_mises_stress
-                      << ",\"final_ks_von_mises_stress\":"
+                      << ",\"final_ks_" << gmsh_stress_name << "\":"
                       << result.final_ks_von_mises_stress;
           std::cout << ",\"history\":[";
           for (std::size_t i = 0; i < result.history.size(); ++i)
@@ -4104,7 +4125,7 @@ int main(int argc, char **argv)
                         << ",\"relative_solve_residual\":"
                         << record.relative_solve_residual;
               if (problem.stress_constraint)
-                std::cout << ",\"ks_von_mises_stress\":"
+                std::cout << ",\"ks_" << gmsh_stress_name << "\":"
                           << record.ks_von_mises_stress;
               std::cout << '}';
             }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Elasticity.hpp"
+#include "../Responses/PrincipalStress.hpp"
 
 namespace topd2
 {
@@ -9,4 +10,8 @@ namespace topd2
     const ElasticityGmshOptimizationProblem &problem,
     bool use_cuda,
     std::vector<double> &design);
+
+  ElasticityGmshOptimizationResult optimize_elasticity_gmsh_l_bracket_principal(
+    const ElasticityGmshOptimizationProblem &problem, bool use_cuda,
+    PrincipalStress selection, std::vector<double> *design = nullptr);
 }

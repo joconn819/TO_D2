@@ -156,8 +156,12 @@ class LBracket:
         stress = np.einsum('ab,cqb->cqa', self.d, strain) * modulus[:, None, None]
         if measure == "von_mises":
             vm, vm_gradient = von_mises(stress)
-        elif measure in ("maximum_principal", "minimum_principal") and self.dim == 3:
-            xx, yy, zz, xy, yz, xz = np.moveaxis(stress, -1, 0)
+        elif measure in ("maximum_principal", "minimum_principal"):
+            if self.dim == 3:
+                xx, yy, zz, xy, yz, xz = np.moveaxis(stress, -1, 0)
+            else:
+                xx, yy, xy = np.moveaxis(stress, -1, 0)
+                zz = yz = xz = np.zeros_like(xx)
             tensor = np.stack((xx, xy, xz, xy, yy, yz, xz, yz, zz), axis=-1)
             eigenvalues, eigenvectors = np.linalg.eigh(tensor.reshape(stress.shape[:-1] + (3, 3)))
             index = -1 if measure == "maximum_principal" else 0
@@ -165,6 +169,8 @@ class LBracket:
             vector = eigenvectors[..., :, index]
             x, y, z = np.moveaxis(vector, -1, 0)
             vm_gradient = np.stack((x*x, y*y, z*z, 2*x*y, 2*y*z, 2*x*z), axis=-1)
+            if self.dim == 2:
+                vm_gradient = vm_gradient[..., [0, 1, 3]]
             if measure == "minimum_principal":
                 vm, vm_gradient = -vm, -vm_gradient
         else:

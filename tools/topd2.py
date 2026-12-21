@@ -490,10 +490,16 @@ def _run_gmsh_l_bracket_case(case, args, parser):
     if case["constraints"]:
         stress = case["constraints"][0]
         command.extend([
-            "--ks-stress-upper-bound", str(stress["upper_bound"]),
+            ("--ks-stress-lower-bound" if stress["type"] == "ks_minimum_principal_stress"
+             else "--ks-stress-upper-bound"),
+            str(stress.get("lower_bound", stress.get("upper_bound"))),
             "--ks-stress-scale", str(stress["scale"]),
             "--ks-stress-parameter", str(stress["ks_parameter"]),
         ])
+        if stress["type"] in ("ks_maximum_principal_stress", "ks_minimum_principal_stress"):
+            command.extend(["--ks-stress-measure",
+                "maximum_principal" if stress["type"] == "ks_maximum_principal_stress"
+                else "minimum_principal"])
         if stress.get("aggregation"):
             command.extend(["--ks-stress-aggregation", stress["aggregation"]])
         if stress.get("feasible_line_search"):
@@ -554,7 +560,10 @@ def _run_gmsh_l_bracket_case(case, args, parser):
             "iteration", "compliance", "volume_fraction",
             "max_design_change", "relative_solve_residual"]
         if case["constraints"]:
-            fields.append("ks_von_mises_stress")
+            kind = case["constraints"][0]["type"]
+            fields.append(kind if kind in ("ks_maximum_principal_stress",
+                                           "ks_minimum_principal_stress")
+                          else "ks_von_mises_stress")
         writer = csv.DictWriter(stream, fieldnames=fields,
             lineterminator="\n")
         writer.writeheader()

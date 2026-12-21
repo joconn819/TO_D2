@@ -1,4 +1,4 @@
-#include "../Models/Elasticity.hpp"
+#include "../Models/ElasticityGmshDesignExport.hpp"
 #include <Kokkos_Core.hpp>
 
 #include <cmath>
@@ -31,6 +31,34 @@ int main(int argc, char **argv)
       problem.stress_constraint->aggregation =
         topd2::ElasticityKsStressAggregation::volume_normalized_log_mean_exp;
       const auto base = topd2::optimize_elasticity_gmsh_l_bracket(problem, false);
+      for (const auto selection : {topd2::PrincipalStress::maximum,
+                                    topd2::PrincipalStress::minimum})
+        {
+          const bool maximum = selection == topd2::PrincipalStress::maximum;
+          const auto principal = topd2::optimize_elasticity_gmsh_l_bracket_principal(
+            problem, false, selection);
+          if (std::abs(principal.initial_ks_von_mises_stress -
+                       (maximum ? 27.551154003973707 : -23.200100697276902)) > 1e-7)
+            throw std::runtime_error("2D principal reference mismatch");
+          auto p = problem, m = problem;
+          constexpr double h = 1e-6;
+          double derivative = 0;
+          for (unsigned int i = 0; i < principal.active_cells; ++i)
+            {
+              const double direction = std::sin(.37*(i+1));
+              p.initial_design_active_cell_order.push_back(.4+h*direction);
+              m.initial_design_active_cell_order.push_back(.4-h*direction);
+              derivative += principal.initial_design_stress_gradient[i]*direction;
+            }
+          const auto plus = topd2::optimize_elasticity_gmsh_l_bracket_principal(p,false,selection);
+          const auto minus = topd2::optimize_elasticity_gmsh_l_bracket_principal(m,false,selection);
+          const double fd = (plus.initial_ks_von_mises_stress -
+                             minus.initial_ks_von_mises_stress)/(2*h);
+          if (std::abs(derivative-fd) > 2e-5*std::max(1.,std::abs(fd)))
+            throw std::runtime_error("2D principal adjoint mismatch");
+          std::cout << "principal maximum=" << maximum << " derivative=" << derivative
+                    << " finite difference=" << fd << '\n';
+        }
       auto portable_problem = problem;
       portable_problem.portable_matrix_free = true;
       portable_problem.solver = topd2::LinearSolverType::cg_jacobi;

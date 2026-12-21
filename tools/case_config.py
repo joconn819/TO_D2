@@ -2366,9 +2366,18 @@ def load_case(path):
         )
         ks_stress_requested = any(
             isinstance(item, dict) and
-            item.get("type") == "ks_maximum_von_mises_stress"
+            item.get("type") in ("ks_maximum_von_mises_stress",
+                                 "ks_maximum_principal_stress",
+                                 "ks_minimum_principal_stress")
             for item in constraints
         )
+        if any(isinstance(item, dict) and item.get("type") in
+               ("ks_maximum_principal_stress", "ks_minimum_principal_stress")
+               for item in constraints) and not (
+                resolved["physics"] == "elasticity" and resolved["benchmark"] == "l_bracket"
+                and resolved["mesh"]["type"] == "gmsh"
+                and resolved["discretization"]["kinematics"] == "plane_stress"):
+            raise CaseConfigError("principal stress currently requires a plane-stress Gmsh L-bracket")
         if displacement_requested and ks_stress_requested and not (
                 resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
                 resolved["benchmark"] == "cantilever" and
@@ -2511,7 +2520,8 @@ def load_case(path):
         if not isinstance(constraint_type, str):
             raise CaseConfigError(f"{label}.type must be a string")
         if (ks_stress_requested and not displacement_requested and
-                constraint_type != "ks_maximum_von_mises_stress"):
+                constraint_type not in ("ks_maximum_von_mises_stress",
+                    "ks_maximum_principal_stress", "ks_minimum_principal_stress")):
             raise CaseConfigError(
                 "KS maximum stress currently supports a single stress constraint"
             )
@@ -2521,9 +2531,12 @@ def load_case(path):
             }
         elif constraint_type == "displacement_magnitude":
             expected_fields = {"type", "upper_bound", "scale", "point"}
-        elif constraint_type == "ks_maximum_von_mises_stress":
+        elif constraint_type in ("ks_maximum_von_mises_stress",
+                                 "ks_maximum_principal_stress",
+                                 "ks_minimum_principal_stress"):
             expected_fields = {
-                "type", "upper_bound", "scale", "ks_parameter"
+                "type", ("lower_bound" if constraint_type == "ks_minimum_principal_stress"
+                         else "upper_bound"), "scale", "ks_parameter"
             }
             if "aggregation" in constraint:
                 if not gmsh_stress or constraint["aggregation"] not in (
@@ -2549,13 +2562,15 @@ def load_case(path):
                 f"{label} must contain exactly " + ", ".join(sorted(expected_fields))
             )
         if (constraint["type"] not in capabilities["constraint_kinds"] and
-                constraint["type"] != "ks_maximum_von_mises_stress"):
+                constraint["type"] not in ("ks_maximum_von_mises_stress",
+                    "ks_maximum_principal_stress", "ks_minimum_principal_stress")):
             raise CaseConfigError(
                 f"optimizer {resolved['optimizer']} does not declare support for "
                 f"constraint kind {constraint['type']}"
             )
-        if not _finite_number(constraint["upper_bound"]):
-            raise CaseConfigError(f"{label}.upper_bound must be finite")
+        bound_key = "lower_bound" if constraint_type == "ks_minimum_principal_stress" else "upper_bound"
+        if not _finite_number(constraint[bound_key]):
+            raise CaseConfigError(f"{label}.{bound_key} must be finite")
         if not _finite_number(constraint["scale"]) or constraint["scale"] <= 0:
             raise CaseConfigError(f"{label}.scale must be positive and finite")
         if constraint["type"] in {"displacement_projection", "displacement_magnitude"}:
@@ -2595,8 +2610,10 @@ def load_case(path):
                 direction[1] / direction_norm,
             ]
             continue
-        if constraint["type"] == "ks_maximum_von_mises_stress":
-            if (resolved["benchmark"] == "l_bracket" and
+        if constraint["type"] in ("ks_maximum_von_mises_stress",
+                                  "ks_maximum_principal_stress", "ks_minimum_principal_stress"):
+            if (constraint_type == "ks_maximum_von_mises_stress" and
+                    resolved["benchmark"] == "l_bracket" and
                     constraint["upper_bound"] <= 0):
                 raise CaseConfigError(f"{label}.upper_bound must be positive")
             if not ks_stress_requested or not _finite_number(
@@ -2705,8 +2722,9 @@ def load_case(path):
                     resolved["response"]["type"] != "compliance" or
                     (resolved["constraints"] and not
                      (len(resolved["constraints"]) == 1 and
-                      resolved["constraints"][0]["type"] ==
-                      "ks_maximum_von_mises_stress")) or resolved["load"]["cases"] or
+                      resolved["constraints"][0]["type"] in
+                      ("ks_maximum_von_mises_stress", "ks_maximum_principal_stress",
+                       "ks_minimum_principal_stress"))) or resolved["load"]["cases"] or
                     resolved["domain_regions"]):
                 raise CaseConfigError(
                     "Gmsh l_bracket currently requires 2D Q1 plane elasticity, "

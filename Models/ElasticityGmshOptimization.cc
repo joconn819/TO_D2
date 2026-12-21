@@ -53,10 +53,29 @@ namespace topd2
       double poisson_ratio = 0.0;
     };
 
+    VonMisesEvaluation plane_stress_principal(
+      const std::array<double,3> &strain, const double young,
+      const double nu, const PrincipalStress selection)
+    {
+      const double a = young/(1-nu*nu);
+      const double xx = a*(strain[0]+nu*strain[1]);
+      const double yy = a*(strain[1]+nu*strain[0]);
+      const double xy = young/(1+nu)*strain[2];
+      const auto principal = evaluate_principal_stress({{xx,yy,0,xy,0,0}}, selection);
+      const auto &p = principal.projector;
+      VonMisesEvaluation result;
+      result.value = principal.value;
+      result.strain_gradient = {{a*(p[0]+nu*p[1]), a*(p[1]+nu*p[0]),
+                                 2*young/(1+nu)*p[3]}};
+      result.young_modulus_gradient = result.value/young;
+      return result;
+    }
+
     template <typename ExecutionSpace>
     ElasticityGmshOptimizationResult
     optimize_gmsh_l_bracket(const ElasticityGmshOptimizationProblem &problem,
-                           std::vector<double> *raw_design = nullptr)
+                           std::vector<double> *raw_design = nullptr,
+                           const std::optional<PrincipalStress> principal = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (problem.mesh_file.empty() ||
@@ -93,7 +112,7 @@ namespace topd2
       if (problem.stress_constraint &&
           (!problem.plane_stress ||
            !(std::isfinite(problem.stress_constraint->upper_bound) &&
-             problem.stress_constraint->upper_bound > 0 &&
+             (principal || problem.stress_constraint->upper_bound > 0) &&
              std::isfinite(problem.stress_constraint->scale) &&
              problem.stress_constraint->scale > 0 &&
              std::isfinite(problem.stress_constraint->ks_parameter) &&
@@ -504,9 +523,17 @@ namespace topd2
                     for (unsigned int i = 0; i < dofs_per_cell; ++i)
                       for (unsigned int a = 0; a < 3; ++a)
                         strain[a] += solution(cells[c].dofs[i]) * shapes[i][a];
-                    samples.push_back(evaluate_plane_stress_von_mises(
-                      strain[0], strain[1], strain[2], modulus,
-                      cells[c].poisson_ratio));
+                    auto sample = principal ?
+                      plane_stress_principal(strain, modulus, cells[c].poisson_ratio, *principal) :
+                      evaluate_plane_stress_von_mises(strain[0], strain[1], strain[2],
+                                                     modulus, cells[c].poisson_ratio);
+                    if (principal && *principal == PrincipalStress::minimum)
+                      {
+                        sample.value *= -1;
+                        sample.young_modulus_gradient *= -1;
+                        for (double &g : sample.strain_gradient) g *= -1;
+                      }
+                    samples.push_back(sample);
                   }
               }
             if (samples.empty())
@@ -575,6 +602,11 @@ namespace topd2
                       solution(cells[c].dofs[j]);
                 evaluation.stress_gradient[c] = direct - derivative * contraction;
               }
+            if (principal && *principal == PrincipalStress::minimum)
+              {
+                evaluation.stress *= -1;
+                for (double &g : evaluation.stress_gradient) g *= -1;
+              }
           }
         return evaluation;
       };
@@ -589,10 +621,13 @@ namespace topd2
       auto current = evaluate();
       const bool feasible_line_search = problem.stress_constraint &&
         problem.stress_constraint->feasible_line_search;
+      const double stress_sign = principal && *principal == PrincipalStress::minimum ? -1. : 1.;
+      const auto stress_residual = [&](const double stress) {
+        return stress_sign*(stress-problem.stress_constraint->upper_bound);
+      };
       if (feasible_line_search &&
           (current.volume > maximum_volume + 1e-9 * active_domain_measure ||
-           current.stress > problem.stress_constraint->upper_bound +
-                            1e-6 * problem.stress_constraint->scale))
+           stress_residual(current.stress) > 1e-6 * problem.stress_constraint->scale))
         throw std::invalid_argument(
           "L-bracket stress line search requires a feasible initial design");
       result.initial_compliance = current.compliance;
@@ -649,7 +684,7 @@ namespace topd2
               View objective_gradient("gmsh_l_objective_gradient", n_cells);
               Kokkos::deep_copy(objective_gradient, design_gradient);
               for (unsigned int i = 0; i < n_cells; ++i)
-                host_physical_gradient(i) = current.stress_gradient[i] /
+                host_physical_gradient(i) = stress_sign * current.stress_gradient[i] /
                   problem.stress_constraint->scale;
               Kokkos::deep_copy(physical_gradient, host_physical_gradient);
               filter.apply_transpose(physical_gradient, design_gradient);
@@ -669,7 +704,7 @@ namespace topd2
               Kokkos::deep_copy(gradients, host_gradients);
               const std::vector<double> values{
                 current.volume - maximum_volume,
-                (current.stress - problem.stress_constraint->upper_bound) /
+                stress_residual(current.stress) /
                   problem.stress_constraint->scale};
               constrained_mma.update(design, objective_gradient, gradients,
                                      values, updated, problem.move_limit,
@@ -711,8 +746,8 @@ namespace topd2
                   Kokkos::deep_copy(design, trial);
                   auto candidate = evaluate();
                   if (candidate.volume <= maximum_volume + 1e-9 * active_domain_measure &&
-                      candidate.stress <= problem.stress_constraint->upper_bound +
-                                          1e-6 * problem.stress_constraint->scale)
+                      stress_residual(candidate.stress) <=
+                        1e-6 * problem.stress_constraint->scale)
                     {
                       current = std::move(candidate);
                       accepted = true;
@@ -807,5 +842,22 @@ namespace topd2
 #endif
       }
     return optimize_gmsh_l_bracket<Kokkos::Serial>(problem, &design);
+  }
+
+  ElasticityGmshOptimizationResult optimize_elasticity_gmsh_l_bracket_principal(
+    const ElasticityGmshOptimizationProblem &problem, const bool use_cuda,
+    const PrincipalStress selection, std::vector<double> *design)
+  {
+    if (!problem.stress_constraint)
+      throw std::invalid_argument("principal stress requires a constraint");
+    if (use_cuda)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        return optimize_gmsh_l_bracket<Kokkos::Cuda>(problem, design, selection);
+#else
+        throw std::invalid_argument("CUDA Gmsh elasticity optimization unavailable");
+#endif
+      }
+    return optimize_gmsh_l_bracket<Kokkos::Serial>(problem, design, selection);
   }
 }

@@ -19,7 +19,8 @@ Both signed extrema continue to grow in magnitude on the last refinement.
 These samples do not establish a continuous principal-stress bound.
 The 2D and 3D loads and materials differ. The measurements are reported
 metrics on fixed solids. The [3D optimization pilots](l-bracket-principal-optimization.md)
-now exercise principal-stress adjoints. 2D optimization remains open.
+and [2D optimization pilot](l-bracket-principal-2d.md) now exercise
+principal-stress adjoints.
 
 The reference checks cover uniaxial tension and compression, pure shear,
 hydrostatic pressure, and the von Mises invariant. All six reanalyses match
