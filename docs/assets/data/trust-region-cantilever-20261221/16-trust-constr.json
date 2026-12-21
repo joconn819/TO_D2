@@ -1,0 +1,21 @@
+{
+  "mesh": [
+    16,
+    8
+  ],
+  "method": "trust-constr",
+  "success": true,
+  "message": "`gtol` termination condition is satisfied.",
+  "iterations": 62,
+  "evaluations": 57,
+  "initial_compliance": 21.271594823618006,
+  "final_compliance": 9.409621983763202,
+  "volume_fraction": 0.39999999952031495,
+  "projected_stationarity": 1.1324539113566345e-05,
+  "volume_multiplier": 2.998188334734088,
+  "complementarity": 1.4381861795509887e-09,
+  "elapsed_seconds": 1.0154459179975674,
+  "solver_optimality": 4.0073819651498204e-10,
+  "solver_constraint_violation": 0.0,
+  "hessian_fd_relative_error": 9.035133688109908e-08
+}

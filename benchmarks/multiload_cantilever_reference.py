@@ -17,6 +17,7 @@ import json
 import math
 import struct
 import zlib
+from functools import lru_cache
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -25,6 +26,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 
 
+@lru_cache(maxsize=256)
 def _element_stiffness(dx: float, dy: float, young: float, poisson: float):
     lam = young * poisson / ((1.0 + poisson) * (1.0 - 2.0 * poisson))
     mu = young / (2.0 * (1.0 + poisson))
@@ -194,7 +196,8 @@ def read_density_vtu(path: Path, case: dict) -> np.ndarray:
 
 def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
                     material_scales=None, material_poisson=None, solid_mask=None,
-                    return_gradient=False, return_displacement=False) -> dict:
+                    return_gradient=False, return_displacement=False,
+                    return_system=False) -> dict:
     nx, ny = int(case["mesh"]["nx"]), int(case["mesh"]["ny"])
     width, height = float(case["mesh"]["width"]), float(case["mesh"]["height"])
     dx, dy = width / nx, height / ny
@@ -310,6 +313,8 @@ def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
         result["gradient"] = gradient
     if return_displacement:
         result["displacement"] = displacement
+    if return_system:
+        result.update(stiffness=stiffness, free_dofs=free, displacement=displacement)
     return result
 
 

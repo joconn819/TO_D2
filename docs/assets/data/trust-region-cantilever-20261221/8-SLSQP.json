@@ -1,0 +1,18 @@
+{
+  "mesh": [
+    8,
+    4
+  ],
+  "method": "SLSQP",
+  "success": true,
+  "message": "Optimization terminated successfully",
+  "iterations": 42,
+  "evaluations": 42,
+  "initial_compliance": 20.470842667847013,
+  "final_compliance": 9.487765175992358,
+  "volume_fraction": 0.4000000000000079,
+  "projected_stationarity": 7.113140940706586e-07,
+  "volume_multiplier": 3.3603806397480014,
+  "complementarity": 2.6488480900045197e-14,
+  "elapsed_seconds": 0.1915883350011427
+}
