@@ -1,0 +1,35 @@
+[
+  {
+    "nodes": 763,
+    "tetrahedra": 3109,
+    "volume": 0.3333333333333333,
+    "max_tetrahedron_volume": 0.0002,
+    "compliance": 0.012120718928980728,
+    "relative_free_residual": 6.895359394046373e-11,
+    "generated_heat": 0.33333333333333337,
+    "sink_heat_rate": 0.3333333333332522,
+    "relative_heat_imbalance": 2.434719093002968e-13
+  },
+  {
+    "nodes": 2446,
+    "tetrahedra": 11851,
+    "volume": 0.3333333333333333,
+    "max_tetrahedron_volume": 5e-05,
+    "compliance": 0.01224617869235071,
+    "relative_free_residual": 9.199964776807289e-11,
+    "generated_heat": 0.33333333333333326,
+    "sink_heat_rate": 0.3333333333333208,
+    "relative_heat_imbalance": 3.7303493627405266e-14
+  },
+  {
+    "nodes": 9046,
+    "tetrahedra": 47772,
+    "volume": 0.3333333333333333,
+    "max_tetrahedron_volume": 1.25e-05,
+    "compliance": 0.012308925210547736,
+    "relative_free_residual": 9.0802040677009e-11,
+    "generated_heat": 0.33333333333333326,
+    "sink_heat_rate": 0.3333333333332699,
+    "relative_heat_imbalance": 1.900146706645956e-13
+  }
+]

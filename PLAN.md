@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — independent tetrahedral reanalysis.** TetGen
+meshes the validated 3D voxel surfaces for separate P1 heat and elasticity
+solves. The finest heat and elastic compliances differ from grid-solid results
+by 1.28% and 0.49%. Balance checks pass. Peak elastic stress rises with
+refinement and remains unqualified. See [the report](benchmarks/remeshed-volume.md).
+
 **December 20 checkpoint — independent elasticity remeshing.** A separate
 P1 plane-stress analysis uses constrained triangular meshes and the original
 named Gmsh support and load segments. Four levels pass force balance and

@@ -1,0 +1,200 @@
+"""Independent tetrahedral heat and elasticity reanalysis of voxel STL solids."""
+import argparse
+import json
+import math
+from pathlib import Path
+
+from extrude import read_ascii_stl, validate_closed_surface
+
+
+def tetra_mesh(stl, record, max_volume):
+    import numpy as np
+    import tetgen
+    if not math.isfinite(max_volume) or max_volume <= 0:
+        raise ValueError("maximum tetrahedron volume must be positive")
+    if Path(stl).stat().st_size > 64*1024**2:
+        raise ValueError("STL exceeds 64 MiB")
+    surface = read_ascii_stl(stl)
+    expected = float(record["geometry"]["enclosed_volume"])
+    if not math.isclose(validate_closed_surface(surface), expected, rel_tol=1e-8):
+        raise ValueError("STL volume differs from realization record")
+    if expected/max_volume > 60000:
+        raise ValueError("requested mesh exceeds 60000 tetrahedron estimate")
+    generator = tetgen.TetGen(np.asarray(surface.vertices), np.asarray(surface.triangles, dtype=np.int32))
+    points, cells, *_ = generator.tetrahedralize(
+        plc=True, quality=True, fixedvolume=True, maxvolume=max_volume,
+        nomergefacet=True, steinerleft=60000, quiet=True)
+    if len(cells) > 100000:
+        raise ValueError("generated mesh exceeds 100000 tetrahedra")
+    coordinates = points[cells]
+    volume = np.abs(np.linalg.det(coordinates[:, 1:]-coordinates[:, :1])).sum()/6
+    if not math.isclose(volume, expected, rel_tol=1e-8):
+        raise ValueError("tetrahedral volume differs from realization")
+    return points, cells, np.asarray(generator.trifaces, dtype=int), float(volume)
+
+
+def attachment_faces(points, faces, record, kind, name=None):
+    import numpy as np
+    matches = [a for a in record["attachments"] if a["kind"] == kind and
+               (name is None or a["name"] == name)]
+    if len(matches) != 1:
+        raise ValueError(f"select exactly one {kind} attachment")
+    attachment = matches[0]
+    origin, spacing = record["mesh"]["origin"], record["mesh"]["spacing"]
+    face_name = attachment["face"]
+    if face_name not in ("x_min", "x_max"):
+        raise ValueError("only x_min and x_max attachments are supported")
+    x = origin[0] + (record["mesh"]["physical_dimensions"][0] if face_name == "x_max" else 0.)
+    selected_cells = {(int(y), int(z)) for _, y, z in attachment["cells"]}
+    chosen, area = [], 0.
+    tol = min(spacing)*1e-7
+    for face in faces:
+        xyz = points[face]
+        if not np.all(abs(xyz[:, 0]-x) <= tol):
+            continue
+        center = xyz.mean(axis=0)
+        cell = (int(math.floor((center[1]-origin[1])/spacing[1])),
+                int(math.floor((center[2]-origin[2])/spacing[2])))
+        if cell in selected_cells:
+            chosen.append(face)
+            area += float(np.linalg.norm(np.cross(xyz[1]-xyz[0], xyz[2]-xyz[0]))/2)
+    expected = len(selected_cells)*spacing[1]*spacing[2]
+    if not math.isclose(area, expected, rel_tol=1e-7, abs_tol=tol**2):
+        raise ValueError(f"{kind} boundary area differs from attachment")
+    return chosen, area
+
+
+def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
+              young=1., poisson=.3, force=-.04):
+    import numpy as np
+    from scipy.sparse import coo_matrix, diags
+    from scipy.sparse.linalg import cg
+    if physics not in ("heat", "elasticity"):
+        raise ValueError("unsupported physics")
+    if not (all(math.isfinite(v) and v > 0 for v in (conductivity, source, young)) and
+            math.isfinite(poisson) and -1 < poisson < .5 and math.isfinite(force) and force != 0):
+        raise ValueError("invalid material or load")
+    xy, cells, faces, volume = tetra_mesh(stl, record, max_volume)
+    components = 1 if physics == "heat" else 3
+    ndof = components*len(xy)
+    rhs = np.zeros(ndof)
+    rows, cols, values = [], [], []
+    if physics == "heat":
+        attachments, _ = attachment_faces(xy, faces, record, "sink")
+    else:
+        attachments, _ = attachment_faces(xy, faces, record, "support")
+        loaded, load_area = attachment_faces(xy, faces, record, "load")
+        for face in loaded:
+            a, b, c = xy[face]
+            area = np.linalg.norm(np.cross(b-a, c-a))/2
+            rhs[3*face+1] += force*area/(3*load_area)
+        mu = young/(2*(1+poisson))
+        lam = young*poisson/((1+poisson)*(1-2*poisson))
+        d = np.zeros((6, 6))
+        d[:3, :3] = lam
+        d[np.arange(3), np.arange(3)] += 2*mu
+        d[3:, 3:] = mu*np.eye(3)
+    for nodes in cells:
+        basis = np.column_stack((np.ones(4), xy[nodes]))
+        vol = abs(np.linalg.det(basis))/6
+        grad = np.linalg.inv(basis)[1:, :].T
+        if physics == "heat":
+            dofs = nodes
+            local = conductivity*vol*(grad @ grad.T)
+            rhs[nodes] += source*vol/4
+        else:
+            dofs = np.array([3*n+i for n in nodes for i in range(3)])
+            b = np.zeros((6, 12))
+            for j, (gx, gy, gz) in enumerate(grad):
+                k = 3*j
+                b[:, k:k+3] = ((gx, 0, 0), (0, gy, 0), (0, 0, gz),
+                                (gy, gx, 0), (0, gz, gy), (gz, 0, gx))
+            local = vol*(b.T @ d @ b)
+        rows.extend(np.repeat(dofs, len(dofs)))
+        cols.extend(np.tile(dofs, len(dofs)))
+        values.extend(local.ravel())
+    matrix = coo_matrix((values, (rows, cols)), shape=(ndof, ndof)).tocsr()
+    fixed = np.zeros(ndof, dtype=bool)
+    for face in attachments:
+        for node in face:
+            fixed[components*node:components*(node+1)] = True
+    free = ~fixed
+    reduced = matrix[free][:, free]
+    invdiag = 1/reduced.diagonal()
+    solution = np.zeros(ndof)
+    solution[free], info = cg(reduced, rhs[free], M=diags(invdiag), rtol=1e-10,
+                              atol=0., maxiter=20000)
+    if info or not np.isfinite(solution).all():
+        raise ValueError(f"CG failed with status {info}")
+    residual = matrix @ solution-rhs
+    report = dict(nodes=len(xy), tetrahedra=len(cells), volume=volume,
+                  max_tetrahedron_volume=max_volume, compliance=float(rhs @ solution),
+                  relative_free_residual=float(np.linalg.norm(residual[free]) /
+                                               max(np.linalg.norm(rhs[free]), 1e-30)))
+    if physics == "heat":
+        generated = float(rhs.sum())
+        sink = float(-residual[fixed].sum())
+        report.update(generated_heat=generated, sink_heat_rate=sink,
+                      relative_heat_imbalance=abs(sink-generated)/generated)
+    else:
+        reaction = float(residual[1::3][fixed[1::3]].sum())
+        peak_stress = 0.
+        for nodes in cells:
+            basis = np.column_stack((np.ones(4), xy[nodes]))
+            grad = np.linalg.inv(basis)[1:, :].T
+            strain = np.zeros(6)
+            for node, (gx, gy, gz) in zip(nodes, grad):
+                ux, uy, uz = solution[3*node:3*node+3]
+                strain += (gx*ux, gy*uy, gz*uz, gy*ux+gx*uy,
+                           gz*uy+gy*uz, gz*ux+gx*uz)
+            sx, sy, sz, txy, tyz, txz = d @ strain
+            von_mises = math.sqrt(max(0., .5*((sx-sy)**2+(sy-sz)**2+(sz-sx)**2) +
+                                      3*(txy*txy+tyz*tyz+txz*txz)))
+            peak_stress = max(peak_stress, von_mises)
+        report.update(maximum_element_von_mises=peak_stress,
+                      applied_vertical_force=float(rhs[1::3].sum()),
+                      vertical_support_reaction=reaction,
+                      relative_vertical_force_imbalance=abs(reaction+force)/abs(force),
+                      maximum_displacement=float(np.linalg.norm(solution.reshape(-1, 3), axis=1).max()))
+    return report, (xy, cells, solution.reshape(-1, components))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    for name in ("stl", "record", "output"):
+        p.add_argument(name, type=Path)
+    p.add_argument("--physics", choices=("heat", "elasticity"), required=True)
+    p.add_argument("--max-volume", type=float, required=True)
+    p.add_argument("--levels", type=int, default=2)
+    p.add_argument("--conductivity", type=float, default=1.)
+    p.add_argument("--source", type=float, default=1.)
+    p.add_argument("--young", type=float, default=1.)
+    p.add_argument("--poisson", type=float, default=.3)
+    p.add_argument("--force", type=float, default=-.04)
+    p.add_argument("--reference", type=Path)
+    a = p.parse_args()
+    if not 1 <= a.levels <= 3:
+        p.error("levels must be between 1 and 3")
+    a.output.mkdir(parents=True, exist_ok=False)
+    import numpy as np
+    record = json.loads(a.record.read_text())
+    reports = []
+    for level in range(a.levels):
+        result, (points, cells, state) = reanalyze(
+            a.stl, record, a.max_volume/4**level, a.physics,
+            conductivity=a.conductivity, source=a.source, young=a.young,
+            poisson=a.poisson, force=a.force)
+        np.savez_compressed(a.output / f"mesh-{level}.npz", points=points, cells=cells, state=state)
+        reports.append(result)
+    (a.output / "report.json").write_text(json.dumps(reports, indent=2)+"\n")
+    if a.reference:
+        ref = json.loads(a.reference.read_text())
+        value = ref["thermal_compliance" if a.physics == "heat" else "compliance"]
+        (a.output / "comparison.json").write_text(json.dumps(dict(
+            grid_solid_compliance=value,
+            relative_gaps=[abs(r["compliance"]-value)/abs(value) for r in reports]), indent=2)+"\n")
+    print(json.dumps(reports, indent=2))
+
+
+if __name__ == "__main__":
+    main()
