@@ -1,0 +1,3 @@
+shifted Q1 SIMP: KS=2.27802 adjoint residual=5.60701e-15 directional gradient=0.794543 FD=0.794543 relative error=1.83997e-09
+shifted Q2 RAMP: KS=4.6695 adjoint residual=7.8276e-15 directional gradient=0.0415999 FD=0.0415999 relative error=3.09391e-08
+Elasticity NAND KS stress total-gradient checks passed

@@ -80,6 +80,7 @@ namespace topd2
     double upper_bound = 0.0;
     double scale = 1.0;
     bool objective = false;
+    bool magnitude = false;
   };
 
   enum class ElasticityKsStressAggregation
@@ -351,6 +352,7 @@ namespace topd2
     double       maximum_von_mises_stress = 0.0;
     bool has_displacement_constraint = false;
     bool has_displacement_objective = false;
+    bool has_displacement_magnitude_constraint = false;
     double initial_displacement_projection = 0.0;
     double final_displacement_projection = 0.0;
     double displacement_constraint_upper_bound = 0.0;

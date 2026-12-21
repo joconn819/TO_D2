@@ -1077,7 +1077,8 @@ namespace topd2
                 std::isfinite(constraint.point[1]) &&
                 constraint.point[0] >= 0.0 && constraint.point[0] <= 1.0 &&
                 constraint.point[1] >= 0.0 && constraint.point[1] <= 1.0 &&
-                std::isfinite(direction_norm) && direction_norm > 0.0 &&
+                (constraint.magnitude ||
+                 (std::isfinite(direction_norm) && direction_norm > 0.0)) &&
                 std::isfinite(constraint.upper_bound) &&
                 std::isfinite(constraint.scale) && constraint.scale > 0.0))
             throw std::invalid_argument(
@@ -1376,8 +1377,7 @@ namespace topd2
       if (displacement_constraint)
         {
           const auto &constraint = *displacement_constraint;
-          const double direction_norm = std::hypot(
-            constraint.direction[0], constraint.direction[1]);
+          std::array<double, 2> direction = constraint.direction;
           const double dx_fraction = constraint.point[0] * subdivisions_x;
           const double dy_fraction = constraint.point[1] * subdivisions_y;
           const unsigned int target_x = std::min(
@@ -1397,15 +1397,35 @@ namespace topd2
                 target_structured_cell)
               {
                 cell->get_dof_indices(response_local_dofs);
+                if (constraint.magnitude)
+                  {
+                    std::array<double, 2> point_displacement{{0.0, 0.0}};
+                    for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                      for (unsigned int component = 0; component < 2; ++component)
+                        point_displacement[component] += solution(response_local_dofs[i]) *
+                          finite_element.shape_value_component(i, reference_point, component);
+                    const double magnitude = std::hypot(point_displacement[0],
+                                                        point_displacement[1]);
+                    // Choose the zero subgradient at zero displacement.
+                    for (unsigned int component = 0; component < 2; ++component)
+                      direction[component] = magnitude > 0.0 ?
+                        point_displacement[component] / magnitude : 0.0;
+                  }
+                else
+                  {
+                    const double norm = std::hypot(direction[0], direction[1]);
+                    for (double &value : direction)
+                      value /= norm;
+                  }
                 for (unsigned int i = 0; i < dofs_per_cell; ++i)
                   {
                     const double coefficient =
-                      (constraint.direction[0] *
+                      direction[0] *
                          finite_element.shape_value_component(
                            i, reference_point, 0) +
-                       constraint.direction[1] *
+                       direction[1] *
                          finite_element.shape_value_component(
-                           i, reference_point, 1)) / direction_norm;
+                           i, reference_point, 1);
                     const auto dof = response_local_dofs[i];
                     if (!constraints.is_constrained(dof))
                       displacement_projection_load[dof] += coefficient;
@@ -1947,6 +1967,9 @@ namespace topd2
           (ks_stress_constraint || !domain_regions.empty() || load_cases.size() != 1))
         throw std::invalid_argument(
           "displacement objective requires one load and no response constraints or domain regions");
+      if (displacement_constraint && displacement_constraint->magnitude &&
+          (displacement_constraint->objective || load_cases.size() != 1))
+        throw std::invalid_argument("displacement magnitude requires one load and is supported as a constraint");
       if (ks_stress_constraint &&
           !(std::isfinite(ks_stress_constraint->upper_bound) &&
             std::isfinite(ks_stress_constraint->scale) &&
@@ -3365,6 +3388,8 @@ namespace topd2
         displacement_constraint && displacement_constraint->objective;
       result.has_displacement_constraint =
         displacement_constraint && !displacement_constraint->objective;
+      result.has_displacement_magnitude_constraint =
+        result.has_displacement_constraint && displacement_constraint->magnitude;
       if (displacement_constraint)
         {
           result.initial_displacement_projection =
@@ -5515,7 +5540,9 @@ namespace topd2
     if (!output)
       throw std::runtime_error("could not open optimization history CSV: " + file_path);
     output << "iteration," << (result.has_displacement_objective ? "objective" : "compliance")
-           << ",volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,beso_local_volume_max_local_fraction,displacement_projection,displacement_constraint_residual,regularization_weight\n";
+           << ",volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,beso_local_volume_max_local_fraction,"
+           << (result.has_displacement_magnitude_constraint ? "displacement_magnitude" : "displacement_projection")
+           << ",displacement_constraint_residual,regularization_weight\n";
     output << std::setprecision(17);
     for (const auto &record : result.history)
       output << record.iteration << ',' << record.compliance << ','

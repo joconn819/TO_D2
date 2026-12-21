@@ -746,7 +746,9 @@ if(BUILD_TESTING)
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
 
   add_executable(test_elasticity_stress_gradient
-    tests/test_elasticity_stress_gradient.cc Models/Elasticity.cc)
+    tests/test_elasticity_stress_gradient.cc Models/Elasticity.cc
+    Models/PortableElasticityGmsh.cc)
+  target_link_libraries(test_elasticity_stress_gradient Kokkos::kokkos)
   deal_ii_setup_target(test_elasticity_stress_gradient)
   add_test(NAME elasticity_ks_stress_total_gradient
     COMMAND test_elasticity_stress_gradient)

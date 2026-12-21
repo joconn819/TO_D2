@@ -28,7 +28,8 @@ def main():
     if len(ha) != len(hb) or not sa or not sb:
         raise ValueError("missing or mismatched history")
     gaps = {}
-    for key in ("volume_fraction", "displacement_projection",
+    for key in ("volume_fraction", "displacement_magnitude" if "displacement_magnitude" in ha[0]
+                else "displacement_projection",
                 "objective" if "objective" in ha[0] else "compliance"):
         gaps[key] = max(abs(float(x[key])-float(y[key])) /
                         max(1., abs(float(x[key])), abs(float(y[key])))

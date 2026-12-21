@@ -34,7 +34,8 @@
         "mean_temperature",
         "ks_maximum_temperature",
         "ks_maximum_von_mises_stress",
-        "displacement_projection"
+        "displacement_projection",
+        "displacement_magnitude"
       ],
       "equality_constraints": false,
       "requires_hessian": false

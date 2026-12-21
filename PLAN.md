@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — displacement magnitude.** A 2D point-norm
+constraint passes independent Q1 responses and native directional checks
+on both backends. See the [report](benchmarks/displacement-magnitude.md).
+The zero-displacement convention is a zero subgradient.
+
 **December 21 checkpoint — iterative displacement responses.** Portable
 Q1 state and adjoint solves and assembled Q2 CG pass independent response
 checks on both backends. Q2 reference directional differences pass. See the

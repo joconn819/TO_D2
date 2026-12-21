@@ -1594,7 +1594,7 @@ namespace
       {
         const auto name = entry.second.get<std::string>("type");
         if (!entry.first.empty() ||
-            (name != "displacement_projection" &&
+            (name != "displacement_projection" && name != "displacement_magnitude" &&
              name != "ks_maximum_von_mises_stress") || !types.insert(name).second)
           throw std::invalid_argument("unsupported or duplicate elasticity response constraint");
         if (name == type)
@@ -1608,6 +1608,13 @@ namespace
     const std::unordered_map<std::string, std::string> &options)
   {
     auto item = elasticity_constraint_item(options, "displacement_projection");
+    const auto magnitude = elasticity_constraint_item(options, "displacement_magnitude");
+    if (magnitude)
+      {
+        if (item)
+          throw std::invalid_argument("only one displacement constraint is supported");
+        item = magnitude;
+      }
     const auto objective = options.find("--elasticity-displacement-objective-json");
     if (objective != options.end())
       {
@@ -1623,13 +1630,17 @@ namespace
     topd2::ElasticityDisplacementProjectionConstraint2D constraint;
     const auto &point = item->get_child("point");
     constraint.point = {{point.get<double>("x"), point.get<double>("y")}};
-    const auto &direction = item->get_child("direction");
-    if (direction.size() != 2)
-      throw std::invalid_argument(
-        "elasticity displacement direction must have two components");
-    auto component = direction.begin();
-    constraint.direction[0] = component++->second.get_value<double>();
-    constraint.direction[1] = component->second.get_value<double>();
+    constraint.magnitude = magnitude.has_value();
+    if (!constraint.magnitude)
+      {
+        const auto &direction = item->get_child("direction");
+        if (direction.size() != 2)
+          throw std::invalid_argument(
+            "elasticity displacement direction must have two components");
+        auto component = direction.begin();
+        constraint.direction[0] = component++->second.get_value<double>();
+        constraint.direction[1] = component->second.get_value<double>();
+      }
     constraint.objective = objective != options.end();
     constraint.upper_bound = constraint.objective ? 0.0 : item->get<double>("upper_bound");
     constraint.scale = item->get<double>("scale");
@@ -2091,7 +2102,8 @@ namespace
     const topd2::optimizers::DenseEqualitySQPDiagnostics *sqp_diagnostics =
       nullptr,
     const std::vector<double> &sand_load_case_compliances = {},
-    const std::vector<double> &sand_load_case_pde_residuals = {})
+    const std::vector<double> &sand_load_case_pde_residuals = {},
+    const bool displacement_magnitude = false)
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -2451,7 +2463,9 @@ namespace
       }
     if (has_displacement_constraint)
       output << ",\n  \"response_constraints\": [{\"type\": "
-             << "\"displacement_projection\", \"initial\": "
+             << (displacement_magnitude ? "\"displacement_magnitude\"" :
+                                          "\"displacement_projection\"")
+             << ", \"initial\": "
              << initial_displacement_projection << ", \"final\": "
              << final_displacement_projection << ", \"normalized_final_residual\": "
              << final_displacement_constraint_residual
@@ -5078,7 +5092,8 @@ int main(int argc, char **argv)
             elasticity_load_cases.empty() ? std::vector<double>{} :
               sand_result.load_case_compliances,
             elasticity_load_cases.empty() ? std::vector<double>{} :
-              sand_result.load_case_pde_residual_inf);
+              sand_result.load_case_pde_residual_inf,
+            result.has_displacement_magnitude_constraint);
           if (result.has_displacement_objective)
             {
               const auto path = output_prefix.string() + ".optimization.json";
@@ -5150,7 +5165,9 @@ int main(int argc, char **argv)
                          "\"sampling\":\"maximum_over_state_solver_quadrature_points\"}]";
           if (result.has_displacement_constraint)
             std::cout << ",\"response_constraints\":[{\"type\":"
-                      << "\"displacement_projection\",\"initial\":"
+                      << (result.has_displacement_magnitude_constraint ?
+                          "\"displacement_magnitude\",\"initial\":" :
+                          "\"displacement_projection\",\"initial\":")
                       << result.initial_displacement_projection
                       << ",\"final\":" << result.final_displacement_projection
                       << ",\"normalized_final_residual\":"

@@ -1,4 +1,5 @@
 #include "../Models/Elasticity.hpp"
+#include <Kokkos_Core.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -8,6 +9,44 @@
 
 namespace
 {
+  bool check_displacement_magnitude(const bool use_cuda)
+  {
+    constexpr unsigned int count = 32;
+    constexpr double epsilon = 1e-5;
+    std::vector<double> density(count), direction(count), plus(count), minus(count);
+    for (unsigned int i = 0; i < count; ++i)
+      {
+        density[i] = 0.4 + 0.04 * std::sin(0.7 * i);
+        direction[i] = 0.12 * std::cos(0.37 * i);
+        plus[i] = density[i] + epsilon * direction[i];
+        minus[i] = density[i] - epsilon * direction[i];
+      }
+    topd2::ElasticityDisplacementProjectionConstraint2D response;
+    response.point = {{0.8, 0.7}};
+    response.magnitude = true;
+    const auto evaluate = [&](const std::vector<double> &field) {
+      return topd2::evaluate_elasticity_cantilever_compliance(
+        8, 4, 1.0, 0.3, -1.0, field, 0.35, use_cuda, {}, {}, response);
+    };
+    const auto center = evaluate(density);
+    const double fd = (evaluate(plus).displacement_projection -
+                       evaluate(minus).displacement_projection) / (2 * epsilon);
+    double analytic = 0.0;
+    for (unsigned int i = 0; i < count; ++i)
+      analytic += center.displacement_projection_sensitivities[i] * direction[i];
+    const double error = std::abs(analytic - fd) / std::max(1.0, std::abs(fd));
+    response.point[0] = 0.0;
+    const auto clamped = evaluate(density);
+    double clamped_gradient = 0.0;
+    for (const double value : clamped.displacement_projection_sensitivities)
+      clamped_gradient += std::abs(value);
+    std::cout << "Displacement magnitude gradient error=" << error
+              << " CUDA=" << use_cuda << '\n';
+    return error < 5e-5 && center.displacement_projection > 0.0 &&
+           std::abs(clamped.displacement_projection) < 1e-12 &&
+           clamped_gradient < 1e-12;
+  }
+
   struct Case
   {
     unsigned int nx;
@@ -81,8 +120,9 @@ namespace
   }
 }
 
-int main()
+int main(int argc, char **argv)
 {
+  Kokkos::initialize(argc, argv);
   const Case simp_q1{
     4, 3, 1, {-0.3, 0.2, 2.4, 1.3}, {0.41, 0.29},
     topd2::MaterialInterpolation::simp, 2.7, 3.0, 14.0};
@@ -90,9 +130,12 @@ int main()
     3, 2, 2, {1.2, -0.4, 3.1, 1.3}, {0.36, 0.43},
     topd2::MaterialInterpolation::ramp, 3.0, 2.8, 9.0};
 
-  if (!check_case(simp_q1, "shifted Q1 SIMP") ||
-      !check_case(ramp_q2, "shifted Q2 RAMP"))
-    return 1;
-  std::cout << "Elasticity NAND KS stress total-gradient checks passed\n";
-  return 0;
+  bool passed = check_case(simp_q1, "shifted Q1 SIMP") &&
+                check_case(ramp_q2, "shifted Q2 RAMP") &&
+                check_displacement_magnitude(false);
+#if defined(KOKKOS_ENABLE_CUDA)
+  passed = passed && check_displacement_magnitude(true);
+#endif
+  Kokkos::finalize();
+  return passed ? 0 : 1;
 }

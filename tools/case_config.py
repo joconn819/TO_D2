@@ -2355,7 +2355,7 @@ def load_case(path):
             )
         displacement_requested = any(
             isinstance(item, dict) and
-            item.get("type") == "displacement_projection"
+            item.get("type") in ("displacement_projection", "displacement_magnitude")
             for item in constraints
         )
         ks_stress_requested = any(
@@ -2377,7 +2377,7 @@ def load_case(path):
         if (constraints and resolved["physics"] == "elasticity" and
                 not displacement_requested and not ks_stress_requested):
             raise CaseConfigError(
-                "elasticity constraints currently support only displacement_projection or ks_maximum_von_mises_stress"
+                "elasticity constraints currently support only displacement_projection, displacement_magnitude or ks_maximum_von_mises_stress"
             )
         if displacement_requested and not (
                 resolved["physics"] == "elasticity" and
@@ -2431,6 +2431,9 @@ def load_case(path):
                 "MMA/NAND or SAND_SQP/SAND elasticity with the supported response constraint"
             )
         if displacement_requested and elasticity_displacement_case:
+            if (any(isinstance(item, dict) and item.get("type") == "displacement_magnitude"
+                    for item in constraints) and resolved["load"]["cases"]):
+                raise CaseConfigError("displacement_magnitude currently requires a single load")
             if resolved["operator_representation"] not in {"assembled", "matrix_free_portable"}:
                 raise CaseConfigError(
                     "displacement_projection requires assembled or portable Q1 operators"
@@ -2510,6 +2513,8 @@ def load_case(path):
             expected_fields = {
                 "type", "upper_bound", "scale", "point", "direction"
             }
+        elif constraint_type == "displacement_magnitude":
+            expected_fields = {"type", "upper_bound", "scale", "point"}
         elif constraint_type == "ks_maximum_von_mises_stress":
             expected_fields = {
                 "type", "upper_bound", "scale", "ks_parameter"
@@ -2547,7 +2552,7 @@ def load_case(path):
             raise CaseConfigError(f"{label}.upper_bound must be finite")
         if not _finite_number(constraint["scale"]) or constraint["scale"] <= 0:
             raise CaseConfigError(f"{label}.scale must be positive and finite")
-        if constraint["type"] == "displacement_projection":
+        if constraint["type"] in {"displacement_projection", "displacement_magnitude"}:
             if not elasticity_displacement_case:
                 raise CaseConfigError(
                     "displacement_projection requires a 2D NAND elasticity "
@@ -2564,6 +2569,10 @@ def load_case(path):
                     raise CaseConfigError(
                         f"{label}.point.{axis} must be finite and in [0, 1]"
                     )
+            if constraint["type"] == "displacement_magnitude":
+                if constraint["upper_bound"] < 0:
+                    raise CaseConfigError(f"{label}.upper_bound must be nonnegative")
+                continue
             direction = constraint["direction"]
             if (not isinstance(direction, list) or len(direction) != 2 or
                     not all(_finite_number(value) for value in direction)):
