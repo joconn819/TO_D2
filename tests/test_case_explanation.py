@@ -17,6 +17,22 @@ class ExplanationTests(unittest.TestCase):
         self.assertIn("normalized", report["conventions"]["load_and_response"])
         self.assertIn("does not convert", report["conventions"]["units"])
 
+    def test_box_bounds_and_face_tags(self):
+        heat = load_case(ROOT / "cases/heat-volume-to-sink-geometry-3d.json")
+        geometry = explain_model(heat)["physical_geometry"]
+        self.assertEqual(geometry["bounds"], {"x": [-1.25, 1.75],
+                         "y": [2.5, 4.], "z": [.375, 1.125]})
+        sink = geometry["loads"][0]["sinks"][0]
+        self.assertEqual(sink["requested_ranges"], {"y": [2.5, 3.25], "z": [.5625, .9375]})
+        self.assertEqual(sink["face_cell_indices_inclusive"], {"y": [0, 1], "z": [1, 2]})
+        heat["load"]["sink_patch_3d"]["ranges"]["y"] = [.48, .49]
+        sink = explain_model(heat)["physical_geometry"]["loads"][0]["sinks"][0]
+        self.assertEqual(sink["face_cell_indices_inclusive"]["y"], [1, 1])
+        beam = load_case(ROOT / "cases/elasticity-cantilever-geometry-3d.json")
+        tags = explain_model(beam)["physical_geometry"]["loads"][0]
+        self.assertEqual((tags["clamp_x"], tags["traction_x"]), (-1.25, 1.75))
+        self.assertAlmostEqual(tags["traction_ranges"]["y"][0], 2.8375)
+
     def test_regions_and_elasticity(self):
         case = load_case(ROOT / "cases/heat-domain-regions-2d.json")
         report = explain_model(case)

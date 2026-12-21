@@ -28,7 +28,6 @@ def main(output_prefix):
         f"iteration,{objective_column},volume_fraction,max_design_change,"
         "material_interpolation,material_parameter,projection_beta,gray_fraction"
     )
-    expected_history_columns = 8
     if resolved["physics"] == "elasticity":
         expected_history_header += (
             ",beso_local_volume_multiplier_before_update"
@@ -36,7 +35,8 @@ def main(output_prefix):
             ",beso_local_volume_max_local_fraction"
             ",displacement_projection,displacement_constraint_residual"
         )
-        expected_history_columns = 13
+    expected_history_header += ",regularization_weight"
+    expected_history_columns = len(expected_history_header.split(","))
     assert rows[0] == expected_history_header
     completed_iterations = int(rows[-1].split(",", maxsplit=1)[0])
     maximum_iterations = resolved["optimization"]["iterations"]
@@ -152,6 +152,12 @@ def main(output_prefix):
         assert values[4] == design["material_interpolation"]
         assert 0.0 <= float(values[7]) <= 1.0
         completed = int(values[0])
+        steps = design["regularization_continuation_iterations"]
+        start = design["regularization_weight"]
+        end = design["regularization_weight_final"]
+        fraction = min(completed, steps) / steps if steps else 0.0
+        assert math.isclose(float(values[-1]), start + fraction * (end - start),
+                            rel_tol=1e-12, abs_tol=1e-15)
         if design["material_interpolation"] == "RAMP":
             steps = design["ramp_parameter_continuation_iterations"]
             start = design["ramp_parameter"]

@@ -62,6 +62,12 @@ namespace topd2
       const HeatScalarField3D &function_;
     };
 
+    Point<3> box_corner(const DomainGeometry3D &domain, const double fraction)
+    {
+      return Point<3>(domain.position(0, fraction), domain.position(1, fraction),
+                      domain.position(2, fraction));
+    }
+
     unsigned int cube_boundary_id(const Point<3> &point)
     {
       constexpr double tolerance = 1e-12;
@@ -263,7 +269,8 @@ namespace topd2
                                                    const bool compute_boundary_flux)
   {
     using namespace dealii;
-    if (!(std::isfinite(problem.conductivity) && problem.conductivity > 0.0) ||
+    const auto &domain = problem.domain;
+    if (!domain.is_valid() || !(std::isfinite(problem.conductivity) && problem.conductivity > 0.0) ||
         !problem.source || problem.subdivisions_x == 0 ||
         problem.subdivisions_y == 0 || problem.subdivisions_z == 0 ||
         problem.polynomial_degree < 1 || problem.polynomial_degree > 2)
@@ -319,7 +326,8 @@ namespace topd2
           throw std::invalid_argument(
             "3D temperature-response region bounds must be inside the domain");
       }
-    const auto point_in_response_region = [&](const Point<3> &point) {
+    const auto point_in_response_region = [&](const Point<3> &physical) {
+      const auto point = normalized_heat_point(physical, domain);
       const auto &region = problem.mean_temperature_region;
       return has_temperature_response &&
         point[0] >= region.x_min && point[0] <= region.x_max &&
@@ -355,15 +363,15 @@ namespace topd2
     GridGenerator::subdivided_hyper_rectangle(
       triangulation,
       {problem.subdivisions_x, problem.subdivisions_y, problem.subdivisions_z},
-      Point<3>(0.0, 0.0, 0.0),
-      Point<3>(1.0, 1.0, 1.0));
+      box_corner(domain, 0.), box_corner(domain, 1.));
     for (const auto &cell : triangulation.active_cell_iterators())
       for (const auto &face : cell->face_iterators())
         if (face->at_boundary())
           {
-            const unsigned int geometric_id = cube_boundary_id(face->center());
+            const auto center = normalized_heat_point(face->center(), domain);
+            const unsigned int geometric_id = cube_boundary_id(center);
             const unsigned int selected_id = problem.boundary_id_selector ?
-              problem.boundary_id_selector(face->center(), geometric_id) :
+              problem.boundary_id_selector(center, geometric_id) :
               geometric_id;
             if (selected_id >= boundaries.size() || boundaries[selected_id] == nullptr)
               throw std::invalid_argument(
@@ -751,12 +759,13 @@ namespace topd2
     const LinearSolverType solver_type,
     const LinearSolverOptions &solver_options,
     const HeatSourceRegions &source_regions,
-    const HeatSinkPatch3D &sink_patch)
+    const HeatSinkPatch3D &sink_patch,
+    const DomainGeometry3D &domain)
   {
     using namespace dealii;
     validate_heat_source_regions(source_regions, 3);
     const auto source_field = make_heat_source_field_3d(volumetric_source,
-                                                        source_regions);
+                                                        source_regions, domain);
     double generated_heat = 0.0;
     const std::size_t n_cells = static_cast<std::size_t>(nx) * ny * nz;
     if (nx == 0 || ny == 0 || nz == 0 || cell_mask_zyx.size() != n_cells ||
@@ -837,17 +846,17 @@ namespace topd2
 
     Triangulation<3> full_grid;
     GridGenerator::subdivided_hyper_rectangle(
-      full_grid, {nx, ny, nz}, Point<3>(0.0, 0.0, 0.0),
-      Point<3>(1.0, 1.0, 1.0));
+      full_grid, {nx, ny, nz}, box_corner(domain, 0.), box_corner(domain, 1.));
     std::set<Triangulation<3>::active_cell_iterator> cells_to_remove;
     for (const auto &cell : full_grid.active_cell_iterators())
       {
+        const auto center = normalized_heat_point(cell->center(), domain);
         const unsigned int x = static_cast<unsigned int>(std::llround(
-          cell->center()[0] * nx - 0.5));
+          center[0] * nx - 0.5));
         const unsigned int y = static_cast<unsigned int>(std::llround(
-          cell->center()[1] * ny - 0.5));
+          center[1] * ny - 0.5));
         const unsigned int z = static_cast<unsigned int>(std::llround(
-          cell->center()[2] * nz - 0.5));
+          center[2] * nz - 0.5));
         if (x >= nx || y >= ny || z >= nz)
           throw std::runtime_error("could not map 3D heat cell to source mask");
         if (!cell_mask_zyx[index(x, y, z)])
@@ -860,11 +869,12 @@ namespace topd2
       for (const auto &face : cell->face_iterators())
         if (face->at_boundary())
           {
-            const bool x_min = std::abs(face->center()[0]) < 1e-12;
+            const auto center = normalized_heat_point(face->center(), domain);
+            const bool x_min = std::abs(center[0]) < 1e-12;
             const unsigned int y = std::min(
-              ny - 1, static_cast<unsigned int>(face->center()[1] * ny));
+              ny - 1, static_cast<unsigned int>(center[1] * ny));
             const unsigned int z = std::min(
-              nz - 1, static_cast<unsigned int>(face->center()[2] * nz));
+              nz - 1, static_cast<unsigned int>(center[2] * nz));
             face->set_boundary_id(x_min && selected_y[y] && selected_z[z] ?
                                     6 : (x_min ? 0 : 1));
           }
@@ -971,11 +981,13 @@ namespace topd2
     const double penalty,
     const double ramp_parameter,
     const HeatSourceRegions &source_regions,
-    const HeatSinkPatch3D &sink_patch)
+    const HeatSinkPatch3D &sink_patch,
+    const DomainGeometry3D &domain)
   {
     const std::size_t n_cells = checked_heat_cell_count_3d(
       subdivisions_x, subdivisions_y, subdivisions_z);
-    if (subdivisions_x == 0 || subdivisions_y == 0 || subdivisions_z == 0 ||
+    if (!domain.is_valid() || subdivisions_x == 0 || subdivisions_y == 0 ||
+        subdivisions_z == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
         !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
@@ -1014,9 +1026,9 @@ namespace topd2
         subdivisions_x,
         subdivisions_y,
         subdivisions_z,
-        1.0 / subdivisions_x,
-        1.0 / subdivisions_y,
-        1.0 / subdivisions_z,
+        domain.extent[0] / subdivisions_x,
+        domain.extent[1] / subdivisions_y,
+        domain.extent[2] / subdivisions_z,
         filter_radius);
       Kokkos::View<double *, MemorySpace> design("mean_temperature_3d_design",
                                                   n_cells);
@@ -1044,11 +1056,12 @@ namespace topd2
             penalty, ramp_parameter, material_interpolation);
         }
       HeatProblem3D problem;
+      problem.domain = domain;
       problem.subdivisions_x = subdivisions_x;
       problem.subdivisions_y = subdivisions_y;
       problem.subdivisions_z = subdivisions_z;
       problem.conductivity = solid_conductivity;
-      problem.source = make_heat_source_field_3d(heat_source, source_regions);
+      problem.source = make_heat_source_field_3d(heat_source, source_regions, domain);
       problem.cell_conductivity = std::move(conductivity);
       problem.boundaries = sink_patch_boundaries_3d();
       configure_sink_patch_3d(problem, sink_patch);
@@ -1105,11 +1118,13 @@ namespace topd2
     const HeatSourceRegions &source_regions,
     const HeatSinkPatch3D &sink_patch,
     const std::vector<HeatLoadCase> &load_cases,
-    const HeatLoadCaseAggregation aggregation)
+    const HeatLoadCaseAggregation aggregation,
+    const DomainGeometry3D &domain)
   {
     const std::size_t n_cells = checked_heat_cell_count_3d(
       subdivisions_x, subdivisions_y, subdivisions_z);
-    if (subdivisions_x == 0 || subdivisions_y == 0 || subdivisions_z == 0 ||
+    if (!domain.is_valid() || subdivisions_x == 0 || subdivisions_y == 0 ||
+        subdivisions_z == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
         !(std::isfinite(heat_source) && heat_source > 0.0) ||
         !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
@@ -1156,7 +1171,7 @@ namespace topd2
               solid_conductivity, load_case.heat_source, design_density,
               filter_radius, use_cuda, minimum_conductivity_ratio,
               material_interpolation, penalty, ramp_parameter,
-              load_case.source_regions, case_sink_patch, {});
+              load_case.source_regions, case_sink_patch, {}, aggregation, domain);
             if (aggregation == HeatLoadCaseAggregation::weighted_sum)
               {
                 combined.compliance += load_case.weight * response.compliance;
@@ -1184,7 +1199,7 @@ namespace topd2
       using MemorySpace = typename ExecutionSpace::memory_space;
       DensityFilter3D<ExecutionSpace> filter(
         subdivisions_x, subdivisions_y, subdivisions_z,
-        1.0 / subdivisions_x, 1.0 / subdivisions_y, 1.0 / subdivisions_z,
+        domain.extent[0] / subdivisions_x, domain.extent[1] / subdivisions_y, domain.extent[2] / subdivisions_z,
         filter_radius);
       Kokkos::View<double *, MemorySpace> design(
         "heat_compliance_3d_design", n_cells);
@@ -1212,11 +1227,12 @@ namespace topd2
             penalty, ramp_parameter, material_interpolation);
         }
       HeatProblem3D problem;
+      problem.domain = domain;
       problem.subdivisions_x = subdivisions_x;
       problem.subdivisions_y = subdivisions_y;
       problem.subdivisions_z = subdivisions_z;
       problem.conductivity = solid_conductivity;
-      problem.source = make_heat_source_field_3d(heat_source, source_regions);
+      problem.source = make_heat_source_field_3d(heat_source, source_regions, domain);
       problem.cell_conductivity = std::move(conductivity);
       problem.boundaries = sink_patch_boundaries_3d();
       configure_sink_patch_3d(problem, sink_patch);
@@ -1262,7 +1278,7 @@ namespace topd2
 
     HeatDomainRoleMapping3D resolve_heat_domain_roles_3d(
       const unsigned int nx, const unsigned int ny, const unsigned int nz,
-      const DomainRegions3D &regions)
+      const DomainRegions3D &regions, const DomainGeometry3D &domain)
     {
       HeatDomainRoleMapping3D mapping;
       if (regions.empty())
@@ -1273,12 +1289,14 @@ namespace topd2
       std::vector<unsigned char> assigned(n_cells, 0);
       std::set<std::string> names;
       const std::array<unsigned int, 3> extent{{nx, ny, nz}};
-      const auto aligned_index = [&extent](const double coordinate,
+      const auto aligned_index = [&extent, &domain](const double coordinate,
                                            const unsigned int axis) {
-        if (!std::isfinite(coordinate) || coordinate < 0.0 || coordinate > 1.0)
+        if (!std::isfinite(coordinate) || coordinate < domain.origin[axis] - domain.tolerance() ||
+            coordinate > domain.position(axis, 1.) + domain.tolerance())
           throw std::invalid_argument(
-            "3D domain region bounds must lie inside the generated unit cube");
-        const double position = coordinate * extent[axis];
+            "3D domain region bounds must lie inside the generated box");
+        const double position = (coordinate - domain.origin[axis]) *
+          extent[axis] / domain.extent[axis];
         const auto index = static_cast<long long>(std::llround(position));
         if (index < 0 || index > extent[axis] ||
             std::abs(position - static_cast<double>(index)) > 1e-9)
@@ -1371,9 +1389,11 @@ namespace topd2
       const HeatLoadCaseAggregation aggregation,
       const std::vector<HeatResponseConstraint> &response_constraints,
       const unsigned int polynomial_degree, const bool on_the_fly_filter,
-      const DomainRegions3D &domain_regions = {},
-      const std::vector<double> &initial_design = {})
+      const DomainRegions3D &domain_regions,
+      const std::vector<double> &initial_design, const DomainGeometry3D &domain)
     {
+      if (!domain.is_valid())
+        throw std::invalid_argument("invalid 3D heat optimization domain");
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (optimizer_type == OptimizerType::gcmma)
@@ -1455,7 +1475,7 @@ namespace topd2
         throw std::invalid_argument(
           "3D heat domain roles currently require OC or MMA without projection, regularization, a separate response objective, or sensitivity filtering");
       const auto role_mapping = resolve_heat_domain_roles_3d(
-        nx, ny, nz, domain_regions);
+        nx, ny, nz, domain_regions, domain);
       const bool has_domain_regions = !domain_regions.empty();
       const std::size_t n_design = has_domain_regions ?
         role_mapping.active_cells.size() : n_cells;
@@ -1477,9 +1497,10 @@ namespace topd2
       double current_projection_beta = projection.beta;
       const double void_conductivity =
         solid_conductivity * minimum_conductivity_ratio;
-      const double cell_volume = 1.0 / static_cast<double>(n_cells);
+      const double total_volume = domain.volume();
+      const double cell_volume = total_volume / static_cast<double>(n_cells);
       DensityFilter3D<ExecutionSpace> filter(nx, ny, nz,
-                                             1.0 / nx, 1.0 / ny, 1.0 / nz,
+                                             domain.extent[0] / nx, domain.extent[1] / ny, domain.extent[2] / nz,
                                              filter_radius, on_the_fly_filter);
       Kokkos::View<double *, MemorySpace> design("heat_3d_design", n_design);
       Kokkos::View<double *, MemorySpace> updated("heat_3d_updated_design", n_design);
@@ -1702,13 +1723,14 @@ namespace topd2
                 case_sink_patch.z_max = load_case.sink_bounds[3];
               }
             HeatProblem3D problem;
+            problem.domain = domain;
             problem.subdivisions_x = nx;
             problem.subdivisions_y = ny;
             problem.subdivisions_z = nz;
             problem.polynomial_degree = polynomial_degree;
             problem.conductivity = solid_conductivity;
             problem.source = make_heat_source_field_3d(
-              load_case.heat_source, load_case.source_regions);
+              load_case.heat_source, load_case.source_regions, domain);
             problem.cell_conductivity = conductivity;
             problem.boundaries = sink_patch_boundaries_3d();
             configure_sink_patch_3d(problem, case_sink_patch);
@@ -1881,8 +1903,8 @@ namespace topd2
           regularization_value =
             evaluate_density_regularization_design_gradient<ExecutionSpace>(
               filter, unprojected, reported, physical_sensitivity,
-              regularization_sensitivity, nx, ny, nz, 1.0 / nx, 1.0 / ny,
-              1.0 / nz, cell_volume, current_regularization, sensitivity_filter,
+              regularization_sensitivity, nx, ny, nz, domain.extent[0] / nx, domain.extent[1] / ny,
+              domain.extent[2] / nz, cell_volume, current_regularization, sensitivity_filter,
               projection.enabled, current_projection_beta,
               thresholds.intermediate);
         const auto host_regularization_sensitivity =
@@ -1926,7 +1948,7 @@ namespace topd2
       if (projection.enabled)
         time_projection_correction(
           filter, design, design, unprojected, physical, volumes,
-          volume_fraction, 1.0, minimum_density, 1.0,
+          volume_fraction * total_volume, 1.0, minimum_density, 1.0,
           current_projection_beta, thresholds.dilated);
       auto current = evaluate_timed_design();
       update_volume_gradient();
@@ -1986,8 +2008,9 @@ namespace topd2
           double optimizer_target_volume = projection.enabled ?
             projection_linearized_volume_target<ExecutionSpace>(
               design, design_volume_gradient,
-              volume_fraction_of(current_volume_density), volume_fraction) :
-            volume_fraction;
+              volume_fraction_of(current_volume_density) * total_volume,
+              volume_fraction * total_volume) :
+            volume_fraction * total_volume;
           if (has_domain_regions && !projection.enabled &&
               (optimizer_type == OptimizerType::optimality_criteria ||
                optimizer_type == OptimizerType::moving_asymptotes))
@@ -2060,7 +2083,7 @@ namespace topd2
           if (projection.enabled)
             time_projection_correction(
               filter, design, updated, unprojected, physical, volumes,
-              volume_fraction, move_limit, minimum_density, 1.0,
+              volume_fraction * total_volume, move_limit, minimum_density, 1.0,
               current_projection_beta, thresholds.dilated);
           double maximum_change = 0.0;
           Kokkos::parallel_reduce(
@@ -2197,7 +2220,8 @@ namespace topd2
     const std::vector<HeatResponseConstraint> &constraints,
     const unsigned int polynomial_degree, const bool on_the_fly_filter,
     const DomainRegions3D &domain_regions,
-    const std::vector<double> &initial_design)
+    const std::vector<double> &initial_design,
+    const DomainGeometry3D &domain)
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
@@ -2243,7 +2267,7 @@ namespace topd2
                                                        constraints,
                                                        polynomial_degree, on_the_fly_filter,
                                                        domain_regions,
-                                                       initial_design);
+                                                       initial_design, domain);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -2282,7 +2306,7 @@ namespace topd2
                                                      constraints,
                                                      polynomial_degree, on_the_fly_filter,
                                                      domain_regions,
-                                                     initial_design);
+                                                     initial_design, domain);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
@@ -2315,7 +2339,8 @@ namespace topd2
     const double minimum_density,
     const double minimum_conductivity_ratio,
     const HeatSourceRegions &source_regions,
-    const HeatSinkPatch3D &sink_patch, const bool on_the_fly_filter)
+    const HeatSinkPatch3D &sink_patch, const bool on_the_fly_filter,
+    const DomainGeometry3D &domain)
   {
     if (region.name.empty())
       throw std::invalid_argument(
@@ -2333,7 +2358,7 @@ namespace topd2
           ramp_parameter_continuation_iterations, projection,
           regularization, change_tolerance, minimum_density,
           minimum_conductivity_ratio, source_regions, sink_patch, {},
-          HeatLoadCaseAggregation::weighted_sum, {}, 1, on_the_fly_filter);
+          HeatLoadCaseAggregation::weighted_sum, {}, 1, on_the_fly_filter, {}, {}, domain);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -2349,19 +2374,21 @@ namespace topd2
       ramp_parameter_continuation_iterations, projection,
       regularization, change_tolerance, minimum_density,
       minimum_conductivity_ratio, source_regions, sink_patch, {},
-      HeatLoadCaseAggregation::weighted_sum, {}, 1, on_the_fly_filter);
+      HeatLoadCaseAggregation::weighted_sum, {}, 1, on_the_fly_filter, {}, {}, domain);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,
                                  const unsigned int subdivisions_y,
                                  const unsigned int subdivisions_z,
                                  const std::vector<double> &physical_density,
-                                 const std::string &file_path)
+                                 const std::string &file_path,
+    const DomainGeometry3D &domain)
   {
     using namespace dealii;
     const std::size_t n_cells = static_cast<std::size_t>(subdivisions_x) *
       subdivisions_y * subdivisions_z;
-    if (subdivisions_x == 0 || subdivisions_y == 0 || subdivisions_z == 0 ||
+    if (!domain.is_valid() || subdivisions_x == 0 || subdivisions_y == 0 ||
+        subdivisions_z == 0 ||
         file_path.empty() || physical_density.size() != n_cells)
       throw std::invalid_argument("3D heat density output size mismatch");
     for (const double density : physical_density)
@@ -2371,7 +2398,7 @@ namespace topd2
     GridGenerator::subdivided_hyper_rectangle(
       triangulation,
       {subdivisions_x, subdivisions_y, subdivisions_z},
-      Point<3>(0.0, 0.0, 0.0), Point<3>(1.0, 1.0, 1.0));
+      box_corner(domain, 0.), box_corner(domain, 1.));
     FE_Q<3> finite_element(1);
     DoFHandler<3> dof_handler(triangulation);
     dof_handler.distribute_dofs(finite_element);

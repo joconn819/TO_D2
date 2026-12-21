@@ -1,6 +1,84 @@
 """Human-readable conventions and selected options for validated cases."""
 
 
+def _generated_geometry(case, axes):
+    """Map normalized data to physical coordinates without allocating a mesh."""
+    mesh = case["mesh"]
+    lower = dict(zip(axes, mesh["origin"]))
+    size = dict(zip(axes, (mesh["width"], mesh["height"], mesh.get("depth"))))
+    counts = dict(zip(axes, mesh["effective_subdivisions"]))
+    load = case["load"]
+
+    def physical(ranges):
+        return {a: [lower[a] + size[a]*t for t in interval]
+                for a, interval in ranges.items()}
+
+    def interval(spec, axis):
+        center = spec["center_"+axis]
+        half = spec["width_"+axis] / 2
+        return [center-half, center+half]
+
+    def face_cells(axis, span):
+        # Closed center interval with the same midpoint fallback as the FE model.
+        from bisect import bisect_left, bisect_right
+        n = counts[axis]
+
+        def center(index):
+            return (index + .5) / n
+
+        first = bisect_left(range(n), span[0], key=center)
+        last = bisect_right(range(n), span[1], key=center) - 1
+        if last < first:
+            first = last = min(n-1, int(.5 * sum(span) * n))
+        return [first, last]
+
+    bounds = physical({axis: [0., 1.] for axis in axes})
+    result = {"bounds": bounds, "cell_spacing": {a: size[a]/counts[a] for a in axes},
+              "material_regions": {r["name"]: r["bounds"] for r in case["domain_regions"]}}
+    benchmark = case["benchmark"]
+    if benchmark in ("mbb_half", "mbb_full"):
+        x, y = bounds["x"], bounds["y"]
+        if benchmark == "mbb_half":
+            result["boundary_conditions"] = {
+                "horizontal_support_x": x[0], "point_load": [x[0], y[0]],
+                "vertical_roller": [x[1], y[1]]}
+        else:
+            result["boundary_conditions"] = {
+                "pin": [x[0], y[0]], "point_load": [lower["x"] + size["x"]/2, y[1]],
+                "vertical_roller": [x[1], y[0]]}
+        return result
+
+    regions = []
+    for item in load["cases"] or [load]:
+        details = {"name": item.get("name", "default")}
+        if case["physics"] == "heat":
+            if item.get("sink_patch"):
+                sinks = [item["sink_patch"]["ranges"]]
+            elif len(axes) == 3:
+                sinks = [load["sink_patch_3d"]["ranges"]]
+            else:
+                sinks = [{"y": interval(s, "y")} for s in load["sinks"] or [load["sink"]]]
+            details["sinks"] = [
+                {"x": bounds["x"][0], "requested_ranges": physical(ranges),
+                 "face_cell_indices_inclusive": {
+                     a: face_cells(a, span) for a, span in ranges.items()}}
+                for ranges in sinks]
+            details["sources"] = {r["name"]: physical(r["bounds"])
+                                  for r in item.get("source_regions", [])}
+        elif benchmark == "cantilever":
+            patch = item.get("patch", load["patch"])
+            details["clamp_x"] = bounds["x"][0]
+            details["traction_x"] = bounds["x"][1]
+            details["traction_ranges"] = physical({a: interval(patch, a) for a in axes[1:]})
+        regions.append(details)
+    result["loads"] = regions
+    region = case["response"]["region"]
+    if region["name"]:
+        result["response_region"] = physical(
+            {a: [region[a+"_min"], region[a+"_max"]] for a in axes})
+    return result
+
+
 def explain_model(case):
     mesh = case["mesh"]
     generated = mesh["type"] in ("generated_rectangle", "generated_box")
@@ -67,6 +145,7 @@ def explain_model(case):
             "The sampled geometry file defines the level set in physical coordinates."
         )
     return {
+        **({"physical_geometry": _generated_geometry(case, axes)} if generated else {}),
         "selected": {
             "physics": case["physics"], "dimension": case["dimension"],
             "benchmark": case["benchmark"], "formulation": case["formulation"],

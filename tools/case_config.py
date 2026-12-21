@@ -3295,8 +3295,7 @@ def load_case(path):
 
     variable_geometry = (
         (resolved["physics"] == "elasticity" and resolved["benchmark"] == "cantilever") or
-        (dimension == 2 and resolved["physics"] == "heat" and
-         resolved["benchmark"] == "volume_to_sink")
+        (resolved["physics"] == "heat" and resolved["benchmark"] == "volume_to_sink")
     )
     if dimension == 3:
         if (not all(math.isfinite(o + mesh[key]) and o + mesh[key] > o

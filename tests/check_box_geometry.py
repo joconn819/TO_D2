@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Check geometry, scaling and solid replay on generated 3D boxes."""
 import argparse
+import copy
 import csv
 import json
 from itertools import product
 import math
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +27,10 @@ def run_case(args, root, label, case, mode):
     name = case["name"]
     work = root / label / mode
     work.mkdir(parents=True)
+    if case["load"].get("sampled_source"):
+        asset = Path(case["load"]["sampled_source"])
+        (work / asset).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT/"cases"/asset, work/asset)
     path = work / "input.json"
     path.write_text(json.dumps(case, indent=2)+"\n")
     command = [sys.executable, str(ROOT/"tools/topd2.py"), "run", str(path),
@@ -36,8 +42,60 @@ def run_case(args, root, label, case, mode):
     return work / name
 
 
+def check_heat_variants(args, root, base):
+    """Translation must preserve normalized fields and physical material roles."""
+    variants = {}
+    for name in ("heat-sampled-source-3d", "heat-domain-regions-3d",
+                 "heat-mean-temperature-3d", "heat-two-source-cases-3d",
+                 "c3-heat-3d-csr", "portable"):
+        case = copy.deepcopy(base)
+        case["realization"] = {"enabled": False}
+        if name == "portable":
+            case["operator_representation"] = "matrix_free_portable"
+        else:
+            original = json.loads((ROOT/"cases"/(name+".json")).read_text())
+            if name == "c3-heat-3d-csr":
+                case["optimization"] = original["optimization"]
+                case["optimization"]["filter_radius"] = .56
+            else:
+                case = original
+                case["mesh"].update(width=3., height=1.5, depth=.75)
+        case["optimization"]["iterations"] = 2
+        case["optimization"]["change_tolerance"] = 0.
+        runs = []
+        for label, offset in (("origin", [0., 0., 0.]), ("moved", base["mesh"]["origin"])):
+            moved = copy.deepcopy(case)
+            moved["mesh"]["origin"] = offset
+            for region in moved.get("domain_regions", []):
+                for axis, start, size in zip("xyz", offset, (3., 1.5, .75)):
+                    bounds = region["bounds"]
+                    bounds[axis] = [start + value*size for value in bounds[axis]]
+            folder = root/"variants"/name/label
+            prefix = run_case(args, folder, "run", moved, "final")
+            summary = json.loads(Path(str(prefix)+".optimization.json").read_text())
+            field = read_vtu_density_3d(prefix.with_suffix(".vtu"))
+            rho = [x for plane in field.density for row in plane for x in row]
+            runs.append((summary, rho))
+        before, after = runs
+        for key in ("initial_objective", "final_objective", "volume_fraction"):
+            close(before[0][key], after[0][key])
+        if max(abs(a-b) for a, b in zip(before[1], after[1])) > 2e-6:
+            raise AssertionError(f"{name} changed density on translation")
+        if name == "c3-heat-3d-csr":
+            close(after[0]["volume_fraction"], .4, rel=1e-5)
+        variants[name] = [{k: run[0][k] for k in ("initial_objective", "final_objective",
+                                                  "volume_fraction")} for run in runs]
+    return variants
+
+
 def check(args, root):
-    base = json.loads((ROOT / "cases/elasticity-cantilever-geometry-3d.json").read_text())
+    heat = args.physics == "heat"
+    name = "heat-volume-to-sink" if heat else "elasticity-cantilever"
+    base = json.loads((ROOT / f"cases/{name}-geometry-3d.json").read_text())
+    compliance = "thermal_compliance" if heat else "compliance"
+    response = "maximum_temperature" if heat else "maximum_displacement"
+    column = "objective" if heat else "compliance"
+    exponent = 5 if heat else 3
     results = {}
     baseline = None
     for label, scale in (("translated", 1.), ("origin", 1.), ("scaled", 2.)):
@@ -86,10 +144,17 @@ def check(args, root):
               math.prod(dims)*sum(mask)/len(mask))
         if not 0 < sum(mask) < len(mask):
             raise AssertionError("expected a nontrivial retained mask")
-        force = -.3*.4*dims[1]*dims[2]
-        close(solid["applied_vertical_force"], force)
-        close(solid["vertical_support_reaction"], -force)
-        if not max(solid["relative_free_residual"], solid["relative_vertical_force_imbalance"]) <= 1e-8:
+        if heat:
+            heat_input = math.prod(dims)*sum(mask)/len(mask)
+            close(solid["generated_heat"], heat_input)
+            close(solid["sink_heat_rate"], heat_input)
+            balance = "relative_heat_imbalance"
+        else:
+            force = -.3*.4*dims[1]*dims[2]
+            close(solid["applied_vertical_force"], force)
+            close(solid["vertical_support_reaction"], -force)
+            balance = "relative_vertical_force_imbalance"
+        if not max(solid["relative_free_residual"], solid[balance]) <= 1e-8:
             raise AssertionError("solid equilibrium failure")
         if baseline is None:
             baseline = (history, rho, mask, solid)
@@ -99,41 +164,56 @@ def check(args, root):
             for suffix in (".mask.bin", ".stl", ".realization.json"):
                 if Path(str(prefix)+suffix).read_bytes() != Path(str(other)+suffix).read_bytes():
                     raise AssertionError(f"file and memory extraction disagree for {suffix}")
-            close(solid["compliance"],
-                  json.loads(Path(str(other)+".reanalysis.json").read_text())["compliance"])
+            close(solid[compliance],
+                  json.loads(Path(str(other)+".reanalysis.json").read_text())[compliance])
         old_history, old_rho, old_mask, old_solid = baseline
         if mask != old_mask or max(abs(a-b) for a, b in zip(rho, old_rho)) > 2e-6:
             raise AssertionError("geometry transformation changed design")
         for old, new in zip(old_history, history):
-            close(float(new["compliance"]), float(old["compliance"])*scale**3)
+            close(float(new[column]), float(old[column])*scale**exponent)
             close(float(new["volume_fraction"]), float(old["volume_fraction"]))
-        close(solid["compliance"], old_solid["compliance"]*scale**3)
-        close(solid["maximum_displacement"], old_solid["maximum_displacement"]*scale)
+        close(solid[compliance], old_solid[compliance]*scale**exponent)
+        close(solid[response], old_solid[response]*scale**(2 if heat else 1))
         result = dict(origin=mesh["origin"], dimensions=dims, filter_radius=case["optimization"]["filter_radius"],
                       filter_neighbors=summary["filter_neighbor_count"], density_compliance=summary["final_objective"],
                       max_relative_residual=residual, volume_fraction=summary["volume_fraction"],
                       material_volume=volumes["total_material"], solid=solid, field_mean=sum(rho)/len(rho))
         if args.independent:
             import numpy as np
-            from elasticity_3d_q1_reference import solve
+            if heat:
+                from heat_volume_to_sink_3d_reference import solve
+                residual_keys = ("relative_free_residual", "relative_heat_imbalance")
+            else:
+                from elasticity_3d_q1_reference import solve
+                residual_keys = ("relative_free_residual", "relative_force_imbalance",
+                                 "relative_moment_imbalance")
             values = np.array(field.density)
             binary = np.frombuffer(mask, dtype=np.uint8).reshape(values.shape).astype(bool)
             for model, expected, reference in (
                     ("density", summary["final_objective"], solve(case, values)),
-                    ("solid", solid["compliance"], solve(case, np.ones_like(values), solid_mask=binary))):
-                close(reference["compliance"], expected, rel=2e-6)
-                close(reference["applied_vertical_force"], force)
-                if not max(reference[k] for k in ("relative_free_residual", "relative_force_imbalance",
-                                                   "relative_moment_imbalance")) <= 1e-8:
+                    ("solid", solid[compliance], solve(case, np.ones_like(values), solid_mask=binary))):
+                close(reference[compliance], expected, rel=2e-6)
+                if heat:
+                    close(reference["integrated_generated_heat"],
+                          heat_input if model == "solid" else math.prod(dims))
+                    if model == "solid":
+                        close(reference[response], solid[response])
+                else:
+                    close(reference["applied_vertical_force"], force)
+                if not max(reference[k] for k in residual_keys) <= 1e-8:
                     raise AssertionError("independent equilibrium failure")
                 result[model+"_reference"] = reference
         results[label] = result
+    if heat and args.independent:
+        variants = check_heat_variants(args, root, base)
+        (root/"variants.json").write_text(json.dumps(variants, indent=2, allow_nan=False)+"\n")
     return results
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path, required=True)
+    parser.add_argument("--physics", choices=("elasticity", "heat"), default="elasticity")
     parser.add_argument("--backend", choices=("serial", "cuda"), default="serial")
     parser.add_argument("--independent", action="store_true", help="also run NumPy/SciPy Q1 solves")
     parser.add_argument("--output", type=Path)

@@ -320,10 +320,13 @@ heat cases, plus 3D elastic cantilever and heat volume-to-sink optimization
 through the NAND workflow. OC accepts the single volume bound; MMA also
 accepts one named-region mean-temperature upper bound for heat alongside
 volume.
-Generated 3D cantilevers accept a physical `mesh.origin` triplet and
-positive `width`, `height` and `depth`. See the [translated box checks](benchmarks/generated-box-geometry.md).
-Both
-dimensions run the filter, sensitivity transpose, and optimizer update with
+Generated 3D cantilever and volume-to-sink heat cases accept a physical
+`mesh.origin` triplet and positive `width`, `height` and `depth`. Use
+`python3 tools/topd2.py validate CASE.json --explain` to inspect bounds,
+cell spacing and load or sink locations in `model.physical_geometry`.
+The [translated box checks](benchmarks/generated-box-geometry.md) include
+density, VTU, STL and solid checks on both backends.
+Both dimensions run the filter, sensitivity transpose, and optimizer update with
 Kokkos Serial or CUDA, while finite-element assembly and solves
 run on the CPU. The 3D state models support assembled direct and CG solves.
 Heat and elasticity cantilever optimization support matrix-free CG-Jacobi in

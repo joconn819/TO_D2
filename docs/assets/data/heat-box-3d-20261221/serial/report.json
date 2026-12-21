@@ -1,0 +1,209 @@
+{
+  "translated": {
+    "origin": [
+      -1.25,
+      2.5,
+      0.375
+    ],
+    "dimensions": [
+      3.0,
+      1.5,
+      0.75
+    ],
+    "filter_radius": 0.56,
+    "filter_neighbors": 2240,
+    "density_compliance": 96.94952428351345,
+    "max_relative_residual": 7.69919989338385e-11,
+    "volume_fraction": 0.3999999999999997,
+    "material_volume": 1.349999999999999,
+    "solid": {
+      "schema_version": 1,
+      "analysis": "solid_only_heat_3d",
+      "material_model": "three_dimensional_heat_conduction",
+      "dimensions": [
+        8,
+        4,
+        4
+      ],
+      "origin": [
+        -1.25,
+        2.5,
+        0.375
+      ],
+      "physical_dimensions": [
+        3,
+        1.5,
+        0.75
+      ],
+      "dofs": 135,
+      "retained_voxels": 68,
+      "thermal_compliance": 2.5373426836466058,
+      "maximum_temperature": 2.0367480189000213,
+      "generated_heat": 1.79296875,
+      "sink_heat_rate": 1.792968749999735,
+      "relative_free_residual": 9.688430916298326e-12,
+      "relative_heat_imbalance": 1.4774335228963826e-13
+    },
+    "field_mean": 0.3999999980442226,
+    "density_reference": {
+      "thermal_compliance": 96.94952541134985,
+      "maximum_temperature": 78.1793476532392,
+      "global_dofs": 225,
+      "free_dofs": 216,
+      "sink_dofs": 9,
+      "integrated_generated_heat": 3.375,
+      "sink_heat_rate": 3.3750000000000124,
+      "relative_free_residual": 1.4723894602978573e-14,
+      "relative_heat_imbalance": 3.684295666904223e-15
+    },
+    "solid_reference": {
+      "thermal_compliance": 2.537342683646604,
+      "maximum_temperature": 2.0367480189025935,
+      "global_dofs": 225,
+      "free_dofs": 126,
+      "sink_dofs": 9,
+      "integrated_generated_heat": 1.79296875,
+      "sink_heat_rate": 1.792968750000006,
+      "relative_free_residual": 1.264907072544697e-14,
+      "relative_heat_imbalance": 3.343730521224001e-15
+    }
+  },
+  "origin": {
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "dimensions": [
+      3.0,
+      1.5,
+      0.75
+    ],
+    "filter_radius": 0.56,
+    "filter_neighbors": 2240,
+    "density_compliance": 96.94952428351345,
+    "max_relative_residual": 7.69919989338385e-11,
+    "volume_fraction": 0.3999999999999997,
+    "material_volume": 1.349999999999999,
+    "solid": {
+      "schema_version": 1,
+      "analysis": "solid_only_heat_3d",
+      "material_model": "three_dimensional_heat_conduction",
+      "dimensions": [
+        8,
+        4,
+        4
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "physical_dimensions": [
+        3,
+        1.5,
+        0.75
+      ],
+      "dofs": 135,
+      "retained_voxels": 68,
+      "thermal_compliance": 2.5373426836466058,
+      "maximum_temperature": 2.0367480189000213,
+      "generated_heat": 1.79296875,
+      "sink_heat_rate": 1.792968749999735,
+      "relative_free_residual": 9.688430916298326e-12,
+      "relative_heat_imbalance": 1.4774335228963826e-13
+    },
+    "field_mean": 0.3999999980442226,
+    "density_reference": {
+      "thermal_compliance": 96.94952541134985,
+      "maximum_temperature": 78.1793476532392,
+      "global_dofs": 225,
+      "free_dofs": 216,
+      "sink_dofs": 9,
+      "integrated_generated_heat": 3.375,
+      "sink_heat_rate": 3.3750000000000124,
+      "relative_free_residual": 1.4723894602978573e-14,
+      "relative_heat_imbalance": 3.684295666904223e-15
+    },
+    "solid_reference": {
+      "thermal_compliance": 2.537342683646604,
+      "maximum_temperature": 2.0367480189025935,
+      "global_dofs": 225,
+      "free_dofs": 126,
+      "sink_dofs": 9,
+      "integrated_generated_heat": 1.79296875,
+      "sink_heat_rate": 1.792968750000006,
+      "relative_free_residual": 1.264907072544697e-14,
+      "relative_heat_imbalance": 3.343730521224001e-15
+    }
+  },
+  "scaled": {
+    "origin": [
+      -1.25,
+      2.5,
+      0.375
+    ],
+    "dimensions": [
+      6.0,
+      3.0,
+      1.5
+    ],
+    "filter_radius": 1.12,
+    "filter_neighbors": 2240,
+    "density_compliance": 3102.3847770724306,
+    "max_relative_residual": 7.69919989338385e-11,
+    "volume_fraction": 0.3999999999999997,
+    "material_volume": 10.799999999999992,
+    "solid": {
+      "schema_version": 1,
+      "analysis": "solid_only_heat_3d",
+      "material_model": "three_dimensional_heat_conduction",
+      "dimensions": [
+        8,
+        4,
+        4
+      ],
+      "origin": [
+        -1.25,
+        2.5,
+        0.375
+      ],
+      "physical_dimensions": [
+        6,
+        3,
+        1.5
+      ],
+      "dofs": 135,
+      "retained_voxels": 68,
+      "thermal_compliance": 81.19496587669138,
+      "maximum_temperature": 8.146992075600085,
+      "generated_heat": 14.34375,
+      "sink_heat_rate": 14.34374999999788,
+      "relative_free_residual": 5.4737126942948854e-11,
+      "relative_heat_imbalance": 1.4774335228963826e-13
+    },
+    "field_mean": 0.3999999980442226,
+    "density_reference": {
+      "thermal_compliance": 3102.3848131631953,
+      "maximum_temperature": 312.7173906129568,
+      "global_dofs": 225,
+      "free_dofs": 216,
+      "sink_dofs": 9,
+      "integrated_generated_heat": 27.0,
+      "sink_heat_rate": 27.0000000000001,
+      "relative_free_residual": 1.4723894602978573e-14,
+      "relative_heat_imbalance": 3.684295666904223e-15
+    },
+    "solid_reference": {
+      "thermal_compliance": 81.19496587669133,
+      "maximum_temperature": 8.146992075610374,
+      "global_dofs": 225,
+      "free_dofs": 126,
+      "sink_dofs": 9,
+      "integrated_generated_heat": 14.34375,
+      "sink_heat_rate": 14.343750000000048,
+      "relative_free_residual": 1.264907072544697e-14,
+      "relative_heat_imbalance": 3.343730521224001e-15
+    }
+  }
+}

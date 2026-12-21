@@ -1,0 +1,86 @@
+{
+  "attachments": [
+    {
+      "added_cells": 0,
+      "cells": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          1,
+          2
+        ]
+      ],
+      "face": "x_min",
+      "kind": "sink",
+      "name": "localized-cold-sink"
+    }
+  ],
+  "format": "TO_D2_VOXEL_REALIZATION",
+  "geometry": {
+    "attachment_added_voxel_count": 0,
+    "boundary_triangle_count": 212,
+    "enclosed_volume": 1.79296875,
+    "retained_voxel_count": 68,
+    "surface_area": 9.84375,
+    "threshold_retained_voxel_count": 68
+  },
+  "mask_artifact": {
+    "array_order": "mask[z][y][x]",
+    "byte_count": 128,
+    "file": "heat-volume-to-sink-geometry-3d.mask.bin",
+    "format": "uint8_binary",
+    "sha256": "c11d9f51da4ea50e9412b3d39933f5a624a9d7a426236fafcad5160bcf1bf094"
+  },
+  "mesh": {
+    "array_order": "density[z][y][x]",
+    "dimensions": [
+      8,
+      4,
+      4
+    ],
+    "origin": [
+      -1.25,
+      2.5,
+      0.375
+    ],
+    "physical_dimensions": [
+      3.0,
+      1.5,
+      0.75
+    ],
+    "spacing": [
+      0.375,
+      0.375,
+      0.1875
+    ]
+  },
+  "method": "thresholded_grid_aligned_voxel_boundary",
+  "schema_version": 1,
+  "source_field": "density",
+  "source_run_id": "heat-volume-to-sink-geometry-3d",
+  "threshold": 0.36,
+  "threshold_operator": "greater_than_or_equal_to",
+  "units": "m",
+  "validation": {
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "thresholded_cells_equal_surface_volume": true,
+    "vertex_manifold": true,
+    "volume_relative_error": 0.0,
+    "watertight": true
+  }
+}

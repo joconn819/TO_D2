@@ -1,5 +1,19 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 4.A.2 generated 3D heat verified.**
+Physical box dimensions now determine the mesh, filter, volume budget,
+regularization and sharp heat replay. Normalized sinks, source grids and
+response regions move with the box. Use `validate --explain` for physical
+bounds and tagged locations before solving. Identical exported densities,
+masks and STLs on both backends. The density response scales by 32 and
+agrees with independent Q1 within 1.17e−8. The 53.125% solid exceeds 40%.
+[Report and commands](benchmarks/generated-box-geometry.md#heat-conduction).
+Serial CTest passed 30/30 and the CUDA tree passed 62/62 after correcting
+the stale CSV checker to verify the regularization schedule. Python passed
+467 tests with optional CAD and mesh dependencies. Next finish 4.A.2
+with translated half-MBB and square centered-sink controls, followed by
+the remaining imported FE checks. Preserve all Stage 2 stop conditions.
+
 **December 21 checkpoint — 4.A.1 generated cantilever box verified.**
 Physical origins and extents now pass through optimization, VTU, in-memory
 realization and sharp replay. The anisotropic, translated, origin and

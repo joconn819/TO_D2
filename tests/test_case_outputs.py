@@ -30,7 +30,9 @@ class CaseOutputCheckerTests(unittest.TestCase):
                     "penalty": 3.0,
                     "penalty_final": 3.0,
                     "penalty_continuation_iterations": 0,
-                    "projection_mode": "single",
+                    "regularization_weight": 0.1,
+                    "regularization_weight_final": 0.3,
+                    "regularization_continuation_iterations": 2,
                     "projection_beta": 1.0,
                     "projection_beta_final": 1.0,
                     "projection_beta_continuation_iterations": 0,
@@ -45,9 +47,9 @@ class CaseOutputCheckerTests(unittest.TestCase):
                 "material_interpolation,material_parameter,projection_beta,gray_fraction,"
                 "beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,"
                 "beso_local_volume_max_local_fraction,displacement_projection,"
-                "displacement_constraint_residual\n"
-                "0,10,0.4,0,SIMP,3,0,0.5,0,0,0,0,0\n"
-                "1,8,0.4,0.1,SIMP,3,0,0.4,0,0,0,0,0\n",
+                "displacement_constraint_residual,regularization_weight\n"
+                "0,10,0.4,0,SIMP,3,0,0.5,0,0,0,0,0,0.1\n"
+                "1,8,0.4,0.1,SIMP,3,0,0.4,0,0,0,0,0,0.2\n",
                 encoding="utf-8",
             )
             Path(str(prefix) + ".timing.json").write_text(

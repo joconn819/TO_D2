@@ -3384,26 +3384,17 @@ namespace
     const unsigned int nx = dimensions[0];
     const unsigned int ny = dimensions[1];
     const unsigned int nz = dimensions[2];
-    if (nx == 0 || ny == 0 || nz == 0 ||
+    const topd2::DomainGeometry3D domain{origin_values, physical_values};
+    if (!domain.is_valid() || nx == 0 || ny == 0 || nz == 0 ||
         nx > std::numeric_limits<std::size_t>::max() / ny ||
         static_cast<std::size_t>(nx) * ny >
-          std::numeric_limits<std::size_t>::max() / nz ||
-        std::any_of(origin_values.begin(), origin_values.end(),
-                    [](double value) { return !std::isfinite(value) ||
-                                              std::abs(value) > 1e-12; }) ||
-        std::any_of(spacing_values.begin(), spacing_values.end(),
-                    [](double value) { return !std::isfinite(value) ||
-                                              value <= 0.0; }) ||
-        std::any_of(physical_values.begin(), physical_values.end(),
-                    [](double value) { return !std::isfinite(value); }) ||
-        std::abs(physical_values[0] - 1.0) > 1e-10 ||
-        std::abs(physical_values[1] - 1.0) > 1e-10 ||
-        std::abs(physical_values[2] - 1.0) > 1e-10 ||
-        std::abs(spacing_values[0] - 1.0 / nx) > 1e-10 ||
-        std::abs(spacing_values[1] - 1.0 / ny) > 1e-10 ||
-        std::abs(spacing_values[2] - 1.0 / nz) > 1e-10)
-      throw std::invalid_argument(
-        "3D heat realization must match a zero-origin uniform unit cube");
+          std::numeric_limits<std::size_t>::max() / nz)
+      throw std::invalid_argument("invalid 3D heat realization geometry");
+    for (unsigned int direction = 0; direction < 3; ++direction)
+      if (!std::isfinite(spacing_values[direction]) || spacing_values[direction] <= 0. ||
+          std::abs(spacing_values[direction] * dimensions[direction] - physical_values[direction]) >
+            1e-10 * physical_values[direction])
+        throw std::invalid_argument("3D heat realization spacing does not match box dimensions");
     const std::size_t cell_count = static_cast<std::size_t>(nx) * ny * nz;
     const auto &mask_metadata = record.get_child("mask_artifact");
     if (mask_metadata.get<std::string>("format", "") != "uint8_binary" ||
@@ -3483,7 +3474,7 @@ namespace
       nx, ny, nz, mask,
       finite_number(options, "--thermal-conductivity"),
       finite_number(options, "--heat-source"), selected_solver(options),
-      solver_options, heat_source_regions(options, 3), sink_patch);
+      solver_options, heat_source_regions(options, 3), sink_patch, domain);
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
       std::filesystem::create_directories(output_path.parent_path());
@@ -3496,6 +3487,10 @@ namespace
            << "  \"analysis\": \"solid_only_heat_3d\",\n"
            << "  \"material_model\": \"three_dimensional_heat_conduction\",\n"
            << "  \"dimensions\": [" << nx << ", " << ny << ", " << nz << "],\n"
+           << "  \"origin\": [" << origin_values[0] << ", " << origin_values[1] << ", "
+           << origin_values[2] << "],\n"
+           << "  \"physical_dimensions\": [" << physical_values[0] << ", "
+           << physical_values[1] << ", " << physical_values[2] << "],\n"
            << "  \"dofs\": " << result.dofs << ",\n"
            << "  \"retained_voxels\": " << result.retained_cells << ",\n"
            << "  \"thermal_compliance\": " << result.thermal_compliance << ",\n"
@@ -4439,11 +4434,6 @@ int main(int argc, char **argv)
         {
           if (!geometry_3d.is_valid())
             throw std::invalid_argument("3D mesh origin and extents must define a finite positive box");
-          if (physics == "heat" &&
-              (std::abs(width - 1.) > 1e-12 || std::abs(height - 1.) > 1e-12 ||
-               std::abs(depth - 1.) > 1e-12 ||
-               geometry_3d.origin != std::array<double, 3>{}))
-            throw std::invalid_argument("3D heat currently requires the zero-origin unit cube");
         }
       else if (benchmark == "mbb_half" || benchmark == "mbb_full")
         {
@@ -5632,7 +5622,7 @@ int main(int argc, char **argv)
                   aggregation,
                   response_constraints,
                   polynomial_degree, selected_on_the_fly_filter(options),
-                  design_regions_3d, initial_design);
+                  design_regions_3d, initial_design, geometry_3d);
               else if (response_type == "mean_temperature" ||
                        response_type == "ks_maximum_temperature")
                 {
@@ -5679,7 +5669,7 @@ int main(int argc, char **argv)
                     minimum_density,
                     minimum_conductivity_ratio,
                     source_regions,
-                    heat_sink_patch_3d, selected_on_the_fly_filter(options));
+                    heat_sink_patch_3d, selected_on_the_fly_filter(options), geometry_3d);
                 }
               else
                 throw std::invalid_argument(
@@ -5799,7 +5789,7 @@ int main(int argc, char **argv)
                   subdivisions_y,
                   subdivisions_z,
                   result.final_density,
-                  output_prefix.string() + ".vtu");
+                  output_prefix.string() + ".vtu", geometry_3d);
             }
           if (density_memory == "true")
             {

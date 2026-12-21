@@ -9,6 +9,7 @@
 #include "../Design/DensityRegularization.hpp"
 #include "Material.hpp"
 #include "DomainGeometry.hpp"
+#include "DomainGeometry3D.hpp"
 #include "../Design/DomainRegions.hpp"
 
 #include <array>
@@ -177,12 +178,28 @@ namespace topd2
     };
   }
 
+  inline constexpr DomainGeometry3D unit_heat_box{
+    {{0., 0., 0.}}, {{1., 1., 1.}}};
+
+  inline dealii::Point<3> normalized_heat_point(
+    const dealii::Point<3> &physical, const DomainGeometry3D &domain)
+  {
+    dealii::Point<3> point;
+    for (unsigned int axis = 0; axis < 3; ++axis)
+      point[axis] = (physical[axis] - domain.origin[axis]) / domain.extent[axis];
+    return point;
+  }
+
   inline HeatScalarField3D make_heat_source_field_3d(
     const double background,
-    const HeatSourceRegions &regions)
+    const HeatSourceRegions &regions,
+    const DomainGeometry3D &domain = unit_heat_box)
   {
     validate_heat_source_regions(regions, 3);
-    return [background, regions](const dealii::Point<3> &point) {
+    if (!domain.is_valid())
+      throw std::invalid_argument("invalid 3D heat source domain");
+    return [background, regions, domain](const dealii::Point<3> &physical) {
+      const auto point = normalized_heat_point(physical, domain);
       double value = background;
       for (const auto &region : regions)
         if (region.is_sampled_grid)
@@ -196,7 +213,7 @@ namespace topd2
               {
                 if (coordinate[axis] < -1e-12 || coordinate[axis] > 1.0 + 1e-12)
                   throw std::out_of_range(
-                    "sampled heat source queried outside its unit-cube domain");
+                    "sampled heat source queried outside its generated box");
                 const double grid_coordinate =
                   std::max(0.0, std::min(1.0, coordinate[axis])) *
                   (samples[axis] - 1);
@@ -439,6 +456,7 @@ namespace topd2
     LinearOperatorRepresentation operator_representation =
       LinearOperatorRepresentation::assembled;
     LinearSolverOptions linear_solver_options;
+    DomainGeometry3D domain = unit_heat_box;
   };
 
   struct HeatManufacturedResult
@@ -614,7 +632,8 @@ namespace topd2
     LinearSolverType solver = LinearSolverType::sparse_direct,
     const LinearSolverOptions &options = {},
     const HeatSourceRegions &source_regions = {},
-    const HeatSinkPatch3D &sink_patch = {});
+    const HeatSinkPatch3D &sink_patch = {},
+    const DomainGeometry3D &domain = unit_heat_box);
   HeatManufacturedResult solve_heat_manufactured_solution(unsigned int subdivisions);
   HeatOptimizationResult optimize_heat_volume_to_sink(unsigned int subdivisions_x,
                                                        unsigned int subdivisions_y,
@@ -691,7 +710,8 @@ namespace topd2
     const std::vector<HeatResponseConstraint> &constraints = {},
     unsigned int polynomial_degree = 1, bool on_the_fly_filter = false,
     const DomainRegions3D &domain_regions = {},
-    const std::vector<double> &initial_design = {});
+    const std::vector<double> &initial_design = {},
+    const DomainGeometry3D &domain = unit_heat_box);
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -723,7 +743,8 @@ namespace topd2
     double minimum_density = 1e-3,
     double minimum_conductivity_ratio = 1e-3,
     const HeatSourceRegions &source_regions = {},
-    const HeatSinkPatch3D &sink_patch = {}, bool on_the_fly_filter = false);
+    const HeatSinkPatch3D &sink_patch = {}, bool on_the_fly_filter = false,
+    const DomainGeometry3D &domain = unit_heat_box);
   HeatOptimizationResult optimize_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -807,7 +828,8 @@ namespace topd2
     const HeatSourceRegions &source_regions = {},
     const HeatSinkPatch3D &sink_patch = {},
     const std::vector<HeatLoadCase> &load_cases = {},
-    HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum);
+    HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
+    const DomainGeometry3D &domain = unit_heat_box);
   HeatResponseResult evaluate_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -823,7 +845,8 @@ namespace topd2
     double penalty = 3.0,
     double ramp_parameter = 3.0,
     const HeatSourceRegions &source_regions = {},
-    const HeatSinkPatch3D &sink_patch = {});
+    const HeatSinkPatch3D &sink_patch = {},
+    const DomainGeometry3D &domain = unit_heat_box);
   void write_heat_optimization_history_csv(const HeatOptimizationResult &result,
                                            const std::string &file_path);
   void write_heat_linear_solve_history_csv(const HeatOptimizationResult &result,
@@ -837,5 +860,6 @@ namespace topd2
                                  unsigned int subdivisions_y,
                                  unsigned int subdivisions_z,
                                  const std::vector<double> &physical_density,
-                                 const std::string &file_path);
+                                 const std::string &file_path,
+    const DomainGeometry3D &domain = unit_heat_box);
 }

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "analysis": "solid_only_heat_3d",
+  "material_model": "three_dimensional_heat_conduction",
+  "dimensions": [8, 4, 4],
+  "origin": [-1.25, 2.5, 0.375],
+  "physical_dimensions": [3, 1.5, 0.75],
+  "dofs": 135,
+  "retained_voxels": 68,
+  "thermal_compliance": 2.5373426836466058,
+  "maximum_temperature": 2.0367480189000213,
+  "generated_heat": 1.79296875,
+  "sink_heat_rate": 1.7929687499997351,
+  "relative_free_residual": 9.6884309162983256e-12,
+  "relative_heat_imbalance": 1.4774335228963826e-13
+}

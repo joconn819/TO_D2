@@ -1123,7 +1123,16 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "finite positive box"):
             load_case(self.write_case(case))
 
-    def test_keeps_canonical_geometry_for_mbb_centered_sink_and_3d_heat(self):
+    def test_translated_heat_box(self):
+        case = {"name": "moved-3d-heat", "physics": "heat", "dimension": 3,
+                "mesh": {"type": "generated_box", "nx": 4, "ny": 3, "nz": 2,
+                         "width": 3., "height": 1.5, "depth": .75,
+                         "origin": [-1.25, 2.5, .375]}}
+        resolved = load_case(self.write_case(case))
+        self.assertEqual(resolved["mesh"]["origin"], [-1.25, 2.5, .375])
+        self.assertEqual(resolved["mesh"]["depth"], .75)
+
+    def test_keeps_canonical_geometry_for_mbb_and_centered_sink(self):
         cases = [
             ({"name": "moved-mbb", "physics": "elasticity",
               "benchmark": "mbb_half",
@@ -1141,11 +1150,6 @@ class CaseConfigTests(unittest.TestCase):
               "benchmark": "uniform_square_center_sink",
               "mesh": {"width": 1.1, "height": 1.0}},
              "mesh geometry variation"),
-            ({"name": "stretched-3d-heat", "physics": "heat",
-              "dimension": 3,
-              "mesh": {"type": "generated_box", "nx": 4, "ny": 3,
-                       "nz": 2, "width": 1.0, "height": 1.0,
-                       "depth": 1.1}}, "mesh geometry variation"),
         ]
         for case, message in cases:
             case.setdefault("name", "unsupported-geometry")

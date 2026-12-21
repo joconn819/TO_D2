@@ -1,0 +1,74 @@
+{
+  "heat-sampled-source-3d": [
+    {
+      "initial_objective": 1054.118136893447,
+      "final_objective": 770.728622139038,
+      "volume_fraction": 0.5000000000000001
+    },
+    {
+      "initial_objective": 1054.1181368934467,
+      "final_objective": 770.7286221390377,
+      "volume_fraction": 0.5
+    }
+  ],
+  "heat-domain-regions-3d": [
+    {
+      "initial_objective": 156.73631936083643,
+      "final_objective": 87.45487690138242,
+      "volume_fraction": 0.39999999999999997
+    },
+    {
+      "initial_objective": 156.73631936083643,
+      "final_objective": 87.45487690138242,
+      "volume_fraction": 0.39999999999999997
+    }
+  ],
+  "heat-mean-temperature-3d": [
+    {
+      "initial_objective": 49.808657755328305,
+      "final_objective": 22.447064297036846,
+      "volume_fraction": 0.40000000000000013
+    },
+    {
+      "initial_objective": 49.808657755328305,
+      "final_objective": 22.447064297036846,
+      "volume_fraction": 0.40000000000000013
+    }
+  ],
+  "heat-two-source-cases-3d": [
+    {
+      "initial_objective": 405.8709654127581,
+      "final_objective": 212.49511895309348,
+      "volume_fraction": 0.35
+    },
+    {
+      "initial_objective": 405.8709654127581,
+      "final_objective": 212.49511895309348,
+      "volume_fraction": 0.35
+    }
+  ],
+  "c3-heat-3d-csr": [
+    {
+      "initial_objective": 37.3885521437752,
+      "final_objective": 1288.5109329001534,
+      "volume_fraction": 0.39999999999999436
+    },
+    {
+      "initial_objective": 37.3885521437752,
+      "final_objective": 1288.5109329001534,
+      "volume_fraction": 0.39999999999999436
+    }
+  ],
+  "portable": [
+    {
+      "initial_objective": 204.09171983266177,
+      "final_objective": 107.34165985260509,
+      "volume_fraction": 0.39999999999999974
+    },
+    {
+      "initial_objective": 204.09171983266177,
+      "final_objective": 107.34165985260509,
+      "volume_fraction": 0.39999999999999974
+    }
+  ]
+}
