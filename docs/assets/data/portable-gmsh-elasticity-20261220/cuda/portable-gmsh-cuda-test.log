@@ -1,0 +1,3 @@
+portable_compliance_gap=3.4495678956e-12 portable_stress_gap=3.05434955437e-12 portable_objective_gradient_gap=7.51443351987e-10 portable_stress_gradient_gap=2.98340530058e-09 portable_residual=7.6606553588e-10
+portable_plane_strain_gap=2.80987798562e-12 portable_plane_strain_gradient_gap=1.01651514983e-09
+stress 27.2657598164, gradient error 3.98476957709e-06, optimized stress 32.7251302745, volume 0.399991108942

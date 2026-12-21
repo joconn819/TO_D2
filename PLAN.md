@@ -1,5 +1,17 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — imported elasticity portable operator.** The
+2D Q1 Gmsh L-bracket now accepts `matrix_free` with CG or CG-Jacobi.
+The state and stress-adjoint solves use deal.II Portable::MatrixFree.
+Compliance energy is evaluated on the execution space, and compliance-only
+solves retain the state there. Stress sampling and its direct and adjoint
+contractions still use host data. Serial and CUDA operator tests and two-update case runs pass. Maximum
+case density difference is 2.84e−13 and the maximum residual is 9.95e−11.
+See [the report](benchmarks/portable-gmsh-elasticity.md) and
+[the evidence](docs/assets/data/portable-gmsh-elasticity-20261220/).
+Keep Stage 5 open for heat integration, broader option coverage, transfer
+profiling and scale qualification.
+
 **December 20 checkpoint.** High-cost elasticity pilots passed in both dimensions. Serial took 568.64 s and 183.47 s, exceeding the 180 s full-run eligibility threshold. Both full pairs were skipped. See [scale results](benchmarks/portable-scale-results.md). Stage 5 production device residency and the full release gates remain open.
 
 **December 20 checkpoint.** All 16 benchmark manifests validate and the archived suite audit passes with the optimized hotspot directory. The high-cost 2D heat pair passed and is published. Default elasticity pilots passed in both dimensions, but Serial projected beyond 3600 s. Both full pairs were skipped. See [scale results](benchmarks/portable-scale-results.md). High-cost elasticity pilots remain to be evaluated. Stage 5 production device residency and the full release gates remain open.
