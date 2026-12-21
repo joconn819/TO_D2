@@ -1,0 +1,31 @@
+{
+  "executable_sha256": "0f7fd9b37f80be1657b5c533ccc004bfaccc8bfb53bc55609c90f19744f38bca",
+  "source_sha256": "83846f044dae07e2c4df5a8d36cd738917f1f798617de3b55487d2c5e974ef25",
+  "dimension": 2,
+  "backend": "serial",
+  "updates": 1,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/topd2.py",
+    "run",
+    "/home/justin/TO_D2/build/production-portable-scale/2d-serial-pilot/case.json",
+    "--executable",
+    "/home/justin/TO_D2/build/repo-serial/projection-bin/topd2",
+    "--backend",
+    "serial",
+    "--output-dir",
+    "/home/justin/TO_D2/build/production-portable-scale/2d-serial-pilot/outputs"
+  ],
+  "return_code": 0,
+  "stop": null,
+  "elapsed_seconds": 126.15282313900025,
+  "time_limit_seconds": 600,
+  "peak_host_bytes": 489631744,
+  "sampled_peak_device_bytes": 0,
+  "host_limit_bytes": 4294967296,
+  "device_limit_bytes": 6442450944,
+  "completed_states": 2,
+  "max_residual": 4.945122979429317e-09,
+  "max_volume": 0.4000000000009202,
+  "accepted": true
+}

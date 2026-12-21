@@ -1,0 +1,31 @@
+{
+  "executable_sha256": "8ece94ba52999d6abcb8b4bc038b192bf24b80a5677e95c84a0a29647e7f5a96",
+  "source_sha256": "83846f044dae07e2c4df5a8d36cd738917f1f798617de3b55487d2c5e974ef25",
+  "dimension": 2,
+  "backend": "cuda",
+  "updates": 1,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/topd2.py",
+    "run",
+    "/home/justin/TO_D2/build/production-portable-scale/2d-cuda-pilot/case.json",
+    "--executable",
+    "/home/justin/TO_D2/build/repo-cuda/projection-bin/topd2",
+    "--backend",
+    "cuda",
+    "--output-dir",
+    "/home/justin/TO_D2/build/production-portable-scale/2d-cuda-pilot/outputs"
+  ],
+  "return_code": 0,
+  "stop": null,
+  "elapsed_seconds": 75.298309023,
+  "time_limit_seconds": 600,
+  "peak_host_bytes": 556761088,
+  "sampled_peak_device_bytes": 350224384,
+  "host_limit_bytes": 4294967296,
+  "device_limit_bytes": 6442450944,
+  "completed_states": 2,
+  "max_residual": 4.945389113318406e-09,
+  "max_volume": 0.4000000000009202,
+  "accepted": true
+}

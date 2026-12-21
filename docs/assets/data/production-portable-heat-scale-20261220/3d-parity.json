@@ -1,0 +1,10 @@
+{
+  "physics": "heat",
+  "dimension": 3,
+  "updates": 20,
+  "maximum_objective_relative_gap": 9.962217287472313e-12,
+  "maximum_design_absolute_gap": 6.204703417722612e-12,
+  "tolerance": 0.0001,
+  "field": "raw_design",
+  "passed": true
+}
