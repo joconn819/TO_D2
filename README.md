@@ -60,7 +60,11 @@ and differentiates through the projection and transpose filter. Select
 `optimization.projection_mode: robust_three_field` with
 `optimization.projection_threshold_offset` to use the eroded field for the PDE,
 the dilated field for the volume constraint, and the intermediate field for
-reported density output. Given center threshold `eta` and offset `delta`, the
+regularization. With this mode, `outputs.projection_field` selects `eroded`,
+`intermediate` (default), or `dilated` for the final VTU, gray fraction and
+solid extraction. The same selection applies to in-memory realization.
+See the [field checks](benchmarks/projection-output-fields.md).
+Given center threshold `eta` and offset `delta`, the
 eroded, intermediate, and dilated thresholds are `eta + delta`, `eta`, and
 `eta - delta`. The default `single` mode uses one field for both PDE and volume.
 Beta continuation and move-limited physical-volume correction are covered by

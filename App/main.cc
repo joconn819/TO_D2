@@ -2074,6 +2074,7 @@ namespace
     const std::string &stop_reason,
     const unsigned int optimization_dofs,
     const std::size_t filter_neighbor_count,
+    const topd2::SmoothProjectionOptions &projection,
     const std::vector<topd2::ElasticityLoadCaseResponse> &initial_load_cases = {},
     const std::vector<topd2::ElasticityLoadCaseResponse> &final_load_cases = {},
     const std::vector<topd2::HeatLoadCaseResponse> &initial_heat_cases = {},
@@ -2168,6 +2169,14 @@ namespace
            << "  \"filter_storage\": \"" << filter_storage << "\",\n"
            << "  \"iterations\": " << iterations << ",\n"
            << "  \"stop_reason\": \"" << stop_reason << "\"";
+    if (projection.robust)
+      {
+        const char *field = topd2::reported_projection_field<const char *>(
+          projection.output_field, "eroded", "intermediate", "dilated");
+        output << ",\n  \"projection_fields\": {\"response\": \"eroded\", "
+               << "\"volume_fraction\": \"dilated\", \"regularization\": \"intermediate\", "
+               << "\"gray_fraction\": \"" << field << "\", \"density\": \"" << field << "\"}";
+      }
     if (formulation == "SAND")
       {
         output << ",\n  \"sand_diagnostics\": {\n"
@@ -2760,6 +2769,18 @@ namespace
     if (!(projection.threshold > 0.0 && projection.threshold < 1.0) ||
         !(projection.beta > 0.0) || !(projection.beta_final > 0.0))
       throw std::invalid_argument("projection threshold and beta values are invalid");
+    if (options.count("--projection-output-field"))
+      {
+        const auto field = required(options, "--projection-output-field");
+        if (!projection.robust)
+          throw std::invalid_argument("--projection-output-field requires robust_three_field");
+        if (field == "eroded")
+          projection.output_field = topd2::ProjectionField::eroded;
+        else if (field == "dilated")
+          projection.output_field = topd2::ProjectionField::dilated;
+        else if (field != "intermediate")
+          throw std::invalid_argument("projection output field must be eroded, intermediate or dilated");
+      }
     if (projection.enabled && projection.robust)
       (void)topd2::projection_thresholds(projection);
     if (!projection.enabled &&
@@ -5172,7 +5193,7 @@ int main(int argc, char **argv)
             output_prefix, "elasticity", result.initial_compliance,
             result.final_compliance, result.final_volume_fraction,
             result.iterations, result.stop_reason, result.optimization_dofs,
-            result.filter_neighbor_count,
+            result.filter_neighbor_count, projection,
             result.initial_load_case_responses,
             result.final_load_case_responses,
             {}, {}, elasticity_load_cases.empty() && elasticity_load_cases_3d.empty() ?
@@ -5796,7 +5817,7 @@ int main(int argc, char **argv)
             output_prefix, "heat", result.initial_objective,
             result.final_objective, result.final_volume_fraction,
             result.iterations, result.stop_reason, result.optimization_dofs,
-            result.filter_neighbor_count,
+            result.filter_neighbor_count, projection,
             {}, {},
             result.initial_load_case_responses,
             result.final_load_case_responses,

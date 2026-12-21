@@ -1,5 +1,15 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3.A.1 and 3.A.2 robust output selection.**
+Generated cases accept `outputs.projection_field`. Serial and CUDA pass
+all three field selections for both physics and dimensions. Saved and
+in-memory geometry matches byte for byte. Replay rejects a conflicting
+summary. See the [report, inputs and commands](benchmarks/projection-output-fields.md)
+and [archive](docs/assets/data/projection-output-fields-20261221/).
+The 2.C.3 fixed-regularization recheck is running sequentially in
+`/tmp/c3-fixed-elasticity-recheck-20261221`. Follow with large-grid
+field-selection checks, using the newly rebuilt projection-bin executables.
+
 **December 21 checkpoint — 3D L-bracket independent remeshing.**
 The inner-notch load face and top support now survive three tetrahedral
 remeshes, with per-cell area, force and moment checks. On the same solid,

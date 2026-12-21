@@ -1196,7 +1196,8 @@ namespace topd2
         for (std::size_t i = 0; i < n_cells; ++i)
           {
             physical_density[i] = host_physical(i);
-            reported_density[i] = host_reported(i);
+            reported_density[i] = reported_projection_field(
+              projection.output_field, host_physical, host_reported, host_volume)(i);
             volume_density[i] = host_volume(i);
             if (has_domain_regions && role_mapping.roles[i] !=
                 DomainRegionRole::design)

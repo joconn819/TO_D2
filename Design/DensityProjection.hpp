@@ -31,6 +31,22 @@ namespace topd2
             intermediate_threshold - threshold_offset};
   }
 
+  enum class ProjectionField { eroded, intermediate, dilated };
+
+  // Reporting changes neither the PDE field nor the volume constraint.
+  template <typename Field>
+  const Field &reported_projection_field(const ProjectionField selection,
+                                         const Field &eroded,
+                                         const Field &intermediate,
+                                         const Field &dilated)
+  {
+    if (selection == ProjectionField::eroded)
+      return eroded;
+    if (selection == ProjectionField::dilated)
+      return dilated;
+    return intermediate;
+  }
+
   struct SmoothProjectionOptions
   {
     bool enabled = false;
@@ -40,6 +56,7 @@ namespace topd2
     double beta = 1.0;
     double beta_final = 1.0;
     unsigned int continuation_iterations = 0;
+    ProjectionField output_field = ProjectionField::intermediate;
   };
 
   inline RobustProjectionThresholds projection_thresholds(

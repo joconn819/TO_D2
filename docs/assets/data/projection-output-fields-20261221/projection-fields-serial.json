@@ -1,0 +1,114 @@
+[
+  {
+    "name": "elasticity-2d",
+    "fields": {
+      "eroded": {
+        "mean": 0.15941684246839335,
+        "gray_fraction": 0.5,
+        "realized_measure": 4.5
+      },
+      "intermediate": {
+        "mean": 0.2652263938604544,
+        "gray_fraction": 0.7916666666666666,
+        "realized_measure": 4.5
+      },
+      "dilated": {
+        "mean": 0.399999999285986,
+        "gray_fraction": 1.0,
+        "realized_measure": 4.5
+      }
+    },
+    "max_projection_error": 4.123182084647681e-08,
+    "history_except_grayness_within_tolerance": true,
+    "default_intermediate_verified": true,
+    "mismatched_replay_rejected": true,
+    "saved_and_memory_geometry_identical": true
+  },
+  {
+    "name": "elasticity-3d",
+    "fields": {
+      "eroded": {
+        "mean": 0.15805372036993504,
+        "gray_fraction": 0.53125,
+        "realized_measure": 2.0
+      },
+      "intermediate": {
+        "mean": 0.26414430828299373,
+        "gray_fraction": 0.8125,
+        "realized_measure": 2.0
+      },
+      "dilated": {
+        "mean": 0.39999999897554517,
+        "gray_fraction": 1.0,
+        "realized_measure": 2.0
+      }
+    },
+    "max_projection_error": 4.6946058818164715e-08,
+    "history_except_grayness_within_tolerance": true,
+    "default_intermediate_verified": true,
+    "mismatched_replay_rejected": true,
+    "saved_and_memory_geometry_identical": true
+  },
+  {
+    "name": "heat-2d",
+    "fields": {
+      "eroded": {
+        "mean": 0.1610364003960664,
+        "gray_fraction": 0.5260416666666666,
+        "realized_measure": 0.3645833333333333,
+        "heat_imbalance": 3.9968028886505635e-15,
+        "solid_compliance": 0.05267337513347346
+      },
+      "intermediate": {
+        "mean": 0.2676488083282796,
+        "gray_fraction": 0.6770833333333334,
+        "realized_measure": 0.5260416666666666,
+        "heat_imbalance": 7.327471962526033e-15,
+        "solid_compliance": 0.12573189920204628
+      },
+      "dilated": {
+        "mean": 0.399999999285986,
+        "gray_fraction": 1.0,
+        "realized_measure": 0.6614583333333333,
+        "heat_imbalance": 2.653433028854124e-14,
+        "solid_compliance": 0.21880300251137905
+      }
+    },
+    "max_projection_error": 4.8835143262593306e-08,
+    "history_except_grayness_within_tolerance": true,
+    "default_intermediate_verified": true,
+    "mismatched_replay_rejected": true,
+    "saved_and_memory_geometry_identical": true
+  },
+  {
+    "name": "heat-3d",
+    "fields": {
+      "eroded": {
+        "mean": 0.1517051137634553,
+        "gray_fraction": 0.625,
+        "realized_measure": 0.375,
+        "heat_imbalance": 5.551115123125783e-17,
+        "solid_compliance": 0.017089843749999993
+      },
+      "intermediate": {
+        "mean": 0.26099641306791455,
+        "gray_fraction": 0.75,
+        "realized_measure": 0.5,
+        "heat_imbalance": 0,
+        "solid_compliance": 0.041015624999999986
+      },
+      "dilated": {
+        "mean": 0.3999999968800694,
+        "gray_fraction": 1.0,
+        "realized_measure": 0.65625,
+        "heat_imbalance": 4.440892098500626e-16,
+        "solid_compliance": 0.09372664899657411
+      }
+    },
+    "max_projection_error": 3.3395975873595773e-08,
+    "history_except_grayness_within_tolerance": true,
+    "default_intermediate_verified": true,
+    "mismatched_replay_rejected": true,
+    "saved_and_memory_geometry_identical": true
+  }
+]

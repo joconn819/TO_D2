@@ -202,6 +202,7 @@ DEFAULTS = {
     "outputs": {
         "directory": "results",
         "density_field": "final",
+        "projection_field": None,
         "report_maximum_von_mises_stress": False,
     },
 }
@@ -1594,6 +1595,14 @@ def load_case(path):
         raise CaseConfigError("name may contain only letters, numbers, dot, underscore, and dash")
     if resolved["schema_version"] != 1:
         raise CaseConfigError("schema_version must be 1")
+    projected = resolved["optimization"]["projection_mode"] == "robust_three_field"
+    if "projection_field" in case.get("outputs", {}):
+        if (not projected or resolved["outputs"]["projection_field"] not in
+                ("eroded", "intermediate", "dilated")):
+            raise CaseConfigError("outputs.projection_field requires robust_three_field "
+                                  "and eroded, intermediate or dilated")
+    elif projected:
+        resolved["outputs"]["projection_field"] = "intermediate"
     if resolved["benchmark"] == "l_bracket_stress_3d_pilot":
         return _validate_l_bracket_stress_3d_pilot(case, resolved)
     if resolved["physics"] not in {"elasticity", "heat"}:

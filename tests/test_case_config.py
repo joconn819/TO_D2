@@ -2058,6 +2058,21 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(case["optimization"]["projection_mode"],
                          "robust_three_field")
 
+        self.assertEqual(case["outputs"]["projection_field"], "intermediate")
+
+    def test_projection_output_field_requires_robust_mapping(self):
+        for field in ("eroded", "intermediate", "dilated"):
+            raw = {"name": "projection-report", "outputs": {"projection_field": field}}
+            with self.assertRaisesRegex(CaseConfigError, "projection_field"):
+                load_case(self.write_case(raw))
+            raw["optimization"] = {"design_filter": "three_field_projected",
+                                   "projection_mode": "robust_three_field"}
+            self.assertEqual(load_case(self.write_case(raw))["outputs"]["projection_field"], field)
+        for invalid in ("nominal", False, None, []):
+            raw["outputs"]["projection_field"] = invalid
+            with self.assertRaisesRegex(CaseConfigError, "projection_field"):
+                load_case(self.write_case(raw))
+
     def test_accepts_gradient_and_phase_field_regularization(self):
         for method in ("gradient", "double_well", "phase_field"):
             with self.subTest(method=method):

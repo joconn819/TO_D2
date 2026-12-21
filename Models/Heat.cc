@@ -936,7 +936,8 @@ namespace topd2
           if (!domain_roles.empty() &&
               domain_roles[i] != HeatDomainRegionRole::design)
             evaluation.sensitivities[i] = 0.0;
-          evaluation.physical_density[i] = host_reported(i);
+          evaluation.physical_density[i] = reported_projection_field(
+              projection.output_field, host_physical, host_reported, host_volume)(i);
           evaluation.volume_density[i] = host_volume(i);
         }
       return evaluation;

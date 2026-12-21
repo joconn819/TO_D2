@@ -2545,7 +2545,8 @@ namespace topd2
         static_cast<double>(beso_target_cells) / n_cells;
       auto current_gray_fraction = [&]() {
         const auto host_filtered = Kokkos::create_mirror_view_and_copy(
-          Kokkos::HostSpace(), reported);
+          Kokkos::HostSpace(), reported_projection_field(
+            projection.output_field, filtered, reported, volume_field));
         std::vector<double> density(n_cells);
         for (unsigned int i = 0; i < n_cells; ++i)
           density[i] = host_filtered(i);
@@ -3372,7 +3373,8 @@ namespace topd2
                                       optimization_loop_start).count();
 
       const auto host_final_density = Kokkos::create_mirror_view_and_copy(
-        Kokkos::HostSpace(), reported);
+        Kokkos::HostSpace(), reported_projection_field(
+            projection.output_field, filtered, reported, volume_field));
       std::vector<double> final_density(n_cells);
       for (unsigned int i = 0; i < n_cells; ++i)
         final_density[i] = host_final_density(i);
@@ -3684,7 +3686,8 @@ namespace topd2
       };
       auto current_gray_fraction = [&]() {
         const auto host_filtered = Kokkos::create_mirror_view_and_copy(
-          Kokkos::HostSpace(), reported);
+          Kokkos::HostSpace(), reported_projection_field(
+            projection.output_field, filtered, reported, volume_field));
         std::vector<double> density(n_cells);
         for (unsigned int i = 0; i < n_cells; ++i)
           density[i] = host_filtered(i);
@@ -3815,7 +3818,8 @@ namespace topd2
                                       optimization_loop_start).count();
 
       const auto host_final_density = Kokkos::create_mirror_view_and_copy(
-        Kokkos::HostSpace(), reported);
+        Kokkos::HostSpace(), reported_projection_field(
+            projection.output_field, filtered, reported, volume_field));
       std::vector<double> final_density(n_cells);
       for (unsigned int i = 0; i < n_cells; ++i)
         final_density[i] = host_final_density(i);

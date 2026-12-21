@@ -72,7 +72,25 @@ def _case_voxel_attachments_3d(case):
 
 
 def _realize_density_field(case, density_field, output_prefix, source_run_id=None):
-    """Extract the configured solid from a density grid or saved VTU."""
+    """Extract a solid and record which robust projection it represents."""
+    field = case["outputs"].get("projection_field")
+    if field and isinstance(density_field, Path):
+        source = density_field.with_suffix(".optimization.json")
+        if source.is_file():
+            fields = json.loads(source.read_text(encoding="utf-8")).get("projection_fields", {})
+            if fields.get("density", "intermediate") != field:
+                raise ValueError("saved density and requested projection field disagree")
+    result = _extract_density_field(case, density_field, output_prefix, source_run_id)
+    if field:
+        record_path = Path(str(output_prefix) + ".realization.json")
+        record = json.loads(record_path.read_text(encoding="utf-8"))
+        record["projection_field"] = field
+        record_path.write_text(json.dumps(record, indent=2, sort_keys=True,
+                                          allow_nan=False) + "\n", encoding="utf-8")
+    return result
+
+
+def _extract_density_field(case, density_field, output_prefix, source_run_id):
     source_run_id = source_run_id or case["name"]
     output_prefix = Path(output_prefix)
     if case["dimension"] == 3:
@@ -1699,6 +1717,9 @@ def main():
         ]).lower(),
         "--output-prefix", str(output_prefix),
     ]
+    projection_field = resolved_case["outputs"]["projection_field"]
+    if projection_field and projection_field != "intermediate":
+        command.extend(["--projection-output-field", projection_field])
     if realize_in_memory:
         command.extend(["--density-memory", "true"])
     if checkpoint_requested:
@@ -1955,6 +1976,8 @@ def main():
         elif case["mesh"]["type"] in ("generated_rectangle", "generated_box"):
             volumes = _generated_volumes(case, summary["volume_fraction"])
         if volumes is not None:
+            if projection_field:
+                volumes["projection_field"] = "dilated"
             Path(str(output_prefix) + ".volumes.json").write_text(
                 json.dumps(volumes, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     design_csv_path = Path(str(output_prefix) + ".design.csv")
