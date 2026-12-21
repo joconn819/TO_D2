@@ -1,0 +1,75 @@
+{
+  "operations": [
+    {
+      "operation": "six_neighbor_majority",
+      "before": {
+        "volume": 0.3333333333333333,
+        "surface_area": 3.333333333333365,
+        "cells": 576,
+        "components": 1
+      },
+      "after": {
+        "volume": 0.3333333333333333,
+        "surface_area": 3.333333333333365,
+        "cells": 576,
+        "components": 1
+      },
+      "changed_volume": 0.0,
+      "volume_change": 0.0,
+      "area_change": 0.0
+    },
+    {
+      "operation": "remove_small_components",
+      "before": {
+        "volume": 0.3333333333333333,
+        "surface_area": 3.333333333333365,
+        "cells": 576,
+        "components": 1
+      },
+      "after": {
+        "volume": 0.3333333333333333,
+        "surface_area": 3.333333333333365,
+        "cells": 576,
+        "components": 1
+      },
+      "changed_volume": 0.0,
+      "volume_change": 0.0,
+      "area_change": 0.0
+    },
+    {
+      "operation": "fill_enclosed_holes",
+      "before": {
+        "volume": 0.3333333333333333,
+        "surface_area": 3.333333333333365,
+        "cells": 576,
+        "components": 1
+      },
+      "after": {
+        "volume": 0.3333333333333333,
+        "surface_area": 3.333333333333365,
+        "cells": 576,
+        "components": 1
+      },
+      "changed_volume": 0.0,
+      "volume_change": 0.0,
+      "area_change": 0.0
+    }
+  ],
+  "final": {
+    "volume": 0.3333333333333333,
+    "surface_area": 3.333333333333365,
+    "cells": 576,
+    "components": 1
+  },
+  "protected_cells": 0,
+  "topology_validated": true,
+  "feature_check": {
+    "radius": 0.084,
+    "neighborhood_points": 7,
+    "removed_cells": 96,
+    "removed_volume": 0.05555555555555555,
+    "method": "discrete spherical opening"
+  },
+  "source": "docs/assets/data/heat-volume-to-sink-3d-realization/density.vtu",
+  "threshold": 0.5
+}

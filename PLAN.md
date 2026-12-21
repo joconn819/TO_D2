@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — voxel geometry controls.** The standalone 3D
+tool now offers explicit majority smoothing, component removal, enclosed
+hole filling and a discrete minimum-feature screen. Each operation reports
+volume, area and changed volume, and the final surface is manifold-checked.
+Five focused tests pass. See [the report](benchmarks/voxel-geometry-controls.md).
+Attachment protection is supplied explicitly and changed solids require
+independent reanalysis.
+
 **December 20 checkpoint — single-solid CAD adapter.** The optional OCP
 adapter sews validated ASCII STL triangles into a faceted STEP solid and
 checks topology, self-interference, volume and STEP read-back. The input mesh
