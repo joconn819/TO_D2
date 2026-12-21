@@ -7,12 +7,35 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "realization"))
 from density_grid_3d import DensityGrid3D
 from extrude import write_ascii_stl
-from remeshed_volume import attachment_faces, reanalyze
+from remeshed_volume import attachment_faces, reanalyze, rectangular_patch
 from voxel_surface import extract_voxel_surface
 
 
 @unittest.skipUnless(importlib.util.find_spec("numpy"), "optional NumPy")
 class AttachmentFaceTests(unittest.TestCase):
+    def test_clipped_triangle_basis_and_centroid(self):
+        import numpy as np
+        mesh = dict(origin=[1., 2., 3.], physical_dimensions=[2., 3., 4.])
+        tag = dict(face="x_max", ranges=dict(y=[.5, .75], z=[.125, .25]))
+        xyz = np.array([[3., 2., 3.], [3., 5., 3.], [3., 5., 7.], [3., 2., 7.]])
+        faces = np.array([[0, 1, 2], [0, 2, 3]])
+        weights, area = rectangular_patch(xyz, faces, mesh, tag)
+        self.assertAlmostEqual(area, .375)
+        # This rectangle is wholly inside the first triangle. Integrals
+        # of its linear traces equal the area times their centroid values.
+        np.testing.assert_allclose(weights/area, [.375, .4375, .1875, 0.])
+        with self.assertRaisesRegex(ValueError, "fitted"):
+            rectangular_patch(xyz, faces, mesh, tag, fitted=True)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            rectangular_patch(xyz, faces[1:], mesh, tag)
+        tag["ranges"] = dict(y=[.2, .8], z=[.2, .8])
+        weights, area = rectangular_patch(xyz, faces, mesh, tag)
+        np.testing.assert_allclose(weights @ xyz / area, [3., 3.5, 5.])
+        np.testing.assert_allclose(weights / area, [.4, .1, .4, .1])
+        tag["ranges"]["y"] = [.8, 1.2]
+        with self.assertRaisesRegex(ValueError, "bounds"):
+            rectangular_patch(xyz, faces, mesh, tag)
+
     def test_axes_and_interior_plane(self):
         import numpy as np
         faces = np.array([[0, 1, 2], [0, 2, 3]])

@@ -1,5 +1,16 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3.B.3 subcell response.** Clipped P1 traction
+integration preserves the patch area, resultant and moment on both
+cantilever STLs. Both independent mesh pairs pass equilibrium. Subcell
+compliance goes from 0.51% higher to 0.79% lower. Default boundary
+refinement exceeded the generated-element cap. The archived runs preserve
+facets with 7,000 added points at most. Very small elements remain a
+limitation. See the [report and commands](benchmarks/subcell-surface.md)
+and [archive](docs/assets/data/subcell-analysis-20261221/). Three focused
+tests pass. Next verify 3.B.4 finite source and sink tags on the 12³
+and 40³ heat solids. Keep the existing mesh caps and stopped runs.
+
 **December 21 checkpoint — 2.C.3 projection choices and 3.B.1 cleanup.**
 All 12 large-grid field choices and 60 linear solves pass. Histories
 match except for grayness. See the [commands](benchmarks/projection-output-fields.md)

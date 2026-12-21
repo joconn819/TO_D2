@@ -7,7 +7,7 @@ from pathlib import Path
 from extrude import read_ascii_stl, validate_closed_surface
 
 
-def tetra_mesh(stl, record, max_volume):
+def tetra_mesh(stl, record, max_volume, *, preserve_facets=False):
     import numpy as np
     import tetgen
     if not math.isfinite(max_volume) or max_volume <= 0:
@@ -23,7 +23,8 @@ def tetra_mesh(stl, record, max_volume):
     generator = tetgen.TetGen(np.asarray(surface.vertices), np.asarray(surface.triangles, dtype=np.int32))
     points, cells, *_ = generator.tetrahedralize(
         plc=True, quality=True, fixedvolume=True, maxvolume=max_volume,
-        nomergefacet=True, steinerleft=60000, quiet=True)
+        nomergefacet=True, nobisect=preserve_facets,
+        steinerleft=7000 if preserve_facets else 60000, quiet=True)
     if len(cells) > 100000:
         raise ValueError("generated mesh exceeds 100000 tetrahedra")
     coordinates = points[cells]
@@ -83,8 +84,59 @@ def attachment_faces(points, faces, record, kind, name=None):
     return chosen, area
 
 
+def rectangular_patch(points, faces, mesh, tag, *, fitted=False):
+    """Integrate P1 traces over a rectangular box patch, including cut faces."""
+    import numpy as np
+    face = tag["face"]
+    if face not in {a+s for a in "xyz" for s in ("_min", "_max")}:
+        raise ValueError("invalid rectangular patch face")
+    axis = "xyz".index(face[0])
+    origin, extent = mesh["origin"], mesh["physical_dimensions"]
+    plane = origin[axis] + (extent[axis] if face.endswith("_max") else 0.)
+    axes = [i for i in range(3) if i != axis]
+    bounds = []
+    for i in axes:
+        lo, hi = tag["ranges"]["xyz"[i]]
+        if not 0 <= lo < hi <= 1:
+            raise ValueError("invalid rectangular patch bounds")
+        bounds.append((origin[i]+lo*extent[i], origin[i]+hi*extent[i]))
+    target = math.prod(hi-lo for lo, hi in bounds)
+    tolerance = max(extent)*1e-10
+    weights = np.zeros(len(points))
+    coplanar = np.all(np.abs(points[faces, axis]-plane) <= tolerance, axis=1)
+    for nodes in faces[coplanar]:
+        uv = points[nodes][:, axes]
+        # Interpolate the three original basis functions at every clip vertex.
+        polygon = list(np.column_stack((uv, np.eye(3))))
+        for d, interval in enumerate(bounds):
+            for cut, sign in zip(interval, (1, -1)):
+                clipped = []
+                for a, b in zip(polygon, polygon[1:]+polygon[:1]):
+                    keep = sign*(a[d]-cut) >= 0
+                    if keep:
+                        clipped.append(a)
+                    if keep != (sign*(b[d]-cut) >= 0):
+                        clipped.append(a + (cut-a[d])/(b[d]-a[d])*(b-a))
+                polygon = clipped
+        for i in range(1, len(polygon)-1):
+            sub = np.array([polygon[0], polygon[i], polygon[i+1]])
+            area = abs(np.linalg.det(sub[1:, :2]-sub[0, :2]))/2
+            if area <= tolerance**2:
+                continue
+            if fitted and any(uv[:, d].min() < lo-tolerance or uv[:, d].max() > hi+tolerance
+                              for d, (lo, hi) in enumerate(bounds)):
+                raise ValueError("Dirichlet patch must be fitted to boundary facets")
+            weights[nodes] += area*sub[:, 2:].mean(axis=0)
+    if not math.isclose(float(weights.sum()), target, rel_tol=1e-8):
+        raise ValueError("incomplete rectangular patch area")
+    centroid = np.array([(lo+hi)/2 for lo, hi in bounds])
+    if not np.allclose(weights @ points[:, axes]/target, centroid, atol=tolerance, rtol=1e-9):
+        raise ValueError("incorrect rectangular patch centroid")
+    return weights, target
+
+
 def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
-              young=1., poisson=.3, force=-.04):
+              young=1., poisson=.3, force=-.04, preserve_facets=False):
     import numpy as np
     from scipy.sparse import coo_matrix, diags
     from scipy.sparse.linalg import cg
@@ -93,7 +145,7 @@ def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
     if not (all(math.isfinite(v) and v > 0 for v in (conductivity, source, young)) and
             math.isfinite(poisson) and -1 < poisson < .5 and math.isfinite(force) and force != 0):
         raise ValueError("invalid material or load")
-    xy, cells, faces, volume = tetra_mesh(stl, record, max_volume)
+    xy, cells, faces, volume = tetra_mesh(stl, record, max_volume, preserve_facets=preserve_facets)
     components = 1 if physics == "heat" else 3
     ndof = components*len(xy)
     rhs = np.zeros(ndof)
@@ -101,21 +153,32 @@ def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
     if physics == "heat":
         attachments, _ = attachment_faces(xy, faces, record, "sink")
     else:
-        attachments, support_area = attachment_faces(xy, faces, record, "support")
-        loaded, load_area = attachment_faces(xy, faces, record, "load")
-        for face in loaded:
-            a, b, c = xy[face]
-            area = np.linalg.norm(np.cross(b-a, c-a))/2
-            rhs[3*face+1] += force*area/(3*load_area)
+        if "physical_patches" in record:
+            patches = record["physical_patches"]
+            support, support_area = rectangular_patch(
+                xy, faces, record["mesh"], patches["support"], fitted=True)
+            weights, load_area = rectangular_patch(xy, faces, record["mesh"], patches["load"])
+            attachments = [np.flatnonzero(support > 0)]
+            rhs[1::3] = force*weights/load_area
+        else:
+            attachments, support_area = attachment_faces(xy, faces, record, "support")
+            loaded, load_area = attachment_faces(xy, faces, record, "load")
+            for face in loaded:
+                a, b, c = xy[face]
+                area = np.linalg.norm(np.cross(b-a, c-a))/2
+                rhs[3*face+1] += force*area/(3*load_area)
         mu = young/(2*(1+poisson))
         lam = young*poisson/((1+poisson)*(1-2*poisson))
         d = np.zeros((6, 6))
         d[:3, :3] = lam
         d[np.arange(3), np.arange(3)] += 2*mu
         d[3:, 3:] = mu*np.eye(3)
+    min_volume, largest_volume = math.inf, 0.
     for nodes in cells:
         basis = np.column_stack((np.ones(4), xy[nodes]))
         vol = abs(np.linalg.det(basis))/6
+        min_volume = min(vol, min_volume)
+        largest_volume = max(vol, largest_volume)
         grad = np.linalg.inv(basis)[1:, :].T
         if physics == "heat":
             dofs = nodes
@@ -150,6 +213,9 @@ def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
                   max_tetrahedron_volume=max_volume, compliance=float(rhs @ solution),
                   relative_free_residual=float(np.linalg.norm(residual[free]) /
                                                max(np.linalg.norm(rhs[free]), 1e-30)))
+    if preserve_facets:
+        report.update(preserve_facets=True, measured_min_volume=min_volume,
+                      measured_max_volume=largest_volume)
     if physics == "heat":
         generated = float(rhs.sum())
         sink = float(-residual[fixed].sum())
@@ -183,6 +249,7 @@ def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
                       maximum_element_von_mises=peak_stress,
                       volume_weighted_von_mises_rms=stress_norm(2),
                       volume_weighted_von_mises_p4=stress_norm(4),
+                      applied_moment=np.cross(xy, rhs.reshape(-1, 3)).sum(axis=0).tolist(),
                       applied_vertical_force=float(rhs[1::3].sum()),
                       vertical_support_reaction=reaction,
                       relative_vertical_force_imbalance=abs(reaction+force)/abs(force),

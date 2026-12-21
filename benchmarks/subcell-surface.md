@@ -62,3 +62,47 @@ ulimit -v 4194304
 python3 -m unittest discover -s tests -p 'test_marching_tetrahedra.py'
 timeout 60 python3 benchmarks/subcell_surface_comparison.py --output /tmp/subcell-check
 ```
+
+## Mechanical response on the same two STL files
+
+Independent P1 tetrahedral analysis keeps the full x-min clamp and
+integrates the −1 vertical traction on the central 0.2×0.2 x-max patch.
+The integrator clips each boundary triangle, carrying its three linear
+basis functions to the new vertices. Each subtriangle contributes its
+area times the average of the three vertex values. Both surfaces preserve
+clamp area 1, load area 0.04, vertical resultant −0.04 and moment
+(0.02, 0, −0.08) about the origin. The maximum relative free residual is
+below 1e-10 and all force and moment errors are below 2e-12.
+
+| Surface | Tetrahedra | Largest element volume | Compliance | RMS von Mises | Peak element von Mises |
+|---|---:|---:|---:|---:|---:|
+| Voxel | 7,817 | 2.78e-4 | 0.115595 | 0.37264 | 1.187 |
+| Subcell | 21,765 | 2.86e-4 | 0.116184 | 0.37595 | 1.139 |
+| Voxel | 22,462 | 1.04e-4 | 0.118462 | 0.37900 | 1.158 |
+| Subcell | 35,518 | 1.09e-4 | 0.117523 | 0.37867 | 1.731 |
+
+Subcell compliance is 0.51% higher on the first pair and 0.79% lower
+on the second. The ordering changes with resolution. Neither a stiffness
+advantage nor a converged peak follows from this comparison. The
+[grid-solid Q1 reference](prismatic-cantilever-3d.md) on the original
+voxel mask gives compliance 0.1208324.
+
+Default TetGen boundary refinement exceeded the 100,000-tetrahedron cap
+on the subcell STL at both preliminary settings. The comparison above
+uses the same fixed-boundary option on both surfaces and limits added
+points to 7,000. Requested element volumes of 2e-4 and 5e-5 are meshing
+targets. The table shows measured maxima. Preserving very small subcell
+facets produced elements as small as 4.23e-16, so local stress and
+conditioning deserve particular caution. The 60,000 estimated and
+100,000 generated element limits remain intact.
+
+The [report and mesh files](../docs/assets/data/subcell-analysis-20261221/)
+also include the displacements. The four solves used 836,248 KiB peak
+RSS and 16.36 seconds. Reproduce with NumPy, SciPy and TetGen.
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+timeout 180 python3 benchmarks/subcell_reanalysis.py /tmp/subcell-analysis
+python3 tests/test_remeshed_volume.py
+```

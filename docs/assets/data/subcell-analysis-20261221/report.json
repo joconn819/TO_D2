@@ -1,0 +1,114 @@
+{
+  "voxel": [
+    {
+      "nodes": 1969,
+      "tetrahedra": 7817,
+      "volume": 0.8240740740740741,
+      "max_tetrahedron_volume": 0.0002,
+      "compliance": 0.11559455407302562,
+      "relative_free_residual": 8.732736040798853e-11,
+      "preserve_facets": true,
+      "measured_min_volume": 5.053428806490097e-06,
+      "measured_max_volume": 0.00027832122364542964,
+      "support_area": 1.0,
+      "load_area": 0.03999999999999998,
+      "force_imbalance": 1.6497179008041298e-12,
+      "moment_imbalance": 1.0904245283606716e-12,
+      "maximum_element_von_mises": 1.1865512211964027,
+      "volume_weighted_von_mises_rms": 0.37264255225240017,
+      "volume_weighted_von_mises_p4": 0.40361367571147866,
+      "applied_moment": [
+        0.019999999999999997,
+        0.0,
+        -0.07999999999999999
+      ],
+      "applied_vertical_force": -0.039999999999999994,
+      "vertical_support_reaction": 0.03999999999974367,
+      "relative_vertical_force_imbalance": 6.408241992605923e-12,
+      "maximum_displacement": 2.9229394999684333
+    },
+    {
+      "nodes": 4334,
+      "tetrahedra": 22462,
+      "volume": 0.824074074074074,
+      "max_tetrahedron_volume": 5e-05,
+      "compliance": 0.11846211980648229,
+      "relative_free_residual": 9.318719735761657e-11,
+      "preserve_facets": true,
+      "measured_min_volume": 1.4052053601844142e-06,
+      "measured_max_volume": 0.00010383775804661237,
+      "support_area": 1.0,
+      "load_area": 0.03999999999999998,
+      "force_imbalance": 1.0852966790697837e-12,
+      "moment_imbalance": 2.2278097466956035e-13,
+      "maximum_element_von_mises": 1.158448387388008,
+      "volume_weighted_von_mises_rms": 0.3789953523384136,
+      "volume_weighted_von_mises_p4": 0.4143007393029349,
+      "applied_moment": [
+        0.019999999999999997,
+        0.0,
+        -0.07999999999999999
+      ],
+      "applied_vertical_force": -0.039999999999999994,
+      "vertical_support_reaction": 0.04000000000014785,
+      "relative_vertical_force_imbalance": 3.696175310263783e-12,
+      "maximum_displacement": 3.0063887766115944
+    }
+  ],
+  "subcell": [
+    {
+      "nodes": 5505,
+      "tetrahedra": 21765,
+      "volume": 0.8201911039675415,
+      "max_tetrahedron_volume": 0.0002,
+      "compliance": 0.11618424112904127,
+      "relative_free_residual": 9.836201628557672e-11,
+      "preserve_facets": true,
+      "measured_min_volume": 7.824529892097141e-16,
+      "measured_max_volume": 0.0002864804897536549,
+      "support_area": 1.0,
+      "load_area": 0.03999999999999998,
+      "force_imbalance": 4.796064967756374e-13,
+      "moment_imbalance": 3.8604589468799935e-13,
+      "maximum_element_von_mises": 1.138707559830829,
+      "volume_weighted_von_mises_rms": 0.3759543450317696,
+      "volume_weighted_von_mises_p4": 0.40740917819566036,
+      "applied_moment": [
+        0.020000000000000007,
+        0.0,
+        -0.08000000000000004
+      ],
+      "applied_vertical_force": -0.04000000000000001,
+      "vertical_support_reaction": 0.04000000000000845,
+      "relative_vertical_force_imbalance": 2.112893193739751e-13,
+      "maximum_displacement": 2.929747512278623
+    },
+    {
+      "nodes": 7662,
+      "tetrahedra": 35518,
+      "volume": 0.8201911039675412,
+      "max_tetrahedron_volume": 5e-05,
+      "compliance": 0.11752297875413395,
+      "relative_free_residual": 8.900915709625595e-11,
+      "preserve_facets": true,
+      "measured_min_volume": 4.2287031641753986e-16,
+      "measured_max_volume": 0.00010864986791864031,
+      "support_area": 1.0,
+      "load_area": 0.03999999999999998,
+      "force_imbalance": 1.044923907470829e-12,
+      "moment_imbalance": 9.534256274328668e-13,
+      "maximum_element_von_mises": 1.7310337389791448,
+      "volume_weighted_von_mises_rms": 0.3786717856947275,
+      "volume_weighted_von_mises_p4": 0.4126531093864605,
+      "applied_moment": [
+        0.020000000000000007,
+        0.0,
+        -0.08000000000000004
+      ],
+      "applied_vertical_force": -0.04000000000000001,
+      "vertical_support_reaction": 0.03999999999920484,
+      "relative_vertical_force_imbalance": 1.987906367295622e-11,
+      "maximum_displacement": 2.9666194225121427
+    }
+  ]
+}
