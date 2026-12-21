@@ -1,8 +1,8 @@
 {
   "files": {
     "benchmarks/benchmark-suite-run.md": {
-      "bytes": 1750,
-      "sha256": "b8b5247b7075c33b3099781b2ec71acfa8adb86f51473ef0ba54245a726642a4"
+      "bytes": 2134,
+      "sha256": "cf1b3d46cc77d4946f24d5dac3d10104d5d87a2a3360ab2b590654b73a7d2c01"
     },
     "benchmarks/bridge-topology-reference.md": {
       "bytes": 4460,
@@ -775,6 +775,10 @@
     "docs/assets/data/benchmark-suite-20261216/input-index.json": {
       "bytes": 6039,
       "sha256": "662908671fcc8241de02dc19644843641206a8bc5858ad502c2f0b296def09d9"
+    },
+    "docs/assets/data/benchmark-suite-20261216/response-audit.json": {
+      "bytes": 4865,
+      "sha256": "513f24de9164f914b1bff3e5c07c800eb73f41d239f859d5561dde2078d4d599"
     },
     "docs/assets/data/benchmark-suite-20261216/summary.json": {
       "bytes": 11154,

@@ -49,7 +49,20 @@ def main():
                 residuals.append(finite(summary[key]))
         if not residuals or max(residuals) > 1.1e-8:
             raise ValueError(f"{case['id']}: missing or excessive residual")
+        response_residuals = []
+        for constraint in summary.get("response_constraints", []):
+            response_residuals.append(finite(constraint["normalized_final_residual"]))
+        for constraint in summary.get("response_constraint_residuals", []):
+            response_residuals.append(finite(constraint["final"]))
+        if "final_ks_von_mises_stress" in summary:
+            constraints = config.get("constraints", [])
+            stress = next(c for c in constraints if c["type"] == "ks_maximum_von_mises_stress")
+            response_residuals.append((finite(summary["final_ks_von_mises_stress"]) -
+                finite(stress["upper_bound"])) / finite(stress["scale"]))
+        if any(r > 1e-6 for r in response_residuals):
+            raise ValueError(f"{case['id']}: response constraint violated: {response_residuals}")
         result[case["id"]] = dict(initial=initial, final=final, volume=volume,
+                                   final_response_residuals=response_residuals,
                                    target_volume=target, maximum_residual=max(residuals),
                                    stop=summary["stop_reason"], iterations=summary["iterations"])
         if "final_ks_von_mises_stress" in summary:

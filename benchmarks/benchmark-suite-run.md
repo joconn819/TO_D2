@@ -13,7 +13,7 @@ optimized mesh levels and independent Q1 checks.
 The [combined audit](../docs/assets/data/benchmark-suite-20261216/audit.json)
 uses the optimized hotspot field. It checks finite objectives, final volume
 within 0.001 of the upper bound, and recorded true residuals at most 1.1e−8.
-It does not certify all response inequalities or solid geometry. Four runs
+The [updated audit](../docs/assets/data/benchmark-suite-20261216/response-audit.json) also checks recorded final stress and response inequalities against their bounds. Solid geometry requires separate checks. Four runs
 stop at design-change tolerance; the other twelve reach their configured
 budgets. Several inputs deliberately use short budgets. The individual
 comparison reports carry the additional response and realization checks.
