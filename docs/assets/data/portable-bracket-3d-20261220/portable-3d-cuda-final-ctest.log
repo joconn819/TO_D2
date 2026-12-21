@@ -1,0 +1,13 @@
+Test project /home/justin/TO_D2/build/repo-cuda
+    Start 18: l_bracket_stress_3d_optimization
+1/4 Test #18: l_bracket_stress_3d_optimization ...   Passed    6.06 sec
+    Start 19: l_bracket_stress_3d
+2/4 Test #19: l_bracket_stress_3d ................   Passed    1.03 sec
+    Start 20: l_bracket_stress_3d_refined
+3/4 Test #20: l_bracket_stress_3d_refined ........   Passed    7.00 sec
+    Start 21: gmsh_l_bracket_stress
+4/4 Test #21: gmsh_l_bracket_stress ..............   Passed    2.35 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =  16.46 sec

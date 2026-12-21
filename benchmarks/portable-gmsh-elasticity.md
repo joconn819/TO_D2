@@ -65,7 +65,7 @@ removed unused sources from an unrelated solid-reanalysis test target.
 
 ## Limits
 
-This qualifies a small 2D imported Q1 elasticity path. The 3D bracket stress
-pilot remains assembled. Heat integration, full device-side stress
+This qualifies a small 2D imported Q1 elasticity path. The 3D bracket stress pilot has a separate
+[portable comparison](portable-bracket-3d.md). Heat integration, full device-side stress
 sensitivities, larger imported meshes and the complete option and scale
 matrix remain open.

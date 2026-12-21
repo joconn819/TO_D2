@@ -1,0 +1,2 @@
+portable_compliance_gap=1.1190000302e-12 portable_stress_gap=1.32972207666e-12 portable_compliance_gradient_gap=1.27822846505e-10 portable_stress_gradient_gap=2.18661656976e-09 portable_residual=9.16862881333e-11
+3D stress 175.546081131, stress gradient error 3.04522339121e-07, compliance gradient error 1.05240836529e-06, residual 4.91306096807e-13

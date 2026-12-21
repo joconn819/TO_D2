@@ -1,0 +1,19 @@
+{
+  "density_csv": "build/goal-qualification/portable-3d-cuda-case/l-bracket-3d-portable-ks-stress.density.csv",
+  "dofs": 2673,
+  "final_compliance": 6910.318087227231,
+  "final_ks_von_mises_stress": 150.6679751129465,
+  "history_csv": "build/goal-qualification/portable-3d-cuda-case/l-bracket-3d-portable-ks-stress.history.csv",
+  "initial_compliance": 8335.098798545485,
+  "initial_ks_von_mises_stress": 145.19957457613617,
+  "iterations": 2,
+  "maximum_design_change": 0.020000000000000018,
+  "normalized_stress_residual": -0.16233872893473084,
+  "relative_residual": 9.63539565176802e-11,
+  "sample_count": 3616,
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "volume_normalized_log_mean_exp",
+  "stress_scale": 145.1995745762679,
+  "stress_upper_bound": 174.23948949152148,
+  "volume_fraction": 0.39927297527627004
+}

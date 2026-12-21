@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — 3D portable bracket integration.** The Q1
+portable elasticity operator now supports 3D and the true-notch stress pilot
+can select matrix-free CG-Jacobi. The assembled path remains available for
+comparison. Serial and CUDA operator checks and two-update case runs pass.
+The maximum density difference is 1.03e−13. See
+[the 3D report](benchmarks/portable-bracket-3d.md) and
+[the evidence](docs/assets/data/portable-bracket-3d-20261220/).
+
 **December 20 checkpoint — imported elasticity portable operator.** The
 2D Q1 Gmsh L-bracket now accepts `matrix_free` with CG or CG-Jacobi.
 The state and stress-adjoint solves use deal.II Portable::MatrixFree.
