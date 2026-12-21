@@ -22,9 +22,10 @@ from voxel_realization import read_voxel_realization_record  # noqa: E402
 def regional_fields(case):
     """Map face-aligned physical region bounds to the x-fast voxel grid."""
     mesh = case["mesh"]
-    counts = tuple(mesh["effective_subdivisions"][:3])
-    lengths = tuple(float(mesh[k]) for k in ("width", "height", "depth"))
-    origin = mesh["origin"]
+    dimension = case["dimension"]
+    counts = tuple(mesh["effective_subdivisions"][:dimension])
+    lengths = tuple(float(mesh[k]) for k in ("width", "height", "depth")[:dimension])
+    origin = mesh["origin"][:dimension]
     shape = counts[::-1]
     scales = np.ones(shape)
     roles = np.zeros(shape, dtype=np.uint8)
@@ -32,7 +33,7 @@ def regional_fields(case):
     prop = "thermal_conductivity" if case["physics"] == "heat" else "young_modulus"
     for region in case["domain_regions"]:
         intervals = []
-        for axis, count, length, offset in zip("xyz", counts, lengths, origin):
+        for axis, count, length, offset in zip("xyz"[:dimension], counts, lengths, origin):
             positions = [(value - offset) * count / length for value in region["bounds"][axis]]
             if any(abs(value - round(value)) > 1e-8 for value in positions):
                 raise ValueError("regional bounds must align with cell faces")

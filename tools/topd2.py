@@ -1804,6 +1804,15 @@ def main():
     except (OSError, ValueError, RuntimeError) as error:
         print(f"realization failed: {error}", file=sys.stderr)
         return 1
+    if case["material_table"]:
+        result = subprocess.run([
+            sys.executable, str(REALIZATION_PATH / "regional_solid_2d_q1.py"),
+            str(resolved_path), str(Path(str(output_prefix) + ".profile.json")),
+            str(Path(str(output_prefix) + ".reanalysis.json")),
+        ], check=False)
+        if result.returncode != 0:
+            print("2D regional solid reanalysis failed after profile export.", file=sys.stderr)
+        return result.returncode
     if case["physics"] == "heat":
         sinks = case["load"]["sinks"]
         reanalysis_command = [

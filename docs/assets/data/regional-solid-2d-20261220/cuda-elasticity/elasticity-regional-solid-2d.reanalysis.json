@@ -1,0 +1,18 @@
+{
+  "method": "independent_scipy_q1_regional_planar_solid",
+  "metrics": {
+    "compliance": 7.877000744639403,
+    "free_dofs": 144,
+    "relative_balance_error": 6.086242620995108e-13,
+    "relative_free_residual": 3.2238274649712523e-13
+  },
+  "physics": "elasticity",
+  "profile_sha256": "81c43600d4581720281026cb5e746a807b26d52d6822a8c0faebf3b60f193279",
+  "resolved_case_sha256": "3e06f5d88d800c3ba8bbb6a452ab58ebfa4bf1cbc8d6afd86a55034a6da3e075",
+  "retained_cells_by_material": {
+    "alloy": 8,
+    "core": 8,
+    "default": 47
+  },
+  "schema_version": 1
+}

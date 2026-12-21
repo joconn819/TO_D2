@@ -1,0 +1,18 @@
+{
+  "method": "independent_scipy_q1_regional_planar_solid",
+  "metrics": {
+    "free_dofs": 72,
+    "relative_balance_error": 2.5263741715914672e-14,
+    "relative_free_residual": 1.8128978754784946e-14,
+    "thermal_compliance": 0.2908716213799067
+  },
+  "physics": "heat",
+  "profile_sha256": "5828d5bbcfd98a8bed1327d0799a2fbe6e059fa7ba136de619f5cd3f3e8d309e",
+  "resolved_case_sha256": "028c97e01624d27092b7ed85172ee566351f807620236c70c5bcf1ae43ac5573",
+  "retained_cells_by_material": {
+    "alloy": 8,
+    "core": 16,
+    "default": 39
+  },
+  "schema_version": 1
+}

@@ -3003,8 +3003,10 @@ def load_case(path):
             resolved["response"]["type"] == ("thermal_compliance" if heat_materials else "compliance") and
             not resolved["constraints"] and
             (not resolved["realization"]["enabled"] or (
-                dimension == 3 and
                 resolved["optimization"]["material_interpolation"] == "SIMP" and
+                (dimension == 3 or (
+                    resolved["discretization"]["polynomial_degree"] == 1 and
+                    resolved["discretization"]["kinematics"] == "plane_strain")) and
                 not resolved["load"]["cases"] and
                 not resolved["load"]["source_regions"] and
                 resolved["load"]["sampled_source"] is None)) and
@@ -3012,7 +3014,7 @@ def load_case(path):
         raise CaseConfigError(
             "material_table requires generated NAND heat or elasticity compliance "
             "with supported regional optimizers; regional solid realization requires "
-            "3D SIMP and one uniform load"
+            "SIMP, Q1 plane strain in 2D, and one uniform load"
         )
     property_name = "thermal_conductivity" if heat_materials else "young_modulus"
     base_property = resolved["material"][property_name]

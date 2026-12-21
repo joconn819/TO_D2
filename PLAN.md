@@ -1,12 +1,19 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — planar regional solid reanalysis.** Generated 2D
+heat and plane-strain elasticity now carry named properties through planar
+realization and independent Q1 reanalysis. Serial and CUDA pass uniform
+native controls, scaling and fixed-role conflict checks. See the
+[report](benchmarks/regional-solid-2d.md). Imported meshes, multiple loads
+and variable Poisson ratios remain open.
+
 **December 20 checkpoint — regional solid reanalysis.** Generated 3D heat
 and elasticity preserve named material assignments through voxel realization
 and independent Q1 reanalysis. Both backends pass uniform native controls,
 material scaling and fixed-role conflict checks. The path is bounded to
 32,768 cells, one uniform load and shared elastic Poisson ratio. See the
-[report](benchmarks/regional-solid-3d.md). Imported meshes, 2D realization
-and variable Poisson ratios remain open.
+[report](benchmarks/regional-solid-3d.md). The planar checkpoint covers 2D.
+Imported meshes and variable Poisson ratios remain open.
 
 **December 20 checkpoint — named 3D materials.** Generated 3D heat and
 elasticity regions now support named properties with OC and MMA. The
@@ -18,8 +25,9 @@ Q1 comparisons. The subsequent regional solid checkpoint covers bounded
 cantilever regions now support named Young’s moduli with a shared Poisson
 ratio. Serial and CUDA pass uniform controls, portable comparisons and
 independent heterogeneous Q1 reanalysis. See
-[the report](benchmarks/named-elasticity-materials.md). Variable Poisson
-ratios, 3D, imported meshes and material-aware realization remain open.
+[the report](benchmarks/named-elasticity-materials.md). Later checkpoints
+cover 3D and bounded regional realization. Variable Poisson ratios and
+imported meshes remain open.
 
 **December 20 checkpoint — named thermal materials.** Generated 2D heat
 regions can assign named conductivities to design and fixed-solid cells.

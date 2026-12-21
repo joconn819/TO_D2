@@ -14,8 +14,9 @@ and response and balance metrics. The voxel STL describes the exterior
 surface. The region map and resolved case carry the material assignments.
 
 This path supports one uniform load, SIMP, OC or MMA, and at most 32,768
-cells. Elastic materials share a Poisson ratio. Imported meshes, 2D regional
-realization, multiple loads and variable Poisson ratios remain unsupported.
+cells. Elastic materials share a Poisson ratio. A separate
+[2D path](regional-solid-2d.md) supports planar solids. Imported meshes,
+multiple loads and variable Poisson ratios remain unsupported.
 The solid Q1 solve is a bounded reference implementation.
 
 ## Verification

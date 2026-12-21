@@ -1,0 +1,215 @@
+{
+  "cell_order": "rows increase from mesh-origin y; columns increase from mesh-origin x",
+  "cell_spacing_xy": [
+    0.25,
+    0.125
+  ],
+  "coordinate_units": "case-defined mesh physical units",
+  "default_material": {
+    "poisson_ratio": 0.3,
+    "thermal_conductivity": 1.0,
+    "young_modulus": 1.0
+  },
+  "dimensions_xy": [
+    8,
+    8
+  ],
+  "material_table": {
+    "alloy": {
+      "poisson_ratio": 0.3,
+      "young_modulus": 2.0
+    },
+    "core": {
+      "poisson_ratio": 0.3,
+      "young_modulus": 4.0
+    }
+  },
+  "origin_xy": [
+    0.0,
+    0.0
+  ],
+  "region_materials": {
+    "design-alloy": "alloy",
+    "solid": "core",
+    "void": "default"
+  },
+  "regions": [
+    {
+      "bounds": {
+        "x": [
+          1.5,
+          1.75
+        ],
+        "y": [
+          0.0,
+          1.0
+        ]
+      },
+      "material": "core",
+      "name": "solid",
+      "role": "nondesign_solid"
+    },
+    {
+      "bounds": {
+        "x": [
+          0.75,
+          1.0
+        ],
+        "y": [
+          0.0,
+          0.125
+        ]
+      },
+      "name": "void",
+      "role": "nondesign_void"
+    },
+    {
+      "bounds": {
+        "x": [
+          0.25,
+          0.5
+        ],
+        "y": [
+          0.0,
+          1.0
+        ]
+      },
+      "material": "alloy",
+      "name": "design-alloy",
+      "role": "design"
+    }
+  ],
+  "role_codes": {
+    "0": "design",
+    "1": "nondesign_solid",
+    "2": "nondesign_void"
+  },
+  "role_counts": {
+    "design": 55,
+    "nondesign_solid": 8,
+    "nondesign_void": 1
+  },
+  "rows_yx_run_length_encoded": [
+    [
+      [
+        0,
+        3
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        6
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        6
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        6
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        6
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        6
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        6
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    [
+      [
+        0,
+        6
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ]
+  ],
+  "schema_version": 1
+}

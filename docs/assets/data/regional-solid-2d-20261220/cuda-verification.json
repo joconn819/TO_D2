@@ -1,0 +1,26 @@
+{
+  "elasticity": {
+    "regional": 7.877000744639403,
+    "relative_free_residual": 3.2238274649712523e-13,
+    "retained_cells_by_material": {
+      "alloy": 8,
+      "core": 8,
+      "default": 47
+    },
+    "scaled_regional": 3.9385003723197016,
+    "uniform_native": 9.17900583768699,
+    "uniform_q1": 9.179005837687573
+  },
+  "heat": {
+    "regional": 0.2908716213799067,
+    "relative_free_residual": 1.8128978754784946e-14,
+    "retained_cells_by_material": {
+      "alloy": 8,
+      "core": 16,
+      "default": 39
+    },
+    "scaled_regional": 0.14543581068995334,
+    "uniform_native": 0.3346392269439087,
+    "uniform_q1": 0.3346392269439038
+  }
+}

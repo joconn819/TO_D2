@@ -1,0 +1,41 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "load"
+    ],
+    "supports": [
+      "support"
+    ]
+  },
+  "geometry": {
+    "area": 1.96875,
+    "enclosed_volume": 0.09843749999999994,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      8,
+      8
+    ],
+    "spacing": [
+      0.25,
+      0.125
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "elasticity-regional-solid-2d",
+  "threshold": 0.5,
+  "units": "m",
+  "validation": {
+    "attachment_added_area": 0.0,
+    "attachment_added_cells": 0,
+    "boundary_loop_count": 1,
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.984375,
+    "retained_density_cells": 63,
+    "triangle_count": 320,
+    "volume_relative_error": 7.0490350769851205e-16,
+    "watertight": true
+  }
+}
