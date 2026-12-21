@@ -7,8 +7,10 @@ supply conductivity or Young's modulus and Poisson ratio. Elastic entries
 must share the default Poisson ratio. Region bounds must align with cell
 faces. The existing design-only volume convention and density filter apply.
 
-The supported optimizers are OC and MMA. Projection, regularization,
-imported meshes and material-aware realization remain outside this slice.
+The supported optimizers are OC and MMA. A bounded
+[regional solid reanalysis](regional-solid-3d.md) preserves material
+assignments after voxel realization. Projection, regularization and imported
+meshes remain outside this slice.
 Validation rejects unsupported combinations.
 
 ## Verification

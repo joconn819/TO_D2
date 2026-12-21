@@ -1739,6 +1739,18 @@ def main():
         except (OSError, ValueError, RuntimeError) as error:
             print(f"3D voxel realization failed: {error}", file=sys.stderr)
             return 1
+        if case["material_table"]:
+            reanalysis_command = [
+                sys.executable, str(REALIZATION_PATH / "regional_solid_q1.py"),
+                str(resolved_path), str(record_path),
+                str(Path(str(output_prefix) + ".reanalysis.json")),
+            ]
+            result = subprocess.run(reanalysis_command, check=False)
+            if result.returncode != 0:
+                print("3D regional solid reanalysis failed after voxel export.", file=sys.stderr)
+                return result.returncode
+            print("3D regional voxel solid and reanalysis exported.", file=sys.stderr)
+            return 0
         reanalysis_command = [
             str(executable),
             "--solid-output", str(Path(str(output_prefix) + ".reanalysis.json")),

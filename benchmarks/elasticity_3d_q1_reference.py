@@ -138,7 +138,7 @@ def _load_vector(case: dict, nx: int, ny: int, nz: int,
 
 
 def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
-          maximum_iterations: int = 3000, material_scales=None) -> dict:
+          maximum_iterations: int = 3000, material_scales=None, solid_mask=None) -> dict:
     """Solve one 3D Q1 NAND state with independent sparse assembly and CG."""
     mesh = case["mesh"]
     nx, ny, nz = int(mesh["nx"]), int(mesh["ny"]), int(mesh["nz"])
@@ -174,6 +174,10 @@ def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
         if material_scales.shape != density.shape or not np.all(np.isfinite(material_scales)) or np.any(material_scales <= 0):
             raise ValueError("material scales must be positive and match density shape")
         modulus *= material_scales.ravel()
+    if solid_mask is not None:
+        if solid_mask.shape != density.shape or solid_mask.dtype != np.bool_:
+            raise ValueError("solid mask must be boolean and match density shape")
+        modulus *= solid_mask.ravel()
 
     kk, jj, ii = np.indices((nz, ny, nx), dtype=np.int64)
     cell_origins = np.stack((ii.ravel(), jj.ravel(), kk.ravel()), axis=1)
@@ -198,7 +202,9 @@ def solve(case: dict, density: np.ndarray, relative_tolerance: float = 1e-10,
     ], dtype=np.float64)
     node_ids_clamped = np.arange((ny + 1) * (nz + 1), dtype=np.int64) * (nx + 1)
     fixed = (3 * node_ids_clamped[:, None] + np.arange(3)[None, :]).ravel()
-    free_mask = np.ones(size, dtype=bool)
+    free_mask = matrix.diagonal() > 0
+    if np.any((matrix.diagonal() <= 0) & (rhs != 0)):
+        raise ValueError("load acts on a node outside the solid")
     free_mask[fixed] = False
     free = np.flatnonzero(free_mask)
     reduced = matrix[free][:, free].tocsr()

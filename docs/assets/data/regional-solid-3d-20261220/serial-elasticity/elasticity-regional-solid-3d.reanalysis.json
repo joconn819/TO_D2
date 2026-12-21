@@ -1,0 +1,45 @@
+{
+  "mask_sha256": "49c51562299e79380aca158578605a69726d3f571a5672bc2e6e0756c628181b",
+  "method": "independent_scipy_q1_regional_voxel_solid",
+  "metrics": {
+    "applied_force_xyz": [
+      0.0,
+      -0.25,
+      0.0
+    ],
+    "applied_moment_xyz": [
+      0.125,
+      0.0,
+      -0.5
+    ],
+    "applied_vertical_force": -0.25,
+    "cg_iterations": 231,
+    "compliance": 1.9256109281090819,
+    "expected_vertical_force": -0.25,
+    "free_dofs": 1944,
+    "global_dofs": 2187,
+    "patch_area": 0.25,
+    "relative_force_imbalance": 5.270286129578391e-13,
+    "relative_free_residual": 9.046913399150859e-11,
+    "relative_moment_imbalance": 4.292695652219367e-13,
+    "support_reaction_moment_xyz": [
+      -0.12499999999970902,
+      3.126804370978675e-13,
+      0.49999999999995715
+    ],
+    "support_reaction_xyz": [
+      -1.2438661212144098e-13,
+      0.249999999999504,
+      1.2758891165809416e-13
+    ]
+  },
+  "physics": "elasticity",
+  "realization_record_sha256": "1f0df6219874f7cd4719abab69ae4e4247759b77c54826effaf5f49d8917f708",
+  "resolved_case_sha256": "c4cdd55e6e5ee1fff183666094a4fc8093407246c3032cf202754f1e4318c505",
+  "retained_voxels_by_material": {
+    "alloy": 64,
+    "core": 64,
+    "default": 383
+  },
+  "schema_version": 1
+}

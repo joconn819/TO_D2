@@ -1,10 +1,18 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — regional solid reanalysis.** Generated 3D heat
+and elasticity preserve named material assignments through voxel realization
+and independent Q1 reanalysis. Both backends pass uniform native controls,
+material scaling and fixed-role conflict checks. The path is bounded to
+32,768 cells, one uniform load and shared elastic Poisson ratio. See the
+[report](benchmarks/regional-solid-3d.md). Imported meshes, 2D realization
+and variable Poisson ratios remain open.
+
 **December 20 checkpoint — named 3D materials.** Generated 3D heat and
 elasticity regions now support named properties with OC and MMA. The
 [verification report](benchmarks/named-materials-3d.md) records independent
-Q1 comparisons. Variable Poisson ratios, imported meshes and material-aware
-realization remain open.
+Q1 comparisons. The subsequent regional solid checkpoint covers bounded
+3D realization. Variable Poisson ratios and imported meshes remain open.
 
 **December 20 checkpoint — named elastic materials.** Generated 2D
 cantilever regions now support named Young’s moduli with a shared Poisson

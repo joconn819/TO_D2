@@ -127,7 +127,7 @@ def _sink_axis_nodes(count: int, bounds: list[float]) -> np.ndarray:
     return np.asarray(sorted({node for i in cells for node in (i, i + 1)}))
 
 
-def solve(case: dict, density: np.ndarray, material_scales=None) -> dict:
+def solve(case: dict, density: np.ndarray, material_scales=None, solid_mask=None) -> dict:
     (nx, ny, nz), lengths, origin = _mesh(case)
     if density.shape != (nz, ny, nx):
         raise ValueError(f"density shape {density.shape} does not match {(nz, ny, nx)}")
@@ -174,6 +174,10 @@ def solve(case: dict, density: np.ndarray, material_scales=None) -> dict:
         if material_scales.shape != density.shape or not np.all(np.isfinite(material_scales)) or np.any(material_scales <= 0):
             raise ValueError("material scales must be positive and match density shape")
         coefficients *= material_scales.ravel()
+    if solid_mask is not None:
+        if solid_mask.shape != density.shape or solid_mask.dtype != np.bool_:
+            raise ValueError("solid mask must be boolean and match density shape")
+        coefficients *= solid_mask.ravel()
 
     kz, jy, ix = np.indices((nz, ny, nx), dtype=np.int64)
     cells = np.stack((ix.ravel(), jy.ravel(), kz.ravel()), axis=1)
@@ -187,13 +191,16 @@ def solve(case: dict, density: np.ndarray, material_scales=None) -> dict:
     matrix = coo_matrix((vals, (rows, cols)), shape=(dof_count, dof_count)).tocsr()
     matrix.sum_duplicates()
     rhs = np.zeros(dof_count, dtype=np.float64)
-    np.add.at(rhs, node_ids.ravel(), np.tile(element_load, node_ids.shape[0]))
+    cell_loads = np.tile(element_load, (node_ids.shape[0], 1))
+    if solid_mask is not None:
+        cell_loads *= solid_mask.ravel()[:, None]
+    np.add.at(rhs, node_ids.ravel(), cell_loads.ravel())
 
     sink_nodes = ((z_nodes[:, None] * (ny + 1) + y_nodes[None, :])
                   * (nx + 1)).ravel()
     is_sink = np.zeros(dof_count, dtype=bool)
     is_sink[sink_nodes] = True
-    free = np.flatnonzero(~is_sink)
+    free = np.flatnonzero(~is_sink & (matrix.diagonal() > 0))
     temperature = np.zeros(dof_count, dtype=np.float64)
     temperature[free] = spsolve(matrix[free][:, free], rhs[free])
     if not np.all(np.isfinite(temperature)):

@@ -1,0 +1,24 @@
+{
+  "mask_sha256": "49c51562299e79380aca158578605a69726d3f571a5672bc2e6e0756c628181b",
+  "method": "independent_scipy_q1_regional_voxel_solid",
+  "metrics": {
+    "free_dofs": 648,
+    "global_dofs": 729,
+    "integrated_generated_heat": 0.998046875,
+    "maximum_temperature": 0.4279616055928917,
+    "relative_free_residual": 3.844224192675852e-14,
+    "relative_heat_imbalance": 5.561978362114287e-16,
+    "sink_dofs": 81,
+    "sink_heat_rate": 0.9980468749999994,
+    "thermal_compliance": 0.2871045832895039
+  },
+  "physics": "heat",
+  "realization_record_sha256": "64ddfe927b535ac51ebdbf6f200d4d0b04ee9c822e8dab6c08c3c57d7bf1ad9d",
+  "resolved_case_sha256": "1e950146e4151e8384604037a5240978727e7eb4c84166479c6e65b3cb4ba710",
+  "retained_voxels_by_material": {
+    "alloy": 64,
+    "core": 128,
+    "default": 319
+  },
+  "schema_version": 1
+}

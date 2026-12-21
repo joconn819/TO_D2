@@ -1,0 +1,26 @@
+{
+  "elasticity": {
+    "regional": 1.9256109281090819,
+    "relative_free_residual": 9.046913399150859e-11,
+    "retained_voxels_by_material": {
+      "alloy": 64,
+      "core": 64,
+      "default": 383
+    },
+    "scaled_regional": 0.9628054640545409,
+    "uniform_native": 2.2747025142854227,
+    "uniform_q1": 2.274702514285594
+  },
+  "heat": {
+    "regional": 0.2871045832895039,
+    "relative_free_residual": 3.844224192675852e-14,
+    "retained_voxels_by_material": {
+      "alloy": 64,
+      "core": 128,
+      "default": 319
+    },
+    "scaled_regional": 0.14355229164475194,
+    "uniform_native": 0.33184282752723787,
+    "uniform_q1": 0.3318428275272381
+  }
+}

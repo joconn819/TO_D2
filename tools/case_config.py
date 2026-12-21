@@ -3001,11 +3001,18 @@ def load_case(path):
             resolved["formulation"] == "NAND" and
             resolved["run_mode"] == "optimization" and
             resolved["response"]["type"] == ("thermal_compliance" if heat_materials else "compliance") and
-            not resolved["constraints"] and not resolved["realization"]["enabled"] and
+            not resolved["constraints"] and
+            (not resolved["realization"]["enabled"] or (
+                dimension == 3 and
+                resolved["optimization"]["material_interpolation"] == "SIMP" and
+                not resolved["load"]["cases"] and
+                not resolved["load"]["source_regions"] and
+                resolved["load"]["sampled_source"] is None)) and
             resolved["optimizer"] in ({"OC", "MMA", "GCMMA"} if dimension == 2 else {"OC", "MMA"})):
         raise CaseConfigError(
             "material_table requires generated NAND heat or elasticity compliance "
-            "with supported regional optimizers and realization disabled"
+            "with supported regional optimizers; regional solid realization requires "
+            "3D SIMP and one uniform load"
         )
     property_name = "thermal_conductivity" if heat_materials else "young_modulus"
     base_property = resolved["material"][property_name]
@@ -3048,6 +3055,15 @@ def load_case(path):
     if (not _finite_number(realization["threshold"]) or
             not 0.0 <= realization["threshold"] <= 1.0):
         raise CaseConfigError("realization.threshold must be finite and in [0, 1]")
+    if table and realization["enabled"]:
+        if realization["threshold"] <= resolved["optimization"]["minimum_density"]:
+            raise CaseConfigError(
+                "regional solid realization threshold must exceed minimum_density"
+            )
+        if math.prod(mesh["effective_subdivisions"]) > 32768:
+            raise CaseConfigError(
+                "regional solid Q1 reanalysis is limited to 32768 cells"
+            )
     if (not _finite_number(realization["extrusion_thickness"]) or
             realization["extrusion_thickness"] <= 0.0):
         raise CaseConfigError(

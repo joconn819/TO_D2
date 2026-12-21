@@ -1,0 +1,156 @@
+{
+  "name": "elasticity-regional-solid-3d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 3,
+  "optimizer": "OC",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 8,
+    "ny": 8,
+    "nz": 8,
+    "width": 2.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {
+      "center_y": 0.5,
+      "center_z": 0.5,
+      "width_y": 0.5,
+      "width_z": 0.5
+    }
+  },
+  "response": {
+    "type": "compliance"
+  },
+  "domain_regions": [
+    {
+      "name": "solid",
+      "role": "nondesign_solid",
+      "material": "core",
+      "bounds": {
+        "x": [
+          1.5,
+          1.75
+        ],
+        "y": [
+          0,
+          1
+        ],
+        "z": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "void",
+      "role": "nondesign_void",
+      "bounds": {
+        "x": [
+          0.75,
+          1.0
+        ],
+        "y": [
+          0,
+          0.125
+        ],
+        "z": [
+          0,
+          0.125
+        ]
+      }
+    },
+    {
+      "name": "design-alloy",
+      "role": "design",
+      "material": "alloy",
+      "bounds": {
+        "x": [
+          0.25,
+          0.5
+        ],
+        "y": [
+          0,
+          1
+        ],
+        "z": [
+          0,
+          1
+        ]
+      }
+    }
+  ],
+  "optimization": {
+    "volume_fraction": 0.7,
+    "iterations": 2,
+    "filter_radius": 0.5,
+    "move_limit": 0.1,
+    "design_filter": "two_field_density",
+    "minimum_density": 0.001,
+    "minimum_stiffness_ratio": 0.001,
+    "regularization_type": "none",
+    "change_tolerance": 0.0
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "material_table": {
+    "alloy": {
+      "young_modulus": 2.0,
+      "poisson_ratio": 0.3
+    },
+    "core": {
+      "young_modulus": 4.0,
+      "poisson_ratio": 0.3
+    }
+  },
+  "realization": {
+    "enabled": true,
+    "threshold": 0.5,
+    "units": "m",
+    "attachments": [
+      {
+        "name": "support",
+        "kind": "support",
+        "face": "x_min",
+        "ranges": {
+          "y": [
+            0,
+            1
+          ],
+          "z": [
+            0,
+            1
+          ]
+        }
+      },
+      {
+        "name": "load",
+        "kind": "load",
+        "face": "x_max",
+        "ranges": {
+          "y": [
+            0.25,
+            0.75
+          ],
+          "z": [
+            0.25,
+            0.75
+          ]
+        }
+      }
+    ]
+  }
+}
