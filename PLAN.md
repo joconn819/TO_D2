@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — imported bracket materials.** The true-notch
+2D Gmsh bracket accepts named physical groups with separate Young’s moduli
+and Poisson ratios. Assembled and portable Q1 stiffness, compliance and
+sampled stress sensitivities use the same regional properties. Independent
+checks and limits are recorded in the
+[report](benchmarks/gmsh-bracket-materials.md). Regional realization and
+3D imported bracket materials remain open.
+
 **December 21 checkpoint — imported heat materials.** Structured 2D Gmsh
 heat cases now assign named conductivities to design and fixed-solid groups.
 Independent Q1 checks cover two refinement levels, OC and MMA, and assembled

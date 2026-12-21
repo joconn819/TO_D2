@@ -128,6 +128,14 @@ namespace topd2
     double poisson_ratio = 0.25;
     double vertical_resultant = -200e3;
     bool plane_stress = true;
+    struct Material
+    {
+      unsigned int physical_id;
+      double young_modulus;
+      double poisson_ratio;
+    };
+    // Optional overrides keyed by the Gmsh cell physical ID.
+    std::vector<Material> materials;
     // Optional fixed-region stress aggregation for the true-notch bracket.
     std::optional<ElasticityKsMaximumStressConstraint2D> stress_constraint;
     double volume_fraction = 0.4;

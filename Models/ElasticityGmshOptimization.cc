@@ -28,6 +28,8 @@
 #include <cmath>
 #include <fstream>
 #include <limits>
+#include <map>
+#include <set>
 #include <memory>
 #include <numeric>
 #include <stdexcept>
@@ -47,6 +49,8 @@ namespace topd2
       std::vector<double> load;
       std::vector<std::vector<std::array<double, 3>>> stress_strain_shapes;
       double measure = 0.0;
+      double young_modulus = 0.0;
+      double poisson_ratio = 0.0;
     };
 
     template <typename ExecutionSpace>
@@ -97,6 +101,14 @@ namespace topd2
         throw std::invalid_argument("invalid L-bracket stress constraint");
       if (!Kokkos::is_initialized())
         throw std::logic_error("Kokkos must be initialized before optimization");
+      std::map<unsigned int, ElasticityGmshOptimizationProblem::Material> materials;
+      for (const auto &material : problem.materials)
+        if (material.physical_id == 0 ||
+            !std::isfinite(material.young_modulus) || material.young_modulus <= 0 ||
+            !std::isfinite(material.poisson_ratio) || material.poisson_ratio <= -1 ||
+            material.poisson_ratio >= 0.5 ||
+            !materials.emplace(material.physical_id, material).second)
+          throw std::invalid_argument("invalid or duplicate Gmsh elastic material");
       if (problem.portable_matrix_free &&
           problem.solver != LinearSolverType::cg &&
           problem.solver != LinearSolverType::cg_jacobi)
@@ -162,6 +174,8 @@ namespace topd2
       std::vector<typename Filter::Point> centers(n_cells);
       std::vector<double> measures(n_cells, 0.0);
       std::vector<unsigned char> seen(n_cells, 0);
+      std::set<unsigned int> used_materials;
+      std::vector<double> cell_mu(n_cells), cell_lambda(n_cells);
       double load_boundary_measure = 0.0;
       bool has_clamp = false;
       bool has_load = false;
@@ -176,6 +190,21 @@ namespace topd2
           if (cell_index >= n_cells || seen[cell_index])
             throw std::logic_error("Gmsh active-cell order is not unique/contiguous");
           seen[cell_index] = 1;
+          const auto material = materials.find(cell->material_id());
+          if (material != materials.end())
+            used_materials.insert(material->first);
+          const double young = material == materials.end() ?
+            problem.young_modulus : material->second.young_modulus;
+          const double nu = material == materials.end() ?
+            problem.poisson_ratio : material->second.poisson_ratio;
+          cells[cell_index].young_modulus = young;
+          cells[cell_index].poisson_ratio = nu;
+          const double mu_cell = young / (2.0 * (1.0 + nu));
+          const double lambda_cell = problem.plane_stress ?
+            young * nu / (1.0 - nu * nu) :
+            young * nu / ((1.0 + nu) * (1.0 - 2.0 * nu));
+          cell_mu[cell_index] = mu_cell;
+          cell_lambda[cell_index] = lambda_cell;
           cells[cell_index].measure = cell->measure();
           if (!(std::isfinite(cells[cell_index].measure) &&
                 cells[cell_index].measure > 0.0))
@@ -212,8 +241,8 @@ namespace topd2
                   const auto strain_j =
                     fe_values[displacement].symmetric_gradient(j, q);
                   unit_matrix(i, j) +=
-                    (2.0 * mu * scalar_product(strain_i, strain_j) +
-                     lambda * trace(strain_i) * trace(strain_j)) *
+                    (2.0 * mu_cell * scalar_product(strain_i, strain_j) +
+                     lambda_cell * trace(strain_i) * trace(strain_j)) *
                     fe_values.JxW(q);
                 }
           cells[cell_index].unit_stiffness.resize(
@@ -241,6 +270,8 @@ namespace topd2
         }
       if (std::find(seen.begin(), seen.end(), 0) != seen.end())
         throw std::logic_error("Gmsh active-cell order has an index gap");
+      if (used_materials.size() != materials.size())
+        throw std::invalid_argument("Gmsh elastic material ID has no cells");
       if (!has_clamp || !has_load || !(load_boundary_measure > 0.0))
         throw std::invalid_argument(
           "Gmsh mesh must contain nonempty selected clamp and load boundaries");
@@ -271,8 +302,11 @@ namespace topd2
       SparseMatrix<double> system_matrix;
       std::unique_ptr<PortableElasticityGmsh> portable;
       if (problem.portable_matrix_free)
-        portable = std::make_unique<PortableElasticityGmsh>(
-          dof_handler, constraints, mu, lambda);
+        {
+          portable = std::make_unique<PortableElasticityGmsh>(
+            dof_handler, constraints, mu, lambda);
+          portable->set_constitutive_coefficients(cell_mu, cell_lambda);
+        }
       else
         {
           DoFTools::make_sparsity_pattern(dof_handler, dynamic_sparsity,
@@ -432,7 +466,7 @@ namespace topd2
             std::vector<VonMisesEvaluation> samples;
             for (unsigned int c = 0; c < n_cells; ++c)
               {
-                const double modulus = problem.young_modulus * material_stiffness(
+                const double modulus = cells[c].young_modulus * material_stiffness(
                   host_density(c), 1., stiffness_floor, problem.simp_penalty,
                   0., MaterialInterpolation::simp);
                 for (const auto &shapes : cells[c].stress_strain_shapes)
@@ -443,7 +477,7 @@ namespace topd2
                         strain[a] += solution(cells[c].dofs[i]) * shapes[i][a];
                     samples.push_back(evaluate_plane_stress_von_mises(
                       strain[0], strain[1], strain[2], modulus,
-                      problem.poisson_ratio));
+                      cells[c].poisson_ratio));
                   }
               }
             if (samples.empty())
@@ -500,7 +534,7 @@ namespace topd2
                   {
                     direct += ks.sample_partials[sample_index] *
                               samples[sample_index].young_modulus_gradient *
-                              problem.young_modulus * derivative;
+                              cells[c].young_modulus * derivative;
                     ++sample_index;
                   }
                 double contraction = 0.;

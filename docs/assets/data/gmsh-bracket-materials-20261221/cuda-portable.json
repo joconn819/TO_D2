@@ -1,0 +1,8 @@
+{
+  "compliance": 3.4490127067815478e-12,
+  "ks": 4.1478000202166235e-12,
+  "compliance_gradient": 8.20112066550492e-12,
+  "stress_gradient": 1.7442815391375944e-11,
+  "stress_directional_fd": 2.497659159676904e-07,
+  "compliance_directional_fd": 1.0986055441547821e-07
+}

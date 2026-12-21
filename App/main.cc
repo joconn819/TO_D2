@@ -3782,6 +3782,18 @@ int main(int argc, char **argv)
         {
           topd2::ElasticityGmshOptimizationProblem problem;
           problem.mesh_file = required(options, "--gmsh-elasticity-optimize");
+          if (options.count("--gmsh-elastic-materials-json"))
+            {
+              namespace pt = boost::property_tree;
+              pt::ptree root;
+              std::istringstream input(required(options, "--gmsh-elastic-materials-json"));
+              pt::read_json(input, root);
+              for (const auto &entry : root)
+                problem.materials.push_back({
+                  entry.second.get<unsigned int>("physical_id"),
+                  entry.second.get<double>("young_modulus"),
+                  entry.second.get<double>("poisson_ratio")});
+            }
           problem.initial_design_active_cell_order = read_initial_design(options);
           if (options.count("--initial-design-structured-order"))
             {
@@ -3818,10 +3830,11 @@ int main(int argc, char **argv)
           problem.solver = selected_solver(options);
           const auto gmsh_operator = selected_operator_representation(options);
           if (gmsh_operator != topd2::LinearOperatorRepresentation::assembled &&
-              gmsh_operator != topd2::LinearOperatorRepresentation::matrix_free)
+              gmsh_operator != topd2::LinearOperatorRepresentation::matrix_free &&
+              gmsh_operator != topd2::LinearOperatorRepresentation::matrix_free_portable)
             throw std::invalid_argument("Gmsh elasticity supports assembled or matrix_free");
           problem.portable_matrix_free =
-            gmsh_operator == topd2::LinearOperatorRepresentation::matrix_free;
+            gmsh_operator != topd2::LinearOperatorRepresentation::assembled;
           problem.solver_options.relative_tolerance = optional_finite_number(
             options, "--solver-tolerance",
             problem.solver_options.relative_tolerance);
@@ -3964,6 +3977,7 @@ int main(int argc, char **argv)
                 std::cout << ']';
               };
               write_gradient("initial_design_stress_gradient", result.initial_design_stress_gradient);
+              write_gradient("initial_design_objective_gradient", result.initial_design_objective_gradient);
               write_gradient("initial_design_volume_gradient", result.initial_design_volume_gradient);
             }
           std::cout << "}\n";

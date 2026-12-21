@@ -9,7 +9,7 @@ import re
 from copy import deepcopy
 from pathlib import Path
 
-from gmsh_mesh import (GmshMeshError, inspect_structured_active_quad_grid,
+from gmsh_mesh import (GmshMeshError, inspect_gmsh, inspect_structured_active_quad_grid,
                        inspect_structured_quad_grid)
 
 
@@ -2070,9 +2070,11 @@ def load_case(path):
         portable_physics = (
             resolved["physics"] == "heat" or
             (resolved["physics"] == "elasticity" and
-             resolved["benchmark"] == "cantilever" and
-             (resolved["dimension"] == 3 or
-              resolved["discretization"]["kinematics"] == "plane_strain"))
+             ((resolved["benchmark"] == "l_bracket" and
+               resolved["dimension"] == 2 and resolved["mesh"]["type"] == "gmsh") or
+              (resolved["benchmark"] == "cantilever" and
+               (resolved["dimension"] == 3 or
+                resolved["discretization"]["kinematics"] == "plane_strain"))))
         )
         if (not portable_physics or resolved["dimension"] not in (2, 3) or
                 resolved["discretization"]["polynomial_degree"] != 1 or
@@ -2080,7 +2082,7 @@ def load_case(path):
                 resolved["linear_solver"] not in {"CG", "CGJacobi"} or
                 resolved["preconditioner"] != "automatic"):
             raise CaseConfigError("matrix_free_portable requires 2D or 3D Q1 NAND heat "
-                                  "or plane-strain/cantilever elasticity, "
+                                  "or supported cantilever or imported bracket elasticity, "
                                   "CG or CGJacobi, and automatic preconditioning")
     if resolved["operator_representation"] == "matrix_free_cpu":
         native_matrix_free_supported = (
@@ -2578,8 +2580,8 @@ def load_case(path):
                     resolved["discretization"]["polynomial_degree"] != 1 or
                     resolved["discretization"]["kinematics"] not in
                       {"plane_stress", "plane_strain"} or
-                    resolved["operator_representation"] not in {"assembled", "matrix_free"} or
-                    (resolved["operator_representation"] == "matrix_free" and
+                    resolved["operator_representation"] not in {"assembled", "matrix_free", "matrix_free_portable"} or
+                    (resolved["operator_representation"] != "assembled" and
                      resolved["linear_solver"] not in {"CG", "CGJacobi"}) or
                     resolved["optimization"]["design_filter"] !=
                       "two_field_density" or
@@ -3023,17 +3025,18 @@ def load_case(path):
             resolved["benchmark"] == "volume_to_sink")
     elastic_materials = (
             resolved["physics"] == "elasticity" and
-            resolved["benchmark"] == "cantilever")
+        resolved["benchmark"] in {"cantilever", "l_bracket"})
     if table and not (
             (heat_materials or elastic_materials) and dimension in {2, 3} and
             (mesh["type"] == ("generated_rectangle" if dimension == 2 else "generated_box") or
+             (gmsh_l_bracket and not resolved["realization"]["enabled"]) or
              (heat_materials and dimension == 2 and mesh["type"] == "gmsh" and
               not resolved["realization"]["enabled"] and
               resolved["discretization"]["polynomial_degree"] == 1)) and
             resolved["formulation"] == "NAND" and
             resolved["run_mode"] == "optimization" and
             resolved["response"]["type"] == ("thermal_compliance" if heat_materials else "compliance") and
-            not resolved["constraints"] and
+            (not resolved["constraints"] or gmsh_l_bracket) and
             (not resolved["realization"]["enabled"] or (
                 resolved["optimization"]["material_interpolation"] == "SIMP" and
                 (dimension == 3 or (
@@ -3068,6 +3071,7 @@ def load_case(path):
             if not _finite_number(nu) or not -1 < nu < 0.5:
                 raise CaseConfigError("elastic material_table poisson_ratio must lie in (-1, 0.5)")
             if (nu != resolved["material"]["poisson_ratio"] and
+                    not gmsh_l_bracket and
                     resolved["operator_representation"] not in ("assembled", "matrix_free_portable")):
                 raise CaseConfigError(
                     "variable Poisson ratios require assembled or portable elasticity"
@@ -3081,6 +3085,15 @@ def load_case(path):
     if table and heat_materials and mesh["type"] == "gmsh":
         mesh["gmsh_material_regions"] = _gmsh_heat_material_regions(
             mesh, gmsh_mesh_info, resolved["domain_regions"])
+    if table and gmsh_l_bracket:
+        groups = {group["name"]: group["tag"] for group in
+                  inspect_gmsh(mesh_path)["physical_groups"]
+                  if group["dimension"] == 2}
+        if set(table) - set(groups):
+            raise CaseConfigError("Gmsh L-bracket material names must identify 2D physical groups")
+        mesh["gmsh_elastic_materials"] = [
+            dict(physical_id=groups[name], **properties)
+            for name, properties in sorted(table.items())]
     if resolved["domain_regions"]:
         if resolved["optimization"]["design_filter"] == "three_field_projected":
             raise CaseConfigError(

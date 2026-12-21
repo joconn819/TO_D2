@@ -439,6 +439,9 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         str(case["solver_options"]["maximum_iterations"]),
     ]
     command.extend(["--operator-representation", case["operator_representation"]])
+    if mesh.get("gmsh_elastic_materials"):
+        command.extend(["--gmsh-elastic-materials-json",
+                        json.dumps(mesh["gmsh_elastic_materials"], separators=(",", ":"))])
     if initial_csv is not None:
         command.extend(["--initial-design-csv", str(initial_csv),
                         "--initial-design-structured-order", "true"])

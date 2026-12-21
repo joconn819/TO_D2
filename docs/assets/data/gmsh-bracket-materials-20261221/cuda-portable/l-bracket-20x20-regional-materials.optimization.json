@@ -1,0 +1,20 @@
+{
+  "active_cell_centers_csv": "docs/assets/data/gmsh-bracket-materials-20261221/cuda-portable/l-bracket-20x20-regional-materials.cell-centers.csv",
+  "active_cells": 256,
+  "active_domain_measure": 0.6399999999999986,
+  "applied_vertical_resultant": -1,
+  "density_csv": "docs/assets/data/gmsh-bracket-materials-20261221/cuda-portable/l-bracket-20x20-regional-materials.density.csv",
+  "density_order": "deal.II active_cell_index",
+  "dofs": 594,
+  "filter_neighbor_count": 2070,
+  "final_active_volume_fraction": 0.39726738089066826,
+  "final_compliance": 952.8888290973522,
+  "final_ks_von_mises_stress": 30.420547261793818,
+  "history_csv": "docs/assets/data/gmsh-bracket-materials-20261221/cuda-portable/l-bracket-20x20-regional-materials.history.csv",
+  "initial_compliance": 1750.421452051278,
+  "initial_ks_von_mises_stress": 27.378970101932502,
+  "iterations": 3,
+  "relative_solve_residual": 7.994860810158543e-11,
+  "requested_vertical_resultant": -1,
+  "stop_reason": "iteration_limit"
+}
