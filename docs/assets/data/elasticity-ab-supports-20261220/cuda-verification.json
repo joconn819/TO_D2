@@ -1,0 +1,8 @@
+{
+  "maximum_directional_relative_gap": 6.389039272720716e-08,
+  "independent_final_relative_gap": 3.693041724120217e-14,
+  "native_a_compliance_relative_gap": 5.2727193878645236e-14,
+  "isolated_case_checks": "passed",
+  "case_reordering": "passed",
+  "independent_support_change": "passed"
+}

@@ -5,7 +5,10 @@ import argparse
 import json
 import math
 from pathlib import Path
+import csv
+import subprocess
 import sys
+import tempfile
 
 import numpy as np
 
@@ -114,6 +117,8 @@ def packed(problem, x):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--solution", type=Path)
+    parser.add_argument("--executable", type=Path, help="optional native A-compliance control")
+    parser.add_argument("--backend", choices=("serial", "cuda"), default="serial")
     args = parser.parse_args()
     case = json.loads((ROOT / "benchmarks/fixtures/elasticity-ab-supports-2d.json").read_text())
     problem = Problem(case)
@@ -166,8 +171,35 @@ def main():
         assert final_gap < 1e-9, (independent, reported)
         assert result["volume_fraction"] <= case["volume_fraction"] + 1e-8
         assert all(c["residual"] <= 1e-7 for c in result["constraints"])
+    native_gap = None
+    if args.executable:
+        native_case = {
+            "name": "ab-native-a-control", "physics": "elasticity", "benchmark": "cantilever",
+            "dimension": 2, "optimizer": "OC", "linear_solver": "SparseDirectUMFPACK",
+            "mesh": dict(case["mesh"], type="generated_rectangle"),
+            "material": {"young_modulus": case["material"]["young"],
+                         "poisson_ratio": case["material"]["poisson"]},
+            "load": {"vertical_traction": -1., "patch": {"center_y": .5, "width_y": .5}},
+            "optimization": {"volume_fraction": case["volume_fraction"], "iterations": 1,
+                             "filter_radius": case["filter_radius"],
+                             "minimum_stiffness_ratio": case["material"]["minimum_ratio"],
+                             "penalty": case["material"]["penalty"]}}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "case.json"
+            path.write_text(json.dumps(native_case))
+            subprocess.run([sys.executable, str(ROOT / "tools/topd2.py"), "run", str(path),
+                            "--executable", str(args.executable), "--backend", args.backend,
+                            "--output-dir", str(root / "out")],
+                           check=True, stdout=subprocess.DEVNULL)
+            with (root / "out/ab-native-a-control.csv").open() as stream:
+                native = float(next(csv.DictReader(stream))["compliance"])
+            pilot = problem.evaluate(np.full(len(problem.edofs), case["volume_fraction"]))[0]
+            native_gap = abs(native-pilot)/abs(native)
+            assert native_gap < 1e-9, (native, pilot)
     print(json.dumps({"maximum_directional_relative_gap": float(worst),
                       "independent_final_relative_gap": final_gap,
+                      "native_a_compliance_relative_gap": native_gap,
                       "isolated_case_checks": "passed",
                       "case_reordering": "passed",
                       "independent_support_change": "passed"}, indent=2))

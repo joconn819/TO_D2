@@ -22,18 +22,19 @@ The 8×4 SLSQP pilot terminates after 63 iterations. A compliance falls from
 normalized material and load inputs in the fixture's consistent units.
 Directional checks have a maximum relative gap of 6.39e−8. An independent
 3D Q1 element restricted to plane strain agrees on the final responses
-within 3.70e−14 relative. Isolated, reordered and changed-B-support checks
+within 3.70e−14 relative. The native single-load A compliance control agrees
+within 5.72e−14. Isolated, reordered and changed-B-support checks
 pass. The [archive](../docs/assets/data/elasticity-ab-supports-20261220/)
 contains the design and verification output.
 
 This is a standalone, dense, CPU reference pilot capped at 128 cells.
 General case-file integration, other boundary conditions, broader response
-types, scale qualification and native backend comparisons remain open.
+types, scale qualification and full native backend comparisons remain open.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 build/reference-venv/bin/python benchmarks/elasticity_ab_supports.py \
   benchmarks/fixtures/elasticity-ab-supports-2d.json --output /tmp/ab.json
 build/reference-venv/bin/python tests/check_elasticity_ab_supports.py \
-  --solution /tmp/ab.json
+  --solution /tmp/ab.json --executable "$PWD/build/repo-serial/topd2"
 ```
