@@ -358,7 +358,9 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
     resolved["outputs"]["density_field"] = "final" if write_density else "none"
     Path(str(prefix) + ".resolved.json").write_text(
         json.dumps(resolved, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    mesh, opt, stress = case["mesh"], case["optimization"], case["constraints"][0]
+    mesh, opt = case["mesh"], case["optimization"]
+    stress_objective = case["response"]["type"] != "compliance"
+    stress = case["response"] if stress_objective else case["constraints"][0]
     with tempfile.TemporaryDirectory() as temporary:
         native = Path(temporary) / "pilot"
         command = [
@@ -368,15 +370,20 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             "--volume-fraction", str(opt["volume_fraction"]),
             "--filter-radius", str(opt["filter_radius"]),
             "--move-limit", str(opt["move_limit"]),
-            ("--stress-lower-bound" if stress["type"] == "ks_minimum_principal_stress"
-             else "--stress-upper-bound"),
-            str(stress.get("lower_bound", stress.get("upper_bound"))),
-            "--stress-scale", str(stress["scale"]),
             "--ks-parameter", str(stress["ks_parameter"]),
             "--operator-representation", case["operator_representation"],
             "--backend", backend,
             "--progress-path", str(prefix) + ".progress.csv",
         ]
+        if stress_objective:
+            command.extend(["--stress-objective", "true"])
+        else:
+            command.extend([
+                "--stress-lower-bound" if stress["type"] == "ks_minimum_principal_stress"
+                else "--stress-upper-bound",
+                str(stress.get("lower_bound", stress.get("upper_bound"))),
+                "--stress-scale", str(stress["scale"]),
+            ])
         if stress.get("aggregation"):
             command.extend(["--stress-aggregation", stress["aggregation"]])
         measure = {

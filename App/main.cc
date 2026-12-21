@@ -3644,7 +3644,15 @@ namespace
       arguments, "--filter-radius", options.filter_radius);
     options.move_limit = optional_finite_number(
       arguments, "--move-limit", options.move_limit);
-    options.stress_scale = finite_number(arguments, "--stress-scale");
+    if (arguments.count("--stress-objective"))
+      {
+        const auto value = required(arguments, "--stress-objective");
+        if (value != "true" && value != "false")
+          throw std::invalid_argument("--stress-objective must be true or false");
+        options.stress_objective = value == "true";
+      }
+    options.stress_scale = options.stress_objective ? 1. :
+      finite_number(arguments, "--stress-scale");
     options.ks_parameter = optional_finite_number(
       arguments, "--ks-parameter", options.ks_parameter);
     if (arguments.count("--stress-measure"))
@@ -3665,8 +3673,9 @@ namespace
     const std::string stress_column = "ks_" + stress_name + "_stress";
     const bool lower_bound = options.stress_measure ==
       topd2::LBracketStressMeasure::minimum_principal;
-    options.stress_bound = finite_number(arguments,
-      lower_bound ? "--stress-lower-bound" : "--stress-upper-bound");
+    if (!options.stress_objective)
+      options.stress_bound = finite_number(arguments,
+        lower_bound ? "--stress-lower-bound" : "--stress-upper-bound");
     const auto representation = selected_operator_representation(arguments);
     if (representation != topd2::LinearOperatorRepresentation::assembled &&
         representation != topd2::LinearOperatorRepresentation::matrix_free)
@@ -3746,16 +3755,19 @@ namespace
       << "{\"initial_compliance\":" << first.compliance
       << ",\"final_compliance\":" << last.compliance
       << ",\"initial_" << stress_column << "\":" << first.ks_stress
-      << ",\"final_" << stress_column << "\":" << last.ks_stress
-      << (lower_bound ? ",\"stress_lower_bound\":" : ",\"stress_upper_bound\":")
-      << options.stress_bound
-      << ",\"stress_scale\":" << options.stress_scale
+      << ",\"final_" << stress_column << "\":" << last.ks_stress;
+    if (options.stress_objective)
+      std::cout << ",\"objective_response\":\"stress\"";
+    else
+      std::cout << (lower_bound ? ",\"stress_lower_bound\":" : ",\"stress_upper_bound\":")
+                << options.stress_bound << ",\"stress_scale\":" << options.stress_scale
+                << ",\"normalized_stress_residual\":"
+                << (lower_bound ? -1. : 1.) * (last.ks_stress-options.stress_bound)/options.stress_scale;
+    std::cout
       << ",\"stress_aggregation\":\""
       << (options.volume_normalized_log_mean_exp ?
             "volume_normalized_log_mean_exp" : "conservative_maximum")
       << "\""
-      << ",\"normalized_stress_residual\":"
-      << (lower_bound ? -1. : 1.) * (last.ks_stress-options.stress_bound)/options.stress_scale
       << ",\"volume_fraction\":" << last.volume
       << ",\"relative_residual\":" << last.residual
       << ",\"maximum_design_change\":" << last.maximum_change

@@ -93,6 +93,18 @@ class LBracketStress3DCaseTests(unittest.TestCase):
         with self.assertRaises(CaseConfigError):
             self.load()
 
+    def test_stress_objective_contract(self):
+        self.case = json.loads(
+            (ROOT / "cases/l-bracket-3d-von-mises-objective.json").read_text())
+        self.assertEqual(self.load()["response"]["type"], "ks_maximum_von_mises_stress")
+        self.case["response"]["ks_parameter"] = 0
+        with self.assertRaises(CaseConfigError):
+            self.load()
+        self.case["response"]["ks_parameter"] = 2
+        self.case["constraints"] = [{"type": "volume"}]
+        with self.assertRaises(CaseConfigError):
+            self.load()
+
 
 if __name__ == "__main__":
     unittest.main()

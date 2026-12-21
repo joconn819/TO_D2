@@ -1,0 +1,26 @@
+{
+  "von_mises": {
+    "initial_ks": 145.19957457610596,
+    "final_ks": 131.0318745873088,
+    "final_compliance": 8218.915207652346,
+    "volume_fraction": 0.3992085550907446,
+    "independent_stress_error": 2.2600943339057267e-10,
+    "independent_compliance_error": 3.852619556710124e-09
+  },
+  "maximum_principal": {
+    "initial_ks": 147.43696540491828,
+    "final_ks": 123.44151884673909,
+    "final_compliance": 8396.400896690337,
+    "volume_fraction": 0.3992044881283515,
+    "independent_stress_error": 2.3945290195115376e-11,
+    "independent_compliance_error": 3.83261067327112e-09
+  },
+  "minimum_principal": {
+    "initial_ks": -125.09492322937113,
+    "final_ks": -98.08811048465245,
+    "final_compliance": 7717.864852271798,
+    "volume_fraction": 0.3992036877434058,
+    "independent_stress_error": 3.1103297715162626e-10,
+    "independent_compliance_error": 5.2668838179670274e-09
+  }
+}

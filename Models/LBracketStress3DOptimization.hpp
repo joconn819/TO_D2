@@ -25,6 +25,8 @@ namespace topd2
     bool volume_normalized_log_mean_exp = false;
     bool portable_matrix_free = false;
     LBracketStressMeasure stress_measure = LBracketStressMeasure::von_mises;
+    // Minimize maximum stress, or maximize minimum principal stress.
+    bool stress_objective = false;
     std::function<void(const LBracketStress3DIteration &)> progress;
   };
 

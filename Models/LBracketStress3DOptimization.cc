@@ -26,7 +26,7 @@ namespace topd2
           options.filter_radius >= 0 && std::isfinite(options.move_limit) &&
           options.move_limit > 0 && options.move_limit <= 1 &&
           std::isfinite(options.stress_bound) &&
-          (options.stress_measure != LBracketStressMeasure::von_mises ||
+          (options.stress_objective || options.stress_measure != LBracketStressMeasure::von_mises ||
            options.stress_bound > 0) &&
           std::isfinite(options.stress_scale) && options.stress_scale > 0 &&
           std::isfinite(options.ks_parameter) && options.ks_parameter > 0))
@@ -52,9 +52,10 @@ namespace topd2
       return bound_sign * (evaluation.ks_stress-options.stress_bound);
     };
     normalize_stress_response(result.final);
-    if (stress_residual(result.final) > 1e-6 * options.stress_scale)
+    if (!options.stress_objective && stress_residual(result.final) > 1e-6 * options.stress_scale)
       throw std::invalid_argument("uniform 3D L-bracket start violates stress bound");
-    const double objective_scale = result.final.compliance;
+    const double objective_scale = options.stress_objective ?
+      std::max(std::abs(result.final.ks_stress), 1e-12) : result.final.compliance;
     std::vector<double> measures(count, .128 / count);
     using Filter = DensityFilterFromPoints<Kokkos::Serial, 3>;
     Filter filter(result.final.centers, measures, options.filter_radius);
@@ -67,7 +68,8 @@ namespace topd2
          temporary("l_bracket_3d_temporary", count),
          volume("l_bracket_3d_volume_gradient", count),
          updated("l_bracket_3d_updated", count);
-    typename MMA::ConstraintGradientView gradients("l_bracket_3d_constraints", 2, count);
+    typename MMA::ConstraintGradientView gradients(
+      "l_bracket_3d_constraints", options.stress_objective ? 1 : 2, count);
     for (std::size_t i = 0; i < count; ++i)
       {
         design(i) = result.design[i];
@@ -86,21 +88,27 @@ namespace topd2
     for (unsigned int iteration = 0; iteration < options.maximum_iterations; ++iteration)
       {
         for (std::size_t i = 0; i < count; ++i)
-          physical(i) = result.final.compliance_density_gradient[i] / objective_scale;
+          physical(i) = (options.stress_objective ?
+            bound_sign * result.final.stress_density_gradient[i] :
+            result.final.compliance_density_gradient[i]) / objective_scale;
         filter.apply_transpose(physical, objective);
-        for (std::size_t i = 0; i < count; ++i)
-          physical(i) = bound_sign * result.final.stress_density_gradient[i] / options.stress_scale;
-        filter.apply_transpose(physical, temporary);
+        if (!options.stress_objective)
+          {
+            for (std::size_t i = 0; i < count; ++i)
+              physical(i) = bound_sign * result.final.stress_density_gradient[i] / options.stress_scale;
+            filter.apply_transpose(physical, temporary);
+          }
         for (std::size_t i = 0; i < count; ++i)
           {
             gradients(0,i) = volume(i);
-            gradients(1,i) = temporary(i);
+            if (!options.stress_objective) gradients(1,i) = temporary(i);
           }
         try
           {
-            mma.update(design, objective, gradients,
-              {result.final.volume_fraction - options.volume_fraction,
-               stress_residual(result.final) / options.stress_scale},
+            std::vector<double> constraints{result.final.volume_fraction - options.volume_fraction};
+            if (!options.stress_objective)
+              constraints.push_back(stress_residual(result.final) / options.stress_scale);
+            mma.update(design, objective, gradients, constraints,
               updated, options.move_limit, .001, 1.);
           }
         catch (const std::runtime_error &error)
@@ -127,8 +135,11 @@ namespace topd2
               options.subdivisions, options.depth_subdivisions, candidate_density,
               options.ks_parameter, options.portable_matrix_free, options.stress_measure);
             normalize_stress_response(candidate);
-            if (candidate.volume_fraction <= options.volume_fraction + 1e-9 &&
-                stress_residual(candidate) <= 1e-6 * options.stress_scale)
+            const bool stress_acceptable = options.stress_objective ?
+              bound_sign * (candidate.ks_stress-result.final.ks_stress) <=
+                1e-10 * objective_scale :
+              stress_residual(candidate) <= 1e-6 * options.stress_scale;
+            if (candidate.volume_fraction <= options.volume_fraction + 1e-9 && stress_acceptable)
               {
                 accepted = true;
                 break;

@@ -61,6 +61,19 @@ int main(int argc, char **argv)
               principal.history.back().compliance >= principal.history.front().compliance)
             throw std::runtime_error("principal stress optimization smoke failed");
         }
+      options.stress_objective = true;
+      for (const auto measure : {topd2::LBracketStressMeasure::von_mises,
+                                 topd2::LBracketStressMeasure::maximum_principal,
+                                 topd2::LBracketStressMeasure::minimum_principal})
+        {
+          options.stress_measure = measure;
+          const auto objective = topd2::optimize_l_bracket_stress_3d(options);
+          const double sign = measure == topd2::LBracketStressMeasure::minimum_principal ? -1. : 1.;
+          if (objective.history.size() != 3 ||
+              sign*(objective.history.back().ks_stress-objective.history.front().ks_stress) >= 0 ||
+              objective.history.back().volume > options.volume_fraction + 1e-9)
+            throw std::runtime_error("stress objective optimization smoke failed");
+        }
       std::cout << std::setprecision(12) << "3D compliance "
                 << result.history.front().compliance << " -> "
                 << result.history.back().compliance << ", KS "

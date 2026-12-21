@@ -1295,7 +1295,7 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
         "optimization": {"volume_fraction", "iterations", "filter_radius",
                          "move_limit", "design_filter", "material_interpolation",
                          "penalty", "minimum_density", "minimum_stiffness_ratio"},
-        "response": {"type"},
+        "response": {"type", "ks_parameter", "aggregation"},
         "realization": {"enabled"},
         "outputs": {"directory", "density_field"},
     }
@@ -1333,11 +1333,22 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
         raise CaseConfigError("3D L-bracket pilot requires a 1×1×0.2 box, "
                               "nx=ny=20, 40 or 60 and 1–6 depth cells within 21600 box cells")
     opt = resolved["optimization"]
+    stress_types = ("ks_maximum_von_mises_stress",
+                    "ks_maximum_principal_stress", "ks_minimum_principal_stress")
+    response = resolved["response"]
+    stress_objective = response["type"] in stress_types
+    if stress_objective:
+        supplied = case.get("response", {})
+        if (set(supplied) != {"type", "ks_parameter", "aggregation"} or
+                not _finite_number(supplied["ks_parameter"]) or supplied["ks_parameter"] <= 0 or
+                supplied["aggregation"] not in ("conservative_maximum", "volume_normalized_log_mean_exp")):
+            raise CaseConfigError("3D stress objective requires positive ks_parameter and aggregation")
+    elif response["type"] != "compliance" or set(case.get("response", {})) - {"type"}:
+        raise CaseConfigError("3D bracket objective must be compliance or a KS stress")
     if (resolved["material"]["young_modulus"] != 1. or
             resolved["material"]["poisson_ratio"] != .25 or
             resolved["load"]["vertical_resultant"] != -1. or
             resolved["discretization"]["polynomial_degree"] != 1 or
-            resolved["response"]["type"] != "compliance" or
             opt["design_filter"] != "two_field_density" or
             opt["material_interpolation"] != "SIMP" or opt["penalty"] != 3. or
             opt["minimum_density"] != .001 or opt["minimum_stiffness_ratio"] != .001
@@ -1351,10 +1362,19 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
             or not _finite_number(opt["move_limit"]) or not 0 < opt["move_limit"] <= 1):
         raise CaseConfigError("invalid 3D L-bracket pilot optimization settings")
     limits = resolved["constraints"]
-    if (not isinstance(limits, list) or len(limits) != 1 or
+    if stress_objective and limits != []:
+        raise CaseConfigError("3D stress objective uses only the implicit volume bound")
+    if not stress_objective and (not isinstance(limits, list) or len(limits) != 1 or
             not isinstance(limits[0], dict)):
         raise CaseConfigError(
             "3D L-bracket pilot requires one positive KS stress bound")
+    if stress_objective:
+        if resolved["outputs"]["density_field"] not in ("final", "none"):
+            raise CaseConfigError("3D L-bracket pilot density_field must be final or none")
+        if not isinstance(resolved["outputs"]["directory"], str) or not resolved["outputs"]["directory"]:
+            raise CaseConfigError("outputs.directory must be a nonempty string")
+        resolved["mesh"]["effective_subdivisions"] = [n, n, nz]
+        return resolved
     bound_key = ("lower_bound" if limits[0].get("type") ==
                  "ks_minimum_principal_stress" else "upper_bound")
     stress_fields = {"type", bound_key, "scale", "ks_parameter"}
@@ -1363,8 +1383,6 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
             raise CaseConfigError(
                 "3D L-bracket aggregation must be conservative_maximum or volume_normalized_log_mean_exp")
         stress_fields.add("aggregation")
-    stress_types = ("ks_maximum_von_mises_stress",
-                    "ks_maximum_principal_stress", "ks_minimum_principal_stress")
     if (set(limits[0]) != stress_fields or limits[0]["type"] not in stress_types or
             not _finite_number(limits[0][bound_key]) or
             (limits[0]["type"] == stress_types[0] and limits[0][bound_key] <= 0) or
@@ -1465,6 +1483,8 @@ def load_case(path):
             if not isinstance(case[section], dict):
                 raise CaseConfigError(f"{section} must be an object")
             unknown_nested = set(case[section]) - set(DEFAULTS[section])
+            if section == "response" and case.get("benchmark") == "l_bracket_stress_3d_pilot":
+                unknown_nested -= {"ks_parameter", "aggregation"}
             if unknown_nested:
                 raise CaseConfigError(
                     f"unknown {section} field(s): {', '.join(sorted(unknown_nested))}"
