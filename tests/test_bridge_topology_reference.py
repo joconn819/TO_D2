@@ -9,10 +9,23 @@ if importlib.util.find_spec("scipy") is not None:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
     from bridge_topology_reference import run, _unit_element_stiffness, _element_stiffness, _CORNERS
     from bridge_solid_reference import solve as solid_bridge
+    from bridge_solid_reference import stress_diagnostics
 
 
 @unittest.skipUnless(importlib.util.find_spec("scipy"), "NumPy and SciPy required")
 class BridgeReferenceTest(unittest.TestCase):
+    def test_solid_stress_affine_strain(self):
+        for corners in (np.array([[0, 0], [1, 0], [1, 1], [0, 1]]), _CORNERS):
+            dim = corners.shape[1]
+            spacing = np.arange(1, dim+1, dtype=float)
+            u = np.zeros_like(corners, dtype=float)
+            u[:, 0] = .1*corners[:, 0]*spacing[0]
+            values = stress_diagnostics(u.ravel(), np.arange(u.size).reshape(1, -1),
+                                        spacing, .3)
+            expected = .1/1.3
+            for value in values.values():
+                self.assertAlmostEqual(value, expected, places=12)
+
     def test_planar_solid_bridge(self):
         data = dict(dimension=2, counts=[40, 8], lengths=[5, 1],
                     density=[1.0]*320, support_width=.25, deck_thickness=.125,

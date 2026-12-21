@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — bridge solid stress.** All 16 threshold and
+grid combinations pass surface and equilibrium checks. Sampled von Mises
+peaks increase on both refined designs at threshold 0.5. See the
+[report and commands](benchmarks/bridge-topology-reference.md) and
+[archive](docs/assets/data/bridge-reference-20261216/). The Python suite
+ran 442 tests with seven skips. Fixed-geometry convergence remains open.
+
 **December 21 checkpoint — bridge solid reanalysis.** The 2D bridge
 threshold sweep now checks boundary loops and independent plane-strain
 equilibrium on both grids. At threshold 0.5 compliance rises from 31.14
@@ -53,8 +60,6 @@ and minimum-principal maximization. Normalized constrained MMA and feasible
 descent pass independent Serial/CUDA reanalysis. See the
 [combined report](benchmarks/l-bracket-stress-objectives.md).
 Broader response catalog coverage remains open.
-
-# TO_D2 development plan
 
 **December 21 checkpoint — stress objectives.** The 3D bracket now
 supports von Mises and maximum-principal minimization and minimum-principal

@@ -95,3 +95,30 @@ Connectivity alone does not establish a satisfactory solid design.
 
 Run the sweep using `benchmarks/bridge_solid_reference.py` with either
 archived 2D field and repeated `--threshold` arguments.
+
+## Stress on retained bridge cells
+
+The same full-material Q1 solves sample von Mises stress at every tensor
+Gauss point. Plane strain includes the out-of-plane normal stress. Uniform
+cells and Gauss weights give equal sample volumes. RMS and the fourth-power
+mean use the retained solid volume as the denominator.
+
+| Grid at threshold 0.5 | RMS | Fourth-power mean | Sampled peak |
+|---|---:|---:|---:|
+| 40×8 | 3.3736 | 5.2547 | 14.1222 |
+| 80×16 | 4.4606 | 8.0003 | 24.0255 |
+| 20×4×4 | 1.6194 | 2.0409 | 3.8155 |
+| 40×8×8 | 1.7190 | 2.2300 | 6.0825 |
+
+Both design and analysis grids change here. These peak increases cannot
+establish convergence at fixed geometry. The four archived files ending
+in `-stress.json` record equilibrium and all three measures for each
+threshold. Reproduce from the repository root with NumPy and SciPy installed.
+
+```sh
+archive=docs/assets/data/bridge-reference-20261216
+for field in bridge-2d bridge-2d-refined bridge-3d bridge-3d-refined; do
+  python3 benchmarks/bridge_solid_reference.py "$archive/$field.json" \
+    --threshold 0.3 --threshold 0.4 --threshold 0.5 --threshold 0.6
+done
+```

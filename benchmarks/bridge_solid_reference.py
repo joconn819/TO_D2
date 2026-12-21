@@ -12,12 +12,36 @@ from scipy.sparse.linalg import spsolve
 
 from elasticity_3d_q1_reference import _CORNERS, _element_stiffness
 from displacement_constraint_reference import _unit_element_stiffness
+from l_bracket_stress_reference import element_operators, von_mises
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "realization"))
 from density_grid_3d import DensityGrid3D  # noqa: E402
 from voxel_surface import extract_voxel_surface  # noqa: E402
 from extrude import validate_closed_surface  # noqa: E402
 from planar_profile import trace_boundary_loops  # noqa: E402
+
+
+def stress_diagnostics(u, dofs, spacing, poisson):
+    """Equal-volume Gauss-point norms for full-material Q1 cells."""
+    _, _, b, d, _ = element_operators(spacing, poisson)
+    if len(spacing) == 2:
+        # The planar assembler uses perimeter ordering, while b uses binary ordering.
+        dofs = dofs.reshape(-1, 4, 2)[:, [0, 1, 3, 2], :].reshape(-1, 8)
+        strain = np.einsum("qai,ci->cqa", b, u[dofs])
+        lam = poisson / ((1+poisson)*(1-2*poisson))
+        mu = 1 / (2*(1+poisson))
+        xx, yy, gamma = np.moveaxis(strain, -1, 0)
+        trace = lam*(xx+yy)
+        stress = np.stack((trace+2*mu*xx, trace+2*mu*yy, trace,
+                           mu*gamma, np.zeros_like(xx), np.zeros_like(xx)), axis=-1)
+    else:
+        strain = np.einsum("qai,ci->cqa", b, u[dofs])
+        stress = np.einsum("ab,cqb->cqa", d, strain)
+    vm, _ = von_mises(stress)
+    peak = float(vm.max())
+    return dict(maximum_sampled_von_mises=peak,
+                volume_weighted_von_mises_rms=float(np.sqrt(np.mean(vm**2))),
+                volume_weighted_von_mises_p4=float(np.mean(vm**4)**.25))
 
 
 def solve(data, threshold):
@@ -97,7 +121,8 @@ def solve(data, threshold):
                 maximum_displacement=float(np.linalg.norm(u.reshape(-1, 3), axis=1).max()),
                 applied_vertical_force=float(rhs.reshape(-1, 3)[:, 2].sum()),
                 free_residual=free_error, force_imbalance=force_error,
-                moment_imbalance=moment_error)
+                moment_imbalance=moment_error,
+                **stress_diagnostics(u, dofs, spacing, data["poisson_ratio"]))
 
 
 def solve_planar(data, threshold):
@@ -164,7 +189,8 @@ def solve_planar(data, threshold):
                 maximum_displacement=float(np.linalg.norm(u.reshape(-1, 2), axis=1).max()),
                 applied_vertical_force=float(rhs.reshape(-1, 2)[:, 1].sum()),
                 free_residual=free_error, force_imbalance=force_error,
-                moment_imbalance=moment_error)
+                moment_imbalance=moment_error,
+                **stress_diagnostics(u, dofs, (hx, hy), data["poisson_ratio"]))
 
 
 def main():
