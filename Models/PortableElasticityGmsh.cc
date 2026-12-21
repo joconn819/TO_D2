@@ -102,6 +102,7 @@ namespace topd2
     LinearAlgebra::distributed::Vector<double, MemorySpace::Host> host;
     DiagonalMatrix<DeviceVector> preconditioner;
     bool diagonal_ready = false;
+    unsigned int iterations = 0;
     void vmult(DeviceVector &dst, const DeviceVector &src) const
     {
       dst = 0.;
@@ -172,6 +173,7 @@ namespace topd2
   {
     const Kokkos::Profiling::ScopedRegion profile_region("topd2.elasticity.solve");
     auto &p = *impl;
+    p.iterations = 0;
     for (unsigned int i = 0; i < rhs.size(); ++i) p.host.local_element(i) = rhs(i);
     p.rhs.import_elements(p.host, VectorOperation::insert);
     if (jacobi && !p.diagonal_ready)
@@ -200,6 +202,7 @@ namespace topd2
         const DeviceVector &b = attempt ? p.residual : p.rhs;
         if (jacobi) cg.solve(p, x, b, p.preconditioner);
         else cg.solve(p, x, b, PreconditionIdentity());
+        p.iterations += control.last_step();
         if (attempt) p.refinement += p.correction;
         p.vmult(p.residual, p.state);
         if (attempt) { p.vmult(p.scratch, p.refinement); p.residual += p.scratch; }
@@ -222,6 +225,12 @@ namespace topd2
   double PortableElasticityQ1<dim>::state_work() const
   {
     return impl->rhs * impl->state;
+  }
+
+  template <int dim>
+  unsigned int PortableElasticityQ1<dim>::last_iterations() const
+  {
+    return impl->iterations;
   }
 
   template <int dim>

@@ -23,7 +23,7 @@ class ExplanationTests(unittest.TestCase):
         self.assertIn("fixed solid", report["conventions"]["volume_fraction"])
         self.assertEqual(len(report["selected"]["domain_regions"]), 2)
         case = load_case(ROOT / "cases/templates/elasticity-cantilever-2d.json")
-        self.assertEqual(explain_model(case)["selected"]["kinematics"], "plane_stress")
+        self.assertEqual(explain_model(case)["selected"]["kinematics"], "plane_strain")
 
 
 if __name__ == "__main__":

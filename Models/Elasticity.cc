@@ -1,4 +1,5 @@
 #include "Elasticity.hpp"
+#include "PortableElasticityGmsh.hpp"
 #include "../Responses/ElasticityStress.hpp"
 
 #include "../Design/DensityFilter.hpp"
@@ -1002,7 +1003,8 @@ namespace topd2
           system_matrix = std::make_shared<SparseMatrix<double>>(*sparsity);
         }
       else if (operator_representation != LinearOperatorRepresentation::matrix_free &&
-               operator_representation != LinearOperatorRepresentation::matrix_free_cpu)
+               operator_representation != LinearOperatorRepresentation::matrix_free_cpu &&
+               operator_representation != LinearOperatorRepresentation::matrix_free_portable)
         throw std::invalid_argument("unsupported elasticity operator representation");
       if (operator_representation == LinearOperatorRepresentation::matrix_free &&
           solver_type != LinearSolverType::cg &&
@@ -1148,7 +1150,30 @@ namespace topd2
                                                    system_rhs);
         }
 
-      if (system_matrix)
+      if (operator_representation == LinearOperatorRepresentation::matrix_free_portable)
+        {
+          if (polynomial_degree != 1 ||
+              (solver_type != LinearSolverType::cg &&
+               solver_type != LinearSolverType::cg_jacobi))
+            throw std::invalid_argument("portable elasticity requires Q1 and CG or CG-Jacobi");
+          std::vector<double> cell_young_modulus(n_cells);
+          for (const auto &cell : dof_handler.active_cell_iterators())
+            {
+              const auto active = cell->active_cell_index();
+              cell_young_modulus[active] = material_stiffness(
+                density[structured_index_by_active_cell[active]], young_modulus,
+                young_modulus * void_fraction, penalty, ramp_parameter,
+                material_interpolation);
+            }
+          PortableElasticityQ1<2> portable(dof_handler, constraints, mu_unit, lambda_unit);
+          portable.set_stiffness(cell_young_modulus);
+          evaluation.state_solve.relative_residual = portable.solve(
+            system_rhs, solution, active_solver_options.relative_tolerance,
+            active_solver_options.maximum_iterations,
+            solver_type == LinearSolverType::cg_jacobi);
+          evaluation.state_solve.iterations = portable.last_iterations();
+        }
+      else if (system_matrix)
         evaluation.state_solve = solve_linear_system(*system_matrix,
                                                      system_rhs,
                                                      solution,

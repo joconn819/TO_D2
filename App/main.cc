@@ -4226,14 +4226,17 @@ int main(int argc, char **argv)
       if (operator_representation ==
           topd2::LinearOperatorRepresentation::matrix_free_portable)
         {
-          if (physics != "heat" || (dimension != 2 && dimension != 3) || polynomial_degree != 1)
-            throw std::invalid_argument("portable heat requires 2D or 3D Q1 heat");
+          if ((physics != "heat" && !(physics == "elasticity" && benchmark == "cantilever")) ||
+              (dimension != 2 && dimension != 3) || polynomial_degree != 1 ||
+              (linear_solver != topd2::LinearSolverType::cg &&
+               linear_solver != topd2::LinearSolverType::cg_jacobi))
+            throw std::invalid_argument("portable operator requires Q1 heat or cantilever elasticity and CG or CG-Jacobi");
 #if defined(KOKKOS_ENABLE_CUDA)
           if (!use_cuda)
 #else
           if (use_cuda)
 #endif
-            throw std::invalid_argument("portable heat requires the build's default execution space");
+            throw std::invalid_argument("portable operator requires the build's default execution space");
         }
       const std::uint64_t base_maximum_cells = dimension == 2 ?
         (linear_solver == topd2::LinearSolverType::sparse_direct ? 32768 : 131072) :

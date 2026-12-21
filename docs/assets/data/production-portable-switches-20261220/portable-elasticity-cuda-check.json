@@ -1,0 +1,12 @@
+[
+  {
+    "dimension": 2,
+    "objective_relative_gap": 2.7419646918593376e-11,
+    "design_absolute_gap": 0.0
+  },
+  {
+    "dimension": 3,
+    "objective_relative_gap": 6.796141427400926e-11,
+    "design_absolute_gap": 0.0
+  }
+]

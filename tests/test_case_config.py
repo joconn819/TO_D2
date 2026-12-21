@@ -2756,7 +2756,7 @@ class CaseConfigTests(unittest.TestCase):
         )
         self.assertEqual(case["operator_representation"], "matrix_free")
 
-    def test_portable_heat_operator_contract(self):
+    def test_portable_operator_contract(self):
         base = {
             "name": "portable-heat",
             "physics": "heat",
@@ -2767,11 +2767,14 @@ class CaseConfigTests(unittest.TestCase):
         }
         self.assertEqual(load_case(self.write_case(base))["operator_representation"],
                          "matrix_free_portable")
+        elastic = load_case(self.write_case({**base, "physics": "elasticity"}))
+        self.assertEqual(elastic["operator_representation"], "matrix_free_portable")
         for overrides in (
                 {"linear_solver": "SparseDirect"},
                 {"discretization": {"polynomial_degree": 2}},
                 {"preconditioner": "geometric_multigrid"},
-                {"physics": "elasticity"}):
+                {"physics": "elasticity",
+                 "discretization": {"kinematics": "plane_stress"}}):
             with self.subTest(overrides=overrides), self.assertRaises(CaseConfigError):
                 load_case(self.write_case({**base, **overrides}))
 

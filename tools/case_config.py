@@ -2035,12 +2035,20 @@ def load_case(path):
             "operator_representation must be assembled, matrix_free, matrix_free_cpu, or matrix_free_portable"
         )
     if resolved["operator_representation"] == "matrix_free_portable":
-        if (resolved["physics"] != "heat" or resolved["dimension"] not in (2, 3) or
+        portable_physics = (
+            resolved["physics"] == "heat" or
+            (resolved["physics"] == "elasticity" and
+             resolved["benchmark"] == "cantilever" and
+             (resolved["dimension"] == 3 or
+              resolved["discretization"]["kinematics"] == "plane_strain"))
+        )
+        if (not portable_physics or resolved["dimension"] not in (2, 3) or
                 resolved["discretization"]["polynomial_degree"] != 1 or
                 resolved["formulation"] != "NAND" or
                 resolved["linear_solver"] not in {"CG", "CGJacobi"} or
                 resolved["preconditioner"] != "automatic"):
-            raise CaseConfigError("matrix_free_portable requires 2D or 3D Q1 NAND heat, "
+            raise CaseConfigError("matrix_free_portable requires 2D or 3D Q1 NAND heat "
+                                  "or plane-strain/cantilever elasticity, "
                                   "CG or CGJacobi, and automatic preconditioning")
     if resolved["operator_representation"] == "matrix_free_cpu":
         native_matrix_free_supported = (

@@ -22,6 +22,7 @@ namespace topd2
                  double tolerance, unsigned int max_iterations, bool jacobi,
                  bool copy_solution = true);
     double state_work() const;
+    unsigned int last_iterations() const;
     std::vector<double> unit_energies() const;
   private:
     struct Impl;

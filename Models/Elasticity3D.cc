@@ -1,4 +1,5 @@
 #include "Elasticity.hpp"
+#include "PortableElasticityGmsh.hpp"
 
 #include "../Design/DensityFilter3D.hpp"
 #include "DesignMetrics.hpp"
@@ -385,7 +386,8 @@ namespace topd2
           system_matrix = std::make_unique<SparseMatrix<double>>(*sparsity);
         }
       else if (operator_representation != LinearOperatorRepresentation::matrix_free &&
-               operator_representation != LinearOperatorRepresentation::matrix_free_cpu)
+               operator_representation != LinearOperatorRepresentation::matrix_free_cpu &&
+               operator_representation != LinearOperatorRepresentation::matrix_free_portable)
         throw std::invalid_argument("unsupported 3D elasticity operator representation");
       if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
           solver != LinearSolverType::cg && solver != LinearSolverType::cg_jacobi &&
@@ -482,7 +484,30 @@ namespace topd2
         throw std::logic_error(
           "3D cantilever clipped load integration did not cover the requested patch");
 
-      if (system_matrix)
+      if (operator_representation == LinearOperatorRepresentation::matrix_free_portable)
+        {
+          if (polynomial_degree != 1 ||
+              (solver != LinearSolverType::cg && solver != LinearSolverType::cg_jacobi))
+            throw std::invalid_argument("portable 3D elasticity requires Q1 and CG or CG-Jacobi");
+          std::vector<double> cell_young_modulus(n_cells);
+          for (const auto &cell : dof_handler.active_cell_iterators())
+            {
+              const auto active = cell->active_cell_index();
+              cell_young_modulus[active] = material_stiffness(
+                density[design_index_by_active[active]], young_modulus,
+                young_modulus * void_fraction, penalty, ramp_parameter,
+                material_interpolation);
+            }
+          const double mu = 1. / (2. * (1. + poisson_ratio));
+          const double lambda = poisson_ratio / ((1. + poisson_ratio) * (1. - 2.*poisson_ratio));
+          PortableElasticityQ1<3> portable(dof_handler, constraints, mu, lambda);
+          portable.set_stiffness(cell_young_modulus);
+          evaluation.state_solve.relative_residual = portable.solve(
+            system_rhs, solution, solver_options.relative_tolerance,
+            solver_options.maximum_iterations, solver == LinearSolverType::cg_jacobi);
+          evaluation.state_solve.iterations = portable.last_iterations();
+        }
+      else if (system_matrix)
         {
           LinearSystemSolver<SparseMatrix<double>, Vector<double>> linear_solver(
             *system_matrix, solver, solver_options);

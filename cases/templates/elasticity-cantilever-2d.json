@@ -8,6 +8,6 @@
     "../components/elasticity-unit-material.json",
     "../components/cantilever-vertical-load.json"
   ],
-  "discretization": {"kinematics": "plane_stress"},
+  "discretization": {"kinematics": "plane_strain"},
   "optimization": {"iterations": 5, "volume_fraction": 0.4, "filter_radius": 0.15}
 }
