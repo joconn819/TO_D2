@@ -17,3 +17,8 @@ Run `python3 tests/test_case_components.py` for expansion and error checks,
 and `python3 tests/test_case_config.py` for existing configuration coverage.
 Run each starter with `tools/topd2.py run` on both backends and compare the
 history CSVs with `tests/check_backend_parity.py`.
+
+A displacement-constrained elasticity template also shares the objective and
+constraint sections. Its fully resolved case and `validate --explain`
+output match the explicit case exactly. The comparison is covered by
+`tests/test_case_components.py`.

@@ -1,5 +1,9 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — reusable components.** A constrained elasticity
+template and explicit case resolve identically, including capability reports.
+See the [component report](benchmarks/case-components.md).
+
 **December 21 checkpoint — regularization schedule.** Corrected the 2D
 elasticity regularization gradient chain. Independent two-update checks
 pass with and without projection on both backends. Matched solid screens

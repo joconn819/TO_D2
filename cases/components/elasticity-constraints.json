@@ -1,0 +1,18 @@
+{
+  "section": "constraints",
+  "values": [
+    {
+      "type": "displacement_projection",
+      "upper_bound": 60.0,
+      "scale": 60.0,
+      "point": {
+        "x": 0.8,
+        "y": 0.5
+      },
+      "direction": [
+        0.0,
+        -1.0
+      ]
+    }
+  ]
+}

@@ -34,3 +34,7 @@ effective subdivisions and coordinate and unit conventions. Built-in patch
 coordinates and heat source boxes use normalized coordinates, while generated
 mesh origins, extents, regional bounds and filter radii use physical lengths.
 Supply a consistent unit system. The runner does not convert units.
+
+The displacement-constrained elasticity template demonstrates reusable response
+and constraint sections. Its resolved configuration matches the explicit
+case in `cases/elasticity-displacement-constraint-2d.json`.

@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -56,6 +57,21 @@ class ComponentTests(unittest.TestCase):
                 self.assertEqual(case["mesh"]["effective_subdivisions"], [40, 20])
                 self.assertEqual(case["optimization"]["iterations"], 5)
                 self.assertNotIn("components", case)
+
+    def test_response_and_constraint_template_matches_explicit_case(self):
+        name = "elasticity-displacement-constraint-2d.json"
+        template = ROOT / "cases/templates" / name
+        explicit = ROOT / "cases" / name
+        self.assertEqual(load_case(template), load_case(explicit))
+        reports = []
+        for path in (template, explicit):
+            output = subprocess.check_output([
+                sys.executable, str(ROOT / "tools/topd2.py"), "validate",
+                str(path), "--explain"], text=True)
+            reports.append(json.loads(output))
+        self.assertEqual(reports[0], reports[1])
+        self.assertEqual(reports[0]["model"]["selected"]["constraints"],
+                         ["displacement_projection"])
 
 
 if __name__ == "__main__":
