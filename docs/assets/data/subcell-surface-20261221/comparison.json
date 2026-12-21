@@ -1,0 +1,62 @@
+{
+  "fixture": {
+    "attachment_added_cells": 3,
+    "threshold": 0.5,
+    "voxel": {
+      "surface_components": 1,
+      "vertices": 296,
+      "triangles": 592,
+      "volume": 0.08700000000000006,
+      "euler_characteristic": 0,
+      "surface_area": 2.0600000000000005,
+      "patch_areas": {
+        "clamp": 0.010800000000000002,
+        "load": 0.010800000000000002
+      }
+    },
+    "subcell": {
+      "surface_components": 1,
+      "vertices": 1040,
+      "triangles": 2080,
+      "volume": 0.08737500000000065,
+      "euler_characteristic": 0,
+      "surface_area": 2.0386396103067894,
+      "patch_areas": {
+        "clamp": 0.0108,
+        "load": 0.010800000000000004
+      }
+    },
+    "volume_relative_change": 0.00431034482759296,
+    "surface_area_relative_change": -0.01036912121029665
+  },
+  "cantilever": {
+    "attachment_added_cells": 76,
+    "threshold": 0.5,
+    "voxel": {
+      "surface_components": 1,
+      "vertices": 1348,
+      "triangles": 2696,
+      "volume": 0.8240740740740783,
+      "euler_characteristic": 0,
+      "surface_area": 9.36111111111111,
+      "patch_areas": {
+        "clamp": 0.9999999999999972,
+        "load": 0.039999999999999994
+      }
+    },
+    "subcell": {
+      "surface_components": 1,
+      "vertices": 3807,
+      "triangles": 7614,
+      "volume": 0.8201911039675425,
+      "euler_characteristic": 0,
+      "surface_area": 8.184255716196256,
+      "patch_areas": {
+        "clamp": 0.9999999999999996,
+        "load": 0.03999999999999999
+      }
+    },
+    "volume_relative_change": -0.0047119187809647745,
+    "surface_area_relative_change": -0.12571749025796664
+  }
+}

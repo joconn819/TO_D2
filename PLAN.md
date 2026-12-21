@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3.A.4 surfaces.** Marching tetrahedra and
+whole voxels both pass STL closure, orientation, topology and physical patch
+checks on the thin-neck fixture and archived 24×12×12 beam. The subcell
+beam has 0.47% less volume and 12.57% less area. The Python suite ran 456
+tests with seven skips. See the [report and commands](benchmarks/subcell-surface.md)
+and [archive](docs/assets/data/subcell-surface-20261221/).
+Independent remeshing on the inner-notch load and subcell responses remain
+open. The large-grid and CUDA checks below are still running.
+
 **December 21 checkpoint — 3.A.3 fixture.** The [subcell contract](benchmarks/subcell-surface.md)
 freezes the interpolation, tie, box closure and attachment rules. The
 voxel reference passes the 174-cell, volume 0.087, single-component and
