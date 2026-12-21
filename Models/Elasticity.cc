@@ -1930,6 +1930,10 @@ namespace topd2
            checkpoint_enabled || is_beso_optimizer(optimizer_type)))
         throw std::invalid_argument(
           "elasticity response constraints require NAND MMA with assembled operators, two-field density filtering, no projection, regularization, or checkpoint");
+      if (displacement_constraint && displacement_constraint->objective &&
+          (ks_stress_constraint || !domain_regions.empty() || load_cases.size() != 1))
+        throw std::invalid_argument(
+          "displacement objective requires one load and no response constraints or domain regions");
       if (ks_stress_constraint &&
           !(std::isfinite(ks_stress_constraint->upper_bound) &&
             std::isfinite(ks_stress_constraint->scale) &&
@@ -2397,6 +2401,14 @@ namespace topd2
                                             load_evaluation.ks_von_mises_adjoint_solve,
                                             "adjoint_for_ks_maximum_von_mises_stress"});
           }
+        if (displacement_constraint && displacement_constraint->objective)
+          {
+            evaluation.compliance = evaluation.displacement_projection /
+                                    displacement_constraint->scale;
+            evaluation.sensitivities = evaluation.displacement_projection_sensitivities;
+            for (double &value : evaluation.sensitivities)
+              value /= displacement_constraint->scale;
+          }
         if (regularization.type != DensityRegularizationType::none)
           {
             const double value =
@@ -2516,6 +2528,7 @@ namespace topd2
           history.back().displacement_projection =
             current_evaluation.displacement_projection;
           history.back().displacement_constraint_residual =
+            displacement_constraint->objective ? 0.0 :
             (current_evaluation.displacement_projection -
              displacement_constraint->upper_bound) /
             displacement_constraint->scale;
@@ -2768,7 +2781,8 @@ namespace topd2
                     beso_options.volume_evolution_rate);
                 }
             }
-          if (displacement_constraint || ks_stress_constraint)
+          if ((displacement_constraint && !displacement_constraint->objective) ||
+              ks_stress_constraint)
             {
               using ConstraintGradientView = typename
                 topd2::ConstrainedMovingAsymptotes<ExecutionSpace>::
@@ -2808,7 +2822,7 @@ namespace topd2
                 residuals.push_back((value - bound) / scale);
                 ++row;
               };
-              if (displacement_constraint)
+              if (displacement_constraint && !displacement_constraint->objective)
                 add_response(current_evaluation.displacement_projection_sensitivities,
                              current_evaluation.displacement_projection,
                              displacement_constraint->upper_bound,
@@ -3210,6 +3224,7 @@ namespace topd2
               history.back().displacement_projection =
                 current_evaluation.displacement_projection;
               history.back().displacement_constraint_residual =
+                displacement_constraint->objective ? 0.0 :
                 (current_evaluation.displacement_projection -
                  displacement_constraint->upper_bound) /
                 displacement_constraint->scale;
@@ -3333,7 +3348,10 @@ namespace topd2
       result.final_volume_fraction = current_volume_fraction();
       result.maximum_von_mises_stress =
         current_evaluation.maximum_von_mises_stress;
-      result.has_displacement_constraint = displacement_constraint.has_value();
+      result.has_displacement_objective =
+        displacement_constraint && displacement_constraint->objective;
+      result.has_displacement_constraint =
+        displacement_constraint && !displacement_constraint->objective;
       if (displacement_constraint)
         {
           result.initial_displacement_projection =
@@ -5483,7 +5501,8 @@ namespace topd2
     std::ofstream output(file_path);
     if (!output)
       throw std::runtime_error("could not open optimization history CSV: " + file_path);
-    output << "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,beso_local_volume_max_local_fraction,displacement_projection,displacement_constraint_residual,regularization_weight\n";
+    output << "iteration," << (result.has_displacement_objective ? "objective" : "compliance")
+           << ",volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,beso_local_volume_max_local_fraction,displacement_projection,displacement_constraint_residual,regularization_weight\n";
     output << std::setprecision(17);
     for (const auto &record : result.history)
       output << record.iteration << ',' << record.compliance << ','

@@ -1679,6 +1679,11 @@ def main():
         command.extend(["--response-type", case["response"]["type"],
                         "--young-modulus", str(case["material"]["young_modulus"]),
                         "--poisson-ratio", str(case["material"]["poisson_ratio"])])
+        if case["response"]["type"] == "displacement_projection":
+            command.extend([
+                "--elasticity-displacement-objective-json",
+                json.dumps(case["response"]["projection"], separators=(",", ":")),
+            ])
         if case["constraints"]:
             command.extend([
                 "--elasticity-constraints-json",

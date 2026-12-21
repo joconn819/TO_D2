@@ -177,6 +177,7 @@ DEFAULTS = {
     },
     "response": {
         "type": "compliance",
+        "projection": None,
         "region": {
             "name": "",
             "x_min": 0.0,
@@ -2276,7 +2277,7 @@ def load_case(path):
         resolved["response"]["type"] = "thermal_compliance"
     response = resolved["response"]
     supported_responses = (
-        {"compliance"} if resolved["physics"] == "elasticity"
+        {"compliance", "displacement_projection"} if resolved["physics"] == "elasticity"
         else {"thermal_compliance", "mean_temperature"}
     )
     if response["type"] not in supported_responses:
@@ -2284,6 +2285,34 @@ def load_case(path):
             f"response.type for {resolved['physics']} must be one of "
             + ", ".join(sorted(supported_responses))
         )
+    if response["type"] == "displacement_projection":
+        if not (resolved["dimension"] == 2 and resolved["benchmark"] == "cantilever" and
+                resolved["mesh"]["type"] == "generated_rectangle" and
+                resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA" and
+                resolved["operator_representation"] == "assembled" and
+                resolved["optimization"]["design_filter"] == "two_field_density" and
+                resolved["run_mode"] == "optimization" and not resolved["constraints"] and
+                not resolved["load"]["cases"] and not resolved["domain_regions"] and
+                resolved["optimization"]["projection_mode"] == "single" and
+                resolved["optimization"]["regularization_type"] == "none" and
+                resolved["optimization"]["design_filter"] != "sensitivity"):
+            raise CaseConfigError(
+                "displacement projection objective requires single-load generated 2D "
+                "assembled NAND MMA cantilever with density filtering and no other constraints"
+            )
+        projection = response["projection"]
+        if not isinstance(projection, dict) or set(projection) != {"point", "direction", "scale"}:
+            raise CaseConfigError("response.projection must contain point, direction and scale")
+        point, direction, scale = (projection[k] for k in ("point", "direction", "scale"))
+        if (not isinstance(point, dict) or set(point) != {"x", "y"} or
+                any(not _finite_number(v) or not 0 <= v <= 1 for v in point.values()) or
+                not isinstance(direction, list) or len(direction) != 2 or
+                any(not _finite_number(v) for v in direction) or
+                not math.isfinite(math.hypot(*direction)) or math.hypot(*direction) == 0 or
+                not _finite_number(scale) or scale <= 0):
+            raise CaseConfigError("response.projection requires a normalized point, nonzero direction and positive scale")
+    elif response["projection"] is not None:
+        raise CaseConfigError("response.projection requires displacement_projection")
     if (resolved["benchmark"] == "uniform_square_center_sink" and
             response["type"] != "thermal_compliance"):
         raise CaseConfigError(

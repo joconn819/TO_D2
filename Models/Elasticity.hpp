@@ -79,6 +79,7 @@ namespace topd2
     std::array<double, 2> direction{{0.0, -1.0}};
     double upper_bound = 0.0;
     double scale = 1.0;
+    bool objective = false;
   };
 
   enum class ElasticityKsStressAggregation
@@ -349,6 +350,7 @@ namespace topd2
     // Populated only when maximum-stress reporting is opted in.
     double       maximum_von_mises_stress = 0.0;
     bool has_displacement_constraint = false;
+    bool has_displacement_objective = false;
     double initial_displacement_projection = 0.0;
     double final_displacement_projection = 0.0;
     double displacement_constraint_upper_bound = 0.0;

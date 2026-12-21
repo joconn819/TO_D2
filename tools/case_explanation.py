@@ -41,6 +41,11 @@ def explain_model(case):
                 "Constant heat flux per unit boundary length on each selected full "
                 "face. Positive values enter the domain. The sink is on x_min."
             )
+        if case["response"]["type"] == "displacement_projection":
+            conventions["displacement_objective"] = (
+                "Minimize the signed displacement along the unit direction at "
+                "the normalized point, divided by the supplied scale."
+            )
         if any(item.get("boundary_fluxes") for item in case["load"]["cases"]):
             conventions["case_boundary_fluxes"] = (
                 "Each heat load case supplies its own full-face fluxes. "

@@ -1607,7 +1607,17 @@ namespace
   elasticity_displacement_constraint(
     const std::unordered_map<std::string, std::string> &options)
   {
-    const auto item = elasticity_constraint_item(options, "displacement_projection");
+    auto item = elasticity_constraint_item(options, "displacement_projection");
+    const auto objective = options.find("--elasticity-displacement-objective-json");
+    if (objective != options.end())
+      {
+        if (item || options.count("--elasticity-constraints-json"))
+          throw std::invalid_argument("displacement objective cannot be combined with response constraints");
+        std::istringstream input(objective->second);
+        boost::property_tree::ptree root;
+        boost::property_tree::read_json(input, root);
+        item = root;
+      }
     if (!item)
       return {};
     topd2::ElasticityDisplacementProjectionConstraint2D constraint;
@@ -1620,7 +1630,8 @@ namespace
     auto component = direction.begin();
     constraint.direction[0] = component++->second.get_value<double>();
     constraint.direction[1] = component->second.get_value<double>();
-    constraint.upper_bound = item->get<double>("upper_bound");
+    constraint.objective = objective != options.end();
+    constraint.upper_bound = constraint.objective ? 0.0 : item->get<double>("upper_bound");
     constraint.scale = item->get<double>("scale");
     return constraint;
   }
@@ -4606,7 +4617,8 @@ int main(int argc, char **argv)
           if (displacement_constraint &&
               (dimension != 2 || benchmark != "cantilever" ||
                formulation != topd2::OptimizationFormulation::nand ||
-               required(options, "--response-type") != "compliance" ||
+               required(options, "--response-type") !=
+                 (displacement_constraint->objective ? "displacement_projection" : "compliance") ||
                (selected_design_filter != options.end() &&
                 selected_design_filter->second != "two_field_density")))
             throw std::invalid_argument(
@@ -5067,6 +5079,28 @@ int main(int argc, char **argv)
               sand_result.load_case_compliances,
             elasticity_load_cases.empty() ? std::vector<double>{} :
               sand_result.load_case_pde_residual_inf);
+          if (result.has_displacement_objective)
+            {
+              const auto path = output_prefix.string() + ".optimization.json";
+              std::ifstream input(path);
+              std::ostringstream buffer;
+              buffer << input.rdbuf();
+              auto contents = buffer.str();
+              const auto end = contents.find_last_not_of(" \t\r\n");
+              if (end == std::string::npos || contents[end] != '}')
+                throw std::runtime_error("invalid optimization summary");
+              std::ostringstream metric;
+              metric << std::setprecision(17)
+                     << ",\n  \"objective_response\": {\"type\": \"displacement_projection\", "
+                     << "\"initial\": " << result.initial_displacement_projection
+                     << ", \"final\": " << result.final_displacement_projection
+                     << ", \"scale\": " << displacement_constraint->scale << "}";
+              contents.insert(end, metric.str());
+              std::ofstream output(path, std::ios::trunc);
+              output << contents;
+              if (!output)
+                throw std::runtime_error("cannot write displacement objective summary");
+            }
           if (report_maximum_von_mises_stress)
             append_reported_von_mises_metric(
               output_prefix, result.maximum_von_mises_stress);
@@ -5083,8 +5117,12 @@ int main(int argc, char **argv)
                                          result.projection_volume_correction_seconds,
                                          result.gradient_evaluation_seconds,
                                          result.optimizer_update_seconds);
-          std::cout << "{\"initial_compliance\":" << result.initial_compliance
-                    << ",\"final_compliance\":" << result.final_compliance
+          std::cout << (result.has_displacement_objective ?
+                         "{\"initial_objective\":" : "{\"initial_compliance\":")
+                    << result.initial_compliance
+                    << (result.has_displacement_objective ?
+                         ",\"final_objective\":" : ",\"final_compliance\":")
+                    << result.final_compliance
                     << ",\"volume_fraction\":" << result.final_volume_fraction
                     << ",\"gray_fraction\":"
                     << topd2::gray_fraction(result.final_density)

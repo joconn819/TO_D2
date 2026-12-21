@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — displacement objective.** A bounded generated
+2D cantilever minimizes signed projected displacement with MMA. Independent
+Q1 responses pass on both backends. See the
+[report](benchmarks/displacement-objective.md). Higher-order and iterative
+operators and broader combinations remain open.
+
 **December 21 checkpoint — named heat fluxes.** Generated 2D assembled
 heat loads support independent full-face fluxes and sink patches. Q1
 reference responses and heat balance pass on both backends. See the

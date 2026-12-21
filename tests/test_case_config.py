@@ -14,6 +14,18 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_displacement_objective_validation(self):
+        path = ROOT / "cases/elasticity-displacement-objective-2d.json"
+        case = json.loads(path.read_text())
+        self.assertEqual(load_case(path)["response"]["type"], "displacement_projection")
+        for projection in ({}, {"point": {"x": 2, "y": 0}, "direction": [0, 1], "scale": 1},
+                           {"point": {"x": 1, "y": 0}, "direction": [0, 0], "scale": 1},
+                           {"point": {"x": 1, "y": 0}, "direction": [0, 1], "scale": 0}):
+            with self.subTest(projection=projection):
+                case["response"]["projection"] = projection
+                with self.assertRaisesRegex(CaseConfigError, "response.projection"):
+                    load_case(self.write_case(case))
+
     def test_named_heat_boundary_flux_validation(self):
         path = ROOT / "cases/heat-case-boundary-flux-2d.json"
         case = json.loads(path.read_text())
