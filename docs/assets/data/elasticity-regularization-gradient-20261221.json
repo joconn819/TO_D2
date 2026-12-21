@@ -1,0 +1,110 @@
+[
+  {
+    "backend": "serial",
+    "method": "gradient",
+    "projected": false,
+    "gradient_fd_relative_error": 4.007037067725304e-09,
+    "density_max_error": 2.293887702009556e-08,
+    "final_objective_relative_error": 3.960630522744427e-14,
+    "volume_error": 5.551115123125783e-17
+  },
+  {
+    "backend": "serial",
+    "method": "gradient",
+    "projected": true,
+    "gradient_fd_relative_error": 8.75684747720013e-10,
+    "density_max_error": 1.3505067786301339e-08,
+    "final_objective_relative_error": 1.4835949779853584e-13,
+    "volume_error": 1.4988010832439613e-15
+  },
+  {
+    "backend": "serial",
+    "method": "double_well",
+    "projected": false,
+    "gradient_fd_relative_error": 4.022546035560078e-09,
+    "density_max_error": 2.8763938897391483e-08,
+    "final_objective_relative_error": 4.7558410653991834e-14,
+    "volume_error": 5.551115123125783e-17
+  },
+  {
+    "backend": "serial",
+    "method": "double_well",
+    "projected": true,
+    "gradient_fd_relative_error": 2.3664836748272694e-10,
+    "density_max_error": 1.33456052320291e-08,
+    "final_objective_relative_error": 7.47413366805892e-14,
+    "volume_error": 5.773159728050814e-15
+  },
+  {
+    "backend": "serial",
+    "method": "phase_field",
+    "projected": false,
+    "gradient_fd_relative_error": 4.022546035560078e-09,
+    "density_max_error": 2.97846214358799e-08,
+    "final_objective_relative_error": 2.2082525130901397e-14,
+    "volume_error": 0.0
+  },
+  {
+    "backend": "serial",
+    "method": "phase_field",
+    "projected": true,
+    "gradient_fd_relative_error": 2.3664836748272694e-10,
+    "density_max_error": 1.2254401049460739e-08,
+    "final_objective_relative_error": 1.9643067700606948e-13,
+    "volume_error": 5.329070518200751e-15
+  },
+  {
+    "backend": "cuda",
+    "method": "gradient",
+    "projected": false,
+    "gradient_fd_relative_error": 4.007037067725304e-09,
+    "density_max_error": 2.293887702009556e-08,
+    "final_objective_relative_error": 4.164087570145682e-14,
+    "volume_error": 0.0
+  },
+  {
+    "backend": "cuda",
+    "method": "gradient",
+    "projected": true,
+    "gradient_fd_relative_error": 8.75684747720013e-10,
+    "density_max_error": 1.3505067786301339e-08,
+    "final_objective_relative_error": 1.468709409644368e-13,
+    "volume_error": 7.771561172376096e-16
+  },
+  {
+    "backend": "cuda",
+    "method": "double_well",
+    "projected": false,
+    "gradient_fd_relative_error": 4.022546035560078e-09,
+    "density_max_error": 2.8763938897391483e-08,
+    "final_objective_relative_error": 5.907540468700979e-14,
+    "volume_error": 5.551115123125783e-17
+  },
+  {
+    "backend": "cuda",
+    "method": "double_well",
+    "projected": true,
+    "gradient_fd_relative_error": 2.3664836748272694e-10,
+    "density_max_error": 1.33456052320291e-08,
+    "final_objective_relative_error": 7.259169646632445e-14,
+    "volume_error": 6.6058269965196814e-15
+  },
+  {
+    "backend": "cuda",
+    "method": "phase_field",
+    "projected": false,
+    "gradient_fd_relative_error": 4.022546035560078e-09,
+    "density_max_error": 2.97846214358799e-08,
+    "final_objective_relative_error": 5.21581115055033e-14,
+    "volume_error": 1.1102230246251565e-16
+  },
+  {
+    "backend": "cuda",
+    "method": "phase_field",
+    "projected": true,
+    "gradient_fd_relative_error": 2.3664836748272694e-10,
+    "density_max_error": 1.2254401049460739e-08,
+    "final_objective_relative_error": 1.7179416953645303e-13,
+    "volume_error": 4.440892098500626e-15
+  }
+]

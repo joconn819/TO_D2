@@ -1,0 +1,282 @@
+{
+  "backend": "serial",
+  "iteration_budget": 20,
+  "results": [
+    {
+      "dimension": 2,
+      "treatment": "low",
+      "updates": 20,
+      "objective": 6.755840496351088,
+      "gray_fraction": 0.7430555555555556,
+      "volume_fraction": 0.40000000000000036,
+      "max_design_change": 0.03736626094962536,
+      "regularization_weight": 0.01,
+      "realization_exit_code": 0,
+      "solid_reanalysis": {
+        "schema_version": 1,
+        "analysis": "solid_only_elasticity",
+        "material_model": "plane_strain",
+        "origin": [
+          0,
+          0
+        ],
+        "dimensions": [
+          2,
+          1
+        ],
+        "dofs": 392,
+        "retained_cells": 122,
+        "compliance": 5.5098298916272945,
+        "maximum_displacement": 36.00232353790136,
+        "relative_free_residual": 7.635111152271569e-14,
+        "relative_vertical_force_imbalance": 2.9809488211185453e-13
+      },
+      "geometry": {
+        "area": 0.8472222222222221,
+        "enclosed_volume": 0.042361111111111044,
+        "extrusion_thickness": 0.05
+      },
+      "validation": {
+        "attachment_added_area": 0.05555555555555555,
+        "attachment_added_cells": 8,
+        "boundary_loop_count": 3,
+        "consistently_oriented": true,
+        "positive_volume": true,
+        "realized_area_fraction": 0.42361111111111105,
+        "retained_density_cells": 114,
+        "triangle_count": 788,
+        "volume_relative_error": 1.4742305736825851e-15,
+        "watertight": true
+      }
+    },
+    {
+      "dimension": 2,
+      "treatment": "high",
+      "updates": 20,
+      "objective": 6.783623569427737,
+      "gray_fraction": 0.7430555555555556,
+      "volume_fraction": 0.4000000000000003,
+      "max_design_change": 0.037346484169045624,
+      "regularization_weight": 0.03,
+      "realization_exit_code": 0,
+      "solid_reanalysis": {
+        "schema_version": 1,
+        "analysis": "solid_only_elasticity",
+        "material_model": "plane_strain",
+        "origin": [
+          0,
+          0
+        ],
+        "dimensions": [
+          2,
+          1
+        ],
+        "dofs": 392,
+        "retained_cells": 122,
+        "compliance": 5.5098298916272945,
+        "maximum_displacement": 36.00232353790136,
+        "relative_free_residual": 7.635111152271569e-14,
+        "relative_vertical_force_imbalance": 2.9809488211185453e-13
+      },
+      "geometry": {
+        "area": 0.8472222222222221,
+        "enclosed_volume": 0.042361111111111044,
+        "extrusion_thickness": 0.05
+      },
+      "validation": {
+        "attachment_added_area": 0.05555555555555555,
+        "attachment_added_cells": 8,
+        "boundary_loop_count": 3,
+        "consistently_oriented": true,
+        "positive_volume": true,
+        "realized_area_fraction": 0.42361111111111105,
+        "retained_density_cells": 114,
+        "triangle_count": 788,
+        "volume_relative_error": 1.4742305736825851e-15,
+        "watertight": true
+      }
+    },
+    {
+      "dimension": 2,
+      "treatment": "linear",
+      "updates": 20,
+      "objective": 6.783469179898222,
+      "gray_fraction": 0.7430555555555556,
+      "volume_fraction": 0.40000000000000013,
+      "max_design_change": 0.03731798733725211,
+      "regularization_weight": 0.03,
+      "realization_exit_code": 0,
+      "solid_reanalysis": {
+        "schema_version": 1,
+        "analysis": "solid_only_elasticity",
+        "material_model": "plane_strain",
+        "origin": [
+          0,
+          0
+        ],
+        "dimensions": [
+          2,
+          1
+        ],
+        "dofs": 392,
+        "retained_cells": 122,
+        "compliance": 5.5098298916272945,
+        "maximum_displacement": 36.00232353790136,
+        "relative_free_residual": 7.635111152271569e-14,
+        "relative_vertical_force_imbalance": 2.9809488211185453e-13
+      },
+      "geometry": {
+        "area": 0.8472222222222221,
+        "enclosed_volume": 0.042361111111111044,
+        "extrusion_thickness": 0.05
+      },
+      "validation": {
+        "attachment_added_area": 0.05555555555555555,
+        "attachment_added_cells": 8,
+        "boundary_loop_count": 3,
+        "consistently_oriented": true,
+        "positive_volume": true,
+        "realized_area_fraction": 0.42361111111111105,
+        "retained_density_cells": 114,
+        "triangle_count": 788,
+        "volume_relative_error": 1.4742305736825851e-15,
+        "watertight": true
+      }
+    },
+    {
+      "dimension": 3,
+      "treatment": "low",
+      "updates": 20,
+      "objective": 0.1700507466251653,
+      "gray_fraction": 0.3333333333333333,
+      "volume_fraction": 0.400000000000001,
+      "max_design_change": 0.027415834528293104,
+      "regularization_weight": 0.01,
+      "realization_exit_code": 0,
+      "solid_reanalysis": {
+        "schema_version": 1,
+        "analysis": "solid_only_elasticity_3d",
+        "material_model": "three_dimensional_linear_elasticity",
+        "dimensions": [
+          12,
+          6,
+          6
+        ],
+        "dofs": 1170,
+        "retained_voxels": 192,
+        "compliance": 0.11557424115046049,
+        "maximum_displacement": 2.9413665951759826,
+        "applied_vertical_force": -0.03999999999999998,
+        "vertical_support_reaction": 0.040000000000004476,
+        "relative_free_residual": 8.899875429705247e-16,
+        "relative_vertical_force_imbalance": 4.496403249731884e-15
+      },
+      "geometry": {
+        "attachment_added_voxel_count": 24,
+        "boundary_triangle_count": 688,
+        "enclosed_volume": 0.8888888888888901,
+        "retained_voxel_count": 192,
+        "surface_area": 9.555555555555701,
+        "threshold_retained_voxel_count": 168
+      },
+      "validation": {
+        "consistently_oriented": true,
+        "positive_volume": true,
+        "thresholded_cells_equal_surface_volume": true,
+        "vertex_manifold": true,
+        "volume_relative_error": 1.3739009929736312e-15,
+        "watertight": true
+      }
+    },
+    {
+      "dimension": 3,
+      "treatment": "high",
+      "updates": 20,
+      "objective": 0.20189718165162313,
+      "gray_fraction": 0.3888888888888889,
+      "volume_fraction": 0.40000000000000085,
+      "max_design_change": 0.0826267053026184,
+      "regularization_weight": 0.03,
+      "realization_exit_code": 0,
+      "solid_reanalysis": {
+        "schema_version": 1,
+        "analysis": "solid_only_elasticity_3d",
+        "material_model": "three_dimensional_linear_elasticity",
+        "dimensions": [
+          12,
+          6,
+          6
+        ],
+        "dofs": 1179,
+        "retained_voxels": 196,
+        "compliance": 0.11268594161462572,
+        "maximum_displacement": 2.8691592548466835,
+        "applied_vertical_force": -0.03999999999999998,
+        "vertical_support_reaction": 0.04000000000000497,
+        "relative_free_residual": 1.3809897805907429e-15,
+        "relative_vertical_force_imbalance": 4.989064716909297e-15
+      },
+      "geometry": {
+        "attachment_added_voxel_count": 20,
+        "boundary_triangle_count": 688,
+        "enclosed_volume": 0.9074074074074083,
+        "retained_voxel_count": 196,
+        "surface_area": 9.555555555555701,
+        "threshold_retained_voxel_count": 176
+      },
+      "validation": {
+        "consistently_oriented": true,
+        "positive_volume": true,
+        "thresholded_cells_equal_surface_volume": true,
+        "vertex_manifold": true,
+        "volume_relative_error": 1.2235110883624177e-15,
+        "watertight": true
+      }
+    },
+    {
+      "dimension": 3,
+      "treatment": "linear",
+      "updates": 20,
+      "objective": 0.20203670955486874,
+      "gray_fraction": 0.37962962962962965,
+      "volume_fraction": 0.4000000000000012,
+      "max_design_change": 0.08025324417097279,
+      "regularization_weight": 0.03,
+      "realization_exit_code": 0,
+      "solid_reanalysis": {
+        "schema_version": 1,
+        "analysis": "solid_only_elasticity_3d",
+        "material_model": "three_dimensional_linear_elasticity",
+        "dimensions": [
+          12,
+          6,
+          6
+        ],
+        "dofs": 1179,
+        "retained_voxels": 196,
+        "compliance": 0.11268594161462572,
+        "maximum_displacement": 2.8691592548466835,
+        "applied_vertical_force": -0.03999999999999998,
+        "vertical_support_reaction": 0.04000000000000497,
+        "relative_free_residual": 1.3809897805907429e-15,
+        "relative_vertical_force_imbalance": 4.989064716909297e-15
+      },
+      "geometry": {
+        "attachment_added_voxel_count": 20,
+        "boundary_triangle_count": 688,
+        "enclosed_volume": 0.9074074074074083,
+        "retained_voxel_count": 196,
+        "surface_area": 9.555555555555701,
+        "threshold_retained_voxel_count": 176
+      },
+      "validation": {
+        "consistently_oriented": true,
+        "positive_volume": true,
+        "thresholded_cells_equal_surface_volume": true,
+        "vertex_manifold": true,
+        "volume_relative_error": 1.2235110883624177e-15,
+        "watertight": true
+      }
+    }
+  ]
+}

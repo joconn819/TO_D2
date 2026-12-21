@@ -2207,6 +2207,7 @@ namespace topd2
       };
 
       std::vector<ElasticityLinearSolveRecord> linear_solve_history;
+      std::vector<double> regularization_design_gradient;
       unsigned int linear_solve_evaluation = 0;
       unsigned int linear_solve_optimization_iteration = 0;
       std::string linear_solve_phase = "initial_design";
@@ -2375,9 +2376,9 @@ namespace topd2
               Kokkos::create_mirror_view_and_copy(
                 Kokkos::HostSpace(), design_sensitivity);
             evaluation.compliance += value;
+            regularization_design_gradient.resize(n_cells);
             for (unsigned int i = 0; i < n_cells; ++i)
-              evaluation.sensitivities[i] +=
-                host_regularization_sensitivity(i);
+              regularization_design_gradient[i] = host_regularization_sensitivity(i);
           }
         return evaluation;
       };
@@ -2678,6 +2679,14 @@ namespace topd2
                     host_active(i) = host_full(role_mapping.active_cells[i]);
                   Kokkos::deep_copy(design_sensitivity, host_active);
                 }
+            }
+          if (!regularization_design_gradient.empty())
+            {
+              auto host_gradient = Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design_sensitivity);
+              for (unsigned int i = 0; i < n_design; ++i)
+                host_gradient(i) += regularization_design_gradient[i];
+              Kokkos::deep_copy(design_sensitivity, host_gradient);
             }
           if (topd2::is_binary_design_optimizer(optimizer_type))
             {
@@ -3489,6 +3498,7 @@ namespace topd2
       unsigned int linear_solve_evaluation = 0;
       unsigned int linear_solve_optimization_iteration = 0;
       std::string linear_solve_phase = "initial_design";
+      std::vector<double> regularization_design_gradient;
       auto evaluate_current_design = [&]() {
         if (sensitivity_filter)
           Kokkos::deep_copy(unprojected, design);
@@ -3533,9 +3543,9 @@ namespace topd2
               Kokkos::create_mirror_view_and_copy(
                 Kokkos::HostSpace(), design_sensitivity);
             evaluation.compliance += value;
+            regularization_design_gradient.resize(n_cells);
             for (unsigned int i = 0; i < n_cells; ++i)
-              evaluation.sensitivities[i] +=
-                host_regularization_sensitivity(i);
+              regularization_design_gradient[i] = host_regularization_sensitivity(i);
           }
         return evaluation;
       };
@@ -3648,6 +3658,14 @@ namespace topd2
             }
           else
             filter.apply_transpose(physical_sensitivity, design_sensitivity);
+          if (!regularization_design_gradient.empty())
+            {
+              auto host_gradient = Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design_sensitivity);
+              for (unsigned int i = 0; i < n_cells; ++i)
+                host_gradient(i) += regularization_design_gradient[i];
+              Kokkos::deep_copy(design_sensitivity, host_gradient);
+            }
           time_optimizer_update([&]() { update_design(optimizer_type,
                                optimality_criteria,
                                moving_asymptotes,

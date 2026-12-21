@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — regularization schedule.** Corrected the 2D
+elasticity regularization gradient chain. Independent two-update checks
+pass with and without projection on both backends. Matched solid screens
+remain unconverged at 20 updates. See the
+[report](benchmarks/elasticity-regularization-gradient.md).
+
 **December 21 checkpoint — regional projection.** Generated 2D elasticity
 roles now support robust projection with OC and MMA. Independent gradient
 and first OC update checks pass on Serial and CUDA. See the
