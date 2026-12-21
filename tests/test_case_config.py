@@ -14,6 +14,25 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_physical_volume_bounds(self):
+        path = ROOT / "cases/volume-bound-elasticity-2d.json"
+        case = json.loads(path.read_text())
+        resolved = load_case(path)
+        self.assertAlmostEqual(resolved["optimization"]["volume_fraction"], 0.3)
+        self.assertEqual(resolved["constraints"], [])
+        self.assertEqual(len(resolved["volume_constraints"]), 2)
+        for bounds in (
+            [{"type": "volume", "upper_bound": 0}],
+            [{"type": "volume_fraction", "upper_bound": 1.1}],
+            [{"type": "volume", "upper_bound": float("nan")}],
+            [{"type": "volume", "upper_bound": 0.5}] * 2,
+            [{"type": "volume", "upper_bound": 0.5, "scale": 1}],
+        ):
+            with self.subTest(bounds=bounds):
+                case["constraints"] = bounds
+                with self.assertRaises(CaseConfigError):
+                    load_case(self.write_case(case))
+
     def test_displacement_magnitude_validation(self):
         path = ROOT / "cases/elasticity-displacement-magnitude-2d.json"
         case = json.loads(path.read_text())

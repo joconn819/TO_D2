@@ -1,0 +1,32 @@
+# Physical volume bounds
+
+Generated rectangular and box cases without fixed roles accept
+`{"type":"volume","upper_bound":0.6}` and
+`{"type":"volume_fraction","upper_bound":0.35}` in `constraints`.
+The physical bound uses the case mesh length squared in 2D and cubed in 3D.
+The tightest bound, including `optimization.volume_fraction`, is applied through
+the existing volume inequality. Each type may appear once. Bounds must be
+positive and finite, and fraction bounds cannot exceed one.
+
+Successful generated-domain runs write `<name>.volumes.json` with the domain
+measure, material measure, fraction and each explicit constraint's signed
+residual. A nonpositive residual satisfies the upper bound. Fixed-role and
+imported-domain volume bounds remain unsupported.
+
+Three-update Q1 pilots on Serial and CUDA check a 2×1 elasticity domain with
+a physical bound of 0.6 and a unit 3D heat domain with a physical bound of
+0.32. Independent integration of the exported cell densities agrees with
+the reported material measure within 8.4e-9. Both cases also declare a
+fraction bound of 0.35. These are wiring checks and do not establish convergence.
+
+Reproduce with the configured executables, adjusting their output directory
+to match the CMake cache.
+
+```bash
+build/reference-venv/bin/python benchmarks/check_volume_bounds.py \
+  --backend serial --executable build/repo-serial/projection-bin/topd2 \
+  --output /tmp/volume-serial
+build/reference-venv/bin/python benchmarks/check_volume_bounds.py \
+  --backend cuda --executable build/repo-cuda/projection-bin/topd2 \
+  --output /tmp/volume-cuda
+```

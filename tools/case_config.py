@@ -2303,6 +2303,44 @@ def load_case(path):
     if resolved["backend"] not in {"serial", "cuda"}:
         raise CaseConfigError("backend must be serial or cuda")
 
+    constraints = resolved["constraints"]
+    if not isinstance(constraints, list):
+        raise CaseConfigError("constraints must be an array")
+    volume_types = ("volume", "volume_fraction")
+    volume_bounds = [item for item in constraints if isinstance(item, dict)
+                     and item.get("type") in volume_types]
+    if volume_bounds:
+        mesh = resolved["mesh"]
+        dimension = resolved["dimension"]
+        if (dimension not in (2, 3) or mesh["type"] !=
+                ("generated_rectangle" if dimension == 2 else "generated_box")
+                or resolved["domain_regions"]):
+            raise CaseConfigError("volume bounds currently require a generated domain without fixed roles")
+        lengths = [mesh[k] for k in (("width", "height") if dimension == 2 else
+                                      ("width", "height", "depth"))]
+        if any(not _finite_number(x) or x <= 0 for x in lengths):
+            raise CaseConfigError("volume bounds require positive finite domain dimensions")
+        domain_volume = math.prod(lengths)
+        if not math.isfinite(domain_volume) or domain_volume <= 0:
+            raise CaseConfigError("volume bounds require a finite domain measure")
+        seen = set()
+        fraction = resolved["optimization"]["volume_fraction"]
+        if not _finite_number(fraction):
+            raise CaseConfigError("optimization.volume_fraction must be finite")
+        for bound in volume_bounds:
+            kind = bound["type"]
+            if (kind in seen or set(bound) != {"type", "upper_bound"} or
+                    not _finite_number(bound["upper_bound"]) or bound["upper_bound"] <= 0 or
+                    (kind == "volume_fraction" and bound["upper_bound"] > 1)):
+                raise CaseConfigError("volume bounds require unique types and positive finite upper_bound")
+            seen.add(kind)
+            converted = bound["upper_bound"] / domain_volume if kind == "volume" else bound["upper_bound"]
+            fraction = min(fraction, converted)
+        resolved["optimization"]["volume_fraction"] = fraction
+        resolved["volume_constraints"] = volume_bounds
+        constraints = [item for item in constraints if item not in volume_bounds]
+        resolved["constraints"] = constraints
+
     if resolved["physics"] == "heat" and "response" not in case:
         resolved["response"]["type"] = "thermal_compliance"
     response = resolved["response"]
@@ -2400,8 +2438,6 @@ def load_case(path):
             raise CaseConfigError("response.region bounds must be ordered inside the domain")
 
     constraints = resolved["constraints"]
-    if not isinstance(constraints, list):
-        raise CaseConfigError("constraints must be an array")
     if constraints:
         if resolved["physics"] == "heat" and len(constraints) > 1:
             raise CaseConfigError("heat currently supports one response inequality alongside volume")

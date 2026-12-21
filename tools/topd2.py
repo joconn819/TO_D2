@@ -316,6 +316,31 @@ def _regional_volumes(role_map, design_fraction, minimum_density):
     }
 
 
+def _generated_volumes(case, fraction):
+    """Measure material volume on a generated rectangular domain."""
+    dimension = case["dimension"]
+    keys = ("width", "height") if dimension == 2 else ("width", "height", "depth")
+    domain = math.prod(case["mesh"][key] for key in keys)
+    material = domain * fraction
+    measures = []
+    for bound in case.get("volume_constraints", []):
+        value = material if bound["type"] == "volume" else fraction
+        measures.append({**bound, "value": value, "residual": value - bound["upper_bound"]})
+    return {
+        "schema_version": 1,
+        "volume_units": "case mesh length squared" if dimension == 2 else "case mesh length cubed",
+        "design_domain": domain,
+        "design_material": material,
+        "fixed_solid": 0.0,
+        "keepout": 0.0,
+        "total_domain": domain,
+        "total_material": material,
+        "keepout_ersatz_density_volume": 0.0,
+        "volume_fraction": fraction,
+        "constraints": measures,
+    }
+
+
 def _stage_initial_design(case, case_path, output_directory):
     """Copy a validated structured initial field and write its indexed CSV."""
     filename = case["optimization"]["initial_design_file"]
@@ -1856,12 +1881,17 @@ def main():
     else:
         application_result = subprocess.run(timed_command, check=False)
     summary_path = Path(str(output_prefix) + ".optimization.json")
-    if application_result.returncode == 0 and role_map is not None and summary_path.is_file():
+    if application_result.returncode == 0 and summary_path.is_file():
         summary = json.loads(summary_path.read_text(encoding="utf-8"))
-        volumes = _regional_volumes(
-            role_map, summary["volume_fraction"], case["optimization"]["minimum_density"])
-        Path(str(output_prefix) + ".volumes.json").write_text(
-            json.dumps(volumes, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        volumes = None
+        if role_map is not None:
+            volumes = _regional_volumes(
+                role_map, summary["volume_fraction"], case["optimization"]["minimum_density"])
+        elif case["mesh"]["type"] in ("generated_rectangle", "generated_box"):
+            volumes = _generated_volumes(case, summary["volume_fraction"])
+        if volumes is not None:
+            Path(str(output_prefix) + ".volumes.json").write_text(
+                json.dumps(volumes, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     design_csv_path = Path(str(output_prefix) + ".design.csv")
     if (application_result.returncode == 0 and args.design_output == "final" and
             design_csv_path.is_file()):

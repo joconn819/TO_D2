@@ -1,0 +1,56 @@
+{
+  "name": "volume-bound-elasticity-2d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 8,
+    "ny": 4,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "vertical_traction": -1.0,
+    "patch": {
+      "center_y": 0.5,
+      "width_y": 0.2
+    }
+  },
+  "response": {
+    "type": "compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 3,
+    "filter_radius": 0.25,
+    "design_filter": "two_field_density",
+    "move_limit": 0.15,
+    "change_tolerance": 0.0
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "results"
+  },
+  "operator_representation": "matrix_free",
+  "constraints": [
+    {
+      "type": "volume",
+      "upper_bound": 0.6
+    },
+    {
+      "type": "volume_fraction",
+      "upper_bound": 0.35
+    }
+  ]
+}

@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — physical volume.** Generated 2D/3D cases
+accept physical-volume and fraction upper bounds and report their residuals.
+Independent VTU integration agrees within 8.4e-9 on Serial and CUDA.
+See the [report](benchmarks/volume-bounds.md). Imported and fixed-role bounds
+remain open.
+
 **December 21 checkpoint — heat KS objectives.** Generated 2D and 3D
 heat cases now minimize named-region KS maximum temperature with MMA.
 Independent Q1 responses and directional derivatives pass on Serial and CUDA.
