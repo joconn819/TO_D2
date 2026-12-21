@@ -56,7 +56,10 @@ class LBracketStress3DCaseTests(unittest.TestCase):
             ("load", "vertical_resultant", -2),
             ("optimization", "penalty", 2),
             ("optimization", "iterations", 201),
-            ("realization", "enabled", True),
+            ("realization", "enabled", 1),
+            ("realization", "threshold", 0),
+            ("realization", "threshold", 1.1),
+            ("realization", "solid_refinement_level", 2),
             ("outputs", "density_field", "invalid"),
         ]:
             with self.subTest(section=section, key=key):
@@ -65,6 +68,14 @@ class LBracketStress3DCaseTests(unittest.TestCase):
                 with self.assertRaises(CaseConfigError):
                     self.load()
                 self.case[section] = original
+
+    def test_solid_grid_cap(self):
+        self.case["realization"] = {"enabled": True, "threshold": .35,
+                                    "solid_refinement_level": 1}
+        self.assertTrue(self.load()["realization"]["enabled"])
+        self.case["mesh"].update(nx=40, ny=40, nz=4)
+        with self.assertRaisesRegex(CaseConfigError, "solid refinement"):
+            self.load()
 
     def test_reject_invalid_stress(self):
         self.case["constraints"][0]["ks_parameter"] = 0

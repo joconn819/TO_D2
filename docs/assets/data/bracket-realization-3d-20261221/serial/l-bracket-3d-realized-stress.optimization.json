@@ -1,0 +1,20 @@
+{
+  "density_csv": "/tmp/bracket-realization-final/serial/l-bracket-3d-realized-stress.density.csv",
+  "dofs": 2673,
+  "final_compliance": 3860.2043678640935,
+  "final_ks_von_mises_stress": 174.23818753130269,
+  "history_csv": "/tmp/bracket-realization-final/serial/l-bracket-3d-realized-stress.history.csv",
+  "initial_compliance": 8335.098798545412,
+  "initial_ks_von_mises_stress": 145.19957457613438,
+  "iterations": 20,
+  "maximum_design_change": 0.00031250000000004885,
+  "normalized_stress_residual": -8.966694445188081e-06,
+  "relative_residual": 8.621038634648233e-11,
+  "sample_count": 3616,
+  "solid_reanalysis": "/tmp/bracket-realization-final/serial/l-bracket-3d-realized-stress.solid.json",
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "volume_normalized_log_mean_exp",
+  "stress_scale": 145.1995745762679,
+  "stress_upper_bound": 174.23948949152148,
+  "volume_fraction": 0.3995585718187428
+}

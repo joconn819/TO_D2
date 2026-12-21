@@ -1,0 +1,57 @@
+{
+  "attachments": [],
+  "format": "TO_D2_VOXEL_REALIZATION",
+  "geometry": {
+    "attachment_added_voxel_count": 0,
+    "boundary_triangle_count": 1196,
+    "enclosed_volume": 0.07650000000000014,
+    "retained_voxel_count": 306,
+    "surface_area": 2.224999999999975,
+    "threshold_retained_voxel_count": 306
+  },
+  "mask_artifact": {
+    "array_order": "mask[z][y][x]",
+    "byte_count": 800,
+    "file": "l-bracket-3d-realized-stress.mask.bin",
+    "format": "uint8_binary",
+    "sha256": "b40f2307a1a05ba09909d152eb001c8692eea25c2fd675a008ab1b5fe8ebeeb6"
+  },
+  "mesh": {
+    "array_order": "density[z][y][x]",
+    "dimensions": [
+      20,
+      20,
+      2
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "physical_dimensions": [
+      1.0,
+      1.0,
+      0.2
+    ],
+    "spacing": [
+      0.05,
+      0.05,
+      0.1
+    ]
+  },
+  "method": "thresholded_grid_aligned_voxel_boundary",
+  "schema_version": 1,
+  "source_field": "density",
+  "source_run_id": "l-bracket-3d-realized-stress",
+  "threshold": 0.35,
+  "threshold_operator": "greater_than_or_equal_to",
+  "units": "m",
+  "validation": {
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "thresholded_cells_equal_surface_volume": true,
+    "vertex_manifold": true,
+    "volume_relative_error": 1.6326809185664064e-15,
+    "watertight": true
+  }
+}

@@ -7,7 +7,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "benchmarks"))
 try:
-    from l_bracket_realized_3d import evaluate
+    from l_bracket_realized_3d import evaluate, solid_response
 except ModuleNotFoundError as error:
     if error.name not in ("numpy", "scipy"):
         raise
@@ -25,6 +25,30 @@ class RealizedSolidTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not face connected"):
             evaluate(self.density, 20, 2, .5)
 
+    def test_export_matches_refined_analysis_and_preserves_attachments(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prefix = Path(directory) / "bracket"
+            result = evaluate(self.density, 20, 2, .3, refinement=2, output_prefix=prefix)
+            from extrude import read_ascii_stl, validate_closed_surface
+            from voxel_realization import read_voxel_realization_record
+            record = read_voxel_realization_record(prefix.with_suffix(".realization.json"))
+            self.assertTrue(record["validation"]["watertight"])
+            volume = validate_closed_surface(read_ascii_stl(prefix.with_suffix(".stl")))
+            self.assertAlmostEqual(volume, result["solid_volume"])
+            mask = prefix.with_suffix(".mask.bin").read_bytes()
+            self.assertEqual(sum(mask) * 8, result["solid_cells"])
+            self.assertEqual(len(mask), 800)
+            self.assertEqual(len(result["attachment_cells_xyz"]["clamp_y_1"]), 16)
+            self.assertEqual(len(result["attachment_cells_xyz"]["traction_y_0.4"]), 2)
+            for cells in result["attachment_cells_xyz"].values():
+                for i, j, k in cells:
+                    self.assertEqual(mask[(k * 20 + j) * 20 + i], 1)
+            for k in range(2):
+                for j in range(8, 20):
+                    self.assertFalse(any(mask[(k*20+j)*20+8:(k*20+j+1)*20]))
+            self.assertLess(result["force_imbalance"], 1e-8)
+            self.assertLess(result["moment_imbalance"], 1e-8)
+
     def test_full_solid_matches_scaled_native_response(self):
         with self.density.open() as stream:
             rows = list(csv.DictReader(stream))
@@ -38,6 +62,23 @@ class RealizedSolidTests(unittest.TestCase):
             result = evaluate(stream.name, 20, 2, 1)
         expected = 8335.098798547948 * (.001 + .999*.4**3)
         self.assertAlmostEqual(result["compliance"]/expected, 1, places=9)
+
+    def test_signed_solid_ks_and_normalization(self):
+        import numpy as np
+        vm = np.array([4., 4.])
+        principal = np.array([[-3., 0., 5.], [-3., 0., 5.]])
+        for kind, value in (("maximum_von_mises", 4.), ("maximum_principal", 5.),
+                            ("minimum_principal", -3.)):
+            spec = {"type": f"ks_{kind}_stress", "ks_parameter": 2., "scale": 1.,
+                    "lower_bound" if value < 0 else "upper_bound": value}
+            conservative = solid_response(vm, principal, spec)
+            self.assertAlmostEqual(abs(conservative["value"]), abs(value) + np.log(2)/2)
+            self.assertFalse(conservative["ks_feasible"])
+            self.assertTrue(conservative["sampled_extreme_feasible"])
+            spec["aggregation"] = "volume_normalized_log_mean_exp"
+            normalized = solid_response(vm, principal, spec)
+            self.assertEqual(normalized["value"], value)
+            self.assertTrue(normalized["ks_feasible"])
 
     def test_fixed_mask_subdivision(self):
         coarse = evaluate(self.density, 20, 2, .3)

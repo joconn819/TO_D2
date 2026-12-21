@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3D case realization.** The bracket runner now
+exports the connected anchored mask and STL, then checks full-material Q1
+equilibrium, signed stress responses and volume. Serial and CUDA produce
+identical solids at 0.35. The 20-update density designs meet their bounds,
+but the solid fails both volume and stress. See the [report and commands](benchmarks/l-bracket-3d-case-realization.md)
+and [archive](docs/assets/data/bracket-realization-3d-20261221/). The Python
+suite ran 445 tests with seven skips. Next check whether any uniform threshold
+can preserve the attachments within budget for the 2D and 3D designs.
+
 **December 21 checkpoint — bridge solid stress.** All 16 threshold and
 grid combinations pass surface and equilibrium checks. Sampled von Mises
 peaks increase on both refined designs at threshold 0.5. See the

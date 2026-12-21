@@ -2,7 +2,6 @@
 """Independent Q1 sharp-solid stress check for a thresholded 3D L-bracket."""
 
 import argparse
-import csv
 import json
 import math
 from pathlib import Path
@@ -18,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from compare_l_bracket_stress_3d import read_density
 
 
-def evaluate(path, n, nz, threshold, refinement=1):
+def retained_mask(path, n, nz, threshold, refinement=1):
+    """Threshold active cells and retain the face-connected clamp and load."""
     if n not in (20, 40, 60) or not 1 <= nz <= 6 or n*n*nz > 21600:
         raise ValueError("grid exceeds the bounded pilot")
     if not 0 < threshold <= 1:
@@ -42,7 +42,44 @@ def evaluate(path, n, nz, threshold, refinement=1):
         raise ValueError("support and load anchors are not face connected")
     keep = components == anchor_components[0]
     removed = int(np.count_nonzero(mask & ~keep))
-    mask = keep
+    return keep, {"active_cells": len(density), "initial_face_components": count,
+                  "removed_unanchored_cells": removed, "added_anchor_cells": added,
+                  "attachment_cells_xyz": {
+                      "clamp_y_1": np.argwhere(anchors & (np.arange(n)[None, :, None] == n-1)).tolist(),
+                      "traction_y_0.4": np.argwhere(anchors & (np.arange(n)[None, :, None] == 2*n//5-1)).tolist(),
+                  }}
+
+
+def solid_response(vm, principal, specification):
+    """Evaluate the requested signed KS on retained regional samples."""
+    kind = specification["type"]
+    samples = {"ks_maximum_von_mises_stress": vm,
+               "ks_maximum_principal_stress": principal[..., 2],
+               "ks_minimum_principal_stress": principal[..., 0]}[kind]
+    sign = -1 if kind == "ks_minimum_principal_stress" else 1
+    beta = specification["ks_parameter"]
+    aggregation = specification.get("aggregation", "conservative_maximum")
+    extreme = float(np.max(sign * samples))
+    total = float(np.exp(beta * (sign * samples - extreme)).sum())
+    if aggregation == "volume_normalized_log_mean_exp":
+        total /= samples.size
+    response = sign * (extreme + math.log(total) / beta)
+    result = dict(type=kind, aggregation=aggregation, ks_parameter=beta,
+                  value=response, sampled_extreme=sign * extreme, sample_count=int(samples.size))
+    key = "lower_bound" if sign < 0 else "upper_bound"
+    if key in specification:
+        bound = specification[key]
+        residual = sign * (response - bound) / specification["scale"]
+        result.update({key: bound}, normalized_residual=residual,
+                      ks_feasible=residual <= 1e-6,
+                      sampled_extreme_feasible=extreme <= sign * bound)
+    return result
+
+
+def evaluate(path, n, nz, threshold, refinement=1, *, output_prefix=None,
+             stress_specification=None):
+    mask, metadata = retained_mask(path, n, nz, threshold, refinement)
+    source_mask = mask
     source_shape = [n, n, nz]
     if refinement > 1:
         # Subdivide the accepted sharp mask without changing its geometry.
@@ -79,6 +116,11 @@ def evaluate(path, n, nz, threshold, refinement=1):
     residual = matrix @ u - force
     relative = float(np.linalg.norm(residual[free])/np.linalg.norm(force[free]))
     balance = float(abs(residual[fixed[fixed % 3 == 1]].sum()+force.sum()))
+    reactions = np.zeros_like(force)
+    reactions[fixed] = residual[fixed]
+    external = (force + reactions).reshape(-1, 3)
+    force_error = float(np.linalg.norm(external.sum(axis=0)))
+    moment_error = float(np.linalg.norm(np.cross(coords * spacing, external).sum(axis=0)))
     strain = np.einsum("qai,ci->cqa", b, u[dofs])
     stress = np.einsum("ab,cqb->cqa", d, strain)
     vm, _ = von_mises(stress)
@@ -90,13 +132,14 @@ def evaluate(path, n, nz, threshold, refinement=1):
                        (np.hypot(x-.975, y-.4) >= .1))
     if not np.any(response_region):
         raise ValueError("empty optimization stress sampling region")
-    if not math.isfinite(relative) or relative > 1e-8 or balance > 1e-8:
+    if not all(math.isfinite(v) and v <= 1e-8
+               for v in (relative, force_error, moment_error)):
         raise ValueError("solid equilibrium gate failed")
-    return {"threshold": threshold, "box_shape": [n, n, nz],
+    result = {"threshold": threshold, "box_shape": [n, n, nz],
             "source_box_shape": source_shape, "refinement": refinement,
-            "active_cells": len(density), "solid_cells": len(origins),
-            "initial_face_components": count, "removed_unanchored_cells": removed,
-            "added_anchor_cells": added, "dofs": size, "sample_count": int(vm.size),
+            **metadata, "solid_cells": len(origins),
+            "force_imbalance": force_error, "moment_imbalance": moment_error,
+            "dofs": size, "sample_count": int(vm.size),
             "maximum_sampled_von_mises_stress": float(vm.max()),
             "peak_sample_xyz": sample_points[peak_cell, peak_q].tolist(),
             "optimization_region_sampled_maximum": float(vm[response_region].max()),
@@ -112,6 +155,31 @@ def evaluate(path, n, nz, threshold, refinement=1):
             "solid_volume": float(len(origins)*np.prod(spacing)),
             "stress_sampling": "all solid cells, eight Q1 Gauss points per cell",
             "continuous_peak_bound": False}
+    if stress_specification is not None:
+        result["solid_region_response"] = solid_response(
+            vm[response_region], principal[response_region], stress_specification)
+    if output_prefix is not None:
+        # The voxel exporter receives the final binary mask. The physical load
+        # is on the notch, so a bounding-box face attachment would be incorrect.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "realization"))
+        from density_grid_3d import DensityGrid3D
+        from voxel_realization import realize_vtu_to_voxel_solid
+        nx, ny, depth = source_shape
+        grid = DensityGrid3D(nx, ny, depth, (0., 0., 0.),
+                             (1./nx, 1./ny, .2/depth), (1., 1., .2),
+                             source_mask.transpose(2, 1, 0).astype(float).tolist())
+        prefix = str(output_prefix)
+        exported = realize_vtu_to_voxel_solid(
+            grid, stl_path=prefix+".stl", record_path=prefix+".realization.json",
+            mask_path=prefix+".mask.bin", source_run_id=Path(prefix).name,
+            units="m", threshold=threshold)
+        volume = exported.record["geometry"]["enclosed_volume"]
+        if not math.isclose(volume, result["solid_volume"], rel_tol=1e-10):
+            raise ValueError("STL and solid analysis volumes disagree")
+        result.update(stl=exported.stl_path.name, mask=exported.mask_path.name,
+                      realization_record=exported.record_path.name,
+                      geometry_input="anchored and cleaned binary mask")
+    return result
 
 
 def main():

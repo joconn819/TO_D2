@@ -398,6 +398,17 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
     write_density = (args.density_output or case["outputs"]["density_field"]) != "none"
     resolved = deepcopy(case)
     resolved["backend"] = backend
+    solid = resolved["realization"]
+    if args.no_realization:
+        solid["enabled"] = False
+    if solid["enabled"]:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
+        try:
+            from l_bracket_realized_3d import evaluate
+        except ModuleNotFoundError as error:
+            if error.name not in ("numpy", "scipy"):
+                raise
+            parser.error("3D L-bracket solid reanalysis requires NumPy and SciPy")
     resolved["outputs"]["directory"] = str(directory)
     resolved["outputs"]["density_field"] = "final" if write_density else "none"
     Path(str(prefix) + ".resolved.json").write_text(
@@ -456,6 +467,21 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             density_path = Path(str(prefix) + ".density.csv")
             shutil.copyfile(str(native) + ".density.csv", density_path)
             result["density_csv"] = str(density_path)
+        if solid["enabled"]:
+            try:
+                report = evaluate(str(native) + ".density.csv", mesh["nx"], mesh["nz"],
+                                  solid["threshold"], 1 << solid["solid_refinement_level"],
+                                  output_prefix=prefix, stress_specification=stress)
+            except (ValueError, RuntimeError, MemoryError) as error:
+                parser.error(f"3D L-bracket solid reanalysis failed: {error}")
+            fraction = report["solid_volume"] / .128
+            report.update(volume_fraction=fraction, target_volume_fraction=opt["volume_fraction"],
+                          volume_fraction_residual=fraction-opt["volume_fraction"],
+                          volume_feasible=fraction <= opt["volume_fraction"] + 1.e-9)
+            solid_path = Path(str(prefix) + ".solid.json")
+            solid_path.write_text(json.dumps(report, indent=2, sort_keys=True,
+                                             allow_nan=False) + "\n", encoding="utf-8")
+            result["solid_reanalysis"] = str(solid_path)
     # The notch is absent from the analysis mesh and the design field.
     volumes = _generated_volumes(case, result["volume_fraction"], .128)
     Path(str(prefix) + ".volumes.json").write_text(

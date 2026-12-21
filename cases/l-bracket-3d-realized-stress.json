@@ -1,0 +1,55 @@
+{
+  "name": "l-bracket-3d-realized-stress",
+  "physics": "elasticity",
+  "benchmark": "l_bracket_stress_3d_pilot",
+  "dimension": 3,
+  "formulation": "NAND",
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 20,
+    "ny": 20,
+    "nz": 2,
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "width": 1.0,
+    "height": 1.0,
+    "depth": 0.2
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.25
+  },
+  "load": {
+    "vertical_resultant": -1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 20,
+    "filter_radius": 0.075,
+    "move_limit": 0.02
+  },
+  "constraints": [
+    {
+      "type": "ks_maximum_von_mises_stress",
+      "upper_bound": 174.23948949152148,
+      "scale": 145.1995745762679,
+      "ks_parameter": 2.0,
+      "aggregation": "volume_normalized_log_mean_exp"
+    }
+  ],
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "realization": {
+    "enabled": true,
+    "threshold": 0.35
+  }
+}

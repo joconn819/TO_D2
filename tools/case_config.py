@@ -1297,7 +1297,7 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
                          "move_limit", "design_filter", "material_interpolation",
                          "penalty", "minimum_density", "minimum_stiffness_ratio"},
         "response": {"type", "ks_parameter", "aggregation"},
-        "realization": {"enabled"},
+        "realization": {"enabled", "threshold", "solid_refinement_level"},
         "outputs": {"directory", "density_field"},
     }
     top = {"name", "schema_version", "physics", "benchmark", "formulation",
@@ -1352,11 +1352,17 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
             resolved["discretization"]["polynomial_degree"] != 1 or
             opt["design_filter"] != "two_field_density" or
             opt["material_interpolation"] != "SIMP" or opt["penalty"] != 3. or
-            opt["minimum_density"] != .001 or opt["minimum_stiffness_ratio"] != .001
-            or resolved["realization"]["enabled"] is not False):
+            opt["minimum_density"] != .001 or opt["minimum_stiffness_ratio"] != .001):
         raise CaseConfigError("3D L-bracket pilot requires unit modulus, nu=0.25, "
-                              "unit downward resultant, Q1, compliance, fixed SIMP "
-                              "and no realization")
+                              "unit downward resultant, Q1 and fixed SIMP")
+    solid = resolved["realization"]
+    level = solid["solid_refinement_level"]
+    if (type(solid["enabled"]) is not bool or not _finite_number(solid["threshold"])
+            or not 0 < solid["threshold"] <= 1):
+        raise CaseConfigError("3D L-bracket realization requires boolean enabled and threshold in (0,1]")
+    if (type(level) is not int or level not in (0, 1) or
+            n * (1 << level) > 60 or nz * (1 << level) > 6):
+        raise CaseConfigError("3D L-bracket solid refinement exceeds the 60×60×6 pilot")
     if (type(opt["iterations"]) is not int or not 1 <= opt["iterations"] <= 200
             or not _finite_number(opt["volume_fraction"]) or not .001 < opt["volume_fraction"] < 1
             or not _finite_number(opt["filter_radius"]) or opt["filter_radius"] < 0
