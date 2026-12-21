@@ -1,0 +1,34 @@
+{
+  "right": {
+    "initial": {
+      "native": 40.39434019650151,
+      "reference": 40.39434019650076,
+      "relative_error": 1.8645565102482787e-14,
+      "sink_heat_rate": 1.9999999999999827,
+      "boundary_heat": 0.5
+    },
+    "final": {
+      "native": 35.18847131109564,
+      "reference": 35.188471342320085,
+      "relative_error": 8.873487278137036e-10,
+      "sink_heat_rate": 1.9999999999999967,
+      "boundary_heat": 0.5
+    }
+  },
+  "upper": {
+    "initial": {
+      "native": 23.840532718325633,
+      "reference": 23.84053271832512,
+      "relative_error": 2.145886485808368e-14,
+      "sink_heat_rate": 1.4749999999999868,
+      "boundary_heat": 0.2749999999999999
+    },
+    "final": {
+      "native": 12.620589645988206,
+      "reference": 12.62058959081318,
+      "relative_error": 4.371826276352444e-09,
+      "sink_heat_rate": 1.474999999999997,
+      "boundary_heat": 0.2749999999999999
+    }
+  }
+}

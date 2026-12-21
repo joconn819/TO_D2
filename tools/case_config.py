@@ -3716,10 +3716,10 @@ def load_case(path):
                 if (not isinstance(load_case, dict) or
                         not required_case_fields.issubset(load_case) or
                         set(load_case) - required_case_fields -
-                        {"sink_patch", "sampled_source"}):
+                        {"sink_patch", "sampled_source", "boundary_fluxes"}):
                     raise CaseConfigError(
                         f"{label} must contain name, weight, heat_source, source_regions, "
-                        "and optional sink_patch or sampled_source"
+                        "and optional sink_patch, sampled_source or boundary_fluxes"
                     )
                 name = load_case["name"]
                 if (not isinstance(name, str) or
@@ -3731,6 +3731,22 @@ def load_case(path):
                     raise CaseConfigError(f"{label}.weight must be positive and finite")
                 if not _finite_number(load_case["heat_source"]) or load_case["heat_source"] <= 0:
                     raise CaseConfigError(f"{label}.heat_source must be positive and finite")
+                if "boundary_fluxes" in load_case:
+                    fluxes = load_case["boundary_fluxes"]
+                    if (dimension != 2 or mesh["type"] != "generated_rectangle" or
+                            resolved["operator_representation"] != "assembled" or
+                            not isinstance(fluxes, dict) or
+                            set(fluxes) - {"x_max", "y_min", "y_max"} or
+                            any(not _finite_number(v) or v == 0 for v in fluxes.values())):
+                        raise CaseConfigError(
+                            f"{label}.boundary_fluxes requires generated 2D assembled "
+                            "faces x_max, y_min or y_max with finite nonzero values"
+                        )
+                    net_heat = (load_case["heat_source"] * mesh["width"] * mesh["height"] +
+                                sum(v * (mesh["height"] if face == "x_max" else mesh["width"])
+                                    for face, v in fluxes.items()))
+                    if net_heat <= 0:
+                        raise CaseConfigError(f"{label} must inject positive net heat")
                 regions = load_case["source_regions"]
                 if not isinstance(regions, list):
                     raise CaseConfigError(f"{label}.source_regions must be a list")

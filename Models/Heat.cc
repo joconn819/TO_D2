@@ -707,9 +707,13 @@ namespace topd2
           auto problem = make_volume_to_sink_problem(
             subdivisions_x, subdivisions_y, load_case.heat_source,
             solver_cell_conductivity, case_sink_patch, load_case.source_regions,
-            domain, gmsh_boundary_fluxes);
+            domain, load_case.boundary_fluxes.empty() ? gmsh_boundary_fluxes :
+                                                       load_case.boundary_fluxes);
           if (imported_mesh)
             {
+              if (!load_case.boundary_fluxes.empty())
+                throw std::invalid_argument(
+                  "per-load-case fluxes require a generated heat mesh");
               if (load_case.has_sink_patch)
                 throw std::invalid_argument(
                   "imported heat optimization uses its Gmsh sink group; per-load-case sink patches are unsupported");
@@ -3079,8 +3083,7 @@ namespace topd2
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
         !(std::isfinite(heat_source) && heat_source >= 0.0) ||
-        (heat_source == 0.0 &&
-         (gmsh_mesh_file.empty() || gmsh_boundary_fluxes.empty())) ||
+        (heat_source == 0.0 && gmsh_boundary_fluxes.empty()) ||
         !(std::isfinite(volume_fraction) && volume_fraction > 1e-3 &&
           volume_fraction <= 1.0) ||
         !(std::isfinite(filter_radius) && filter_radius >= 0.0) ||
@@ -3337,7 +3340,8 @@ namespace topd2
     const HeatLoadCaseAggregation aggregation,
       const DomainGeometry2D &domain,
     const HeatDomainRegions &domain_regions,
-    const double minimum_density)
+    const double minimum_density,
+    const HeatBoundaryFluxes2D &boundary_fluxes)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -3390,7 +3394,7 @@ namespace topd2
               minimum_conductivity_ratio, material_interpolation, penalty,
               ramp_parameter, load_case.source_regions, case_sink_patch, {},
               HeatLoadCaseAggregation::weighted_sum, domain, domain_regions,
-              minimum_density);
+              minimum_density, load_case.boundary_fluxes);
             if (aggregation == HeatLoadCaseAggregation::weighted_sum)
               {
                 combined.compliance += load_case.weight * response.compliance;
@@ -3448,7 +3452,7 @@ namespace topd2
           LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
           1e-3, source_regions, {},
           HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain,
-          role_mapping.roles, {}, {}, {}, {}, role_mapping.material_scales);
+          role_mapping.roles, {}, {}, {}, boundary_fluxes, role_mapping.material_scales);
         return {evaluation.objective, evaluation.sensitivities};
 #else
         throw std::invalid_argument("CUDA heat evaluation requested but unavailable");
@@ -3467,7 +3471,7 @@ namespace topd2
       LinearOperatorRepresentation::assembled, false, {}, 1.0, {}, sink_patch,
       1e-3, source_regions, {},
       HeatLoadCaseAggregation::weighted_sum, {}, false, 1, domain,
-      role_mapping.roles, {}, {}, {}, {}, role_mapping.material_scales);
+      role_mapping.roles, {}, {}, {}, boundary_fluxes, role_mapping.material_scales);
     return {evaluation.objective, evaluation.sensitivities};
   }
 

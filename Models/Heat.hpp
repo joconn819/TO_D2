@@ -57,6 +57,7 @@ namespace topd2
     HeatSourceRegions source_regions;
     bool has_sink_patch = false;
     std::array<double, 4> sink_bounds{{0.0, 1.0, 0.0, 1.0}};
+    std::vector<std::pair<unsigned int, double>> boundary_fluxes;
   };
 
   struct HeatLoadCaseResponse
@@ -244,6 +245,12 @@ namespace topd2
           throw std::invalid_argument(
             "heat load cases need unique names and positive finite weights and sources");
         validate_heat_source_regions(item.source_regions, dimension);
+        std::set<unsigned int> flux_ids;
+        for (const auto &[id, flux] : item.boundary_fluxes)
+          if (dimension != 2 || id < 1 || id > 3 ||
+              !std::isfinite(flux) || flux == 0.0 || !flux_ids.insert(id).second)
+            throw std::invalid_argument(
+              "heat load-case fluxes require unique non-sink 2D faces and finite nonzero values");
         if (item.has_sink_patch)
           {
             if (!(std::isfinite(item.sink_bounds[0]) &&
@@ -766,7 +773,8 @@ namespace topd2
     HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
     const DomainGeometry2D &domain = {},
     const HeatDomainRegions &domain_regions = {},
-    double minimum_density = 1e-3);
+    double minimum_density = 1e-3,
+    const HeatBoundaryFluxes2D &boundary_fluxes = {});
   HeatResponseResult evaluate_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

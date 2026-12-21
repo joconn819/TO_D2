@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — named heat fluxes.** Generated 2D assembled
+heat loads support independent full-face fluxes and sink patches. Q1
+reference responses and heat balance pass on both backends. See the
+[report](benchmarks/heat-case-boundary-flux.md). Other boundary types remain open.
+
 **December 21 checkpoint — generated heat flux.** Full-face prescribed
 flux on three non-sink faces is supported for 2D assembled NAND thermal
 compliance. Independent Q1 and analytical checks pass on Serial and CUDA.

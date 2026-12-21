@@ -1461,6 +1461,15 @@ namespace
         load_case.name = item.get<std::string>("name");
         load_case.weight = item.get<double>("weight");
         load_case.heat_source = item.get<double>("heat_source");
+        if (const auto fluxes = item.get_child_optional("boundary_fluxes"))
+          for (const auto &[face, value] : *fluxes)
+            {
+              const unsigned int id = face == "x_max" ? 1 :
+                face == "y_min" ? 2 : face == "y_max" ? 3 : 0;
+              if (id == 0)
+                throw std::invalid_argument("unsupported heat load-case flux face");
+              load_case.boundary_fluxes.emplace_back(id, value.get_value<double>());
+            }
         for (const auto &source_entry : item.get_child("source_regions"))
           {
             const auto &region = source_entry.second;

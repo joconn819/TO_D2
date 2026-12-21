@@ -14,6 +14,17 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_named_heat_boundary_flux_validation(self):
+        path = ROOT / "cases/heat-case-boundary-flux-2d.json"
+        case = json.loads(path.read_text())
+        self.assertEqual(len(load_case(path)["load"]["cases"]), 2)
+        for fluxes in ({"x_min": 1}, {"x_max": 0}, {"y_min": float("nan")},
+                       {"x_max": -2}):
+            with self.subTest(fluxes=fluxes):
+                case["load"]["cases"][0]["boundary_fluxes"] = fluxes
+                with self.assertRaisesRegex(CaseConfigError, "boundary_fluxes|positive net heat"):
+                    load_case(self.write_case(case))
+
     def test_generated_heat_boundary_flux_validation(self):
         path = ROOT / "cases/heat-boundary-flux-2d.json"
         case = json.loads(path.read_text())
