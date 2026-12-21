@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import re
 from copy import deepcopy
 from pathlib import Path
@@ -1295,6 +1296,63 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
     return resolved
 
 
+COMPONENT_SECTIONS = {"mesh", "material", "load", "response", "optimization",
+                      "domain_regions", "constraints"}
+COMPONENT_PATH_FIELDS = {"file", "samples_file", "sampled_source", "initial_design_file",
+                         "source_samples_file"}
+
+
+def _merge_component_values(base, override):
+    if isinstance(base, dict) and isinstance(override, dict):
+        result = deepcopy(base)
+        for key, value in override.items():
+            result[key] = _merge_component_values(result[key], value) if key in result else deepcopy(value)
+        return result
+    return deepcopy(override)
+
+
+def _resolve_case_components(case, case_path):
+    """Expand section files before ordinary case validation."""
+    references = case.get("components", [])
+    if not isinstance(references, list) or any(not isinstance(p, str) or not p.strip()
+                                               for p in references):
+        raise CaseConfigError("components must be a list of relative file paths")
+    result = {k: deepcopy(v) for k, v in case.items() if k != "components"}
+    sections = set()
+
+    def rebase(value, directory, key=""):
+        if isinstance(value, dict):
+            return {k: rebase(v, directory, k) for k, v in value.items()}
+        if isinstance(value, list):
+            return [rebase(v, directory) for v in value]
+        if key in COMPONENT_PATH_FIELDS and isinstance(value, str) and value:
+            if Path(value).is_absolute():
+                raise CaseConfigError(f"component {key} must be a relative path")
+            return os.path.relpath((directory / value).resolve(), case_path.parent)
+        return value
+
+    for reference in references:
+        if Path(reference).is_absolute():
+            raise CaseConfigError("component paths must be relative to the case file")
+        component_path = (case_path.parent / reference).resolve()
+        try:
+            component = json.loads(component_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise CaseConfigError(f"cannot read component {reference}: {error}") from error
+        if not isinstance(component, dict) or set(component) != {"section", "values"}:
+            raise CaseConfigError("component must contain exactly section and values")
+        section = component["section"]
+        if not isinstance(section, str) or section not in COMPONENT_SECTIONS:
+            raise CaseConfigError("unsupported component section")
+        if section in sections:
+            raise CaseConfigError(f"duplicate component section: {section}")
+        sections.add(section)
+        value = rebase(component["values"], component_path.parent)
+        result[section] = (_merge_component_values(value, result[section])
+                           if section in result else value)
+    return result
+
+
 def load_case(path):
     """Return a validated case with defaults resolved into its values."""
     case_path = Path(path).resolve()
@@ -1305,6 +1363,8 @@ def load_case(path):
 
     if not isinstance(case, dict):
         raise CaseConfigError("case must be a JSON object")
+    if "components" in case:
+        case = _resolve_case_components(case, case_path)
     if case.get("benchmark") in ("local_heat_transfer", "local_elasticity_transfer", "local_heat_transfer_3d", "local_elasticity_transfer_3d"):
         from local_transfer_case import validate_local_transfer_case
         try:

@@ -1,0 +1,13 @@
+{
+  "name": "starter-elasticity-cantilever-2d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "dimension": 2,
+  "components": [
+    "../components/rectangle-40x20.json",
+    "../components/elasticity-unit-material.json",
+    "../components/cantilever-vertical-load.json"
+  ],
+  "discretization": {"kinematics": "plane_stress"},
+  "optimization": {"iterations": 5, "volume_fraction": 0.4, "filter_radius": 0.15}
+}

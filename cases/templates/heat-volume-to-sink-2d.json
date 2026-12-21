@@ -1,0 +1,14 @@
+{
+  "name": "starter-heat-volume-to-sink-2d",
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "dimension": 2,
+  "components": [
+    "../components/rectangle-40x20.json",
+    "../components/heat-unit-material.json",
+    "../components/uniform-heat-source.json"
+  ],
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free_portable",
+  "optimization": {"iterations": 5, "volume_fraction": 0.4, "filter_radius": 0.15}
+}
