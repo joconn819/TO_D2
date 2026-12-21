@@ -3644,10 +3644,29 @@ namespace
       arguments, "--filter-radius", options.filter_radius);
     options.move_limit = optional_finite_number(
       arguments, "--move-limit", options.move_limit);
-    options.stress_upper_bound = finite_number(arguments, "--stress-upper-bound");
     options.stress_scale = finite_number(arguments, "--stress-scale");
     options.ks_parameter = optional_finite_number(
       arguments, "--ks-parameter", options.ks_parameter);
+    if (arguments.count("--stress-measure"))
+      {
+        const auto measure = required(arguments, "--stress-measure");
+        if (measure == "maximum_principal")
+          options.stress_measure = topd2::LBracketStressMeasure::maximum_principal;
+        else if (measure == "minimum_principal")
+          options.stress_measure = topd2::LBracketStressMeasure::minimum_principal;
+        else if (measure != "von_mises")
+          throw std::invalid_argument("invalid 3D bracket stress measure");
+      }
+    const std::string stress_name =
+      options.stress_measure == topd2::LBracketStressMeasure::maximum_principal ?
+        "maximum_principal" :
+      options.stress_measure == topd2::LBracketStressMeasure::minimum_principal ?
+        "minimum_principal" : "von_mises";
+    const std::string stress_column = "ks_" + stress_name + "_stress";
+    const bool lower_bound = options.stress_measure ==
+      topd2::LBracketStressMeasure::minimum_principal;
+    options.stress_bound = finite_number(arguments,
+      lower_bound ? "--stress-lower-bound" : "--stress-upper-bound");
     const auto representation = selected_operator_representation(arguments);
     if (representation != topd2::LinearOperatorRepresentation::assembled &&
         representation != topd2::LinearOperatorRepresentation::matrix_free)
@@ -3690,7 +3709,8 @@ namespace
         if (!progress)
           throw std::runtime_error("could not open 3D L-bracket progress output");
         progress << std::setprecision(17)
-                 << "iteration,compliance,volume_fraction,ks_von_mises_stress,relative_residual,max_design_change\n";
+                 << "iteration,compliance,volume_fraction," << stress_column
+                 << ",relative_residual,max_design_change\n";
         progress.flush();
         options.progress = [&](const topd2::LBracketStress3DIteration &row) {
           progress << row.iteration << ',' << row.compliance << ',' << row.volume << ','
@@ -3706,7 +3726,8 @@ namespace
     if (!history || !density)
       throw std::runtime_error("could not open 3D L-bracket pilot outputs");
     history << std::setprecision(17)
-            << "iteration,compliance,volume_fraction,ks_von_mises_stress,relative_residual,max_design_change\n";
+            << "iteration,compliance,volume_fraction," << stress_column
+            << ",relative_residual,max_design_change\n";
     for (const auto &row : result.history)
       history << row.iteration << ',' << row.compliance << ',' << row.volume << ','
               << row.ks_stress << ',' << row.residual << ',' << row.maximum_change << '\n';
@@ -3724,16 +3745,17 @@ namespace
     std::cout << std::setprecision(17)
       << "{\"initial_compliance\":" << first.compliance
       << ",\"final_compliance\":" << last.compliance
-      << ",\"initial_ks_von_mises_stress\":" << first.ks_stress
-      << ",\"final_ks_von_mises_stress\":" << last.ks_stress
-      << ",\"stress_upper_bound\":" << options.stress_upper_bound
+      << ",\"initial_" << stress_column << "\":" << first.ks_stress
+      << ",\"final_" << stress_column << "\":" << last.ks_stress
+      << (lower_bound ? ",\"stress_lower_bound\":" : ",\"stress_upper_bound\":")
+      << options.stress_bound
       << ",\"stress_scale\":" << options.stress_scale
       << ",\"stress_aggregation\":\""
       << (options.volume_normalized_log_mean_exp ?
             "volume_normalized_log_mean_exp" : "conservative_maximum")
       << "\""
       << ",\"normalized_stress_residual\":"
-      << (last.ks_stress-options.stress_upper_bound)/options.stress_scale
+      << (lower_bound ? -1. : 1.) * (last.ks_stress-options.stress_bound)/options.stress_scale
       << ",\"volume_fraction\":" << last.volume
       << ",\"relative_residual\":" << last.residual
       << ",\"maximum_design_change\":" << last.maximum_change

@@ -18,11 +18,13 @@ namespace topd2
     double volume_fraction = .4;
     double filter_radius = .075;
     double move_limit = .05;
-    double stress_upper_bound = 0;
+    // Lower bound for minimum_principal, upper bound for the other measures.
+    double stress_bound = 0;
     double stress_scale = 1;
     double ks_parameter = 2;
     bool volume_normalized_log_mean_exp = false;
     bool portable_matrix_free = false;
+    LBracketStressMeasure stress_measure = LBracketStressMeasure::von_mises;
     std::function<void(const LBracketStress3DIteration &)> progress;
   };
 

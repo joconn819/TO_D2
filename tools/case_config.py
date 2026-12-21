@@ -1355,17 +1355,23 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
             not isinstance(limits[0], dict)):
         raise CaseConfigError(
             "3D L-bracket pilot requires one positive KS stress bound")
-    stress_fields = {"type", "upper_bound", "scale", "ks_parameter"}
+    bound_key = ("lower_bound" if limits[0].get("type") ==
+                 "ks_minimum_principal_stress" else "upper_bound")
+    stress_fields = {"type", bound_key, "scale", "ks_parameter"}
     if "aggregation" in limits[0]:
         if limits[0]["aggregation"] not in ("conservative_maximum", "volume_normalized_log_mean_exp"):
             raise CaseConfigError(
                 "3D L-bracket aggregation must be conservative_maximum or volume_normalized_log_mean_exp")
         stress_fields.add("aggregation")
-    if (set(limits[0]) != stress_fields or
-            limits[0]["type"] != "ks_maximum_von_mises_stress" or
+    stress_types = ("ks_maximum_von_mises_stress",
+                    "ks_maximum_principal_stress", "ks_minimum_principal_stress")
+    if (set(limits[0]) != stress_fields or limits[0]["type"] not in stress_types or
+            not _finite_number(limits[0][bound_key]) or
+            (limits[0]["type"] == stress_types[0] and limits[0][bound_key] <= 0) or
             any(not _finite_number(limits[0][key]) or limits[0][key] <= 0
-                for key in ("upper_bound", "scale", "ks_parameter"))):
-        raise CaseConfigError("3D L-bracket pilot requires one positive KS stress bound")
+                for key in ("scale", "ks_parameter"))):
+        raise CaseConfigError("3D L-bracket pilot requires one finite KS stress bound "
+                              "and positive scale and KS parameter")
     if resolved["outputs"]["density_field"] not in ("final", "none"):
         raise CaseConfigError("3D L-bracket pilot density_field must be final or none")
     if not isinstance(resolved["outputs"]["directory"], str) or not resolved["outputs"]["directory"]:

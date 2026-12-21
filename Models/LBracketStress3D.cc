@@ -1,6 +1,7 @@
 #include "LBracketStress3D.hpp"
 #include "PortableElasticityGmsh.hpp"
 #include "../Responses/ElasticityStress.hpp"
+#include "../Responses/PrincipalStress.hpp"
 #include "../Solvers/LinearSolver.hpp"
 
 #include <deal.II/base/function_lib.h>
@@ -31,13 +32,16 @@ namespace topd2
   LBracketStress3DResult evaluate_l_bracket_stress_3d(
     const unsigned int n, const unsigned int nz,
     const std::vector<double> &density, const double ks_parameter,
-    const bool portable_matrix_free)
+    const bool portable_matrix_free, const LBracketStressMeasure measure)
   {
     using namespace dealii;
     if (n < 20 || n > 100 || n % 20 || nz == 0 || nz > 10000 ||
         static_cast<unsigned long long>(n) * n * nz > 21600 ||
         density.size() != static_cast<std::size_t>(n) * n * nz * 16 / 25 ||
-        !(std::isfinite(ks_parameter) && ks_parameter > 0))
+        !(std::isfinite(ks_parameter) && ks_parameter > 0) ||
+        (measure != LBracketStressMeasure::von_mises &&
+         measure != LBracketStressMeasure::maximum_principal &&
+         measure != LBracketStressMeasure::minimum_principal))
       throw std::invalid_argument("invalid 3D L-bracket grid or KS parameter");
     for (const double r : density)
       if (!(std::isfinite(r) && r > 0 && r <= 1))
@@ -185,9 +189,10 @@ namespace topd2
       unsigned int cell;
       unsigned int quadrature;
       double value;
-      SymmetricTensor<2,3> deviator;
+      SymmetricTensor<2,3> strain_gradient;
     };
     std::vector<Sample> samples;
+    result.sampled_extreme_stress = -std::numeric_limits<double>::infinity();
     for (const auto &cell : dofs.active_cell_iterators())
       {
         const unsigned int c = index[cell->active_cell_index()];
@@ -208,11 +213,41 @@ namespace topd2
             const double pressure = lambda*modulus*trace(strain);
             for (unsigned int a = 0; a < 3; ++a)
               stress[a][a] += pressure;
-            const auto stress_deviator = dealii::deviator(stress);
-            const double vm = std::sqrt(1.5*scalar_product(stress_deviator,stress_deviator));
-            samples.push_back({c, q, vm, stress_deviator});
-            result.sampled_maximum_stress =
-              std::max(result.sampled_maximum_stress, vm);
+            double value = 0;
+            SymmetricTensor<2,3> gradient;
+            if (measure == LBracketStressMeasure::von_mises)
+              {
+                const auto dev = dealii::deviator(stress);
+                value = std::sqrt(1.5*scalar_product(dev,dev));
+                if (value > 0)
+                  gradient = (3*mu*modulus/value)*dev;
+              }
+            else
+              {
+                const auto principal = evaluate_principal_stress(
+                  {{stress[0][0],stress[1][1],stress[2][2],
+                    stress[0][1],stress[1][2],stress[0][2]}},
+                  measure == LBracketStressMeasure::maximum_principal ?
+                    PrincipalStress::maximum : PrincipalStress::minimum);
+                value = principal.value;
+                const auto &p = principal.projector;
+                SymmetricTensor<2,3> projector;
+                projector[0][0]=p[0]; projector[1][1]=p[1]; projector[2][2]=p[2];
+                projector[0][1]=p[3]; projector[1][2]=p[4]; projector[0][2]=p[5];
+                gradient = (2*mu*modulus)*projector;
+                const double diagonal = lambda*modulus*trace(projector);
+                for (unsigned int a = 0; a < 3; ++a) gradient[a][a] += diagonal;
+                // A minimum-principal lower bound uses a maximum of the
+                // negated samples for the KS aggregation.
+                if (measure == LBracketStressMeasure::minimum_principal)
+                  {
+                    value = -value;
+                    gradient *= -1.;
+                  }
+              }
+            samples.push_back({c, q, value, gradient});
+            result.sampled_extreme_stress =
+              std::max(result.sampled_extreme_stress, value);
           }
       }
     if (samples.empty())
@@ -220,28 +255,26 @@ namespace topd2
     result.sample_count = samples.size();
     double sum = 0;
     for (const auto &s : samples)
-      sum += std::exp(ks_parameter*(s.value-result.sampled_maximum_stress));
-    result.ks_maximum_stress = result.sampled_maximum_stress + std::log(sum)/ks_parameter;
+      sum += std::exp(ks_parameter*(s.value-result.sampled_extreme_stress));
+    result.ks_stress = result.sampled_extreme_stress + std::log(sum)/ks_parameter;
     std::vector<double> weights(samples.size());
     for (unsigned int i = 0; i < samples.size(); ++i)
-      weights[i] = std::exp(ks_parameter*(samples[i].value-result.sampled_maximum_stress))/sum;
+      weights[i] = std::exp(ks_parameter*(samples[i].value-result.sampled_extreme_stress))/sum;
     // Accumulate response state partials in the original cell order.
     std::size_t sample_index = 0;
     for (const auto &cell : dofs.active_cell_iterators())
       {
         const unsigned int c = index[cell->active_cell_index()];
-        const double r = density[c], modulus = .001 + .999*r*r*r;
         cell->get_dof_indices(indices);
         fe.reinit(cell);
         load = 0.;
         while (sample_index < samples.size() && samples[sample_index].cell == c)
           {
             const auto &s = samples[sample_index];
-            if (s.value > 0)
-              for (unsigned int i = 0; i < nd; ++i)
-                load(i) += weights[sample_index] * (3*mu*modulus/s.value) *
-                  scalar_product(s.deviator,
-                    fe[displacement].symmetric_gradient(i,s.quadrature));
+            for (unsigned int i = 0; i < nd; ++i)
+              load(i) += weights[sample_index] *
+                scalar_product(s.strain_gradient,
+                  fe[displacement].symmetric_gradient(i,s.quadrature));
             ++sample_index;
           }
         constraints.distribute_local_to_global(load, indices, adjoint_rhs);
@@ -285,6 +318,12 @@ namespace topd2
         const double r = density[c], modulus = .001 + .999*r*r*r;
         result.stress_density_gradient[c] +=
           weights[s]*samples[s].value/modulus*(3*.999*r*r);
+      }
+    if (measure == LBracketStressMeasure::minimum_principal)
+      {
+        result.ks_stress *= -1.;
+        result.sampled_extreme_stress *= -1.;
+        for (double &g : result.stress_density_gradient) g *= -1.;
       }
     return result;
   }

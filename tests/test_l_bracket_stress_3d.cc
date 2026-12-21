@@ -1,4 +1,5 @@
 #include "../Models/LBracketStress3D.hpp"
+#include "../Responses/PrincipalStress.hpp"
 #include <Kokkos_Core.hpp>
 
 #include <cmath>
@@ -12,6 +13,60 @@ int main(int argc, char **argv)
   Kokkos::ScopeGuard kokkos(argc, argv);
   try
     {
+      if (argc > 1 && std::string(argv[1]) == "--principal")
+        {
+          using namespace topd2;
+          const auto eigen = evaluate_principal_stress(
+            {{2,2,-1,1,0,0}}, PrincipalStress::maximum);
+          const auto repeated = evaluate_principal_stress(
+            {{2,2,-1,0,0,0}}, PrincipalStress::maximum);
+          if (std::abs(eigen.value-3) > 1e-12 ||
+              std::abs(eigen.projector[3]-.5) > 1e-12 ||
+              std::abs(repeated.projector[0]-.5) > 1e-12 ||
+              std::abs(repeated.projector[1]-.5) > 1e-12)
+            throw std::runtime_error("principal eigensystem mismatch");
+          constexpr unsigned int count = 512;
+          constexpr double h = 1e-6;
+          std::vector<double> density(count), direction(count), plus(count), minus(count);
+          for (unsigned int i = 0; i < count; ++i)
+            {
+              density[i] = .4 + .04*std::sin(i*.73);
+              direction[i] = std::cos(i*.37);
+              plus[i] = density[i] + h*direction[i];
+              minus[i] = density[i] - h*direction[i];
+            }
+          for (const auto measure : {LBracketStressMeasure::maximum_principal,
+                                     LBracketStressMeasure::minimum_principal})
+            {
+              const bool maximum = measure == LBracketStressMeasure::maximum_principal;
+              const auto evaluate = [&](const auto &d, bool portable = false) {
+                return evaluate_l_bracket_stress_3d(20, 2, d, 2., portable, measure);
+              };
+              const auto base = evaluate(density);
+              const auto p = evaluate(plus), m = evaluate(minus);
+              const auto portable = evaluate(density, true);
+              double derivative = 0, gap = 0;
+              for (unsigned int i = 0; i < count; ++i)
+                {
+                  derivative += base.stress_density_gradient[i]*direction[i];
+                  gap = std::max(gap, std::abs(base.stress_density_gradient[i] -
+                                               portable.stress_density_gradient[i]));
+                }
+              const double fd = (p.ks_stress-m.ks_stress)/(2*h);
+              const double normalized = base.ks_stress -
+                (maximum ? 1. : -1.) * std::log(double(base.sample_count))/2;
+              if (std::abs(normalized-(maximum ? 175.3409541328841 : -149.56826525455753)) > 1e-6 ||
+                  std::abs(derivative-(maximum ? -103.67782943795973 : -84.09558380672695)) > 1e-5 ||
+                  std::abs(derivative-fd) > 2e-5*std::abs(fd) ||
+                  std::abs(base.ks_stress-portable.ks_stress) > 1e-6 ||
+                  gap > 1e-5)
+                throw std::runtime_error("principal stress response or adjoint mismatch");
+              std::cout << std::setprecision(12) << "principal " << maximum
+                        << " normalized " << normalized << " derivative " << derivative
+                        << " finite difference " << fd << " backend gradient gap " << gap << '\n';
+            }
+          return 0;
+        }
       const bool refined = argc > 1;
       const unsigned int n = refined ? 40 : 20;
       const unsigned int nz = refined ? 4 : 2;
@@ -20,7 +75,7 @@ int main(int argc, char **argv)
       const auto uniform = topd2::evaluate_l_bracket_stress_3d(n, nz, density);
       const double shift = std::log(double(uniform.sample_count)) / 2;
       if (uniform.sample_count != (refined ? 28928 : 3616) ||
-          (!refined && std::abs(uniform.ks_maximum_stress - (145.1995745762679 + shift)) > 1e-7) ||
+          (!refined && std::abs(uniform.ks_stress - (145.1995745762679 + shift)) > 1e-7) ||
           (!refined && std::abs(uniform.compliance - 8335.098798541756) > 1e-6) ||
           std::abs(uniform.load_resultant + 1) > 1e-12)
         throw std::runtime_error("3D independent uniform reference mismatch");
@@ -51,7 +106,7 @@ int main(int argc, char **argv)
                     base.stress_density_gradient[i]));
             }
           const double compliance_gap = gap(portable.compliance, base.compliance);
-          const double stress_gap = gap(portable.ks_maximum_stress, base.ks_maximum_stress);
+          const double stress_gap = gap(portable.ks_stress, base.ks_stress);
           if (compliance_gap > 1e-7 || stress_gap > 1e-7 ||
               compliance_gradient_gap > 1e-6 || stress_gradient_gap > 1e-6 ||
               portable.relative_residual > 1e-10)
@@ -70,17 +125,17 @@ int main(int argc, char **argv)
           stress += base.stress_density_gradient[i] * direction[i];
           compliance += base.compliance_density_gradient[i] * direction[i];
         }
-      const double stress_fd = (p.ks_maximum_stress - m.ks_maximum_stress)/(2*h);
+      const double stress_fd = (p.ks_stress - m.ks_stress)/(2*h);
       const double compliance_fd = (p.compliance - m.compliance)/(2*h);
       const double stress_error = std::abs(stress-stress_fd)/std::abs(stress_fd);
       const double compliance_error = std::abs(compliance-compliance_fd)/std::abs(compliance_fd);
       if (std::abs(base.compliance - (refined ? 8661.276564700733 : 8399.211791315975)) > 1e-5 ||
-          std::abs(base.ks_maximum_stress -
+          std::abs(base.ks_stress -
             ((refined ? 155.78082113653832 : 171.44951927000056) + shift)) > 1e-6 ||
           stress_error > 2e-5 || compliance_error > 2e-5 ||
           base.relative_residual > 1e-8)
         throw std::runtime_error("3D stress adjoint or reference mismatch");
-      std::cout << std::setprecision(12) << "3D stress " << base.ks_maximum_stress
+      std::cout << std::setprecision(12) << "3D stress " << base.ks_stress
                 << ", stress gradient error " << stress_error
                 << ", compliance gradient error " << compliance_error
                 << ", residual " << base.relative_residual << '\n';

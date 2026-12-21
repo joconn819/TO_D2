@@ -25,7 +25,9 @@ namespace topd2
           options.volume_fraction < 1 && std::isfinite(options.filter_radius) &&
           options.filter_radius >= 0 && std::isfinite(options.move_limit) &&
           options.move_limit > 0 && options.move_limit <= 1 &&
-          std::isfinite(options.stress_upper_bound) && options.stress_upper_bound > 0 &&
+          std::isfinite(options.stress_bound) &&
+          (options.stress_measure != LBracketStressMeasure::von_mises ||
+           options.stress_bound > 0) &&
           std::isfinite(options.stress_scale) && options.stress_scale > 0 &&
           std::isfinite(options.ks_parameter) && options.ks_parameter > 0))
       throw std::invalid_argument("invalid 3D L-bracket optimization options");
@@ -36,16 +38,21 @@ namespace topd2
     result.density = result.design;
     result.final = evaluate_l_bracket_stress_3d(
       options.subdivisions, options.depth_subdivisions, result.density,
-      options.ks_parameter, options.portable_matrix_free);
+      options.ks_parameter, options.portable_matrix_free, options.stress_measure);
     const auto normalize_stress_response = [&](LBracketStress3DResult &evaluation) {
       if (options.volume_normalized_log_mean_exp)
-        evaluation.ks_maximum_stress -=
+        evaluation.ks_stress -=
+          (options.stress_measure == LBracketStressMeasure::minimum_principal ? -1. : 1.) *
           std::log(static_cast<double>(evaluation.sample_count)) /
           options.ks_parameter;
     };
+    const double bound_sign =
+      options.stress_measure == LBracketStressMeasure::minimum_principal ? -1. : 1.;
+    const auto stress_residual = [&](const LBracketStress3DResult &evaluation) {
+      return bound_sign * (evaluation.ks_stress-options.stress_bound);
+    };
     normalize_stress_response(result.final);
-    if (result.final.ks_maximum_stress >
-        options.stress_upper_bound + 1e-6 * options.stress_scale)
+    if (stress_residual(result.final) > 1e-6 * options.stress_scale)
       throw std::invalid_argument("uniform 3D L-bracket start violates stress bound");
     const double objective_scale = result.final.compliance;
     std::vector<double> measures(count, .128 / count);
@@ -70,7 +77,7 @@ namespace topd2
     MMA mma;
     auto record = [&](unsigned int iteration, double change) {
       result.history.push_back({iteration, result.final.compliance,
-        result.final.volume_fraction, result.final.ks_maximum_stress,
+        result.final.volume_fraction, result.final.ks_stress,
         result.final.relative_residual, change});
       if (options.progress)
         options.progress(result.history.back());
@@ -82,7 +89,7 @@ namespace topd2
           physical(i) = result.final.compliance_density_gradient[i] / objective_scale;
         filter.apply_transpose(physical, objective);
         for (std::size_t i = 0; i < count; ++i)
-          physical(i) = result.final.stress_density_gradient[i] / options.stress_scale;
+          physical(i) = bound_sign * result.final.stress_density_gradient[i] / options.stress_scale;
         filter.apply_transpose(physical, temporary);
         for (std::size_t i = 0; i < count; ++i)
           {
@@ -93,8 +100,8 @@ namespace topd2
           {
             mma.update(design, objective, gradients,
               {result.final.volume_fraction - options.volume_fraction,
-               (result.final.ks_maximum_stress - options.stress_upper_bound) /
-                 options.stress_scale}, updated, options.move_limit, .001, 1.);
+               stress_residual(result.final) / options.stress_scale},
+              updated, options.move_limit, .001, 1.);
           }
         catch (const std::runtime_error &error)
           {
@@ -118,11 +125,10 @@ namespace topd2
               candidate_density[i] = density(i);
             candidate = evaluate_l_bracket_stress_3d(
               options.subdivisions, options.depth_subdivisions, candidate_density,
-              options.ks_parameter, options.portable_matrix_free);
+              options.ks_parameter, options.portable_matrix_free, options.stress_measure);
             normalize_stress_response(candidate);
             if (candidate.volume_fraction <= options.volume_fraction + 1e-9 &&
-                candidate.ks_maximum_stress <= options.stress_upper_bound +
-                                                1e-6 * options.stress_scale)
+                stress_residual(candidate) <= 1e-6 * options.stress_scale)
               {
                 accepted = true;
                 break;

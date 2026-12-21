@@ -1,0 +1,22 @@
+{
+  "maximum": {
+    "initial_compliance": 8335.098798545461,
+    "final_compliance": 7279.794366530554,
+    "normalized_ks": 147.505074523176,
+    "sampled_extreme": 150.6814786456459,
+    "stress_bound": 148.0,
+    "volume_fraction": 0.39933125564305083,
+    "independent_stress_error": 3.1371882869279943e-10,
+    "independent_compliance_error": 3.205059329047799e-09
+  },
+  "minimum": {
+    "initial_compliance": 8335.098798545463,
+    "final_compliance": 6949.109685775698,
+    "normalized_ks": -125.28009414810059,
+    "sampled_extreme": -128.29856008408638,
+    "stress_bound": -125.5,
+    "volume_fraction": 0.39930258918556466,
+    "independent_stress_error": 2.0614265849872027e-10,
+    "independent_compliance_error": 2.7148416847921908e-09
+  }
+}

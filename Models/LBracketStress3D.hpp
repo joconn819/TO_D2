@@ -5,11 +5,14 @@
 
 namespace topd2
 {
+  enum class LBracketStressMeasure { von_mises, maximum_principal, minimum_principal };
+
   struct LBracketStress3DResult
   {
     double compliance = 0;
-    double ks_maximum_stress = 0;
-    double sampled_maximum_stress = 0;
+    // Signed minimum and lower KS estimate for minimum_principal.
+    double ks_stress = 0;
+    double sampled_extreme_stress = 0;
     double relative_residual = 0;
     double volume_fraction = 0;
     double load_resultant = 0;
@@ -24,5 +27,6 @@ namespace topd2
   // Density is ordered x-fastest, then y, then z, over active cells only.
   LBracketStress3DResult evaluate_l_bracket_stress_3d(
     unsigned int n, unsigned int nz, const std::vector<double> &density,
-    double ks_parameter = 2., bool portable_matrix_free = false);
+    double ks_parameter = 2., bool portable_matrix_free = false,
+    LBracketStressMeasure measure = LBracketStressMeasure::von_mises);
 }

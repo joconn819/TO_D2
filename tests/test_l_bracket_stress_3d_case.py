@@ -77,6 +77,22 @@ class LBracketStress3DCaseTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "aggregation must be"):
             self.load()
 
+    def test_signed_principal_bounds(self):
+        for kind in ("ks_maximum_principal_stress", "ks_minimum_principal_stress"):
+            if kind == "ks_minimum_principal_stress":
+                del self.case["constraints"][0]["upper_bound"]
+                self.case["constraints"][0]["lower_bound"] = -1.
+            else:
+                self.case["constraints"][0]["upper_bound"] = -1.
+            self.case["constraints"][0]["type"] = kind
+            key = "lower_bound" if "minimum" in kind else "upper_bound"
+            self.assertEqual(self.load()["constraints"][0][key], -1.)
+        del self.case["constraints"][0]["lower_bound"]
+        self.case["constraints"][0]["upper_bound"] = -1.
+        self.case["constraints"][0]["type"] = "ks_maximum_von_mises_stress"
+        with self.assertRaises(CaseConfigError):
+            self.load()
+
 
 if __name__ == "__main__":
     unittest.main()

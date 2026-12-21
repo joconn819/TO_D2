@@ -16,7 +16,7 @@ int main(int argc, char **argv)
   try
     {
       topd2::LBracketStress3DOptions options;
-      options.stress_upper_bound = 178.3360513522775;
+      options.stress_bound = 178.3360513522775;
       options.stress_scale = 145.1995745762679;
       options.maximum_iterations = argc > 1 ? std::stoul(argv[1]) : 20;
       options.move_limit = argc > 2 ? std::stod(argv[2]) : .02;
@@ -43,12 +43,30 @@ int main(int argc, char **argv)
              1e-5 * result.history[2].compliance) ||
           portable.final.relative_residual > 1e-10)
         throw std::runtime_error("portable 3D bracket optimization mismatch");
+      options.portable_matrix_free = false;
+      options.maximum_iterations = 2;
+      options.volume_normalized_log_mean_exp = true;
+      for (const auto measure : {topd2::LBracketStressMeasure::maximum_principal,
+                                 topd2::LBracketStressMeasure::minimum_principal})
+        {
+          options.stress_measure = measure;
+          const bool maximum = measure == topd2::LBracketStressMeasure::maximum_principal;
+          options.stress_bound = maximum ? 175. : -150.;
+          options.stress_scale = maximum ? 147. : 125.;
+          const auto principal = topd2::optimize_l_bracket_stress_3d(options);
+          if (principal.history.size() != 3 ||
+              (maximum ? 1. : -1.) * (principal.history.back().ks_stress -
+                options.stress_bound) > 1e-6*options.stress_scale ||
+              principal.history.back().volume > options.volume_fraction + 1e-9 ||
+              principal.history.back().compliance >= principal.history.front().compliance)
+            throw std::runtime_error("principal stress optimization smoke failed");
+        }
       std::cout << std::setprecision(12) << "3D compliance "
                 << result.history.front().compliance << " -> "
                 << result.history.back().compliance << ", KS "
                 << result.history.back().ks_stress << ", volume "
                 << result.history.back().volume << ", stress residual "
-                << (result.history.back().ks_stress-options.stress_upper_bound) /
+                << (result.history.back().ks_stress-options.stress_bound) /
                      options.stress_scale << '\n';
     }
   catch (const std::exception &e)

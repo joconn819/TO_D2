@@ -368,7 +368,9 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             "--volume-fraction", str(opt["volume_fraction"]),
             "--filter-radius", str(opt["filter_radius"]),
             "--move-limit", str(opt["move_limit"]),
-            "--stress-upper-bound", str(stress["upper_bound"]),
+            ("--stress-lower-bound" if stress["type"] == "ks_minimum_principal_stress"
+             else "--stress-upper-bound"),
+            str(stress.get("lower_bound", stress.get("upper_bound"))),
             "--stress-scale", str(stress["scale"]),
             "--ks-parameter", str(stress["ks_parameter"]),
             "--operator-representation", case["operator_representation"],
@@ -377,6 +379,13 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
         ]
         if stress.get("aggregation"):
             command.extend(["--stress-aggregation", stress["aggregation"]])
+        measure = {
+            "ks_maximum_von_mises_stress": "von_mises",
+            "ks_maximum_principal_stress": "maximum_principal",
+            "ks_minimum_principal_stress": "minimum_principal",
+        }[stress["type"]]
+        if measure != "von_mises":
+            command.extend(["--stress-measure", measure])
         if bool(args.gnu_time) != bool(args.gnu_time_log):
             parser.error("--gnu-time and --gnu-time-log must be provided together")
         if args.gnu_time:

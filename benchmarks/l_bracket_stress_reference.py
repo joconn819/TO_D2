@@ -137,7 +137,7 @@ class LBracket:
         if not np.any(self.sample):
             raise ValueError("empty stress sampling region")
 
-    def evaluate(self, density, ks_parameter=2.):
+    def evaluate(self, density, ks_parameter=2., measure="von_mises"):
         density = np.asarray(density, dtype=float)
         if density.shape != (len(self.dofs),) or np.any(~np.isfinite(density)) or np.any(density <= 0) or np.any(density > 1):
             raise ValueError("density must contain one value in (0,1] per active cell")
@@ -154,7 +154,21 @@ class LBracket:
         u[self.free] = factor.solve(self.force[self.free])
         strain = np.einsum('qai,ci->cqa', self.b, u[self.dofs])
         stress = np.einsum('ab,cqb->cqa', self.d, strain) * modulus[:, None, None]
-        vm, vm_gradient = von_mises(stress)
+        if measure == "von_mises":
+            vm, vm_gradient = von_mises(stress)
+        elif measure in ("maximum_principal", "minimum_principal") and self.dim == 3:
+            xx, yy, zz, xy, yz, xz = np.moveaxis(stress, -1, 0)
+            tensor = np.stack((xx, xy, xz, xy, yy, yz, xz, yz, zz), axis=-1)
+            eigenvalues, eigenvectors = np.linalg.eigh(tensor.reshape(stress.shape[:-1] + (3, 3)))
+            index = -1 if measure == "maximum_principal" else 0
+            vm = eigenvalues[..., index]
+            vector = eigenvectors[..., :, index]
+            x, y, z = np.moveaxis(vector, -1, 0)
+            vm_gradient = np.stack((x*x, y*y, z*z, 2*x*y, 2*y*z, 2*x*z), axis=-1)
+            if measure == "minimum_principal":
+                vm, vm_gradient = -vm, -vm_gradient
+        else:
+            raise ValueError("unsupported stress measure")
         logs = ks_parameter * vm[self.sample]
         normalizer = logsumexp(logs)
         response = (normalizer - math.log(logs.size)) / ks_parameter
@@ -174,13 +188,16 @@ class LBracket:
         residual = matrix @ u - self.force
         compliance_gradient = -derivative * np.einsum(
             'ci,ij,cj->c', u[self.dofs], self.ke, u[self.dofs])
+        sign = -1 if measure == "minimum_principal" else 1
         return {
-            "ks": float(response), "sampled_maximum": float(vm[self.sample].max()),
+            "ks": float(sign * response),
+            ("sampled_minimum" if sign < 0 else "sampled_maximum"):
+                float(sign * vm[self.sample].max()),
             "compliance": float(self.force @ u), "active_cells": len(density),
             "sample_count": int(self.sample.sum()), "dofs": self.size,
             "free_residual": float(np.linalg.norm(residual[self.free]) / np.linalg.norm(self.force[self.free])),
             "vertical_force_balance": float(abs(residual[self.fixed[self.fixed % self.dim == 1]].sum() + self.force.sum())),
-        }, gradient, compliance_gradient
+        }, sign * gradient, compliance_gradient
 
 
 def run(n, nz):

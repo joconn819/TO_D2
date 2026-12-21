@@ -256,6 +256,10 @@ if(BUILD_TESTING)
   deal_ii_setup_target(test_l_bracket_stress_3d)
   target_link_libraries(test_l_bracket_stress_3d Kokkos::kokkos)
   add_test(NAME l_bracket_stress_3d COMMAND test_l_bracket_stress_3d)
+  add_test(NAME l_bracket_principal_stress_3d
+    COMMAND test_l_bracket_stress_3d --principal)
+  set_tests_properties(l_bracket_principal_stress_3d PROPERTIES RUN_SERIAL TRUE
+    TIMEOUT 180)
   add_test(NAME l_bracket_stress_3d_refined
     COMMAND test_l_bracket_stress_3d --refined)
   set_tests_properties(l_bracket_stress_3d l_bracket_stress_3d_refined PROPERTIES RUN_SERIAL TRUE
