@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — independent heat remeshing.** A MeshPy
+constrained triangulation and separate P1 heat assembly reanalyze the 80×80
+realized heat profile at four mesh levels. Area and heat balance pass; the
+finest compliance differs by 1.71% from the grid-solid result. See
+[the report](benchmarks/remeshed-heat.md). The adapter currently supports
+left-side sinks and uniform sources. Elasticity and broader boundary tags
+remain open.
+
 **December 20 checkpoint — voxel geometry controls.** The standalone 3D
 tool now offers explicit majority smoothing, component removal, enclosed
 hole filling and a discrete minimum-feature screen. Each operation reports

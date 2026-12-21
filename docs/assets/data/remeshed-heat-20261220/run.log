@@ -1,0 +1,73 @@
+[
+  {
+    "nodes": 672,
+    "triangles": 1156,
+    "area": 0.05843749999999993,
+    "max_triangle_area": 7.8125e-05,
+    "thermal_compliance": 0.006467170561042775,
+    "maximum_temperature": 0.1614892410620456,
+    "generated_heat": 0.0584375,
+    "sink_heat_rate": 0.058437499999999185,
+    "relative_free_residual": 6.724713360595027e-13,
+    "relative_heat_imbalance": 1.4011370792060798e-14
+  },
+  {
+    "nodes": 2518,
+    "triangles": 4673,
+    "area": 0.05843749999999994,
+    "max_triangle_area": 1.953125e-05,
+    "thermal_compliance": 0.00654593245513468,
+    "maximum_temperature": 0.16389120407698157,
+    "generated_heat": 0.0584375,
+    "sink_heat_rate": 0.058437499999994404,
+    "relative_free_residual": 2.9506371826273367e-12,
+    "relative_heat_imbalance": 9.582352736604291e-14
+  },
+  {
+    "nodes": 9692,
+    "triangles": 18649,
+    "area": 0.05843750000000005,
+    "max_triangle_area": 4.8828125e-06,
+    "thermal_compliance": 0.006587070583803367,
+    "maximum_temperature": 0.1650445845323414,
+    "generated_heat": 0.05843750000000001,
+    "sink_heat_rate": 0.05843750000000121,
+    "relative_free_residual": 1.3100714004510292e-11,
+    "relative_heat_imbalance": 2.0542094466326423e-14
+  },
+  {
+    "nodes": 38070,
+    "triangles": 74667,
+    "area": 0.05843749999999949,
+    "max_triangle_area": 1.220703125e-06,
+    "thermal_compliance": 0.006607679871853006,
+    "maximum_temperature": 0.16557074956647122,
+    "generated_heat": 0.05843750000000001,
+    "sink_heat_rate": 0.05843749999997324,
+    "relative_free_residual": 5.353307492120537e-11,
+    "relative_heat_imbalance": 4.581005806421233e-13
+  }
+]
+	Command being timed: "python3 realization/remeshed_heat.py docs/assets/data/heat-center-sink-80x80-realization/profile.json docs/assets/data/heat-center-sink-80x80-realization/realization.json build/remeshed-heat-refined --max-area 0.000078125 --levels 4 --reference docs/assets/data/heat-center-sink-80x80-realization/reanalysis.json"
+	User time (seconds): 3.65
+	System time (seconds): 0.13
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:03.84
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 210340
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3
+	Minor (reclaiming a frame) page faults: 52460
+	Voluntary context switches: 6
+	Involuntary context switches: 47
+	Swaps: 0
+	File system inputs: 1152
+	File system outputs: 3192
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
