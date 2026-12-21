@@ -237,6 +237,7 @@ namespace topd2
     double       beso_local_volume_multiplier_before_update = 0.0;
     double       beso_local_volume_ks_violation = 0.0;
     double       beso_local_volume_max_local_fraction = 0.0;
+    double       regularization_weight = 0.0;
   };
 
   struct ElasticityLinearSolveRecord

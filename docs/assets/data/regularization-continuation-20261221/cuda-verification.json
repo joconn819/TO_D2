@@ -1,0 +1,50 @@
+{
+  "heat-2d-gradient": {
+    "objective_difference": 0.00019014474559364558,
+    "absolute_error": 3.3365218682530895e-13
+  },
+  "heat-2d-double_well": {
+    "objective_difference": 0.0024812308131130223,
+    "absolute_error": 1.168626697148345e-11
+  },
+  "heat-2d-phase_field": {
+    "objective_difference": 0.0026713923105399218,
+    "absolute_error": 8.563572160419364e-12
+  },
+  "heat-3d-gradient": {
+    "objective_difference": 0.0001965879961218775,
+    "absolute_error": 2.7524513972285863e-12
+  },
+  "heat-3d-double_well": {
+    "objective_difference": 0.0024692355084643403,
+    "absolute_error": 5.920372699030896e-12
+  },
+  "heat-3d-phase_field": {
+    "objective_difference": 0.002665841345853792,
+    "absolute_error": 4.982724302604602e-13
+  },
+  "elasticity-2d-gradient": {
+    "objective_difference": 0.00011106533647620154,
+    "absolute_error": 1.664470384438177e-11
+  },
+  "elasticity-2d-double_well": {
+    "objective_difference": 0.005111148455601011,
+    "absolute_error": 3.211109069617413e-11
+  },
+  "elasticity-2d-phase_field": {
+    "objective_difference": 0.0052222199903795286,
+    "absolute_error": 4.484396534665258e-11
+  },
+  "elasticity-3d-gradient": {
+    "objective_difference": 0.0001414922437097399,
+    "absolute_error": 3.3437776744520142e-12
+  },
+  "elasticity-3d-double_well": {
+    "objective_difference": 0.005255323171139636,
+    "absolute_error": 1.6702073751817537e-12
+  },
+  "elasticity-3d-phase_field": {
+    "objective_difference": 0.005397131182585779,
+    "absolute_error": 9.084225559286008e-12
+  }
+}

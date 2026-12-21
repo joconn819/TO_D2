@@ -2615,16 +2615,24 @@ namespace
       options, "--regularization-weight", 0.0);
     regularization.length_scale = optional_finite_number(
       options, "--regularization-length-scale", 1.0);
+    regularization.weight_final = optional_finite_number(
+      options, "--regularization-weight-final", regularization.weight);
+    regularization.continuation_iterations = nonnegative_integer(
+      options, "--regularization-continuation-iterations", 0);
     if (name == "none")
       {
-        if (regularization.weight != 0.0 || regularization.length_scale != 1.0)
+        if (regularization.weight != 0.0 || regularization.weight_final != 0.0 ||
+            regularization.continuation_iterations != 0 || regularization.length_scale != 1.0)
           throw std::invalid_argument(
             "regularization parameters require a selected regularization type");
       }
-    else if (!(regularization.weight > 0.0 &&
+    else if (!(regularization.weight > 0.0 && regularization.weight_final > 0.0 &&
                regularization.length_scale > 0.0))
       throw std::invalid_argument(
         "regularization weight and length scale must be positive");
+    if (!regularization.continuation_iterations &&
+        regularization.weight_final != regularization.weight)
+      throw std::invalid_argument("regularization weight continuation requires positive iterations");
     return regularization;
   }
 

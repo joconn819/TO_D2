@@ -1089,6 +1089,7 @@ namespace topd2
             minimum_conductivity_ratio > 0.0 &&
             minimum_conductivity_ratio < 1.0))
         throw std::invalid_argument("minimum conductivity ratio must be finite and in (0, 1)");
+      auto current_regularization = regularization;
       double current_penalty = penalty;
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
@@ -1279,7 +1280,7 @@ namespace topd2
                                                     sensitivity_filter,
                                                     projection,
                                                     current_projection_beta,
-                                                    regularization,
+                                                    current_regularization,
                                                     sink_patch,
                                                     minimum_density,
                                                     source_regions,
@@ -1510,6 +1511,7 @@ namespace topd2
           current_ramp_parameter = ramp_continuation_parameter(
             ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
             iteration + 1);
+          current_regularization = regularization_at_iteration(regularization, iteration + 1);
           linear_solve_optimization_iteration = iteration + 1;
           linear_solve_phase = "updated_design";
           current = evaluate_timed_design();
@@ -1537,6 +1539,7 @@ namespace topd2
       result.optimization_loop_seconds =
         std::chrono::duration<double>(std::chrono::steady_clock::now() -
                                       optimization_loop_start).count();
+      record_regularization_weights(result.history, regularization);
       result.linear_solve_history = std::move(linear_solve_history);
 
       result.final_objective = current.objective;
@@ -3567,13 +3570,14 @@ namespace topd2
     std::ofstream output(file_path);
     if (!output)
       throw std::runtime_error("could not open heat history CSV: " + file_path);
-    output << "iteration,objective,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction\n";
+    output << "iteration,objective,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,regularization_weight\n";
     output << std::setprecision(17);
     for (const auto &record : result.history)
       output << record.iteration << ',' << record.objective << ','
              << record.volume_fraction << ',' << record.max_design_change << ','
              << record.material_interpolation << ',' << record.material_parameter
-             << ',' << record.projection_beta << ',' << record.gray_fraction << '\n';
+             << ',' << record.projection_beta << ',' << record.gray_fraction
+             << ',' << record.regularization_weight << '\n';
     if (!output)
       throw std::runtime_error("failed while writing heat history CSV: " + file_path);
   }

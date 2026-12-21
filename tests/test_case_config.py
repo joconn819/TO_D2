@@ -1925,6 +1925,13 @@ class CaseConfigTests(unittest.TestCase):
             {"regularization_type": "gradient", "regularization_weight": 0.2,
              "regularization_length_scale": 0.0},
             {"regularization_type": "none", "regularization_weight": 0.2},
+            {"regularization_type": "gradient", "regularization_weight": 0.2,
+             "regularization_weight_final": 0.3},
+            {"regularization_type": "gradient", "regularization_weight": 0.2,
+             "regularization_weight_final": 0.0, "regularization_continuation_iterations": 2},
+            {"regularization_type": "none", "regularization_continuation_iterations": 2},
+            {"regularization_type": "gradient", "regularization_weight": 0.2,
+             "regularization_continuation_iterations": -1},
         )
         for settings in invalid:
             with self.subTest(settings=settings):
@@ -1933,6 +1940,17 @@ class CaseConfigTests(unittest.TestCase):
                         "name": "invalid-density-regularization",
                         "optimization": settings,
                     }))
+
+    def test_regularization_weight_continuation(self):
+        case = load_case(self.write_case({
+            "name": "regularization-continuation",
+            "optimization": {"regularization_type": "phase_field",
+                             "regularization_weight": 0.1,
+                             "regularization_weight_final": 0.3,
+                             "regularization_continuation_iterations": 4},
+        }))
+        self.assertEqual(case["optimization"]["regularization_weight_final"], 0.3)
+        self.assertEqual(case["optimization"]["regularization_continuation_iterations"], 4)
 
     def test_rejects_unknown_design_filter(self):
         with self.assertRaisesRegex(CaseConfigError, "design_filter"):

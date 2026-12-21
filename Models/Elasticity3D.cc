@@ -913,6 +913,7 @@ namespace topd2
       };
       const double design_domain_volume =
         static_cast<double>(n_design) * total_volume / n_cells;
+      auto current_regularization = regularization;
       double current_penalty = penalty;
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
@@ -1145,7 +1146,7 @@ namespace topd2
             evaluate_density_regularization_design_gradient<ExecutionSpace>(
               filter, unprojected, reported, physical_sensitivity,
               regularization_sensitivity, nx, ny, nz, width / nx, 1.0 / ny,
-              1.0 / nz, cell_volume, regularization, sensitivity_filter,
+              1.0 / nz, cell_volume, current_regularization, sensitivity_filter,
               projection.enabled, current_projection_beta,
               thresholds.intermediate);
         const auto host_regularization_sensitivity =
@@ -1301,6 +1302,7 @@ namespace topd2
           current_ramp_parameter = ramp_continuation_parameter(
             ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
             iteration + 1);
+          current_regularization = regularization_at_iteration(regularization, iteration + 1);
           linear_solve_optimization_iteration = iteration + 1;
           linear_solve_phase = "updated_design";
           current = evaluate_timed_design();
@@ -1325,6 +1327,7 @@ namespace topd2
       result.optimization_loop_seconds =
         std::chrono::duration<double>(std::chrono::steady_clock::now() -
                                       optimization_loop_start).count();
+      record_regularization_weights(result.history, regularization);
       result.linear_solve_history = std::move(linear_solve_history);
       result.optimization_dofs = current.dofs;
       result.filter_neighbor_count = filter.neighbor_count();

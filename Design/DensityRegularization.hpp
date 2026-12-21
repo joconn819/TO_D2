@@ -22,7 +22,32 @@ namespace topd2
     DensityRegularizationType type = DensityRegularizationType::none;
     double weight = 0.0;
     double length_scale = 1.0;
+    double weight_final = -1.0;
+    unsigned int continuation_iterations = 0;
   };
+
+  inline DensityRegularizationOptions regularization_at_iteration(
+    const DensityRegularizationOptions &options, const unsigned int iteration)
+  {
+    auto current = options;
+    if (options.continuation_iterations && options.weight_final >= 0.0)
+      {
+        const double fraction = static_cast<double>(
+          iteration < options.continuation_iterations ? iteration :
+                                                       options.continuation_iterations) /
+          options.continuation_iterations;
+        current.weight = options.weight + fraction * (options.weight_final - options.weight);
+      }
+    return current;
+  }
+
+  template <typename History>
+  void record_regularization_weights(History &history,
+                                     const DensityRegularizationOptions &options)
+  {
+    for (auto &record : history)
+      record.regularization_weight = regularization_at_iteration(options, record.iteration).weight;
+  }
 
   template <typename ExecutionSpace, typename DensityView, typename GradientView>
   double evaluate_density_regularization(

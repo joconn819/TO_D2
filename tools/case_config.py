@@ -103,6 +103,8 @@ DEFAULTS = {
         "projection_beta_continuation_iterations": 0,
         "regularization_type": "none",
         "regularization_weight": 0.0,
+        "regularization_weight_final": None,
+        "regularization_continuation_iterations": 0,
         "regularization_length_scale": 1.0,
         "move_limit": 0.2,
         "penalty": 3.0,
@@ -1476,6 +1478,8 @@ def load_case(path):
         resolved["optimization"]["ramp_parameter_final"] = resolved["optimization"]["ramp_parameter"]
     if resolved["optimization"]["projection_beta_final"] is None:
         resolved["optimization"]["projection_beta_final"] = resolved["optimization"]["projection_beta"]
+    if resolved["optimization"]["regularization_weight_final"] is None:
+        resolved["optimization"]["regularization_weight_final"] = resolved["optimization"]["regularization_weight"]
     if resolved["mesh"]["type"] == "sampled_level_set":
         if (resolved["physics"] == "heat" and resolved["benchmark"] in {
                 "implicit_heat_reference", "implicit_heat_nested_optimization"
@@ -3727,22 +3731,29 @@ def load_case(path):
             "double_well, or phase_field"
         )
     regularization_weight = optimization["regularization_weight"]
+    regularization_weight_final = optimization["regularization_weight_final"]
+    regularization_steps = optimization["regularization_continuation_iterations"]
     length_scale = optimization["regularization_length_scale"]
-    if not _finite_number(regularization_weight):
+    if not _finite_number(regularization_weight) or not _finite_number(regularization_weight_final):
         raise CaseConfigError(
-            "optimization.regularization_weight must be finite"
+            "regularization weights must be finite"
         )
+    if type(regularization_steps) is not int or regularization_steps < 0:
+        raise CaseConfigError("regularization continuation iterations must be a non-negative integer")
+    if regularization_steps == 0 and regularization_weight_final != regularization_weight:
+        raise CaseConfigError("regularization weight continuation requires positive iterations")
     if not _finite_number(length_scale) or length_scale <= 0.0:
         raise CaseConfigError(
             "optimization.regularization_length_scale must be positive and finite"
         )
     if regularization_type == "none":
-        if (regularization_weight != 0.0 or
+        if (regularization_weight != 0.0 or regularization_weight_final != 0.0 or
+                regularization_steps != 0 or
                 length_scale != DEFAULTS["optimization"]["regularization_length_scale"]):
             raise CaseConfigError(
                 "regularization parameters require a selected regularization_type"
             )
-    elif regularization_weight <= 0.0:
+    elif regularization_weight <= 0.0 or regularization_weight_final <= 0.0:
         raise CaseConfigError(
             "optimization.regularization_weight must be positive when regularization is enabled"
         )

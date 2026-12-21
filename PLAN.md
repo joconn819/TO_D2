@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — regularization continuation.** Heat and elasticity
+in 2D and 3D now support linear weight schedules for gradient, double-well
+and phase-field penalties. Histories record the applied weight. A
+[verification script](benchmarks/regularization-continuation.md) checks
+the objective difference against density-based penalty calculations and
+checks the final-weight clamp.
+
 **December 21 checkpoint — portable regional elasticity.** The Q1 portable
 operator now uses cellwise constitutive coefficients for generated 2D and 3D
 elasticity. The state, Jacobi diagonal and energy kernels share the same
@@ -1354,7 +1361,7 @@ Make interpolation and gray-scale control explicit case options, separate from t
 | Perimeter/gradient regularization | Penalize spatial variation or interface perimeter to discourage diffuse boundaries and control feature scale | Implemented as a selectable gradient penalty with weight and length scale; Serial/CUDA finite-difference checks cover 2D/3D |
 | Double-well / phase-field regularization | Penalize intermediate densities directly with a selectable potential and length-scale parameter | Implemented as selectable double-well and combined phase-field penalties; connected to 2D/3D elasticity and heat optimizer paths |
 | Other binary-promoting methods | Provide room for additional interpolation laws, projection functions, and grayness measures without changing the optimizer interface | Roadmap extension; add methods through explicit, validated case options |
-| Continuation and regularization options | Selectable schedules for SIMP penalty, RAMP parameter, projection sharpness, and regularization strengths | Linear schedules implemented for SIMP, RAMP, and projection beta; regularization weight schedules and comparative benchmark sweeps remain planned |
+| Continuation and regularization options | Selectable schedules for SIMP penalty, RAMP parameter, projection sharpness, and regularization strengths | Linear schedules implemented for SIMP, RAMP, projection beta and regularization weights; comparative benchmark sweeps remain planned |
 
 Material interpolation changes PDE coefficients. Projection changes the physical-density field. Regularization adds an objective term with its own derivative. Keep these choices independently configurable wherever the field mapping supports the combination. Hard thresholding converts a final field into geometry at realization time. Stage 2 scales the implemented choices, Stage 4 adds regularization schedules, and Stage 8 compares the resulting designs.
 

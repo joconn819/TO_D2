@@ -1949,6 +1949,7 @@ namespace topd2
           (material_interpolation == topd2::MaterialInterpolation::ramp &&
            ramp_parameter == 0.0 &&
            (ramp_parameter_final == 0.0 || ramp_parameter_final == -1.0)));
+      auto current_regularization = regularization;
       double current_penalty = penalty;
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
@@ -2350,7 +2351,7 @@ namespace topd2
               evaluate_density_regularization_design_gradient<ExecutionSpace>(
                 filter, unprojected, reported, physical_sensitivity,
                 design_sensitivity, subdivisions_x, subdivisions_y, 1, dx, dy,
-                1.0, cell_area, regularization, sensitivity_filter,
+                1.0, cell_area, current_regularization, sensitivity_filter,
                 projection.enabled, current_projection_beta,
                 thresholds.intermediate);
             const auto host_regularization_sensitivity =
@@ -3119,6 +3120,7 @@ namespace topd2
           current_ramp_parameter = ramp_continuation_parameter(
             ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
             iteration + 1);
+          current_regularization = regularization_at_iteration(regularization, iteration + 1);
           linear_solve_optimization_iteration = iteration + 1;
           linear_solve_phase = "updated_design";
           current_evaluation = evaluate_timed_design();
@@ -3293,6 +3295,7 @@ namespace topd2
       result.iterations = completed_iterations;
       result.stop_reason = stop_reason;
       result.history = std::move(history);
+      record_regularization_weights(result.history, regularization);
       result.linear_solve_history = std::move(linear_solve_history);
       result.final_density = std::move(final_density);
       result.optimization_loop_seconds = optimization_loop_seconds;
@@ -3375,6 +3378,7 @@ namespace topd2
           !(std::isfinite(ramp_parameter_final) &&
             (ramp_parameter_final == -1.0 || ramp_parameter_final >= 0.0)))
         throw std::invalid_argument("SIMP penalties must be positive and finite");
+      auto current_regularization = regularization;
       double current_penalty = penalty;
       const double ramp_target = ramp_parameter_final < 0.0 ?
         ramp_parameter : ramp_parameter_final;
@@ -3494,7 +3498,7 @@ namespace topd2
               evaluate_density_regularization_design_gradient<ExecutionSpace>(
                 filter, unprojected, reported, physical_sensitivity,
                 design_sensitivity, subdivisions_x, subdivisions_y, 1, dx, dy,
-                1.0, cell_area, regularization, sensitivity_filter,
+                1.0, cell_area, current_regularization, sensitivity_filter,
                 projection.enabled, current_projection_beta,
                 thresholds.intermediate);
             const auto host_regularization_sensitivity =
@@ -3650,6 +3654,7 @@ namespace topd2
           current_ramp_parameter = ramp_continuation_parameter(
             ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
             iteration + 1);
+          current_regularization = regularization_at_iteration(regularization, iteration + 1);
           current = evaluate_timed_design();
           history.push_back({iteration + 1,
                              current.compliance,
@@ -3687,6 +3692,7 @@ namespace topd2
       result.iterations = completed_iterations;
       result.stop_reason = stop_reason;
       result.history = std::move(history);
+      record_regularization_weights(result.history, regularization);
       result.final_density = std::move(final_density);
       result.optimization_loop_seconds = optimization_loop_seconds;
       result.model_setup_seconds = model_setup_seconds;
@@ -5377,7 +5383,7 @@ namespace topd2
     std::ofstream output(file_path);
     if (!output)
       throw std::runtime_error("could not open optimization history CSV: " + file_path);
-    output << "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,beso_local_volume_max_local_fraction,displacement_projection,displacement_constraint_residual\n";
+    output << "iteration,compliance,volume_fraction,max_design_change,material_interpolation,material_parameter,projection_beta,gray_fraction,beso_local_volume_multiplier_before_update,beso_local_volume_ks_violation,beso_local_volume_max_local_fraction,displacement_projection,displacement_constraint_residual,regularization_weight\n";
     output << std::setprecision(17);
     for (const auto &record : result.history)
       output << record.iteration << ',' << record.compliance << ','
@@ -5388,7 +5394,8 @@ namespace topd2
              << ',' << record.beso_local_volume_ks_violation
              << ',' << record.beso_local_volume_max_local_fraction
              << ',' << record.displacement_projection
-             << ',' << record.displacement_constraint_residual << '\n';
+             << ',' << record.displacement_constraint_residual
+             << ',' << record.regularization_weight << '\n';
     if (!output)
       throw std::runtime_error("failed while writing optimization history CSV: " +
                                file_path);

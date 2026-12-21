@@ -470,6 +470,7 @@ namespace topd2
     LinearSolveDiagnostics state_solve_diagnostics;
     LinearSolveDiagnostics adjoint_solve_diagnostics;
     bool has_adjoint_solve = false;
+    double regularization_weight = 0.0;
   };
 
   struct HeatLinearSolveRecord
