@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — fixed 3D solid refinement.** A single thresholded
+20×20×2 bracket solid is independently reanalyzed at 1×, 2× and 3× voxel
+subdivision. Equilibrium passes, while sampled peaks grow near the notch.
+The [report](benchmarks/l-bracket-solid-refinement.md) records the fixed
+geometry, resource use and stress limitations. The capped native 60-grid
+optimization remains stopped.
+
 **December 21 checkpoint — regional bracket realization.** The 40×40
 imported bracket preserves named elastic properties through thresholding
 and sharp Q1 reanalysis. Serial and CUDA pass independent compliance and

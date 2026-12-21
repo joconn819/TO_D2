@@ -18,11 +18,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from compare_l_bracket_stress_3d import read_density
 
 
-def evaluate(path, n, nz, threshold):
+def evaluate(path, n, nz, threshold, refinement=1):
     if n not in (20, 40, 60) or not 1 <= nz <= 6 or n*n*nz > 21600:
         raise ValueError("grid exceeds the bounded pilot")
     if not 0 < threshold <= 1:
         raise ValueError("threshold must be in (0,1]")
+    if (refinement not in (1, 2, 3) or n * refinement > 60 or
+            nz * refinement > 6 or n*n*nz*refinement**3 > 21600):
+        raise ValueError("refined grid exceeds the bounded pilot")
     density = read_density(path, n, nz)
     mask = np.zeros((n, n, nz), dtype=bool)
     for (i, j, k), value in density.items():
@@ -40,9 +43,16 @@ def evaluate(path, n, nz, threshold):
     keep = components == anchor_components[0]
     removed = int(np.count_nonzero(mask & ~keep))
     mask = keep
+    source_shape = [n, n, nz]
+    if refinement > 1:
+        # Subdivide the accepted sharp mask without changing its geometry.
+        for axis in range(3):
+            mask = np.repeat(mask, refinement, axis=axis)
+        n *= refinement
+        nz *= refinement
     origins = np.argwhere(mask)
     spacing = np.array((1., 1., .2)) / (n, n, nz)
-    corners, _, b, d, ke = element_operators(spacing, .25)
+    corners, quadrature, b, d, ke = element_operators(spacing, .25)
     nodes = origins[:, None, :] + corners[None, :, :]
     strides = np.cumprod((1, n+1, n+1))
     ids = nodes @ strides
@@ -72,13 +82,23 @@ def evaluate(path, n, nz, threshold):
     strain = np.einsum("qai,ci->cqa", b, u[dofs])
     stress = np.einsum("ab,cqb->cqa", d, strain)
     vm, _ = von_mises(stress)
+    sample_points = (origins[:, None, :] + quadrature[None, :, :]) * spacing
+    peak_cell, peak_q = np.unravel_index(np.argmax(vm), vm.shape)
+    x, y = sample_points[..., 0], sample_points[..., 1]
+    response_region = ((y < .9) & (np.hypot(x-.4, y-.4) >= .1) &
+                       (np.hypot(x-.975, y-.4) >= .1))
+    if not np.any(response_region):
+        raise ValueError("empty optimization stress sampling region")
     if not math.isfinite(relative) or relative > 1e-8 or balance > 1e-8:
         raise ValueError("solid equilibrium gate failed")
     return {"threshold": threshold, "box_shape": [n, n, nz],
+            "source_box_shape": source_shape, "refinement": refinement,
             "active_cells": len(density), "solid_cells": len(origins),
             "initial_face_components": count, "removed_unanchored_cells": removed,
             "added_anchor_cells": added, "dofs": size, "sample_count": int(vm.size),
             "maximum_sampled_von_mises_stress": float(vm.max()),
+            "peak_sample_xyz": sample_points[peak_cell, peak_q].tolist(),
+            "optimization_region_sampled_maximum": float(vm[response_region].max()),
             "compliance": float(force @ u), "relative_free_residual": relative,
             "vertical_force_imbalance": balance,
             "solid_volume": float(len(origins)*np.prod(spacing)),
@@ -93,11 +113,14 @@ def main():
     parser.add_argument("--nz", required=True, type=int)
     parser.add_argument("--threshold", required=True, type=float, action="append",
                         help="repeat to evaluate a threshold sweep")
+    parser.add_argument("--refinement", type=int, choices=(1, 2, 3), default=1,
+                        help="subdivide each accepted solid voxel on all axes")
     args = parser.parse_args()
     results = []
     for threshold in args.threshold:
         try:
-            results.append(evaluate(args.density, args.n, args.nz, threshold))
+            results.append(evaluate(args.density, args.n, args.nz, threshold,
+                                    args.refinement))
         except ValueError as error:
             results.append({"threshold": threshold, "error": str(error)})
     print(json.dumps(results, indent=2))

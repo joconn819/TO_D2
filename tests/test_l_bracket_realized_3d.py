@@ -39,6 +39,16 @@ class RealizedSolidTests(unittest.TestCase):
         expected = 8335.098798547948 * (.001 + .999*.4**3)
         self.assertAlmostEqual(result["compliance"]/expected, 1, places=9)
 
+    def test_fixed_mask_subdivision(self):
+        coarse = evaluate(self.density, 20, 2, .3)
+        fine = evaluate(self.density, 20, 2, .3, refinement=2)
+        self.assertEqual(fine["solid_cells"], 8 * coarse["solid_cells"])
+        self.assertAlmostEqual(fine["solid_volume"], coarse["solid_volume"])
+        self.assertGreater(fine["compliance"], coarse["compliance"])
+        self.assertLess(fine["relative_free_residual"], 1e-8)
+        with self.assertRaisesRegex(ValueError, "refined grid exceeds"):
+            evaluate(self.density, 40, 4, .3, refinement=2)
+
 
 if __name__ == "__main__":
     unittest.main()
