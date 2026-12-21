@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — stress norms.** Independent solid reanalysis
+now reports volume-weighted RMS and p=4 von Mises norms. The 2D RMS changes
+more slowly under refinement than the peak, though both norms still change.
+These are postprocessing diagnostics. See [the report](benchmarks/solid-stress-norms.md).
+
 **December 20 checkpoint — independent tetrahedral reanalysis.** TetGen
 meshes the validated 3D voxel surfaces for separate P1 heat and elasticity
 solves. The finest heat and elastic compliances differ from grid-solid results

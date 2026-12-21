@@ -34,6 +34,10 @@ class RemeshedVolumeTests(unittest.TestCase):
             self.assertLess(solid["relative_vertical_force_imbalance"], 1e-8)
             self.assertLess(solid["relative_free_residual"], 1e-8)
             self.assertGreater(solid["maximum_element_von_mises"], 0.)
+            self.assertLessEqual(solid["volume_weighted_von_mises_rms"],
+                                 solid["volume_weighted_von_mises_p4"])
+            self.assertLessEqual(solid["volume_weighted_von_mises_p4"],
+                                 solid["maximum_element_von_mises"])
 
 
 if __name__ == "__main__":

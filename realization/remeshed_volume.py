@@ -139,6 +139,7 @@ def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
     else:
         reaction = float(residual[1::3][fixed[1::3]].sum())
         peak_stress = 0.
+        stresses = []
         for nodes in cells:
             basis = np.column_stack((np.ones(4), xy[nodes]))
             grad = np.linalg.inv(basis)[1:, :].T
@@ -150,8 +151,15 @@ def reanalyze(stl, record, max_volume, physics, *, conductivity=1., source=1.,
             sx, sy, sz, txy, tyz, txz = d @ strain
             von_mises = math.sqrt(max(0., .5*((sx-sy)**2+(sy-sz)**2+(sz-sx)**2) +
                                       3*(txy*txy+tyz*tyz+txz*txz)))
+            cell_volume = abs(np.linalg.det(basis))/6
+            stresses.append((von_mises, cell_volume))
             peak_stress = max(peak_stress, von_mises)
+        def stress_norm(power):
+            return (peak_stress*(sum(v*(s/peak_stress)**power for s, v in stresses)/volume)**(1/power)
+                    if peak_stress else 0.)
         report.update(maximum_element_von_mises=peak_stress,
+                      volume_weighted_von_mises_rms=stress_norm(2),
+                      volume_weighted_von_mises_p4=stress_norm(4),
                       applied_vertical_force=float(rhs[1::3].sum()),
                       vertical_support_reaction=reaction,
                       relative_vertical_force_imbalance=abs(reaction+force)/abs(force),

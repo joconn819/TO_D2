@@ -1,0 +1,62 @@
+[
+  {
+    "nodes": 307,
+    "triangles": 456,
+    "area": 0.35750000000000054,
+    "max_triangle_area": 0.00125,
+    "compliance": 153.04585032353793,
+    "applied_vertical_force": -1.0,
+    "vertical_support_reaction": 0.9999999999996824,
+    "relative_free_residual": 7.409518856395515e-13,
+    "relative_vertical_force_imbalance": 3.176348073452573e-13,
+    "maximum_displacement": 162.71101815015254,
+    "maximum_element_von_mises": 65.06572945896042,
+    "volume_weighted_von_mises_rms": 20.707237150583236,
+    "volume_weighted_von_mises_p4": 24.079931500320065
+  },
+  {
+    "nodes": 1077,
+    "triangles": 1834,
+    "area": 0.3575000000000005,
+    "max_triangle_area": 0.0003125,
+    "compliance": 162.88085853001004,
+    "applied_vertical_force": -1.0,
+    "vertical_support_reaction": 0.999999999999552,
+    "relative_free_residual": 2.295064833260098e-12,
+    "relative_vertical_force_imbalance": 4.4797499043625066e-13,
+    "maximum_displacement": 172.97001358949024,
+    "maximum_element_von_mises": 97.05151219996822,
+    "volume_weighted_von_mises_rms": 21.339702882825993,
+    "volume_weighted_von_mises_p4": 25.19645598042102
+  },
+  {
+    "nodes": 3875,
+    "triangles": 7110,
+    "area": 0.3575000000000007,
+    "max_triangle_area": 7.8125e-05,
+    "compliance": 167.76134357532848,
+    "applied_vertical_force": -1.0,
+    "vertical_support_reaction": 0.9999999999977818,
+    "relative_free_residual": 5.60257152135859e-12,
+    "relative_vertical_force_imbalance": 2.2182256032010628e-12,
+    "maximum_displacement": 178.03499804088614,
+    "maximum_element_von_mises": 138.84687778704932,
+    "volume_weighted_von_mises_rms": 21.64726253706226,
+    "volume_weighted_von_mises_p4": 26.13667051245205
+  },
+  {
+    "nodes": 14888,
+    "triangles": 28492,
+    "area": 0.3574999999999991,
+    "max_triangle_area": 1.953125e-05,
+    "compliance": 170.13819306103446,
+    "applied_vertical_force": -1.0,
+    "vertical_support_reaction": 1.0000000000076632,
+    "relative_free_residual": 2.006685869520214e-11,
+    "relative_vertical_force_imbalance": 7.66320340517268e-12,
+    "maximum_displacement": 180.4735632251795,
+    "maximum_element_von_mises": 201.4074162523645,
+    "volume_weighted_von_mises_rms": 21.79699932984802,
+    "volume_weighted_von_mises_p4": 26.892165097726267
+  }
+]

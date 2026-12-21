@@ -73,7 +73,7 @@ def remesh_elasticity(profile, record, gmsh_file, max_area, *, young=1., poisson
         rows.extend(np.repeat(dofs, 6))
         cols.extend(np.tile(dofs, 6))
         values.extend(local.ravel())
-        strain_matrices.append((dofs, b))
+        strain_matrices.append((dofs, b, cell_area))
         area += cell_area
     if not math.isclose(area, float(record["geometry"]["area"]), rel_tol=1e-8, abs_tol=1e-12):
         raise ValueError("triangulated area differs from realized profile")
@@ -94,9 +94,12 @@ def remesh_elasticity(profile, record, gmsh_file, max_area, *, young=1., poisson
     residual = matrix @ displacement-rhs
     reaction = float(residual[1::2][fixed[1::2]].sum())
     stresses = []
-    for dofs, b in strain_matrices:
+    for dofs, b, cell_area in strain_matrices:
         sx, sy, t = d @ (b @ displacement[dofs])
-        stresses.append(math.sqrt(max(0., sx*sx-sx*sy+sy*sy+3*t*t)))
+        stresses.append((math.sqrt(max(0., sx*sx-sx*sy+sy*sy+3*t*t)), cell_area))
+    peak = max(s for s, _ in stresses)
+    def stress_norm(power):
+        return peak*(sum(a*(s/peak)**power for s, a in stresses)/area)**(1/power) if peak else 0.
     report = dict(nodes=len(xy), triangles=len(triangles), area=area,
                   max_triangle_area=max_area, compliance=float(rhs @ displacement),
                   applied_vertical_force=float(rhs[1::2].sum()), vertical_support_reaction=reaction,
@@ -104,7 +107,9 @@ def remesh_elasticity(profile, record, gmsh_file, max_area, *, young=1., poisson
                                                max(np.linalg.norm(rhs[free]), 1e-30)),
                   relative_vertical_force_imbalance=abs(reaction+force)/abs(force),
                   maximum_displacement=float(np.linalg.norm(displacement.reshape(-1, 2), axis=1).max()),
-                  maximum_element_von_mises=max(stresses))
+                  maximum_element_von_mises=peak,
+                  volume_weighted_von_mises_rms=stress_norm(2),
+                  volume_weighted_von_mises_p4=stress_norm(4))
     return report, (xy, triangles, displacement.reshape(-1, 2))
 
 

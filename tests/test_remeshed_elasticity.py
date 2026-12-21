@@ -46,6 +46,10 @@ $EndElements
             self.assertAlmostEqual(report["vertical_support_reaction"], 1., places=9)
             self.assertLess(report["relative_free_residual"], 1e-9)
             self.assertGreater(report["compliance"], 0)
+            self.assertLessEqual(report["volume_weighted_von_mises_rms"],
+                                 report["volume_weighted_von_mises_p4"])
+            self.assertLessEqual(report["volume_weighted_von_mises_p4"],
+                                 report["maximum_element_von_mises"])
             with self.assertRaisesRegex(ValueError, "distinct named"):
                 remesh_elasticity(profile, record, path, .01, support="missing")
 

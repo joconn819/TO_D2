@@ -1,0 +1,32 @@
+[
+  {
+    "nodes": 3589,
+    "tetrahedra": 13485,
+    "volume": 0.8955078125,
+    "max_tetrahedron_volume": 0.0005,
+    "compliance": 0.1043719176333522,
+    "relative_free_residual": 9.484151236153451e-11,
+    "maximum_element_von_mises": 1.0252663336919687,
+    "volume_weighted_von_mises_rms": 0.34161234565266235,
+    "volume_weighted_von_mises_p4": 0.3729403339062644,
+    "applied_vertical_force": -0.039999999999999994,
+    "vertical_support_reaction": 0.040000000000123694,
+    "relative_vertical_force_imbalance": 3.0923180682762563e-12,
+    "maximum_displacement": 2.6341549473821884
+  },
+  {
+    "nodes": 13176,
+    "tetrahedra": 52527,
+    "volume": 0.8955078125,
+    "max_tetrahedron_volume": 0.000125,
+    "compliance": 0.10743465123483785,
+    "relative_free_residual": 9.947245813129741e-11,
+    "maximum_element_von_mises": 1.0522230826999401,
+    "volume_weighted_von_mises_rms": 0.346931871218949,
+    "volume_weighted_von_mises_p4": 0.37907741339587875,
+    "applied_vertical_force": -0.04,
+    "vertical_support_reaction": 0.03999999999987301,
+    "relative_vertical_force_imbalance": 3.1747174333851547e-12,
+    "maximum_displacement": 2.7109997163327413
+  }
+]
