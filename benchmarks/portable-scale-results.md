@@ -87,3 +87,11 @@ Serial took 1748.16 s and CUDA took 653.72 s. Peak host RSS was
 306,622,464 B and 450,408,448 B respectively. The sampled CUDA peak was
 228,589,568 B. Other work overlapped the runs, so these times do not
 establish isolated speedup.
+
+## Default elasticity, split residual
+
+The [December 20 pilot archive](../docs/assets/data/portable-default-elasticity-20261220/)
+records accepted Serial and CUDA pilots in both dimensions. Serial took
+548.64 s in 2D and 183.20 s in 3D. Both exceed the 180 s eligibility
+threshold for a 20-update run. CUDA took 219.36 s and 37.33 s. The
+suite skipped both full pairs under the declared protocol.

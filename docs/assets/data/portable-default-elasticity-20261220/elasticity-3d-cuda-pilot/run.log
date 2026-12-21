@@ -1,0 +1,5 @@
+execution_space=Cuda preconditioner=jacobi optimizer=OC filter_radius=0 projection_beta=0 robust_offset=0 material=SIMP
+dim=3 iteration=0 compliance=23.6921308053 residual=1.02899921687e-11 cg=1024
+dim=3 iteration=1 compliance=15.4244525293 residual=4.48927937542e-12 cg=928
+dim=3 setup_seconds=0.372581064 solve_seconds=35.377225444 residual_restarts=0 diagonal_seconds=0.647553201 reference_seconds=0 total_seconds=36.426931023 max_volume=0.4
+dim=3 reference_checked=0 max_residual=1.02899921687e-11

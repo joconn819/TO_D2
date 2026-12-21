@@ -1,0 +1,26 @@
+{
+  "physics": "elasticity",
+  "backend": "serial",
+  "dimension": 2,
+  "updates": 1,
+  "stack": "default",
+  "export_fields": false,
+  "command": [
+    "/home/justin/TO_D2/build/repo-serial/projection-bin/portable_elasticity_q1",
+    "--scale",
+    "1",
+    "--dimension",
+    "2"
+  ],
+  "executable_sha256": "1c5c276864b036cfe1fea00263ef3edc6dc9a99da5aa17ad5c45239eccfdf3de",
+  "return_code": 0,
+  "stop": null,
+  "elapsed_seconds": 548.642799474,
+  "time_limit_seconds": 600,
+  "peak_host_bytes": 204865536,
+  "sampled_peak_device_bytes": 0,
+  "host_limit_bytes": 4294967296,
+  "device_limit_bytes": 6442450944,
+  "completed_states": 2,
+  "accepted": true
+}

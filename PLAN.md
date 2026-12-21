@@ -1,6 +1,6 @@
 # TO_D2 development plan
 
-**December 20 checkpoint.** All 16 benchmark manifests validate and the archived suite audit passes with the optimized hotspot directory. The high-cost 2D heat pair passed and is published. Default elasticity scale qualification is running in session 6892. Inspect its suite status and preserve the pilot gates before proceeding. Stage 5 production device residency and the full release gates remain open.
+**December 20 checkpoint.** All 16 benchmark manifests validate and the archived suite audit passes with the optimized hotspot directory. The high-cost 2D heat pair passed and is published. Default elasticity pilots passed in both dimensions, but Serial projected beyond 3600 s. Both full pairs were skipped. See [scale results](benchmarks/portable-scale-results.md). High-cost elasticity pilots remain to be evaluated. Stage 5 production device residency and the full release gates remain open.
 
 **December 16 checkpoint: cellwise conformal elasticity reanalysis.** The
 `conformal_plate_cellwise_compliance` path triangulates the sampled cut cells

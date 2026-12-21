@@ -1,0 +1,30 @@
+[
+  {
+    "run": "build/goal-qualification/default-elasticity/elasticity-2d-serial-pilot",
+    "return_code": 0
+  },
+  {
+    "run": "build/goal-qualification/default-elasticity/elasticity-2d-cuda-pilot",
+    "return_code": 0
+  },
+  {
+    "physics": "elasticity",
+    "dimension": 2,
+    "full": "skipped",
+    "reason": "pilot failed, mismatched, or projected beyond budget"
+  },
+  {
+    "run": "build/goal-qualification/default-elasticity/elasticity-3d-serial-pilot",
+    "return_code": 0
+  },
+  {
+    "run": "build/goal-qualification/default-elasticity/elasticity-3d-cuda-pilot",
+    "return_code": 0
+  },
+  {
+    "physics": "elasticity",
+    "dimension": 3,
+    "full": "skipped",
+    "reason": "pilot failed, mismatched, or projected beyond budget"
+  }
+]
