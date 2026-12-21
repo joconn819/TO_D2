@@ -64,3 +64,36 @@ Serial and CUDA each pass all four comparisons. The largest projection
 error is 4.89e-8, including VTU Float32 precision. All reported field
 means agree between the two backends. The [archive](../docs/assets/data/projection-output-fields-20261221/)
 contains the checks and executable hashes.
+
+## Large-grid output checks
+
+All 12 Serial runs used two OC updates with SIMP p=3, beta 2, 3 and 4,
+and thresholds 0.6, 0.5 and 0.4. Each grid used the same input for the
+three output choices apart from the run name and field. Reconstructing
+the offset projections from the saved intermediate field gives a maximum
+absolute difference of 5.43e-8 or less. Each final gray fraction agrees
+with the fraction of exported cells strictly between 0.1 and 0.9.
+All other CSV history entries match exactly across output choices.
+
+| Case | Mean eroded | Mean intermediate | Mean dilated |
+|---|---:|---:|---:|
+| Elasticity 512×256 | 0.162477 | 0.266952 | 0.400000 |
+| Elasticity 64×32×32 | 0.162855 | 0.268026 | 0.400000 |
+| Heat 512×256 | 0.173498 | 0.277581 | 0.400000 |
+| Heat 40×40×40 | 0.153371 | 0.262809 | 0.400000 |
+
+All 60 solves pass the recomputed residual check, with maximum 4.98e-9.
+The largest peak app RSS was 262.21 MiB or less and the longest app
+time was 58.02 seconds. Each runner was limited to 360 seconds and
+4 GiB. These checks cover normal output without solid extraction. They
+stop at the iteration cap and make no convergence claim.
+
+[Field checks and uncompressed VTU hashes](../docs/assets/data/c3-projection-fields-20261221/fields.json)
+and [resource records](../docs/assets/data/c3-projection-fields-20261221/summary.json)
+are archived with the histories, manifests and gzip-compressed VTUs.
+
+```sh
+python3 tools/c3_run_schedule.py cases/c3-projection-fields /tmp/c3-fields \
+  --executable build/repo-serial/projection-bin/topd2 --output-cadence normal
+build/reference-venv/bin/python tools/c3_projection_fields.py /tmp/c3-fields /tmp/c3-fields-archive
+```

@@ -1,0 +1,90 @@
+{
+  "elasticity-2d": {
+    "fields": {
+      "intermediate": {
+        "mean": 0.2669520516886337,
+        "gray_fraction": 0.7803192138671875,
+        "vtu_sha256": "37dad095399d9c942cfe047598fa3f30081fd0c3f60541075d9718b524d32691"
+      },
+      "eroded": {
+        "mean": 0.16247722034115952,
+        "gray_fraction": 0.5271453857421875,
+        "vtu_sha256": "2d61f3ce38ccab98da70d58ed752a6d447bee88f1d017669063819151832eb9e"
+      },
+      "dilated": {
+        "mean": 0.40000000218878995,
+        "gray_fraction": 1.0,
+        "vtu_sha256": "cd5c2085485ed31587e91fb7527b37802945bcefe751ff11339edaeb5ce4fb43"
+      }
+    },
+    "history_except_gray_identical": true,
+    "volume": 0.4000000000000011,
+    "max_projection_error": 5.32605518577256e-08
+  },
+  "elasticity-3d": {
+    "fields": {
+      "intermediate": {
+        "mean": 0.26802590384409086,
+        "gray_fraction": 0.7420654296875,
+        "vtu_sha256": "27231724c791e7b340f3c97292478836224bad1de254c393e3bf3d00c488c0af"
+      },
+      "eroded": {
+        "mean": 0.16285480468093283,
+        "gray_fraction": 0.49102783203125,
+        "vtu_sha256": "d7ec15d698547beb3a0247f93e5f9f754a35d3013dd2954ed165fcc62b254118"
+      },
+      "dilated": {
+        "mean": 0.400000000293403,
+        "gray_fraction": 1.0,
+        "vtu_sha256": "15a57692aa6722834534af1694ebaabb4b26d3ab52d14b18f271bce0a522eda6"
+      }
+    },
+    "history_except_gray_identical": true,
+    "volume": 0.4000000000000065,
+    "max_projection_error": 5.424307192303246e-08
+  },
+  "heat-2d": {
+    "fields": {
+      "intermediate": {
+        "mean": 0.2775809657799755,
+        "gray_fraction": 0.6235504150390625,
+        "vtu_sha256": "d31c035577cc881b2778845206df8731b65d80e8c6df6bc782c875beacf39ef1"
+      },
+      "eroded": {
+        "mean": 0.17349834993493118,
+        "gray_fraction": 0.498199462890625,
+        "vtu_sha256": "d14ae1fe447acbdeeeb3cf885bae377416f0cbf9ef9e01f1b3a25f24f6e97f39"
+      },
+      "dilated": {
+        "mean": 0.40000000424095106,
+        "gray_fraction": 1.0,
+        "vtu_sha256": "6a63edd99328f205de4446f4988cad1f0ada739e2b94cbdc4ac4d67041d6a33c"
+      }
+    },
+    "history_except_gray_identical": true,
+    "volume": 0.3999999999999961,
+    "max_projection_error": 5.3750051076661975e-08
+  },
+  "heat-3d": {
+    "fields": {
+      "intermediate": {
+        "mean": 0.26280869491887277,
+        "gray_fraction": 0.6575625,
+        "vtu_sha256": "3a73c91cf42896e1091d09a69716600905d03021c3731cc6a5da271ad82f1e6e"
+      },
+      "eroded": {
+        "mean": 0.15337132027337794,
+        "gray_fraction": 0.575,
+        "vtu_sha256": "cef77f2450a6dfda2c129dcce91ff58c098eb04a39dcd352f2203cc322545075"
+      },
+      "dilated": {
+        "mean": 0.3999999997508712,
+        "gray_fraction": 1.0,
+        "vtu_sha256": "a379b4447b718c21e741ec69c364641da6f5c3a4bc7439da3731684094117c54"
+      }
+    },
+    "history_except_gray_identical": true,
+    "volume": 0.39999999999999697,
+    "max_projection_error": 5.123417057273372e-08
+  }
+}

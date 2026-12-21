@@ -1,0 +1,308 @@
+[
+  {
+    "threshold": 0.35,
+    "box_shape": [
+      40,
+      40,
+      4
+    ],
+    "source_box_shape": [
+      20,
+      20,
+      2
+    ],
+    "refinement": 2,
+    "active_cells": 512,
+    "initial_face_components": 1,
+    "removed_unanchored_cells": 0,
+    "added_anchor_cells": 6,
+    "attachment_cells_xyz": {
+      "clamp_y_1": [
+        [
+          0,
+          19,
+          0
+        ],
+        [
+          0,
+          19,
+          1
+        ],
+        [
+          1,
+          19,
+          0
+        ],
+        [
+          1,
+          19,
+          1
+        ],
+        [
+          2,
+          19,
+          0
+        ],
+        [
+          2,
+          19,
+          1
+        ],
+        [
+          3,
+          19,
+          0
+        ],
+        [
+          3,
+          19,
+          1
+        ],
+        [
+          4,
+          19,
+          0
+        ],
+        [
+          4,
+          19,
+          1
+        ],
+        [
+          5,
+          19,
+          0
+        ],
+        [
+          5,
+          19,
+          1
+        ],
+        [
+          6,
+          19,
+          0
+        ],
+        [
+          6,
+          19,
+          1
+        ],
+        [
+          7,
+          19,
+          0
+        ],
+        [
+          7,
+          19,
+          1
+        ]
+      ],
+      "traction_y_0.4": [
+        [
+          19,
+          7,
+          0
+        ],
+        [
+          19,
+          7,
+          1
+        ]
+      ]
+    },
+    "solid_cells": 1632,
+    "force_imbalance": 6.977104299140883e-11,
+    "moment_imbalance": 5.618393405714186e-11,
+    "dofs": 8340,
+    "sample_count": 13056,
+    "maximum_sampled_von_mises_stress": 6926.85623053995,
+    "volume_weighted_von_mises_rms": 1415.3318661068206,
+    "volume_weighted_von_mises_p4": 2462.2547117162135,
+    "peak_sample_xyz": [
+      0.10528312163512968,
+      0.21971687836487033,
+      0.010566243270259354
+    ],
+    "optimization_region_sampled_maximum": 6926.85623053995,
+    "region_quadrature_volume": 0.03912500000000001,
+    "region_mean_von_mises": 914.3599446604073,
+    "region_rms_von_mises": 1612.2997535283532,
+    "region_maximum_principal_stress": 9826.746544330246,
+    "region_minimum_principal_stress": -8351.70124734068,
+    "maximum_principal_stress": 9826.746544330246,
+    "minimum_principal_stress": -8351.70124734068,
+    "compliance": 112670.69392147212,
+    "relative_free_residual": 1.0364238634507744e-10,
+    "vertical_force_imbalance": 6.720013434602379e-11,
+    "solid_volume": 0.05100000000000001,
+    "stress_sampling": "all solid cells, eight Q1 Gauss points per cell",
+    "continuous_peak_bound": false,
+    "solid_region_response": {
+      "type": "ks_maximum_von_mises_stress",
+      "aggregation": "volume_normalized_log_mean_exp",
+      "ks_parameter": 2.0,
+      "value": 6922.59683455385,
+      "sampled_extreme": 6926.85623053995,
+      "sample_count": 10016,
+      "upper_bound": 174.23948949152148,
+      "normalized_residual": 46.476426427252854,
+      "ks_feasible": false,
+      "sampled_extreme_feasible": false
+    }
+  },
+  {
+    "threshold": 0.35,
+    "box_shape": [
+      60,
+      60,
+      6
+    ],
+    "source_box_shape": [
+      20,
+      20,
+      2
+    ],
+    "refinement": 3,
+    "active_cells": 512,
+    "initial_face_components": 1,
+    "removed_unanchored_cells": 0,
+    "added_anchor_cells": 6,
+    "attachment_cells_xyz": {
+      "clamp_y_1": [
+        [
+          0,
+          19,
+          0
+        ],
+        [
+          0,
+          19,
+          1
+        ],
+        [
+          1,
+          19,
+          0
+        ],
+        [
+          1,
+          19,
+          1
+        ],
+        [
+          2,
+          19,
+          0
+        ],
+        [
+          2,
+          19,
+          1
+        ],
+        [
+          3,
+          19,
+          0
+        ],
+        [
+          3,
+          19,
+          1
+        ],
+        [
+          4,
+          19,
+          0
+        ],
+        [
+          4,
+          19,
+          1
+        ],
+        [
+          5,
+          19,
+          0
+        ],
+        [
+          5,
+          19,
+          1
+        ],
+        [
+          6,
+          19,
+          0
+        ],
+        [
+          6,
+          19,
+          1
+        ],
+        [
+          7,
+          19,
+          0
+        ],
+        [
+          7,
+          19,
+          1
+        ]
+      ],
+      "traction_y_0.4": [
+        [
+          19,
+          7,
+          0
+        ],
+        [
+          19,
+          7,
+          1
+        ]
+      ]
+    },
+    "solid_cells": 5508,
+    "force_imbalance": 7.796594666471378e-10,
+    "moment_imbalance": 6.350452798352168e-10,
+    "dofs": 23940,
+    "sample_count": 44064,
+    "maximum_sampled_von_mises_stress": 8656.92118293225,
+    "volume_weighted_von_mises_rms": 1500.3849770426323,
+    "volume_weighted_von_mises_p4": 2690.9098088028513,
+    "peak_sample_xyz": [
+      0.14647791890991355,
+      0.20352208109008643,
+      0.02628917115316043
+    ],
+    "optimization_region_sampled_maximum": 8656.92118293225,
+    "region_quadrature_volume": 0.03929166666666667,
+    "region_mean_von_mises": 946.7481669727201,
+    "region_rms_von_mises": 1705.986525699044,
+    "region_maximum_principal_stress": 12341.426791762857,
+    "region_minimum_principal_stress": -10539.125419085569,
+    "maximum_principal_stress": 12341.426791762857,
+    "minimum_principal_stress": -10539.125419085569,
+    "compliance": 125369.0028954398,
+    "relative_free_residual": 2.6200646392192256e-10,
+    "vertical_force_imbalance": 7.740758034557871e-10,
+    "solid_volume": 0.051,
+    "stress_sampling": "all solid cells, eight Q1 Gauss points per cell",
+    "continuous_peak_bound": false,
+    "solid_region_response": {
+      "type": "ks_maximum_von_mises_stress",
+      "aggregation": "volume_normalized_log_mean_exp",
+      "ks_parameter": 2.0,
+      "value": 8652.051463837404,
+      "sampled_extreme": 8656.92118293225,
+      "sample_count": 33948,
+      "upper_bound": 174.23948949152148,
+      "normalized_residual": 58.387305879417745,
+      "ks_feasible": false,
+      "sampled_extreme_feasible": false
+    }
+  }
+]

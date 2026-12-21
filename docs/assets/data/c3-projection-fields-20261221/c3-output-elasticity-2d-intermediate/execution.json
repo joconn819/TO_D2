@@ -1,0 +1,24 @@
+{
+  "case": "c3-output-elasticity-2d-intermediate.json",
+  "return_code": 0,
+  "timed_out": false,
+  "elapsed_seconds": 19.51610085900029,
+  "command": [
+    "/usr/bin/python3",
+    "/home/justin/TO_D2/tools/scale_runner.py",
+    "run",
+    "cases/c3-projection-fields/c3-output-elasticity-2d-intermediate.json",
+    "--executable",
+    "/home/justin/TO_D2/build/repo-serial/projection-bin/topd2",
+    "--run-id",
+    "c3-output-elasticity-2d-intermediate",
+    "--tier",
+    "large_cpu",
+    "--output-dir",
+    "/tmp/c3-projection-fields-20261221",
+    "--output-cadence",
+    "normal",
+    "--manifest-output",
+    "/tmp/c3-projection-fields-20261221/c3-output-elasticity-2d-intermediate/scale-manifest.json"
+  ]
+}

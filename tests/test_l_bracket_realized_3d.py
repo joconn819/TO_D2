@@ -80,6 +80,36 @@ class RealizedSolidTests(unittest.TestCase):
             self.assertEqual(normalized["value"], value)
             self.assertTrue(normalized["ks_feasible"])
 
+    def test_anchored_column_cleanup(self):
+        import numpy as np
+        from l_bracket_trim import trim
+        mask = np.ones((4, 4, 2), dtype=bool)
+        mask[1:3, 1:3] = False
+        protected = np.zeros_like(mask)
+        protected[0, 0] = True
+        # Removing any column opens the annulus or disconnects its profile.
+        with self.assertRaisesRegex(ValueError, "no admissible"):
+            trim(mask, protected, 22, lambda m: np.zeros((4, 4)))
+        mask[:] = True
+        out, trace = trim(mask, protected, 30, lambda m: np.zeros((4, 4)))
+        self.assertTrue(out[0, 0].all())
+        self.assertFalse(out[0, 1].any())
+        self.assertEqual(trace["holes"], 0)
+        self.assertTrue(mask.all())
+        mask[2, 2, 0] = False
+        with self.assertRaisesRegex(ValueError, "prismatic"):
+            trim(mask, protected, 30, lambda m: np.zeros((4, 4)))
+
+    def test_cell_work_and_mask_checks(self):
+        from l_bracket_realized_3d import evaluate_mask, retained_mask
+        mask, meta = retained_mask(self.density, 20, 2, .3)
+        solid, work = evaluate_mask(mask, meta, .3, return_work=True)
+        self.assertAlmostEqual(work.sum()/solid["compliance"], 1., places=8)
+        self.assertFalse(work[~mask].any())
+        mask[19, 7, 0] = False
+        with self.assertRaisesRegex(ValueError, "attachment"):
+            evaluate_mask(mask, meta, .3)
+
     def test_fixed_mask_subdivision(self):
         coarse = evaluate(self.density, 20, 2, .3)
         fine = evaluate(self.density, 20, 2, .3, refinement=2)

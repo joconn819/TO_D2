@@ -104,3 +104,48 @@ ulimit -v 4194304
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 timeout 180 python3 benchmarks/l_bracket_tetrahedral.py --output /tmp/bracket-tets
 ```
+
+## Removing material while preserving the load path
+
+No [uniform threshold](l-bracket-threshold-limits.md) on the archived
+3D fields met the 40% volume target with connected attachments. This
+separate experiment changes the solid after thresholding. Both policies
+start from the same 306-cell prismatic solid at 0.35. Each removes 51
+through-thickness columns of two cells each. A removal must preserve all
+18 anchor cells, one face-connected component, simple boundary loops and
+one through-hole. Candidates are ordered by increasing mean design density
+or summed element work uᵀKₑu over a column, breaking ties by x then y.
+The work policy solves the full-modulus equilibrium again before each
+removal and checks the sum against compliance. It is a greedy stiffness
+heuristic with no stress guarantee.
+
+| Order of removal | Cells | Compliance | Regional KS | All-cell peak |
+|---|---:|---:|---:|---:|
+| Original | 306 | 7908.64 | 1291.55 | 1295.01 |
+| Density | 204 | 83390.75 | 4456.17 | 4459.39 |
+| Element work | 204 | 8249.76 | 1291.88 | 1295.13 |
+| Density, 2× subdivision | 1632 | 112670.69 | 6922.60 | 6926.86 |
+| Element work, 2× subdivision | 1632 | 9749.50 | 1889.58 | 1893.87 |
+| Density, 3× subdivision | 5508 | 125369.00 | 8652.05 | 8656.92 |
+| Element work, 3× subdivision | 5508 | 10268.41 | 2280.94 | 2285.84 |
+
+Both masks meet the volume budget at 0.051 or 39.84375% of the active
+domain. Their surface areas fall from 2.225 to 1.990 and 1.870, respectively.
+The farthest removed center lies 0.15 and 0.25 from the nearest remaining
+center, respectively. This measures discrete change only. The two density
+backends give byte-identical masks and STLs for each policy. Cleanup and
+all reanalysis use the CPU. The exported solids pass the voxel surface
+checks and all equilibrium errors are below 8e-10. Both exceed the 174.24
+stress limit on every grid. The original mask and controls are unchanged.
+
+[Summary](../docs/assets/data/bracket-trim-20261221/summary.json) and
+[artifacts](../docs/assets/data/bracket-trim-20261221/) include ordered
+removals, rejected candidate counts, masks, STLs and fixed-solid refinements.
+The combined check took 3.77 seconds and 365,416 KiB peak RSS.
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+timeout 180 build/reference-venv/bin/python benchmarks/l_bracket_trim.py /tmp/bracket-trim
+build/reference-venv/bin/python tests/test_l_bracket_realized_3d.py
+```

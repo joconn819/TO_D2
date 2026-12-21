@@ -1,0 +1,57 @@
+{
+  "attachments": [],
+  "format": "TO_D2_VOXEL_REALIZATION",
+  "geometry": {
+    "attachment_added_voxel_count": 0,
+    "boundary_triangle_count": 952,
+    "enclosed_volume": 0.05100000000000005,
+    "retained_voxel_count": 204,
+    "surface_area": 1.8699999999999701,
+    "threshold_retained_voxel_count": 204
+  },
+  "mask_artifact": {
+    "array_order": "mask[z][y][x]",
+    "byte_count": 800,
+    "file": "cuda-work.mask.bin",
+    "format": "uint8_binary",
+    "sha256": "1fdfa4a7de719f4b1e2dbd6dc0e500597bde07f7b101d5849480651882845b97"
+  },
+  "mesh": {
+    "array_order": "density[z][y][x]",
+    "dimensions": [
+      20,
+      20,
+      2
+    ],
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "physical_dimensions": [
+      1.0,
+      1.0,
+      0.2
+    ],
+    "spacing": [
+      0.05,
+      0.05,
+      0.1
+    ]
+  },
+  "method": "thresholded_grid_aligned_voxel_boundary",
+  "schema_version": 1,
+  "source_field": "density",
+  "source_run_id": "cuda-work",
+  "threshold": 0.35,
+  "threshold_operator": "greater_than_or_equal_to",
+  "units": "m",
+  "validation": {
+    "consistently_oriented": true,
+    "positive_volume": true,
+    "thresholded_cells_equal_surface_volume": true,
+    "vertex_manifold": true,
+    "volume_relative_error": 6.802837160693359e-16,
+    "watertight": true
+  }
+}

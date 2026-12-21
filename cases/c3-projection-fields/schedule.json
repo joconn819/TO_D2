@@ -1,0 +1,54 @@
+{
+  "elasticity-2d": {
+    "selected": [
+      {
+        "case": "c3-output-elasticity-2d-intermediate.json"
+      },
+      {
+        "case": "c3-output-elasticity-2d-eroded.json"
+      },
+      {
+        "case": "c3-output-elasticity-2d-dilated.json"
+      }
+    ]
+  },
+  "elasticity-3d": {
+    "selected": [
+      {
+        "case": "c3-output-elasticity-3d-intermediate.json"
+      },
+      {
+        "case": "c3-output-elasticity-3d-eroded.json"
+      },
+      {
+        "case": "c3-output-elasticity-3d-dilated.json"
+      }
+    ]
+  },
+  "heat-2d": {
+    "selected": [
+      {
+        "case": "c3-output-heat-2d-intermediate.json"
+      },
+      {
+        "case": "c3-output-heat-2d-eroded.json"
+      },
+      {
+        "case": "c3-output-heat-2d-dilated.json"
+      }
+    ]
+  },
+  "heat-3d": {
+    "selected": [
+      {
+        "case": "c3-output-heat-3d-intermediate.json"
+      },
+      {
+        "case": "c3-output-heat-3d-eroded.json"
+      },
+      {
+        "case": "c3-output-heat-3d-dilated.json"
+      }
+    ]
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "c3-output-elasticity-2d-dilated": {
+    "elapsed_wall_seconds": 19.23,
+    "final_objective": 135.23140998504817,
+    "final_volume_fraction": 0.4000000000000011,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 274939904,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-output-elasticity-2d-eroded": {
+    "elapsed_wall_seconds": 19.29,
+    "final_objective": 135.23140998504817,
+    "final_volume_fraction": 0.4000000000000011,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 274735104,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-output-elasticity-2d-intermediate": {
+    "elapsed_wall_seconds": 19.19,
+    "final_objective": 135.23140998504817,
+    "final_volume_fraction": 0.4000000000000011,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 274128896,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-output-elasticity-3d-dilated": {
+    "elapsed_wall_seconds": 40.05,
+    "final_objective": 5.1775175575251335,
+    "final_volume_fraction": 0.4000000000000065,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 252547072,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-output-elasticity-3d-eroded": {
+    "elapsed_wall_seconds": 40.31,
+    "final_objective": 5.1775175575251335,
+    "final_volume_fraction": 0.4000000000000065,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 252063744,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-output-elasticity-3d-intermediate": {
+    "elapsed_wall_seconds": 40.24,
+    "final_objective": 5.1775175575251335,
+    "final_volume_fraction": 0.4000000000000065,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 237891584,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-output-heat-2d-dilated": {
+    "elapsed_wall_seconds": 15.02,
+    "final_objective": 35.72321281020507,
+    "final_volume_fraction": 0.3999999999999961,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 231280640,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-output-heat-2d-eroded": {
+    "elapsed_wall_seconds": 15.4,
+    "final_objective": 35.72321281020507,
+    "final_volume_fraction": 0.3999999999999961,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 231247872,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-output-heat-2d-intermediate": {
+    "elapsed_wall_seconds": 14.98,
+    "final_objective": 35.72321281020507,
+    "final_volume_fraction": 0.3999999999999961,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 230338560,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-output-heat-3d-dilated": {
+    "elapsed_wall_seconds": 57.29,
+    "final_objective": 41.82000016001849,
+    "final_volume_fraction": 0.39999999999999697,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 167546880,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-output-heat-3d-eroded": {
+    "elapsed_wall_seconds": 58.02,
+    "final_objective": 41.82000016001849,
+    "final_volume_fraction": 0.39999999999999697,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 167587840,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  },
+  "c3-output-heat-3d-intermediate": {
+    "elapsed_wall_seconds": 57.92,
+    "final_objective": 41.82000016001849,
+    "final_volume_fraction": 0.39999999999999697,
+    "outer_iterations": 2,
+    "peak_host_rss_bytes": 166555648,
+    "qualified_residual_volume": true,
+    "return_code": 0,
+    "stop_reason": "iteration_limit",
+    "timed_out": false
+  }
+}

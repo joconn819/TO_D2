@@ -1,0 +1,486 @@
+{
+  "threshold": 0.35,
+  "box_shape": [
+    20,
+    20,
+    2
+  ],
+  "source_box_shape": [
+    20,
+    20,
+    2
+  ],
+  "refinement": 1,
+  "active_cells": 512,
+  "initial_face_components": 1,
+  "removed_unanchored_cells": 0,
+  "added_anchor_cells": 6,
+  "attachment_cells_xyz": {
+    "clamp_y_1": [
+      [
+        0,
+        19,
+        0
+      ],
+      [
+        0,
+        19,
+        1
+      ],
+      [
+        1,
+        19,
+        0
+      ],
+      [
+        1,
+        19,
+        1
+      ],
+      [
+        2,
+        19,
+        0
+      ],
+      [
+        2,
+        19,
+        1
+      ],
+      [
+        3,
+        19,
+        0
+      ],
+      [
+        3,
+        19,
+        1
+      ],
+      [
+        4,
+        19,
+        0
+      ],
+      [
+        4,
+        19,
+        1
+      ],
+      [
+        5,
+        19,
+        0
+      ],
+      [
+        5,
+        19,
+        1
+      ],
+      [
+        6,
+        19,
+        0
+      ],
+      [
+        6,
+        19,
+        1
+      ],
+      [
+        7,
+        19,
+        0
+      ],
+      [
+        7,
+        19,
+        1
+      ]
+    ],
+    "traction_y_0.4": [
+      [
+        19,
+        7,
+        0
+      ],
+      [
+        19,
+        7,
+        1
+      ]
+    ]
+  },
+  "solid_cells": 204,
+  "force_imbalance": 1.2926203574703713e-11,
+  "moment_imbalance": 8.155118182980979e-12,
+  "dofs": 1584,
+  "sample_count": 1632,
+  "maximum_sampled_von_mises_stress": 4459.3871022637695,
+  "volume_weighted_von_mises_rms": 1209.5562036239437,
+  "volume_weighted_von_mises_p4": 1927.508478751405,
+  "peak_sample_xyz": [
+    0.11056624327025935,
+    0.21056624327025936,
+    0.1788675134594813
+  ],
+  "optimization_region_sampled_maximum": 4459.3871022637695,
+  "region_quadrature_volume": 0.03912500000000001,
+  "region_mean_von_mises": 836.234318691349,
+  "region_rms_von_mises": 1377.3285995218646,
+  "region_maximum_principal_stress": 5879.1784646983115,
+  "region_minimum_principal_stress": -5285.059646988087,
+  "maximum_principal_stress": 5879.1784646983115,
+  "minimum_principal_stress": -5285.059646988087,
+  "compliance": 83390.75226516434,
+  "relative_free_residual": 1.670061066117195e-11,
+  "vertical_force_imbalance": 1.0543121931050337e-11,
+  "solid_volume": 0.05100000000000001,
+  "stress_sampling": "all solid cells, eight Q1 Gauss points per cell",
+  "continuous_peak_bound": false,
+  "solid_region_response": {
+    "type": "ks_maximum_von_mises_stress",
+    "aggregation": "volume_normalized_log_mean_exp",
+    "ks_parameter": 2.0,
+    "value": 4456.167427077024,
+    "sampled_extreme": 4459.3871022637695,
+    "sample_count": 1252,
+    "upper_bound": 174.23948949152148,
+    "normalized_residual": 29.48994823215798,
+    "ks_feasible": false,
+    "sampled_extreme_feasible": false
+  },
+  "stl": "cuda-density.stl",
+  "mask": "cuda-density.mask.bin",
+  "realization_record": "cuda-density.realization.json",
+  "geometry_input": "anchored and cleaned binary mask",
+  "cleanup": {
+    "holes": 1,
+    "removed_columns": [
+      {
+        "x": 6,
+        "y": 2,
+        "score": 0.3516360831558324,
+        "skipped": 0
+      },
+      {
+        "x": 2,
+        "y": 2,
+        "score": 0.35437711466941124,
+        "skipped": 0
+      },
+      {
+        "x": 10,
+        "y": 4,
+        "score": 0.359581067868016,
+        "skipped": 0
+      },
+      {
+        "x": 10,
+        "y": 5,
+        "score": 0.37050576492600396,
+        "skipped": 0
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "score": 0.3749949850973673,
+        "skipped": 0
+      },
+      {
+        "x": 4,
+        "y": 7,
+        "score": 0.37857245357634683,
+        "skipped": 1
+      },
+      {
+        "x": 18,
+        "y": 7,
+        "score": 0.38001084048287825,
+        "skipped": 1
+      },
+      {
+        "x": 18,
+        "y": 6,
+        "score": 0.384240043463191,
+        "skipped": 3
+      },
+      {
+        "x": 15,
+        "y": 1,
+        "score": 0.38444891232450884,
+        "skipped": 3
+      },
+      {
+        "x": 5,
+        "y": 3,
+        "score": 0.38471630939581447,
+        "skipped": 3
+      },
+      {
+        "x": 5,
+        "y": 4,
+        "score": 0.3832259391303485,
+        "skipped": 2
+      },
+      {
+        "x": 4,
+        "y": 4,
+        "score": 0.3801426415906472,
+        "skipped": 1
+      },
+      {
+        "x": 10,
+        "y": 1,
+        "score": 0.3855181888888316,
+        "skipped": 1
+      },
+      {
+        "x": 9,
+        "y": 1,
+        "score": 0.3897900450280758,
+        "skipped": 1
+      },
+      {
+        "x": 11,
+        "y": 6,
+        "score": 0.39012506151422954,
+        "skipped": 2
+      },
+      {
+        "x": 11,
+        "y": 1,
+        "score": 0.39184632723733054,
+        "skipped": 3
+      },
+      {
+        "x": 14,
+        "y": 0,
+        "score": 0.3920803810266315,
+        "skipped": 3
+      },
+      {
+        "x": 5,
+        "y": 18,
+        "score": 0.3983570221532069,
+        "skipped": 3
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "score": 0.4033821067301958,
+        "skipped": 5
+      },
+      {
+        "x": 5,
+        "y": 17,
+        "score": 0.4054099765842454,
+        "skipped": 5
+      },
+      {
+        "x": 8,
+        "y": 1,
+        "score": 0.40696912124847906,
+        "skipped": 5
+      },
+      {
+        "x": 6,
+        "y": 4,
+        "score": 0.4096298991001853,
+        "skipped": 6
+      },
+      {
+        "x": 5,
+        "y": 16,
+        "score": 0.4099641105735752,
+        "skipped": 6
+      },
+      {
+        "x": 16,
+        "y": 7,
+        "score": 0.41192085985534654,
+        "skipped": 6
+      },
+      {
+        "x": 5,
+        "y": 15,
+        "score": 0.4140284809295084,
+        "skipped": 6
+      },
+      {
+        "x": 4,
+        "y": 6,
+        "score": 0.41428700078459585,
+        "skipped": 6
+      },
+      {
+        "x": 8,
+        "y": 5,
+        "score": 0.4144739020302405,
+        "skipped": 6
+      },
+      {
+        "x": 12,
+        "y": 1,
+        "score": 0.4146456774057214,
+        "skipped": 7
+      },
+      {
+        "x": 5,
+        "y": 8,
+        "score": 0.4151475563434496,
+        "skipped": 7
+      },
+      {
+        "x": 5,
+        "y": 14,
+        "score": 0.4209367830779466,
+        "skipped": 8
+      },
+      {
+        "x": 7,
+        "y": 5,
+        "score": 0.4241643956838105,
+        "skipped": 9
+      },
+      {
+        "x": 9,
+        "y": 5,
+        "score": 0.4244886617183141,
+        "skipped": 9
+      },
+      {
+        "x": 0,
+        "y": 5,
+        "score": 0.42625466015357005,
+        "skipped": 9
+      },
+      {
+        "x": 5,
+        "y": 9,
+        "score": 0.4314892807791407,
+        "skipped": 9
+      },
+      {
+        "x": 5,
+        "y": 13,
+        "score": 0.4339709659673746,
+        "skipped": 9
+      },
+      {
+        "x": 7,
+        "y": 1,
+        "score": 0.4465435865894748,
+        "skipped": 13
+      },
+      {
+        "x": 5,
+        "y": 0,
+        "score": 0.44694923848697665,
+        "skipped": 13
+      },
+      {
+        "x": 5,
+        "y": 12,
+        "score": 0.4510488616650329,
+        "skipped": 13
+      },
+      {
+        "x": 5,
+        "y": 7,
+        "score": 0.4558862624436424,
+        "skipped": 13
+      },
+      {
+        "x": 5,
+        "y": 10,
+        "score": 0.456887591659046,
+        "skipped": 13
+      },
+      {
+        "x": 15,
+        "y": 7,
+        "score": 0.45912573650808186,
+        "skipped": 14
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "score": 0.4623073697791904,
+        "skipped": 14
+      },
+      {
+        "x": 5,
+        "y": 11,
+        "score": 0.46259522811168374,
+        "skipped": 14
+      },
+      {
+        "x": 6,
+        "y": 5,
+        "score": 0.46435834530343933,
+        "skipped": 14
+      },
+      {
+        "x": 4,
+        "y": 3,
+        "score": 0.46551024117945183,
+        "skipped": 14
+      },
+      {
+        "x": 4,
+        "y": 1,
+        "score": 0.4673067691902939,
+        "skipped": 14
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "score": 0.4691656478016432,
+        "skipped": 14
+      },
+      {
+        "x": 10,
+        "y": 6,
+        "score": 0.4830918304770294,
+        "skipped": 16
+      },
+      {
+        "x": 14,
+        "y": 7,
+        "score": 0.48573033263912196,
+        "skipped": 16
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "score": 0.48742097108712534,
+        "skipped": 16
+      },
+      {
+        "x": 13,
+        "y": 7,
+        "score": 0.5146697337413094,
+        "skipped": 20
+      }
+    ],
+    "policy": "density",
+    "source_cells": 306,
+    "budget_cells": 204,
+    "source_field": "docs/assets/data/bracket-realization-3d-20261221/cuda/l-bracket-3d-realized-stress.density.csv",
+    "before": {
+      "volume": 0.07650000000000001,
+      "surface_area": 2.224999999999971,
+      "cells": 306,
+      "components": 1
+    },
+    "after": {
+      "volume": 0.05100000000000001,
+      "surface_area": 1.9899999999999771,
+      "cells": 204,
+      "components": 1
+    },
+    "max_removed_center_distance": 0.15000000000000002
+  },
+  "active_fraction": 0.3984375
+}

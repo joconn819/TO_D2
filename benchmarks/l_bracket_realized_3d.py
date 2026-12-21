@@ -79,6 +79,20 @@ def solid_response(vm, principal, specification):
 def evaluate(path, n, nz, threshold, refinement=1, *, output_prefix=None,
              stress_specification=None):
     mask, metadata = retained_mask(path, n, nz, threshold, refinement)
+    return evaluate_mask(mask, metadata, threshold, refinement, output_prefix=output_prefix,
+                         stress_specification=stress_specification)
+
+
+def evaluate_mask(mask, metadata, threshold, refinement=1, *, output_prefix=None,
+                  stress_specification=None, return_work=False):
+    """Solve an anchored bracket mask, optionally retaining element work for ranking."""
+    n, ny, nz = mask.shape
+    if (mask.dtype != bool or n != ny or n not in (20, 40, 60) or nz < 1 or
+            refinement not in (1, 2, 3) or n*refinement > 60 or nz*refinement > 6):
+        raise ValueError("invalid or oversized bracket mask")
+    if (mask[2*n//5:, 2*n//5:].any() or not mask[:2*n//5, -1].all() or
+            not mask[19*n//20:, 2*n//5-1].all() or label(mask)[1] != 1):
+        raise ValueError("invalid notch, attachment or disconnected mask")
     source_mask = mask
     source_shape = [n, n, nz]
     if refinement > 1:
@@ -181,6 +195,12 @@ def evaluate(path, n, nz, threshold, refinement=1, *, output_prefix=None,
         result.update(stl=exported.stl_path.name, mask=exported.mask_path.name,
                       realization_record=exported.record_path.name,
                       geometry_input="anchored and cleaned binary mask")
+    if return_work:
+        work = np.zeros_like(mask, dtype=float)
+        work[tuple(origins.T)] = np.einsum("ci,ij,cj->c", u[dofs], ke, u[dofs])
+        if not math.isclose(float(work.sum()), result["compliance"], rel_tol=1e-8):
+            raise ValueError("element work does not sum to compliance")
+        return result, work
     return result
 
 

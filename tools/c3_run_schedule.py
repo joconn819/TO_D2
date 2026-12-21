@@ -26,6 +26,8 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--max-runs", type=int, default=0)
+    parser.add_argument("--output-cadence", choices=("optimization_only", "normal"),
+                        default="optimization_only")
     args = parser.parse_args()
     schedule = json.loads((args.schedule / "schedule.json").read_text())
     args.output.mkdir(parents=True, exist_ok=True)
@@ -49,7 +51,7 @@ def main():
                 sys.executable, str(ROOT / "tools/scale_runner.py"), "run", str(case),
                 "--executable", str(args.executable.resolve()), "--run-id", name,
                 "--tier", "large_cpu", "--output-dir", str(args.output.resolve()),
-                "--output-cadence", "optimization_only",
+                "--output-cadence", args.output_cadence,
                 "--manifest-output", str(run_dir / "scale-manifest.json"),
             ]
             start = time.monotonic()

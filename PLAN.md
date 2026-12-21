@@ -1,5 +1,21 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 2.C.3 projection choices and 3.B.1 cleanup.**
+All 12 large-grid field choices and 60 linear solves pass. Histories
+match except for grayness. See the [commands](benchmarks/projection-output-fields.md)
+and [archive](docs/assets/data/c3-projection-fields-20261221/).
+Convergence budgets remain stopped. In the independent 3D bracket
+study both column-removal policies preserve attachments, one through-hole
+and 39.84% volume. Ranking by element work limits the compliance increase
+to 4.31% on the coarse grid, but stress still fails on all three levels.
+See the [report and commands](benchmarks/l-bracket-3d-case-realization.md)
+and [archive](docs/assets/data/bracket-trim-20261221/). Discovery with
+MeshPy and TetGen ran 460 tests with three skips. Next tackle physical
+patch integration for 3.B.3 subcell reanalysis, then 3.B.4 finite heat
+source transfer. The original 60,000 estimated and 100,000 generated
+tetrahedron caps still apply. Keep the stopped 2.C.3 stacks, 60×60×6
+bracket optimization and 6.B.4 solve stopped.
+
 **December 21 checkpoint — 3.B.3 planar bracket.** The largest in-budget
 mask from the normalized 40×40 design fails its stress bound on all four
 Q1 and P1 refinements. The finest compliance difference is 0.82%, while
@@ -8,15 +24,14 @@ moments and integrates the regional KS by triangle area. See the
 [report and commands](benchmarks/remeshed-elasticity.md) and
 [archive](docs/assets/data/bracket-planar-20261221/). Python discovery
 ran 458 tests with three optional skips using MeshPy and TetGen.
-Continue the large projection checks below.
+The large projection checks are archived above.
 
 **December 21 checkpoint — 2.C.3 fixed-weight recheck complete.**
 All 21 corrected 512×256 elasticity probes pass. The 75 solves have
 maximum recomputed relative residual 4.74e-9 or lower. All 45 penalty
 pairs and 18 fixed-schedule pairs are covered. See the [report and commands](benchmarks/c3-regularization-continuation.md)
 and [archive](docs/assets/data/c3-fixed-elasticity-recheck-20261221/).
-Next verify the 12 normal-output runs from `cases/c3-projection-fields`
-in `/tmp/c3-projection-fields-20261221`. Preserve the existing stops.
+All 12 normal-output follow-ups passed. Preserve the existing stops.
 
 **December 21 checkpoint — 3.A.1 and 3.A.2 robust output selection.**
 Generated cases accept `outputs.projection_field`. Serial and CUDA pass
@@ -24,9 +39,7 @@ all three field selections for both physics and dimensions. Saved and
 in-memory geometry matches byte for byte. Replay rejects a conflicting
 summary. See the [report, inputs and commands](benchmarks/projection-output-fields.md)
 and [archive](docs/assets/data/projection-output-fields-20261221/).
-The 2.C.3 fixed-regularization recheck is running sequentially in
-`/tmp/c3-fixed-elasticity-recheck-20261221`. Follow with large-grid
-field-selection checks, using the newly rebuilt projection-bin executables.
+Both fixed-weight and large-grid follow-ups are archived above.
 
 **December 21 checkpoint — 3D L-bracket independent remeshing.**
 The inner-notch load face and top support now survive three tetrahedral
@@ -42,9 +55,7 @@ The [coverage inventory](docs/assets/data/c3-weight-pairs-20261221/coverage.json
 now includes all applicable weight schedules for both physics in both
 dimensions. All 24 additional runs and 88 recorded solves pass weight,
 residual and volume checks. See the [report and commands](benchmarks/c3-regularization-continuation.md).
-The next scale work is to recheck affected fixed-regularization pairs
-after the 2D elasticity gradient correction, then qualify the new robust
-field choices. Do not extend any stopped convergence budget. The 2D
+The affected fixed-regularization and new robust output choices now pass. Do not extend any stopped convergence budget. The 2D
 default and high-cost stacks remain iteration-limited and the large
 3D high-cost elasticity run remains time-limited.
 
