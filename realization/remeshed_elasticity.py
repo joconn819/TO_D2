@@ -9,7 +9,8 @@ from planar_meshing import triangulate_profile
 
 
 def remesh_elasticity(profile, record, gmsh_file, max_area, *, young=1., poisson=.25,
-                      force=-1., support="TopSupport", load="InnerLoad"):
+                      force=-1., support="TopSupport", load="InnerLoad",
+                      stress_region=None, ks_parameter=2.):
     import numpy as np
     from scipy.sparse import coo_matrix
     from scipy.sparse.linalg import spsolve
@@ -81,6 +82,12 @@ def remesh_elasticity(profile, record, gmsh_file, max_area, *, young=1., poisson
         length = float(np.linalg.norm(xy[a]-xy[b]))
         rhs[2*a+1] += force*length/(2*load_length)
         rhs[2*b+1] += force*length/(2*load_length)
+    # A correct resultant alone does not guarantee the patch is in place.
+    expected_moment = force * sum(math.dist(a, b)*(a[0]+b[0])/2
+                                  for a, b in groups[load]) / load_length
+    applied_moment = float(xy[:, 0] @ rhs[1::2])
+    if abs(applied_moment-expected_moment) > 1e-8*scale*abs(force):
+        raise ValueError("load moment mismatch")
     matrix = coo_matrix((values, (rows, cols)), shape=(len(rhs), len(rhs))).tocsr()
     fixed = np.zeros(len(rhs), dtype=bool)
     for edge in tagged[support]:
@@ -93,6 +100,8 @@ def remesh_elasticity(profile, record, gmsh_file, max_area, *, young=1., poisson
         raise ValueError("nonfinite displacement")
     residual = matrix @ displacement-rhs
     reaction = float(residual[1::2][fixed[1::2]].sum())
+    reactions = np.where(fixed, residual, 0.).reshape(-1, 2)
+    moment = float(xy[:, 0] @ reactions[:, 1] - xy[:, 1] @ reactions[:, 0])
     stresses = []
     for dofs, b, cell_area in strain_matrices:
         sx, sy, t = d @ (b @ displacement[dofs])
@@ -106,10 +115,29 @@ def remesh_elasticity(profile, record, gmsh_file, max_area, *, young=1., poisson
                   relative_free_residual=float(np.linalg.norm(residual[free]) /
                                                max(np.linalg.norm(rhs[free]), 1e-30)),
                   relative_vertical_force_imbalance=abs(reaction+force)/abs(force),
+                  relative_horizontal_force_imbalance=abs(float(reactions[:, 0].sum()))/abs(force),
+                  applied_moment=applied_moment, support_moment=moment,
+                  relative_moment_imbalance=abs(applied_moment+moment)/(scale*abs(force)),
                   maximum_displacement=float(np.linalg.norm(displacement.reshape(-1, 2), axis=1).max()),
                   maximum_element_von_mises=peak,
                   volume_weighted_von_mises_rms=stress_norm(2),
                   volume_weighted_von_mises_p4=stress_norm(4))
+    if stress_region is not None:
+        if not math.isfinite(ks_parameter) or ks_parameter <= 0:
+            raise ValueError("KS parameter must be positive and finite")
+        # P1 stress is constant on a triangle. Classify its area by centroid.
+        centers = xy[triangles].mean(axis=1)
+        keep = np.asarray(stress_region(centers[:, 0], centers[:, 1]))
+        if keep.dtype != bool or keep.shape != (len(triangles),) or not keep.any():
+            raise ValueError("invalid or empty stress region")
+        vm, weights = np.asarray(stresses)[keep].T
+        extreme = float(vm.max())
+        normalized = np.average(np.exp(ks_parameter*(vm-extreme)), weights=weights)
+        report["regional_response"] = dict(
+            value=extreme+math.log(normalized)/ks_parameter,
+            sampled_extreme=extreme, sample_count=int(keep.sum()),
+            sampled_area=float(weights.sum()), ks_parameter=ks_parameter,
+            aggregation="volume_normalized_log_mean_exp")
     return report, (xy, triangles, displacement.reshape(-1, 2))
 
 

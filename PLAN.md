@@ -1,5 +1,15 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3.B.3 planar bracket.** The largest in-budget
+mask from the normalized 40×40 design fails its stress bound on all four
+Q1 and P1 refinements. The finest compliance difference is 0.82%, while
+stress continues to rise. Both paths pass equilibrium. P1 also checks
+moments and integrates the regional KS by triangle area. See the
+[report and commands](benchmarks/remeshed-elasticity.md) and
+[archive](docs/assets/data/bracket-planar-20261221/). Python discovery
+ran 458 tests with three optional skips using MeshPy and TetGen.
+Continue the large projection checks below.
+
 **December 21 checkpoint — 2.C.3 fixed-weight recheck complete.**
 All 21 corrected 512×256 elasticity probes pass. The 75 solves have
 maximum recomputed relative residual 4.74e-9 or lower. All 45 penalty

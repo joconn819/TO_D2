@@ -133,15 +133,21 @@ def plane_stress(n, mask, specification):
     free = np.setdiff1d(used, model.fixed)
     u = np.zeros(model.size)
     u[free] = splu(matrix[free][:, free]).solve(model.force[free])
-    residual = float(np.linalg.norm((matrix @ u - model.force)[free]) /
+    reactions = matrix @ u - model.force
+    residual = float(np.linalg.norm(reactions[free]) /
                      np.linalg.norm(model.force[free]))
     if not math.isfinite(residual) or residual > 1e-8:
         raise ValueError("independent equilibrium gate failed")
+    support = reactions[model.fixed].reshape(-1, 2)
+    imbalance = float(np.linalg.norm(support.sum(axis=0)+model.force.reshape(-1, 2).sum(axis=0)))
+    if not imbalance <= 1e-8:
+        raise ValueError("independent force balance gate failed")
     strain = np.einsum("qai,ci->cqa", model.b, u[dofs])
     stress = np.einsum("ab,cqb->cqa", model.d, strain)
     vm, _ = von_mises(stress)
     region = model.sample[retained]
     return dict(compliance=float(model.force @ u), free_residual=residual,
+                force_imbalance=imbalance, sampled_area=float(region.sum()/(4*n*n)),
                 sampled_peak=float(vm.max()), regional_response=solid_response(
                     vm[region], principal_stresses(stress[region]), specification))
 

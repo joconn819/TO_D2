@@ -41,7 +41,17 @@ $EndElements
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"square.msh"
             path.write_text(mesh)
-            report, _ = remesh_elasticity(profile, record, path, .01)
+            report, _ = remesh_elasticity(profile, record, path, .01,
+                                           stress_region=lambda x, y: x >= 0)
+            self.assertAlmostEqual(report["applied_moment"], -1.)
+            self.assertLess(report["relative_moment_imbalance"], 1e-9)
+            self.assertLess(report["relative_horizontal_force_imbalance"], 1e-9)
+            regional = report["regional_response"]
+            self.assertAlmostEqual(regional["sampled_area"], 1.)
+            self.assertEqual(regional["sampled_extreme"], report["maximum_element_von_mises"])
+            self.assertLess(regional["value"], regional["sampled_extreme"])
+            with self.assertRaisesRegex(ValueError, "empty stress"):
+                remesh_elasticity(profile, record, path, .1, stress_region=lambda x, y: x < 0)
             self.assertAlmostEqual(report["applied_vertical_force"], -1.)
             self.assertAlmostEqual(report["vertical_support_reaction"], 1., places=9)
             self.assertLess(report["relative_free_residual"], 1e-9)
