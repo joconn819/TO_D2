@@ -50,6 +50,10 @@ def main():
         if not residuals or max(residuals) > 1.1e-8:
             raise ValueError(f"{case['id']}: missing or excessive residual")
         response_residuals = []
+        expected = config.get("constraints", [])
+        recorded = summary.get("response_constraints", []) + summary.get("response_constraint_residuals", [])
+        if len(recorded) + int("final_ks_von_mises_stress" in summary) != len(expected):
+            raise ValueError(f"{case['id']}: missing or unexpected response constraints")
         for constraint in summary.get("response_constraints", []):
             response_residuals.append(finite(constraint["normalized_final_residual"]))
         for constraint in summary.get("response_constraint_residuals", []):
