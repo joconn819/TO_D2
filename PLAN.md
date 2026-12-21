@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — portable regional elasticity.** The Q1 portable
+operator now uses cellwise constitutive coefficients for generated 2D and 3D
+elasticity. The state, Jacobi diagonal and energy kernels share the same
+coefficients. See the [portable report](benchmarks/portable-variable-poisson.md)
+for assembled controls and independent Q1 checks. The CPU matrix-free
+operator and regional stress constraints remain outside this path.
+
 **December 21 checkpoint — A/B pilot case runner.** The bounded 2D Q1
 independent-supports pilot is now available through `topd2 validate` and
 `topd2 run`. It writes the resolved input, response/design report and
@@ -11,15 +18,16 @@ and scale qualification remain open. See the
 **December 21 checkpoint — 3D variable Poisson ratios.** Generated assembled
 3D elasticity now supports distinct regional Poisson ratios with OC and MMA.
 Independent Q1 density and solid checks cover the new constitutive mapping.
-See the [report](benchmarks/variable-poisson-3d.md). Portable operators,
-imported materials and regional stress responses remain open.
+See the [report](benchmarks/variable-poisson-3d.md). The subsequent
+checkpoint covers portable operators. Imported materials and regional
+stress responses remain open.
 
 **December 21 checkpoint — variable Poisson ratios.** Generated 2D
 plane-strain elasticity now supports distinct regional Poisson ratios with
 assembled OC, MMA and GCMMA. Independent final-density and solid Q1 checks
 pass. See the [report](benchmarks/variable-poisson-2d.md). The subsequent
-checkpoint covers 3D assembled operators. Portable variable-ratio operators,
-imported materials and stress responses remain open.
+checkpoint covers 3D assembled operators and the latest covers portable
+operators. Imported materials and stress responses remain open.
 
 **December 20 checkpoint — independent A/B supports.** A standalone 8×4
 plane-strain Q1 pilot now solves the A/B example with separate supports,

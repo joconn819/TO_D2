@@ -15,12 +15,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "benchmarks"), str(ROOT / "realization")]
 from multiload_cantilever_reference import read_density_vtu, solve_load_case
 from regional_solid_q1 import regional_fields
+from compare_elasticity_operator import compare
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--backend", choices=("serial", "cuda"), required=True)
+    parser.add_argument("--operator", choices=("assembled", "matrix_free_portable"), default="assembled")
     args = parser.parse_args()
     base = json.loads((ROOT / "cases/elasticity-variable-poisson-2d.json").read_text())
     results = {}
@@ -28,6 +30,9 @@ def main():
         root = Path(directory)
         for optimizer in ("OC", "MMA", "GCMMA"):
             case = json.loads(json.dumps(base))
+            case["operator_representation"] = args.operator
+            if args.operator == "matrix_free_portable":
+                case["linear_solver"] = "CGJacobi"
             case["optimizer"] = optimizer
             case["realization"]["enabled"] = optimizer == "OC"
             if optimizer != "OC":
@@ -54,6 +59,11 @@ def main():
             assert gap < 2e-6, (optimizer, gap, reference, expected)
             assert reference["relative_free_residual"] < 1e-9
             entry = {"relative_compliance_gap": gap, "native_compliance": expected}
+            if args.operator == "matrix_free_portable":
+                difference, control = compare(case, root, args.executable, args.backend, density,
+                    lambda path, _: read_density_vtu(path, resolved))
+                assert abs(control - expected) / abs(control) < 2e-6
+                entry["assembled_density_max_difference"] = difference
             if optimizer == "OC":
                 solid = json.loads((out / (name + ".reanalysis.json")).read_text())
                 assert solid["metrics"]["relative_free_residual"] < 1e-8

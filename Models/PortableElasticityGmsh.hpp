@@ -18,6 +18,8 @@ namespace topd2
                          double mu, double lambda);
     ~PortableElasticityQ1();
     void set_stiffness(const std::vector<double> &active_cell_values);
+    void set_constitutive_coefficients(const std::vector<double> &active_cell_mu,
+                                       const std::vector<double> &active_cell_lambda);
     double solve(const dealii::Vector<double> &rhs, dealii::Vector<double> &solution,
                  double tolerance, unsigned int max_iterations, bool jacobi,
                  bool copy_solution = true);

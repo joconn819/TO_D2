@@ -322,8 +322,9 @@ namespace topd2
         std::any_of(poisson_ratios.begin(), poisson_ratios.end(),
           [poisson_ratio](double nu) { return nu != poisson_ratio; });
       if (variable_poisson &&
-          operator_representation != LinearOperatorRepresentation::assembled)
-        throw std::invalid_argument("variable 3D Poisson ratios require assembled elasticity");
+          operator_representation != LinearOperatorRepresentation::assembled &&
+          operator_representation != LinearOperatorRepresentation::matrix_free_portable)
+        throw std::invalid_argument("variable 3D Poisson ratios require assembled or portable elasticity");
       if (nx == 0 || ny == 0 || nz == 0 || density.size() != n_cells ||
           !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
           !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
@@ -547,6 +548,18 @@ namespace topd2
           const double lambda = poisson_ratio / ((1. + poisson_ratio) * (1. - 2.*poisson_ratio));
           PortableElasticityQ1<3> portable(dof_handler, constraints, mu, lambda);
           portable.set_stiffness(cell_young_modulus);
+          if (variable_poisson)
+            {
+              std::vector<double> cell_mu(n_cells), cell_lambda(n_cells);
+              for (const auto &cell : dof_handler.active_cell_iterators())
+                {
+                  const auto active = cell->active_cell_index();
+                  const double nu = poisson_ratios[design_index_by_active[active]];
+                  cell_mu[active] = 1.0 / (2.0 * (1.0 + nu));
+                  cell_lambda[active] = nu / ((1.0 + nu) * (1.0 - 2.0 * nu));
+                }
+              portable.set_constitutive_coefficients(cell_mu, cell_lambda);
+            }
           evaluation.state_solve.relative_residual = portable.solve(
             system_rhs, solution, solver_options.relative_tolerance,
             solver_options.maximum_iterations, solver == LinearSolverType::cg_jacobi);

@@ -1,0 +1,19 @@
+{
+  "GCMMA": {
+    "assembled_density_max_difference": 0.0,
+    "native_compliance": 20.049147456037467,
+    "relative_compliance_gap": 2.4130005165584826e-08
+  },
+  "MMA": {
+    "assembled_density_max_difference": 0.0,
+    "native_compliance": 21.008950076406855,
+    "relative_compliance_gap": 7.522730386640898e-09
+  },
+  "OC": {
+    "assembled_density_max_difference": 0.0,
+    "native_compliance": 19.826686857479118,
+    "relative_compliance_gap": 5.028240621177257e-09,
+    "solid_compliance": 7.852354756277524,
+    "solid_reference_relative_gap": 3.151239537805052e-13
+  }
+}

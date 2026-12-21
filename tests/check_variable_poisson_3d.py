@@ -15,12 +15,14 @@ sys.path[:0] = [str(ROOT / "benchmarks"), str(ROOT / "realization")]
 from density_grid_3d import read_vtu_density_3d
 from elasticity_3d_q1_reference import solve
 from regional_solid_q1 import regional_fields
+from compare_elasticity_operator import compare
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--backend", choices=("serial", "cuda"), required=True)
+    parser.add_argument("--operator", choices=("assembled", "matrix_free_portable"), default="assembled")
     args = parser.parse_args()
     base = json.loads((ROOT / "cases/elasticity-variable-poisson-3d.json").read_text())
     results = {}
@@ -28,6 +30,9 @@ def main():
         root = Path(directory)
         for optimizer in ("OC", "MMA"):
             case = json.loads(json.dumps(base))
+            case["operator_representation"] = args.operator
+            if args.operator == "matrix_free_portable":
+                case["linear_solver"] = "CGJacobi"
             case["optimizer"] = optimizer
             if optimizer != "OC":
                 case.pop("realization")
@@ -52,6 +57,11 @@ def main():
             assert gap < 2e-6, (optimizer, gap, reference, expected)
             assert reference["relative_free_residual"] < 1e-9
             entry = {"relative_compliance_gap": gap, "native_compliance": expected}
+            if args.operator == "matrix_free_portable":
+                difference, control = compare(case, root, args.executable, args.backend, density,
+                    lambda path, _: read_vtu_density_3d(path).density)
+                assert abs(control - expected) / abs(control) < 2e-6
+                entry["assembled_density_max_difference"] = difference
             if optimizer == "OC":
                 solid = json.loads((out / (name + ".reanalysis.json")).read_text())
                 record = json.loads((out / (name + ".realization.json")).read_text())

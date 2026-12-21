@@ -30,6 +30,8 @@ namespace topd2
       static constexpr unsigned int n_q_points = 1u << dim;
       const double *stiffness;
       double mu, lambda;
+      const double *cell_mu = nullptr;
+      const double *cell_lambda = nullptr;
       DEAL_II_HOST_DEVICE unsigned int index(const typename MF<dim>::Data *data) const
       {
         return data->local_q_point_id(data->cell_index, 0) / n_q_points;
@@ -40,12 +42,15 @@ namespace topd2
         FE<dim> fe(data);
         fe.read_dof_values(src);
         fe.evaluate(EvaluationFlags::gradients);
-        const double k = stiffness[index(data)];
+        const auto i = index(data);
+        const double k = stiffness[i];
+        const double local_mu = cell_mu ? cell_mu[i] : mu;
+        const double local_lambda = cell_lambda ? cell_lambda[i] : lambda;
         data->for_each_quad_point([&](const int q) {
           const auto strain = fe.get_symmetric_gradient(q);
-          auto stress = 2.*mu*strain;
+          auto stress = 2.*local_mu*strain;
           for (unsigned int d = 0; d < dim; ++d)
-            stress[d][d] += lambda*trace(strain);
+            stress[d][d] += local_lambda*trace(strain);
           fe.submit_symmetric_gradient(k*stress, q);
         });
         fe.integrate(EvaluationFlags::gradients);
@@ -59,11 +64,14 @@ namespace topd2
       Cell<dim> cell;
       DEAL_II_HOST_DEVICE void operator()(FE<dim> *fe, const int q) const
       {
-        const double k = cell.stiffness[cell.index(fe->get_matrix_free_data())];
+        const auto i = cell.index(fe->get_matrix_free_data());
+        const double k = cell.stiffness[i];
+        const double mu = cell.cell_mu ? cell.cell_mu[i] : cell.mu;
+        const double lambda = cell.cell_lambda ? cell.cell_lambda[i] : cell.lambda;
         const auto strain = fe->get_symmetric_gradient(q);
-        auto stress = 2.*cell.mu*strain;
+        auto stress = 2.*mu*strain;
         for (unsigned int d = 0; d < dim; ++d)
-          stress[d][d] += cell.lambda*trace(strain);
+          stress[d][d] += lambda*trace(strain);
         fe->submit_symmetric_gradient(k*stress, q);
       }
     };
@@ -81,10 +89,12 @@ namespace topd2
         fe.read_dof_values(src);
         fe.evaluate(EvaluationFlags::gradients);
         const unsigned int i = cell.index(data);
+        const double mu = cell.cell_mu ? cell.cell_mu[i] : cell.mu;
+        const double lambda = cell.cell_lambda ? cell.cell_lambda[i] : cell.lambda;
         data->for_each_quad_point([&](const int q) {
           const auto strain = fe.get_symmetric_gradient(q);
-          const double e = 2.*cell.mu*scalar_product(strain,strain) +
-                           cell.lambda*trace(strain)*trace(strain);
+          const double e = 2.*mu*scalar_product(strain,strain) +
+                           lambda*trace(strain)*trace(strain);
           Kokkos::atomic_add(&energy[i], e*data->precomputed_data[0].JxW(q, data->cell_index));
         });
       }
@@ -95,7 +105,7 @@ namespace topd2
   struct PortableElasticityQ1<dim>::Impl
   {
     MF<dim> data;
-    Field stiffness, energy;
+    Field stiffness, energy, mu, lambda;
     Cell<dim> cell;
     std::vector<unsigned int> active_to_portable;
     DeviceVector state, rhs, residual, scratch, correction, refinement;
@@ -163,6 +173,33 @@ namespace topd2
     for (unsigned int i = 0; i < values.size(); ++i)
       host(impl->active_to_portable[i]) = values[i];
     Kokkos::deep_copy(impl->stiffness, host);
+    impl->diagonal_ready = false;
+  }
+
+  template <int dim>
+  void PortableElasticityQ1<dim>::set_constitutive_coefficients(
+    const std::vector<double> &mu, const std::vector<double> &lambda)
+  {
+    const auto n = impl->active_to_portable.size();
+    if (mu.size() != n || lambda.size() != n)
+      throw std::invalid_argument("portable constitutive coefficient size mismatch");
+    impl->mu = Field("elasticity cell mu", n);
+    impl->lambda = Field("elasticity cell lambda", n);
+    auto host_mu = Kokkos::create_mirror_view(impl->mu);
+    auto host_lambda = Kokkos::create_mirror_view(impl->lambda);
+    for (unsigned int i = 0; i < n; ++i)
+      {
+        if (!(std::isfinite(mu[i]) && mu[i] > 0.0 &&
+              std::isfinite(lambda[i]) && 2.0*mu[i] + dim*lambda[i] > 0.0))
+          throw std::invalid_argument("invalid portable constitutive coefficients");
+        const auto j = impl->active_to_portable[i];
+        host_mu(j) = mu[i];
+        host_lambda(j) = lambda[i];
+      }
+    Kokkos::deep_copy(impl->mu, host_mu);
+    Kokkos::deep_copy(impl->lambda, host_lambda);
+    impl->cell.cell_mu = impl->mu.data();
+    impl->cell.cell_lambda = impl->lambda.data();
     impl->diagonal_ready = false;
   }
 

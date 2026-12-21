@@ -1,0 +1,14 @@
+{
+  "MMA": {
+    "assembled_density_max_difference": 0.0,
+    "native_compliance": 4.808697880403029,
+    "relative_compliance_gap": 7.24041180008763e-09
+  },
+  "OC": {
+    "assembled_density_max_difference": 0.0,
+    "native_compliance": 4.5530807579516495,
+    "relative_compliance_gap": 3.1839884453608003e-09,
+    "solid_compliance": 1.9034628879244064,
+    "solid_reference_relative_gap": 0.0
+  }
+}

@@ -295,7 +295,9 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(resolved["material_table"]["core"]["poisson_ratio"], 0.25)
         data["operator_representation"] = "matrix_free_portable"
         data["linear_solver"] = "CGJacobi"
-        with self.assertRaisesRegex(CaseConfigError, "variable Poisson ratios require assembled"):
+        load_case(self.write_case_in_cases_directory(data))
+        data["operator_representation"] = "matrix_free_cpu"
+        with self.assertRaisesRegex(CaseConfigError, "variable Poisson ratios require assembled or portable"):
             load_case(self.write_case_in_cases_directory(data))
         data["operator_representation"] = "assembled"
         data["material_table"]["core"]["poisson_ratio"] = 0.5
@@ -309,7 +311,9 @@ class CaseConfigTests(unittest.TestCase):
         data["realization"] = {"enabled": False}
         data["operator_representation"] = "matrix_free_portable"
         data["linear_solver"] = "CGJacobi"
-        with self.assertRaisesRegex(CaseConfigError, "variable Poisson ratios require assembled"):
+        load_case(self.write_case_in_cases_directory(data))
+        data["operator_representation"] = "matrix_free_cpu"
+        with self.assertRaisesRegex(CaseConfigError, "variable Poisson ratios require assembled or portable"):
             load_case(self.write_case_in_cases_directory(data))
 
     def test_generated_elasticity_rejects_unsupported_plane_stress(self):

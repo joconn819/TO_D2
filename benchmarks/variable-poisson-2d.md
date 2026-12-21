@@ -6,8 +6,9 @@ isotropic constitutive tensor in stiffness assembly and compliance
 sensitivities. The default material remains active in unassigned cells and
 keep-outs. Regional solid reanalysis uses the same assignments.
 
-The supported path uses assembled operators with OC, MMA or GCMMA. Portable
-and matrix-free operators and regional stress responses remain guarded.
+The assembled path supports OC, MMA or GCMMA. The
+[portable Q1 operator](portable-variable-poisson.md) also supports variable
+ratios. CPU matrix-free operators and regional stress responses remain guarded.
 [3D assembled cases](variable-poisson-3d.md) also support variable ratios.
 Imported meshes and plane stress are outside this path.
 

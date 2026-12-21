@@ -917,10 +917,11 @@ namespace topd2
         std::any_of(poisson_ratios.begin(), poisson_ratios.end(),
           [poisson_ratio](double nu) { return nu != poisson_ratio; });
       if (variable_poisson &&
-          (operator_representation != LinearOperatorRepresentation::assembled ||
+          ((operator_representation != LinearOperatorRepresentation::assembled &&
+            operator_representation != LinearOperatorRepresentation::matrix_free_portable) ||
            capture_von_mises_stress || stress_ks_parameter > 0.0))
         throw std::invalid_argument(
-          "variable Poisson ratios require assembled compliance or displacement");
+          "variable Poisson ratios require assembled or portable compliance or displacement");
       if (!material_scales.empty() &&
           (material_scales.size() != density.size() ||
            std::any_of(material_scales.begin(), material_scales.end(),
@@ -1203,6 +1204,17 @@ namespace topd2
           portable = std::make_unique<PortableElasticityQ1<2>>(
             dof_handler, constraints, mu_unit, lambda_unit);
           portable->set_stiffness(cell_young_modulus);
+          if (variable_poisson)
+            {
+              std::vector<double> mu(n_cells), lambda(n_cells);
+              for (unsigned int active = 0; active < n_cells; ++active)
+                {
+                  const double nu = cell_poisson(structured_index_by_active_cell[active]);
+                  mu[active] = 1.0 / (2.0 * (1.0 + nu));
+                  lambda[active] = nu / ((1.0 + nu) * (1.0 - 2.0 * nu));
+                }
+              portable->set_constitutive_coefficients(mu, lambda);
+            }
           evaluation.state_solve.relative_residual = portable->solve(
             system_rhs, solution, active_solver_options.relative_tolerance,
             active_solver_options.maximum_iterations,
