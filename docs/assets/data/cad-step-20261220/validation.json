@@ -1,0 +1,10 @@
+{
+  "triangles": 44,
+  "mesh_volume": 0.25,
+  "cad_volume": 0.2499999999999999,
+  "roundtrip_volume": 0.25,
+  "tolerance": 1e-07,
+  "input_units": "m",
+  "step_units": "mm",
+  "representation": "faceted planar solid"
+}

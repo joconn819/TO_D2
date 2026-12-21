@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 20 checkpoint — single-solid CAD adapter.** The optional OCP
+adapter sews validated ASCII STL triangles into a faceted STEP solid and
+checks topology, self-interference, volume and STEP read-back. The input mesh
+is retained on failure. A 44-triangle heat realization and an L-shaped test
+pass. Multiple shells and large surfaces remain outside the adapter's scope.
+See [the adapter report](benchmarks/cad-step-adapter.md).
+
 **December 20 checkpoint — production transfer profiling.** Optional Kokkos
 regions and a loadable tool measure explicit CUDA copies and host-region
 time in the production portable operators. Compliance-only heat optimization
