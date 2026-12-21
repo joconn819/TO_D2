@@ -95,3 +95,12 @@ records accepted Serial and CUDA pilots in both dimensions. Serial took
 548.64 s in 2D and 183.20 s in 3D. Both exceed the 180 s eligibility
 threshold for a 20-update run. CUDA took 219.36 s and 37.33 s. The
 suite skipped both full pairs under the declared protocol.
+
+## High-cost elasticity pilots
+
+The [pilot archive](../docs/assets/data/portable-highcost-elasticity-20261220/)
+records accepted Serial and CUDA runs with robust projection, MMA and
+phase-field regularization. Serial took 568.64 s in 2D and 183.47 s in 3D.
+CUDA took 214.91 s and 36.49 s respectively. Both Serial times exceed the
+180 s eligibility threshold, so the suite skipped the full pairs. Pilot
+objective parity was checked separately. Times include the shared host load.

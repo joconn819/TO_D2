@@ -1,6 +1,6 @@
 # TO_D2 development plan
 
-**December 20 checkpoint.** High-cost elasticity scale qualification is running in session 44166. Its 2D Serial pilot passed in 568.64 s, which exceeds the 180 s full-run eligibility threshold. Inspect the suite status and archive the completed pilot records before proceeding. Stage 5 production device residency and the full release gates remain open.
+**December 20 checkpoint.** High-cost elasticity pilots passed in both dimensions. Serial took 568.64 s and 183.47 s, exceeding the 180 s full-run eligibility threshold. Both full pairs were skipped. See [scale results](benchmarks/portable-scale-results.md). Stage 5 production device residency and the full release gates remain open.
 
 **December 20 checkpoint.** All 16 benchmark manifests validate and the archived suite audit passes with the optimized hotspot directory. The high-cost 2D heat pair passed and is published. Default elasticity pilots passed in both dimensions, but Serial projected beyond 3600 s. Both full pairs were skipped. See [scale results](benchmarks/portable-scale-results.md). High-cost elasticity pilots remain to be evaluated. Stage 5 production device residency and the full release gates remain open.
 

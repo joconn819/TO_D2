@@ -1,0 +1,10 @@
+{
+  "physics": "elasticity",
+  "dimension": 2,
+  "updates": 1,
+  "maximum_objective_relative_gap": 0.0,
+  "tolerance": 0.0001,
+  "passed": true,
+  "serial_cg_iterations": 9841,
+  "cuda_cg_iterations": 9397
+}

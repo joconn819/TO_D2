@@ -560,6 +560,16 @@
       "reproduce": "See tools/run_portable_scale_suite.py and scale protocol",
       "limits": "600 s pilot and 3600 s full with 4 GiB host and 6 GiB sampled device",
       "source_revision": "943da0f14957fda0cf1785af158c66d3fa38c2dc"
+    },
+    {
+      "run_id": "portable-highcost-elasticity-pilots",
+      "cases": [],
+      "report": "benchmarks/portable-scale-results.md",
+      "artifacts": "docs/assets/data/portable-highcost-elasticity-20261220",
+      "classification": "prototype-parity",
+      "reproduce": "See scale protocol and tools/run_portable_scale_suite.py",
+      "limits": "600 s pilot and 3600 s full with 4 GiB host and 6 GiB sampled device",
+      "source_revision": "943da0f14957fda0cf1785af158c66d3fa38c2dc"
     }
   ]
 }

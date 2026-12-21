@@ -97,8 +97,8 @@
       "sha256": "1c20bac524e6cc59ffa655be12240ed7734dc72c94a3bf8e8a403a0527ffe726"
     },
     "benchmarks/portable-scale-results.md": {
-      "bytes": 4737,
-      "sha256": "50fe0a9868ad9e1fd545204bec85dfb02cf538646acf43bfdd015d5944d7f4f5"
+      "bytes": 5218,
+      "sha256": "289dc682874426317e6132b5dd5a8e1bcd92fb5b59391108ace3a7b4fdcb7a43"
     },
     "benchmarks/portable-switch-coverage.md": {
       "bytes": 2065,
@@ -4704,6 +4704,98 @@
       "bytes": 1231,
       "sha256": "4575f6552775f8f8bb48b7863e09798a67a87065a754d84aaf10a00eb542790a"
     },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-2d-cuda-pilot/execution.json": {
+      "bytes": 1185,
+      "sha256": "f29d4fbe3a597fd9a3a375757efe1062f2a5162dbe6b2b545d12a3691cead21b"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-2d-cuda-pilot/field-check.json": {
+      "bytes": 64,
+      "sha256": "7956960a3dba78180f7679d0c28c3e69bfeb4fad354fd96eeeea7e9dcad930eb"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-2d-cuda-pilot/fields/elasticity-2d.vtu": {
+      "bytes": 7739958,
+      "sha256": "bdd0857bd7b06f6eded83955e4afe6fda87f385b337f20b4d39c8dafa42db1bd"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-2d-cuda-pilot/run.log": {
+      "bytes": 1178,
+      "sha256": "8c63bc1e656049b23b3e29bee584f78e172b713b6d7d21ba22e94056781cc07c"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-2d-cuda-pilot/run.time": {
+      "bytes": 1188,
+      "sha256": "344b5b761ce86991ded413ef631d3bba1f5fc44a558e445f1145e8a9324a6f4e"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-2d-pilot-parity.json": {
+      "bytes": 208,
+      "sha256": "ad9b574c18b06da4f296bbf2bf6ed24fee02724bcb5a9c90743165be60003ac1"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-2d-serial-pilot/execution.json": {
+      "bytes": 1182,
+      "sha256": "3a44b0e9486ca8302bdabe5c856a522f79ed3109314df87184198fb6bed2c04c"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-2d-serial-pilot/field-check.json": {
+      "bytes": 64,
+      "sha256": "7956960a3dba78180f7679d0c28c3e69bfeb4fad354fd96eeeea7e9dcad930eb"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-2d-serial-pilot/fields/elasticity-2d.vtu": {
+      "bytes": 7739958,
+      "sha256": "3dc3dbfa22c9ed0b5e6fa84ac93863b1feab1366587df63d8356c454f149adbc"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-2d-serial-pilot/run.log": {
+      "bytes": 1162,
+      "sha256": "b78169430e08bc15b817bd0fea6c7e604a16d321fbb76ce16e51bf94e627ded6"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-2d-serial-pilot/run.time": {
+      "bytes": 1189,
+      "sha256": "c9ca4b03ccfe92d6c05281e1c01472fd5a5b2ca327cbb4eaa8ceaa73e3da964b"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-3d-cuda-pilot/execution.json": {
+      "bytes": 1180,
+      "sha256": "fecf12bf4c5a2863de69d9c310dc046d261832e5eeaf8af68180dafa737e867c"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-3d-cuda-pilot/field-check.json": {
+      "bytes": 64,
+      "sha256": "fcfa8d2028516e5dc9ba1585add37b2e56d0949e577858aabe77139b0a23fcd4"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-3d-cuda-pilot/fields/elasticity-3d.vtu": {
+      "bytes": 6904837,
+      "sha256": "322698ed0f86115d45a1fd4038bdea77109817e07e6f957d294e18a2b3e78ac0"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-3d-cuda-pilot/run.log": {
+      "bytes": 1179,
+      "sha256": "759d607cc6b184133cb26450942816ba1dba9f66413b2054eab8bd538c60e7ee"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-3d-cuda-pilot/run.time": {
+      "bytes": 1179,
+      "sha256": "38afd22d424bfae4dc3e68bee72fba763cfa53463c14e98c3e776f4c7f615930"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-3d-pilot-parity.json": {
+      "bytes": 208,
+      "sha256": "43e5fe407ab60d4d4a12dd240a3b48a21cd15dbf4d46be5d9e80aa08adc90e9b"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-3d-serial-pilot/execution.json": {
+      "bytes": 1180,
+      "sha256": "80d1692dbb039d1cb47ecdbc7d125b0e2cbcf5e08358ed84e1eee373adf23449"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-3d-serial-pilot/field-check.json": {
+      "bytes": 64,
+      "sha256": "fcfa8d2028516e5dc9ba1585add37b2e56d0949e577858aabe77139b0a23fcd4"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-3d-serial-pilot/fields/elasticity-3d.vtu": {
+      "bytes": 6904837,
+      "sha256": "3f2f09c90abd296d51411cdff15b40748c53531cc39db641930939807a2ba7f8"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-3d-serial-pilot/run.log": {
+      "bytes": 1164,
+      "sha256": "bc6a2efb13f636a3b740359eb39fc4b3436dcd83cee478430bd610cc9cb3b285"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/elasticity-3d-serial-pilot/run.time": {
+      "bytes": 1184,
+      "sha256": "7df2291d591b046bdb1329746c6b61e35409ce0d77a490eea05512df2a343b06"
+    },
+    "docs/assets/data/portable-highcost-elasticity-20261220/suite-status.json": {
+      "bytes": 763,
+      "sha256": "56d643e2551bf6974e9c450ba519b30e00a8a92515f37755e72da698f57f395f"
+    },
     "docs/assets/data/portable-highcost-heat2d-20261216/heat-2d-20-parity.json": {
       "bytes": 224,
       "sha256": "896a76d3f25b1941882313981ab950d1ffd2bf04fe272235debcf1af84e7647f"
@@ -6798,5 +6890,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "3c66511c718a17d97d77681ff591a6e8890790ccf0b917ed93135ff55f14e53d"
+  "spec_sha256": "f0b69cb6f6c21e8630e4c75c27e47ecfbf4bc4548c435b4488870625d951838f"
 }
