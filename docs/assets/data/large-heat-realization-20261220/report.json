@@ -1,0 +1,13 @@
+[
+  {
+    "nodes": 11783,
+    "tetrahedra": 42073,
+    "volume": 0.2810625,
+    "max_tetrahedron_volume": 2e-05,
+    "compliance": 0.012071174781606511,
+    "relative_free_residual": 9.613840402636381e-11,
+    "generated_heat": 0.2810625,
+    "sink_heat_rate": 0.28106249999978317,
+    "relative_heat_imbalance": 7.714531704133176e-13
+  }
+]

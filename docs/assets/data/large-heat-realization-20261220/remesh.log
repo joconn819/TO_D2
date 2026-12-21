@@ -1,0 +1,36 @@
+[
+  {
+    "nodes": 11783,
+    "tetrahedra": 42073,
+    "volume": 0.2810625,
+    "max_tetrahedron_volume": 2e-05,
+    "compliance": 0.012071174781606511,
+    "relative_free_residual": 9.613840402636381e-11,
+    "generated_heat": 0.2810625,
+    "sink_heat_rate": 0.28106249999978317,
+    "relative_heat_imbalance": 7.714531704133176e-13
+  }
+]
+	Command being timed: "python3 realization/remeshed_volume.py build/large-voxel-check/solid.stl build/large-voxel-check/record.json build/large-voxel-check/remesh --physics heat --max-volume 0.00002 --levels 1 --reference build/large-voxel-check/grid.json"
+	User time (seconds): 2.88
+	System time (seconds): 0.14
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:03.02
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 181520
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 60247
+	Voluntary context switches: 1
+	Involuntary context switches: 124
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 1016
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
