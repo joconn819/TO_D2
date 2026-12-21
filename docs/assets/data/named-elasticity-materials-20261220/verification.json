@@ -1,0 +1,15 @@
+{
+  "serial": {
+    "executable_sha256": "3d02691af98289f7385b4c8fc015c73b3d9049a59eade8930fa5e5afe89655ed",
+    "initial_objective": 17.250304833375562,
+    "final_objective": 8.265868277311393,
+    "independent_reference_relative_gap": 1.0258133386042193e-08
+  },
+  "cuda": {
+    "executable_sha256": "c8f2cf9ca58777737ebc815ca5a89219f14c6d7603f5e3f17fdf2b6799056b16",
+    "initial_objective": 17.25030483337677,
+    "final_objective": 8.265868277311178,
+    "independent_reference_relative_gap": 1.0258107382824123e-08
+  },
+  "maximum_backend_compliance_relative_gap": 7.002326407908483e-14
+}

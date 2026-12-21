@@ -157,11 +157,12 @@ def _density_grid_from_memory(case, values):
 
 
 def _material_regions(case):
-    """Resolve named heat materials to multipliers of the default conductivity."""
+    """Resolve named materials to multipliers of the default property."""
     table = case["material_table"]
-    base = case["material"]["thermal_conductivity"]
+    property_name = "thermal_conductivity" if case["physics"] == "heat" else "young_modulus"
+    base = case["material"][property_name]
     return [dict(region, material_scale=(
-        table[region["material"]]["thermal_conductivity"] / base
+        table[region["material"]][property_name] / base
         if "material" in region else 1.0)) for region in case["domain_regions"]]
 
 

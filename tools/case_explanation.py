@@ -32,9 +32,9 @@ def explain_model(case):
         )
         if case["material_table"]:
             conventions["materials"] = (
-                "Named regions use their assigned thermal conductivity. "
-                "Unassigned cells use the default material. The conductivity "
-                "floor scales with each assigned material."
+                "Named regions use their assigned material. Unassigned cells "
+                "use the default material. The property floor scales with "
+                "each assigned material."
             )
     elif mesh["type"] == "gmsh":
         conventions["geometry"] = (

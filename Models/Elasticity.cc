@@ -899,9 +899,18 @@ namespace topd2
                              const std::optional<ElasticityDisplacementProjectionConstraint2D> &
                                displacement_constraint = {},
                              const bool capture_von_mises_stress = false,
-                             const double stress_ks_parameter = 0.0)
+                             const double stress_ks_parameter = 0.0,
+                             const std::vector<double> &material_scales = {})
     {
       using namespace dealii;
+      const auto material_scale = [&material_scales](const unsigned int index) {
+        return material_scales.empty() ? 1.0 : material_scales[index];
+      };
+      if (!material_scales.empty() &&
+          (material_scales.size() != density.size() ||
+           std::any_of(material_scales.begin(), material_scales.end(),
+             [](const double value) { return !std::isfinite(value) || value <= 0.0; })))
+        throw std::invalid_argument("invalid elasticity material map");
       if (polynomial_degree < 1 || polynomial_degree > 2)
         throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
       if (!domain.is_valid())
@@ -1104,7 +1113,7 @@ namespace topd2
           const unsigned int design_index =
             structured_index_by_active_cell[active_cell_index];
           const double rho = density[design_index];
-          const double material = material_stiffness(
+          const double material = material_scale(design_index) * material_stiffness(
             rho, young_modulus, young_modulus * void_fraction, penalty,
             ramp_parameter, material_interpolation);
           if (system_matrix)
@@ -1164,7 +1173,8 @@ namespace topd2
           for (const auto &cell : dof_handler.active_cell_iterators())
             {
               const auto active = cell->active_cell_index();
-              cell_young_modulus[active] = material_stiffness(
+              cell_young_modulus[active] =
+                material_scale(structured_index_by_active_cell[active]) * material_stiffness(
                 density[structured_index_by_active_cell[active]], young_modulus,
                 young_modulus * void_fraction, penalty, ramp_parameter,
                 material_interpolation);
@@ -1194,7 +1204,7 @@ namespace topd2
               const unsigned int active_index = cell->active_cell_index();
               const unsigned int design_index =
                 structured_index_by_active_cell[active_index];
-              cell_young_modulus[active_index] = material_stiffness(
+              cell_young_modulus[active_index] = material_scale(design_index) * material_stiffness(
                 density[design_index], young_modulus,
                 young_modulus * void_fraction, penalty, ramp_parameter,
                 material_interpolation);
@@ -1217,7 +1227,7 @@ namespace topd2
               const unsigned int active_index = cell->active_cell_index();
               const unsigned int design_index =
                 structured_index_by_active_cell[active_index];
-              cell_young_modulus[active_index] = material_stiffness(
+              cell_young_modulus[active_index] = material_scale(design_index) * material_stiffness(
                 density[design_index], young_modulus,
                 young_modulus * void_fraction, penalty, ramp_parameter,
                 material_interpolation);
@@ -1241,7 +1251,7 @@ namespace topd2
               const unsigned int active_index = cell->active_cell_index();
               const unsigned int design_index =
                 structured_index_by_active_cell[active_index];
-              cell_young_modulus[active_index] = material_stiffness(
+              cell_young_modulus[active_index] = material_scale(design_index) * material_stiffness(
                 density[design_index], young_modulus,
                 young_modulus * void_fraction, penalty, ramp_parameter,
                 material_interpolation);
@@ -1263,7 +1273,7 @@ namespace topd2
         {
           std::vector<double> cell_young_modulus(n_cells);
           for (unsigned int i = 0; i < n_cells; ++i)
-            cell_young_modulus[i] = material_stiffness(
+            cell_young_modulus[i] = material_scale(i) * material_stiffness(
               density[i], young_modulus, young_modulus * void_fraction, penalty,
               ramp_parameter, material_interpolation);
           ElasticityMatrixFreeOperator matrix_free_operator(
@@ -1279,7 +1289,7 @@ namespace topd2
         {
           std::vector<double> cell_young_modulus(n_cells);
           for (unsigned int i = 0; i < n_cells; ++i)
-            cell_young_modulus[i] = material_stiffness(
+            cell_young_modulus[i] = material_scale(i) * material_stiffness(
               density[i], young_modulus, young_modulus * void_fraction, penalty,
               ramp_parameter, material_interpolation);
           ElasticityMatrixFreeOperator matrix_free_operator(
@@ -1373,7 +1383,7 @@ namespace topd2
             {
               const auto design_index = structured_index_by_active_cell[active];
               evaluation.sensitivities[design_index] =
-                -material_stiffness_derivative(
+                -material_scale(design_index) * material_stiffness_derivative(
                   density[design_index], young_modulus, young_modulus * void_fraction,
                   penalty, ramp_parameter, material_interpolation) * energies[active];
             }
@@ -1415,7 +1425,7 @@ namespace topd2
           const double rho = density[design_index];
           if (capture_von_mises_stress || stress_ks_parameter > 0.0)
             {
-              const double modulus = material_stiffness(
+              const double modulus = material_scale(design_index) * material_stiffness(
                 rho, young_modulus, young_modulus * void_fraction, penalty,
                 ramp_parameter, material_interpolation);
               for (unsigned int q = 0; q < quadrature.size(); ++q)
@@ -1437,7 +1447,7 @@ namespace topd2
           unit_cell_matrix.vmult(local_product, local_solution);
           const double unit_energy = local_solution * local_product;
           evaluation.sensitivities[design_index] =
-            -material_stiffness_derivative(
+            -material_scale(design_index) * material_stiffness_derivative(
               rho, young_modulus, young_modulus * void_fraction, penalty,
               ramp_parameter, material_interpolation) /
               young_modulus * unit_energy;
@@ -1454,7 +1464,7 @@ namespace topd2
                 response_energy += response_local_adjoint[i] *
                                    local_adjoint_product(i);
               evaluation.displacement_projection_sensitivities[design_index] =
-                -material_stiffness_derivative(
+                -material_scale(design_index) * material_stiffness_derivative(
                   rho, young_modulus, young_modulus * void_fraction, penalty,
                   ramp_parameter, material_interpolation) /
                 young_modulus * response_energy;
@@ -1478,7 +1488,7 @@ namespace topd2
                 local_solution(i) = solution[local_dof_indices[i]];
               const unsigned int design_index =
                 structured_index_by_active_cell[cell->active_cell_index()];
-              const double modulus = material_stiffness(
+              const double modulus = material_scale(design_index) * material_stiffness(
                 density[design_index], young_modulus,
                 young_modulus * void_fraction, penalty, ramp_parameter,
                 material_interpolation);
@@ -1547,10 +1557,10 @@ namespace topd2
               const unsigned int design_index =
                 structured_index_by_active_cell[cell->active_cell_index()];
               const double rho = density[design_index];
-              const double modulus_derivative = material_stiffness_derivative(
+              const double modulus_derivative = material_scale(design_index) * material_stiffness_derivative(
                 rho, young_modulus, young_modulus * void_fraction, penalty,
                 ramp_parameter, material_interpolation);
-              const double modulus = material_stiffness(
+              const double modulus = material_scale(design_index) * material_stiffness(
                 rho, young_modulus, young_modulus * void_fraction, penalty,
                 ramp_parameter, material_interpolation);
               double direct_density_derivative = 0.0;
@@ -1914,11 +1924,13 @@ namespace topd2
       {
         std::vector<DomainRegionRole> roles;
         std::vector<unsigned int> active_cells;
+        std::vector<double> material_scales;
       } role_mapping;
       const bool has_domain_regions = !domain_regions.empty();
       if (has_domain_regions)
         {
           role_mapping.roles.assign(n_cells, DomainRegionRole::design);
+          role_mapping.material_scales.assign(n_cells, 1.0);
           std::vector<unsigned char> assigned(n_cells, 0);
           std::set<std::string> names;
           const double tolerance = domain.coordinate_tolerance();
@@ -1942,6 +1954,10 @@ namespace topd2
           };
           for (const auto &region : domain_regions)
             {
+              if (!std::isfinite(region.material_scale) || region.material_scale <= 0.0 ||
+                  (region.role == DomainRegionRole::nondesign_void &&
+                   region.material_scale != 1.0))
+                throw std::invalid_argument("invalid elasticity region material scale");
               if (region.name.empty() || !names.insert(region.name).second)
                 throw std::invalid_argument(
                   "elasticity domain region names must be nonempty and unique");
@@ -1976,6 +1992,7 @@ namespace topd2
                         "elasticity domain regions may not overlap selected cells");
                     assigned[cell] = 1;
                     role_mapping.roles[cell] = region.role;
+                    role_mapping.material_scales[cell] = region.material_scale;
                   }
             }
           for (unsigned int cell = 0; cell < n_cells; ++cell)
@@ -2218,7 +2235,8 @@ namespace topd2
               displacement_constraint,
               report_maximum_von_mises_stress,
               ks_stress_constraint ?
-                ks_stress_constraint->ks_parameter : 0.0);
+                ks_stress_constraint->ks_parameter : 0.0,
+              role_mapping.material_scales);
             evaluation.compliance += load_case.weight *
               load_evaluation.compliance;
             evaluation.maximum_von_mises_stress = std::max(
@@ -2751,7 +2769,8 @@ namespace topd2
                             solver_type, solver_options,
                             operator_representation, material_interpolation,
                             current_ramp_parameter, load_case.patch,
-                            polynomial_degree, domain);
+                            polynomial_degree, domain, {}, false, {}, false, 0.0,
+                            role_mapping.material_scales);
                         objective += load_case.weight *
                                      candidate_evaluation.compliance;
                         linear_solve_history.push_back(

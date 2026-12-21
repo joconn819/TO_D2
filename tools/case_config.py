@@ -2989,31 +2989,43 @@ def load_case(path):
     table = resolved["material_table"]
     if not isinstance(table, dict):
         raise CaseConfigError("material_table must be an object")
+    heat_materials = (
+            resolved["physics"] == "heat" and
+            resolved["benchmark"] == "volume_to_sink")
+    elastic_materials = (
+            resolved["physics"] == "elasticity" and
+            resolved["benchmark"] == "cantilever")
     if table and not (
-            resolved["physics"] == "heat" and dimension == 2 and
+            (heat_materials or elastic_materials) and dimension == 2 and
             mesh["type"] == "generated_rectangle" and
-            resolved["benchmark"] == "volume_to_sink" and
             resolved["formulation"] == "NAND" and
             resolved["run_mode"] == "optimization" and
-            resolved["response"]["type"] == "thermal_compliance" and
+            resolved["response"]["type"] == ("thermal_compliance" if heat_materials else "compliance") and
             not resolved["constraints"] and not resolved["realization"]["enabled"] and
             resolved["optimizer"] in {"OC", "MMA", "GCMMA"}):
         raise CaseConfigError(
-            "material_table currently requires generated 2D NAND heat compliance "
-            "with OC, MMA or GCMMA and realization disabled"
+            "material_table currently requires generated 2D NAND heat or "
+            "elasticity compliance with OC, MMA or GCMMA and realization disabled"
         )
-    base_conductivity = resolved["material"]["thermal_conductivity"]
-    if table and (not _finite_number(base_conductivity) or base_conductivity <= 0):
-        raise CaseConfigError("material.thermal_conductivity must be positive and finite")
+    property_name = "thermal_conductivity" if heat_materials else "young_modulus"
+    base_property = resolved["material"][property_name]
+    if table and (not _finite_number(base_property) or base_property <= 0):
+        raise CaseConfigError(f"material.{property_name} must be positive and finite")
     for name, properties in table.items():
+        required_properties = ({"thermal_conductivity"} if heat_materials else
+                               {"young_modulus", "poisson_ratio"})
         if (not isinstance(name, str) or name == "default" or
                 re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) is None or
                 not isinstance(properties, dict) or
-                set(properties) != {"thermal_conductivity"} or
-                not _finite_number(properties["thermal_conductivity"]) or
-                properties["thermal_conductivity"] <= 0 or
-                not 0 < properties["thermal_conductivity"] / base_conductivity < math.inf):
-            raise CaseConfigError("material_table entries require valid names and positive finite thermal_conductivity")
+                set(properties) != required_properties or
+                not _finite_number(properties[property_name]) or
+                properties[property_name] <= 0 or
+                not 0 < properties[property_name] / base_property < math.inf):
+            raise CaseConfigError(f"material_table entries require valid names and positive finite {property_name}")
+        if elastic_materials and (
+                not _finite_number(properties["poisson_ratio"]) or
+                properties["poisson_ratio"] != resolved["material"]["poisson_ratio"]):
+            raise CaseConfigError("elastic material_table entries must share the default poisson_ratio")
     for region in resolved["domain_regions"]:
         if "material" in region:
             if (region["role"] == "nondesign_void" or

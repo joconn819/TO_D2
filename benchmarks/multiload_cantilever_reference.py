@@ -192,7 +192,8 @@ def read_density_vtu(path: Path, case: dict) -> np.ndarray:
     return result
 
 
-def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray) -> dict:
+def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray,
+                    material_scales=None) -> dict:
     nx, ny = int(case["mesh"]["nx"]), int(case["mesh"]["ny"])
     width, height = float(case["mesh"]["width"]), float(case["mesh"]["height"])
     dx, dy = width / nx, height / ny
@@ -219,6 +220,8 @@ def solve_load_case(case: dict, load_case: dict, density: float | np.ndarray) ->
         for i in range(nx):
             rho = float(density_field[j, i])
             cell_young = floor * young + (young - floor * young) * rho**penalty
+            if material_scales is not None:
+                cell_young *= material_scales[j, i]
             element = _element_stiffness(dx, dy, cell_young, poisson)
             n0 = j * (nx + 1) + i
             nodes = (n0, n0 + 1, n0 + nx + 1, n0 + nx + 2)

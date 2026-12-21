@@ -286,6 +286,14 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "material_table entries"):
             load_case(self.write_case_in_cases_directory(data))
 
+    def test_named_elastic_materials_share_poisson_ratio(self):
+        data = json.loads((ROOT / "cases" / "elasticity-named-materials-2d.json").read_text())
+        resolved = load_case(self.write_case_in_cases_directory(data))
+        self.assertEqual(resolved["material_table"]["core"]["young_modulus"], 4.0)
+        data["material_table"]["core"]["poisson_ratio"] = 0.25
+        with self.assertRaisesRegex(CaseConfigError, "share the default poisson_ratio"):
+            load_case(self.write_case_in_cases_directory(data))
+
     def test_generated_elasticity_rejects_unsupported_plane_stress(self):
         data = json.loads((ROOT / "cases" / "elasticity-single-load-cantilever-reference-2d.json").read_text())
         data["discretization"] = {"kinematics": "plane_stress"}

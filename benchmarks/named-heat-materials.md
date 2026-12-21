@@ -16,8 +16,8 @@ values in filter neighborhoods. The volume bound counts design cells only.
 Resolved cases and domain-region output record the material assignments.
 
 The supported scope is generated 2D heat compliance with OC, MMA or GCMMA.
-Material-aware solid realization, imported meshes, 3D and elasticity material
-tables remain open. Validation rejects these combinations.
+Material-aware solid realization, imported meshes and 3D remain open.
+[Elasticity tables](named-elasticity-materials.md) support a shared Poisson ratio. Validation rejects these combinations.
 
 ## Verification
 

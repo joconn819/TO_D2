@@ -88,6 +88,11 @@ def main():
             assert region_map["region_materials"]["alloy"] == "twice"
         heterogeneous, output = run(base, args.executable, args.backend, root, "heterogeneous")
         assert heterogeneous[-1] < heterogeneous[0]
+        portable = json.loads(json.dumps(base))
+        portable["operator_representation"] = "matrix_free_portable"
+        portable["linear_solver"] = "CGJacobi"
+        portable_history, _ = run(portable, args.executable, args.backend, root, "portable")
+        assert all(math.isclose(x, y, rel_tol=2e-7) for x, y in zip(heterogeneous, portable_history))
         if args.reference:
             gap = check_independent_reference(base, output, heterogeneous[-1])
             print("independent final compliance relative gap", gap)
