@@ -1,11 +1,18 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — regional bracket realization.** The 40×40
+imported bracket preserves named elastic properties through thresholding
+and sharp Q1 reanalysis. Serial and CUDA pass independent compliance and
+sampled stress checks within 1.5e−11 relative. A 20×20 candidate was
+rejected for a point contact. See the [report](benchmarks/gmsh-bracket-solid-materials.md).
+3D imported material realization and peak-stress convergence remain open.
+
 **December 21 checkpoint — imported bracket materials.** The true-notch
 2D Gmsh bracket accepts named physical groups with separate Young’s moduli
 and Poisson ratios. Assembled and portable Q1 stiffness, compliance and
 sampled stress sensitivities use the same regional properties. Independent
 checks and limits are recorded in the
-[report](benchmarks/gmsh-bracket-materials.md). Regional realization and
+[report](benchmarks/gmsh-bracket-materials.md). The subsequent checkpoint covers 2D regional realization.
 3D imported bracket materials remain open.
 
 **December 21 checkpoint — imported heat materials.** Structured 2D Gmsh

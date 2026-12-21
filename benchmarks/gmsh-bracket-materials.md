@@ -22,7 +22,8 @@ relative norm. Independent directional finite differences agree within
 2.5e−7 relative. Four three-update case runs agree within 3.4e−12 in the
 combined response and density comparison. All runs stop at the iteration
 limit. These checks establish wiring and derivatives for this fixture;
-convergence, material-aware realization and 3D imported brackets remain open.
+convergence and 3D imported brackets remain open. The subsequent
+[solid report](gmsh-bracket-solid-materials.md) covers 2D regional realization.
 
 The [archived runs and checks](../docs/assets/data/gmsh-bracket-materials-20261221/)
 include histories, densities, resolved inputs and reference errors.

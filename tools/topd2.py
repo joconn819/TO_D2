@@ -577,6 +577,11 @@ def _run_gmsh_l_bracket_case(case, args, parser):
             "--solver-max-iterations",
             str(case["solver_options"]["maximum_iterations"]),
         ]
+        if mesh.get("gmsh_elastic_materials"):
+            solid_command.extend([
+                "--gmsh-elastic-materials-json",
+                json.dumps(mesh["gmsh_elastic_materials"], separators=(",", ":")),
+            ])
         solid_run = subprocess.run(
             solid_command, check=False, text=True, capture_output=True
         )

@@ -16,6 +16,13 @@ class BracketMaterialCaseTests(unittest.TestCase):
         self.assertEqual([m["physical_id"] for m in materials], [4, 5])
         self.assertEqual([m["poisson_ratio"] for m in materials], [.30, .20])
 
+    def test_regional_realization_is_enabled(self):
+        case = load_case(ROOT / "cases/l-bracket-40x40-regional-realization.json")
+        self.assertTrue(case["realization"]["enabled"])
+        self.assertEqual(
+            [m["young_modulus"] for m in case["mesh"]["gmsh_elastic_materials"]],
+            [77e9, 63e9])
+
     def test_unknown_group_and_invalid_poisson_are_rejected(self):
         original = json.loads((ROOT / "cases/l-bracket-20x20-regional-materials.json").read_text())
         with tempfile.TemporaryDirectory() as directory:

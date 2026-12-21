@@ -3704,6 +3704,18 @@ int main(int argc, char **argv)
           topd2::ElasticityGmshSolidReanalysisProblem problem;
           problem.mesh_file = required(
             options, "--gmsh-elasticity-solid-reanalysis");
+          if (options.count("--gmsh-elastic-materials-json"))
+            {
+              namespace pt = boost::property_tree;
+              pt::ptree root;
+              std::istringstream input(required(options, "--gmsh-elastic-materials-json"));
+              pt::read_json(input, root);
+              for (const auto &entry : root)
+                problem.materials.push_back({
+                  entry.second.get<unsigned int>("physical_id"),
+                  entry.second.get<double>("young_modulus"),
+                  entry.second.get<double>("poisson_ratio")});
+            }
           problem.clamp_boundary_physical_id = positive_integer(
             options, "--clamp-boundary-physical-id");
           problem.load_boundary_physical_id = positive_integer(

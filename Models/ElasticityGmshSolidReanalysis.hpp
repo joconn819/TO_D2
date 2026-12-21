@@ -13,6 +13,7 @@ namespace topd2
     unsigned int load_boundary_physical_id = 0;
     double young_modulus = 70e9;
     double poisson_ratio = 0.25;
+    std::vector<ElasticityGmshOptimizationProblem::Material> materials;
     // Total resultant; the solver integrates a uniform traction over the
     // named physical load group and normalizes it to this value.
     double vertical_resultant = -200e3;

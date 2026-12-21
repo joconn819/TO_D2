@@ -22,6 +22,7 @@
 #include <cmath>
 #include <fstream>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <vector>
 
@@ -50,6 +51,14 @@ namespace topd2
         problem.solver != LinearSolverType::cg_ssor)
       throw std::invalid_argument(
         "Gmsh solid reanalysis supports direct, CG, CG-Jacobi, or CG-SSOR");
+    std::map<unsigned int, ElasticityGmshOptimizationProblem::Material> materials;
+    for (const auto &material : problem.materials)
+      if (material.physical_id == 0 ||
+          !std::isfinite(material.young_modulus) || material.young_modulus <= 0 ||
+          !std::isfinite(material.poisson_ratio) || material.poisson_ratio <= -1 ||
+          material.poisson_ratio >= 0.5 ||
+          !materials.emplace(material.physical_id, material).second)
+        throw std::invalid_argument("invalid or duplicate Gmsh elastic material");
 
     Triangulation<2> triangulation;
     std::ifstream input(problem.mesh_file);
@@ -101,15 +110,7 @@ namespace topd2
     std::vector<unsigned char> seen(n_cells, 0);
     std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
     FullMatrix<double> local_stiffness(dofs_per_cell, dofs_per_cell);
-    const double mu = problem.young_modulus /
-      (2.0 * (1.0 + problem.poisson_ratio));
-    const double lambda = problem.plane_stress ?
-      problem.young_modulus * problem.poisson_ratio /
-        (1.0 - problem.poisson_ratio * problem.poisson_ratio) :
-      problem.young_modulus * problem.poisson_ratio /
-        ((1.0 + problem.poisson_ratio) *
-         (1.0 - 2.0 * problem.poisson_ratio));
-
+    std::set<unsigned int> used_materials;
     bool has_clamp = false;
     bool has_load = false;
     double load_boundary_measure = 0.0;
@@ -123,6 +124,8 @@ namespace topd2
           throw std::logic_error(
             "Gmsh active-cell order is not unique and contiguous");
         seen[cell_index] = 1;
+        if (materials.count(cell->material_id()))
+          used_materials.insert(cell->material_id());
         const bool retained = problem.retained_active_cells[cell_index] != 0;
         for (const auto &face : cell->face_iterators())
           if (face->at_boundary())
@@ -146,6 +149,8 @@ namespace topd2
       }
     if (std::find(seen.begin(), seen.end(), 0) != seen.end())
       throw std::logic_error("Gmsh active-cell order contains an index gap");
+    if (used_materials.size() != materials.size())
+      throw std::invalid_argument("Gmsh elastic material ID has no cells");
     if (!has_clamp || !has_load || !(load_boundary_measure > 0.0))
       throw std::invalid_argument(
         "Gmsh mesh must contain nonempty selected clamp and load boundaries");
@@ -167,6 +172,15 @@ namespace topd2
           ++dof_cell_use_count[dof];
 
         fe_values.reinit(cell);
+        const auto material = materials.find(cell->material_id());
+        const double young = material == materials.end() ?
+          problem.young_modulus : material->second.young_modulus;
+        const double nu = material == materials.end() ?
+          problem.poisson_ratio : material->second.poisson_ratio;
+        const double mu = young / (2.0 * (1.0 + nu));
+        const double lambda = problem.plane_stress ?
+          young * nu / (1.0 - nu * nu) :
+          young * nu / ((1.0 + nu) * (1.0 - 2.0 * nu));
         local_stiffness = 0.0;
         for (unsigned int i = 0; i < dofs_per_cell; ++i)
           for (unsigned int j = 0; j < dofs_per_cell; ++j)
@@ -343,6 +357,11 @@ namespace topd2
       if (problem.retained_active_cells[cell->active_cell_index()])
         {
           fe_values.reinit(cell);
+          const auto material = materials.find(cell->material_id());
+          const double young = material == materials.end() ?
+            problem.young_modulus : material->second.young_modulus;
+          const double nu = material == materials.end() ?
+            problem.poisson_ratio : material->second.poisson_ratio;
           fe_values[displacement].get_function_symmetric_gradients(
             solution, sampled_strains);
           for (unsigned int q = 0; q < quadrature.size(); ++q)
@@ -351,10 +370,10 @@ namespace topd2
               const auto stress = problem.plane_stress ?
                 evaluate_plane_stress_von_mises(
                   strain[0][0], strain[1][1], strain[0][1],
-                  problem.young_modulus, problem.poisson_ratio) :
+                  young, nu) :
                 evaluate_plane_strain_von_mises(
                   strain[0][0], strain[1][1], strain[0][1],
-                  problem.young_modulus, problem.poisson_ratio);
+                  young, nu);
               maximum_sampled_von_mises_stress = std::max(
                 maximum_sampled_von_mises_stress, stress.value);
               ++stress_sample_count;

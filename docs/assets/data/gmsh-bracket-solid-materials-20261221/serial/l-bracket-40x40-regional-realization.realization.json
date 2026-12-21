@@ -1,0 +1,44 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "InnerLoad"
+    ],
+    "supports": [
+      "TopSupport"
+    ]
+  },
+  "geometry": {
+    "area": 0.2693750000000001,
+    "enclosed_volume": 0.013468749999999913,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      40,
+      40
+    ],
+    "spacing": [
+      0.025,
+      0.025
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "l-bracket-40x40-regional-realization",
+  "threshold": 0.5,
+  "units": "m",
+  "validation": {
+    "active_domain_area": 0.64,
+    "active_mesh_cell_count": 1024,
+    "attachment_added_area": 0.006875000000000001,
+    "attachment_added_cells": 11,
+    "boundary_loop_count": 5,
+    "consistently_oriented": true,
+    "notch_cells_preserved_as_void": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.2693750000000001,
+    "threshold_retained_cell_count": 420,
+    "triangle_count": 2444,
+    "volume_relative_error": 6.826197251175554e-15,
+    "watertight": true
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "compliance": 8.694781992086357e-12,
+  "sampled_stress": 1.4375815834990746e-11,
+  "free_residual": 1.221282454771962e-12,
+  "retained_cells": 431,
+  "uniform_compliance": 108.34710744318936,
+  "regional_compliance_change": 0.019049429884341853,
+  "uniform_control": 1.0147227747801883e-11
+}

@@ -3029,7 +3029,7 @@ def load_case(path):
     if table and not (
             (heat_materials or elastic_materials) and dimension in {2, 3} and
             (mesh["type"] == ("generated_rectangle" if dimension == 2 else "generated_box") or
-             (gmsh_l_bracket and not resolved["realization"]["enabled"]) or
+             gmsh_l_bracket or
              (heat_materials and dimension == 2 and mesh["type"] == "gmsh" and
               not resolved["realization"]["enabled"] and
               resolved["discretization"]["polynomial_degree"] == 1)) and
@@ -3037,7 +3037,7 @@ def load_case(path):
             resolved["run_mode"] == "optimization" and
             resolved["response"]["type"] == ("thermal_compliance" if heat_materials else "compliance") and
             (not resolved["constraints"] or gmsh_l_bracket) and
-            (not resolved["realization"]["enabled"] or (
+            (not resolved["realization"]["enabled"] or gmsh_l_bracket or (
                 resolved["optimization"]["material_interpolation"] == "SIMP" and
                 (dimension == 3 or (
                     resolved["discretization"]["polynomial_degree"] == 1 and

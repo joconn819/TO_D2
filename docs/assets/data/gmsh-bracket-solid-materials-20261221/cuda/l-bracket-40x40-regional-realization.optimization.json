@@ -1,0 +1,39 @@
+{
+  "active_cell_centers_csv": "/tmp/topd2-bracket-solid40-cuda/l-bracket-40x40-regional-realization.cell-centers.csv",
+  "active_cells": 1024,
+  "active_domain_measure": 0.6399999999999954,
+  "applied_vertical_resultant": -200000,
+  "density_csv": "/tmp/topd2-bracket-solid40-cuda/l-bracket-40x40-regional-realization.density.csv",
+  "density_order": "deal.II active_cell_index",
+  "dofs": 2210,
+  "filter_neighbor_count": 8742,
+  "final_active_volume_fraction": 0.40004326006787694,
+  "final_compliance": 133.16764618812374,
+  "history_csv": "/tmp/topd2-bracket-solid40-cuda/l-bracket-40x40-regional-realization.history.csv",
+  "initial_compliance": 1026.2141000185088,
+  "iterations": 100,
+  "realization": {
+    "area": 0.2693750000000001,
+    "enclosed_volume": 0.013468749999999913,
+    "profile": "/tmp/topd2-bracket-solid40-cuda/l-bracket-40x40-regional-realization.profile.json",
+    "record": "/tmp/topd2-bracket-solid40-cuda/l-bracket-40x40-regional-realization.realization.json",
+    "retained_cells": 431,
+    "solid_reanalysis": "/tmp/topd2-bracket-solid40-cuda/l-bracket-40x40-regional-realization.solid-reanalysis.json",
+    "stl": "/tmp/topd2-bracket-solid40-cuda/l-bracket-40x40-regional-realization.stl"
+  },
+  "relative_solve_residual": 9.00587572890847e-13,
+  "requested_vertical_resultant": -200000,
+  "solid_reanalysis": {
+    "applied_vertical_force": -200000,
+    "compliance": 110.41105806863965,
+    "dofs": 2210,
+    "maximum_displacement": 0.0005886896749331268,
+    "maximum_sampled_von_mises_stress": 16078347.449269444,
+    "relative_free_residual": 8.780770993358619e-13,
+    "relative_vertical_force_imbalance": 4.1763996705412864e-13,
+    "retained_cells": 431,
+    "stress_sample_count": 1724,
+    "vertical_support_reaction": 200000.00000008353
+  },
+  "stop_reason": "iteration_limit"
+}
