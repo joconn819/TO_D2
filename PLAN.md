@@ -1,10 +1,15 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — 3D point constraints.** Generated cantilevers
+now support displacement projection and magnitude bounds with compliance
+MMA. Independent Serial/CUDA Q1 reanalysis checks the bounded pilots.
+Tighter bounds can fail the move or dual gates. See the
+[report](benchmarks/displacement-constraints-3d.md).
+
 **December 21 checkpoint — 3D point objectives.** Generated cantilevers
 now support displacement projection and magnitude objectives. Independent
 Serial/CUDA Q1 reanalysis and native directional gradient checks pass.
-See the [report](benchmarks/displacement-objectives-3d.md). Broader 3D
-response constraints and load combinations remain open.
+See the [report](benchmarks/displacement-objectives-3d.md). Broader load combinations remain open.
 
 **December 21 checkpoint — displacement magnitude objective.** A 2D
 cantilever minimizes point displacement magnitude with MMA. Independent

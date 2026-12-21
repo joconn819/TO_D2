@@ -1655,15 +1655,30 @@ namespace
     const std::unordered_map<std::string, std::string> &options)
   {
     const auto item = options.find("--elasticity-displacement-objective-json");
-    if (item == options.end())
-      return {};
-    std::istringstream input(item->second);
     boost::property_tree::ptree root;
-    boost::property_tree::read_json(input, root);
+    bool constraint = false;
+    if (item != options.end())
+      {
+        std::istringstream input(item->second);
+        boost::property_tree::read_json(input, root);
+      }
+    else
+      {
+        auto spec = elasticity_constraint_item(options, "displacement_projection");
+        if (!spec)
+          spec = elasticity_constraint_item(options, "displacement_magnitude");
+        if (!spec)
+          return {};
+        root = *spec;
+        constraint = true;
+      }
     topd2::DisplacementObjective3D result;
     const auto &point = root.get_child("point");
     result.point = {{point.get<double>("x"), point.get<double>("y"), point.get<double>("z")}};
     result.scale = root.get<double>("scale");
+    result.constraint = constraint;
+    if (constraint)
+      result.upper_bound = root.get<double>("upper_bound");
     result.magnitude = root.get<std::string>("type", "") == "displacement_magnitude";
     if (!result.magnitude)
       {
@@ -4980,8 +4995,13 @@ int main(int argc, char **argv)
                       material_interpolation != topd2::MaterialInterpolation::simp ||
                       penalty_continuation_iterations != 0 ||
                       !elasticity_load_cases_3d.empty() || !design_regions_3d.empty() ||
-                      !initial_design.empty() || options.count("--elasticity-constraints-json") ||
-                      options.count("--sampled-body-force-json") ||
+                      !initial_design.empty() ||
+                      (options.count("--elasticity-constraints-json") &&
+                       !displacement_objective_3d->constraint) ||
+                      required(options, "--response-type") !=
+                        (displacement_objective_3d->constraint ? "compliance" :
+                         (displacement_objective_3d->magnitude ?
+                            "displacement_magnitude" : "displacement_projection")) ||
                       (selected_design_filter != options.end() &&
                        selected_design_filter->second != "two_field_density"))
                     throw std::invalid_argument("unsupported 3D displacement objective configuration");

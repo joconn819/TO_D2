@@ -2327,6 +2327,44 @@ def load_case(path):
         resolved["volume_constraints"] = volume_bounds
         resolved["constraints"] = [item for item in constraints if item not in volume_bounds]
 
+    if resolved["dimension"] == 3 and resolved["physics"] == "elasticity":
+        constraints = resolved["constraints"]
+        requested = [item for item in constraints if isinstance(item, dict) and
+                     item.get("type") in ("displacement_projection", "displacement_magnitude")]
+        if requested:
+            opt = resolved["optimization"]
+            if not (len(constraints) == 1 and resolved["response"]["type"] == "compliance"
+                    and resolved["benchmark"] == "cantilever"
+                    and resolved["mesh"]["type"] == "generated_box"
+                    and resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA"
+                    and resolved["operator_representation"] in {"assembled", "matrix_free_portable"}
+                    and opt["design_filter"] == "two_field_density"
+                    and opt["projection_mode"] == "single" and opt["regularization_type"] == "none"
+                    and opt["material_interpolation"] == "SIMP"
+                    and opt["penalty_continuation_iterations"] == 0
+                    and opt["initial_design_file"] is None and resolved["run_mode"] == "optimization"
+                    and not resolved["load"]["cases"] and not resolved["domain_regions"]
+                    and not resolved["material_table"] and resolved["load"]["sampled_body_force"] is None):
+                raise CaseConfigError("3D displacement constraints require a single-load generated "
+                                      "MMA cantilever with fixed SIMP and density filtering")
+            spec = requested[0]
+            magnitude = spec["type"] == "displacement_magnitude"
+            fields = {"type", "point", "scale", "upper_bound"} | (set() if magnitude else {"direction"})
+            if (set(spec) != fields or not isinstance(spec["point"], dict) or
+                    set(spec["point"]) != {"x", "y", "z"} or
+                    any(not _finite_number(v) or not 0 <= v <= 1 for v in spec["point"].values()) or
+                    not _finite_number(spec["scale"]) or spec["scale"] <= 0 or
+                    not _finite_number(spec["upper_bound"]) or (magnitude and spec["upper_bound"] < 0)):
+                raise CaseConfigError("invalid 3D displacement constraint point, scale or bound")
+            if not magnitude:
+                direction = spec["direction"]
+                if (not isinstance(direction, list) or len(direction) != 3 or
+                        any(not _finite_number(v) for v in direction) or
+                        not math.isfinite(math.hypot(*direction)) or math.hypot(*direction) == 0):
+                    raise CaseConfigError("3D displacement direction must be finite and nonzero")
+            resolved["displacement_constraint_3d"] = spec
+            resolved["constraints"] = []
+
     if resolved["physics"] == "heat" and "response" not in case:
         resolved["response"]["type"] = "thermal_compliance"
     response = resolved["response"]

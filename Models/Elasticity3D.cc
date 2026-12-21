@@ -56,6 +56,7 @@ namespace topd2
       double compliance = 0.0;
       double displacement = 0.0;
       std::vector<double> sensitivities;
+      std::vector<double> compliance_sensitivities;
       LinearSolveDiagnostics state_solve;
     };
 
@@ -722,6 +723,8 @@ namespace topd2
 
       evaluation.compliance = system_rhs * solution;
       evaluation.sensitivities.resize(n_cells);
+      if (objective && objective->constraint)
+        evaluation.compliance_sensitivities.resize(n_cells);
       Vector<double> local_solution(dofs_per_cell);
       Vector<double> local_product(dofs_per_cell);
       for (const auto &cell : dof_handler.active_cell_iterators())
@@ -732,7 +735,8 @@ namespace topd2
           for (const unsigned int i : fe_values.dof_indices())
             local_solution(i) = solution(dof_indices[i]);
           unit_cell_matrix.vmult(local_product, local_solution);
-          double unit_energy = local_solution * local_product;
+          const double compliance_energy = local_solution * local_product;
+          double unit_energy = compliance_energy;
           if (objective)
             {
               for (const unsigned int i : fe_values.dof_indices())
@@ -740,11 +744,14 @@ namespace topd2
               unit_energy = local_solution * local_product;
             }
           const double rho = density[design_index];
-          evaluation.sensitivities[design_index] =
-            -material_scale(design_index) * material_stiffness_derivative(
+          const double factor = -material_scale(design_index) *
+            material_stiffness_derivative(
               rho, young_modulus, young_modulus * void_fraction, penalty,
-              ramp_parameter, material_interpolation) / young_modulus *
-              unit_energy;
+              ramp_parameter, material_interpolation) / young_modulus;
+          evaluation.sensitivities[design_index] =
+            factor * unit_energy;
+          if (objective && objective->constraint)
+            evaluation.compliance_sensitivities[design_index] = factor * compliance_energy;
         }
       return evaluation;
     }
@@ -754,6 +761,7 @@ namespace topd2
       unsigned int dofs = 0;
       double compliance = 0.0;
       double displacement = 0.0;
+      std::vector<double> displacement_sensitivities;
       std::vector<double> physical_density;
       std::vector<double> volume_density;
       std::vector<double> design_sensitivities;
@@ -1201,9 +1209,12 @@ namespace topd2
               }
           }
         std::vector<double> aggregate_sensitivities(n_cells, 0.0);
+        std::vector<double> displacement_sensitivities(
+          objective && objective->constraint ? n_cells : 0, 0.0);
         std::vector<ElasticityLoadCaseResponse> case_responses;
         case_responses.reserve(active_load_cases.size());
         double aggregate_compliance = 0.0;
+        double state_displacement = 0.0;
         LinearSolveDiagnostics representative_solve;
         unsigned int state_dofs = 0;
         for (const auto &load_case : active_load_cases)
@@ -1222,11 +1233,19 @@ namespace topd2
                                             state.state_solve});
             representative_solve = state.state_solve;
             state_dofs = state.dofs;
+            state_displacement = state.displacement;
             aggregate_compliance += load_case.weight *
-              (objective ? state.displacement / objective->scale : state.compliance);
+              (objective && !objective->constraint ?
+                 state.displacement / objective->scale : state.compliance);
             for (std::size_t i = 0; i < n_cells; ++i)
-              aggregate_sensitivities[i] += load_case.weight * state.sensitivities[i] /
-                (objective ? objective->scale : 1.0);
+              {
+                aggregate_sensitivities[i] += load_case.weight *
+                  (objective && objective->constraint ?
+                     state.compliance_sensitivities[i] : state.sensitivities[i]) /
+                  (objective && !objective->constraint ? objective->scale : 1.0);
+                if (objective && objective->constraint)
+                  displacement_sensitivities[i] = state.sensitivities[i];
+              }
             case_responses.push_back(
               {load_case.name, load_case.weight, state.compliance});
           }
@@ -1271,7 +1290,25 @@ namespace topd2
             Kokkos::HostSpace(), regularization_sensitivity);
         OptimizationEvaluation3D result;
         result.compliance = aggregate_compliance + regularization_value;
-        result.displacement = objective ? aggregate_compliance * objective->scale : 0.0;
+        result.displacement = objective ?
+          (objective->constraint ? state_displacement : aggregate_compliance * objective->scale) : 0.0;
+        if (objective && objective->constraint)
+          {
+            Kokkos::View<double *, MemorySpace> physical_gradient(
+              "displacement_physical_gradient", n_cells);
+            Kokkos::View<double *, MemorySpace> design_gradient(
+              "displacement_design_gradient", n_cells);
+            auto host_gradient = Kokkos::create_mirror_view(physical_gradient);
+            for (std::size_t i = 0; i < n_cells; ++i)
+              host_gradient(i) = displacement_sensitivities[i] / objective->scale;
+            Kokkos::deep_copy(physical_gradient, host_gradient);
+            filter.apply_transpose(physical_gradient, design_gradient);
+            const auto host_design_gradient = Kokkos::create_mirror_view_and_copy(
+              Kokkos::HostSpace(), design_gradient);
+            result.displacement_sensitivities.resize(n_cells);
+            for (std::size_t i = 0; i < n_cells; ++i)
+              result.displacement_sensitivities[i] = host_design_gradient(i);
+          }
         result.dofs = state_dofs;
         result.state_solve = representative_solve;
         result.load_case_responses = std::move(case_responses);
@@ -1317,9 +1354,11 @@ namespace topd2
       update_volume_gradient();
       ElasticityOptimizationResult result;
       result.initial_compliance = current.compliance;
-      result.has_displacement_objective = objective != nullptr;
+      result.has_displacement_objective = objective && !objective->constraint;
+      result.has_displacement_constraint = objective && objective->constraint;
       result.has_displacement_magnitude_constraint = objective && objective->magnitude;
       result.displacement_constraint_scale = objective ? objective->scale : 1.0;
+      result.displacement_constraint_upper_bound = objective ? objective->upper_bound : 0.0;
       result.initial_displacement_projection = current.displacement;
       result.initial_load_case_responses = current.load_case_responses;
       result.history.reserve(iterations + 1);
@@ -1340,8 +1379,12 @@ namespace topd2
                                 projection.enabled ? current_projection_beta : 0.0,
                                 gray_fraction(current.physical_density)});
       result.history.back().displacement_projection = current.displacement;
+      if (objective && objective->constraint)
+        result.history.back().displacement_constraint_residual =
+          (current.displacement - objective->upper_bound) / objective->scale;
       OptimalityCriteria<ExecutionSpace> optimality_criteria;
       MovingAsymptotes<ExecutionSpace> moving_asymptotes;
+      ConstrainedMovingAsymptotes<ExecutionSpace> constrained_moving_asymptotes;
       BidirectionalEvolution<ExecutionSpace> bidirectional_evolution;
       unsigned int completed_iterations = 0;
       std::string stop_reason = iterations == 0 ? "fixed_density_reference" :
@@ -1392,7 +1435,32 @@ namespace topd2
           for (std::size_t i = 0; i < n_design; ++i)
             host_sensitivity(i) = current.design_sensitivities[i];
           Kokkos::deep_copy(design_sensitivity, host_sensitivity);
-          time_optimizer_update([&]() { update_design(optimizer_type,
+          if (objective && objective->constraint)
+            {
+              using GradientView = typename ConstrainedMovingAsymptotes<
+                ExecutionSpace>::ConstraintGradientView;
+              GradientView gradients("elasticity_3d_constraint_gradients", 2, n_design);
+              auto host_gradients = Kokkos::create_mirror_view(gradients);
+              const auto host_volume = Kokkos::create_mirror_view_and_copy(
+                Kokkos::HostSpace(), design_volume_gradient);
+              for (std::size_t i = 0; i < n_design; ++i)
+                {
+                  host_gradients(0, i) = host_volume(i);
+                  host_gradients(1, i) = current.displacement_sensitivities[i];
+                }
+              Kokkos::deep_copy(gradients, host_gradients);
+              const std::vector<double> residuals{
+                physical_volume_fraction(current.volume_density) * total_volume -
+                  optimizer_target_volume,
+                (current.displacement - objective->upper_bound) / objective->scale};
+              time_optimizer_update([&]() {
+                update_design_with_constraints(optimizer_type, constrained_moving_asymptotes,
+                  design, design_sensitivity, gradients, residuals, updated,
+                  move_limit, minimum_density, 1.0);
+              });
+            }
+          else
+            time_optimizer_update([&]() { update_design(optimizer_type,
                         optimality_criteria,
                         moving_asymptotes,
                         bidirectional_evolution,
@@ -1440,6 +1508,9 @@ namespace topd2
                                     projection.enabled ? current_projection_beta : 0.0,
                                     gray_fraction(current.physical_density)});
           result.history.back().displacement_projection = current.displacement;
+          if (objective && objective->constraint)
+            result.history.back().displacement_constraint_residual =
+              (current.displacement - objective->upper_bound) / objective->scale;
           completed_iterations = iteration + 1;
           if (change_tolerance > 0.0 && maximum_change <= change_tolerance)
             {
@@ -1457,6 +1528,9 @@ namespace topd2
       result.filter_neighbor_count = filter.neighbor_count();
       result.final_compliance = current.compliance;
       result.final_displacement_projection = current.displacement;
+      if (objective && objective->constraint)
+        result.final_displacement_constraint_residual =
+          (current.displacement - objective->upper_bound) / objective->scale;
       result.final_volume_fraction =
         physical_volume_fraction(current.volume_density);
       result.iterations = completed_iterations;
@@ -1914,6 +1988,8 @@ namespace topd2
     const DisplacementObjective3D &objective)
   {
     if (!std::isfinite(objective.scale) || objective.scale <= 0.0 ||
+        (objective.constraint && (!std::isfinite(objective.upper_bound) ||
+                                  (objective.magnitude && objective.upper_bound < 0.0))) ||
         (representation != LinearOperatorRepresentation::assembled &&
          representation != LinearOperatorRepresentation::matrix_free_portable))
       throw std::invalid_argument("invalid 3D displacement objective");

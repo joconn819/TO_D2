@@ -14,6 +14,19 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_displacement_constraint_3d_validation(self):
+        path = ROOT / "cases/displacement-magnitude-constraint-3d.json"
+        case = json.loads(path.read_text())
+        self.assertEqual(load_case(path)["displacement_constraint_3d"]["type"],
+                         "displacement_magnitude")
+        case["constraints"][0]["upper_bound"] = -1
+        with self.assertRaisesRegex(CaseConfigError, "3D displacement constraint"):
+            load_case(self.write_case(case))
+        case["constraints"][0]["upper_bound"] = 1
+        case["constraints"][0]["point"].pop("z")
+        with self.assertRaisesRegex(CaseConfigError, "3D displacement constraint"):
+            load_case(self.write_case(case))
+
     def test_displacement_objective_3d_validation(self):
         path = ROOT / "cases/displacement-projection-objective-3d.json"
         case = json.loads(path.read_text())
@@ -572,7 +585,7 @@ class CaseConfigTests(unittest.TestCase):
         case["mesh"] = {"type": "generated_box", "nx": 4, "ny": 3,
                         "nz": 2, "width": 2.0, "height": 1.0,
                         "depth": 1.0}
-        cases.append((case, "displacement_projection requires a 2D NAND"))
+        cases.append((case, "invalid 3D displacement constraint point"))
         case = self.displacement_constraint_case()
         case["optimization"] = {"design_filter": "identity"}
         cases.append((case, "requires the density-weighted two_field_density filter"))

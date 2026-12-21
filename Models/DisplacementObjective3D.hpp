@@ -10,6 +10,8 @@ namespace topd2
     std::array<double, 3> direction{{0.0, -1.0, 0.0}};
     double scale = 1.0;
     bool magnitude = false;
+    bool constraint = false;
+    double upper_bound = 0.0;
   };
 
   struct DisplacementEvaluation3D
