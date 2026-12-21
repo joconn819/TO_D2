@@ -40,6 +40,12 @@ def validate(prefix):
     require(math.isclose(summary["volume_fraction"], 0.4,
                          rel_tol=0.0, abs_tol=1e-8),
             "reported volume fraction is not design-domain volume")
+    volumes = json.loads(Path(str(prefix) + ".volumes.json").read_text(encoding="utf-8"))
+    for key, expected in {"design_domain": 1.625, "design_material": 0.65,
+                          "fixed_solid": 0.25, "keepout": 0.125,
+                          "total_domain": 2.0, "total_material": 0.9}.items():
+        require(math.isclose(volumes[key], expected, rel_tol=0.0, abs_tol=1e-8),
+                f"incorrect regional volume {key}")
 
     grid = read_vtu_density(Path(str(prefix) + ".vtu"))
     require((grid.nx, grid.ny) == (8, 4), "regional density mesh changed")

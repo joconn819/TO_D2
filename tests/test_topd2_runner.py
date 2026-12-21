@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import subprocess
 import sys
@@ -10,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from case_config import load_case
-from topd2 import (_case_realization_attachments, _domain_role_map,
+from topd2 import (_case_realization_attachments, _domain_role_map, _regional_volumes,
                    _stage_initial_design)
 
 sys.path.insert(0, str(ROOT / "tests"))
@@ -19,6 +20,21 @@ from test_voxel_surface import write_ascii_hex_vtu
 
 
 class CaseRunnerTests(unittest.TestCase):
+    def test_regional_volumes_distinguish_material_and_keepout(self):
+        for spacing in ([0.5, 0.25], [0.5, 0.25, 0.5]):
+            role_map = {
+                "cell_spacing_xy" if len(spacing) == 2 else "cell_spacing_xyz": spacing,
+                "role_counts": {"design": 6, "nondesign_solid": 2, "nondesign_void": 1},
+            }
+            volume = _regional_volumes(role_map, 0.4, 0.001)
+            cell = math.prod(spacing)
+            self.assertAlmostEqual(volume["design_material"], 2.4 * cell)
+            self.assertAlmostEqual(volume["fixed_solid"], 2 * cell)
+            self.assertAlmostEqual(volume["keepout"], cell)
+            self.assertAlmostEqual(volume["total_material"], 4.4 * cell)
+            self.assertAlmostEqual(volume["total_domain"], 9 * cell)
+            self.assertAlmostEqual(volume["keepout_ersatz_density_volume"], 0.001 * cell)
+
     def test_runner_stages_q2_initial_design_in_structured_order(self):
         case_path = ROOT / "cases/elasticity-cantilever-q2-optimized-field-8x8x16.json"
         case = load_case(case_path)

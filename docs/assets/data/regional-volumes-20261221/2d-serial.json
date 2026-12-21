@@ -1,0 +1,11 @@
+{
+  "design_domain": 1.625,
+  "design_material": 0.65,
+  "fixed_solid": 0.25,
+  "keepout": 0.125,
+  "keepout_ersatz_density_volume": 0.000125,
+  "schema_version": 1,
+  "total_domain": 2.0,
+  "total_material": 0.9,
+  "volume_units": "case mesh length squared"
+}

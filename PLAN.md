@@ -1,5 +1,9 @@
 # TO_D2 development plan
 
+**December 21 checkpoint — regional volume reports.** Successful regional
+runs now archive design material, fixed-solid, keep-out and total volumes.
+2D and 3D Serial/CUDA outputs agree. See the [report](benchmarks/regional-volumes.md).
+
 **December 21 checkpoint — regional elasticity derivatives.** Independent
 Q1 objective and volume differences and first OC updates verify the 2D
 role-map transpose and fixed-volume offset on Serial and CUDA. See the

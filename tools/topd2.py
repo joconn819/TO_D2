@@ -294,6 +294,28 @@ def _domain_role_map(case):
     }
 
 
+def _regional_volumes(role_map, design_fraction, minimum_density):
+    """Measure physical design volume and the geometric volume of fixed roles."""
+    spacing = role_map.get("cell_spacing_xy", role_map.get("cell_spacing_xyz"))
+    cell_volume = math.prod(spacing)
+    counts = role_map["role_counts"]
+    design_domain = counts["design"] * cell_volume
+    fixed_solid = counts["nondesign_solid"] * cell_volume
+    keepout = counts["nondesign_void"] * cell_volume
+    design_material = design_fraction * design_domain
+    return {
+        "schema_version": 1,
+        "volume_units": "case mesh length squared" if len(spacing) == 2 else "case mesh length cubed",
+        "design_domain": design_domain,
+        "design_material": design_material,
+        "fixed_solid": fixed_solid,
+        "keepout": keepout,
+        "total_domain": design_domain + fixed_solid + keepout,
+        "total_material": design_material + fixed_solid,
+        "keepout_ersatz_density_volume": keepout * minimum_density,
+    }
+
+
 def _stage_initial_design(case, case_path, output_directory):
     """Copy a validated structured initial field and write its indexed CSV."""
     filename = case["optimization"]["initial_design_file"]
@@ -1745,6 +1767,13 @@ def main():
                 parser.error(f"invalid in-memory density field: {error}")
     else:
         application_result = subprocess.run(timed_command, check=False)
+    summary_path = Path(str(output_prefix) + ".optimization.json")
+    if application_result.returncode == 0 and role_map is not None and summary_path.is_file():
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        volumes = _regional_volumes(
+            role_map, summary["volume_fraction"], case["optimization"]["minimum_density"])
+        Path(str(output_prefix) + ".volumes.json").write_text(
+            json.dumps(volumes, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     design_csv_path = Path(str(output_prefix) + ".design.csv")
     if (application_result.returncode == 0 and args.design_output == "final" and
             design_csv_path.is_file()):
