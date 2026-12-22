@@ -1,0 +1,75 @@
+{
+  "loads": {
+    "single": {
+      "initial": {
+        "native": 200.38141753196598,
+        "relative_error": 6.950064428342667e-15,
+        "thermal_compliance": 200.3814175319646,
+        "maximum_temperature": 91.81346481243638,
+        "global_dofs": 315,
+        "free_dofs": 306,
+        "sink_dofs": 9,
+        "integrated_generated_heat": 2.25,
+        "prescribed_boundary_heat": 0.6825000000000006,
+        "total_heat_input": 2.9325000000000006,
+        "sink_heat_rate": 2.932499999999966,
+        "relative_free_residual": 3.134982680655334e-14,
+        "relative_heat_imbalance": 1.181209151519348e-14
+      },
+      "final": {
+        "native": 107.18538068186504,
+        "relative_error": 6.833322197674224e-09,
+        "thermal_compliance": 107.18538141429728,
+        "maximum_temperature": 76.37034624989732,
+        "global_dofs": 315,
+        "free_dofs": 306,
+        "sink_dofs": 9,
+        "integrated_generated_heat": 2.25,
+        "prescribed_boundary_heat": 0.6825000000000006,
+        "total_heat_input": 2.9325000000000006,
+        "sink_heat_rate": 2.932499999999991,
+        "relative_free_residual": 1.3102757534612166e-14,
+        "relative_heat_imbalance": 3.3316155555673917e-15
+      }
+    }
+  },
+  "maximum_native_residual": 7.83230910041037e-10,
+  "solves": 4,
+  "replay": {
+    "trajectory": [
+      {
+        "step": 0,
+        "responses": [
+          200.38141753196456
+        ],
+        "objective": 200.38141753196456,
+        "relative_error": 7.091902477900731e-15
+      },
+      {
+        "step": 1,
+        "responses": [
+          142.34451263254925
+        ],
+        "objective": 142.34451263254925,
+        "relative_error": 7.1557182200355894e-12
+      },
+      {
+        "step": 2,
+        "responses": [
+          119.98148192475144
+        ],
+        "objective": 119.98148192475144,
+        "relative_error": 6.976237743507368e-14
+      },
+      {
+        "step": 3,
+        "responses": [
+          107.18538068216144
+        ],
+        "objective": 107.18538068216144,
+        "relative_error": 2.7652632747918814e-12
+      }
+    ],
+    "final_density_max_error": 2.9026059999992526e-08
+  }
+}

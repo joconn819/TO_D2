@@ -3517,20 +3517,31 @@ def load_case(path):
         mesh["gmsh_elastic_materials"] = [
             dict(physical_id=groups[group], **table[name])
             for group, name in sorted(assignments.items())]
-    fluxes = resolved["load"]["boundary_fluxes"]
-    if fluxes:
-        if not (resolved["physics"] == "heat" and dimension == 2 and
+    def validate_face_fluxes(values, label):
+        faces = {"x_max", "y_min", "y_max"}
+        if dimension == 3:
+            faces.update({"z_min", "z_max"})
+        if not (resolved["physics"] == "heat" and
                 resolved["benchmark"] == "volume_to_sink" and
-                mesh["type"] == "generated_rectangle" and
+                mesh["type"] == ("generated_rectangle" if dimension == 2 else "generated_box") and
                 resolved["formulation"] == "NAND" and
                 resolved["run_mode"] == "optimization" and
                 resolved["operator_representation"] == "assembled" and
                 resolved["response"]["type"] == "thermal_compliance" and
-                not resolved["load"]["cases"] and not resolved["constraints"]):
-            raise CaseConfigError("boundary fluxes require single-load generated 2D assembled NAND heat compliance")
-        if (not isinstance(fluxes, dict) or set(fluxes) - {"x_max", "y_min", "y_max"} or
-                any(not _finite_number(v) or v == 0 for v in fluxes.values())):
-            raise CaseConfigError("boundary fluxes must map x_max, y_min or y_max to finite nonzero values")
+                not resolved["constraints"] and
+                (dimension == 2 or not resolved["realization"]["enabled"])):
+            raise CaseConfigError(f"{label} requires generated assembled NAND heat compliance "
+                                  "without constraints or 3D realization")
+        if (not isinstance(values, dict) or set(values) - faces or
+                any(not _finite_number(v) or v == 0 for v in values.values())):
+            raise CaseConfigError(f"{label} must map non-sink faces {sorted(faces)} "
+                                  "to finite nonzero values")
+
+    fluxes = resolved["load"]["boundary_fluxes"]
+    if fluxes:
+        validate_face_fluxes(fluxes, "load.boundary_fluxes")
+        if resolved["load"]["cases"]:
+            raise CaseConfigError("specify boundary_fluxes on each named load")
     elif not isinstance(fluxes, dict):
         raise CaseConfigError("load.boundary_fluxes must be an object")
     body_force = resolved["load"]["sampled_body_force"]
@@ -4035,14 +4046,20 @@ def load_case(path):
             source_measure = mesh["width"] * mesh["height"]
             if dimension == 3:
                 source_measure *= mesh["depth"]
-        total_heat_input = (
-            heat_source * source_measure +
-            mesh.get("gmsh_boundary_flux_integral", 0.0) +
-            sum(value * (mesh["height"] if face == "x_max" else mesh["width"])
-                for face, value in resolved["load"]["boundary_fluxes"].items())
-        )
-        if (not _finite_number(heat_source) or heat_source < 0.0 or
-                not _finite_number(total_heat_input) or
+        def face_input(values):
+            lengths = {"x": mesh["width"], "y": mesh["height"]}
+            if dimension == 3:
+                lengths["z"] = mesh["depth"]
+            return sum(value * math.prod(length for axis, length in lengths.items()
+                                         if axis != face[0])
+                       for face, value in values.items())
+
+        if not _finite_number(heat_source) or heat_source < 0 or (dimension == 3 and heat_source == 0):
+            raise CaseConfigError("heat_source must be finite and nonnegative, and positive in 3D")
+        total_heat_input = (heat_source * source_measure +
+                            mesh.get("gmsh_boundary_flux_integral", 0.0) +
+                            face_input(fluxes))
+        if (not _finite_number(total_heat_input) or
                 total_heat_input <= 0.0):
             raise CaseConfigError(
                 "heat cases require positive net integrated heat input"
@@ -4093,19 +4110,9 @@ def load_case(path):
                     raise CaseConfigError(f"{label}.heat_source must be positive and finite")
                 if "boundary_fluxes" in load_case:
                     fluxes = load_case["boundary_fluxes"]
-                    if (dimension != 2 or mesh["type"] != "generated_rectangle" or
-                            resolved["operator_representation"] != "assembled" or
-                            not isinstance(fluxes, dict) or
-                            set(fluxes) - {"x_max", "y_min", "y_max"} or
-                            any(not _finite_number(v) or v == 0 for v in fluxes.values())):
-                        raise CaseConfigError(
-                            f"{label}.boundary_fluxes requires generated 2D assembled "
-                            "faces x_max, y_min or y_max with finite nonzero values"
-                        )
-                    net_heat = (load_case["heat_source"] * mesh["width"] * mesh["height"] +
-                                sum(v * (mesh["height"] if face == "x_max" else mesh["width"])
-                                    for face, v in fluxes.items()))
-                    if net_heat <= 0:
+                    validate_face_fluxes(fluxes, f"{label}.boundary_fluxes")
+                    net_heat = load_case["heat_source"] * source_measure + face_input(fluxes)
+                    if not _finite_number(net_heat) or net_heat <= 0:
                         raise CaseConfigError(f"{label} must inject positive net heat")
                 regions = load_case["source_regions"]
                 if not isinstance(regions, list):

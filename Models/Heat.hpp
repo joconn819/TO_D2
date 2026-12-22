@@ -264,10 +264,10 @@ namespace topd2
         validate_heat_source_regions(item.source_regions, dimension);
         std::set<unsigned int> flux_ids;
         for (const auto &[id, flux] : item.boundary_fluxes)
-          if (dimension != 2 || id < 1 || id > 3 ||
+          if (id < 1 || id >= 2*dimension ||
               !std::isfinite(flux) || flux == 0.0 || !flux_ids.insert(id).second)
             throw std::invalid_argument(
-              "heat load-case fluxes require unique non-sink 2D faces and finite nonzero values");
+              "heat load-case fluxes require unique non-sink faces and finite nonzero values");
         if (item.has_sink_patch)
           {
             if (!(std::isfinite(item.sink_bounds[0]) &&
@@ -305,6 +305,8 @@ namespace topd2
   };
 
   using HeatBoundaryFluxes2D = std::vector<std::pair<unsigned int, double>>;
+
+  using HeatBoundaryFluxes3D = std::vector<std::pair<unsigned int, double>>;
 
   struct HeatBoundaryCondition3D
   {
@@ -711,7 +713,8 @@ namespace topd2
     unsigned int polynomial_degree = 1, bool on_the_fly_filter = false,
     const DomainRegions3D &domain_regions = {},
     const std::vector<double> &initial_design = {},
-    const DomainGeometry3D &domain = unit_heat_box);
+    const DomainGeometry3D &domain = unit_heat_box,
+    const HeatBoundaryFluxes3D &boundary_fluxes = {});
   HeatOptimizationResult optimize_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -829,7 +832,8 @@ namespace topd2
     const HeatSinkPatch3D &sink_patch = {},
     const std::vector<HeatLoadCase> &load_cases = {},
     HeatLoadCaseAggregation aggregation = HeatLoadCaseAggregation::weighted_sum,
-    const DomainGeometry3D &domain = unit_heat_box);
+    const DomainGeometry3D &domain = unit_heat_box,
+    const HeatBoundaryFluxes3D &boundary_fluxes = {});
   HeatResponseResult evaluate_heat_mean_temperature_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

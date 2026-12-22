@@ -1,5 +1,17 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.C.2 generated heat fluxes.**
+[3D boundary report and reproduction](benchmarks/heat-boundary-flux.md).
+Translated assembled Q1 box tests cover all five available faces, signed
+fluxes, sink overrides and single, weighted and worst-case objectives.
+Serial and CUDA agree with independent OC replay to 3.0e−8 in density.
+The controlling case switches and the maximum rises on the last step.
+These are three-update integration tests. No sharp flux replay yet.
+Python 473/473, targeted CTest 6/6 Serial and 12/12 CUDA build, both 2D
+flux regressions pass. Previous Pages deployment succeeded. Next 4.C.3
+native matrix-free displacement, then 4.C.4–5 response combinations.
+Prior budget stops remain in force.
+
 **December 22 checkpoint — 4.C.1 worst-case stopping check.**
 [Report and independent descent test](benchmarks/worst-case-elasticity-2d.md).
 Corrected swapped optimizer labels in the previous text. Both backends

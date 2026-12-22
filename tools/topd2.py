@@ -1922,7 +1922,7 @@ def main():
             ]
         )
         if case["load"]["boundary_fluxes"]:
-            ids = {"x_max": 1, "y_min": 2, "y_max": 3}
+            ids = {"x_max": 1, "y_min": 2, "y_max": 3, "z_min": 4, "z_max": 5}
             command.extend([
                 "--generated-heat-boundary-fluxes",
                 ",".join(f"{ids[face]}:{flux}" for face, flux in

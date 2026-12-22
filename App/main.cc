@@ -1363,7 +1363,8 @@ namespace
 
   topd2::HeatBoundaryFluxes2D gmsh_heat_boundary_fluxes(
     const std::unordered_map<std::string, std::string> &options,
-    const std::string &option = "--gmsh-heat-boundary-fluxes")
+    const std::string &option = "--gmsh-heat-boundary-fluxes",
+    const unsigned int dimension = 2)
   {
     const auto found = options.find(option);
     if (found == options.end())
@@ -1382,11 +1383,12 @@ namespace
         const auto id = std::stoul(item.substr(0, separator), &consumed_id);
         const double flux = std::stod(item.substr(separator + 1), &consumed_flux);
         if (consumed_id != separator ||
-            consumed_flux != item.size() - separator - 1 || id >= 4 ||
+            consumed_flux != item.size() - separator - 1 || id >= 2*dimension ||
+            (option == "--generated-heat-boundary-fluxes" && id == 0) ||
             !std::isfinite(flux) || flux == 0.0 ||
             !seen_ids.insert(static_cast<unsigned int>(id)).second)
           throw std::invalid_argument(
-            "invalid Gmsh heat flux; use unique non-sink IDs 0..3 and finite nonzero values");
+            "invalid heat flux: use unique non-sink face IDs and finite nonzero values");
         fluxes.emplace_back(static_cast<unsigned int>(id), flux);
       }
     return fluxes;
@@ -1466,7 +1468,9 @@ namespace
           for (const auto &[face, value] : *fluxes)
             {
               const unsigned int id = face == "x_max" ? 1 :
-                face == "y_min" ? 2 : face == "y_max" ? 3 : 0;
+                face == "y_min" ? 2 : face == "y_max" ? 3 :
+                dimension == 3 && face == "z_min" ? 4 :
+                dimension == 3 && face == "z_max" ? 5 : 0;
               if (id == 0)
                 throw std::invalid_argument("unsupported heat load-case flux face");
               load_case.boundary_fluxes.emplace_back(id, value.get_value<double>());
@@ -5460,12 +5464,15 @@ int main(int argc, char **argv)
             gmsh_heat_boundary_fluxes(options);
           auto heat_boundary_fluxes = imported_heat_boundary_fluxes;
           const auto generated_fluxes = gmsh_heat_boundary_fluxes(
-            options, "--generated-heat-boundary-fluxes");
+            options, "--generated-heat-boundary-fluxes", dimension);
           if (!generated_fluxes.empty())
             {
-              if (!imported_heat_boundary_fluxes.empty() || dimension != 2 ||
-                  options.count("--gmsh-heat-optimization"))
-                throw std::invalid_argument("generated heat fluxes require a 2D generated mesh");
+              if (!imported_heat_boundary_fluxes.empty() ||
+                  options.count("--gmsh-heat-optimization") ||
+                  options.count("--heat-load-cases-json") ||
+                  formulation != topd2::OptimizationFormulation::nand ||
+                  response_type != "thermal_compliance")
+                throw std::invalid_argument("generated heat fluxes require single-load NAND heat compliance");
               heat_boundary_fluxes = generated_fluxes;
             }
           const std::string imported_heat_mesh = options.count(
@@ -5670,7 +5677,7 @@ int main(int argc, char **argv)
                   aggregation,
                   response_constraints,
                   polynomial_degree, selected_on_the_fly_filter(options),
-                  design_regions_3d, initial_design, geometry_3d);
+                  design_regions_3d, initial_design, geometry_3d, heat_boundary_fluxes);
               else if (response_type == "mean_temperature" ||
                        response_type == "ks_maximum_temperature")
                 {

@@ -130,16 +130,23 @@ namespace topd2
         };
     }
 
-    std::vector<HeatBoundaryCondition3D> sink_patch_boundaries_3d()
+    std::vector<HeatBoundaryCondition3D> sink_patch_boundaries_3d(
+      const HeatBoundaryFluxes3D &fluxes = {})
     {
-      return {{0, HeatBoundaryType::insulated, {}},
-              {1, HeatBoundaryType::insulated, {}},
-              {2, HeatBoundaryType::insulated, {}},
-              {3, HeatBoundaryType::insulated, {}},
-              {4, HeatBoundaryType::insulated, {}},
-              {5, HeatBoundaryType::insulated, {}},
-              {6, HeatBoundaryType::dirichlet,
-               [](const Point<3> &) { return 0.0; }}};
+      std::vector<HeatBoundaryCondition3D> boundaries;
+      for (unsigned int id = 0; id < 6; ++id)
+        boundaries.push_back({id, HeatBoundaryType::insulated, {}});
+      boundaries.push_back({6, HeatBoundaryType::dirichlet,
+                            [](const Point<3> &) { return 0.0; }});
+      for (const auto &[id, value] : fluxes)
+        {
+          if (id < 1 || id > 5 || !std::isfinite(value) || value == 0. ||
+              boundaries[id].type != HeatBoundaryType::insulated)
+            throw std::invalid_argument("3D heat fluxes require unique faces 1..5 and finite nonzero values");
+          boundaries[id] = {id, HeatBoundaryType::flux,
+                            [flux = value](const Point<3> &) { return flux; }};
+        }
+      return boundaries;
     }
 
     std::size_t checked_heat_cell_count_3d(const unsigned int nx,
@@ -1119,7 +1126,8 @@ namespace topd2
     const HeatSinkPatch3D &sink_patch,
     const std::vector<HeatLoadCase> &load_cases,
     const HeatLoadCaseAggregation aggregation,
-    const DomainGeometry3D &domain)
+    const DomainGeometry3D &domain,
+    const HeatBoundaryFluxes3D &boundary_fluxes)
   {
     const std::size_t n_cells = checked_heat_cell_count_3d(
       subdivisions_x, subdivisions_y, subdivisions_z);
@@ -1146,6 +1154,8 @@ namespace topd2
           "3D heat design densities must be in [1e-3, 1]");
     if (!load_cases.empty())
       {
+        if (!boundary_fluxes.empty())
+          throw std::invalid_argument("declare fluxes on individual heat load cases");
         validate_heat_load_cases(load_cases, 3);
         validate_heat_load_case_aggregation(aggregation, load_cases);
         if (!source_regions.empty())
@@ -1171,7 +1181,8 @@ namespace topd2
               solid_conductivity, load_case.heat_source, design_density,
               filter_radius, use_cuda, minimum_conductivity_ratio,
               material_interpolation, penalty, ramp_parameter,
-              load_case.source_regions, case_sink_patch, {}, aggregation, domain);
+              load_case.source_regions, case_sink_patch, {}, aggregation, domain,
+              load_case.boundary_fluxes);
             if (aggregation == HeatLoadCaseAggregation::weighted_sum)
               {
                 combined.compliance += load_case.weight * response.compliance;
@@ -1234,7 +1245,7 @@ namespace topd2
       problem.conductivity = solid_conductivity;
       problem.source = make_heat_source_field_3d(heat_source, source_regions, domain);
       problem.cell_conductivity = std::move(conductivity);
-      problem.boundaries = sink_patch_boundaries_3d();
+      problem.boundaries = sink_patch_boundaries_3d(boundary_fluxes);
       configure_sink_patch_3d(problem, sink_patch);
       const auto state = solve_heat_3d(problem);
       auto host_physical_sensitivity =
@@ -1390,7 +1401,8 @@ namespace topd2
       const std::vector<HeatResponseConstraint> &response_constraints,
       const unsigned int polynomial_degree, const bool on_the_fly_filter,
       const DomainRegions3D &domain_regions,
-      const std::vector<double> &initial_design, const DomainGeometry3D &domain)
+      const std::vector<double> &initial_design, const DomainGeometry3D &domain,
+      const HeatBoundaryFluxes3D &boundary_fluxes = {})
     {
       if (!domain.is_valid())
         throw std::invalid_argument("invalid 3D heat optimization domain");
@@ -1415,6 +1427,8 @@ namespace topd2
           (material_interpolation == MaterialInterpolation::ramp &&
            ramp_parameter == 0.0 &&
            (ramp_parameter_final == 0.0 || ramp_parameter_final == -1.0)));
+      if (!load_cases.empty() && !boundary_fluxes.empty())
+        throw std::invalid_argument("declare fluxes on individual heat load cases");
       validate_heat_load_cases(load_cases, 3);
       validate_heat_load_case_aggregation(aggregation, load_cases);
       if (response_constraints.size() > 1 ||
@@ -1732,7 +1746,8 @@ namespace topd2
             problem.source = make_heat_source_field_3d(
               load_case.heat_source, load_case.source_regions, domain);
             problem.cell_conductivity = conductivity;
-            problem.boundaries = sink_patch_boundaries_3d();
+            problem.boundaries = sink_patch_boundaries_3d(
+              load_cases.empty() ? boundary_fluxes : load_case.boundary_fluxes);
             configure_sink_patch_3d(problem, case_sink_patch);
             if (!response_region.name.empty())
               problem.mean_temperature_region = response_region;
@@ -1754,6 +1769,9 @@ namespace topd2
             problem.linear_solver_options = solver_options;
             const auto state = solve_heat_3d_impl(problem,
               operator_representation != LinearOperatorRepresentation::matrix_free_portable);
+            if ((!boundary_fluxes.empty() || !load_case.boundary_fluxes.empty()) &&
+                !(state.source_integral + state.prescribed_boundary_flux > 0.))
+              throw std::invalid_argument("3D heat cases require positive net heat input");
             optimization_dofs = state.dofs;
             current_state_solve_diagnostics = state.state_solve_diagnostics;
             current_adjoint_solve_diagnostics = state.adjoint_solve_diagnostics;
@@ -2221,7 +2239,8 @@ namespace topd2
     const unsigned int polynomial_degree, const bool on_the_fly_filter,
     const DomainRegions3D &domain_regions,
     const std::vector<double> &initial_design,
-    const DomainGeometry3D &domain)
+    const DomainGeometry3D &domain,
+    const HeatBoundaryFluxes3D &boundary_fluxes)
   {
     if (polynomial_degree < 1 || polynomial_degree > 2 ||
         (polynomial_degree > 1 &&
@@ -2267,7 +2286,7 @@ namespace topd2
                                                        constraints,
                                                        polynomial_degree, on_the_fly_filter,
                                                        domain_regions,
-                                                       initial_design, domain);
+                                                       initial_design, domain, boundary_fluxes);
 #else
         throw std::invalid_argument("CUDA backend requested but Kokkos CUDA is unavailable");
 #endif
@@ -2306,7 +2325,7 @@ namespace topd2
                                                      constraints,
                                                      polynomial_degree, on_the_fly_filter,
                                                      domain_regions,
-                                                     initial_design, domain);
+                                                     initial_design, domain, boundary_fluxes);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature_3d(

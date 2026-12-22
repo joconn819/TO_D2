@@ -127,7 +127,8 @@ def _sink_axis_nodes(count: int, bounds: list[float]) -> np.ndarray:
     return np.asarray(sorted({node for i in cells for node in (i, i + 1)}))
 
 
-def solve(case: dict, density: np.ndarray, material_scales=None, solid_mask=None) -> dict:
+def solve(case: dict, density: np.ndarray, material_scales=None, solid_mask=None,
+          with_gradient=False) -> dict:
     (nx, ny, nz), lengths, origin = _mesh(case)
     if density.shape != (nz, ny, nx):
         raise ValueError(f"density shape {density.shape} does not match {(nz, ny, nx)}")
@@ -149,8 +150,7 @@ def solve(case: dict, density: np.ndarray, material_scales=None, solid_mask=None
     if not math.isfinite(source) or source < 0.0:
         raise ValueError("uniform heat source must be finite and nonnegative")
 
-    # Uniform volumetric source, zero-temperature x_min sink and insulated
-    # remainder. The patch selects faces by their cell centers.
+    # The zero-temperature x_min patch selects faces by their cell centers.
     sink = resolved.get("load", {}).get("sink", load_spec.get("sink", {}))
     patch = load_spec.get("sink_patch_3d")
     if patch:
@@ -196,6 +196,20 @@ def solve(case: dict, density: np.ndarray, material_scales=None, solid_mask=None
         cell_loads *= solid_mask.ravel()[:, None]
     np.add.at(rhs, node_ids.ravel(), cell_loads.ravel())
 
+    fluxes = load_spec.get("boundary_fluxes", {})
+    if solid_mask is not None and fluxes:
+        raise ValueError("full-face flux reference requires an uncut box")
+    volume_heat = float(rhs.sum())
+    for face, value in fluxes.items():
+        if face not in {"x_max", "y_min", "y_max", "z_min", "z_max"} or not math.isfinite(value):
+            raise ValueError("invalid heat flux face or value")
+        axis = "xyz".index(face[0])
+        side = int(face.endswith("max"))
+        surface = cells[:, axis] == side * ((nx, ny, nz)[axis] - 1)
+        nodes = node_ids[surface][:, _CORNERS[:, axis] == side]
+        area = (dy * dz, dx * dz, dx * dy)[axis]
+        np.add.at(rhs, nodes.ravel(), value * area / 4.0)
+
     sink_nodes = ((z_nodes[:, None] * (ny + 1) + y_nodes[None, :])
                   * (nx + 1)).ravel()
     is_sink = np.zeros(dof_count, dtype=bool)
@@ -212,17 +226,29 @@ def solve(case: dict, density: np.ndarray, material_scales=None, solid_mask=None
     sink_heat_rate = float(-np.sum(residual[sink_nodes]))
     heat_imbalance = abs(generated_heat - sink_heat_rate) / max(
         abs(generated_heat), np.finfo(float).tiny)
-    return {
+    result = {
         "thermal_compliance": float(rhs @ temperature),
         "maximum_temperature": float(np.max(temperature)),
         "global_dofs": dof_count,
         "free_dofs": int(free.size),
         "sink_dofs": int(sink_nodes.size),
-        "integrated_generated_heat": generated_heat,
+        "integrated_generated_heat": volume_heat,
+        "prescribed_boundary_heat": generated_heat - volume_heat,
+        "total_heat_input": generated_heat,
         "sink_heat_rate": sink_heat_rate,
         "relative_free_residual": free_residual,
         "relative_heat_imbalance": heat_imbalance,
     }
+
+    if with_gradient:
+        energy = np.einsum("ij,jk,ik->i", temperature[node_ids], element, temperature[node_ids])
+        derivative = conductivity_solid * (1 - conductivity_floor) * penalty * density**(penalty-1)
+        if material_scales is not None:
+            derivative *= material_scales
+        if solid_mask is not None:
+            derivative *= solid_mask
+        result["gradient"] = -derivative * energy.reshape(density.shape)
+    return result
 
 
 def main() -> int:

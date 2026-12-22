@@ -124,6 +124,24 @@ class CaseConfigTests(unittest.TestCase):
                 with self.assertRaisesRegex(CaseConfigError, "response.projection"):
                     load_case(self.write_case(case))
 
+    def test_3d_heat_flux_area_and_scope(self):
+        for name in ("heat-boundary-flux-3d", "heat-case-boundary-flux-3d"):
+            path = ROOT / f"cases/{name}.json"
+            self.assertEqual(load_case(path)["dimension"], 3)
+            case = json.loads(path.read_text())
+            load = case["load"].get("cases", [case["load"]])[0]
+            # V = 2.25, A_z = 3. A flux of -0.75 exactly cancels the source.
+            for bad in ({"x_min": 1}, {"z_min": -.75}, {"z_max": 0},
+                        {"z_max": float("inf")}, {"foo": 1}):
+                load["boundary_fluxes"] = bad
+                with self.subTest(name=name, bad=bad), self.assertRaises(CaseConfigError):
+                    load_case(self.write_case(case))
+            load["boundary_fluxes"] = {"z_max": -.74}
+            load_case(self.write_case(case))
+            case["operator_representation"] = "matrix_free"
+            with self.assertRaisesRegex(CaseConfigError, "boundary_fluxes"):
+                load_case(self.write_case(case))
+
     def test_named_heat_boundary_flux_validation(self):
         path = ROOT / "cases/heat-case-boundary-flux-2d.json"
         case = json.loads(path.read_text())
