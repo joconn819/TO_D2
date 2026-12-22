@@ -1,0 +1,480 @@
+{
+  "mbb-half-geometry-2d": {
+    "translated": {
+      "geometry": {
+        "bounds": {
+          "x": [
+            -1.25,
+            2.75
+          ],
+          "y": [
+            2.5,
+            4.0
+          ]
+        },
+        "cell_spacing": {
+          "x": 0.25,
+          "y": 0.25
+        },
+        "material_regions": {},
+        "boundary_conditions": {
+          "horizontal_support_x": -1.25,
+          "point_load": [
+            -1.25,
+            2.5
+          ],
+          "vertical_roller": [
+            2.75,
+            4.0
+          ]
+        }
+      },
+      "density_compliance": 377.9053926966822,
+      "density_reference": {
+        "compliance": 377.90539125841747,
+        "free_residual": 2.8239775639686107e-13,
+        "imbalance": 9.001688283660769e-13
+      },
+      "solid_reference": {
+        "compliance": 151.90078860132215,
+        "free_residual": 3.8833752825022025e-13,
+        "imbalance": 2.97983859809392e-13
+      },
+      "solid": {
+        "schema_version": 1,
+        "analysis": "solid_only_elasticity",
+        "benchmark": "mbb_half",
+        "origin": [
+          -1.25,
+          2.5
+        ],
+        "dimensions": [
+          4,
+          1.5
+        ],
+        "material_model": "plane_stress",
+        "polynomial_degree": 1,
+        "refinement_level": 0,
+        "design_subdivisions": [
+          16,
+          6
+        ],
+        "effective_subdivisions": [
+          16,
+          6
+        ],
+        "dofs": 208,
+        "retained_cells": 71,
+        "compliance": 151.90078860143862,
+        "maximum_displacement": 151.90078860143862,
+        "relative_free_residual": 2.4214786595768106e-13,
+        "relative_vertical_force_imbalance": 3.9257486150745535e-13
+      },
+      "filter_neighbors": 736,
+      "volume_fraction": 0.5000000000000001,
+      "retained_fraction": 0.7395833333333334
+    },
+    "origin": {
+      "geometry": {
+        "bounds": {
+          "x": [
+            0.0,
+            4.0
+          ],
+          "y": [
+            0.0,
+            1.5
+          ]
+        },
+        "cell_spacing": {
+          "x": 0.25,
+          "y": 0.25
+        },
+        "material_regions": {},
+        "boundary_conditions": {
+          "horizontal_support_x": 0.0,
+          "point_load": [
+            0.0,
+            0.0
+          ],
+          "vertical_roller": [
+            4.0,
+            1.5
+          ]
+        }
+      },
+      "density_compliance": 377.9053926966822,
+      "density_reference": {
+        "compliance": 377.90539125841747,
+        "free_residual": 2.8239775639686107e-13,
+        "imbalance": 9.001688283660769e-13
+      },
+      "solid_reference": {
+        "compliance": 151.90078860132215,
+        "free_residual": 3.8833752825022025e-13,
+        "imbalance": 2.97983859809392e-13
+      },
+      "solid": {
+        "schema_version": 1,
+        "analysis": "solid_only_elasticity",
+        "benchmark": "mbb_half",
+        "origin": [
+          0,
+          0
+        ],
+        "dimensions": [
+          4,
+          1.5
+        ],
+        "material_model": "plane_stress",
+        "polynomial_degree": 1,
+        "refinement_level": 0,
+        "design_subdivisions": [
+          16,
+          6
+        ],
+        "effective_subdivisions": [
+          16,
+          6
+        ],
+        "dofs": 208,
+        "retained_cells": 71,
+        "compliance": 151.90078860143862,
+        "maximum_displacement": 151.90078860143862,
+        "relative_free_residual": 2.4214786595768106e-13,
+        "relative_vertical_force_imbalance": 3.9257486150745535e-13
+      },
+      "filter_neighbors": 736,
+      "volume_fraction": 0.5000000000000001,
+      "retained_fraction": 0.7395833333333334
+    },
+    "doubled": {
+      "geometry": {
+        "bounds": {
+          "x": [
+            -1.25,
+            6.75
+          ],
+          "y": [
+            2.5,
+            5.5
+          ]
+        },
+        "cell_spacing": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "material_regions": {},
+        "boundary_conditions": {
+          "horizontal_support_x": -1.25,
+          "point_load": [
+            -1.25,
+            2.5
+          ],
+          "vertical_roller": [
+            6.75,
+            5.5
+          ]
+        }
+      },
+      "density_compliance": 377.9053926966822,
+      "density_reference": {
+        "compliance": 377.90539125841747,
+        "free_residual": 2.8239775639686107e-13,
+        "imbalance": 9.001688283660769e-13
+      },
+      "solid_reference": {
+        "compliance": 151.90078860132215,
+        "free_residual": 3.8833752825022025e-13,
+        "imbalance": 2.97983859809392e-13
+      },
+      "solid": {
+        "schema_version": 1,
+        "analysis": "solid_only_elasticity",
+        "benchmark": "mbb_half",
+        "origin": [
+          -1.25,
+          2.5
+        ],
+        "dimensions": [
+          8,
+          3
+        ],
+        "material_model": "plane_stress",
+        "polynomial_degree": 1,
+        "refinement_level": 0,
+        "design_subdivisions": [
+          16,
+          6
+        ],
+        "effective_subdivisions": [
+          16,
+          6
+        ],
+        "dofs": 208,
+        "retained_cells": 71,
+        "compliance": 151.90078860143862,
+        "maximum_displacement": 151.90078860143862,
+        "relative_free_residual": 2.4214786595768106e-13,
+        "relative_vertical_force_imbalance": 3.9257486150745535e-13
+      },
+      "filter_neighbors": 736,
+      "volume_fraction": 0.5000000000000001,
+      "retained_fraction": 0.7395833333333334
+    }
+  },
+  "heat-center-sink-geometry-2d": {
+    "translated": {
+      "geometry": {
+        "bounds": {
+          "x": [
+            -1.25,
+            0.75
+          ],
+          "y": [
+            2.5,
+            4.5
+          ]
+        },
+        "cell_spacing": {
+          "x": 0.25,
+          "y": 0.25
+        },
+        "material_regions": {},
+        "loads": [
+          {
+            "name": "default",
+            "sinks": [
+              {
+                "x": -1.25,
+                "requested_ranges": {
+                  "y": [
+                    3.25,
+                    3.75
+                  ]
+                },
+                "face_cell_indices_inclusive": {
+                  "y": [
+                    3,
+                    4
+                  ]
+                }
+              }
+            ],
+            "sources": {}
+          }
+        ]
+      },
+      "density_compliance": 46.3542691575354,
+      "density_reference": {
+        "compliance": 46.35426966255641,
+        "free_residual": 2.1606341275431647e-15,
+        "imbalance": 0.0
+      },
+      "solid_reference": {
+        "compliance": 3.213900536976481,
+        "free_residual": 3.579070444418269e-15,
+        "imbalance": 4.440892098500626e-16
+      },
+      "solid": {
+        "schema_version": 1,
+        "analysis": "solid_only_heat_2d",
+        "material_model": "two_dimensional_heat_conduction",
+        "dimensions": [
+          8,
+          8
+        ],
+        "origin": [
+          -1.25,
+          2.5
+        ],
+        "physical_dimensions": [
+          2,
+          2
+        ],
+        "dofs": 55,
+        "retained_cells": 40,
+        "thermal_compliance": 3.2139005369764897,
+        "maximum_temperature": 1.6705665143642505,
+        "generated_heat": 2.5,
+        "sink_heat_rate": 2.500000000000002,
+        "sink_heat_rates": [
+          2.500000000000002
+        ],
+        "relative_free_residual": 1.7548537349414724e-09,
+        "relative_heat_imbalance": 8.881784197001252e-16
+      },
+      "filter_neighbors": 484,
+      "volume_fraction": 0.40000000000000013,
+      "retained_fraction": 0.625
+    },
+    "origin": {
+      "geometry": {
+        "bounds": {
+          "x": [
+            0.0,
+            2.0
+          ],
+          "y": [
+            0.0,
+            2.0
+          ]
+        },
+        "cell_spacing": {
+          "x": 0.25,
+          "y": 0.25
+        },
+        "material_regions": {},
+        "loads": [
+          {
+            "name": "default",
+            "sinks": [
+              {
+                "x": 0.0,
+                "requested_ranges": {
+                  "y": [
+                    0.75,
+                    1.25
+                  ]
+                },
+                "face_cell_indices_inclusive": {
+                  "y": [
+                    3,
+                    4
+                  ]
+                }
+              }
+            ],
+            "sources": {}
+          }
+        ]
+      },
+      "density_compliance": 46.3542691575354,
+      "density_reference": {
+        "compliance": 46.35426966255641,
+        "free_residual": 2.1606341275431647e-15,
+        "imbalance": 0.0
+      },
+      "solid_reference": {
+        "compliance": 3.213900536976481,
+        "free_residual": 3.579070444418269e-15,
+        "imbalance": 4.440892098500626e-16
+      },
+      "solid": {
+        "schema_version": 1,
+        "analysis": "solid_only_heat_2d",
+        "material_model": "two_dimensional_heat_conduction",
+        "dimensions": [
+          8,
+          8
+        ],
+        "origin": [
+          0,
+          0
+        ],
+        "physical_dimensions": [
+          2,
+          2
+        ],
+        "dofs": 55,
+        "retained_cells": 40,
+        "thermal_compliance": 3.2139005369764897,
+        "maximum_temperature": 1.6705665143642505,
+        "generated_heat": 2.5,
+        "sink_heat_rate": 2.500000000000002,
+        "sink_heat_rates": [
+          2.500000000000002
+        ],
+        "relative_free_residual": 1.7548537349414724e-09,
+        "relative_heat_imbalance": 8.881784197001252e-16
+      },
+      "filter_neighbors": 484,
+      "volume_fraction": 0.40000000000000013,
+      "retained_fraction": 0.625
+    },
+    "doubled": {
+      "geometry": {
+        "bounds": {
+          "x": [
+            -1.25,
+            2.75
+          ],
+          "y": [
+            2.5,
+            6.5
+          ]
+        },
+        "cell_spacing": {
+          "x": 0.5,
+          "y": 0.5
+        },
+        "material_regions": {},
+        "loads": [
+          {
+            "name": "default",
+            "sinks": [
+              {
+                "x": -1.25,
+                "requested_ranges": {
+                  "y": [
+                    4.0,
+                    5.0
+                  ]
+                },
+                "face_cell_indices_inclusive": {
+                  "y": [
+                    3,
+                    4
+                  ]
+                }
+              }
+            ],
+            "sources": {}
+          }
+        ]
+      },
+      "density_compliance": 741.6683065205664,
+      "density_reference": {
+        "compliance": 741.6683146009026,
+        "free_residual": 8.642536510172659e-15,
+        "imbalance": 0.0
+      },
+      "solid_reference": {
+        "compliance": 51.42240859162369,
+        "free_residual": 1.4316281777673075e-14,
+        "imbalance": 1.7763568394002505e-15
+      },
+      "solid": {
+        "schema_version": 1,
+        "analysis": "solid_only_heat_2d",
+        "material_model": "two_dimensional_heat_conduction",
+        "dimensions": [
+          8,
+          8
+        ],
+        "origin": [
+          -1.25,
+          2.5
+        ],
+        "physical_dimensions": [
+          4,
+          4
+        ],
+        "dofs": 55,
+        "retained_cells": 40,
+        "thermal_compliance": 51.422408591623835,
+        "maximum_temperature": 6.682266057457002,
+        "generated_heat": 10,
+        "sink_heat_rate": 10.000000000000009,
+        "sink_heat_rates": [
+          10.000000000000009
+        ],
+        "relative_free_residual": 4.833080384325837e-09,
+        "relative_heat_imbalance": 8.881784197001252e-16
+      },
+      "filter_neighbors": 484,
+      "volume_fraction": 0.40000000000000013,
+      "retained_fraction": 0.625
+    }
+  }
+}

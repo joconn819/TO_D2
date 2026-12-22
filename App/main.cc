@@ -3051,13 +3051,16 @@ namespace
     const auto dimensions = read_pair("dimensions");
     const auto origin = read_pair("origin");
     const auto spacing = read_pair("spacing");
-    if (std::abs(dimensions.first - 3.0) > 1e-12 ||
-        std::abs(dimensions.second - 1.0) > 1e-12 ||
-        std::abs(origin.first) > 1e-12 || std::abs(origin.second) > 1e-12 ||
-        std::abs(spacing.first - dimensions.first / nx) > 1e-10 ||
-        std::abs(spacing.second - dimensions.second / ny) > 1e-10)
-      throw std::invalid_argument(
-        "solid MBB profile must match the canonical 3 by 1 uniform mesh");
+    const topd2::DomainGeometry2D domain{
+      origin.first, origin.second, dimensions.first, dimensions.second};
+    if (!domain.is_valid() || !std::isfinite(spacing.first) ||
+        !std::isfinite(spacing.second) || spacing.first <= 0. || spacing.second <= 0. ||
+        std::abs(spacing.first * nx - domain.width) > 1e-10 * domain.width ||
+        std::abs(spacing.second * ny - domain.height) > 1e-10 * domain.height ||
+        (full_domain && (std::abs(domain.width - 3.) > 1e-12 ||
+          std::abs(domain.height - 1.) > 1e-12 ||
+          std::abs(domain.origin_x) > 1e-12 || std::abs(domain.origin_y) > 1e-12)))
+      throw std::invalid_argument("invalid solid MBB profile bounds or spacing");
 
     topd2::LinearSolverOptions solver_options;
     solver_options.relative_tolerance = optional_finite_number(
@@ -3101,7 +3104,7 @@ namespace
       solid_fe_degree,
       solid_refinement_level,
       full_domain,
-      q2_memory_probe);
+      q2_memory_probe, domain);
 
     const std::filesystem::path output_path = required(options, "--solid-output");
     if (!output_path.parent_path().empty())
@@ -3115,6 +3118,8 @@ namespace
            << "  \"analysis\": \"solid_only_elasticity\",\n"
            << "  \"benchmark\": \""
            << (full_domain ? "mbb_full_adaptation" : "mbb_half") << "\",\n"
+           << "  \"origin\": [" << domain.origin_x << ", " << domain.origin_y << "],\n"
+           << "  \"dimensions\": [" << domain.width << ", " << domain.height << "],\n"
            << "  \"material_model\": \"plane_stress\",\n"
            << "  \"polynomial_degree\": "
            << (options.count("--solid-fe-degree") == 0 ? 1 :
@@ -4435,22 +4440,18 @@ int main(int argc, char **argv)
           if (!geometry_3d.is_valid())
             throw std::invalid_argument("3D mesh origin and extents must define a finite positive box");
         }
-      else if (benchmark == "mbb_half" || benchmark == "mbb_full")
+      else if (benchmark == "mbb_full")
         {
           if (std::abs(width - 3.0) > 1e-12 ||
               std::abs(height - 1.0) > 1e-12 ||
               std::abs(geometry_2d.origin_x) > 1e-12 ||
               std::abs(geometry_2d.origin_y) > 1e-12)
             throw std::invalid_argument(
-              "MBB currently requires the canonical zero-origin 3×1 domain");
+              "Full MBB requires the canonical zero-origin 3×1 domain");
         }
       else if (physics == "heat" && benchmark == "uniform_square_center_sink" &&
-               (std::abs(width - 1.0) > 1e-12 ||
-                std::abs(height - 1.0) > 1e-12 ||
-                std::abs(geometry_2d.origin_x) > 1e-12 ||
-                std::abs(geometry_2d.origin_y) > 1e-12))
-        throw std::invalid_argument(
-          "uniform_square_center_sink requires the canonical zero-origin unit square");
+               std::abs(width - height) > 1e-12 * std::max(width, height))
+        throw std::invalid_argument("uniform_square_center_sink requires a square domain");
       if (dimension == 2 && !geometry_2d.is_valid())
         throw std::invalid_argument(
           "2D mesh origin and extents must define a finite positive rectangle");
@@ -5089,7 +5090,7 @@ int main(int argc, char **argv)
               ramp_parameter_continuation_iterations,
               projection,
               regularization,
-              polynomial_degree, selected_on_the_fly_filter(options));
+              polynomial_degree, selected_on_the_fly_filter(options), geometry_2d);
           else if (benchmark == "mbb_full")
             result = topd2::optimize_elasticity_mbb_full_beam(
               subdivisions_x, subdivisions_y,

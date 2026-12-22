@@ -1,5 +1,20 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.A.2 generated case checks complete.**
+Half-MBB accepts translated rectangles, the centered sink accepts
+translated squares, and full MBB keeps its standard 3 × 1 geometry.
+The resolved MBB model now records plane stress as used in both solves.
+All six combinations pass independent Q1 density and sharp checks, with
+identical exported densities and STL bytes on Serial and CUDA. The two
+thresholds retain 71/96 and 40/64 cells, exceeding their volume budgets.
+[Report and commands](benchmarks/beam-sink-geometry.md). Python passed
+468 tests, geometry and canonical smoke checks passed 14/14 Serial and
+34/34 in the CUDA build. Both canonical top88 grids passed all six
+Serial comparison checks. The 4.A.3 named-group references are already
+verified. Next qualify 4.A.4 portable sharp-solid reanalysis of the
+imported L-bracket, followed by fixed-radius refinement at 0.036 m.
+Retain the documented Stage 2 convergence and resource stops.
+
 **December 21 checkpoint — 4.A.2 generated 3D heat verified.**
 Physical box dimensions now determine the mesh, filter, volume budget,
 regularization and sharp heat replay. Normalized sinks, source grids and

@@ -1705,27 +1705,26 @@ namespace topd2
                         MaterialInterpolation::simp,
                       const double ramp_parameter = 3.0,
                       const unsigned int polynomial_degree = 1,
-                      const bool full_domain = false)
+                      const bool full_domain = false,
+                      const DomainGeometry2D &domain = canonical_mbb)
     {
       using namespace dealii;
       if (density.size() !=
           static_cast<std::size_t>(subdivisions_x) * subdivisions_y)
           throw std::invalid_argument("density field does not match MBB mesh");
 
-      constexpr double width = 3.0;
-      constexpr double height = 1.0;
-      constexpr double tolerance = 1e-12;
+      const double tolerance = domain.coordinate_tolerance();
       if (polynomial_degree < 1 || polynomial_degree > 2)
         throw std::invalid_argument("elasticity polynomial degree must be 1 or 2");
       Triangulation<2> triangulation;
       GridGenerator::subdivided_hyper_rectangle(triangulation,
                                                  {subdivisions_x, subdivisions_y},
-                                                 Point<2>(0.0, 0.0),
-                                                 Point<2>(width, height));
+                                                 Point<2>(domain.origin_x, domain.origin_y),
+                                                 Point<2>(domain.x_max(), domain.y_max()));
       if (!full_domain)
         for (const auto &cell : triangulation.active_cell_iterators())
           for (const auto &face : cell->face_iterators())
-            if (face->at_boundary() && std::abs(face->center()[0]) < tolerance)
+            if (face->at_boundary() && std::abs(face->center()[0] - domain.origin_x) < tolerance)
               face->set_boundary_id(1);
 
       FESystem<2> finite_element(FE_Q<2>(polynomial_degree), 2);
@@ -1751,26 +1750,26 @@ namespace topd2
       for (types::global_dof_index dof = 0; dof < support_points.size(); ++dof)
         {
           if (full_domain && x_dofs.is_element(dof) &&
-              std::abs(support_points[dof][0]) < tolerance &&
-              std::abs(support_points[dof][1]) < tolerance)
+              std::abs(support_points[dof][0] - domain.origin_x) < tolerance &&
+              std::abs(support_points[dof][1] - domain.origin_y) < tolerance)
             boundary_values[dof] = 0.0;
           if (y_dofs.is_element(dof))
           {
             const auto &point = support_points[dof];
-            if (!full_domain && std::abs(point[0]) < tolerance &&
-                std::abs(point[1]) < tolerance)
+            if (!full_domain && std::abs(point[0] - domain.origin_x) < tolerance &&
+                std::abs(point[1] - domain.origin_y) < tolerance)
               load_dof = dof;
-            if (full_domain && std::abs(point[0] - width / 2.0) < tolerance &&
-                std::abs(point[1] - height) < tolerance)
+            if (full_domain && std::abs(point[0] - domain.x(.5)) < tolerance &&
+                std::abs(point[1] - domain.y_max()) < tolerance)
               load_dof = dof;
-            if (full_domain && std::abs(point[0]) < tolerance &&
-                std::abs(point[1]) < tolerance)
+            if (full_domain && std::abs(point[0] - domain.origin_x) < tolerance &&
+                std::abs(point[1] - domain.origin_y) < tolerance)
               boundary_values[dof] = 0.0;
-            if (full_domain && std::abs(point[0] - width) < tolerance &&
-                std::abs(point[1]) < tolerance)
+            if (full_domain && std::abs(point[0] - domain.x_max()) < tolerance &&
+                std::abs(point[1] - domain.origin_y) < tolerance)
               roller_dof = dof;
-            if (!full_domain && std::abs(point[0] - width) < tolerance &&
-                std::abs(point[1] - height) < tolerance)
+            if (!full_domain && std::abs(point[0] - domain.x_max()) < tolerance &&
+                std::abs(point[1] - domain.y_max()) < tolerance)
               roller_dof = dof;
           }
         }
@@ -3480,7 +3479,8 @@ namespace topd2
       const SmoothProjectionOptions &projection,
       const DensityRegularizationOptions &regularization,
       const unsigned int polynomial_degree, const bool on_the_fly_filter,
-      const bool full_domain = false)
+      const bool full_domain = false,
+      const DomainGeometry2D &domain = canonical_mbb)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       if (optimizer_type == OptimizerType::gcmma)
@@ -3513,10 +3513,9 @@ namespace topd2
         ramp_parameter : ramp_parameter_final;
       double current_ramp_parameter = ramp_parameter;
       const unsigned int n_cells = subdivisions_x * subdivisions_y;
-      constexpr double width = 3.0;
-      constexpr double height = 1.0;
-      const double dx = width / subdivisions_x;
-      const double dy = height / subdivisions_y;
+      const double area = domain.width * domain.height;
+      const double dx = domain.width / subdivisions_x;
+      const double dy = domain.height / subdivisions_y;
       const double cell_area = dx * dy;
       topd2::DensityFilter<ExecutionSpace> filter(subdivisions_x,
                                                   subdivisions_y,
@@ -3617,7 +3616,7 @@ namespace topd2
           subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
           current_penalty, void_fraction, point_load, physical_density,
           solver_type, solver_options, material_interpolation,
-          current_ramp_parameter, polynomial_degree, full_domain);
+          current_ramp_parameter, polynomial_degree, full_domain, domain);
         linear_solve_history.push_back({linear_solve_evaluation++,
                                         linear_solve_optimization_iteration,
                                         linear_solve_phase,
@@ -3669,7 +3668,7 @@ namespace topd2
       if (projection.enabled)
         time_projection_correction(
           filter, design, design, unprojected, volume_field, cell_volume,
-          volume_fraction * width, 1.0, minimum_density, 1.0,
+          volume_fraction * area, 1.0, minimum_density, 1.0,
           current_projection_beta, thresholds.dilated);
       auto current = evaluate_timed_design();
       update_volume_gradient();
@@ -3682,7 +3681,7 @@ namespace topd2
         double physical_volume = 0.0;
         for (unsigned int i = 0; i < n_cells; ++i)
           physical_volume += host_filtered(i) * cell_area;
-        return physical_volume / width;
+        return physical_volume / area;
       };
       auto current_gray_fraction = [&]() {
         const auto host_filtered = Kokkos::create_mirror_view_and_copy(
@@ -3728,8 +3727,8 @@ namespace topd2
           const double optimizer_target_volume = projection.enabled ?
             topd2::projection_linearized_volume_target<ExecutionSpace>(
               design, design_volume_gradient,
-              current_volume_fraction() * width, volume_fraction * width) :
-            volume_fraction * width;
+              current_volume_fraction() * area, volume_fraction * area) :
+            volume_fraction * area;
           auto host_sensitivity = Kokkos::create_mirror_view(physical_sensitivity);
           for (unsigned int i = 0; i < n_cells; ++i)
             host_sensitivity(i) = current.sensitivities[i];
@@ -3774,7 +3773,7 @@ namespace topd2
           if (projection.enabled)
             time_projection_correction(
               filter, design, updated_design, unprojected, volume_field,
-              cell_volume, volume_fraction * width, move_limit,
+              cell_volume, volume_fraction * area, move_limit,
               minimum_density, 1.0, current_projection_beta,
               thresholds.dilated);
           double max_design_change = 0.0;
@@ -4692,15 +4691,14 @@ namespace topd2
     const unsigned int polynomial_degree,
     const unsigned int refinement_level,
     const bool full_domain,
-    const bool q2_memory_probe)
+    const bool q2_memory_probe,
+    const DomainGeometry2D &domain)
   {
     using namespace dealii;
-    constexpr double width = 3.0;
-    constexpr double height = 1.0;
-    constexpr double tolerance = 1e-12;
+    const double tolerance = domain.coordinate_tolerance();
     const std::size_t coarse_cell_count =
       static_cast<std::size_t>(subdivisions_x) * subdivisions_y;
-    if (subdivisions_x == 0 || subdivisions_y == 0 ||
+    if (!domain.is_valid() || subdivisions_x == 0 || subdivisions_y == 0 ||
         cell_mask.size() != coarse_cell_count ||
         !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
         !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
@@ -4787,15 +4785,15 @@ namespace topd2
     GridGenerator::subdivided_hyper_rectangle(
       full_grid,
       {nx, ny},
-      Point<2>(0.0, 0.0),
-      Point<2>(width, height));
+      Point<2>(domain.origin_x, domain.origin_y),
+      Point<2>(domain.x_max(), domain.y_max()));
     std::set<Triangulation<2>::active_cell_iterator> cells_to_remove;
     for (const auto &cell : full_grid.active_cell_iterators())
       {
         const unsigned int x = static_cast<unsigned int>(std::llround(
-          cell->center()[0] / width * nx - 0.5));
+          (cell->center()[0] - domain.origin_x) / domain.width * nx - 0.5));
         const unsigned int y = static_cast<unsigned int>(std::llround(
-          cell->center()[1] / height * ny - 0.5));
+          (cell->center()[1] - domain.origin_y) / domain.height * ny - 0.5));
         if (x >= nx || y >= ny)
           throw std::runtime_error("could not map MBB solid cell");
         if (!refined_mask[y * nx + x])
@@ -4808,7 +4806,7 @@ namespace topd2
     if (!full_domain)
       for (const auto &cell : triangulation.active_cell_iterators())
         for (const auto &face : cell->face_iterators())
-          if (face->at_boundary() && std::abs(face->center()[0]) < tolerance)
+          if (face->at_boundary() && std::abs(face->center()[0] - domain.origin_x) < tolerance)
             face->set_boundary_id(1);
 
     FESystem<2> finite_element(FE_Q<2>(polynomial_degree), 2);
@@ -4837,14 +4835,14 @@ namespace topd2
     types::global_dof_index roller_dof = numbers::invalid_dof_index;
     types::global_dof_index pin_x_dof = numbers::invalid_dof_index;
     types::global_dof_index pin_y_dof = numbers::invalid_dof_index;
-    const double load_x = full_domain ? 0.5 * width : 0.0;
-    const double load_y = full_domain ? height : 0.0;
-    const double roller_y = full_domain ? 0.0 : height;
+    const double load_x = full_domain ? domain.x(.5) : domain.origin_x;
+    const double load_y = full_domain ? domain.y_max() : domain.origin_y;
+    const double roller_y = full_domain ? domain.origin_y : domain.y_max();
     for (types::global_dof_index dof = 0; dof < support_points.size(); ++dof)
       {
         if (full_domain && x_dofs.is_element(dof) &&
-            std::abs(support_points[dof][0]) < tolerance &&
-            std::abs(support_points[dof][1]) < tolerance)
+            std::abs(support_points[dof][0] - domain.origin_x) < tolerance &&
+            std::abs(support_points[dof][1] - domain.origin_y) < tolerance)
           pin_x_dof = dof;
         if (y_dofs.is_element(dof))
         {
@@ -4852,11 +4850,11 @@ namespace topd2
           if (std::abs(point[0] - load_x) < tolerance &&
               std::abs(point[1] - load_y) < tolerance)
             load_dof = dof;
-          if (std::abs(point[0] - width) < tolerance &&
+          if (std::abs(point[0] - domain.x_max()) < tolerance &&
               std::abs(point[1] - roller_y) < tolerance)
             roller_dof = dof;
-          if (full_domain && std::abs(point[0]) < tolerance &&
-              std::abs(point[1]) < tolerance)
+          if (full_domain && std::abs(point[0] - domain.origin_x) < tolerance &&
+              std::abs(point[1] - domain.origin_y) < tolerance)
             pin_y_dof = dof;
         }
       }
@@ -5143,9 +5141,11 @@ namespace topd2
     const unsigned int ramp_parameter_continuation_iterations,
     const SmoothProjectionOptions &projection,
     const DensityRegularizationOptions &regularization,
-    const unsigned int polynomial_degree, const bool on_the_fly_filter)
+    const unsigned int polynomial_degree, const bool on_the_fly_filter,
+    const DomainGeometry2D &domain)
   {
-    if (subdivisions_x == 0 || subdivisions_y == 0 ||
+    if (!domain.is_valid() || !std::isfinite(domain.width * domain.height) ||
+        !(domain.width * domain.height > 0.) || subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(young_modulus) && young_modulus > 0.0) ||
         !(std::isfinite(poisson_ratio) && poisson_ratio > -1.0 &&
           poisson_ratio < 0.5) ||
@@ -5194,7 +5194,7 @@ namespace topd2
                                                   ramp_parameter_continuation_iterations,
                                                   projection,
                                                   regularization,
-                                                  polynomial_degree, on_the_fly_filter);
+                                                  polynomial_degree, on_the_fly_filter, false, domain);
 #else
         throw std::invalid_argument("CUDA MBB optimization requested but unavailable");
 #endif
@@ -5224,7 +5224,7 @@ namespace topd2
                                                 ramp_parameter_continuation_iterations,
                                                 projection,
                                                 regularization,
-                                                polynomial_degree, on_the_fly_filter);
+                                                polynomial_degree, on_the_fly_filter, false, domain);
   }
 
   ElasticityOptimizationResult optimize_elasticity_mbb_full_beam(

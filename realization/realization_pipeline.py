@@ -322,11 +322,11 @@ def _mbb_connected_mask(grid: DensityGrid2D, threshold: float):
     """Threshold a half-MBB field, retain its endpoint-connected part, drop islands."""
     nx, ny = grid.nx, grid.ny
     if (nx < 2 or ny < 2 or
-            not math.isclose(grid.origin[0], 0.0, abs_tol=1e-12) or
-            not math.isclose(grid.origin[1], 0.0, abs_tol=1e-12) or
-            not math.isclose(grid.dimensions[0], 3.0, rel_tol=1e-12) or
-            not math.isclose(grid.dimensions[1], 1.0, rel_tol=1e-12)):
-        raise ValueError("half-MBB realization requires the canonical 3 by 1 domain")
+            not all(math.isfinite(v) for v in grid.origin) or
+            not all(math.isfinite(v) and v > 0 for v in grid.dimensions) or
+            not all(math.isclose(n*h, length, rel_tol=1e-10)
+                    for n, h, length in zip((nx, ny), grid.spacing, grid.dimensions))):
+        raise ValueError("half-MBB realization requires a uniform rectangular grid")
     mask = [[int(value >= threshold) for value in row] for row in grid.density]
     threshold_cells = sum(sum(row) for row in mask)
     added_corner_cells = 0
@@ -472,6 +472,8 @@ def realize_vtu_to_mbb_solid(
         enclosed_volume=enclosed_volume,
         validation_metrics=validation,
     )
+    record["mesh"].update(origin=list(grid.origin),
+                          physical_dimensions=list(grid.dimensions))
     boundary_conditions = {
         "left_edge_horizontal_support": {"component": "x", "value": 0.0},
         "lower_left_point_load": {"component": "y", "value": point_force},

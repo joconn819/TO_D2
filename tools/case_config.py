@@ -2271,6 +2271,10 @@ def load_case(path):
         raise CaseConfigError(
             "discretization.polynomial_degree must be 1 or 2"
         )
+    if resolved["benchmark"] in {"mbb_half", "mbb_full"}:
+        if case.get("discretization", {}).get("kinematics", "plane_stress") != "plane_stress":
+            raise CaseConfigError("MBB elasticity requires plane_stress kinematics")
+        resolved["discretization"]["kinematics"] = "plane_stress"
     kinematics = resolved["discretization"]["kinematics"]
     if (resolved["physics"] == "elasticity" and
             resolved["dimension"] == 2 and
@@ -2280,10 +2284,11 @@ def load_case(path):
         )
     if (resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
             resolved["mesh"]["type"] == "generated_rectangle" and
+            resolved["benchmark"] not in {"mbb_half", "mbb_full"} and
             kinematics == "plane_stress"):
         raise CaseConfigError(
             "generated 2D elasticity currently supports plane_strain only; "
-            "plane_stress requires a supported Gmsh case"
+            "plane_stress requires MBB or a supported Gmsh case"
         )
     if (resolved["physics"] == "elasticity" and
             resolved["dimension"] == 3 and
@@ -3294,14 +3299,19 @@ def load_case(path):
             raise CaseConfigError(f"mesh.{key} must be a positive finite number")
 
     variable_geometry = (
-        (resolved["physics"] == "elasticity" and resolved["benchmark"] == "cantilever") or
-        (resolved["physics"] == "heat" and resolved["benchmark"] == "volume_to_sink")
+        (resolved["physics"] == "elasticity" and resolved["benchmark"] in
+         {"cantilever", "mbb_half"}) or
+        (resolved["physics"] == "heat" and resolved["benchmark"] in
+         {"volume_to_sink", "uniform_square_center_sink"})
     )
-    if dimension == 3:
-        if (not all(math.isfinite(o + mesh[key]) and o + mesh[key] > o
-                    for o, key in zip(origin, extent_keys)) or
-                not 0 < math.prod(mesh[key] for key in extent_keys) < math.inf):
-            raise CaseConfigError("3D mesh bounds must define a finite positive box")
+    if (not all(math.isfinite(o + mesh[key]) and o + mesh[key] > o
+                for o, key in zip(origin, extent_keys)) or
+            not 0 < math.prod(mesh[key] for key in extent_keys) < math.inf):
+        shape = "box" if dimension == 3 else "rectangle"
+        raise CaseConfigError(f"{dimension}D mesh bounds must define a finite positive {shape}")
+    if (resolved["benchmark"] == "uniform_square_center_sink" and
+            not math.isclose(mesh["width"], mesh["height"], rel_tol=1e-12)):
+        raise CaseConfigError("uniform_square_center_sink requires a square domain")
     if not variable_geometry:
         if resolved["physics"] == "heat":
             required_extent = (1.0, 1.0) if dimension == 2 else (1.0, 1.0, 1.0)

@@ -1132,30 +1132,27 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(resolved["mesh"]["origin"], [-1.25, 2.5, .375])
         self.assertEqual(resolved["mesh"]["depth"], .75)
 
-    def test_keeps_canonical_geometry_for_mbb_and_centered_sink(self):
-        cases = [
-            ({"name": "moved-mbb", "physics": "elasticity",
-              "benchmark": "mbb_half",
-              "mesh": {"width": 3.0, "height": 1.0,
-                       "origin": [0.1, 0.0]}}, "mesh geometry variation"),
-            ({"name": "stretched-mbb", "physics": "elasticity",
-              "benchmark": "mbb_half",
-              "mesh": {"width": 3.1, "height": 1.0}},
-             "mesh geometry variation"),
-            ({"name": "moved-centered-sink", "physics": "heat",
-              "benchmark": "uniform_square_center_sink",
-              "mesh": {"width": 1.0, "height": 1.0,
-                       "origin": [0.0, 0.2]}}, "mesh geometry variation"),
-            ({"name": "stretched-centered-sink", "physics": "heat",
-              "benchmark": "uniform_square_center_sink",
-              "mesh": {"width": 1.1, "height": 1.0}},
-             "mesh geometry variation"),
-        ]
-        for case, message in cases:
-            case.setdefault("name", "unsupported-geometry")
-            with self.subTest(name=case["name"]):
-                with self.assertRaisesRegex(CaseConfigError, message):
-                    load_case(self.write_case(case))
+    def test_beam_and_centered_sink_geometry_rules(self):
+        for benchmark, physics, width, height in (
+                ("mbb_half", "elasticity", 4., 1.5),
+                ("uniform_square_center_sink", "heat", 2., 2.)):
+            case = {"name": "moved", "physics": physics, "benchmark": benchmark,
+                    "mesh": {"width": width, "height": height, "origin": [-1., 2.]}}
+            if physics == "heat":
+                case["load"] = {"sink": {"center_y": .5, "width_y": .25}}
+            with self.subTest(benchmark=benchmark):
+                resolved = load_case(self.write_case(case))
+                self.assertEqual(resolved["mesh"]["origin"], [-1., 2.])
+        with self.assertRaisesRegex(CaseConfigError, "MBB elasticity requires plane_stress"):
+            load_case(self.write_case({"name": "strain", "physics": "elasticity",
+                "benchmark": "mbb_half", "discretization": {"kinematics": "plane_strain"}}))
+        case["mesh"]["height"] = 1.9
+        with self.assertRaisesRegex(CaseConfigError, "square domain"):
+            load_case(self.write_case(case))
+        with self.assertRaisesRegex(CaseConfigError, "mesh geometry variation"):
+            load_case(self.write_case({"name": "moved-full", "physics": "elasticity",
+                "benchmark": "mbb_full", "mesh": {"width": 3., "height": 1.,
+                                                   "origin": [.1, 0.]}}))
 
     def test_normalized_response_regions_remain_bounded_on_variable_domain(self):
         data = {

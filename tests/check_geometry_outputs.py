@@ -78,7 +78,9 @@ def check(prefix, case_path):
                    rel_tol=1e-6, abs_tol=1e-7)
 
     profile = json.loads(profile_path.read_text(encoding="utf-8"))
-    require(profile.get("format") == "TO_D2_PLANAR_PROFILE",
+    expected_format = ("TO_D2_MBB_PLANAR_PROFILE" if case["benchmark"] == "mbb_half"
+                       else "TO_D2_PLANAR_PROFILE")
+    require(profile.get("format") == expected_format,
             "realization profile format is unsupported")
     require(profile.get("mesh_dimensions") == [mesh["nx"], mesh["ny"]],
             "realization profile cell counts differ from input")
@@ -93,16 +95,16 @@ def check(prefix, case_path):
                    rel_tol=1e-6, abs_tol=1e-7)
 
     record = json.loads(record_path.read_text(encoding="utf-8"))
-    if case["physics"] == "heat":
+    if case["physics"] == "heat" or case["benchmark"] == "mbb_half":
         record_mesh = record["mesh"]
         close_sequence(record_mesh["origin"], origin,
-                       "heat realization record origin differs from input",
+                       "realization record origin differs from input",
                        rel_tol=1e-6, abs_tol=1e-7)
         close_sequence(record_mesh["spacing"], spacing,
-                       "heat realization record spacing differs from input",
+                       "realization record spacing differs from input",
                        rel_tol=1e-6, abs_tol=1e-7)
         close_sequence(record_mesh["physical_dimensions"], extents,
-                       "heat realization record extents differ from input",
+                       "realization record extents differ from input",
                        rel_tol=1e-6, abs_tol=1e-7)
     else:
         close_sequence(record["mesh"]["spacing"], spacing,

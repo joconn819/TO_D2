@@ -26,6 +26,8 @@
 
 namespace topd2
 {
+  inline constexpr DomainGeometry2D canonical_mbb{0., 0., 3., 1.};
+
   // Center and width are fractions of the 2D cantilever's free-edge height.
   struct ElasticityLoadPatch2D
   {
@@ -520,7 +522,8 @@ namespace topd2
     unsigned int polynomial_degree = 1,
     unsigned int refinement_level = 0,
     bool full_domain = false,
-    bool q2_memory_probe = false);
+    bool q2_memory_probe = false,
+    const DomainGeometry2D &domain = canonical_mbb);
   ElasticityAnalysisResult solve_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,
@@ -591,7 +594,8 @@ namespace topd2
     unsigned int ramp_parameter_continuation_iterations = 0,
     const SmoothProjectionOptions &projection = {},
     const DensityRegularizationOptions &regularization = {},
-    unsigned int polynomial_degree = 1, bool on_the_fly_filter = false);
+    unsigned int polynomial_degree = 1, bool on_the_fly_filter = false,
+    const DomainGeometry2D &domain = canonical_mbb);
   ElasticityOptimizationResult optimize_elasticity_mbb_full_beam(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

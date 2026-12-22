@@ -33,6 +33,18 @@ class ExplanationTests(unittest.TestCase):
         self.assertEqual((tags["clamp_x"], tags["traction_x"]), (-1.25, 1.75))
         self.assertAlmostEqual(tags["traction_ranges"]["y"][0], 2.8375)
 
+    def test_half_mbb_and_centered_sink_tags(self):
+        beam = load_case(ROOT / "cases/mbb-half-geometry-2d.json")
+        report = explain_model(beam)
+        self.assertEqual(report["selected"]["kinematics"], "plane_stress")
+        self.assertEqual(report["physical_geometry"]["boundary_conditions"], {
+            "horizontal_support_x": -1.25, "point_load": [-1.25, 2.5],
+            "vertical_roller": [2.75, 4.]})
+        heat = load_case(ROOT / "cases/heat-center-sink-geometry-2d.json")
+        sink = explain_model(heat)["physical_geometry"]["loads"][0]["sinks"][0]
+        self.assertEqual(sink, {"x": -1.25, "requested_ranges": {"y": [3.25, 3.75]},
+                                "face_cell_indices_inclusive": {"y": [3, 4]}})
+
     def test_regions_and_elasticity(self):
         case = load_case(ROOT / "cases/heat-domain-regions-2d.json")
         report = explain_model(case)

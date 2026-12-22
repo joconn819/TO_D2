@@ -1951,7 +1951,9 @@ if(BUILD_TESTING)
   # case input through optimization, VTU/profile realization, and solid solve.
   set(_geometry_case_names
     elasticity-cantilever-geometry-2d
-    heat-volume-to-sink-geometry-2d)
+    heat-volume-to-sink-geometry-2d
+    mbb-half-geometry-2d
+    heat-center-sink-geometry-2d)
   set(_geometry_backends serial)
   if(Kokkos_ENABLE_CUDA)
     list(APPEND _geometry_backends cuda)
