@@ -76,12 +76,19 @@ def solve(case, density):
     u = np.zeros(ndof)
     reduced = k[free][:, free]
     u[free] = spsolve(reduced, rhs[free])
-    projection = case["response"]["projection"]
+    projection = (case["constraints"][0] if case.get("constraints") else
+                  case["response"].get("projection") or case["response"]["magnitude"])
     px, py = projection["point"]["x"]*nx, projection["point"]["y"]*ny
     i, j = min(nx-1, int(px)), min(ny-1, int(py))
     n, _, _ = shape(2*(px-i)-1, 2*(py-j)-1)
-    direction = np.asarray(projection["direction"], dtype=float)
-    direction /= np.linalg.norm(direction)
+    if "direction" in projection:
+        direction = np.asarray(projection["direction"], dtype=float)
+        direction /= np.linalg.norm(direction)
+    else:
+        direction = n @ u[dofs(i, j)].reshape(-1, 2)
+        norm = np.linalg.norm(direction)
+        if norm > 0:
+            direction /= norm
     response_rhs = np.zeros(ndof)
     response_rhs[dofs(i, j)] += np.outer(n, direction).ravel()
     z = np.zeros(ndof)
@@ -109,7 +116,8 @@ def main():
     results = {}
     for phase, rho in (("initial", initial), ("final", np.asarray(grid.density))):
         value, gradient, residual = solve(case, rho)
-        expected = summary["objective_response"][phase]
+        expected = (summary["response_constraints"][0] if case.get("constraints")
+                    else summary["objective_response"])[phase]
         error = abs(value-expected)/abs(expected)
         direction = np.random.default_rng(7).normal(size=rho.shape)
         direction /= np.linalg.norm(direction)

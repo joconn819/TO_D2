@@ -1069,10 +1069,6 @@ namespace topd2
           const auto &constraint = *displacement_constraint;
           const double direction_norm = std::hypot(
             constraint.direction[0], constraint.direction[1]);
-          if (!system_matrix &&
-              operator_representation != LinearOperatorRepresentation::matrix_free_portable)
-            throw std::invalid_argument(
-              "displacement responses require assembled or portable Q1 operators");
           if (!(std::isfinite(constraint.point[0]) &&
                 std::isfinite(constraint.point[1]) &&
                 constraint.point[0] >= 0.0 && constraint.point[0] <= 1.0 &&
@@ -1219,163 +1215,10 @@ namespace topd2
                                                    system_rhs);
         }
 
-      std::unique_ptr<PortableElasticityQ1<2>> portable;
-      if (operator_representation == LinearOperatorRepresentation::matrix_free_portable)
-        {
-          if (polynomial_degree != 1 ||
-              (solver_type != LinearSolverType::cg &&
-               solver_type != LinearSolverType::cg_jacobi))
-            throw std::invalid_argument("portable elasticity requires Q1 and CG or CG-Jacobi");
-          std::vector<double> cell_young_modulus(n_cells);
-          for (const auto &cell : dof_handler.active_cell_iterators())
-            {
-              const auto active = cell->active_cell_index();
-              cell_young_modulus[active] =
-                material_scale(structured_index_by_active_cell[active]) * material_stiffness(
-                density[structured_index_by_active_cell[active]], young_modulus,
-                young_modulus * void_fraction, penalty, ramp_parameter,
-                material_interpolation);
-            }
-          portable = std::make_unique<PortableElasticityQ1<2>>(
-            dof_handler, constraints, mu_unit, lambda_unit);
-          portable->set_stiffness(cell_young_modulus);
-          if (variable_poisson)
-            {
-              std::vector<double> mu(n_cells), lambda(n_cells);
-              for (unsigned int active = 0; active < n_cells; ++active)
-                {
-                  const double nu = cell_poisson(structured_index_by_active_cell[active]);
-                  mu[active] = 1.0 / (2.0 * (1.0 + nu));
-                  lambda[active] = nu / ((1.0 + nu) * (1.0 - 2.0 * nu));
-                }
-              portable->set_constitutive_coefficients(mu, lambda);
-            }
-          evaluation.state_solve.relative_residual = portable->solve(
-            system_rhs, solution, active_solver_options.relative_tolerance,
-            active_solver_options.maximum_iterations,
-            solver_type == LinearSolverType::cg_jacobi,
-            capture_state_solution || capture_von_mises_stress ||
-              bool(displacement_constraint));
-          evaluation.state_solve.iterations = portable->last_iterations();
-        }
-      else if (system_matrix)
-        evaluation.state_solve = solve_linear_system(*system_matrix,
-                                                     system_rhs,
-                                                     solution,
-                                                     solver_type,
-                                                     active_solver_options);
-      else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
-               solver_type == LinearSolverType::cg)
-        {
-          std::vector<double> cell_young_modulus(n_cells);
-          for (const auto &cell : dof_handler.active_cell_iterators())
-            {
-              const unsigned int active_index = cell->active_cell_index();
-              const unsigned int design_index =
-                structured_index_by_active_cell[active_index];
-              cell_young_modulus[active_index] = material_scale(design_index) * material_stiffness(
-                density[design_index], young_modulus,
-                young_modulus * void_fraction, penalty, ramp_parameter,
-                material_interpolation);
-            }
-          ElasticityCpuMatrixFreeOperator matrix_free_operator(
-            dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
-          IdentityPreconditioner<Vector<double>> preconditioner;
-          MatrixFreeCGSolver<ElasticityCpuMatrixFreeOperator,
-                             Vector<double>,
-                             IdentityPreconditioner<Vector<double>>>
-            linear_solver(matrix_free_operator, preconditioner, active_solver_options);
-          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
-        }
-      else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
-               solver_type == LinearSolverType::cg_jacobi)
-        {
-          std::vector<double> cell_young_modulus(n_cells);
-          for (const auto &cell : dof_handler.active_cell_iterators())
-            {
-              const unsigned int active_index = cell->active_cell_index();
-              const unsigned int design_index =
-                structured_index_by_active_cell[active_index];
-              cell_young_modulus[active_index] = material_scale(design_index) * material_stiffness(
-                density[design_index], young_modulus,
-                young_modulus * void_fraction, penalty, ramp_parameter,
-                material_interpolation);
-            }
-          ElasticityCpuMatrixFreeOperator matrix_free_operator(
-            dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
-          DiagonalPreconditioner<Vector<double>> preconditioner(
-            matrix_free_operator.diagonal());
-          MatrixFreeCGSolver<ElasticityCpuMatrixFreeOperator,
-                             Vector<double>,
-                             DiagonalPreconditioner<Vector<double>>>
-            linear_solver(matrix_free_operator, preconditioner, active_solver_options);
-          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
-        }
-      else if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu &&
-               solver_type == LinearSolverType::cg_mg)
-        {
-          std::vector<double> cell_young_modulus(n_cells);
-          for (const auto &cell : dof_handler.active_cell_iterators())
-            {
-              const unsigned int active_index = cell->active_cell_index();
-              const unsigned int design_index =
-                structured_index_by_active_cell[active_index];
-              cell_young_modulus[active_index] = material_scale(design_index) * material_stiffness(
-                density[design_index], young_modulus,
-                young_modulus * void_fraction, penalty, ramp_parameter,
-                material_interpolation);
-            }
-          ElasticityCpuMatrixFreeOperator matrix_free_operator(
-            dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
-          ElasticityCpuGeometricMGPreconditioner preconditioner(
-            dof_handler,
-            quadrature,
-            poisson_ratio,
-            cell_young_modulus);
-          MatrixFreeCGSolver<ElasticityCpuMatrixFreeOperator,
-                             Vector<double>,
-                             ElasticityCpuGeometricMGPreconditioner>
-            linear_solver(matrix_free_operator, preconditioner, active_solver_options);
-          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
-        }
-      else if (solver_type == LinearSolverType::cg)
-        {
-          std::vector<double> cell_young_modulus(n_cells);
-          for (unsigned int i = 0; i < n_cells; ++i)
-            cell_young_modulus[i] = material_scale(i) * material_stiffness(
-              density[i], young_modulus, young_modulus * void_fraction, penalty,
-              ramp_parameter, material_interpolation);
-          ElasticityMatrixFreeOperator matrix_free_operator(
-            dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
-          IdentityPreconditioner<Vector<double>> preconditioner;
-          MatrixFreeCGSolver<ElasticityMatrixFreeOperator,
-                             Vector<double>,
-                             IdentityPreconditioner<Vector<double>>>
-            linear_solver(matrix_free_operator, preconditioner, active_solver_options);
-          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
-        }
-      else
-        {
-          std::vector<double> cell_young_modulus(n_cells);
-          for (unsigned int i = 0; i < n_cells; ++i)
-            cell_young_modulus[i] = material_scale(i) * material_stiffness(
-              density[i], young_modulus, young_modulus * void_fraction, penalty,
-              ramp_parameter, material_interpolation);
-          ElasticityMatrixFreeOperator matrix_free_operator(
-            dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
-          DiagonalPreconditioner<Vector<double>> preconditioner(
-            matrix_free_operator.diagonal());
-          MatrixFreeCGSolver<ElasticityMatrixFreeOperator,
-                             Vector<double>,
-                             DiagonalPreconditioner<Vector<double>>>
-            linear_solver(matrix_free_operator, preconditioner, solver_options);
-          evaluation.state_solve = linear_solver.solve(system_rhs, solution);
-        }
-      constraints.distribute(solution);
       std::vector<types::global_dof_index> response_local_dofs(dofs_per_cell);
       std::vector<double> response_local_adjoint(dofs_per_cell);
-      if (displacement_constraint)
-        {
+      auto prepare_displacement_load = [&]() {
+          constraints.distribute(solution);
           const auto &constraint = *displacement_constraint;
           std::array<double, 2> direction = constraint.direction;
           const double dx_fraction = constraint.point[0] * subdivisions_x;
@@ -1438,6 +1281,104 @@ namespace topd2
               "could not locate displacement projection point in cantilever mesh");
           evaluation.displacement_projection =
             displacement_projection_load * solution;
+      };
+      // Keep the operator, coefficient storage and preconditioner alive for
+      // both right-hand sides. Magnitude needs the solved state to set its direction.
+      auto solve_pair = [&](const auto &op, const auto &preconditioner) {
+        MatrixFreeCGSolver<std::decay_t<decltype(op)>, Vector<double>,
+                           std::decay_t<decltype(preconditioner)>>
+          solver(op, preconditioner, active_solver_options);
+        evaluation.state_solve = solver.solve(system_rhs, solution);
+        if (displacement_constraint)
+          {
+            prepare_displacement_load();
+            displacement_adjoint = 0.;
+            evaluation.displacement_adjoint_solve = solver.solve(
+              displacement_projection_load, displacement_adjoint);
+          }
+      };
+      std::unique_ptr<PortableElasticityQ1<2>> portable;
+      if (operator_representation == LinearOperatorRepresentation::matrix_free_portable)
+        {
+          if (polynomial_degree != 1 ||
+              (solver_type != LinearSolverType::cg &&
+               solver_type != LinearSolverType::cg_jacobi))
+            throw std::invalid_argument("portable elasticity requires Q1 and CG or CG-Jacobi");
+          std::vector<double> cell_young_modulus(n_cells);
+          for (const auto &cell : dof_handler.active_cell_iterators())
+            {
+              const auto active = cell->active_cell_index();
+              cell_young_modulus[active] =
+                material_scale(structured_index_by_active_cell[active]) * material_stiffness(
+                density[structured_index_by_active_cell[active]], young_modulus,
+                young_modulus * void_fraction, penalty, ramp_parameter,
+                material_interpolation);
+            }
+          portable = std::make_unique<PortableElasticityQ1<2>>(
+            dof_handler, constraints, mu_unit, lambda_unit);
+          portable->set_stiffness(cell_young_modulus);
+          if (variable_poisson)
+            {
+              std::vector<double> mu(n_cells), lambda(n_cells);
+              for (unsigned int active = 0; active < n_cells; ++active)
+                {
+                  const double nu = cell_poisson(structured_index_by_active_cell[active]);
+                  mu[active] = 1.0 / (2.0 * (1.0 + nu));
+                  lambda[active] = nu / ((1.0 + nu) * (1.0 - 2.0 * nu));
+                }
+              portable->set_constitutive_coefficients(mu, lambda);
+            }
+          evaluation.state_solve.relative_residual = portable->solve(
+            system_rhs, solution, active_solver_options.relative_tolerance,
+            active_solver_options.maximum_iterations,
+            solver_type == LinearSolverType::cg_jacobi,
+            capture_state_solution || capture_von_mises_stress ||
+              bool(displacement_constraint));
+          evaluation.state_solve.iterations = portable->last_iterations();
+        }
+      else if (system_matrix)
+        evaluation.state_solve = solve_linear_system(*system_matrix,
+                                                     system_rhs,
+                                                     solution,
+                                                     solver_type,
+                                                     active_solver_options);
+      else
+        {
+          std::vector<double> cell_young_modulus(n_cells);
+          for (unsigned int active = 0; active < n_cells; ++active)
+            {
+              const auto index = structured_index_by_active_cell[active];
+              cell_young_modulus[active] = material_scale(index) * material_stiffness(
+                density[index], young_modulus, young_modulus * void_fraction,
+                penalty, ramp_parameter, material_interpolation);
+            }
+          auto solve_cg = [&](const auto &op) {
+            if (solver_type == LinearSolverType::cg)
+              solve_pair(op, IdentityPreconditioner<Vector<double>>{});
+            else
+              solve_pair(op, DiagonalPreconditioner<Vector<double>>(op.diagonal()));
+          };
+          if (operator_representation == LinearOperatorRepresentation::matrix_free_cpu)
+            {
+              ElasticityCpuMatrixFreeOperator op(
+                dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
+              if (solver_type == LinearSolverType::cg_mg)
+                solve_pair(op, ElasticityCpuGeometricMGPreconditioner(
+                  dof_handler, quadrature, poisson_ratio, cell_young_modulus));
+              else
+                solve_cg(op);
+            }
+          else
+            {
+              ElasticityMatrixFreeOperator op(
+                dof_handler, constraints, quadrature, cell_young_modulus, poisson_ratio);
+              solve_cg(op);
+            }
+        }
+      constraints.distribute(solution);
+      if (displacement_constraint && (portable || system_matrix))
+        {
+          prepare_displacement_load();
           LinearSolverOptions adjoint_options = solver_options;
           adjoint_options.use_initial_guess = false;
           if (portable)
@@ -1453,8 +1394,9 @@ namespace topd2
             evaluation.displacement_adjoint_solve = solve_linear_system(
               *system_matrix, displacement_projection_load,
               displacement_adjoint, solver_type, adjoint_options);
-          constraints.distribute(displacement_adjoint);
         }
+      if (displacement_constraint)
+        constraints.distribute(displacement_adjoint);
       if (capture_state_solution)
         {
           evaluation.state_solution.resize(solution.size());
@@ -1955,13 +1897,13 @@ namespace topd2
           "GCMMA currently requires a single-load 2D cantilever with identity or two-field density mapping, differentiable SIMP/RAMP, no projection, and no regularization");
       if ((displacement_constraint || ks_stress_constraint) &&
           (optimizer_type != OptimizerType::moving_asymptotes ||
-           (operator_representation != LinearOperatorRepresentation::assembled &&
-            operator_representation != LinearOperatorRepresentation::matrix_free_portable) ||
+           (ks_stress_constraint &&
+            operator_representation != LinearOperatorRepresentation::assembled) ||
            sensitivity_filter || projection.enabled ||
            regularization.type != DensityRegularizationType::none ||
            checkpoint_enabled || is_beso_optimizer(optimizer_type)))
         throw std::invalid_argument(
-          "elasticity responses require NAND MMA with assembled or portable Q1 operators, two-field density filtering, no projection, regularization, or checkpoint");
+          "elasticity responses require NAND MMA, assembled operators for KS stress, two-field density filtering, no projection, regularization, or checkpoint");
       if (displacement_constraint && displacement_constraint->objective &&
           (ks_stress_constraint || !domain_regions.empty() || load_cases.size() != 1))
         throw std::invalid_argument(

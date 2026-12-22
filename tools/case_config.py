@@ -2513,7 +2513,6 @@ def load_case(path):
         if not (resolved["dimension"] == 2 and resolved["benchmark"] == "cantilever" and
                 resolved["mesh"]["type"] == "generated_rectangle" and
                 resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA" and
-                resolved["operator_representation"] in {"assembled", "matrix_free_portable"} and
                 resolved["optimization"]["design_filter"] == "two_field_density" and
                 resolved["run_mode"] == "optimization" and not resolved["constraints"] and
                 not resolved["load"]["cases"] and not resolved["domain_regions"] and
@@ -2522,7 +2521,7 @@ def load_case(path):
                 resolved["optimization"]["design_filter"] != "sensitivity"):
             raise CaseConfigError(
                 "displacement projection objective requires single-load generated 2D "
-                "assembled or portable Q1 NAND MMA cantilever with density filtering and no other constraints"
+                "NAND MMA cantilever with density filtering and no other constraints"
             )
         if response["type"] == "displacement_magnitude":
             magnitude = response["magnitude"]
@@ -2679,10 +2678,6 @@ def load_case(path):
             if (any(isinstance(item, dict) and item.get("type") == "displacement_magnitude"
                     for item in constraints) and resolved["load"]["cases"]):
                 raise CaseConfigError("displacement_magnitude currently requires a single load")
-            if resolved["operator_representation"] not in {"assembled", "matrix_free_portable"}:
-                raise CaseConfigError(
-                    "displacement_projection requires assembled or portable Q1 operators"
-                )
             if len(constraints) != 1 and not ks_stress_requested:
                 raise CaseConfigError(
                     "2D elasticity displacement constraints support exactly one inequality"

@@ -1,5 +1,16 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.C.3–4 matrix-free displacement.**
+[Operator comparison and reproduction](benchmarks/displacement-iterative.md).
+2D projection and magnitude objectives and bounds now use native CPU Q1
+CG, Jacobi and multigrid, plus legacy host Q1/Q2 CG and Jacobi. Reuse
+each operator and preconditioner for the adjoint. The archived 52 cases
+pass independent Q1/Q2 checks with 988 solves and a maximum response
+gap of 2.83e−8. No time or convergence claim. Python 474/474, CTest
+13/13 Serial and 22/22 CUDA build. Heat deployment succeeded. Next
+4.C.5 independent named or worst-case displacement and stress limits
+on the same two-load design. Keep the earlier resource stops in force.
+
 **December 22 checkpoint — 4.C.2 generated heat fluxes.**
 [3D boundary report and reproduction](benchmarks/heat-boundary-flux.md).
 Translated assembled Q1 box tests cover all five available faces, signed

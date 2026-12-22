@@ -1,0 +1,1406 @@
+[
+  {
+    "case": "projection-objective-q1-assembled-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 0.0,
+      "volume_fraction": 0.0,
+      "displacement_projection": 0.0,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 1.902936375748744e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.790658380031063e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.969643891169514e-11,
+    "solves": 12,
+    "total_iterations": 997
+  },
+  {
+    "case": "projection-objective-q1-matrix_free-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 7.194245199571014e-14,
+      "volume_fraction": 1.6653345369377348e-16,
+      "displacement_projection": 9.906819445613672e-14,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 7.178403556042292e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.790597678120883e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 7.793585575797037e-11,
+    "solves": 12,
+    "total_iterations": 998
+  },
+  {
+    "case": "projection-objective-q1-matrix_free-CG-serial",
+    "history_gaps": {
+      "objective": 8.471556789402257e-13,
+      "volume_fraction": 2.220446049250313e-16,
+      "displacement_projection": 2.3992346391068362e-12,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 1.5826401540880642e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.788259145415446e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.619561024847213e-11,
+    "solves": 12,
+    "total_iterations": 4035
+  },
+  {
+    "case": "projection-objective-q1-matrix_free-CGJacobi-cuda",
+    "history_gaps": {
+      "objective": 5.634622870023246e-14,
+      "volume_fraction": 1.6653345369377348e-16,
+      "displacement_projection": 5.633445310384788e-14,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 7.53638168613364e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.790662907521601e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.361885909341244e-11,
+    "solves": 12,
+    "total_iterations": 997
+  },
+  {
+    "case": "projection-objective-q1-matrix_free_cpu-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 7.194245199571014e-14,
+      "volume_fraction": 1.6653345369377348e-16,
+      "displacement_projection": 9.906819445613672e-14,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 7.178403556042292e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.790597678120883e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 7.793585575797037e-11,
+    "solves": 12,
+    "total_iterations": 998
+  },
+  {
+    "case": "projection-objective-q1-matrix_free_cpu-CG-serial",
+    "history_gaps": {
+      "objective": 8.471556789402257e-13,
+      "volume_fraction": 2.220446049250313e-16,
+      "displacement_projection": 2.3992346391068362e-12,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 1.5826401540880642e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.788259145415446e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.619561024847213e-11,
+    "solves": 12,
+    "total_iterations": 4035
+  },
+  {
+    "case": "projection-objective-q1-matrix_free_cpu-CGMG-serial",
+    "history_gaps": {
+      "objective": 5.843103778602199e-13,
+      "volume_fraction": 3.3306690738754696e-16,
+      "displacement_projection": 1.4272593740114866e-12,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 2.5322242465409027e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.791840222746388e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.052106137212443e-11,
+    "solves": 12,
+    "total_iterations": 140
+  },
+  {
+    "case": "projection-objective-q1-matrix_free_portable-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 6.606109571751392e-14,
+      "volume_fraction": 2.220446049250313e-16,
+      "displacement_projection": 7.549953316112648e-14,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 8.516111305331013e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.790623669270269e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 8.106663187405024e-11,
+    "solves": 12,
+    "total_iterations": 998
+  },
+  {
+    "case": "projection-objective-q1-matrix_free_portable-CGJacobi-cuda",
+    "history_gaps": {
+      "objective": 5.81756864903582e-14,
+      "volume_fraction": 1.1102230246251565e-16,
+      "displacement_projection": 8.013588711361306e-14,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 7.103039739180955e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.790586778606623e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 7.981064803019453e-11,
+    "solves": 12,
+    "total_iterations": 998
+  },
+  {
+    "case": "projection-objective-q2-assembled-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 0.0,
+      "volume_fraction": 0.0,
+      "displacement_projection": 0.0,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.83806923336108e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.8994355066678775e-09
+      },
+      "final": {
+        "reference": 22.042378355829218,
+        "relative_error": 3.758480744842974e-09,
+        "residual": 1.5604046940335368e-14,
+        "reference_directional_error": 2.6104372133014596e-08
+      }
+    },
+    "max_residual": 9.934278081489842e-11,
+    "solves": 12,
+    "total_iterations": 2420
+  },
+  {
+    "case": "projection-objective-q2-matrix_free-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 4.949013944371855e-13,
+      "volume_fraction": 3.885780586188048e-16,
+      "displacement_projection": 4.950290510285516e-13,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.3430401823316184e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.8994355066678775e-09
+      },
+      "final": {
+        "reference": 22.042378355829218,
+        "relative_error": 3.75841434011967e-09,
+        "residual": 1.5604046940335368e-14,
+        "reference_directional_error": 2.6104372133014596e-08
+      }
+    },
+    "max_residual": 9.583888153181945e-11,
+    "solves": 12,
+    "total_iterations": 2421
+  },
+  {
+    "case": "projection-objective-q2-matrix_free-CG-serial",
+    "history_gaps": {
+      "objective": 8.714140520282854e-13,
+      "volume_fraction": 4.440892098500626e-16,
+      "displacement_projection": 2.0698902740164777e-12,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.2630111046895714e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.8994355066678775e-09
+      },
+      "final": {
+        "reference": 22.042378355829218,
+        "relative_error": 3.760549928915226e-09,
+        "residual": 1.5604046940335368e-14,
+        "reference_directional_error": 2.6104372133014596e-08
+      }
+    },
+    "max_residual": 9.899406868737734e-11,
+    "solves": 12,
+    "total_iterations": 13684
+  },
+  {
+    "case": "projection-objective-q2-matrix_free-CGJacobi-cuda",
+    "history_gaps": {
+      "objective": 4.955977031173644e-13,
+      "volume_fraction": 4.440892098500626e-16,
+      "displacement_projection": 4.955860979726947e-13,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.3424831353874744e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.8994355066678775e-09
+      },
+      "final": {
+        "reference": 22.042378355829218,
+        "relative_error": 3.758385650700379e-09,
+        "residual": 1.5604046940335368e-14,
+        "reference_directional_error": 2.6104372133014596e-08
+      }
+    },
+    "max_residual": 9.481300558840278e-11,
+    "solves": 12,
+    "total_iterations": 2422
+  },
+  {
+    "case": "projection-bound-q1-assembled-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 0.0,
+      "volume_fraction": 0.0,
+      "displacement_projection": 0.0,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 1.902936375748744e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.661889710212492,
+        "relative_error": 2.824364373545538e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.962088004443705e-11,
+    "solves": 26,
+    "total_iterations": 2202
+  },
+  {
+    "case": "projection-bound-q1-matrix_free-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 7.22330026034197e-14,
+      "volume_fraction": 2.886579864025407e-15,
+      "displacement_projection": 1.761826106683275e-13,
+      "max_design_change": 3.620020949668401e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 7.178403556042292e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.661889710212492,
+        "relative_error": 2.8243552108590376e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.996888932750083e-11,
+    "solves": 26,
+    "total_iterations": 2200
+  },
+  {
+    "case": "projection-bound-q1-matrix_free-CG-serial",
+    "history_gaps": {
+      "compliance": 5.879883230790499e-13,
+      "volume_fraction": 5.417888360170764e-14,
+      "displacement_projection": 8.163450468168222e-13,
+      "max_design_change": 7.478878627509289e-12
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 1.5826401540880642e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.661889710212492,
+        "relative_error": 2.8244410047458392e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.46272851152039e-11,
+    "solves": 26,
+    "total_iterations": 6424
+  },
+  {
+    "case": "projection-bound-q1-matrix_free-CGJacobi-cuda",
+    "history_gaps": {
+      "compliance": 5.094012371987878e-14,
+      "volume_fraction": 1.8318679906315083e-15,
+      "displacement_projection": 1.518654354732299e-13,
+      "max_design_change": 3.654576641309859e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 7.53638168613364e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.661889710212492,
+        "relative_error": 2.8243513781012855e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.98162052594599e-11,
+    "solves": 26,
+    "total_iterations": 2201
+  },
+  {
+    "case": "projection-bound-q1-matrix_free_cpu-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 7.22330026034197e-14,
+      "volume_fraction": 2.886579864025407e-15,
+      "displacement_projection": 1.761826106683275e-13,
+      "max_design_change": 3.620020949668401e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 7.178403556042292e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.661889710212492,
+        "relative_error": 2.8243552108590376e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.996888932750083e-11,
+    "solves": 26,
+    "total_iterations": 2200
+  },
+  {
+    "case": "projection-bound-q1-matrix_free_cpu-CG-serial",
+    "history_gaps": {
+      "compliance": 5.879883230790499e-13,
+      "volume_fraction": 5.417888360170764e-14,
+      "displacement_projection": 8.163450468168222e-13,
+      "max_design_change": 7.478878627509289e-12
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 1.5826401540880642e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.661889710212492,
+        "relative_error": 2.8244410047458392e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.46272851152039e-11,
+    "solves": 26,
+    "total_iterations": 6424
+  },
+  {
+    "case": "projection-bound-q1-matrix_free_cpu-CGMG-serial",
+    "history_gaps": {
+      "compliance": 2.208061474895421e-13,
+      "volume_fraction": 1.2989609388114332e-14,
+      "displacement_projection": 4.253511391299355e-13,
+      "max_design_change": 2.464445314487307e-12
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 2.5322242465409027e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.661889710212492,
+        "relative_error": 2.824378027745029e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.229596050301966e-11,
+    "solves": 26,
+    "total_iterations": 341
+  },
+  {
+    "case": "projection-bound-q1-matrix_free_portable-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 5.0606090121715635e-14,
+      "volume_fraction": 1.0547118733938987e-15,
+      "displacement_projection": 1.2626225582069922e-13,
+      "max_design_change": 3.651801083748296e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 8.516111305331013e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.661889710212492,
+        "relative_error": 2.824357211079489e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.965762715854356e-11,
+    "solves": 26,
+    "total_iterations": 2202
+  },
+  {
+    "case": "projection-bound-q1-matrix_free_portable-CGJacobi-cuda",
+    "history_gaps": {
+      "compliance": 4.86018885327368e-14,
+      "volume_fraction": 1.8318679906315083e-15,
+      "displacement_projection": 9.028413672166315e-14,
+      "max_design_change": 2.1203871991559708e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 7.856677907794319e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.661889710212492,
+        "relative_error": 2.824369954999014e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.774892668756439e-11,
+    "solves": 26,
+    "total_iterations": 2200
+  },
+  {
+    "case": "projection-bound-q2-assembled-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 0.0,
+      "volume_fraction": 0.0,
+      "displacement_projection": 0.0,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.83806923336108e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.8994355066678775e-09
+      },
+      "final": {
+        "reference": 31.629196778093917,
+        "relative_error": 6.999805793670667e-09,
+        "residual": 2.9498394473656396e-14,
+        "reference_directional_error": 2.314812295228242e-08
+      }
+    },
+    "max_residual": 9.984170062424844e-11,
+    "solves": 26,
+    "total_iterations": 5383
+  },
+  {
+    "case": "projection-bound-q2-matrix_free-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 4.559805774502451e-13,
+      "volume_fraction": 2.4980018054066022e-15,
+      "displacement_projection": 4.950290510285516e-13,
+      "max_design_change": 9.076073226310655e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.3430401823316184e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.8994355066678775e-09
+      },
+      "final": {
+        "reference": 31.629196778093917,
+        "relative_error": 6.999506675213975e-09,
+        "residual": 2.9498394473656396e-14,
+        "reference_directional_error": 2.314812295228242e-08
+      }
+    },
+    "max_residual": 9.807607434491134e-11,
+    "solves": 26,
+    "total_iterations": 5383
+  },
+  {
+    "case": "projection-bound-q2-matrix_free-CG-serial",
+    "history_gaps": {
+      "compliance": 6.559135969796857e-13,
+      "volume_fraction": 3.297362383136715e-14,
+      "displacement_projection": 1.3486502106419053e-11,
+      "max_design_change": 2.8622881842466086e-11
+    },
+    "field_error": 5.960464477539063e-08,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.2630111046895714e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.8994355066678775e-09
+      },
+      "final": {
+        "reference": 31.629196574775257,
+        "relative_error": 5.850968219360205e-10,
+        "residual": 2.7505657470172428e-14,
+        "reference_directional_error": 2.4673388360897492e-08
+      }
+    },
+    "max_residual": 9.981873181112276e-11,
+    "solves": 26,
+    "total_iterations": 23664
+  },
+  {
+    "case": "projection-bound-q2-matrix_free-CGJacobi-cuda",
+    "history_gaps": {
+      "compliance": 4.576202055604581e-13,
+      "volume_fraction": 1.1379786002407855e-14,
+      "displacement_projection": 4.955860979726947e-13,
+      "max_design_change": 2.3714363805993344e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.3424831353874744e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.8994355066678775e-09
+      },
+      "final": {
+        "reference": 31.629196778093917,
+        "relative_error": 6.999832976046378e-09,
+        "residual": 2.9498394473656396e-14,
+        "reference_directional_error": 2.314812295228242e-08
+      }
+    },
+    "max_residual": 9.640913538243136e-11,
+    "solves": 26,
+    "total_iterations": 5384
+  },
+  {
+    "case": "magnitude-objective-q1-assembled-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 0.0,
+      "volume_fraction": 0.0,
+      "displacement_magnitude": 0.0,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 1.902936375748744e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.790644797559447e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 7.187105952542762e-11,
+    "solves": 12,
+    "total_iterations": 998
+  },
+  {
+    "case": "magnitude-objective-q1-matrix_free-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 9.336975637097567e-14,
+      "volume_fraction": 2.7755575615628914e-16,
+      "displacement_magnitude": 1.2877233183836747e-13,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 7.178403556042292e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.790642114602092e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.823052237362985e-11,
+    "solves": 12,
+    "total_iterations": 997
+  },
+  {
+    "case": "magnitude-objective-q1-matrix_free-CG-serial",
+    "history_gaps": {
+      "objective": 1.6210921494064223e-12,
+      "volume_fraction": 4.440892098500626e-16,
+      "displacement_magnitude": 4.59087545075944e-12,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 1.5826401540880642e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.786053922153635e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.726692831128695e-11,
+    "solves": 12,
+    "total_iterations": 4030
+  },
+  {
+    "case": "magnitude-objective-q1-matrix_free-CGJacobi-cuda",
+    "history_gaps": {
+      "objective": 5.634622870023246e-14,
+      "volume_fraction": 3.885780586188048e-16,
+      "displacement_magnitude": 5.633445310384788e-14,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 7.53638168613364e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.790681017483753e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.210398683985117e-11,
+    "solves": 12,
+    "total_iterations": 997
+  },
+  {
+    "case": "magnitude-objective-q1-matrix_free_cpu-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 9.336975637097567e-14,
+      "volume_fraction": 2.7755575615628914e-16,
+      "displacement_magnitude": 1.2877233183836747e-13,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 7.178403556042292e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.790642114602092e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.823052237362985e-11,
+    "solves": 12,
+    "total_iterations": 997
+  },
+  {
+    "case": "magnitude-objective-q1-matrix_free_cpu-CG-serial",
+    "history_gaps": {
+      "objective": 1.6210921494064223e-12,
+      "volume_fraction": 4.440892098500626e-16,
+      "displacement_magnitude": 4.59087545075944e-12,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 1.5826401540880642e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.786053922153635e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.726692831128695e-11,
+    "solves": 12,
+    "total_iterations": 4030
+  },
+  {
+    "case": "magnitude-objective-q1-matrix_free_cpu-CGMG-serial",
+    "history_gaps": {
+      "objective": 5.749289933021373e-13,
+      "volume_fraction": 3.3306690738754696e-16,
+      "displacement_magnitude": 1.4044070248937792e-12,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 2.5322242465409027e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.791838378213205e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.052048000530949e-11,
+    "solves": 12,
+    "total_iterations": 140
+  },
+  {
+    "case": "magnitude-objective-q1-matrix_free_portable-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 9.43689570931383e-14,
+      "volume_fraction": 3.885780586188048e-16,
+      "displacement_magnitude": 1.3007800820681733e-13,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 8.516111305331013e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.790595330533197e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 7.933455143224065e-11,
+    "solves": 12,
+    "total_iterations": 998
+  },
+  {
+    "case": "magnitude-objective-q1-matrix_free_portable-CGJacobi-cuda",
+    "history_gaps": {
+      "objective": 6.639133687258436e-14,
+      "volume_fraction": 3.3306690738754696e-16,
+      "displacement_magnitude": 9.156055533754645e-14,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 75.42534498404655,
+        "relative_error": 8.195815083670333e-14,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 21.18685141728442,
+        "relative_error": 9.79060606236262e-09,
+        "residual": 2.4147350785597155e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 8.003442554226273e-11,
+    "solves": 12,
+    "total_iterations": 998
+  },
+  {
+    "case": "magnitude-objective-q2-assembled-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 0.0,
+      "volume_fraction": 0.0,
+      "displacement_magnitude": 0.0,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.83806923336108e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.863927538866e-09
+      },
+      "final": {
+        "reference": 22.042378355829218,
+        "relative_error": 3.758528291914271e-09,
+        "residual": 1.5604046940335368e-14,
+        "reference_directional_error": 2.610441360216052e-08
+      }
+    },
+    "max_residual": 9.150091221221404e-11,
+    "solves": 12,
+    "total_iterations": 2422
+  },
+  {
+    "case": "magnitude-objective-q2-matrix_free-CGJacobi-serial",
+    "history_gaps": {
+      "objective": 4.949013944371855e-13,
+      "volume_fraction": 2.7755575615628914e-16,
+      "displacement_magnitude": 4.950290510285516e-13,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.3430401823316184e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.863927538866e-09
+      },
+      "final": {
+        "reference": 22.042378355829218,
+        "relative_error": 3.758417886002953e-09,
+        "residual": 1.5604046940335368e-14,
+        "reference_directional_error": 2.610441360216052e-08
+      }
+    },
+    "max_residual": 9.617413038085706e-11,
+    "solves": 12,
+    "total_iterations": 2421
+  },
+  {
+    "case": "magnitude-objective-q2-matrix_free-CG-serial",
+    "history_gaps": {
+      "objective": 9.956480084838404e-13,
+      "volume_fraction": 2.7755575615628914e-16,
+      "displacement_magnitude": 2.710183053758439e-12,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.2630111046895714e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.863927538866e-09
+      },
+      "final": {
+        "reference": 22.042378355829218,
+        "relative_error": 3.7612384749782154e-09,
+        "residual": 1.5604046940335368e-14,
+        "reference_directional_error": 2.610441360216052e-08
+      }
+    },
+    "max_residual": 9.755914305922956e-11,
+    "solves": 12,
+    "total_iterations": 13656
+  },
+  {
+    "case": "magnitude-objective-q2-matrix_free-CGJacobi-cuda",
+    "history_gaps": {
+      "objective": 4.955977031173644e-13,
+      "volume_fraction": 2.220446049250313e-16,
+      "displacement_magnitude": 4.955860979726947e-13,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.53316222945017,
+        "relative_error": 1.3424831353874744e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.863927538866e-09
+      },
+      "final": {
+        "reference": 22.042378355829218,
+        "relative_error": 3.758433681301215e-09,
+        "residual": 1.5604046940335368e-14,
+        "reference_directional_error": 2.610441360216052e-08
+      }
+    },
+    "max_residual": 9.557038648223654e-11,
+    "solves": 12,
+    "total_iterations": 2421
+  },
+  {
+    "case": "magnitude-bound-q1-assembled-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 0.0,
+      "volume_fraction": 0.0,
+      "displacement_magnitude": 0.0,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.62138644478974,
+        "relative_error": 1.3316639333937386e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.8139107768537,
+        "relative_error": 2.8077538551999417e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.23226422081554e-11,
+    "solves": 26,
+    "total_iterations": 2795
+  },
+  {
+    "case": "magnitude-bound-q1-matrix_free-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 7.22330026034197e-14,
+      "volume_fraction": 2.886579864025407e-15,
+      "displacement_magnitude": 1.932286870664216e-13,
+      "max_design_change": 3.620020949668401e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.62138644478974,
+        "relative_error": 1.8676679400104385e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.8139107768537,
+        "relative_error": 2.8077432973622166e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.957702867081531e-11,
+    "solves": 26,
+    "total_iterations": 2794
+  },
+  {
+    "case": "magnitude-bound-q1-matrix_free-CG-serial",
+    "history_gaps": {
+      "compliance": 5.879883230790499e-13,
+      "volume_fraction": 5.417888360170764e-14,
+      "displacement_magnitude": 8.862148640996259e-13,
+      "max_design_change": 7.478878627509289e-12
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.62138644478974,
+        "relative_error": 1.192562547593557e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.8139107768537,
+        "relative_error": 2.80784247668884e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.907652168558673e-11,
+    "solves": 26,
+    "total_iterations": 8391
+  },
+  {
+    "case": "magnitude-bound-q1-matrix_free-CGJacobi-cuda",
+    "history_gaps": {
+      "compliance": 5.094012371987878e-14,
+      "volume_fraction": 1.6653345369377348e-15,
+      "displacement_magnitude": 8.253587346474229e-14,
+      "max_design_change": 7.238654120556021e-14
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.62138644478974,
+        "relative_error": 1.8639585697224336e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.8139107768537,
+        "relative_error": 2.8077597299335745e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.817543554455779e-11,
+    "solves": 26,
+    "total_iterations": 2794
+  },
+  {
+    "case": "magnitude-bound-q1-matrix_free_cpu-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 7.22330026034197e-14,
+      "volume_fraction": 2.886579864025407e-15,
+      "displacement_magnitude": 1.932286870664216e-13,
+      "max_design_change": 3.620020949668401e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.62138644478974,
+        "relative_error": 1.8676679400104385e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.8139107768537,
+        "relative_error": 2.8077432973622166e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.957702867081531e-11,
+    "solves": 26,
+    "total_iterations": 2794
+  },
+  {
+    "case": "magnitude-bound-q1-matrix_free_cpu-CG-serial",
+    "history_gaps": {
+      "compliance": 5.879883230790499e-13,
+      "volume_fraction": 5.417888360170764e-14,
+      "displacement_magnitude": 8.862148640996259e-13,
+      "max_design_change": 7.478878627509289e-12
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.62138644478974,
+        "relative_error": 1.192562547593557e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.8139107768537,
+        "relative_error": 2.80784247668884e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.907652168558673e-11,
+    "solves": 26,
+    "total_iterations": 8391
+  },
+  {
+    "case": "magnitude-bound-q1-matrix_free_cpu-CGMG-serial",
+    "history_gaps": {
+      "compliance": 2.208061474895421e-13,
+      "volume_fraction": 1.2989609388114332e-14,
+      "displacement_magnitude": 5.977274530680766e-13,
+      "max_design_change": 2.464445314487307e-12
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.62138644478974,
+        "relative_error": 2.4926968335392543e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.8139107768537,
+        "relative_error": 2.8077682500847865e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 7.865832518551525e-11,
+    "solves": 26,
+    "total_iterations": 361
+  },
+  {
+    "case": "magnitude-bound-q1-matrix_free_portable-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 5.0606090121715635e-14,
+      "volume_fraction": 1.0547118733938987e-15,
+      "displacement_magnitude": 1.4644096936725247e-13,
+      "max_design_change": 3.651801083748296e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.62138644478974,
+        "relative_error": 1.8806507360184553e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.8139107768537,
+        "relative_error": 2.807743631018488e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.965762715854356e-11,
+    "solves": 26,
+    "total_iterations": 2794
+  },
+  {
+    "case": "magnitude-bound-q1-matrix_free_portable-CGJacobi-cuda",
+    "history_gaps": {
+      "compliance": 4.8935922130899943e-14,
+      "volume_fraction": 2.7755575615628914e-15,
+      "displacement_magnitude": 5.601149134886567e-14,
+      "max_design_change": 1.5400181130331703e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 76.62138644478974,
+        "relative_error": 1.89177884688247e-13,
+        "residual": 7.061018436615996e-14,
+        "reference_directional_error": null
+      },
+      "final": {
+        "reference": 29.8139107768537,
+        "relative_error": 2.8077518294297237e-08,
+        "residual": 6.25888230132432e-14,
+        "reference_directional_error": null
+      }
+    },
+    "max_residual": 9.705423276181515e-11,
+    "solves": 26,
+    "total_iterations": 2794
+  },
+  {
+    "case": "magnitude-bound-q2-assembled-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 0.0,
+      "volume_fraction": 0.0,
+      "displacement_magnitude": 0.0,
+      "max_design_change": 0.0
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 77.74992868588762,
+        "relative_error": 1.7296133957016158e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.614974027254267e-09
+      },
+      "final": {
+        "reference": 31.85394450922365,
+        "relative_error": 6.865673860960304e-09,
+        "residual": 2.9498394473656396e-14,
+        "reference_directional_error": 2.3479095498113092e-08
+      }
+    },
+    "max_residual": 9.873801802798284e-11,
+    "solves": 26,
+    "total_iterations": 6831
+  },
+  {
+    "case": "magnitude-bound-q2-matrix_free-CGJacobi-serial",
+    "history_gaps": {
+      "compliance": 4.559805774502451e-13,
+      "volume_fraction": 2.4980018054066022e-15,
+      "displacement_magnitude": 4.945930306203611e-13,
+      "max_design_change": 9.076073226310655e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 77.74992868588762,
+        "relative_error": 1.2350203650803991e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.614974027254267e-09
+      },
+      "final": {
+        "reference": 31.85394450922365,
+        "relative_error": 6.865360457845203e-09,
+        "residual": 2.9498394473656396e-14,
+        "reference_directional_error": 2.3479095498113092e-08
+      }
+    },
+    "max_residual": 9.973977888613103e-11,
+    "solves": 26,
+    "total_iterations": 6829
+  },
+  {
+    "case": "magnitude-bound-q2-matrix_free-CG-serial",
+    "history_gaps": {
+      "compliance": 6.559135969796857e-13,
+      "volume_fraction": 3.297362383136715e-14,
+      "displacement_magnitude": 1.336848321822214e-11,
+      "max_design_change": 2.8622881842466086e-11
+    },
+    "field_error": 5.960464477539063e-08,
+    "phases": {
+      "initial": {
+        "reference": 77.74992868588762,
+        "relative_error": 1.2101627700454821e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.614974027254267e-09
+      },
+      "final": {
+        "reference": 31.85394429981906,
+        "relative_error": 3.0514410853841306e-10,
+        "residual": 2.7505657470172428e-14,
+        "reference_directional_error": 2.4007626049707512e-08
+      }
+    },
+    "max_residual": 9.94344456694935e-11,
+    "solves": 26,
+    "total_iterations": 27486
+  },
+  {
+    "case": "magnitude-bound-q2-matrix_free-CGJacobi-cuda",
+    "history_gaps": {
+      "compliance": 4.576202055604581e-13,
+      "volume_fraction": 1.1379786002407855e-14,
+      "displacement_magnitude": 4.958724656589208e-13,
+      "max_design_change": 2.141620214501927e-13
+    },
+    "field_error": 0.0,
+    "phases": {
+      "initial": {
+        "reference": 77.74992868588762,
+        "relative_error": 1.2337409300418374e-12,
+        "residual": 4.401559504746895e-14,
+        "reference_directional_error": 5.614974027254267e-09
+      },
+      "final": {
+        "reference": 31.85394450922365,
+        "relative_error": 6.86582208613467e-09,
+        "residual": 2.9498394473656396e-14,
+        "reference_directional_error": 2.3479095498113092e-08
+      }
+    },
+    "max_residual": 9.989867412393329e-11,
+    "solves": 26,
+    "total_iterations": 6831
+  }
+]

@@ -112,6 +112,18 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "must contain exactly"):
             load_case(self.write_case(case))
 
+    def test_matrix_free_displacement_operators(self):
+        for fixture in ("objective-portable-cg", "constraint-portable-cg",
+                        "magnitude-objective-2d", "magnitude-2d"):
+            case = json.loads((ROOT / f"cases/elasticity-displacement-{fixture}.json").read_text())
+            case.update(operator_representation="matrix_free_cpu", linear_solver="CGMG")
+            load_case(self.write_case(case))
+            case["discretization"] = {"polynomial_degree": 2}
+            with self.assertRaisesRegex(CaseConfigError, "Q1-only"):
+                load_case(self.write_case(case))
+            case.update(operator_representation="matrix_free", linear_solver="CGJacobi")
+            load_case(self.write_case(case))
+
     def test_displacement_objective_validation(self):
         path = ROOT / "cases/elasticity-displacement-objective-2d.json"
         case = json.loads(path.read_text())
