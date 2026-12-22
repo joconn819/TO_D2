@@ -1,0 +1,74 @@
+{
+  "elasticity-worst-response-constraints-2d": {
+    "compliance": 7.299883691777456e-13,
+    "volume_fraction": 1.662558979376172e-13,
+    "max_design_change": 4.532330066808754e-11,
+    "value": 5.869963752245708e-12,
+    "normalized_residual": 5.898430181783265e-12,
+    "density_max_difference": 0.0
+  },
+  "elasticity-scoped-response-constraints-2d": {
+    "compliance": 3.068864199711503e-11,
+    "volume_fraction": 1.5284995491526843e-12,
+    "max_design_change": 9.37102617726282e-11,
+    "value": 5.703699831893587e-11,
+    "normalized_residual": 4.2604475503082995e-11,
+    "density_max_difference": 0.0
+  },
+  "elasticity-weighted-response-constraints-2d": {
+    "compliance": 9.596213705070141e-13,
+    "volume_fraction": 5.773159728050814e-14,
+    "max_design_change": 3.133049375492192e-11,
+    "value": 1.5333227621817036e-12,
+    "normalized_residual": 1.5346301703370036e-12,
+    "density_max_difference": 0.0
+  },
+  "active-worst": {
+    "compliance": 2.6987540740346374e-14,
+    "volume_fraction": 2.1649348980190553e-15,
+    "max_design_change": 0.0,
+    "value": 4.519520232283351e-14,
+    "normalized_residual": 5.051514762044462e-14,
+    "density_max_difference": 0.0
+  },
+  "reordered-worst": {
+    "compliance": 2.6987540740346374e-14,
+    "volume_fraction": 2.1649348980190553e-15,
+    "max_design_change": 0.0,
+    "value": 4.519520232283351e-14,
+    "normalized_residual": 5.051514762044462e-14,
+    "density_max_difference": 0.0
+  },
+  "active-named": {
+    "compliance": 2.7798641691558952e-14,
+    "volume_fraction": 5.551115123125783e-16,
+    "max_design_change": 0.0,
+    "value": 2.891356195172006e-14,
+    "normalized_residual": 4.1466829969749597e-14,
+    "density_max_difference": 0.0
+  },
+  "reweighted-named": {
+    "compliance": 2.7798641691558952e-14,
+    "volume_fraction": 5.551115123125783e-16,
+    "max_design_change": 0.0,
+    "value": 2.891356195172006e-14,
+    "normalized_residual": 4.1466829969749597e-14,
+    "density_max_difference": 0.0
+  },
+  "mixed-scopes": {
+    "compliance": 2.6729463164960555e-14,
+    "volume_fraction": 1.1102230246251565e-16,
+    "max_design_change": 0.0,
+    "value": 2.887128497099465e-14,
+    "normalized_residual": 4.102359860690552e-14,
+    "density_max_difference": 0.0
+  },
+  "violated-stress": {
+    "compliance": 1.6961519906794478e-10,
+    "volume_fraction": 4.91195972784908e-12,
+    "max_design_change": 1.2278067451632069e-11,
+    "value": 1.086882964409254e-10,
+    "normalized_residual": 1.1069500871485616e-10,
+    "density_max_difference": 0.0
+  }
+}

@@ -66,6 +66,7 @@ DEFAULTS = {
     },
     "load": {
         "aggregation": "weighted_sum",
+        "objective_case": None,
         "vertical_traction": -1.0,
         "vertical_resultant": None,
         "point_force": -1.0,
@@ -2612,8 +2613,9 @@ def load_case(path):
                 resolved["benchmark"] == "cantilever" and
                 resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA" and
                 len(constraints) == 2 and
-                {item.get("type") for item in constraints if isinstance(item, dict)} ==
-                {"displacement_projection", "ks_maximum_von_mises_stress"}):
+                {item.get("type") for item in constraints if isinstance(item, dict)} in (
+                    {"displacement_projection", "ks_maximum_von_mises_stress"},
+                    {"displacement_magnitude", "ks_maximum_von_mises_stress"})):
             raise CaseConfigError(
                 "combined elasticity constraints require one displacement and one stress bound "
                 "on a 2D NAND MMA cantilever"
@@ -2675,9 +2677,6 @@ def load_case(path):
                 "MMA/NAND or SAND_SQP/SAND elasticity with the supported response constraint"
             )
         if displacement_requested and elasticity_displacement_case:
-            if (any(isinstance(item, dict) and item.get("type") == "displacement_magnitude"
-                    for item in constraints) and resolved["load"]["cases"]):
-                raise CaseConfigError("displacement_magnitude currently requires a single load")
             if len(constraints) != 1 and not ks_stress_requested:
                 raise CaseConfigError(
                     "2D elasticity displacement constraints support exactly one inequality"
@@ -2731,11 +2730,10 @@ def load_case(path):
                 resolved["benchmark"] == "cantilever" and
                 resolved["mesh"]["type"] == "generated_rectangle" and
                 resolved["formulation"] == "NAND" and resolved["optimizer"] == "MMA" and
-                resolved["load"]["aggregation"] == "weighted_sum" and
                 not resolved["domain_regions"]):
             raise CaseConfigError(
                 "response constraints with load.cases require a generated 2D NAND "
-                "elasticity MMA cantilever with weighted_sum aggregation"
+                "elasticity MMA cantilever without domain regions"
             )
     for index, constraint in enumerate(constraints):
         label = f"constraints[{index}]"
@@ -2782,6 +2780,22 @@ def load_case(path):
             }
         else:
             expected_fields = {"type", "upper_bound", "scale", "region"}
+        if resolved["physics"] == "elasticity" and resolved["load"]["cases"]:
+            if "load_case" in constraint:
+                name = constraint["load_case"]
+                if (not isinstance(name, str) or "load_aggregation" in constraint or
+                        not any(isinstance(load, dict) and load.get("name") == name
+                                for load in resolved["load"]["cases"])):
+                    raise CaseConfigError(f"{label}.load_case requires one declared name "
+                                          "and cannot be combined with load_aggregation")
+                expected_fields.add("load_case")
+            elif "load_aggregation" in constraint:
+                if constraint["load_aggregation"] not in ("weighted_sum", "worst_case"):
+                    raise CaseConfigError(f"{label}.load_aggregation requires weighted_sum or worst_case")
+                expected_fields.add("load_aggregation")
+            elif resolved["load"]["aggregation"] != "weighted_sum":
+                raise CaseConfigError(f"{label} needs an explicit load_case or load_aggregation "
+                                      "unless the objective uses weighted_sum aggregation")
         if set(constraint) != expected_fields:
             raise CaseConfigError(
                 f"{label} must contain exactly " + ", ".join(sorted(expected_fields))
@@ -3910,20 +3924,27 @@ def load_case(path):
         raise CaseConfigError(
             "load.vertical_resultant is currently supported only for elasticity l_bracket"
         )
-    if resolved["load"]["aggregation"] not in {"weighted_sum", "worst_case"}:
-        raise CaseConfigError(
-            "load.aggregation must be weighted_sum or worst_case"
-        )
+    objective_case = resolved["load"]["objective_case"]
+    aggregation = resolved["load"]["aggregation"]
+    if aggregation == "single":
+        if (resolved["physics"] != "elasticity" or not isinstance(objective_case, str) or
+                not any(isinstance(load, dict) and load.get("name") == objective_case
+                        for load in resolved["load"]["cases"])):
+            raise CaseConfigError("single aggregation requires load.objective_case naming an elasticity load")
+    elif objective_case is not None:
+        raise CaseConfigError("load.objective_case requires single aggregation")
+    elif aggregation not in ("weighted_sum", "worst_case"):
+        raise CaseConfigError("load.aggregation must be weighted_sum or worst_case, "
+                              "or single for a named 2D elasticity objective")
     if resolved["physics"] == "elasticity":
-        if resolved["load"]["aggregation"] == "worst_case" and not (
+        if aggregation in ("worst_case", "single") and not (
                 resolved["dimension"] == 2 and resolved["benchmark"] == "cantilever" and
                 resolved["formulation"] == "NAND" and resolved["run_mode"] == "optimization" and
                 resolved["optimizer"] in {"OC", "MMA"} and
-                len(resolved["load"]["cases"]) >= 2 and not resolved["constraints"] and
-                not resolved["domain_regions"]):
+                len(resolved["load"]["cases"]) >= 2 and not resolved["domain_regions"]):
             raise CaseConfigError(
-                "worst-case elasticity requires a 2D NAND cantilever with OC or MMA, "
-                "multiple loads, and no response constraints or domain regions"
+                "worst-case elasticity or named compliance requires a 2D NAND cantilever with OC or MMA, "
+                "multiple loads, and no domain regions"
             )
         if not _finite_number(material["young_modulus"]) or material["young_modulus"] <= 0:
             raise CaseConfigError("material.young_modulus must be positive and finite")

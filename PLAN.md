@@ -1,5 +1,23 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.C.5 independent load scopes.**
+[Case syntax, adverse controls and archived checks](benchmarks/elasticity-load-scopes.md).
+Named or maximum compliance and separately scoped displacement and stress
+limits now run through 2D native MMA. The 80-update cases pass final
+checks. Intermediate overruns reach 12.61%. A separate final design
+misses stress by 2.34%. Independent finite differences plus a primal
+MMA solve match the first step to 4.95e−8. Two strict trajectory checks
+fail despite identical exported fields. The 32-variable worst-case
+update takes 137.98 s of 138.89 s CUDA wall time. Investigate excessive
+dual reductions under 4.D. Python 476/476. CTest 11+3 Serial and 20+3
+CUDA build pass, including both L-bracket dimensions. Previous Pages
+deployment succeeded. Next implement the Stage 4 A/B example natively
+with separate support faces, traction vectors and a regional KS limit.
+The existing CPU SLSQP reference uses cell-center samples and a KS rate
+of 30/10. At uniform 0.4 the independent responses are 127.21184,
+2.065973 and 27.46576. Retain the 128-cell dense reference cap, the
+one-hour large-run stops and all earlier solver limits.
+
 **December 22 checkpoint — 4.C.3–4 matrix-free displacement.**
 [Operator comparison and reproduction](benchmarks/displacement-iterative.md).
 2D projection and magnitude objectives and bounds now use native CPU Q1
@@ -1061,7 +1079,9 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
-**Stress-problem candidate, December 15.** The user identified the 2D and 3D
+**Historical stress-problem candidate, December 15.** The [corrected 2D study](benchmarks/l-bracket-filtered-stress.md) and [3D sharp replay](benchmarks/l-bracket-3d-case-realization.md) supersede the optimization and realization status in this entry.
+
+The user identified the 2D and 3D
 true-notch L-brackets as strong stress-test candidates. The repository has
 independent reference checks, native constrained 2D cases, and a fixed-geometry
 3D case-file pilot. All seven focused L-bracket CTests pass.

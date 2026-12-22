@@ -22,9 +22,20 @@ def responses(case, density):
             single = dict(case, load={"vertical_traction": load["vertical_traction"],
                                       "patch": load["patch"]})
             values.append(responses(single, density))
-        return {key: float(sum(load["weight"] * value[key]
-                               for load, value in zip(loads, values)))
-                for key in values[0]}
+        def aggregate(key):
+            if key == "compliance":
+                name = case["load"].get("objective_case")
+                mode = case["load"]["aggregation"]
+            else:
+                spec = next(c for c in case["constraints"] if c["type"] == key)
+                name = spec.get("load_case")
+                mode = spec.get("load_aggregation", "weighted_sum")
+            if name:
+                return next(v[key] for load, v in zip(loads, values) if load["name"] == name)
+            if mode == "worst_case":
+                return max(v[key] for v in values)
+            return float(sum(load["weight"]*v[key] for load, v in zip(loads, values)))
+        return {key: aggregate(key) for key in values[0]}
     state = solve_load_case(case, case["load"], density, return_displacement=True)
     u = state["displacement"]
     mesh, mat, opt = case["mesh"], case["material"], case["optimization"]
@@ -32,14 +43,17 @@ def responses(case, density):
     hx, hy = mesh["width"] / nx, mesh["height"] / ny
     young, nu = mat["young_modulus"], mat["poisson_ratio"]
     lam, mu = nu / ((1+nu)*(1-2*nu)), 1/(2*(1+nu))
-    displacement = next(c for c in case["constraints"] if c["type"] == "displacement_projection")
+    displacement = next(c for c in case["constraints"] if c["type"] in ("displacement_projection", "displacement_magnitude"))
     x, y = displacement["point"]["x"] * mesh["width"], displacement["point"]["y"] * mesh["height"]
     ix, iy = min(nx-1, int(x/hx)), min(ny-1, int(y/hy))
     shape, _, _ = _shape(2*(x-ix*hx)/hx-1, 2*(y-iy*hy)/hy-1)
     local = u[_element_dofs(ix, iy, nx)].reshape(4, 2)
-    direction = np.array(displacement["direction"], dtype=float)
-    direction /= np.linalg.norm(direction)
-    projection = float(direction @ (shape @ local))
+    if displacement["type"] == "displacement_magnitude":
+        projection = float(np.linalg.norm(shape @ local))
+    else:
+        direction = np.array(displacement["direction"], dtype=float)
+        direction /= np.linalg.norm(direction)
+        projection = float(direction @ (shape @ local))
     stresses = []
     for j in range(ny):
         for i in range(nx):
@@ -63,7 +77,7 @@ def responses(case, density):
                     stresses.append(np.sqrt(.5*((sx-sy)**2+(sy-sz)**2+(sz-sx)**2)+3*sxy**2))
     parameter = next(c["ks_parameter"] for c in case["constraints"]
                      if c["type"] == "ks_maximum_von_mises_stress")
-    return {"displacement_projection": projection,
+    return {displacement["type"]: projection,
             "ks_maximum_von_mises_stress": float(logsumexp(parameter*np.array(stresses))/parameter),
             "compliance": state["compliance"]}
 

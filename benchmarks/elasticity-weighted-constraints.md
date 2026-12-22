@@ -22,5 +22,5 @@ The [evidence](../docs/assets/data/elasticity-weighted-constraints-20261221/)
 includes per-load reference responses, histories, solve records and resource
 logs. Run the checker with the reference Python environment, the case file
 and the output prefix as documented in the combined-constraints report.
-The comparison is a bounded integration check. Worst-case response
-aggregation and other physics or mesh combinations remain open.
+The comparison is a bounded integration check. The [scope study](elasticity-load-scopes.md) adds named and worst-case
+limits and identifies intermediate stress violations in this weighted run.

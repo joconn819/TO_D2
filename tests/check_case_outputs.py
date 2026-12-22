@@ -1,3 +1,4 @@
+from collections import Counter
 import json
 import math
 import re
@@ -23,17 +24,23 @@ def main(output_prefix):
     assert resolved["physics"] in {"elasticity", "heat"}
     if resolved["name"] == "minimal-cg-elasticity":
         assert resolved["linear_solver"] == "CG"
-    objective_column = "objective" if resolved["physics"] == "heat" else "compliance"
+    response_type = resolved.get("response", {}).get("type")
+    displacement_types = {"displacement_projection", "displacement_magnitude"}
+    objective_column = ("objective" if resolved["physics"] == "heat" or
+                        response_type in displacement_types else "compliance")
     expected_history_header = (
         f"iteration,{objective_column},volume_fraction,max_design_change,"
         "material_interpolation,material_parameter,projection_beta,gray_fraction"
     )
     if resolved["physics"] == "elasticity":
+        displacement_column = ("displacement_magnitude" if response_type == "displacement_magnitude" or
+                               any(c["type"] == "displacement_magnitude"
+                                   for c in resolved.get("constraints", [])) else "displacement_projection")
         expected_history_header += (
             ",beso_local_volume_multiplier_before_update"
             ",beso_local_volume_ks_violation"
             ",beso_local_volume_max_local_fraction"
-            ",displacement_projection,displacement_constraint_residual"
+            f",{displacement_column},displacement_constraint_residual"
         )
     expected_history_header += ",regularization_weight"
     expected_history_columns = len(expected_history_header.split(","))
@@ -233,6 +240,24 @@ def main(output_prefix):
         if (resolved["physics"] == "heat" and
                 resolved.get("response", {}).get("type") == "mean_temperature"):
             expected_roles.add("adjoint_for_temperature_response")
+        elasticity_roles = Counter()
+        if resolved["physics"] == "elasticity" and resolved["dimension"] == 2:
+            loads = resolved.get("load", {}).get("cases") or [{"name": "default"}]
+            limits = list(resolved.get("constraints", []))
+            if response_type in displacement_types:
+                limits.append(resolved["response"])
+            for limit in limits:
+                if limit["type"] in displacement_types:
+                    role = "adjoint_for_displacement_projection"
+                elif limit["type"] == "ks_maximum_von_mises_stress":
+                    role = "adjoint_for_ks_maximum_von_mises_stress"
+                else:
+                    continue
+                elasticity_roles[role] += sum(
+                    limit.get("load_case", load["name"]) == load["name"] for load in loads)
+            if elasticity_roles:
+                elasticity_roles["state_for_compliance"] = len(loads)
+                expected_roles.update(elasticity_roles)
         previous_evaluation = -1
         group = {}
         groups = []
@@ -274,7 +299,17 @@ def main(output_prefix):
         assert groups
         assert groups[0]["optimization_iteration"] == 0
         assert groups[0]["phase"] == "initial_design"
-        assert all(group["roles"] == expected_roles for group in groups)
+        if elasticity_roles:
+            # The elasticity trace assigns a separate evaluation ID to each
+            # solve. Check the requested state and adjoint counts per update.
+            counts = [Counter() for _ in range(completed_iterations+1)]
+            for group in groups:
+                iteration = group["optimization_iteration"]
+                assert 0 <= iteration <= completed_iterations
+                counts[iteration].update(group["roles"])
+            assert all(actual == elasticity_roles for actual in counts)
+        else:
+            assert all(group["roles"] == expected_roles for group in groups)
         if resolved["optimizer"] == "GCMMA":
             candidate_iterations = {
                 group["optimization_iteration"] for group in groups

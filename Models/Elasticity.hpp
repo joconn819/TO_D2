@@ -74,6 +74,19 @@ namespace topd2
     std::string name;
     double weight = 1.0;
     double compliance = 0.0;
+    std::optional<double> displacement;
+    std::optional<double> ks_stress;
+  };
+
+  struct ElasticityLoadScope
+  {
+    std::string load_case;
+    bool worst_case = false;
+
+    bool applies(const std::string &name) const
+    {
+      return load_case.empty() || name == load_case;
+    }
   };
 
   struct ElasticityDisplacementProjectionConstraint2D
@@ -84,6 +97,7 @@ namespace topd2
     double scale = 1.0;
     bool objective = false;
     bool magnitude = false;
+    ElasticityLoadScope scope;
   };
 
   enum class ElasticityKsStressAggregation
@@ -100,6 +114,7 @@ namespace topd2
     bool feasible_line_search = false;
     ElasticityKsStressAggregation aggregation =
       ElasticityKsStressAggregation::conservative_maximum;
+    ElasticityLoadScope scope;
   };
 
   // Center and width are fractions of the 3D cantilever's end-face height and
@@ -665,7 +680,8 @@ namespace topd2
                                  bool report_maximum_von_mises_stress = false,
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
                                    ks_stress_constraint = {},
-                                 bool worst_case_loads = false);
+                                 bool worst_case_loads = false,
+                                 const std::string &objective_case = {});
   ElasticityOptimizationResult optimize_elasticity_cantilever_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

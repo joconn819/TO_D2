@@ -11,29 +11,32 @@ cantilevers. BESO remains an experimental binary-update prototype for
 single-load 2D cantilevers and has not produced a qualified design. See
 [PLAN.md](PLAN.md) for the staged roadmap, evidence, and remaining work.
 
-Named load cases are available for 2D/3D elasticity cantilevers and additive
-heat-source cases in 2D/3D volume-to-sink problems. Heat cases select
-`load.aggregation: weighted_sum` (the default) or `worst_case`; worst-case mode
-minimizes the largest case response and uses that case's sensitivity, selecting
-the first declared case on exact ties. Heat case weights must remain positive
-and sum to one in the input schema, but are ignored in `worst_case` mode.
-Elasticity load cases currently support weighted-sum aggregation only. Heat cases may override the shared top-level sink with a per-case `x_min`
-patch in either dimension; cases without an override inherit the shared patch.
-MMA also supports a named-region mean-temperature upper bound alongside the
-volume bound for single-load thermal-compliance cases in 2D and 3D. For 2D
-assembled Q1 cantilevers, MMA supports a quadrature-sampled KS maximum von Mises
-inequality with compliance objective and volume bound. The current 8×4
-integration result activates the constraint near its bound; independent
-gradient accuracy and mesh refinement remain open. Response constraints with
-multiple loads and broader elasticity response support remain planned.
+Named heat and elasticity loads support weighted sums. In 2D and 3D heat
+and generated 2D NAND cantilevers, `load.aggregation` can also select
+`worst_case`. This uses the largest unweighted response and its gradient,
+with the first declared case winning an exact tie. Supply positive weights
+that sum to one for the weighted control. Heat loads can each override the
+shared x_min sink patch. Assembled generated 2D and 3D heat cases also
+accept [signed boundary fluxes](benchmarks/heat-boundary-flux.md).
+
+A generated 2D cantilever can minimize one load's compliance with
+`load.aggregation` set to `single` and `load.objective_case` set to its
+name. With assembled NAND MMA the shared volume budget can accompany a
+point displacement and a quadrature-sampled KS von Mises limit. Each
+constraint can name its own `load_case` or use `load_aggregation` set to
+`worst_case` or `weighted_sum`. See the [two-load examples and limits](benchmarks/elasticity-load-scopes.md).
+Point projection and magnitude can also be [objectives or bounds with
+matrix-free solvers](benchmarks/displacement-iterative.md). Single-load
+thermal compliance supports a regional mean-temperature upper bound in
+both dimensions.
 
 For 2D heat cases on generated rectangles, `load.sampled_source` can name a
 case-relative CSV grid of nonnegative values. The solver bilinearly
 interpolates the samples over the physical rectangle and adds them to the
 uniform heat source and any named source regions. The runner copies the CSV
 beside the resolved case so archived runs can be replayed. Inputs are limited
-to 4,096 samples and 256 KiB; sampled sources on imported meshes and 3D remain
-planned. See [`cases/heat-sampled-source-2d.json`](cases/heat-sampled-source-2d.json)
+to 4,096 samples and 256 KiB. Generated boxes support 3D sampled sources
+using z-layered grids and trilinear interpolation. See [`cases/heat-sampled-source-2d.json`](cases/heat-sampled-source-2d.json)
 for a CPU/CUDA integration example and the [results page](https://joconn819.github.io/TO_D2/results.html#sampled-heat-source-2d)
 for its no-sample control comparison.
 

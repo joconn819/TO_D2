@@ -1608,6 +1608,24 @@ namespace
     return result;
   }
 
+  topd2::ElasticityLoadScope response_scope(const boost::property_tree::ptree &item)
+  {
+    const auto name = item.get_optional<std::string>("load_case");
+    const auto aggregation = item.get_optional<std::string>("load_aggregation");
+    if ((name && (name->empty() || aggregation)) ||
+        (aggregation && *aggregation != "weighted_sum" && *aggregation != "worst_case"))
+      throw std::invalid_argument("invalid response load selection");
+    return {name.get_value_or(""), aggregation && *aggregation == "worst_case"};
+  }
+
+  std::string scope_json(const topd2::ElasticityLoadScope &scope)
+  {
+    if (!scope.load_case.empty())
+      return ", \"load_case\": \"" + scope.load_case + "\"";
+    return scope.worst_case ? ", \"load_aggregation\": \"worst_case\"" :
+                              ", \"load_aggregation\": \"weighted_sum\"";
+  }
+
   std::optional<topd2::ElasticityDisplacementProjectionConstraint2D>
   elasticity_displacement_constraint(
     const std::unordered_map<std::string, std::string> &options)
@@ -1648,6 +1666,7 @@ namespace
         constraint.direction[0] = component++->second.get_value<double>();
         constraint.direction[1] = component->second.get_value<double>();
       }
+    constraint.scope = response_scope(*item);
     constraint.objective = objective != options.end();
     constraint.upper_bound = constraint.objective ? 0.0 : item->get<double>("upper_bound");
     constraint.scale = item->get<double>("scale");
@@ -1706,6 +1725,7 @@ namespace
     topd2::ElasticityKsMaximumStressConstraint2D constraint;
     constraint.upper_bound = item->get<double>("upper_bound");
     constraint.scale = item->get<double>("scale");
+    constraint.scope = response_scope(*item);
     constraint.ks_parameter = item->get<double>("ks_parameter");
     return constraint;
   }
@@ -2009,7 +2029,8 @@ namespace
 
   void append_ks_stress_constraint_summary(
     const std::filesystem::path &output_prefix,
-    const topd2::ElasticityOptimizationResult &result)
+    const topd2::ElasticityOptimizationResult &result,
+    const std::string &scope, const bool independently_reanalyzed)
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -2039,10 +2060,11 @@ namespace
                << ", \"scale\": "
                << result.ks_maximum_von_mises_constraint_scale
                << ", \"ks_parameter\": "
-               << result.ks_maximum_von_mises_constraint_parameter
-               << ", \"independent_state_reanalysis_relative_gap\": "
-               << result.ks_maximum_von_mises_state_reanalysis_relative_gap
-               << ", \"total_design_sensitivity_available\": true, "
+               << result.ks_maximum_von_mises_constraint_parameter << scope;
+    if (independently_reanalyzed)
+      constraint << ", \"independent_state_reanalysis_relative_gap\": "
+                 << result.ks_maximum_von_mises_state_reanalysis_relative_gap;
+    constraint << ", \"total_design_sensitivity_available\": true, "
                   "\"sampling\": \"state_solver_quadrature_points\"}]";
     if (result.has_displacement_constraint)
       {
@@ -2153,7 +2175,9 @@ namespace
       nullptr,
     const std::vector<double> &sand_load_case_compliances = {},
     const std::vector<double> &sand_load_case_pde_residuals = {},
-    const bool displacement_magnitude = false)
+    const bool displacement_magnitude = false,
+    const std::string &displacement_scope = {},
+    const std::string &objective_case = {})
   {
     const std::filesystem::path path =
       output_prefix.string() + ".optimization.json";
@@ -2460,6 +2484,8 @@ namespace
              << load_case_aggregation << "\"";
     else if (!initial_load_cases.empty())
       output << ",\n  \"load_case_aggregation\": \"weighted_sum\"";
+    if (!objective_case.empty())
+      output << ",\n  \"objective_case\": \"" << objective_case << "\"";
     if (!initial_load_cases.empty() &&
         initial_load_cases.size() == final_load_cases.size())
       {
@@ -2474,6 +2500,12 @@ namespace
                    << "\", \"weight\": " << final.weight
                    << ", \"initial_compliance\": " << initial.compliance
                    << ", \"final_compliance\": " << final.compliance;
+            if (initial_load_cases.size() > 1 && initial.displacement && final.displacement)
+              output << ", \"initial_displacement\": " << *initial.displacement
+                     << ", \"final_displacement\": " << *final.displacement;
+            if (initial_load_cases.size() > 1 && initial.ks_stress && final.ks_stress)
+              output << ", \"initial_ks_stress\": " << *initial.ks_stress
+                     << ", \"final_ks_stress\": " << *final.ks_stress;
             if (i < sand_load_case_compliances.size())
               {
                 const double sand_compliance = sand_load_case_compliances[i];
@@ -2529,7 +2561,7 @@ namespace
              << final_displacement_constraint_residual
              << ", \"upper_bound\": "
              << displacement_constraint_upper_bound
-             << ", \"scale\": " << displacement_constraint_scale << "}]";
+             << ", \"scale\": " << displacement_constraint_scale << displacement_scope << "}]";
     if (!beso_candidate_reanalysis.empty())
       {
         output << ",\n  \"beso_candidate_reanalysis\": [";
@@ -4771,13 +4803,17 @@ int main(int argc, char **argv)
       const std::string elasticity_aggregation =
         options.count("--elasticity-case-aggregation") ?
           required(options, "--elasticity-case-aggregation") : "weighted_sum";
-      if (elasticity_aggregation != "weighted_sum" &&
-          elasticity_aggregation != "worst_case")
-        throw std::invalid_argument("elasticity case aggregation must be weighted_sum or worst_case");
       const bool worst_case_elasticity = elasticity_aggregation == "worst_case";
-      if (worst_case_elasticity &&
-          (physics != "elasticity" || dimension != 2 || benchmark != "cantilever"))
-        throw std::invalid_argument("worst-case elasticity currently requires a 2D cantilever");
+      const auto objective_case = options.count("--elasticity-objective-case") ?
+        required(options, "--elasticity-objective-case") : std::string{};
+      if ((elasticity_aggregation == "single") != !objective_case.empty() ||
+          (elasticity_aggregation != "weighted_sum" && !worst_case_elasticity &&
+           elasticity_aggregation != "single"))
+        throw std::invalid_argument("invalid elasticity objective aggregation or named case");
+      if (elasticity_aggregation != "weighted_sum" &&
+          (physics != "elasticity" || dimension != 2 || benchmark != "cantilever" ||
+           formulation != topd2::OptimizationFormulation::nand))
+        throw std::invalid_argument("selected elasticity objectives require a 2D NAND cantilever");
       if ((!elasticity_load_cases.empty() && dimension != 2) ||
           (!elasticity_load_cases_3d.empty() && dimension != 3) ||
           (benchmark != "cantilever" &&
@@ -4805,6 +4841,10 @@ int main(int argc, char **argv)
             std::optional<topd2::DisplacementObjective3D>{};
           const auto ks_stress_constraint =
             elasticity_ks_maximum_stress_constraint(options);
+          const std::string displacement_scope = displacement_constraint &&
+            elasticity_load_cases.size() > 1 ? scope_json(displacement_constraint->scope) : "";
+          const std::string stress_scope = ks_stress_constraint &&
+            elasticity_load_cases.size() > 1 ? scope_json(ks_stress_constraint->scope) : "";
           const auto selected_design_filter = options.find("--design-filter");
           if (displacement_constraint &&
               (dimension != 2 || benchmark != "cantilever" ||
@@ -5190,7 +5230,7 @@ int main(int argc, char **argv)
               geometry_2d, selected_on_the_fly_filter(options), checkpoint,
               beso_options, design_regions, displacement_constraint,
               report_maximum_von_mises_stress,
-              ks_stress_constraint, worst_case_elasticity);
+              ks_stress_constraint, worst_case_elasticity, objective_case);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =
@@ -5199,6 +5239,31 @@ int main(int argc, char **argv)
           const auto output_start = Clock::now();
           topd2::write_elasticity_optimization_history_csv(
             result, output_prefix.string() + ".csv");
+          if (!elasticity_sand && elasticity_load_cases.size() > 1 &&
+              (result.has_displacement_constraint || result.has_ks_maximum_von_mises_constraint))
+            {
+              std::ofstream history(output_prefix.string() + ".response-constraints.csv");
+              history << "iteration,type,value,upper_bound,scale,normalized_residual\n"
+                      << std::setprecision(17);
+              for (const auto &row : result.history)
+                {
+                  if (result.has_displacement_constraint)
+                    history << row.iteration << ',' << (result.has_displacement_magnitude_constraint ?
+                      "displacement_magnitude" : "displacement_projection") << ','
+                      << row.displacement_projection << ',' << result.displacement_constraint_upper_bound
+                      << ',' << result.displacement_constraint_scale << ','
+                      << row.displacement_constraint_residual << '\n';
+                  if (result.has_ks_maximum_von_mises_constraint)
+                    history << row.iteration << ",ks_maximum_von_mises_stress,"
+                      << row.ks_maximum_von_mises_stress << ','
+                      << result.ks_maximum_von_mises_constraint_upper_bound << ','
+                      << result.ks_maximum_von_mises_constraint_scale << ','
+                      << row.ks_maximum_von_mises_constraint_residual << '\n';
+                }
+              history.close();
+              if (!history)
+                throw std::runtime_error("cannot write elasticity response constraint history");
+            }
           if (!result.linear_solve_history.empty())
             topd2::write_elasticity_linear_solve_history_csv(
               result, output_prefix.string() + ".linear-solves.csv");
@@ -5305,7 +5370,7 @@ int main(int argc, char **argv)
               sand_result.load_case_compliances,
             elasticity_load_cases.empty() ? std::vector<double>{} :
               sand_result.load_case_pde_residual_inf,
-            result.has_displacement_magnitude_constraint);
+            result.has_displacement_magnitude_constraint, displacement_scope, objective_case);
           if (result.has_displacement_objective)
             {
               const auto path = output_prefix.string() + ".optimization.json";
@@ -5334,7 +5399,8 @@ int main(int argc, char **argv)
             append_reported_von_mises_metric(
               output_prefix, result.maximum_von_mises_stress);
           if (result.has_ks_maximum_von_mises_constraint)
-            append_ks_stress_constraint_summary(output_prefix, result);
+            append_ks_stress_constraint_summary(output_prefix, result, stress_scope,
+                                                sand_has_independent_nand_reanalysis);
           const double output_seconds =
             std::chrono::duration<double>(Clock::now() - output_start).count();
           write_application_timing_json(output_prefix,
@@ -5389,7 +5455,7 @@ int main(int argc, char **argv)
                       << ",\"upper_bound\":"
                       << result.displacement_constraint_upper_bound
                       << ",\"scale\":" << result.displacement_constraint_scale
-                      << '}';
+                      << displacement_scope << '}';
           if (result.has_ks_maximum_von_mises_constraint)
             std::cout << (result.has_displacement_constraint ? ",{\"type\":" :
                            ",\"response_constraints\":[{\"type\":")
@@ -5404,10 +5470,12 @@ int main(int argc, char **argv)
                       << ",\"scale\":"
                       << result.ks_maximum_von_mises_constraint_scale
                       << ",\"ks_parameter\":"
-                      << result.ks_maximum_von_mises_constraint_parameter
-                      << ",\"independent_state_reanalysis_relative_gap\":"
-                      << result.ks_maximum_von_mises_state_reanalysis_relative_gap
-                      << ",\"total_design_sensitivity_available\":true,"
+                      << result.ks_maximum_von_mises_constraint_parameter << stress_scope;
+          if (result.has_ks_maximum_von_mises_constraint && sand_has_independent_nand_reanalysis)
+            std::cout << ",\"independent_state_reanalysis_relative_gap\":"
+                      << result.ks_maximum_von_mises_state_reanalysis_relative_gap;
+          if (result.has_ks_maximum_von_mises_constraint)
+            std::cout << ",\"total_design_sensitivity_available\":true,"
                          "\"sampling\":\"state_solver_quadrature_points\"}";
           if (result.has_displacement_constraint ||
               result.has_ks_maximum_von_mises_constraint)

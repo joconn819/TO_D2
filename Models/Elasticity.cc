@@ -1872,7 +1872,8 @@ namespace topd2
                                 const bool report_maximum_von_mises_stress,
                                 const std::optional<ElasticityKsMaximumStressConstraint2D> &
                                   ks_stress_constraint,
-                                const bool worst_case_loads)
+                                const bool worst_case_loads,
+                                 const std::string &objective_case)
     {
       const bool checkpoint_enabled = !checkpoint.checkpoint_file.empty() ||
                                       !checkpoint.resume_file.empty();
@@ -1908,9 +1909,6 @@ namespace topd2
           (ks_stress_constraint || !domain_regions.empty() || load_cases.size() != 1))
         throw std::invalid_argument(
           "displacement objective requires one load and no response constraints or domain regions");
-      if (displacement_constraint && displacement_constraint->magnitude &&
-          load_cases.size() != 1)
-        throw std::invalid_argument("displacement magnitude requires one load");
       if (ks_stress_constraint &&
           !(std::isfinite(ks_stress_constraint->upper_bound) &&
             std::isfinite(ks_stress_constraint->scale) &&
@@ -2286,8 +2284,13 @@ namespace topd2
         if (ks_stress_constraint)
           evaluation.ks_von_mises_density_sensitivities.assign(n_cells, 0.0);
         current_load_case_responses.clear();
+        const ElasticityLoadScope objective_scope{objective_case, worst_case_loads};
         for (const auto &load_case : load_cases)
           {
+            const bool use_displacement = displacement_constraint &&
+              displacement_constraint->scope.applies(load_case.name);
+            const bool use_stress = ks_stress_constraint &&
+              ks_stress_constraint->scope.applies(load_case.name);
             auto load_evaluation = solve_density_cantilever(
               subdivisions_x, subdivisions_y, young_modulus, poisson_ratio,
               load_case.vertical_traction, current_penalty, void_fraction,
@@ -2295,55 +2298,54 @@ namespace topd2
               material_interpolation, current_ramp_parameter, load_case.patch,
               polynomial_degree, domain, {},
               beso_options.candidate_reanalysis_count > 0,
-              displacement_constraint,
+              use_displacement ? displacement_constraint : std::nullopt,
               report_maximum_von_mises_stress,
-              ks_stress_constraint ?
+              use_stress ?
                 ks_stress_constraint->ks_parameter : 0.0,
               role_mapping.material_scales, role_mapping.poisson_ratios,
               load_case.body_force ? &*load_case.body_force : nullptr);
-            const bool selected_worst_case = worst_case_loads &&
-              (current_load_case_responses.empty() ||
-               load_evaluation.compliance > evaluation.compliance);
-            if (worst_case_loads)
-              {
-                if (selected_worst_case)
-                  {
-                    evaluation.compliance = load_evaluation.compliance;
-                    evaluation.sensitivities = load_evaluation.sensitivities;
-                  }
-              }
-            else
-              {
-                evaluation.compliance += load_case.weight * load_evaluation.compliance;
-                for (unsigned int i = 0; i < n_cells; ++i)
-                  evaluation.sensitivities[i] += load_case.weight *
-                    load_evaluation.sensitivities[i];
-              }
+            // Each response selects its own value and matching total gradient.
+            // Start with the first load even for negative projections. Exact
+            // ties retain the first declared load's subgradient.
+            auto accumulate = [&](const ElasticityLoadScope &scope,
+                                  const double value, const std::vector<double> &gradient,
+                                  double &aggregate, std::vector<double> &derivative) {
+              if (!scope.applies(load_case.name))
+                return;
+              if (scope.worst_case || !scope.load_case.empty())
+                {
+                  if (!scope.worst_case || current_load_case_responses.empty() ||
+                      value > aggregate)
+                    {
+                      aggregate = value;
+                      derivative = gradient;
+                    }
+                  return;
+                }
+              aggregate += load_case.weight * value;
+              for (unsigned int i = 0; i < n_cells; ++i)
+                derivative[i] += load_case.weight * gradient[i];
+            };
+            accumulate(objective_scope, load_evaluation.compliance,
+                       load_evaluation.sensitivities, evaluation.compliance,
+                       evaluation.sensitivities);
             evaluation.maximum_von_mises_stress = std::max(
               evaluation.maximum_von_mises_stress,
               load_evaluation.maximum_von_mises_stress);
-            if (ks_stress_constraint)
-              {
-                evaluation.ks_maximum_von_mises_stress += load_case.weight *
-                  load_evaluation.ks_maximum_von_mises_stress;
-                for (unsigned int i = 0; i < n_cells; ++i)
-                  evaluation.ks_von_mises_density_sensitivities[i] +=
-                    load_case.weight *
-                    load_evaluation.ks_von_mises_density_sensitivities[i];
-                evaluation.ks_von_mises_adjoint_solve =
-                  load_evaluation.ks_von_mises_adjoint_solve;
-              }
+            if (use_stress)
+              accumulate(ks_stress_constraint->scope,
+                         load_evaluation.ks_maximum_von_mises_stress,
+                         load_evaluation.ks_von_mises_density_sensitivities,
+                         evaluation.ks_maximum_von_mises_stress,
+                         evaluation.ks_von_mises_density_sensitivities);
+            if (use_displacement)
+              accumulate(displacement_constraint->scope,
+                         load_evaluation.displacement_projection,
+                         load_evaluation.displacement_projection_sensitivities,
+                         evaluation.displacement_projection,
+                         evaluation.displacement_projection_sensitivities);
             evaluation.state_solve = load_evaluation.state_solve;
             evaluation.dofs = load_evaluation.dofs;
-          if (displacement_constraint)
-            {
-              evaluation.displacement_projection += load_case.weight *
-                load_evaluation.displacement_projection;
-              for (unsigned int i = 0; i < n_cells; ++i)
-                evaluation.displacement_projection_sensitivities[i] +=
-                  load_case.weight *
-                  load_evaluation.displacement_projection_sensitivities[i];
-            }
             if (beso_options.candidate_reanalysis_count > 0)
               {
                 evaluation.state_solution =
@@ -2359,24 +2361,26 @@ namespace topd2
                 evaluation.captured_unit_cell_matrices =
                   std::move(load_evaluation.captured_unit_cell_matrices);
               }
-            current_load_case_responses.push_back(
-              {load_case.name, load_case.weight, load_evaluation.compliance});
-            linear_solve_history.push_back({linear_solve_evaluation++,
-                                            linear_solve_optimization_iteration,
-                                            linear_solve_phase,
-                                            load_evaluation.state_solve});
-          if (displacement_constraint)
-            linear_solve_history.push_back({linear_solve_evaluation++,
-                                            linear_solve_optimization_iteration,
-                                            linear_solve_phase,
-                                            load_evaluation.displacement_adjoint_solve,
-                                            "adjoint_for_displacement_projection"});
-          if (ks_stress_constraint)
-            linear_solve_history.push_back({linear_solve_evaluation++,
-                                            linear_solve_optimization_iteration,
-                                            linear_solve_phase,
-                                            load_evaluation.ks_von_mises_adjoint_solve,
-                                            "adjoint_for_ks_maximum_von_mises_stress"});
+            ElasticityLoadCaseResponse response{
+              load_case.name, load_case.weight, load_evaluation.compliance, {}, {}};
+            auto record_solve = [&](const auto &solve, const std::string &role) {
+              linear_solve_history.push_back({linear_solve_evaluation++,
+                linear_solve_optimization_iteration, linear_solve_phase, solve, role});
+            };
+            record_solve(load_evaluation.state_solve, "state_for_compliance");
+            if (use_displacement)
+              {
+                response.displacement = load_evaluation.displacement_projection;
+                record_solve(load_evaluation.displacement_adjoint_solve,
+                             "adjoint_for_displacement_projection");
+              }
+            if (use_stress)
+              {
+                response.ks_stress = load_evaluation.ks_maximum_von_mises_stress;
+                record_solve(load_evaluation.ks_von_mises_adjoint_solve,
+                             "adjoint_for_ks_maximum_von_mises_stress");
+              }
+            current_load_case_responses.push_back(std::move(response));
           }
         if (displacement_constraint && displacement_constraint->objective)
           {
@@ -5246,7 +5250,8 @@ namespace topd2
                                  const bool report_maximum_von_mises_stress,
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
                                    ks_stress_constraint,
-                                 const bool worst_case_loads)
+                                 const bool worst_case_loads,
+                                 const std::string &objective_case)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -5372,15 +5377,28 @@ namespace topd2
           optimizer_type != OptimizerType::moving_asymptotes)))
       throw std::invalid_argument(
         "sampled body force requires single-load OC/MMA without regions or response constraints");
-    if (worst_case_loads &&
-        (active_load_cases.size() < 2 ||
-         (optimizer_type != OptimizerType::optimality_criteria &&
+    auto validate_scope = [&](const ElasticityLoadScope &scope) {
+      if (scope.worst_case || !scope.load_case.empty())
+        {
+          if (active_load_cases.size() < 2 ||
+              (scope.worst_case && !scope.load_case.empty()) ||
+              std::none_of(active_load_cases.begin(), active_load_cases.end(),
+                [&](const auto &load) { return scope.applies(load.name); }))
+            throw std::invalid_argument("invalid elasticity response load scope");
+        }
+    };
+    validate_scope({objective_case, worst_case_loads});
+    if (displacement_constraint)
+      validate_scope(displacement_constraint->scope);
+    if (ks_stress_constraint)
+      validate_scope(ks_stress_constraint->scope);
+    if ((worst_case_loads || !objective_case.empty()) &&
+        ((optimizer_type != OptimizerType::optimality_criteria &&
           optimizer_type != OptimizerType::moving_asymptotes) ||
-         displacement_constraint || ks_stress_constraint ||
          !domain_regions.empty() || !checkpoint.checkpoint_file.empty() ||
          !checkpoint.resume_file.empty()))
       throw std::invalid_argument(
-        "worst-case elasticity requires multiple loads, OC or MMA, and no response constraints, regions, or checkpoint");
+        "selected elasticity objectives require multiple loads, OC or MMA, and no regions or checkpoint");
     if (topd2::is_binary_design_optimizer(optimizer_type))
       {
         if (active_load_cases.size() != 1)
@@ -5434,7 +5452,7 @@ namespace topd2
                                                           displacement_constraint,
                                                           report_maximum_von_mises_stress,
                                                           ks_stress_constraint,
-                                                          worst_case_loads);
+                                                          worst_case_loads, objective_case);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -5472,7 +5490,7 @@ namespace topd2
                                                         displacement_constraint,
                                                         report_maximum_von_mises_stress,
                                                         ks_stress_constraint,
-                                                        worst_case_loads);
+                                                        worst_case_loads, objective_case);
   }
 
   void

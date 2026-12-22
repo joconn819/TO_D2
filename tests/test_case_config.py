@@ -652,6 +652,43 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "weighted_sum aggregation"):
             load_case(self.write_case(data))
 
+    def test_named_load_explanations(self):
+        from case_explanation import explain_model
+        case = load_case(ROOT / "cases/elasticity-scoped-response-constraints-2d.json")
+        a, b = explain_model(case)["physical_geometry"]["loads"]
+        self.assertEqual([a["objective_coefficient"], b["objective_coefficient"]], [1, 0])
+        self.assertEqual([v["type"] for v in a["response_limits"]], ["ks_maximum_von_mises_stress"])
+        self.assertEqual([v["type"] for v in b["response_limits"]], ["displacement_magnitude"])
+        heat = load_case(ROOT / "cases/heat-case-boundary-flux-3d.json")
+        bottom, top = explain_model(heat)["physical_geometry"]["loads"]
+        self.assertAlmostEqual(sum(bottom["boundary_heat_input"].values()), 1.5)
+        self.assertAlmostEqual(sum(top["boundary_heat_input"].values()), .6825)
+
+    def test_named_and_worst_case_elasticity_limits(self):
+        case = json.loads((ROOT / "cases/elasticity-scoped-response-constraints-2d.json").read_text())
+        load_case(self.write_case(case))
+        for name in ("absent", "", None, []):
+            case["load"]["objective_case"] = name
+            with self.subTest(name=name), self.assertRaisesRegex(CaseConfigError, "objective_case"):
+                load_case(self.write_case(case))
+        case["load"]["objective_case"] = "upper"
+        for name in ("absent", "", None, []):
+            case["constraints"][0]["load_case"] = name
+            with self.subTest(name=name), self.assertRaisesRegex(CaseConfigError, "load_case"):
+                load_case(self.write_case(case))
+        case = json.loads((ROOT / "cases/elasticity-worst-response-constraints-2d.json").read_text())
+        case["load"]["aggregation"] = "worst_case"
+        load_case(self.write_case(case))
+        case["constraints"][0]["load_aggregation"] = "weighted_sum"
+        load_case(self.write_case(case))
+        case["constraints"][0]["load_case"] = "upper"
+        with self.assertRaisesRegex(CaseConfigError, "cannot be combined"):
+            load_case(self.write_case(case))
+        del case["constraints"][0]["load_case"]
+        case["constraints"][0]["load_aggregation"] = "sum"
+        with self.assertRaisesRegex(CaseConfigError, "load_aggregation"):
+            load_case(self.write_case(case))
+
     def test_rejects_mean_temperature_as_an_elasticity_constraint(self):
         data = self.displacement_constraint_case()
         data["constraints"] = [{

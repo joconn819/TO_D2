@@ -63,10 +63,25 @@ def _generated_geometry(case, axes):
                  "face_cell_indices_inclusive": {
                      a: face_cells(a, span) for a, span in ranges.items()}}
                 for ranges in sinks]
+            if item.get("boundary_fluxes"):
+                import math
+                details["boundary_heat_input"] = {
+                    face: flux * math.prod(size[a] for a in axes if a != face[0])
+                    for face, flux in item["boundary_fluxes"].items()}
             details["sources"] = {r["name"]: physical(r["bounds"])
                                   for r in item.get("source_regions", [])}
         elif benchmark == "cantilever":
             patch = item.get("patch", load["patch"])
+            details["vertical_traction"] = item["vertical_traction"]
+            if load["cases"]:
+                details["objective_coefficient"] = (
+                    float(item["name"] == load["objective_case"])
+                    if load["aggregation"] == "single" else
+                    item["weight"] if load["aggregation"] == "weighted_sum" else "candidate_maximum")
+                details["response_limits"] = [
+                    {**c, **({"load_aggregation": c.get("load_aggregation", "weighted_sum")}
+                             if "load_case" not in c else {})}
+                    for c in case["constraints"] if c.get("load_case", item["name"]) == item["name"]]
             details["clamp_x"] = bounds["x"][0]
             details["traction_x"] = bounds["x"][1]
             details["traction_ranges"] = physical({a: interval(patch, a) for a in axes[1:]})
@@ -116,8 +131,9 @@ def explain_model(case):
             )
         if case["load"].get("boundary_fluxes"):
             conventions["boundary_fluxes"] = (
-                "Constant heat flux per unit boundary length on each selected full "
-                "face. Positive values enter the domain. The sink is on x_min."
+                "Constant heat flux per unit boundary " +
+                ("area" if case["dimension"] == 3 else "length") +
+                " on each selected full face. Positive values enter the domain. The sink is on x_min."
             )
         if case["response"]["type"] == "displacement_projection":
             conventions["displacement_objective"] = (
