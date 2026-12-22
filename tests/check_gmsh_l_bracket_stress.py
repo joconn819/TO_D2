@@ -3,12 +3,37 @@
 import argparse
 import csv
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+
+def check_compliance(executable, directory):
+    case = json.loads((ROOT / 'cases/l-bracket-40x40-realization.json').read_text())
+    case['mesh']['file'] = os.path.relpath(ROOT / 'cases' / case['mesh']['file'], directory)
+    case['realization']['enabled'] = False
+    case['optimization']['iterations'] = 4
+    for tolerance, count, reason in ((.3, 1, 'change_tolerance'), (0., 4, 'iteration_limit')):
+        case['name'] = f'change-{count}'
+        case['optimization']['change_tolerance'] = tolerance
+        path = directory / (case['name'] + '.json')
+        path.write_text(json.dumps(case))
+        subprocess.run([sys.executable, str(ROOT / 'tools/topd2.py'), 'run', str(path),
+                        '--executable', executable, '--output-dir', directory],
+                       check=True, stdout=subprocess.DEVNULL, timeout=60)
+        result = json.loads(path.with_suffix('.optimization.json').read_text())
+        assert (result['iterations'], result['stop_reason']) == (count, reason)
+        with path.with_suffix('.history.csv').open() as stream:
+            rows = list(csv.DictReader(stream))
+        assert len(rows) == count + 1
+        # The objective uses the full budget here. A raw-area gradient
+        # misses the target from the very first filtered MMA update.
+        assert all(abs(float(row['volume_fraction']) - .4) < 1e-9 for row in rows)
 
 
 def main():
@@ -20,6 +45,7 @@ def main():
                         str(ROOT / 'cases/l-bracket-20x20-ks-stress.json'),
                         '--executable', args.executable, '--output-dir', directory],
                        check=True, stdout=subprocess.DEVNULL)
+        check_compliance(args.executable, Path(directory))
         prefix = Path(directory) / 'l-bracket-20x20-ks-stress'
         result = json.loads(Path(str(prefix) + '.optimization.json').read_text())
         with Path(str(prefix) + '.history.csv').open() as stream:

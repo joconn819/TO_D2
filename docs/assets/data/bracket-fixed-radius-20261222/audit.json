@@ -1,0 +1,273 @@
+{
+  "backend_comparison": {
+    "40": {
+      "mask_disagreements": 0,
+      "maximum_density_difference": 7.451994576967991e-11,
+      "relative_compliance_difference": 3.2573943542502093e-13
+    },
+    "80": {
+      "mask_disagreements": 0,
+      "maximum_density_difference": 0.0016101555016495572,
+      "relative_compliance_difference": 2.009824036086627e-07
+    },
+    "160": {
+      "mask_disagreements": 2,
+      "maximum_density_difference": 0.003433173395478606,
+      "relative_compliance_difference": 2.7562240256795434e-07
+    }
+  },
+  "serial": {
+    "40": {
+      "final": {
+        "iteration": 77.0,
+        "compliance": 131.6472211073938,
+        "volume_fraction": 0.39999999999999813,
+        "max_design_change": 0.009711859421518865,
+        "relative_solve_residual": 8.68952745440387e-13
+      },
+      "density": {
+        "peak_cell_xy": [
+          15,
+          16
+        ],
+        "compliance": 131.64722110785692,
+        "free_residual": 1.311976100930756e-12,
+        "force_imbalance": 1.965094753586527e-12,
+        "peak_pa": 18731416.967644554,
+        "interior_peak_pa": 10143875.766536288
+      },
+      "solid": {
+        "peak_cell_xy": [
+          15,
+          16
+        ],
+        "compliance": 108.57682243134963,
+        "free_residual": 1.117248609332672e-12,
+        "force_imbalance": 5.361266985914881e-12,
+        "peak_pa": 17093886.236722704,
+        "interior_peak_pa": 9008561.60172232
+      },
+      "retained": 431,
+      "solid_fraction": 0.4208984375,
+      "solid_within_budget": false,
+      "maximum_relative_gap": 1.5307088929716883e-11,
+      "maximum_volume_error": 3.3306690738754696e-15,
+      "maximum_state_residual": 9.189104178765506e-13
+    },
+    "80": {
+      "final": {
+        "iteration": 159.0,
+        "compliance": 131.87513950189677,
+        "volume_fraction": 0.40000000000000646,
+        "max_design_change": 0.007886450042054571,
+        "relative_solve_residual": 2.2166490078524014e-12
+      },
+      "density": {
+        "peak_cell_xy": [
+          31,
+          32
+        ],
+        "compliance": 131.87513950402536,
+        "free_residual": 4.2556190057160986e-12,
+        "force_imbalance": 1.0933476346508542e-11,
+        "peak_pa": 25879764.06383079,
+        "interior_peak_pa": 10859653.515838888
+      },
+      "solid": {
+        "peak_cell_xy": [
+          31,
+          32
+        ],
+        "compliance": 106.98841114565178,
+        "free_residual": 3.2131489692136233e-12,
+        "force_imbalance": 2.116418151842936e-11,
+        "peak_pa": 23161193.988734685,
+        "interior_peak_pa": 9458305.008251226
+      },
+      "retained": 1680,
+      "solid_fraction": 0.41015625,
+      "solid_within_budget": false,
+      "maximum_relative_gap": 1.848587949382363e-11,
+      "maximum_volume_error": 7.438494264988549e-15,
+      "maximum_state_residual": 2.3392225824857556e-12,
+      "restriction_to_previous_grid": {
+        "mean_absolute_density_difference": 0.05268108334587001,
+        "maximum_absolute_density_difference": 0.3527609255884009,
+        "threshold_0_5_agreement_fraction": 0.94921875,
+        "coarse_threshold_solid_cells": 420,
+        "transferred_fine_threshold_solid_cells": 438
+      }
+    },
+    "160": {
+      "final": {
+        "iteration": 448.0,
+        "compliance": 132.61660641373416,
+        "volume_fraction": 0.39999999999997954,
+        "max_design_change": 0.009049682032263973,
+        "relative_solve_residual": 6.03425585487829e-12
+      },
+      "density": {
+        "peak_cell_xy": [
+          63,
+          64
+        ],
+        "compliance": 132.61660642266537,
+        "free_residual": 1.3505280623690304e-11,
+        "force_imbalance": 4.2626568941273035e-11,
+        "peak_pa": 35129874.95325994,
+        "interior_peak_pa": 10531121.957956893
+      },
+      "solid": {
+        "peak_cell_xy": [
+          63,
+          64
+        ],
+        "compliance": 106.98303513911002,
+        "free_residual": 1.098639718854625e-11,
+        "force_imbalance": 8.563327824617772e-11,
+        "peak_pa": 31740043.460464537,
+        "interior_peak_pa": 9205394.895212563
+      },
+      "retained": 6665,
+      "solid_fraction": 0.40679931640625,
+      "solid_within_budget": false,
+      "maximum_relative_gap": 2.8851276923091973e-10,
+      "maximum_volume_error": 2.325917236589703e-14,
+      "maximum_state_residual": 6.410748419212435e-12,
+      "restriction_to_previous_grid": {
+        "mean_absolute_density_difference": 0.020365578155396108,
+        "maximum_absolute_density_difference": 0.16689144367243697,
+        "threshold_0_5_agreement_fraction": 0.9833984375,
+        "coarse_threshold_solid_cells": 1659,
+        "transferred_fine_threshold_solid_cells": 1675
+      }
+    }
+  },
+  "cuda": {
+    "40": {
+      "final": {
+        "iteration": 77.0,
+        "compliance": 131.6472211073509,
+        "volume_fraction": 0.4000000000000004,
+        "max_design_change": 0.009711859378700338,
+        "relative_solve_residual": 7.494546283340152e-13
+      },
+      "density": {
+        "peak_cell_xy": [
+          15,
+          16
+        ],
+        "compliance": 131.64722110798527,
+        "free_residual": 1.2047856796278842e-12,
+        "force_imbalance": 2.950306665638891e-12,
+        "peak_pa": 18731416.96750834,
+        "interior_peak_pa": 10143875.766555674
+      },
+      "solid": {
+        "peak_cell_xy": [
+          15,
+          16
+        ],
+        "compliance": 108.57682243134963,
+        "free_residual": 1.117248609332672e-12,
+        "force_imbalance": 5.361266985914881e-12,
+        "peak_pa": 17093886.236722704,
+        "interior_peak_pa": 9008561.60172232
+      },
+      "retained": 431,
+      "solid_fraction": 0.4208984375,
+      "solid_within_budget": false,
+      "maximum_relative_gap": 1.5307088929716883e-11,
+      "maximum_volume_error": 3.3306690738754696e-15,
+      "maximum_state_residual": 9.593436895210677e-13
+    },
+    "80": {
+      "final": {
+        "iteration": 159.0,
+        "compliance": 131.87516600647928,
+        "volume_fraction": 0.39999999999999014,
+        "max_design_change": 0.008421840878473696,
+        "relative_solve_residual": 2.1072473571694292e-12
+      },
+      "density": {
+        "peak_cell_xy": [
+          31,
+          32
+        ],
+        "compliance": 131.87516600862483,
+        "free_residual": 4.211243993768686e-12,
+        "force_imbalance": 1.0371259406838362e-11,
+        "peak_pa": 25881781.573787957,
+        "interior_peak_pa": 10859577.081422152
+      },
+      "solid": {
+        "peak_cell_xy": [
+          31,
+          32
+        ],
+        "compliance": 106.98841114565178,
+        "free_residual": 3.2131489692136233e-12,
+        "force_imbalance": 2.116418151842936e-11,
+        "peak_pa": 23161193.988734685,
+        "interior_peak_pa": 9458305.008251226
+      },
+      "retained": 1680,
+      "solid_fraction": 0.41015625,
+      "solid_within_budget": false,
+      "maximum_relative_gap": 1.848587949382363e-11,
+      "maximum_volume_error": 1.1102230246251565e-14,
+      "maximum_state_residual": 2.3049003827250836e-12,
+      "restriction_to_previous_grid": {
+        "mean_absolute_density_difference": 0.05269415201394113,
+        "maximum_absolute_density_difference": 0.35316269927829097,
+        "threshold_0_5_agreement_fraction": 0.94921875,
+        "coarse_threshold_solid_cells": 420,
+        "transferred_fine_threshold_solid_cells": 438
+      }
+    },
+    "160": {
+      "final": {
+        "iteration": 474.0,
+        "compliance": 132.6165698616265,
+        "volume_fraction": 0.4000000000000434,
+        "max_design_change": 0.008481879979985472,
+        "relative_solve_residual": 5.985795286855134e-12
+      },
+      "density": {
+        "peak_cell_xy": [
+          63,
+          64
+        ],
+        "compliance": 132.61656987054198,
+        "free_residual": 1.3471110666317063e-11,
+        "force_imbalance": 4.523759145058648e-11,
+        "peak_pa": 35112256.42820408,
+        "interior_peak_pa": 10534763.988009887
+      },
+      "solid": {
+        "peak_cell_xy": [
+          63,
+          64
+        ],
+        "compliance": 106.99492452105468,
+        "free_residual": 1.108602374629992e-11,
+        "force_imbalance": 8.5665030624682e-11,
+        "peak_pa": 31736203.933902055,
+        "interior_peak_pa": 9207756.373611465
+      },
+      "retained": 6665,
+      "solid_fraction": 0.40679931640625,
+      "solid_within_budget": false,
+      "maximum_relative_gap": 2.882294403150354e-10,
+      "maximum_volume_error": 5.467848396278896e-14,
+      "maximum_state_residual": 6.472830260393299e-12,
+      "restriction_to_previous_grid": {
+        "mean_absolute_density_difference": 0.020417356899162013,
+        "maximum_absolute_density_difference": 0.16689144367243697,
+        "threshold_0_5_agreement_fraction": 0.9833984375,
+        "coarse_threshold_solid_cells": 1659,
+        "transferred_fine_threshold_solid_cells": 1675
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 #include "ElasticityGmshSolidReanalysis.hpp"
 
 #include "Material.hpp"
+#include "PortableElasticityGmsh.hpp"
 #include "../Responses/ElasticityStress.hpp"
 
 #include <deal.II/base/function_lib.h>
@@ -51,6 +52,9 @@ namespace topd2
         problem.solver != LinearSolverType::cg_ssor)
       throw std::invalid_argument(
         "Gmsh solid reanalysis supports direct, CG, CG-Jacobi, or CG-SSOR");
+    if (problem.portable_matrix_free && problem.solver != LinearSolverType::cg &&
+        problem.solver != LinearSolverType::cg_jacobi)
+      throw std::invalid_argument("matrix-free solid reanalysis requires CG or CGJacobi");
     std::map<unsigned int, ElasticityGmshOptimizationProblem::Material> materials;
     for (const auto &material : problem.materials)
       if (material.physical_id == 0 ||
@@ -102,13 +106,12 @@ namespace topd2
     struct CellData
     {
       std::vector<types::global_dof_index> dofs;
-      std::vector<double> stiffness;
       std::vector<double> load;
     };
     std::vector<CellData> cells(n_cells);
     std::vector<unsigned int> dof_cell_use_count(dof_handler.n_dofs(), 0);
     std::vector<unsigned char> seen(n_cells, 0);
-    std::vector<types::global_dof_index> local_dof_indices(dofs_per_cell);
+    std::vector<double> mu(n_cells), lambda(n_cells);
     FullMatrix<double> local_stiffness(dofs_per_cell, dofs_per_cell);
     std::set<unsigned int> used_materials;
     bool has_clamp = false;
@@ -161,8 +164,16 @@ namespace topd2
     for (const auto &cell : dof_handler.active_cell_iterators())
       {
         const unsigned int cell_index = cell->active_cell_index();
-        const bool retained = problem.retained_active_cells[cell_index] != 0;
-        if (!retained)
+        const auto material = materials.find(cell->material_id());
+        const double young = material == materials.end() ?
+          problem.young_modulus : material->second.young_modulus;
+        const double nu = material == materials.end() ?
+          problem.poisson_ratio : material->second.poisson_ratio;
+        mu[cell_index] = young / (2.0 * (1.0 + nu));
+        lambda[cell_index] = problem.plane_stress ?
+          young * nu / (1.0 - nu * nu) :
+          young * nu / ((1.0 + nu) * (1.0 - 2.0 * nu));
+        if (!problem.retained_active_cells[cell_index])
           continue;
 
         CellData &data = cells[cell_index];
@@ -170,37 +181,6 @@ namespace topd2
         cell->get_dof_indices(data.dofs);
         for (const auto dof : data.dofs)
           ++dof_cell_use_count[dof];
-
-        fe_values.reinit(cell);
-        const auto material = materials.find(cell->material_id());
-        const double young = material == materials.end() ?
-          problem.young_modulus : material->second.young_modulus;
-        const double nu = material == materials.end() ?
-          problem.poisson_ratio : material->second.poisson_ratio;
-        const double mu = young / (2.0 * (1.0 + nu));
-        const double lambda = problem.plane_stress ?
-          young * nu / (1.0 - nu * nu) :
-          young * nu / ((1.0 + nu) * (1.0 - 2.0 * nu));
-        local_stiffness = 0.0;
-        for (unsigned int i = 0; i < dofs_per_cell; ++i)
-          for (unsigned int j = 0; j < dofs_per_cell; ++j)
-            for (unsigned int q = 0; q < quadrature.size(); ++q)
-              {
-                const auto strain_i =
-                  fe_values[displacement].symmetric_gradient(i, q);
-                const auto strain_j =
-                  fe_values[displacement].symmetric_gradient(j, q);
-                local_stiffness(i, j) +=
-                  (2.0 * mu * scalar_product(strain_i, strain_j) +
-                   lambda * trace(strain_i) * trace(strain_j)) *
-                  fe_values.JxW(q);
-              }
-        data.stiffness.resize(
-          static_cast<std::size_t>(dofs_per_cell) * dofs_per_cell);
-        for (unsigned int i = 0; i < dofs_per_cell; ++i)
-          for (unsigned int j = 0; j < dofs_per_cell; ++j)
-            data.stiffness[static_cast<std::size_t>(i) * dofs_per_cell + j] =
-              local_stiffness(i, j);
 
         data.load.assign(dofs_per_cell, 0.0);
         for (const auto &face : cell->face_iterators())
@@ -239,41 +219,76 @@ namespace topd2
       }
     constraints.close();
 
-    DynamicSparsityPattern dynamic_sparsity(dof_handler.n_dofs());
-    DoFTools::make_sparsity_pattern(dof_handler, dynamic_sparsity,
-                                    constraints, false);
-    for (types::global_dof_index dof = 0;
-         dof < dof_handler.n_dofs(); ++dof)
-      dynamic_sparsity.add(dof, dof);
     SparsityPattern sparsity;
-    sparsity.copy_from(dynamic_sparsity);
-    SparseMatrix<double> system_matrix(sparsity);
+    SparseMatrix<double> system_matrix;
+    if (!problem.portable_matrix_free)
+      {
+        DynamicSparsityPattern pattern(dof_handler.n_dofs());
+        DoFTools::make_sparsity_pattern(dof_handler, pattern, constraints, false);
+        for (types::global_dof_index dof = 0; dof < dof_handler.n_dofs(); ++dof)
+          pattern.add(dof, dof);
+        sparsity.copy_from(pattern);
+        system_matrix.reinit(sparsity);
+      }
     Vector<double> system_rhs(dof_handler.n_dofs());
     Vector<double> force_rhs(dof_handler.n_dofs());
     Vector<double> solution(dof_handler.n_dofs());
     Vector<double> local_rhs(dofs_per_cell);
-
-    for (unsigned int cell_index = 0; cell_index < n_cells; ++cell_index)
-      if (problem.retained_active_cells[cell_index])
-        {
-          const CellData &data = cells[cell_index];
-          for (unsigned int i = 0; i < dofs_per_cell; ++i)
-            {
-              local_rhs(i) = data.load[i];
-              force_rhs(data.dofs[i]) += data.load[i];
-            }
-          for (unsigned int i = 0; i < dofs_per_cell; ++i)
-            for (unsigned int j = 0; j < dofs_per_cell; ++j)
-              local_stiffness(i, j) = data.stiffness[
-                static_cast<std::size_t>(i) * dofs_per_cell + j];
-          constraints.distribute_local_to_global(
-            local_stiffness, local_rhs, data.dofs,
-            system_matrix, system_rhs);
-        }
-    for (types::global_dof_index dof = 0;
-         dof < dof_handler.n_dofs(); ++dof)
-      if (dof_cell_use_count[dof] == 0)
-        system_matrix.set(dof, dof, 1.0);
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      {
+        const auto index = cell->active_cell_index();
+        if (!problem.retained_active_cells[index])
+          continue;
+        const CellData &data = cells[index];
+        for (unsigned int i = 0; i < dofs_per_cell; ++i)
+          {
+            local_rhs(i) = data.load[i];
+            force_rhs(data.dofs[i]) += data.load[i];
+          }
+        if (problem.portable_matrix_free)
+          {
+            constraints.distribute_local_to_global(local_rhs, data.dofs, system_rhs);
+            continue;
+          }
+        fe_values.reinit(cell);
+        local_stiffness = 0.0;
+        for (unsigned int i = 0; i < dofs_per_cell; ++i)
+          for (unsigned int j = 0; j < dofs_per_cell; ++j)
+            for (unsigned int q = 0; q < quadrature.size(); ++q)
+              {
+                const auto strain_i = fe_values[displacement].symmetric_gradient(i, q);
+                const auto strain_j = fe_values[displacement].symmetric_gradient(j, q);
+                local_stiffness(i, j) +=
+                  (2.0 * mu[index] * scalar_product(strain_i, strain_j) +
+                   lambda[index] * trace(strain_i) * trace(strain_j)) *
+                  fe_values.JxW(q);
+              }
+        constraints.distribute_local_to_global(local_stiffness, local_rhs,
+                                               data.dofs, system_matrix, system_rhs);
+      }
+    unsigned int solver_iterations = 0;
+    if (problem.portable_matrix_free)
+      {
+        // Void cells carry exactly zero stiffness. Their unused nodes and
+        // the clamped degrees of freedom are constrained to zero above.
+        PortableElasticityGmsh op(dof_handler, constraints, mu.front(), lambda.front());
+        op.set_constitutive_coefficients(mu, lambda);
+        op.set_stiffness(std::vector<double>(problem.retained_active_cells.begin(),
+                                             problem.retained_active_cells.end()));
+        op.solve(system_rhs, solution, problem.solver_options.relative_tolerance,
+                 problem.solver_options.maximum_iterations,
+                 problem.solver == LinearSolverType::cg_jacobi);
+        solver_iterations = op.last_iterations();
+      }
+    else
+      {
+        for (types::global_dof_index dof = 0; dof < dof_handler.n_dofs(); ++dof)
+          if (dof_cell_use_count[dof] == 0)
+            system_matrix.set(dof, dof, 1.0);
+        solver_iterations = solve_linear_system(system_matrix, system_rhs, solution,
+          problem.solver, problem.solver_options).iterations;
+      }
+    constraints.distribute(solution);
 
     const IndexSet y_dofs = DoFTools::extract_dofs(
       dof_handler, finite_element.component_mask(y_component));
@@ -283,30 +298,28 @@ namespace topd2
     // component ordering and is not a reliable resultant calculation here.
     const double applied_force = problem.vertical_resultant;
 
-    solution = 0.0;
-    solve_linear_system(system_matrix, system_rhs, solution,
-                        problem.solver, problem.solver_options);
-    constraints.distribute(solution);
-
-    Vector<double> internal_residual(dof_handler.n_dofs());
-    Vector<double> local_solution(dofs_per_cell);
-    Vector<double> local_product(dofs_per_cell);
-    for (unsigned int cell_index = 0; cell_index < n_cells; ++cell_index)
-      if (problem.retained_active_cells[cell_index])
-        {
-          const CellData &data = cells[cell_index];
-          for (unsigned int i = 0; i < dofs_per_cell; ++i)
-            local_solution(i) = solution(data.dofs[i]);
+    // Recover unconstrained reactions from quadrature on the host, independently
+    // of the solve operator. No per-cell stiffness matrices are retained.
+    Vector<double> internal_residual(force_rhs);
+    internal_residual *= -1.;
+    std::vector<SymmetricTensor<2, 2>> sampled_strains(quadrature.size());
+    for (const auto &cell : dof_handler.active_cell_iterators())
+      {
+        const auto index = cell->active_cell_index();
+        if (!problem.retained_active_cells[index])
+          continue;
+        fe_values.reinit(cell);
+        fe_values[displacement].get_function_symmetric_gradients(solution, sampled_strains);
+        for (unsigned int q = 0; q < quadrature.size(); ++q)
           for (unsigned int i = 0; i < dofs_per_cell; ++i)
             {
-              local_product(i) = -data.load[i];
-              for (unsigned int j = 0; j < dofs_per_cell; ++j)
-                local_product(i) += data.stiffness[
-                  static_cast<std::size_t>(i) * dofs_per_cell + j] *
-                  local_solution(j);
-              internal_residual(data.dofs[i]) += local_product(i);
+              const auto test = fe_values[displacement].symmetric_gradient(i, q);
+              internal_residual(cells[index].dofs[i]) +=
+                (2. * mu[index] * scalar_product(test, sampled_strains[q]) +
+                 lambda[index] * trace(test) * trace(sampled_strains[q])) *
+                fe_values.JxW(q);
             }
-        }
+      }
 
     const IndexSet x_dofs = DoFTools::extract_dofs(
       dof_handler, finite_element.component_mask(x_component));
@@ -352,7 +365,6 @@ namespace topd2
 
     double maximum_sampled_von_mises_stress = 0.0;
     unsigned int stress_sample_count = 0;
-    std::vector<SymmetricTensor<2, 2>> sampled_strains(quadrature.size());
     for (const auto &cell : dof_handler.active_cell_iterators())
       if (problem.retained_active_cells[cell->active_cell_index()])
         {
@@ -382,6 +394,7 @@ namespace topd2
 
     ElasticityGmshSolidReanalysisResult result;
     result.dofs = dof_handler.n_dofs();
+    result.solver_iterations = solver_iterations;
     result.retained_cells = retained_cells;
     result.compliance = force_rhs * solution;
     result.maximum_displacement = maximum_displacement;

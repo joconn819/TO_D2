@@ -1,0 +1,178 @@
+{
+  "full": {
+    "SparseDirectUMFPACK": {
+      "dofs": 2210,
+      "operator_representation": "assembled",
+      "solver_iterations": 1,
+      "retained_cells": 1024,
+      "compliance": 63.263374938294696,
+      "maximum_displacement": 0.0003910352270639177,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 200000.0000010296,
+      "relative_free_residual": 8.851811436276337e-13,
+      "relative_vertical_force_imbalance": 5.148031050339341e-12,
+      "maximum_sampled_von_mises_stress": 13574126.343532847,
+      "stress_sample_count": 4096
+    },
+    "CG": {
+      "dofs": 2210,
+      "operator_representation": "matrix_free_portable",
+      "solver_iterations": 390,
+      "retained_cells": 1024,
+      "compliance": 63.26337493798192,
+      "maximum_displacement": 0.0003910352270618718,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 200000.00000442547,
+      "relative_free_residual": 7.990367003435466e-11,
+      "relative_vertical_force_imbalance": 2.2127351257950068e-11,
+      "maximum_sampled_von_mises_stress": 13574126.343502233,
+      "stress_sample_count": 4096
+    },
+    "CGJacobi": {
+      "dofs": 2210,
+      "operator_representation": "matrix_free_portable",
+      "solver_iterations": 367,
+      "retained_cells": 1024,
+      "compliance": 63.263374937981666,
+      "maximum_displacement": 0.00039103522706175246,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 200000.00000170167,
+      "relative_free_residual": 9.020323300129241e-11,
+      "relative_vertical_force_imbalance": 8.508359314873815e-12,
+      "maximum_sampled_von_mises_stress": 13574126.343496885,
+      "stress_sample_count": 4096
+    }
+  },
+  "regional": {
+    "SparseDirectUMFPACK": {
+      "dofs": 2210,
+      "operator_representation": "assembled",
+      "solver_iterations": 1,
+      "retained_cells": 431,
+      "compliance": 110.41105806863965,
+      "maximum_displacement": 0.0005886896749331268,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 200000.00000008347,
+      "relative_free_residual": 9.445505708830524e-13,
+      "relative_vertical_force_imbalance": 4.173489287495613e-13,
+      "maximum_sampled_von_mises_stress": 16078347.449269444,
+      "stress_sample_count": 1724
+    },
+    "CG": {
+      "dofs": 2210,
+      "operator_representation": "matrix_free_portable",
+      "solver_iterations": 689,
+      "retained_cells": 431,
+      "compliance": 110.41105806888456,
+      "maximum_displacement": 0.0005886896749360377,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 200000.0000001118,
+      "relative_free_residual": 9.31164020190003e-11,
+      "relative_vertical_force_imbalance": 5.589390639215708e-13,
+      "maximum_sampled_von_mises_stress": 16078347.44919327,
+      "stress_sample_count": 1724
+    },
+    "CGJacobi": {
+      "dofs": 2210,
+      "operator_representation": "matrix_free_portable",
+      "solver_iterations": 567,
+      "retained_cells": 431,
+      "compliance": 110.41105806888059,
+      "maximum_displacement": 0.0005886896749359999,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 200000.00000062317,
+      "relative_free_residual": 9.382527992537612e-11,
+      "relative_vertical_force_imbalance": 3.1158560886979104e-12,
+      "maximum_sampled_von_mises_stress": 16078347.44918161,
+      "stress_sample_count": 1724
+    }
+  },
+  "regional_strain": {
+    "SparseDirectUMFPACK": {
+      "dofs": 2210,
+      "operator_representation": "assembled",
+      "solver_iterations": 1,
+      "retained_cells": 431,
+      "compliance": 103.49577083758008,
+      "maximum_displacement": 0.0005520384276495736,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 200000.00000029095,
+      "relative_free_residual": 9.543341540533118e-13,
+      "relative_vertical_force_imbalance": 1.4547549653798342e-12,
+      "maximum_sampled_von_mises_stress": 12806423.971400527,
+      "stress_sample_count": 1724
+    },
+    "CG": {
+      "dofs": 2210,
+      "operator_representation": "matrix_free_portable",
+      "solver_iterations": 714,
+      "retained_cells": 431,
+      "compliance": 103.49577083767319,
+      "maximum_displacement": 0.0005520384276511579,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 199999.99999916833,
+      "relative_free_residual": 9.766960811948343e-11,
+      "relative_vertical_force_imbalance": 4.158355295658112e-12,
+      "maximum_sampled_von_mises_stress": 12806423.971359793,
+      "stress_sample_count": 1724
+    },
+    "CGJacobi": {
+      "dofs": 2210,
+      "operator_representation": "matrix_free_portable",
+      "solver_iterations": 596,
+      "retained_cells": 431,
+      "compliance": 103.49577083767332,
+      "maximum_displacement": 0.0005520384276511609,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 200000.00000106642,
+      "relative_free_residual": 5.545788703966214e-11,
+      "relative_vertical_force_imbalance": 5.332112777978182e-12,
+      "maximum_sampled_von_mises_stress": 12806423.971347641,
+      "stress_sample_count": 1724
+    }
+  },
+  "optimized": {
+    "SparseDirectUMFPACK": {
+      "dofs": 2210,
+      "operator_representation": "assembled",
+      "solver_iterations": 1,
+      "retained_cells": 431,
+      "compliance": 108.5768224302195,
+      "maximum_displacement": 0.0005790410099529282,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 200000.00000027465,
+      "relative_free_residual": 1.1873577903797308e-12,
+      "relative_vertical_force_imbalance": 1.3732642401009797e-12,
+      "maximum_sampled_von_mises_stress": 17093886.23698436,
+      "stress_sample_count": 1724
+    },
+    "CG": {
+      "dofs": 2210,
+      "operator_representation": "matrix_free_portable",
+      "solver_iterations": 677,
+      "retained_cells": 431,
+      "compliance": 108.5768224305733,
+      "maximum_displacement": 0.0005790410099579706,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 200000.00000104765,
+      "relative_free_residual": 8.755144508219966e-11,
+      "relative_vertical_force_imbalance": 5.238252924755216e-12,
+      "maximum_sampled_von_mises_stress": 17093886.23679957,
+      "stress_sample_count": 1724
+    },
+    "CGJacobi": {
+      "dofs": 2210,
+      "operator_representation": "matrix_free_portable",
+      "solver_iterations": 569,
+      "retained_cells": 431,
+      "compliance": 108.57682243056996,
+      "maximum_displacement": 0.0005790410099579694,
+      "applied_vertical_force": -200000,
+      "vertical_support_reaction": 199999.99999925474,
+      "relative_free_residual": 8.348922180634411e-11,
+      "relative_vertical_force_imbalance": 3.7263089325279e-12,
+      "maximum_sampled_von_mises_stress": 17093886.23677913,
+      "stress_sample_count": 1724
+    }
+  }
+}

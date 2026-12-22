@@ -1,5 +1,21 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.A.4 sharp operators and refinement.**
+[Report, fields, commands and independent audit](benchmarks/l-bracket-fixed-radius.md).
+Corrected the Gmsh MMA volume derivative to Hᵀ times cell area and wired
+the change tolerance through both CLIs. Earlier optimization histories
+are historical. Archived masks remain valid for fixed-field comparisons.
+All six 0.036 m filter runs reached 0.01 change at 40% volume. Serial
+stopped at 77, 159 and 448 updates, CUDA at 77, 159 and 474. Two finest
+mask entries differ. Every threshold solid exceeds budget. The notch
+peak rises from 17.09 to 31.74 MPa. Direct and portable CG/Jacobi sharp
+replay agree within 1.7e−11 relative on full, historical, corrected and
+regional controls. Python passed 468 tests, focused Serial CTests 4/4
+and CUDA application CTests 2/2. Next archive corrected stress studies
+before 4.A.5 imported piecewise body forces. For 80² and 160² conservative
+KS use the checked-in restored initial designs. Uniform 80² is infeasible.
+Keep existing Stage 2, QP and 60×60×6 time and iteration stops.
+
 **December 22 checkpoint — 4.A.2 generated case checks complete.**
 Half-MBB accepts translated rectangles, the centered sink accepts
 translated squares, and full MBB keeps its standard 3 × 1 geometry.

@@ -23,7 +23,8 @@ target_compile_definitions(elasticity_cantilever PRIVATE
   TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_executable(elasticity_gmsh_optimization
   test_elasticity_gmsh_optimization.cc
-  ../Models/ElasticityGmshOptimization.cc)
+  ../Models/ElasticityGmshOptimization.cc
+  ../Models/PortableElasticityGmsh.cc)
 deal_ii_setup_target(elasticity_gmsh_optimization)
 target_compile_definitions(elasticity_gmsh_optimization PRIVATE
   TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -31,7 +32,8 @@ add_executable(elasticity_gmsh_solid_reanalysis
   test_elasticity_gmsh_solid_reanalysis.cc
   ../Models/Elasticity.cc
   ../Models/ElasticityGmshSolidReanalysis.cc
-  ../Models/ElasticityGmshOptimization.cc)
+  ../Models/ElasticityGmshOptimization.cc
+  ../Models/PortableElasticityGmsh.cc)
 deal_ii_setup_target(elasticity_gmsh_solid_reanalysis)
 target_compile_definitions(elasticity_gmsh_solid_reanalysis PRIVATE
   TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

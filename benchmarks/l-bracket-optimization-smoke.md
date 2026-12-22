@@ -1,5 +1,9 @@
 # L-bracket active-cell optimization smoke
 
+**Historical optimization archive.** The saved fields used raw areas for
+the MMA volume derivative. See the [corrected fixed-radius study](l-bracket-fixed-radius.md)
+for current results, stopping behavior and sharp-solid stress maps.
+
 ## Scope
 
 This is the first optimization integration slice for the literature-based

@@ -3957,6 +3957,13 @@ int main(int argc, char **argv)
             throw std::invalid_argument(
               "--kinematics must be plane_strain or plane_stress");
           problem.plane_stress = kinematics == "plane_stress";
+          const auto representation = selected_operator_representation(options);
+          if (representation != topd2::LinearOperatorRepresentation::assembled &&
+              representation != topd2::LinearOperatorRepresentation::matrix_free &&
+              representation != topd2::LinearOperatorRepresentation::matrix_free_portable)
+            throw std::invalid_argument("Gmsh solid supports assembled or portable matrix-free operators");
+          problem.portable_matrix_free =
+            representation != topd2::LinearOperatorRepresentation::assembled;
           problem.solver = selected_solver(options);
           problem.solver_options.relative_tolerance = optional_finite_number(
             options, "--solver-tolerance",
@@ -3993,10 +4000,23 @@ int main(int argc, char **argv)
               problem.retained_active_cells.push_back(
                 static_cast<unsigned char>(retained));
             }
+          if (problem.portable_matrix_free)
+            {
+              Kokkos::initialize();
+              kokkos_initialized = true;
+            }
           const auto result =
             topd2::solve_elasticity_gmsh_solid_mask(problem);
+          if (kokkos_initialized)
+            {
+              Kokkos::finalize();
+              kokkos_initialized = false;
+            }
           std::cout << std::setprecision(17)
                     << "{\"dofs\":" << result.dofs
+                    << ",\"operator_representation\":\""
+                    << (problem.portable_matrix_free ? "matrix_free_portable" : "assembled")
+                    << "\",\"solver_iterations\":" << result.solver_iterations
                     << ",\"retained_cells\":" << result.retained_cells
                     << ",\"compliance\":" << result.compliance
                     << ",\"maximum_displacement\":"
@@ -4071,6 +4091,8 @@ int main(int argc, char **argv)
           problem.maximum_iterations = nonnegative_integer(
             options, "--iterations", problem.maximum_iterations);
           problem.solver = selected_solver(options);
+          problem.change_tolerance = optional_finite_number(
+            options, "--change-tolerance", problem.change_tolerance);
           const auto gmsh_operator = selected_operator_representation(options);
           if (gmsh_operator != topd2::LinearOperatorRepresentation::assembled &&
               gmsh_operator != topd2::LinearOperatorRepresentation::matrix_free &&

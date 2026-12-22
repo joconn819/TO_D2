@@ -1,0 +1,15 @@
+{
+  "active_cells": 1024,
+  "active_domain_measure": 0.6399999999999954,
+  "applied_vertical_resultant": -200000,
+  "density_order": "deal.II active_cell_index",
+  "dofs": 2210,
+  "filter_neighbor_count": 8742,
+  "final_active_volume_fraction": 0.4000000000000004,
+  "final_compliance": 131.6472211073509,
+  "initial_compliance": 988.490218947416,
+  "iterations": 77,
+  "relative_solve_residual": 7.494546283340152e-13,
+  "requested_vertical_resultant": -200000,
+  "stop_reason": "change_tolerance"
+}

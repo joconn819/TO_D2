@@ -2,6 +2,7 @@
 #include "../Models/ElasticityGmshSolidReanalysis.hpp"
 
 #include <deal.II/grid/grid_in.h>
+#include <Kokkos_Core.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -20,6 +21,7 @@ namespace
 
 int main()
 {
+  Kokkos::ScopeGuard guard;
   using namespace dealii;
   const std::string mesh = std::string(TO_D2_TEST_SOURCE_DIR) +
     "/../cases/meshes/l-bracket-40x40.msh";
@@ -144,6 +146,33 @@ int main()
                 << reduced_cg_ssor.relative_vertical_force_imbalance
                 << '\n';
       return 1;
+    }
+  problem.portable_matrix_free = true;
+  try
+    {
+      topd2::solve_elasticity_gmsh_solid_mask(problem);
+      std::cerr << "matrix-free SSOR should be rejected\n";
+      return 1;
+    }
+  catch (const std::invalid_argument &)
+    {}
+  for (const auto solver : {topd2::LinearSolverType::cg,
+                            topd2::LinearSolverType::cg_jacobi})
+    {
+      problem.solver = solver;
+      problem.solver_options.maximum_iterations = 4000;
+      problem.solver_options.relative_tolerance = 1e-10;
+      const auto result = topd2::solve_elasticity_gmsh_solid_mask(problem);
+      if (result.solver_iterations == 0 ||
+          !close(result.compliance, reduced_direct.compliance, 1e-8) ||
+          !close(result.maximum_sampled_von_mises_stress,
+                 reduced_direct.maximum_sampled_von_mises_stress, 1e-8) ||
+          result.relative_free_residual > 1e-8 ||
+          result.relative_vertical_force_imbalance > 1e-8)
+        {
+          std::cerr << "matrix-free solid differs from direct reanalysis\n";
+          return 1;
+        }
     }
   return 0;
 }

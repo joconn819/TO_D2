@@ -57,6 +57,9 @@ class CaseRunnerTests(unittest.TestCase):
             case = json.loads(
                 (ROOT / "cases/l-bracket-40x40.json").read_text()
             )
+            case["operator_representation"] = "matrix_free_portable"
+            case["linear_solver"] = "CGJacobi"
+            case["optimization"]["change_tolerance"] = .0125
             case["realization"]["enabled"] = True
             handle = tempfile.NamedTemporaryFile(
                 mode="w", suffix=".json", dir=ROOT / "cases", delete=False
@@ -96,6 +99,9 @@ class CaseRunnerTests(unittest.TestCase):
             executable.write_text(
                 "#!/usr/bin/env python3\n"
                 "import json, pathlib, sys\n"
+                "assert sys.argv[sys.argv.index('--operator-representation')+1] == 'matrix_free_portable'\n"
+                "if '--gmsh-elasticity-optimize' in sys.argv:\n"
+                "  assert float(sys.argv[sys.argv.index('--change-tolerance')+1]) == .0125\n"
                 "if '--gmsh-elasticity-solid-reanalysis' in sys.argv:\n"
                 "  print(json.dumps({'dofs': 2210, 'retained_cells': 429,"
                 "   'compliance': 108.98, 'maximum_displacement': 0.00058,"

@@ -40,8 +40,11 @@ int main(int argc, char **argv)
           !std::isfinite(result.initial_compliance) ||
           !std::isfinite(result.final_compliance) ||
           !(result.final_compliance < result.initial_compliance) ||
-          result.final_active_volume_fraction > 0.4001 ||
-          result.final_active_volume_fraction < 0.399 ||
+          std::any_of(result.history.begin(), result.history.end(),
+                      [&](const auto &row) {
+                        return !(std::abs(row.active_volume_fraction -
+                                          problem.volume_fraction) <= 1e-9);
+                      }) ||
           result.relative_solve_residual > 1e-9)
         {
           std::cerr << "imported L-bracket optimization failed: dofs "

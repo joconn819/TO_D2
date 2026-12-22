@@ -402,15 +402,11 @@ namespace topd2
         }
       Kokkos::deep_copy(design, host_design);
       Kokkos::deep_copy(cell_measure, host_measure);
-      Kokkos::deep_copy(volume_gradient, cell_measure);
-      filter.apply_transpose(volume_gradient, design_gradient);
-      // create_mirror_view aliases storage for Kokkos Serial/HostSpace. Keep
-      // this derivative snapshot independent because design_gradient is
-      // reused for the objective derivative after the first state solve.
-      Kokkos::View<double *, Kokkos::HostSpace>
-        host_initial_volume_gradient("gmsh_l_initial_volume_gradient",
-                                     n_cells);
-      Kokkos::deep_copy(host_initial_volume_gradient, design_gradient);
+      // The constraint measures filtered density. Near boundaries the
+      // row-normalized filter does not preserve the unfiltered volume.
+      filter.apply_transpose(cell_measure, volume_gradient);
+      const auto host_volume_gradient =
+        Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), volume_gradient);
       MovingAsymptotes<ExecutionSpace> mma;
       ConstrainedMovingAsymptotes<ExecutionSpace> constrained_mma;
 
@@ -654,7 +650,7 @@ namespace topd2
           result.initial_design_objective_gradient[i] =
             host_initial_objective_gradient(i);
           result.initial_design_volume_gradient[i] =
-            host_initial_volume_gradient(i);
+            host_volume_gradient(i);
         }
       if (problem.stress_constraint)
         {
@@ -693,10 +689,8 @@ namespace topd2
                 ConstrainedMovingAsymptotes<ExecutionSpace>::ConstraintGradientView;
               GradientView gradients("gmsh_l_volume_constraint", 1, n_cells);
               auto host_gradients = Kokkos::create_mirror_view(gradients);
-              const auto volume = Kokkos::create_mirror_view_and_copy(
-                Kokkos::HostSpace(), volume_gradient);
               for (unsigned int i = 0; i < n_cells; ++i)
-                host_gradients(0,i) = volume(i) / active_domain_measure;
+                host_gradients(0,i) = host_volume_gradient(i) / active_domain_measure;
               Kokkos::deep_copy(gradients, host_gradients);
               constrained_mma.update(design, design_gradient, gradients,
                 {(current.volume-maximum_volume)/active_domain_measure}, updated,
@@ -715,13 +709,11 @@ namespace topd2
                 ConstrainedMovingAsymptotes<ExecutionSpace>::ConstraintGradientView;
               GradientView gradients("gmsh_l_constraint_gradients", 2, n_cells);
               auto host_gradients = Kokkos::create_mirror_view(gradients);
-              const auto volume = Kokkos::create_mirror_view_and_copy(
-                Kokkos::HostSpace(), volume_gradient);
               const auto stress = Kokkos::create_mirror_view_and_copy(
                 Kokkos::HostSpace(), design_gradient);
               for (unsigned int i = 0; i < n_cells; ++i)
                 {
-                  host_gradients(0, i) = volume(i);
+                  host_gradients(0, i) = host_volume_gradient(i);
                   host_gradients(1, i) = stress(i);
                 }
               Kokkos::deep_copy(gradients, host_gradients);

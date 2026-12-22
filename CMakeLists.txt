@@ -204,7 +204,7 @@ if(BUILD_TESTING)
   add_executable(test_elasticity_gmsh_solid_reanalysis
     tests/test_elasticity_gmsh_solid_reanalysis.cc
     Models/Elasticity.cc
-    Models/ElasticityGmshSolidReanalysis.cc)
+    Models/ElasticityGmshSolidReanalysis.cc Models/PortableElasticityGmsh.cc)
   deal_ii_setup_target(test_elasticity_gmsh_solid_reanalysis)
   target_compile_definitions(test_elasticity_gmsh_solid_reanalysis PRIVATE
     TO_D2_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
@@ -212,6 +212,11 @@ if(BUILD_TESTING)
     COMMAND test_elasticity_gmsh_solid_reanalysis)
   set_tests_properties(elasticity_gmsh_solid_reanalysis PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;MKL_NUM_THREADS=1")
+  add_test(NAME gmsh_bracket_solid_operators
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_bracket_solid_operators.py"
+      --executable "$<TARGET_FILE:topd2>")
+  set_tests_properties(gmsh_bracket_solid_operators PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1;CUDA_VISIBLE_DEVICES=0")
   add_executable(test_linear_solver_warm_start
     tests/test_linear_solver_warm_start.cc)
   deal_ii_setup_target(test_linear_solver_warm_start)

@@ -20,6 +20,7 @@ namespace topd2
     bool plane_stress = true;
     LinearSolverType solver = LinearSolverType::sparse_direct;
     LinearSolverOptions solver_options;
+    bool portable_matrix_free = false;
   };
 
   struct ElasticityGmshSolidReanalysisResult
@@ -34,6 +35,7 @@ namespace topd2
     double relative_vertical_force_imbalance = 0.0;
     double maximum_sampled_von_mises_stress = 0.0;
     unsigned int stress_sample_count = 0;
+    unsigned int solver_iterations = 0;
   };
 
   ElasticityGmshSolidReanalysisResult
