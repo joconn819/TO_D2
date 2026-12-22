@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.C.1 worst-case stopping check.**
+[Report and independent descent test](benchmarks/worst-case-elasticity-2d.md).
+Corrected swapped optimizer labels in the previous text. Both backends
+give OC 11.54777 and MMA 9.14738 at update 20. At 124 updates MMA
+meets 0.01 design change. OC is iteration-limited at 500. A feasible
+trial reduces both final worst-case objectives, so stationarity remains
+open. Keep this OC trajectory stopped. Next 4.C.2 generated 3D heat
+face fluxes and named overrides. The region deployment succeeded.
+
 **December 22 checkpoint — 4.A.7 and 4.B imported bracket roles.**
 [Report and reproduction](benchmarks/l-bracket-design-regions.md).
 Independent role and material tables now propagate through the compact

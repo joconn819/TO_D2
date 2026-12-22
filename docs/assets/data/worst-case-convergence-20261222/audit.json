@@ -1,0 +1,74 @@
+{
+  "OC/serial": {
+    "updates": 500,
+    "stop": "iteration_limit",
+    "maximum_residual": 9.999540170607392e-10,
+    "compliance_at_20": 11.547772446994957,
+    "final_compliances": [
+      8.038508986686816,
+      8.092477958271868
+    ],
+    "maximum_relative_error": 2.7969588312082294e-08,
+    "minimum_change": 0.12424000408342617,
+    "last_change": 0.2,
+    "linearized_gap": 0.29368070639094235,
+    "volume_at_export": 0.4000000000669388,
+    "best_trial_objective": 8.073574642289106,
+    "best_trial_step": 0.125,
+    "trial_volume": 0.4000000000585715
+  },
+  "OC/cuda": {
+    "updates": 500,
+    "stop": "iteration_limit",
+    "maximum_residual": 9.993427989207746e-10,
+    "compliance_at_20": 11.547772447013443,
+    "final_compliances": [
+      8.038508986686816,
+      8.092477958271868
+    ],
+    "maximum_relative_error": 2.7980280759010157e-08,
+    "minimum_change": 0.12424000408582492,
+    "last_change": 0.2,
+    "linearized_gap": 0.29368070639094235,
+    "volume_at_export": 0.4000000000669388,
+    "best_trial_objective": 8.073574642289106,
+    "best_trial_step": 0.125,
+    "trial_volume": 0.4000000000585715
+  },
+  "MMA/serial": {
+    "updates": 124,
+    "stop": "change_tolerance",
+    "maximum_residual": 9.902764534904835e-10,
+    "compliance_at_20": 9.14738123776609,
+    "final_compliances": [
+      8.161163903826843,
+      8.091267034473951
+    ],
+    "maximum_relative_error": 3.4363952128302344e-08,
+    "minimum_change": 0.008699473501281307,
+    "last_change": 0.008699473501281307,
+    "linearized_gap": 0.6006299131229298,
+    "volume_at_export": 0.3999999996970776,
+    "best_trial_objective": 8.120114008923721,
+    "best_trial_step": 0.125,
+    "trial_volume": 0.39999999973494293
+  },
+  "MMA/cuda": {
+    "updates": 124,
+    "stop": "change_tolerance",
+    "maximum_residual": 9.976747755345595e-10,
+    "compliance_at_20": 9.147381237763526,
+    "final_compliances": [
+      8.161163903826843,
+      8.091267034473951
+    ],
+    "maximum_relative_error": 3.43655732759629e-08,
+    "minimum_change": 0.00869947350197442,
+    "last_change": 0.00869947350197442,
+    "linearized_gap": 0.6006299131229298,
+    "volume_at_export": 0.3999999996970776,
+    "best_trial_objective": 8.120114008923721,
+    "best_trial_step": 0.125,
+    "trial_volume": 0.39999999973494293
+  }
+}
