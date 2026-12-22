@@ -409,7 +409,15 @@ def _stage_initial_design(case, case_path, output_directory):
     with values_csv.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(("active_design_index", "design_value"))
-        writer.writerows(enumerate(document["values"]))
+        values = document["values"]
+        mesh = case["mesh"]
+        if mesh.get("gmsh_design_roles"):
+            active = iter(values)
+            roles = mesh["domain_role_codes_yx"]
+            values = [next(active) if roles[y*mesh["nx"]+x] == 0 else
+                      (1. if roles[y*mesh["nx"]+x] == 1 else case["optimization"]["minimum_density"])
+                      for x, y in mesh["active_cells_xy"]]
+        writer.writerows(enumerate(values))
     return staged_json, values_csv
 
 
@@ -596,6 +604,15 @@ def _run_gmsh_l_bracket_case(case, args, parser):
     command.extend(["--operator-representation", case["operator_representation"]])
     if body_force_path is not None:
         command.extend(["--gmsh-body-force-file", str(body_force_path.resolve())])
+    role_map = _domain_role_map(case)
+    if role_map is not None:
+        role_map["default_material"] = material
+        role_map["group_roles"] = mesh["gmsh_design_roles"]
+        role_map["group_materials"] = mesh["gmsh_elastic_materials"]
+        role_map["physical_groups_yx"] = mesh["physical_groups_yx"]
+        Path(str(output_prefix)+".domain-regions.json").write_text(
+            json.dumps(role_map, indent=2, sort_keys=True)+"\n", encoding="utf-8")
+        command.extend(["--gmsh-design-roles-json", json.dumps(mesh["gmsh_design_roles"])])
     if mesh.get("gmsh_elastic_materials"):
         command.extend(["--gmsh-elastic-materials-json",
                         json.dumps(mesh["gmsh_elastic_materials"], separators=(",", ":"))])
@@ -647,6 +664,10 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         identity, _, order = structured_design_domain_identity(case, args.case)
         indices = sorted(range(len(centers)),
                          key=lambda i: (round(centers[i][1], 10), round(centers[i][0], 10)))
+        if role_map is not None:
+            roles = mesh["domain_role_codes_yx"]
+            indices = [i for i, (x, y) in zip(indices, mesh["active_cells_xy"])
+                       if roles[y*mesh["nx"]+x] == 0]
         document = dict(schema_version=1, dimension=2,
                         effective_subdivisions=case["mesh"]["effective_subdivisions"][:2],
                         design_order=order, design_domain_identity=identity,
@@ -690,8 +711,15 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         writer.writeheader()
         writer.writerows(history)
     payload["density_order"] = "deal.II active_cell_index" if write_density else None
-    volumes = _generated_volumes(case, payload["final_active_volume_fraction"],
-                                 mesh["active_domain_measure"])
+    fraction = payload["final_active_volume_fraction"]
+    volumes = (_regional_volumes(role_map, fraction, optimization["minimum_density"],
+                                 case.get("volume_constraints", [])) if role_map else
+               _generated_volumes(case, fraction, mesh["active_domain_measure"]))
+    if role_map:
+        # The removed notch contributes no cells, even in the ersatz solve.
+        volumes["outside_domain_ersatz_density_volume"] = 0.
+        volumes["design_cells"] = role_map["role_counts"]["design"]
+        volumes["volume_fraction"] = fraction
     Path(str(output_prefix) + ".volumes.json").write_text(
         json.dumps(volumes, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     payload["history_csv"] = str(history_path)

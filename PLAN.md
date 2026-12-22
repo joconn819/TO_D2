@@ -1,5 +1,20 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.A.7 and 4.B imported bracket roles.**
+[Report and reproduction](benchmarks/l-bracket-design-regions.md).
+Independent role and material tables now propagate through the compact
+MMA variables, Hᵀ derivatives, physical volume offset, restart, nested
+mesh transfer and sharp solve. Unscaled transfer gave 40.0694% volume.
+Rescaling toward the lower bounds restores 40%. Independent Q1 and
+central differences pass. At 0.5 both solids exceed budget. Densest-cell
+selection retains 396/990 and 1,584/3,960 design cells plus the pads.
+Two fine cells differ by backend. The separate conservative KS test has
+peak 30.96 against 32.72 after 100 updates. Python 472/472, application
+checks 2/2 per build, native Serial optimization and stress checks pass.
+General unstructured transfer remains open. Next 4.C.1 worst-case
+elasticity convergence with OC and MMA. Retain the large solver, QP and
+60²×6 time stops. Latest stress archive deployment succeeded.
+
 **December 22 checkpoint — corrected stress optimization archive.**
 All 16 2D runs pass independent Q1 and per-update feasibility checks.
 Conservative KS keeps sampled stress below 32.71891. The normalized

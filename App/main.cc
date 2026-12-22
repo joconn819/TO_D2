@@ -4057,6 +4057,27 @@ int main(int argc, char **argv)
                   entry.second.get<double>("young_modulus"),
                   entry.second.get<double>("poisson_ratio")});
             }
+          topd2::GmshDesignRoles gmsh_roles;
+          if (options.count("--gmsh-design-roles-json"))
+            {
+              namespace pt = boost::property_tree;
+              pt::ptree root;
+              std::istringstream input(required(options, "--gmsh-design-roles-json"));
+              pt::read_json(input, root);
+              for (const auto &entry : root)
+                {
+                  const auto id = entry.second.get<unsigned int>("physical_id");
+                  const auto name = entry.second.get<std::string>("role");
+                  const auto role = name == "design" ? topd2::DomainRegionRole::design :
+                    name == "nondesign_solid" ? topd2::DomainRegionRole::nondesign_solid :
+                    name == "nondesign_void" ? topd2::DomainRegionRole::nondesign_void :
+                    throw std::invalid_argument("invalid Gmsh design role");
+                  if (!id || !gmsh_roles.emplace(id, role).second)
+                    throw std::invalid_argument("invalid or duplicate Gmsh role group");
+                }
+              if (gmsh_roles.empty())
+                throw std::invalid_argument("empty Gmsh role map");
+            }
           problem.initial_design_active_cell_order = read_initial_design(options);
           if (options.count("--initial-design-structured-order"))
             {
@@ -4176,7 +4197,11 @@ int main(int argc, char **argv)
           std::vector<double> raw_design;
           const bool export_design = options.count("--export-raw-design") &&
             required(options, "--export-raw-design") == "true";
-          const auto result = gmsh_stress_objective ?
+          const auto result = !gmsh_roles.empty() ?
+            topd2::optimize_elasticity_gmsh_regions(
+              problem, backend == "cuda", gmsh_roles, export_design ? &raw_design : nullptr,
+              gmsh_principal, gmsh_stress_objective) :
+            gmsh_stress_objective ?
             topd2::optimize_elasticity_gmsh_l_bracket_stress_objective(
               problem, backend == "cuda", gmsh_principal, export_design ? &raw_design : nullptr) :
             gmsh_principal ?

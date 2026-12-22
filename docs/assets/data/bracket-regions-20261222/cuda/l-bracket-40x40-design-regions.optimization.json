@@ -1,0 +1,29 @@
+{
+  "active_cells": 1024,
+  "active_domain_measure": 0.6399999999999954,
+  "applied_vertical_resultant": -200000,
+  "density_order": "deal.II active_cell_index",
+  "dofs": 2210,
+  "filter_neighbor_count": 8742,
+  "final_active_volume_fraction": 0.4000000000000011,
+  "final_compliance": 128.63680259322086,
+  "initial_compliance": 927.1659944741779,
+  "iterations": 58,
+  "relative_solve_residual": 9.500865167016985e-13,
+  "requested_vertical_resultant": -200000,
+  "solid_reanalysis": {
+    "applied_vertical_force": -200000,
+    "compliance": 106.52404988376071,
+    "dofs": 2210,
+    "maximum_displacement": 0.0005671045700038152,
+    "maximum_sampled_von_mises_stress": 17183297.371358156,
+    "operator_representation": "assembled",
+    "relative_free_residual": 8.433133974662081e-13,
+    "relative_vertical_force_imbalance": 1.4313263818621636e-12,
+    "retained_cells": 420,
+    "solver_iterations": 1,
+    "stress_sample_count": 1680,
+    "vertical_support_reaction": 199999.99999971373
+  },
+  "stop_reason": "change_tolerance"
+}

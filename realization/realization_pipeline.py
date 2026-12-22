@@ -256,6 +256,12 @@ def realize_gmsh_active_density_to_solid(
         raise ValueError(
             "Gmsh elasticity realization requires named support and load groups"
         )
+    if mesh.get("gmsh_design_roles"):
+        roles = mesh["domain_role_codes_yx"]
+        for x, y in active_field.active_cell_coordinates:
+            code = roles[y*mesh["nx"]+x]
+            if code and bool(attached.profile.mask[y][x]) != (code == 1):
+                raise ValueError("Gmsh realization changed a fixed solid or keep-out cell")
     surface = extrude_planar_profile(attached.profile, thickness)
     enclosed_volume = validate_closed_surface(surface)
     expected_volume = attached.profile.area * thickness

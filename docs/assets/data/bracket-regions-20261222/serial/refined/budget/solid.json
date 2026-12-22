@@ -1,0 +1,17 @@
+{
+  "dofs": 8514,
+  "operator_representation": "assembled",
+  "solver_iterations": 1,
+  "retained_cells": 1656,
+  "compliance": 104.97792412203377,
+  "maximum_displacement": 0.0005555856552579555,
+  "applied_vertical_force": -200000,
+  "vertical_support_reaction": 199999.99999880767,
+  "relative_free_residual": 2.14209057249222e-12,
+  "relative_vertical_force_imbalance": 5.961628630757332e-12,
+  "maximum_sampled_von_mises_stress": 23149890.246344294,
+  "stress_sample_count": 6624,
+  "threshold": 0.5265935209485035,
+  "design_cells_retained": 1584,
+  "relative_gap": 3.0714319976254956e-11
+}

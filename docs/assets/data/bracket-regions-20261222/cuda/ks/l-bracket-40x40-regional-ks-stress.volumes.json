@@ -1,0 +1,15 @@
+{
+  "design_cells": 990,
+  "design_domain": 0.6187500000000001,
+  "design_material": 0.24729184130034393,
+  "fixed_solid": 0.011250000000000003,
+  "keepout": 0.009999999999999953,
+  "keepout_ersatz_density_volume": 9.999999999999953e-06,
+  "outside_domain": 0.3600000000000001,
+  "outside_domain_ersatz_density_volume": 0.0,
+  "schema_version": 1,
+  "total_domain": 0.6400000000000001,
+  "total_material": 0.2585418413003439,
+  "volume_fraction": 0.39966358189954565,
+  "volume_units": "case mesh length squared"
+}

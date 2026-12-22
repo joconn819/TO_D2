@@ -5,7 +5,8 @@ import argparse
 from pathlib import Path
 
 
-def generate(nx: int, ny: int, notch_fraction: float, load_length: float) -> str:
+def generate(nx: int, ny: int, notch_fraction: float, load_length: float,
+             *, regions: bool = False) -> str:
     if nx < 2 or ny < 2 or not (0.0 < notch_fraction < 1.0):
         raise ValueError("mesh dimensions and notch fraction are invalid")
     notch_x = round(notch_fraction * nx)
@@ -52,11 +53,15 @@ def generate(nx: int, ny: int, notch_fraction: float, load_length: float) -> str
             second = node_id[(i + second_offset[0], j + second_offset[1])]
             boundaries.append((group, first, second))
 
+    groups = (['2 4 "Foot"', '2 5 "Upright"', '2 6 "Pads"', '2 7 "KeepOut"']
+              if regions else ['2 4 "LBracket"'])
+    if regions and (nx < 20 or ny < 20 or notch_fraction != .4):
+        raise ValueError("region fixture requires at least 20 cells per side and 40% arms")
     lines = [
         "$MeshFormat", "2.2 0 8", "$EndMeshFormat",
-        "$PhysicalNames", "4",
+        "$PhysicalNames", str(3+len(groups)),
         '1 1 "TopSupport"', '1 2 "InnerLoad"',
-        '1 3 "OtherBoundary"', '2 4 "LBracket"', "$EndPhysicalNames",
+        '1 3 "OtherBoundary"', *groups, "$EndPhysicalNames",
         "$Nodes", str(len(used_nodes)),
     ]
     for (i, j), identifier in node_id.items():
@@ -69,7 +74,16 @@ def generate(nx: int, ny: int, notch_fraction: float, load_length: float) -> str
     for i, j in cells:
         corners = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
         nodes = " ".join(str(node_id[corner]) for corner in corners)
-        lines.append(f"{element_id} 3 2 4 1 {nodes}")
+        tag = 4
+        if regions:
+            pad_rows = max(1, ny // 40)
+            if j >= ny-pad_rows or (notch_y-pad_rows <= j < notch_y and i >= nx-load_cells):
+                tag = 6
+            elif i >= nx-nx//10 and j < ny//10:
+                tag = 7
+            elif j >= notch_y:
+                tag = 5
+        lines.append(f"{element_id} 3 2 {tag} 1 {nodes}")
         element_id += 1
     lines.extend(("$EndElements", ""))
     return "\n".join(lines)
@@ -84,10 +98,12 @@ def main() -> None:
                         help="leg width as a fraction of the outer dimensions")
     parser.add_argument("--load-length", type=float, default=0.05,
                         help="loaded inner-edge segment length as a fraction")
+    parser.add_argument("--regions", action="store_true",
+                        help="tag Foot, Upright, support/load Pads and a corner KeepOut")
     args = parser.parse_args()
     try:
         content = generate(args.nx, args.ny, args.notch_fraction,
-                           args.load_length)
+                           args.load_length, regions=args.regions)
     except ValueError as error:
         parser.error(str(error))
     args.output.parent.mkdir(parents=True, exist_ok=True)

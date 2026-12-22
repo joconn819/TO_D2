@@ -76,7 +76,8 @@ namespace topd2
     optimize_gmsh_l_bracket(const ElasticityGmshOptimizationProblem &problem,
                            std::vector<double> *raw_design = nullptr,
                            const std::optional<PrincipalStress> principal = {},
-                           const bool stress_objective = false)
+                           const bool stress_objective = false,
+                           const GmshDesignRoles &roles = {})
     {
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (problem.mesh_file.empty() ||
@@ -203,6 +204,8 @@ namespace topd2
           ((1.0 + problem.poisson_ratio) *
            (1.0 - 2.0 * problem.poisson_ratio));
 
+      std::vector<DomainRegionRole> role(n_cells, DomainRegionRole::design);
+      std::set<unsigned int> assigned_groups;
       std::vector<GmshCellData> cells(n_cells);
       using Filter = DensityFilterFromPoints<ExecutionSpace, 2>;
       std::vector<typename Filter::Point> centers(n_cells);
@@ -224,6 +227,14 @@ namespace topd2
           if (cell_index >= n_cells || seen[cell_index])
             throw std::logic_error("Gmsh active-cell order is not unique/contiguous");
           seen[cell_index] = 1;
+          if (!roles.empty())
+            {
+              const auto entry = roles.find(cell->material_id());
+              if (entry == roles.end())
+                throw std::invalid_argument("missing role for imported cell group");
+              assigned_groups.insert(entry->first);
+              role[cell_index] = entry->second;
+            }
           const auto material = materials.find(cell->material_id());
           if (material != materials.end())
             used_materials.insert(material->first);
@@ -326,6 +337,10 @@ namespace topd2
           for (const auto &face : cell->face_iterators())
             if (face->at_boundary())
               {
+                if (role[cell_index] == DomainRegionRole::nondesign_void &&
+                    (face->boundary_id() == problem.clamp_boundary_physical_id ||
+                     face->boundary_id() == problem.load_boundary_physical_id))
+                  throw std::invalid_argument("keep-out cells cannot carry a clamp or load");
                 if (face->boundary_id() ==
                     problem.clamp_boundary_physical_id)
                   has_clamp = true;
@@ -397,16 +412,35 @@ namespace topd2
       if (!(std::isfinite(active_domain_measure) &&
             active_domain_measure > 0.0))
         throw std::invalid_argument("Gmsh active domain has invalid measure");
+      if (assigned_groups.size() != roles.size())
+        throw std::invalid_argument("unknown Gmsh cell group in role map");
+      std::vector<unsigned int> variables;
+      double design_measure = 0.;
+      for (unsigned int i = 0; i < n_cells; ++i)
+        if (role[i] == DomainRegionRole::design)
+          {
+            variables.push_back(i);
+            design_measure += measures[i];
+          }
+      const unsigned int n_design = variables.size();
+      if (!n_design)
+        throw std::invalid_argument("Gmsh role map has no design cells");
+      const bool passive = n_design != n_cells;
       using View = Kokkos::View<double *, MemorySpace>;
-      View design("gmsh_l_design", n_cells);
+      View design("gmsh_l_design", n_design);
       View density("gmsh_l_density", n_cells);
       View physical_gradient("gmsh_l_physical_gradient", n_cells);
-      View design_gradient("gmsh_l_design_gradient", n_cells);
-      View volume_gradient("gmsh_l_volume_gradient", n_cells);
+      View design_gradient("gmsh_l_design_gradient", n_design);
+      View volume_gradient("gmsh_l_volume_gradient", n_design);
       View cell_measure("gmsh_l_cell_measure", n_cells);
-      View updated("gmsh_l_updated", n_cells);
+      View updated("gmsh_l_updated", n_design);
+      View full = passive ? View("gmsh_l_full_design", n_cells) : design;
+      View scratch = passive ? View("gmsh_l_transpose", n_cells) : volume_gradient;
+      Kokkos::View<unsigned int *, MemorySpace> indices("gmsh_l_indices", passive ? n_design : 0);
+      auto host_indices = Kokkos::create_mirror_view(indices);
       auto host_design = Kokkos::create_mirror_view(design);
       auto host_measure = Kokkos::create_mirror_view(cell_measure);
+      auto host_full = Kokkos::create_mirror_view(full);
       std::vector<unsigned int> initial_order(n_cells);
       std::iota(initial_order.begin(), initial_order.end(), 0);
       if (problem.initial_design_structured_order)
@@ -417,17 +451,66 @@ namespace topd2
         });
       for (unsigned int i = 0; i < n_cells; ++i)
         {
-          host_design(initial_order[i]) = problem.initial_design_active_cell_order.empty() ?
-            problem.volume_fraction : problem.initial_design_active_cell_order[i];
-          host_measure(i) = measures[i];
+          const auto c = initial_order[i];
+          const double fixed = role[c] == DomainRegionRole::nondesign_solid ?
+            1. : problem.minimum_density;
+          host_full(c) = role[c] == DomainRegionRole::design ? problem.volume_fraction : fixed;
+          if (!problem.initial_design_active_cell_order.empty())
+            {
+              const double value = problem.initial_design_active_cell_order[i];
+              if (role[c] != DomainRegionRole::design && value != fixed)
+                throw std::invalid_argument("initial design changes a fixed Gmsh cell");
+              host_full(c) = value;
+            }
+          host_measure(c) = role[c] == DomainRegionRole::design ? measures[c] : 0.;
         }
-      Kokkos::deep_copy(design, host_design);
       Kokkos::deep_copy(cell_measure, host_measure);
-      // The constraint measures filtered density. Near boundaries the
-      // row-normalized filter does not preserve the unfiltered volume.
-      filter.apply_transpose(cell_measure, volume_gradient);
-      const auto host_volume_gradient =
-        Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), volume_gradient);
+      // Only design rows contribute to filtered volume. Fixed columns
+      // contribute a constant to the linear constraint used by MMA.
+      filter.apply_transpose(cell_measure, scratch);
+      const auto weights = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), scratch);
+      double fixed_offset = 0.;
+      auto host_volume_gradient = Kokkos::create_mirror_view(volume_gradient);
+      for (unsigned int i = 0; i < n_cells; ++i)
+        if (role[i] != DomainRegionRole::design)
+          fixed_offset += weights(i) * host_full(i);
+      double variable_weight = 0.;
+      for (unsigned int j = 0; j < n_design; ++j)
+        {
+          const auto i = variables[j];
+          if (passive) host_indices(j) = i;
+          host_volume_gradient(j) = weights(i);
+          variable_weight += weights(i);
+        }
+      const double maximum_volume = problem.volume_fraction * design_measure;
+      if (fixed_offset + variable_weight * problem.minimum_density > maximum_volume + 1e-12)
+        throw std::invalid_argument("fixed Gmsh cells make the filtered volume target infeasible");
+      if (passive && problem.initial_design_active_cell_order.empty())
+        {
+          const double uniform = std::clamp((maximum_volume-fixed_offset)/variable_weight,
+                                            problem.minimum_density, 1.);
+          for (const auto i : variables) host_full(i) = uniform;
+        }
+      for (unsigned int j = 0; j < n_design; ++j)
+        host_design(j) = host_full(variables[j]);
+      Kokkos::deep_copy(full, host_full);
+      Kokkos::deep_copy(design, host_design);
+      Kokkos::deep_copy(volume_gradient, host_volume_gradient);
+      if (passive) Kokkos::deep_copy(indices, host_indices);
+      const auto transpose = [&]() {
+        if (!passive)
+          {
+            filter.apply_transpose(physical_gradient, design_gradient);
+            return;
+          }
+        Kokkos::parallel_for("gmsh_mask_gradient", Kokkos::RangePolicy<ExecutionSpace>(0, n_cells),
+          KOKKOS_LAMBDA(const unsigned int i) {
+            if (cell_measure(i) == 0.) physical_gradient(i) = 0.;
+          });
+        filter.apply_transpose(physical_gradient, scratch);
+        Kokkos::parallel_for("gmsh_gather_gradient", Kokkos::RangePolicy<ExecutionSpace>(0, n_design),
+          KOKKOS_LAMBDA(const unsigned int j) { design_gradient(j) = scratch(indices(j)); });
+      };
       MovingAsymptotes<ExecutionSpace> mma;
       ConstrainedMovingAsymptotes<ExecutionSpace> constrained_mma;
 
@@ -440,16 +523,22 @@ namespace topd2
         std::vector<double> physical_gradient;
         std::vector<double> stress_gradient;
       };
-      const double maximum_volume =
-        problem.volume_fraction * active_domain_measure;
       const double stiffness_floor = problem.minimum_stiffness_ratio;
       const auto evaluate = [&]() {
         Evaluation evaluation;
-        filter.apply_density(design, density, problem.minimum_density, 1.0);
+        if (passive)
+          Kokkos::parallel_for("gmsh_scatter_design", Kokkos::RangePolicy<ExecutionSpace>(0, n_design),
+            KOKKOS_LAMBDA(const unsigned int j) { full(indices(j)) = design(j); });
+        filter.apply_density(full, density, problem.minimum_density, 1.0);
+        if (passive)
+          Kokkos::parallel_for("gmsh_fix_density", Kokkos::RangePolicy<ExecutionSpace>(0, n_cells),
+            KOKKOS_LAMBDA(const unsigned int i) {
+              if (cell_measure(i) == 0.) density(i) = full(i);
+            });
         const auto host_density = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), density);
         for (unsigned int i = 0; i < n_cells; ++i)
-          evaluation.volume += host_density(i) * measures[i];
+          evaluation.volume += host_density(i) * host_measure(i);
 
         if (!portable) system_matrix = 0.0;
         system_rhs = 0.0;
@@ -644,7 +733,7 @@ namespace topd2
         return stress_sign*(stress-problem.stress_constraint->upper_bound);
       };
       if (feasible_line_search &&
-          (current.volume > maximum_volume + 1e-9 * active_domain_measure ||
+          (current.volume > maximum_volume + 1e-9 * design_measure ||
            (!stress_objective &&
             stress_residual(current.stress) > 1e-6 * problem.stress_constraint->scale)))
         throw std::invalid_argument(
@@ -660,36 +749,34 @@ namespace topd2
           stress_sign * current.stress_gradient[i] / objective_scale :
           current.physical_gradient[i];
       Kokkos::deep_copy(physical_gradient, host_physical_gradient);
-      filter.apply_transpose(physical_gradient, design_gradient);
+      transpose();
       const auto host_initial_objective_gradient =
         Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(),
                                              design_gradient);
       result.initial_design_objective_gradient.resize(n_cells);
       result.initial_design_volume_gradient.resize(n_cells);
-      for (unsigned int i = 0; i < n_cells; ++i)
+      for (unsigned int j = 0; j < n_design; ++j)
         {
-          result.initial_design_objective_gradient[i] =
-            host_initial_objective_gradient(i);
-          result.initial_design_volume_gradient[i] =
-            host_volume_gradient(i);
+          result.initial_design_objective_gradient[variables[j]] = host_initial_objective_gradient(j);
+          result.initial_design_volume_gradient[variables[j]] = host_volume_gradient(j);
         }
       if (problem.stress_constraint)
         {
           for (unsigned int i = 0; i < n_cells; ++i)
             host_physical_gradient(i) = current.stress_gradient[i];
           Kokkos::deep_copy(physical_gradient, host_physical_gradient);
-          filter.apply_transpose(physical_gradient, design_gradient);
+          transpose();
           const auto gradient = Kokkos::create_mirror_view_and_copy(
             Kokkos::HostSpace(), design_gradient);
           result.initial_design_stress_gradient.resize(n_cells);
-          for (unsigned int i = 0; i < n_cells; ++i)
-            result.initial_design_stress_gradient[i] = gradient(i);
+          for (unsigned int j = 0; j < n_design; ++j)
+            result.initial_design_stress_gradient[variables[j]] = gradient(j);
         }
       auto record = [&](const unsigned int iteration,
                         const double change,
                         const Evaluation &evaluation) {
         result.history.push_back({iteration, evaluation.compliance,
-          evaluation.volume / active_domain_measure, change,
+          evaluation.volume / design_measure, change,
           evaluation.residual, evaluation.stress});
       };
       record(0, 0.0, current);
@@ -703,36 +790,36 @@ namespace topd2
               stress_sign * current.stress_gradient[i] / objective_scale :
               current.physical_gradient[i];
           Kokkos::deep_copy(physical_gradient, host_physical_gradient);
-          filter.apply_transpose(physical_gradient, design_gradient);
+          transpose();
           if (stress_objective)
             {
               using GradientView = typename
                 ConstrainedMovingAsymptotes<ExecutionSpace>::ConstraintGradientView;
-              GradientView gradients("gmsh_l_volume_constraint", 1, n_cells);
+              GradientView gradients("gmsh_l_volume_constraint", 1, n_design);
               auto host_gradients = Kokkos::create_mirror_view(gradients);
-              for (unsigned int i = 0; i < n_cells; ++i)
-                host_gradients(0,i) = host_volume_gradient(i) / active_domain_measure;
+              for (unsigned int i = 0; i < n_design; ++i)
+                host_gradients(0,i) = host_volume_gradient(i) / design_measure;
               Kokkos::deep_copy(gradients, host_gradients);
               constrained_mma.update(design, design_gradient, gradients,
-                {(current.volume-maximum_volume)/active_domain_measure}, updated,
+                {(current.volume-maximum_volume)/design_measure}, updated,
                 problem.move_limit, problem.minimum_density, 1.);
             }
           else if (problem.stress_constraint)
             {
-              View objective_gradient("gmsh_l_objective_gradient", n_cells);
+              View objective_gradient("gmsh_l_objective_gradient", n_design);
               Kokkos::deep_copy(objective_gradient, design_gradient);
               for (unsigned int i = 0; i < n_cells; ++i)
                 host_physical_gradient(i) = stress_sign * current.stress_gradient[i] /
                   problem.stress_constraint->scale;
               Kokkos::deep_copy(physical_gradient, host_physical_gradient);
-              filter.apply_transpose(physical_gradient, design_gradient);
+              transpose();
               using GradientView = typename
                 ConstrainedMovingAsymptotes<ExecutionSpace>::ConstraintGradientView;
-              GradientView gradients("gmsh_l_constraint_gradients", 2, n_cells);
+              GradientView gradients("gmsh_l_constraint_gradients", 2, n_design);
               auto host_gradients = Kokkos::create_mirror_view(gradients);
               const auto stress = Kokkos::create_mirror_view_and_copy(
                 Kokkos::HostSpace(), design_gradient);
-              for (unsigned int i = 0; i < n_cells; ++i)
+              for (unsigned int i = 0; i < n_design; ++i)
                 {
                   host_gradients(0, i) = host_volume_gradient(i);
                   host_gradients(1, i) = stress(i);
@@ -748,7 +835,7 @@ namespace topd2
             }
           else
             mma.update(design, design_gradient, volume_gradient, updated,
-                       maximum_volume, problem.move_limit,
+                       maximum_volume - fixed_offset, problem.move_limit,
                        problem.minimum_density, 1.0);
           const auto host_old = Kokkos::create_mirror_view_and_copy(
             Kokkos::HostSpace(), design);
@@ -759,8 +846,8 @@ namespace topd2
             {
               // Preserve the old values because host mirrors may alias Serial
               // views. Evaluate the actual filtered constraints at each step.
-              std::vector<double> old_values(n_cells), proposed(n_cells);
-              for (unsigned int i = 0; i < n_cells; ++i)
+              std::vector<double> old_values(n_design), proposed(n_design);
+              for (unsigned int i = 0; i < n_design; ++i)
                 {
                   old_values[i] = host_old(i);
                   proposed[i] = host_updated(i);
@@ -771,7 +858,7 @@ namespace topd2
               for (unsigned int attempt = 0; attempt < 20; ++attempt)
                 {
                   maximum_change = 0.0;
-                  for (unsigned int i = 0; i < n_cells; ++i)
+                  for (unsigned int i = 0; i < n_design; ++i)
                     {
                       trial(i) = std::clamp(
                         old_values[i] + step * (proposed[i] - old_values[i]),
@@ -784,7 +871,7 @@ namespace topd2
                   const bool stress_acceptable = stress_objective ?
                     stress_sign*(candidate.stress-current.stress) <= 1e-10*objective_scale :
                     stress_residual(candidate.stress) <= 1e-6 * problem.stress_constraint->scale;
-                  if (candidate.volume <= maximum_volume + 1e-9 * active_domain_measure &&
+                  if (candidate.volume <= maximum_volume + 1e-9 * design_measure &&
                       stress_acceptable)
                     {
                       current = std::move(candidate);
@@ -795,7 +882,7 @@ namespace topd2
                 }
               if (!accepted)
                 {
-                  for (unsigned int i = 0; i < n_cells; ++i)
+                  for (unsigned int i = 0; i < n_design; ++i)
                     trial(i) = old_values[i];
                   Kokkos::deep_copy(design, trial);
                   current = evaluate();
@@ -807,7 +894,7 @@ namespace topd2
             }
           else
             {
-              for (unsigned int i = 0; i < n_cells; ++i)
+              for (unsigned int i = 0; i < n_design; ++i)
                 maximum_change = std::max(maximum_change,
                   std::abs(host_updated(i) - host_old(i)));
               Kokkos::deep_copy(design, updated);
@@ -825,14 +912,14 @@ namespace topd2
       result.final_compliance = current.compliance;
       result.final_ks_von_mises_stress = current.stress;
       result.final_active_volume_fraction =
-        current.volume / active_domain_measure;
+        current.volume / design_measure;
       result.relative_solve_residual = current.residual;
       const auto host_final_density = Kokkos::create_mirror_view_and_copy(
         Kokkos::HostSpace(), density);
       if (raw_design)
         {
           const auto host_final_design = Kokkos::create_mirror_view_and_copy(
-            Kokkos::HostSpace(), design);
+            Kokkos::HostSpace(), full);
           raw_design->resize(n_cells);
           for (unsigned int i = 0; i < n_cells; ++i)
             (*raw_design)[i] = host_final_design(i);
@@ -847,6 +934,26 @@ namespace topd2
         }
       return result;
     }
+  }
+
+  ElasticityGmshOptimizationResult optimize_elasticity_gmsh_regions(
+    const ElasticityGmshOptimizationProblem &problem, const bool use_cuda,
+    const GmshDesignRoles &roles, std::vector<double> *design,
+    const std::optional<PrincipalStress> principal, const bool stress_objective)
+  {
+    if (roles.empty() || ((principal || stress_objective) && !problem.stress_constraint))
+      throw std::invalid_argument("missing Gmsh region or stress settings");
+    if (use_cuda)
+      {
+#if defined(KOKKOS_ENABLE_CUDA)
+        return optimize_gmsh_l_bracket<Kokkos::Cuda>(
+          problem, design, principal, stress_objective, roles);
+#else
+        throw std::invalid_argument("CUDA Gmsh elasticity optimization unavailable");
+#endif
+      }
+    return optimize_gmsh_l_bracket<Kokkos::Serial>(
+      problem, design, principal, stress_objective, roles);
   }
 
   ElasticityGmshOptimizationResult optimize_elasticity_gmsh_l_bracket(

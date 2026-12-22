@@ -56,6 +56,28 @@ def check_force_grid(executable, directory):
             assert result.returncode and message in result.stderr, result.stderr
 
 
+def check_regions(executable, directory):
+    case = ROOT / 'cases/l-bracket-40x40-design-regions.json'
+    raw = directory / 'raw.json'
+    subprocess.run([sys.executable, str(ROOT / 'tools/topd2.py'), 'run', str(case),
+                    '--executable', executable, '--output-dir', directory,
+                    '--raw-design-output', raw], check=True, stdout=subprocess.DEVNULL,
+                   timeout=90)
+    prefix = directory / case.stem
+    volumes = json.loads(prefix.with_suffix('.volumes.json').read_text())
+    assert len(json.loads(raw.read_text())['values']) == volumes['design_cells'] == 990
+    assert abs(volumes['design_material']-.2475) < 1e-9
+    assert abs(volumes['total_material']-.25875) < 1e-9
+    assert volumes['outside_domain_ersatz_density_volume'] == 0
+    with prefix.with_suffix('.history.csv').open() as stream:
+        assert all(abs(float(row['volume_fraction'])-.4) < 1e-9 for row in csv.DictReader(stream))
+    summary = json.loads(prefix.with_suffix('.optimization.json').read_text())
+    assert summary['stop_reason'] == 'change_tolerance'
+    assert abs(summary['final_compliance']-128.63680259) < 1e-4
+    assert summary['solid_reanalysis']['retained_cells'] == 420
+    assert summary['solid_reanalysis']['relative_free_residual'] < 1e-8
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', required=True)
@@ -67,6 +89,7 @@ def main():
                        check=True, stdout=subprocess.DEVNULL)
         check_compliance(args.executable, Path(directory))
         check_force_grid(args.executable, Path(directory))
+        check_regions(args.executable, Path(directory))
         prefix = Path(directory) / 'l-bracket-20x20-ks-stress'
         result = json.loads(Path(str(prefix) + '.optimization.json').read_text())
         with Path(str(prefix) + '.history.csv').open() as stream:

@@ -1254,6 +1254,39 @@ def _resolve_gmsh_domain_regions(regions, mesh_info, refinement_level=0):
     return resolved, roles
 
 
+def bracket_filtered_volume(mesh, optimization, values=None):
+    """Evaluate the design-row volume fraction with fixed columns in H."""
+    roles = mesh["domain_role_codes_yx"]
+    nx, ny = mesh["effective_subdivisions"][:2]
+    dx, dy = mesh["cell_spacing"]
+    radius = optimization["filter_radius"]
+    floor = optimization["minimum_density"]
+    rx = math.ceil(min(nx, radius/dx))
+    ry = math.ceil(min(ny, radius/dy))
+    cells = {}
+    variables = iter(values) if values is not None else None
+    for x, y in mesh["active_cells_xy"]:
+        code = roles[y*nx+x]
+        cells[x, y] = (1. if code == 1 else
+                       (next(variables) if code == 0 and variables is not None else floor))
+    rows, neighbors = [], 0
+    for x, y in cells:
+        if roles[y*nx+x] != 0:
+            continue
+        total = material = 0.
+        for j in range(max(0, y-ry), min(ny, y+ry+1)):
+            for i in range(max(0, x-rx), min(nx, x+rx+1)):
+                weight = radius - math.hypot((i-x)*dx, (j-y)*dy)
+                if weight > 0 and (i, j) in cells:
+                    neighbors += 1
+                    if neighbors > 10_000_000:
+                        raise CaseConfigError("Gmsh filter exceeds point-filter capacity")
+                    total += weight
+                    material += weight*cells[i, j]
+        rows.append(material/total)
+    return math.fsum(rows)/len(rows)
+
+
 def _gmsh_heat_material_regions(mesh, mesh_info, regions):
     """Represent named material groups as cell-aligned horizontal rectangles."""
     by_group = {region["physical_group"]: region for region in regions}
@@ -2921,12 +2954,11 @@ def load_case(path):
                      (len(resolved["constraints"]) == 1 and
                       resolved["constraints"][0]["type"] in
                       ("ks_maximum_von_mises_stress", "ks_maximum_principal_stress",
-                       "ks_minimum_principal_stress"))) or resolved["load"]["cases"] or
-                    resolved["domain_regions"]):
+                       "ks_minimum_principal_stress"))) or resolved["load"]["cases"]):
                 raise CaseConfigError(
                     "Gmsh l_bracket currently requires 2D Q1 plane elasticity, "
                     "NAND, MMA, SIMP, assembled or portable CG operators, two_field_density, "
-                    "and no response constraints, load cases, or domain regions"
+                    "and a single load with at most one supported stress constraint"
                 )
             if mesh["refinement_level"] != 0:
                 raise CaseConfigError(
@@ -3333,7 +3365,7 @@ def load_case(path):
                 f"{domain} domain"
             )
 
-    if mesh["type"] == "gmsh" and not gmsh_l_bracket:
+    if mesh["type"] == "gmsh" and (not gmsh_l_bracket or resolved["domain_regions"]):
         resolved["domain_regions"], mesh["domain_role_codes_yx"] = (
             _resolve_gmsh_domain_regions(
                 resolved["domain_regions"], gmsh_mesh_info,
@@ -3457,15 +3489,34 @@ def load_case(path):
     if table and heat_materials and mesh["type"] == "gmsh":
         mesh["gmsh_material_regions"] = _gmsh_heat_material_regions(
             mesh, gmsh_mesh_info, resolved["domain_regions"])
-    if table and gmsh_l_bracket:
+    if gmsh_l_bracket and (table or resolved["domain_regions"]):
         groups = {group["name"]: group["tag"] for group in
                   inspect_gmsh(mesh_path)["physical_groups"]
                   if group["dimension"] == 2}
-        if set(table) - set(groups):
-            raise CaseConfigError("Gmsh L-bracket material names must identify 2D physical groups")
+        if resolved["domain_regions"]:
+            regions = resolved["domain_regions"]
+            roles = mesh["domain_role_codes_yx"]
+            mesh["physical_groups_yx"] = [
+                [groups[group] if group is not None else None for group in row]
+                for row in gmsh_mesh_info["cells_yx"]]
+            mesh["gmsh_design_roles"] = [
+                dict(physical_id=groups[r["physical_group"]], role=r["role"])
+                for r in regions]
+            for group in mesh["gmsh_boundary_groups"]:
+                if group["name"] in (mesh["clamp_group"], mesh["load_group"]) and any(
+                        roles[y*mesh["nx"]+x] == 2 for x, y in group["active_cells_xy"]):
+                    raise CaseConfigError("keep-out cells cannot carry a clamp or load")
+            assignments = {r["physical_group"]: r["material"]
+                           for r in regions if "material" in r}
+            if set(table) - set(assignments.values()):
+                raise CaseConfigError("Gmsh region material table has unassigned entries")
+        else:
+            if set(table) - set(groups):
+                raise CaseConfigError("Gmsh L-bracket material names must identify 2D physical groups")
+            assignments = {name: name for name in table}
         mesh["gmsh_elastic_materials"] = [
-            dict(physical_id=groups[name], **properties)
-            for name, properties in sorted(table.items())]
+            dict(physical_id=groups[group], **table[name])
+            for group, name in sorted(assignments.items())]
     fluxes = resolved["load"]["boundary_fluxes"]
     if fluxes:
         if not (resolved["physics"] == "heat" and dimension == 2 and
@@ -3524,7 +3575,7 @@ def load_case(path):
     if (not _finite_number(realization["threshold"]) or
             not 0.0 <= realization["threshold"] <= 1.0):
         raise CaseConfigError("realization.threshold must be finite and in [0, 1]")
-    if table and realization["enabled"]:
+    if (table or (gmsh_l_bracket and resolved["domain_regions"])) and realization["enabled"]:
         if realization["threshold"] <= resolved["optimization"]["minimum_density"]:
             raise CaseConfigError(
                 "regional solid realization threshold must exceed minimum_density"
@@ -4377,6 +4428,11 @@ def load_case(path):
         raise CaseConfigError(
             "outputs.report_maximum_von_mises_stress currently requires a generated 2D plane-strain NAND elasticity cantilever compliance optimization without domain_regions"
         )
+    if (gmsh_l_bracket and resolved["domain_regions"] and
+            1 in mesh["domain_role_codes_yx"] and
+            bracket_filtered_volume(mesh, optimization) > optimization["volume_fraction"] + 1e-12):
+        raise CaseConfigError("fixed Gmsh cells make the filtered volume target infeasible")
+
     initial_design_file = optimization["initial_design_file"]
     if initial_design_file is not None:
         heat_restart = (

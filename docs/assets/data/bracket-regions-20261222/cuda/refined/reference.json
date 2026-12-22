@@ -1,0 +1,37 @@
+{
+  "errors": {
+    "filter": 3.5915714846623814e-14,
+    "density_compliance": 7.641443033890027e-12,
+    "solid_compliance": 2.95978797026919e-11,
+    "sampled_stress": 1.9403034734466473e-11,
+    "restart": 0.0
+  },
+  "directional_errors": {
+    "volume": 1.8000894809496076e-09,
+    "objective": 1.4802657621653162e-06,
+    "stress": 1.2307359820703578e-05
+  },
+  "conservative": {},
+  "budget": {
+    "dofs": 8514,
+    "operator_representation": "assembled",
+    "solver_iterations": 1,
+    "retained_cells": 1656,
+    "compliance": 104.96206624568732,
+    "maximum_displacement": 0.000555521229650815,
+    "applied_vertical_force": -200000,
+    "vertical_support_reaction": 199999.99999898885,
+    "relative_free_residual": 2.0697959375016103e-12,
+    "relative_vertical_force_imbalance": 5.0557719077914956e-12,
+    "maximum_sampled_von_mises_stress": 23099246.42548179,
+    "stress_sample_count": 6624,
+    "threshold": 0.525516016487336,
+    "design_cells_retained": 1584,
+    "relative_gap": 3.000044657142098e-11
+  },
+  "retained": 1664,
+  "sharp_design_fraction": 0.402020202020202,
+  "peak_pa": 23405783.27285441,
+  "compliance": 129.06183525371372,
+  "solid_compliance": 104.62232258359494
+}

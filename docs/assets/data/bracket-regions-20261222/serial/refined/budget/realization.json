@@ -1,0 +1,44 @@
+{
+  "boundary_tags": {
+    "loads": [
+      "InnerLoad"
+    ],
+    "supports": [
+      "TopSupport"
+    ]
+  },
+  "geometry": {
+    "area": 0.2587500000000001,
+    "enclosed_volume": 0.012937499999999777,
+    "extrusion_thickness": 0.05
+  },
+  "mesh": {
+    "dimensions": [
+      80,
+      80
+    ],
+    "spacing": [
+      0.0125,
+      0.0125
+    ]
+  },
+  "schema_version": 1,
+  "source_run_id": "regions-80-budget",
+  "threshold": 0.5265935209485035,
+  "units": "m",
+  "validation": {
+    "active_domain_area": 0.64,
+    "active_mesh_cell_count": 4096,
+    "attachment_added_area": 0.0,
+    "attachment_added_cells": 0,
+    "boundary_loop_count": 5,
+    "consistently_oriented": true,
+    "notch_cells_preserved_as_void": true,
+    "positive_volume": true,
+    "realized_area_fraction": 0.2587500000000001,
+    "threshold_retained_cell_count": 1656,
+    "triangle_count": 8088,
+    "volume_relative_error": 1.756512273259607e-14,
+    "watertight": true
+  }
+}

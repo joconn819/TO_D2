@@ -1,0 +1,45 @@
+{
+  "errors": {
+    "filter": 1.7319479184152442e-14,
+    "density_compliance": 2.1471713296250527e-12,
+    "solid_compliance": 8.183898003721879e-12,
+    "sampled_stress": 6.134093233356452e-12,
+    "ks": 6.2301275249865284e-12,
+    "ks_compliance": 5.0814907837093415e-12,
+    "restart": 0.0
+  },
+  "directional_errors": {
+    "volume": 4.04742053495426e-09,
+    "objective": 9.001149928694352e-08,
+    "stress": 4.142744185699649e-07
+  },
+  "conservative": {
+    "ks": 32.71834257169503,
+    "sampled_peak": 30.960357356616306,
+    "compliance": 487.30363899177723,
+    "sampled_count": 3616,
+    "history_rows": 101
+  },
+  "budget": {
+    "dofs": 2210,
+    "operator_representation": "assembled",
+    "solver_iterations": 1,
+    "retained_cells": 414,
+    "compliance": 107.61772952115616,
+    "maximum_displacement": 0.0005723793689401893,
+    "applied_vertical_force": -200000,
+    "vertical_support_reaction": 199999.99999976167,
+    "relative_free_residual": 8.576704535886032e-13,
+    "relative_vertical_force_imbalance": 1.1916563380509616e-12,
+    "maximum_sampled_von_mises_stress": 17164430.50013208,
+    "stress_sample_count": 1656,
+    "threshold": 0.5459464245382486,
+    "design_cells_retained": 396,
+    "relative_gap": 7.976730387326825e-12
+  },
+  "retained": 420,
+  "sharp_design_fraction": 0.40606060606060607,
+  "peak_pa": 17183297.371252753,
+  "compliance": 128.63680259349707,
+  "solid_compliance": 106.5240498846325
+}
