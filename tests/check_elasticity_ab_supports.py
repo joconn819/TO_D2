@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "benchmarks"))
 from elasticity_ab_supports import Problem
 
 
-def independent_responses(case, design):
+def independent_responses(case, design, *, filtered=False, stress_samples=None):
     """Use a separate 3D Q1 element restricted to plane strain."""
     sys.path.insert(0, str(ROOT / "benchmarks"))
     from elasticity_3d_q1_reference import _element_stiffness
@@ -33,11 +33,14 @@ def independent_responses(case, design):
                 transform[3*(4*layer+node)+component, 2*node+component] = 1
     ke = transform.T @ _element_stiffness(hx, hy, 1., nu) @ transform
     centers = np.array([((i+.5)*hx, (j+.5)*hy) for j in range(ny) for i in range(nx)])
-    physical = []
-    for center in centers:
-        weights = [max(0., case["filter_radius"]-math.dist(center, other)) for other in centers]
-        physical.append(np.dot(weights, design)/sum(weights))
-    rho = np.array(physical)
+    if filtered:
+        rho = np.asarray(design).ravel()
+    else:
+        physical = []
+        for center in centers:
+            weights = [max(0., case["filter_radius"]-math.dist(center, other)) for other in centers]
+            physical.append(np.dot(weights, design)/sum(weights))
+        rho = np.array(physical)
     moduli = mat["young"]*(mat["minimum_ratio"]+(1-mat["minimum_ratio"])*rho**mat["penalty"])
     ndof = 2*(nx+1)*(ny+1)
     K = np.zeros((ndof, ndof))
@@ -87,16 +90,22 @@ def independent_responses(case, design):
                 if not (lo_x <= cx/mesh["width"] <= hi_x and lo_y <= cy/mesh["height"] <= hi_y):
                     continue
                 displacement = u[indices[k]].reshape(4, 2)
-                dx = np.array([-1, 1, -1, 1])/(2*hx)
-                dy = np.array([-1, -1, 1, 1])/(2*hy)
-                grad = np.zeros((3, 3))
-                grad[:2, 0], grad[:2, 1] = dx @ displacement, dy @ displacement
-                strain = (grad+grad.T)/2
-                mu = moduli[k]/(2*(1+nu))
-                lam = moduli[k]*nu/((1+nu)*(1-2*nu))
-                stress = lam*np.trace(strain)*np.eye(3)+2*mu*strain
-                dev = stress-np.trace(stress)*np.eye(3)/3
-                stresses.append(math.sqrt(1.5*np.sum(dev*dev)))
+                points = (0.,) if constraint.get("sampling", "cell_centers") == "cell_centers" else (
+                    -1/math.sqrt(3), 1/math.sqrt(3))
+                for xi in points:
+                    for eta in points:
+                        dx = np.array([eta-1, 1-eta, -1-eta, 1+eta])/(2*hx)
+                        dy = np.array([xi-1, -1-xi, 1-xi, 1+xi])/(2*hy)
+                        grad = np.zeros((3, 3))
+                        grad[:2, 0], grad[:2, 1] = dx @ displacement, dy @ displacement
+                        strain = (grad+grad.T)/2
+                        mu = moduli[k]/(2*(1+nu))
+                        lam = moduli[k]*nu/((1+nu)*(1-2*nu))
+                        stress = lam*np.trace(strain)*np.eye(3)+2*mu*strain
+                        dev = stress-np.trace(stress)*np.eye(3)/3
+                        stresses.append(math.sqrt(1.5*np.sum(dev*dev)))
+            if stress_samples is not None:
+                stress_samples.extend(stresses)
             values.append(constraint["scale"]/constraint["beta"] * logsumexp(
                 np.array(stresses)*constraint["beta"]/constraint["scale"]))
         else:

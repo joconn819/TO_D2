@@ -124,13 +124,15 @@ namespace topd2
     }
 
     template <typename CellIterator>
-    double add_clipped_right_face_traction(
+    double add_clipped_face_traction(
       const CellIterator &cell,
       const FiniteElement<2> &finite_element,
       const double physical_lower,
       const double physical_upper,
       const double vertical_traction,
-      Vector<double> &cell_rhs)
+      Vector<double> &cell_rhs,
+      const unsigned int tangent = 1,
+      const double horizontal_traction = 0.)
     {
       const MappingQ1<2> mapping;
       // The supported 2D elasticity elements are Q1 and Q2. Three Gauss
@@ -146,8 +148,8 @@ namespace topd2
             for (unsigned int vertex = 0; vertex < GeometryInfo<2>::vertices_per_face;
                  ++vertex)
               {
-                face_lower = std::min(face_lower, face->vertex(vertex)[1]);
-                face_upper = std::max(face_upper, face->vertex(vertex)[1]);
+                face_lower = std::min(face_lower, face->vertex(vertex)[tangent]);
+                face_upper = std::max(face_upper, face->vertex(vertex)[tangent]);
               }
             const double lower = std::max(face_lower, physical_lower);
             const double upper = std::min(face_upper, physical_upper);
@@ -157,15 +159,15 @@ namespace topd2
             applied_force += vertical_traction * length;
             for (unsigned int q = 0; q < quadrature.size(); ++q)
               {
-                Point<2> point(face->center()[0],
-                               lower + quadrature.point(q)[0] * length);
+                Point<2> point = face->center();
+                point[tangent] = lower + quadrature.point(q)[0] * length;
                 const auto unit_point = mapping.transform_real_to_unit_cell(
                   cell, point);
                 const double weight = quadrature.weight(q) * length;
                 for (unsigned int i = 0; i < dofs_per_cell; ++i)
-                  cell_rhs(i) += vertical_traction *
-                    finite_element.shape_value_component(i, unit_point, 1) *
-                    weight;
+                  cell_rhs(i) += weight * (
+                    horizontal_traction * finite_element.shape_value_component(i, unit_point, 0) +
+                    vertical_traction * finite_element.shape_value_component(i, unit_point, 1));
               }
           }
       return applied_force;
@@ -198,6 +200,16 @@ namespace topd2
               load_case.patch.center_y + 0.5 * load_case.patch.width_y > 1.0)
             throw std::invalid_argument(
               "invalid or duplicate 2D elasticity load case");
+          if (load_case.faces)
+            {
+              const auto &f = *load_case.faces;
+              if (load_case.body_force || f.clamp >= 4 || f.side >= 4 ||
+                  f.side == f.clamp || !(0. <= f.range[0] && f.range[0] < f.range[1] &&
+                                        f.range[1] <= 1.) ||
+                  !std::isfinite(f.traction[0]) || !std::isfinite(f.traction[1]) ||
+                  (f.traction[0] == 0. && f.traction[1] == 0.))
+                throw std::invalid_argument("invalid cantilever clamp or edge traction");
+            }
           total_weight += load_case.weight;
         }
       if (!std::isfinite(total_weight) || std::abs(total_weight - 1.0) > 1e-10)
@@ -902,7 +914,9 @@ namespace topd2
                              const double stress_ks_parameter = 0.0,
                              const std::vector<double> &material_scales = {},
                              const std::vector<double> &poisson_ratios = {},
-                             const ElasticityBodyForceGrid2D *body_force = nullptr)
+                             const ElasticityBodyForceGrid2D *body_force = nullptr,
+                             const ElasticityFaceLoading2D *faces = nullptr,
+                             const ElasticityStressSampling2D &sampling = {})
     {
       using namespace dealii;
       const auto material_scale = [&material_scales](const unsigned int index) {
@@ -1005,11 +1019,13 @@ namespace topd2
         for (const auto &face : cell->face_iterators())
           if (face->at_boundary())
             {
-              const double x = face->center()[0];
-              if (std::abs(x - domain.origin_x) < coordinate_tolerance)
-                face->set_boundary_id(1);
-              else if (std::abs(x - domain.x_max()) < coordinate_tolerance)
-                face->set_boundary_id(2);
+              const auto center = face->center();
+              const unsigned int side =
+                std::abs(center[0] - domain.origin_x) < coordinate_tolerance ? 0 :
+                std::abs(center[0] - domain.x_max()) < coordinate_tolerance ? 1 :
+                std::abs(center[1] - domain.origin_y) < coordinate_tolerance ? 2 : 3;
+              face->set_boundary_id(side == (faces ? faces->clamp : 0) ? 1 :
+                                    side == (faces ? faces->side : 1) ? 2 : 0);
             }
 
       FESystem<2> finite_element(FE_Q<2>(polynomial_degree), 2);
@@ -1158,13 +1174,14 @@ namespace topd2
           if (system_matrix)
             cell_matrix.equ(material / young_modulus, unit_cell_matrix);
 
-          add_clipped_right_face_traction(
-            cell, finite_element,
-            domain.origin_y + (load_patch.center_y - 0.5 * load_patch.width_y) *
-              domain.height,
-            domain.origin_y + (load_patch.center_y + 0.5 * load_patch.width_y) *
-              domain.height,
-            vertical_traction, cell_rhs);
+          const unsigned int tangent = faces && faces->side >= 2 ? 0 : 1;
+          const double origin = tangent ? domain.origin_y : domain.origin_x;
+          const double length = tangent ? domain.height : domain.width;
+          const double lo = faces ? faces->range[0] : load_patch.center_y - .5 * load_patch.width_y;
+          const double hi = faces ? faces->range[1] : load_patch.center_y + .5 * load_patch.width_y;
+          add_clipped_face_traction(cell, finite_element, origin + lo*length, origin + hi*length,
+                                    faces ? faces->traction[1] : vertical_traction,
+                                    cell_rhs, tangent, faces ? faces->traction[0] : 0.);
           if (body_force)
             {
               fe_values.reinit(cell);
@@ -1433,6 +1450,20 @@ namespace topd2
       evaluation.sensitivities.resize(density.size());
       if (displacement_constraint)
         evaluation.displacement_projection_sensitivities.resize(density.size());
+      const auto &region = sampling.region;
+      if (!(0. <= region[0] && region[0] < region[1] && region[1] <= 1. &&
+            0. <= region[2] && region[2] < region[3] && region[3] <= 1.))
+        throw std::invalid_argument("invalid normalized KS stress region");
+      auto in_region = [&](const unsigned int index) {
+        const double x = (index % subdivisions_x + .5) / subdivisions_x;
+        const double y = (index / subdivisions_x + .5) / subdivisions_y;
+        return x >= region[0] && x <= region[1] && y >= region[2] && y <= region[3];
+      };
+      std::unique_ptr<FEValues<2>> center_values;
+      if (sampling.cell_centers)
+        center_values = std::make_unique<FEValues<2>>(
+          finite_element, QGauss<2>(1), update_gradients);
+      auto &stress_values = center_values ? *center_values : fe_values;
       Vector<double> local_solution(dofs_per_cell);
       Vector<double> local_product(dofs_per_cell);
       Vector<double> local_adjoint_product(dofs_per_cell);
@@ -1468,25 +1499,30 @@ namespace topd2
           const unsigned int design_index =
             structured_index_by_active_cell[active_cell_index];
           const double rho = density[design_index];
-          if (capture_von_mises_stress || stress_ks_parameter > 0.0)
+          const bool selected = stress_ks_parameter > 0. && in_region(design_index);
+          if (capture_von_mises_stress || selected)
             {
               const double modulus = material_scale(design_index) * material_stiffness(
                 rho, young_modulus, young_modulus * void_fraction, penalty,
                 ramp_parameter, material_interpolation);
-              for (unsigned int q = 0; q < quadrature.size(); ++q)
+              auto sample = [&](const FEValues<2> &values, const unsigned int q) {
+                SymmetricTensor<2, 2> strain;
+                for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                  strain += local_solution(i) *
+                    values[displacement].symmetric_gradient(i, q);
+                return evaluate_plane_strain_von_mises(
+                  strain[0][0], strain[1][1], strain[0][1], modulus, poisson_ratio).value;
+              };
+              if (capture_von_mises_stress)
+                for (unsigned int q = 0; q < quadrature.size(); ++q)
+                  evaluation.maximum_von_mises_stress = std::max(
+                    evaluation.maximum_von_mises_stress, sample(fe_values, q));
+              if (selected)
                 {
-                  SymmetricTensor<2, 2> strain;
-                  for (unsigned int i = 0; i < dofs_per_cell; ++i)
-                    strain += local_solution(i) *
-                      fe_values[displacement].symmetric_gradient(i, q);
-                  const auto stress = evaluate_plane_strain_von_mises(
-                    strain[0][0], strain[1][1], strain[0][1], modulus,
-                    poisson_ratio);
-                  if (capture_von_mises_stress)
-                    evaluation.maximum_von_mises_stress = std::max(
-                      evaluation.maximum_von_mises_stress, stress.value);
-                  if (stress_ks_parameter > 0.0)
-                    stress_samples.push_back(stress.value);
+                  if (center_values)
+                    center_values->reinit(cell);
+                  for (unsigned int q = 0; q < stress_values.n_quadrature_points; ++q)
+                    stress_samples.push_back(sample(stress_values, q));
                 }
             }
           unit_cell_matrix.vmult(local_product, local_solution);
@@ -1517,6 +1553,8 @@ namespace topd2
         }
       if (stress_ks_parameter > 0.0)
         {
+          if (stress_samples.empty())
+            throw std::invalid_argument("KS stress region contains no cell centers");
           const auto ks = evaluate_ks_maximum_stress(stress_samples,
                                                      stress_ks_parameter);
           evaluation.ks_maximum_von_mises_stress = ks.value;
@@ -1533,16 +1571,20 @@ namespace topd2
                 local_solution(i) = solution[local_dof_indices[i]];
               const unsigned int design_index =
                 structured_index_by_active_cell[cell->active_cell_index()];
+              if (!in_region(design_index))
+                continue;
+              if (center_values)
+                center_values->reinit(cell);
               const double modulus = material_scale(design_index) * material_stiffness(
                 density[design_index], young_modulus,
                 young_modulus * void_fraction, penalty, ramp_parameter,
                 material_interpolation);
-              for (unsigned int q = 0; q < quadrature.size(); ++q)
+              for (unsigned int q = 0; q < stress_values.n_quadrature_points; ++q)
                 {
                   SymmetricTensor<2, 2> strain;
                   for (unsigned int i = 0; i < dofs_per_cell; ++i)
                     strain += local_solution(i) *
-                      fe_values[displacement].symmetric_gradient(i, q);
+                      stress_values[displacement].symmetric_gradient(i, q);
                   const auto stress = evaluate_plane_strain_von_mises(
                     strain[0][0], strain[1][1], strain[0][1], modulus,
                     poisson_ratio);
@@ -1553,7 +1595,7 @@ namespace topd2
                       if (constraints.is_constrained(dof))
                         continue;
                       const auto strain_i =
-                        fe_values[displacement].symmetric_gradient(i, q);
+                        stress_values[displacement].symmetric_gradient(i, q);
                       response_rhs[dof] += sample_partial *
                         (stress.strain_gradient[0] * strain_i[0][0] +
                          stress.strain_gradient[1] * strain_i[1][1] +
@@ -1609,12 +1651,16 @@ namespace topd2
                 rho, young_modulus, young_modulus * void_fraction, penalty,
                 ramp_parameter, material_interpolation);
               double direct_density_derivative = 0.0;
-              for (unsigned int q = 0; q < quadrature.size(); ++q)
+              // Unselected cells still contribute through the adjoint stiffness action.
+              const bool selected = in_region(design_index);
+              if (selected && center_values)
+                center_values->reinit(cell);
+              for (unsigned int q = 0; selected && q < stress_values.n_quadrature_points; ++q)
                 {
                   SymmetricTensor<2, 2> strain;
                   for (unsigned int i = 0; i < dofs_per_cell; ++i)
                     strain += local_solution(i) *
-                      fe_values[displacement].symmetric_gradient(i, q);
+                      stress_values[displacement].symmetric_gradient(i, q);
                   const auto stress = evaluate_plane_strain_von_mises(
                     strain[0][0], strain[1][1], strain[0][1], modulus,
                     poisson_ratio);
@@ -2303,7 +2349,9 @@ namespace topd2
               use_stress ?
                 ks_stress_constraint->ks_parameter : 0.0,
               role_mapping.material_scales, role_mapping.poisson_ratios,
-              load_case.body_force ? &*load_case.body_force : nullptr);
+              load_case.body_force ? &*load_case.body_force : nullptr,
+              load_case.faces ? &*load_case.faces : nullptr,
+              use_stress ? ks_stress_constraint->sampling : ElasticityStressSampling2D{});
             // Each response selects its own value and matching total gradient.
             // Start with the first load even for negative projections. Exact
             // ties retain the first declared load's subgradient.
@@ -4566,7 +4614,7 @@ namespace topd2
         for (const auto &face : cell->face_iterators())
           if (face->at_boundary() && face->boundary_id() == 2)
             {
-              applied_vertical_force += add_clipped_right_face_traction(
+              applied_vertical_force += add_clipped_face_traction(
                 cell, finite_element,
                 domain.origin_y + (load_patch.center_y -
                   0.5 * load_patch.width_y) * domain.height,
@@ -5370,6 +5418,13 @@ namespace topd2
       active_load_cases.push_back({"default", 1.0, vertical_traction, load_patch});
     validate_elasticity_load_cases(active_load_cases);
     if (std::any_of(active_load_cases.begin(), active_load_cases.end(),
+                    [](const auto &load) { return load.faces.has_value(); }) &&
+        (active_load_cases.size() < 2 ||
+         operator_representation != LinearOperatorRepresentation::assembled ||
+         (optimizer_type != OptimizerType::optimality_criteria &&
+          optimizer_type != OptimizerType::moving_asymptotes)))
+      throw std::invalid_argument("explicit cantilever faces require assembled multi-load OC or MMA");
+    if (std::any_of(active_load_cases.begin(), active_load_cases.end(),
                     [](const auto &load) { return load.body_force.has_value(); }) &&
         (active_load_cases.size() != 1 || !domain_regions.empty() ||
          displacement_constraint || ks_stress_constraint ||
@@ -5784,6 +5839,9 @@ namespace topd2
     const DomainGeometry2D &domain)
   {
     validate_elasticity_load_cases(load_cases);
+    if (std::any_of(load_cases.begin(), load_cases.end(),
+                    [](const auto &load) { return load.faces.has_value(); }))
+      throw std::invalid_argument("explicit support faces require the native optimization path");
     const std::size_t n_cells =
       static_cast<std::size_t>(subdivisions_x) * subdivisions_y;
     ElasticityComplianceResult aggregate;

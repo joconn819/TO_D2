@@ -2761,6 +2761,27 @@ def load_case(path):
                 "type", ("lower_bound" if constraint_type == "ks_minimum_principal_stress"
                          else "upper_bound"), "scale", "ks_parameter"
             }
+            if "region" in constraint or "sampling" in constraint:
+                if (constraint_type != "ks_maximum_von_mises_stress" or
+                        resolved["dimension"] != 2 or resolved["formulation"] != "NAND" or
+                        resolved["mesh"]["type"] != "generated_rectangle" or
+                        resolved["benchmark"] != "cantilever" or resolved["optimizer"] != "MMA" or
+                        resolved["operator_representation"] != "assembled"):
+                    raise CaseConfigError(f"{label} custom stress sampling requires a generated "
+                                          "assembled 2D NAND MMA cantilever")
+                if "sampling" in constraint:
+                    expected_fields.add("sampling")
+                    if constraint["sampling"] not in ("cell_centers", "state_solver_quadrature_points"):
+                        raise CaseConfigError(f"{label}.sampling must be cell_centers or "
+                                              "state_solver_quadrature_points")
+                if "region" in constraint:
+                    expected_fields.add("region")
+                    box = constraint["region"]
+                    if (not isinstance(box, list) or len(box) != 4 or
+                            not all(_finite_number(t) for t in box) or
+                            not 0 <= box[0] < box[1] <= 1 or not 0 <= box[2] < box[3] <= 1):
+                        raise CaseConfigError(f"{label}.region requires ordered normalized "
+                                              "[x_min, x_max, y_min, y_max]")
             if "aggregation" in constraint:
                 if not gmsh_stress or constraint["aggregation"] not in (
                         "conservative_maximum", "volume_normalized_log_mean_exp"):
@@ -3287,6 +3308,14 @@ def load_case(path):
     # two per axis. Keep the input grid intact and expose the actual grid used
     # by the runner so manifests and result metadata describe the solve.
     mesh["effective_subdivisions"] = effective_subdivisions
+    for constraint in constraints:
+        if constraint["type"] == "ks_maximum_von_mises_stress" and "region" in constraint:
+            from bisect import bisect_left
+            box = constraint["region"]
+            for n, lo, hi in zip(effective_subdivisions, box[::2], box[1::2], strict=True):
+                first = bisect_left(range(n), lo, key=lambda i: (i+.5)/n)
+                if first == n or (first+.5)/n > hi:
+                    raise CaseConfigError("KS stress region contains no cell centers")
     if resolved["optimizer"] in {"BESO", "BESO_CONNECTED", "ESO"}:
         nx, ny = effective_subdivisions[:2]
         if nx * ny < 100:
@@ -3997,11 +4026,12 @@ def load_case(path):
             names = set()
             total_weight = 0.0
             for index, load_case in enumerate(load_cases):
-                if not isinstance(load_case, dict) or set(load_case) != {
-                    "name", "weight", "vertical_traction", "patch"
-                }:
+                if not isinstance(load_case, dict) or set(load_case) not in (
+                        {"name", "weight", "vertical_traction", "patch"},
+                        {"name", "weight", "support", "traction"}):
                     raise CaseConfigError(
                         f"load.cases[{index}] must contain name, weight, vertical_traction, and patch"
+                        " or name, weight, support, and traction"
                     )
                 name = load_case["name"]
                 if (not isinstance(name, str) or
@@ -4012,11 +4042,36 @@ def load_case(path):
                     )
                 names.add(name)
                 weight = load_case["weight"]
-                traction = load_case["vertical_traction"]
                 if not _finite_number(weight) or weight <= 0.0:
                     raise CaseConfigError(
                         f"load.cases[{index}].weight must be positive and finite"
                     )
+                if "support" in load_case:
+                    if (resolved["dimension"] != 2 or resolved["formulation"] != "NAND" or
+                            resolved["mesh"]["type"] != "generated_rectangle" or
+                            resolved["operator_representation"] != "assembled" or
+                            resolved["optimizer"] not in ("OC", "MMA") or
+                            resolved["domain_regions"] or realization["enabled"]):
+                        raise CaseConfigError("explicit support faces require an assembled generated "
+                                              "2D NAND OC or MMA case without regions or realization")
+                    faces = ("left", "right", "bottom", "top")
+                    traction = load_case["traction"]
+                    if (load_case["support"] not in faces or not isinstance(traction, dict) or
+                            set(traction) != {"side", "range", "vector"} or
+                            traction["side"] not in faces or traction["side"] == load_case["support"]):
+                        raise CaseConfigError(f"load.cases[{index}] needs distinct support and "
+                                              "traction faces and a range and vector")
+                    span, vector = traction["range"], traction["vector"]
+                    if (not isinstance(span, list) or len(span) != 2 or
+                            not all(_finite_number(v) for v in span) or not 0 <= span[0] < span[1] <= 1):
+                        raise CaseConfigError(f"load.cases[{index}].traction.range must lie in [0, 1]")
+                    if (not isinstance(vector, list) or len(vector) != 2 or
+                            not all(_finite_number(v) for v in vector) or not any(vector)):
+                        raise CaseConfigError(f"load.cases[{index}].traction.vector must be a finite "
+                                              "nonzero pair")
+                    total_weight += weight
+                    continue
+                traction = load_case["vertical_traction"]
                 if not _finite_number(traction):
                     raise CaseConfigError(
                         f"load.cases[{index}].vertical_traction must be finite"

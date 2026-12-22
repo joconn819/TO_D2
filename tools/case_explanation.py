@@ -71,8 +71,6 @@ def _generated_geometry(case, axes):
             details["sources"] = {r["name"]: physical(r["bounds"])
                                   for r in item.get("source_regions", [])}
         elif benchmark == "cantilever":
-            patch = item.get("patch", load["patch"])
-            details["vertical_traction"] = item["vertical_traction"]
             if load["cases"]:
                 details["objective_coefficient"] = (
                     float(item["name"] == load["objective_case"])
@@ -82,9 +80,18 @@ def _generated_geometry(case, axes):
                     {**c, **({"load_aggregation": c.get("load_aggregation", "weighted_sum")}
                              if "load_case" not in c else {})}
                     for c in case["constraints"] if c.get("load_case", item["name"]) == item["name"]]
-            details["clamp_x"] = bounds["x"][0]
-            details["traction_x"] = bounds["x"][1]
-            details["traction_ranges"] = physical({a: interval(patch, a) for a in axes[1:]})
+            if "support" in item:
+                traction = item["traction"]
+                tangent = "y" if traction["side"] in ("left", "right") else "x"
+                details.update(clamp_face=item["support"], traction_face=traction["side"],
+                               traction_vector=traction["vector"],
+                               traction_ranges=physical({tangent: traction["range"]}))
+            else:
+                patch = item.get("patch", load["patch"])
+                details["vertical_traction"] = item["vertical_traction"]
+                details["clamp_x"] = bounds["x"][0]
+                details["traction_x"] = bounds["x"][1]
+                details["traction_ranges"] = physical({a: interval(patch, a) for a in axes[1:]})
         regions.append(details)
     result["loads"] = regions
     region = case["response"]["region"]
@@ -123,6 +130,15 @@ def explain_model(case):
             "displacement points use coordinates normalized to the mesh extents. "
             "Filter radius uses physical length."
         )
+        if any("support" in item for item in case["load"]["cases"]):
+            conventions["explicit_faces"] = (
+                "Clamp both components along the entire support edge. Traction components "
+                "use global x and y. Ranges increase along the normalized tangential axis.")
+        if any("region" in c and c["type"] == "ks_maximum_von_mises_stress"
+               for c in case["constraints"]):
+            conventions["stress_region"] = (
+                "Include cells whose centers fall in the closed normalized box "
+                "[x_min, x_max, y_min, y_max]. Sample stress only in those cells.")
         if case["load"].get("sampled_body_force"):
             conventions["sampled_body_force"] = (
                 "Global Cartesian force per unit volume on a physical-coordinate "

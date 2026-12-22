@@ -1,5 +1,24 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.C.5 native A/B acceptance example.**
+[Method, independent replay and archive](benchmarks/native-ab.md).
+The same 8×4 field satisfies the declared A regional cell-center KS and
+B corner displacement limits at the first change stop (27) and fixed
+cap (80). The latter gives 2.04987/2.05 and 64.9743/65 at 0.399826
+volume. Denser Gauss samples expose a 2.288 peak. At 16×8 fixed-field
+replay, the peak is 2.913 and displacement 70.225. The original bounds
+with Gauss sampling fail the MMA move test on both grids. Keep these
+adverse cases and the 128-cell independent reference limit. This passes
+the discrete A/B example only. Each backend completed eight controls
+with 484 linear solves. All exported densities agree, though update 80
+misses strict history parity. All 478 Python tests, 14 Serial and 23
+CUDA-build CTests pass. The previous Pages deployment succeeded.
+Next 4.D.1 record method bounds, derivative requirements and subproblem
+solvers, and check actual response counts and kinds in compiled preflight.
+Then reduce redundant constrained MMA bisection work and recheck all
+prior adverse controls. CUDA spends 41.18 of 41.94 s inside updates here.
+All prior run stops and memory limits remain in force.
+
 **December 22 checkpoint — 4.C.5 independent load scopes.**
 [Case syntax, adverse controls and archived checks](benchmarks/elasticity-load-scopes.md).
 Named or maximum compliance and separately scoped displacement and stress

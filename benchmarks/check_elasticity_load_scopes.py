@@ -14,7 +14,7 @@ from check_elasticity_multiple_constraints import responses, read_density_vtu
 from worst_case_elasticity_2d import filter_matrix
 
 
-def first_step(case):
+def first_step(case, response_fn=responses):
     """Difference all responses through the physical filter, then solve the primal MMA model."""
     opt = case["optimization"]
     filt, area = filter_matrix(case)
@@ -27,7 +27,7 @@ def first_step(case):
 
     def evaluate(design):
         density = (filt @ design).reshape(shape)
-        r = responses(case, density)
+        r = response_fn(case, density)
         return np.array([r["compliance"], area * (density.sum() - x.sum()),
                          *((r[c["type"]]-c["upper_bound"])/c["scale"] for c in constraints)])
 
@@ -61,7 +61,7 @@ def first_step(case):
     return (filt @ (x+result.x)).reshape(shape), model(result.x)[1:].tolist()
 
 
-def check(case, directory, first=False, violation=False):
+def check(case, directory, first=False, violation=False, response_fn=responses):
     prefix = directory/case["name"]
     summary = json.loads(prefix.with_suffix(".optimization.json").read_text())
     density = read_density_vtu(prefix.with_suffix(".vtu"), case)
@@ -69,7 +69,17 @@ def check(case, directory, first=False, violation=False):
     entries = {r["type"]: r for r in summary["response_constraints"]}
     if any("independent_state_reanalysis_relative_gap" in v for v in entries.values()):
         raise ValueError("NAND cannot claim an automatic independent reanalysis")
-    if summary["iterations"] != case["optimization"]["iterations"]:
+    opt = case["optimization"]
+    if opt["change_tolerance"] > 0:
+        with prefix.with_suffix(".csv").open() as stream:
+            history = list(csv.DictReader(stream))
+        if (len(history) != summary["iterations"]+1 or
+                summary["iterations"] > opt["iterations"] or
+                summary["stop_reason"] != "change_tolerance" or
+                float(history[-1]["max_design_change"]) > opt["change_tolerance"] or
+                any(float(r["max_design_change"]) <= opt["change_tolerance"] for r in history[1:-1])):
+            raise ValueError("incorrect design-change stop")
+    elif summary["iterations"] != opt["iterations"]:
         raise ValueError("fixture ended before its fixed update count")
     with prefix.with_suffix(".response-constraints.csv").open() as stream:
         rows = list(csv.DictReader(stream))
@@ -123,13 +133,13 @@ def check(case, directory, first=False, violation=False):
     phases = {}
     for phase, field in [("initial", np.full_like(density, case["optimization"]["volume_fraction"])),
                          ("final", density)]:
-        agg = responses(case, field)
+        agg = response_fn(case, field)
         compare(summary[f"{phase}_objective"], agg["compliance"])
         per_load = {}
         for load, native in zip(loads, summary["load_case_responses"], strict=True):
             if native["name"] != load["name"]:
                 raise ValueError("load name mismatch")
-            ref = responses(dict(case, load=load), field)
+            ref = response_fn(dict(case, load=load), field)
             compare(native[f"{phase}_compliance"], ref["compliance"])
             for c in case["constraints"]:
                 suffix = "ks_stress" if c["type"].startswith("ks_") else "displacement"
@@ -157,7 +167,7 @@ def check(case, directory, first=False, violation=False):
     if first:
         if summary["iterations"] != 1:
             raise ValueError("first step check requires a single update")
-        expected, model_residuals = first_step(case)
+        expected, model_residuals = first_step(case, response_fn)
         report.update(field_error=float(np.max(np.abs(expected-density))),
                       model_residuals=model_residuals)
         if report["field_error"] > 2e-5:
@@ -196,7 +206,7 @@ def sweep(directory):
     return reports
 
 
-def compare(serial, cuda):
+def compare(serial, cuda, fixtures=None):
     """Measure backend differences separately from response and feasibility gates."""
     from run_elasticity_load_scopes import variants
 
@@ -205,7 +215,7 @@ def compare(serial, cuda):
             return list(csv.DictReader(stream))
 
     report = {}
-    for case, mode in variants():
+    for case, mode in (fixtures or variants)():
         if mode == "reject":
             continue
         paths = [directory/case["name"] for directory in (serial, cuda)]

@@ -60,13 +60,22 @@ namespace topd2
     }
   };
 
+  // Faces use the order x_min, x_max, y_min, y_max. The range follows
+  // increasing physical tangential coordinate, normalized by the side length.
+  struct ElasticityFaceLoading2D
+  {
+    unsigned int clamp = 0, side = 1;
+    std::array<double, 2> range{{0., 1.}}, traction{{0., -1.}};
+  };
+
   struct ElasticityLoadCase2D
   {
     std::string name;
     double weight = 1.0;
     double vertical_traction = -1.0;
     ElasticityLoadPatch2D patch;
-    std::optional<ElasticityBodyForceGrid2D> body_force;
+    std::optional<ElasticityBodyForceGrid2D> body_force = std::nullopt;
+    std::optional<ElasticityFaceLoading2D> faces = std::nullopt;
   };
 
   struct ElasticityLoadCaseResponse
@@ -74,8 +83,8 @@ namespace topd2
     std::string name;
     double weight = 1.0;
     double compliance = 0.0;
-    std::optional<double> displacement;
-    std::optional<double> ks_stress;
+    std::optional<double> displacement = std::nullopt;
+    std::optional<double> ks_stress = std::nullopt;
   };
 
   struct ElasticityLoadScope
@@ -97,13 +106,19 @@ namespace topd2
     double scale = 1.0;
     bool objective = false;
     bool magnitude = false;
-    ElasticityLoadScope scope;
+    ElasticityLoadScope scope{};
   };
 
   enum class ElasticityKsStressAggregation
   {
     conservative_maximum,
     volume_normalized_log_mean_exp
+  };
+
+  struct ElasticityStressSampling2D
+  {
+    std::array<double, 4> region{{0., 1., 0., 1.}};
+    bool cell_centers = false;
   };
 
   struct ElasticityKsMaximumStressConstraint2D
@@ -114,7 +129,8 @@ namespace topd2
     bool feasible_line_search = false;
     ElasticityKsStressAggregation aggregation =
       ElasticityKsStressAggregation::conservative_maximum;
-    ElasticityLoadScope scope;
+    ElasticityLoadScope scope{};
+    ElasticityStressSampling2D sampling{};
   };
 
   // Center and width are fractions of the 3D cantilever's end-face height and

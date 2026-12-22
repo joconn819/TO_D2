@@ -30,8 +30,10 @@ contains the design and verification output.
 The case runner now exposes this dense CPU reference pilot, capped at
 128 cells. It writes the resolved case, iteration history and final design
 and response report. The pilot accepts only its documented boundary and
-response choices. General native integration, broader response types,
-scale qualification and full native backend comparisons remain open.
+response choices. The [native MMA comparison](native-ab.md) now checks separate clamps
+and regional samples on both backends. Its coarse cell-center limits
+pass, while a denser stress replay and mesh refinement expose violations.
+Broader response types and scale qualification remain open.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1

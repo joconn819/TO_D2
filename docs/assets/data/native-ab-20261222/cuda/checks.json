@@ -1,0 +1,553 @@
+{
+  "ab-first": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 127.21184140793149,
+          "displacement_magnitude": 27.465755762072323,
+          "ks_maximum_von_mises_stress": 2.0659732835710143
+        },
+        "isolated": {
+          "A": {
+            "compliance": 127.21184140793149,
+            "ks_maximum_von_mises_stress": 2.0659732835710143
+          },
+          "B": {
+            "compliance": 29.752146832357024,
+            "displacement_magnitude": 27.465755762072323
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 104.49315928985075,
+          "displacement_magnitude": 33.77269341208417,
+          "ks_maximum_von_mises_stress": 1.9249402381855678
+        },
+        "isolated": {
+          "A": {
+            "compliance": 104.49315928985075,
+            "ks_maximum_von_mises_stress": 1.9249402381855678
+          },
+          "B": {
+            "compliance": 32.69553974535371,
+            "displacement_magnitude": 33.77269341208417
+          }
+        }
+      }
+    },
+    "max_relative_error": 5.663719416811881e-08,
+    "residuals": {
+      "displacement_magnitude": -0.4804201013525512,
+      "ks_maximum_von_mises_stress": -0.06100476186069855,
+      "volume": -0.011556466668844245
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 0,
+      "ks_maximum_von_mises_stress": 1
+    },
+    "solves": 8,
+    "iterations": 1,
+    "field_error": 1.6362366084266e-07,
+    "model_residuals": [
+      1.6657937468503637e-13,
+      -0.45705517178864125,
+      -0.0637771021795313
+    ],
+    "peak_residual": {
+      "displacement_magnitude": -0.4804200719250036,
+      "ks_maximum_von_mises_stress": 0.0077918456443806195
+    }
+  },
+  "ab-reordered": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 127.21184140793149,
+          "ks_maximum_von_mises_stress": 2.0659732835710143,
+          "displacement_magnitude": 27.465755762072323
+        },
+        "isolated": {
+          "B": {
+            "compliance": 29.752146832357024,
+            "displacement_magnitude": 27.465755762072323
+          },
+          "A": {
+            "compliance": 127.21184140793149,
+            "ks_maximum_von_mises_stress": 2.0659732835710143
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 104.49315928985075,
+          "ks_maximum_von_mises_stress": 1.9249402381855678,
+          "displacement_magnitude": 33.77269341208417
+        },
+        "isolated": {
+          "B": {
+            "compliance": 32.69553974535371,
+            "displacement_magnitude": 33.77269341208417
+          },
+          "A": {
+            "compliance": 104.49315928985075,
+            "ks_maximum_von_mises_stress": 1.9249402381855678
+          }
+        }
+      }
+    },
+    "max_relative_error": 5.663719416811881e-08,
+    "residuals": {
+      "ks_maximum_von_mises_stress": -0.06100476186069855,
+      "displacement_magnitude": -0.4804201013525512,
+      "volume": -0.011556466668844245
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 0,
+      "ks_maximum_von_mises_stress": 1
+    },
+    "solves": 8,
+    "iterations": 1,
+    "field_error": 1.6362366084266e-07,
+    "model_residuals": [
+      1.6657937468503637e-13,
+      -0.0637771021795313,
+      -0.45705517178864125
+    ],
+    "peak_residual": {
+      "displacement_magnitude": -0.4804200719250036,
+      "ks_maximum_von_mises_stress": 0.0077918456443806195
+    },
+    "density_gap": 0.0
+  },
+  "ab-changed-support": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 127.21184140793149,
+          "displacement_magnitude": 0.0,
+          "ks_maximum_von_mises_stress": 2.0659732835710143
+        },
+        "isolated": {
+          "A": {
+            "compliance": 127.21184140793149,
+            "ks_maximum_von_mises_stress": 2.0659732835710143
+          },
+          "B": {
+            "compliance": 46.796231775979784,
+            "displacement_magnitude": 0.0
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 104.49315928985075,
+          "displacement_magnitude": 0.0,
+          "ks_maximum_von_mises_stress": 1.9249402381855678
+        },
+        "isolated": {
+          "A": {
+            "compliance": 104.49315928985075,
+            "ks_maximum_von_mises_stress": 1.9249402381855678
+          },
+          "B": {
+            "compliance": 86.20349434086523,
+            "displacement_magnitude": 0.0
+          }
+        }
+      }
+    },
+    "max_relative_error": 7.109325924401992e-08,
+    "residuals": {
+      "displacement_magnitude": -1.0,
+      "ks_maximum_von_mises_stress": -0.06100476186069855,
+      "volume": -0.011556466668844245
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 0,
+      "ks_maximum_von_mises_stress": 1
+    },
+    "solves": 8,
+    "iterations": 1,
+    "field_error": 1.6362366084266e-07,
+    "model_residuals": [
+      1.6657937468503637e-13,
+      -0.9999999689557687,
+      -0.0637771021795313
+    ],
+    "peak_residual": {
+      "displacement_magnitude": -1.0,
+      "ks_maximum_von_mises_stress": 0.0077918456443806195
+    }
+  },
+  "ab-active": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 127.21184140793149,
+          "displacement_magnitude": 27.465755762072323,
+          "ks_maximum_von_mises_stress": 2.0659732835710143
+        },
+        "isolated": {
+          "A": {
+            "compliance": 127.21184140793149,
+            "ks_maximum_von_mises_stress": 2.0659732835710143
+          },
+          "B": {
+            "compliance": 29.752146832357024,
+            "displacement_magnitude": 27.465755762072323
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 107.82614723014825,
+          "displacement_magnitude": 26.975248470619274,
+          "ks_maximum_von_mises_stress": 1.9659775531690529
+        },
+        "isolated": {
+          "A": {
+            "compliance": 107.82614723014825,
+            "ks_maximum_von_mises_stress": 1.9659775531690529
+          },
+          "B": {
+            "compliance": 30.10271799570677,
+            "displacement_magnitude": 26.975248470619274
+          }
+        }
+      }
+    },
+    "max_relative_error": 1.6538611386661536e-08,
+    "residuals": {
+      "displacement_magnitude": -0.0009167233103972634,
+      "ks_maximum_von_mises_stress": 0.013390491324254085,
+      "volume": -0.005481524951756023
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 1,
+      "ks_maximum_von_mises_stress": 2
+    },
+    "solves": 8,
+    "iterations": 1,
+    "field_error": 5.581425444045607e-08,
+    "model_residuals": [
+      5.925279983087325e-16,
+      2.0920765120280294e-15,
+      4.440892098500626e-16
+    ],
+    "peak_residual": {
+      "displacement_magnitude": 0.01725021341008565,
+      "ks_maximum_von_mises_stress": 0.06493468225308255
+    }
+  },
+  "ab-clipped": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 127.21184140793149,
+          "displacement_magnitude": 22.19846514328886,
+          "ks_maximum_von_mises_stress": 2.0659732835710143
+        },
+        "isolated": {
+          "A": {
+            "compliance": 127.21184140793149,
+            "ks_maximum_von_mises_stress": 2.0659732835710143
+          },
+          "B": {
+            "compliance": 31.607078982382955,
+            "displacement_magnitude": 22.19846514328886
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 104.49315928985075,
+          "displacement_magnitude": 26.702468287925242,
+          "ks_maximum_von_mises_stress": 1.9249402381855678
+        },
+        "isolated": {
+          "A": {
+            "compliance": 104.49315928985075,
+            "ks_maximum_von_mises_stress": 1.9249402381855678
+          },
+          "B": {
+            "compliance": 33.072273806686276,
+            "displacement_magnitude": 26.702468287925242
+          }
+        }
+      }
+    },
+    "max_relative_error": 4.813613449434432e-08,
+    "residuals": {
+      "displacement_magnitude": -0.5891927955703808,
+      "ks_maximum_von_mises_stress": -0.06100476186069855,
+      "volume": -0.011556466668844245
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 0,
+      "ks_maximum_von_mises_stress": 1
+    },
+    "solves": 8,
+    "iterations": 1,
+    "field_error": 1.6362366084266e-07,
+    "model_residuals": [
+      1.6657937468503637e-13,
+      -0.5632906867484332,
+      -0.0637771021795313
+    ],
+    "peak_residual": {
+      "displacement_magnitude": -0.5891927765276882,
+      "ks_maximum_von_mises_stress": 0.0077918456443806195
+    }
+  },
+  "ab-quadrature": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 127.21184140793149,
+          "displacement_magnitude": 27.465755762072323,
+          "ks_maximum_von_mises_stress": 2.6793549048798013
+        },
+        "isolated": {
+          "A": {
+            "compliance": 127.21184140793149,
+            "ks_maximum_von_mises_stress": 2.6793549048798013
+          },
+          "B": {
+            "compliance": 29.752146832357024,
+            "displacement_magnitude": 27.465755762072323
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 104.49315928985075,
+          "displacement_magnitude": 33.77269341208417,
+          "ks_maximum_von_mises_stress": 2.4562382615335423
+        },
+        "isolated": {
+          "A": {
+            "compliance": 104.49315928985075,
+            "ks_maximum_von_mises_stress": 2.4562382615335423
+          },
+          "B": {
+            "compliance": 32.69553974535371,
+            "displacement_magnitude": 33.77269341208417
+          }
+        }
+      }
+    },
+    "max_relative_error": 5.663719416811881e-08,
+    "residuals": {
+      "displacement_magnitude": -0.4804201013525512,
+      "ks_maximum_von_mises_stress": -0.055292976333252995,
+      "volume": -0.011556466668844245
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 0,
+      "ks_maximum_von_mises_stress": 1
+    },
+    "solves": 8,
+    "iterations": 1,
+    "field_error": 1.6362366084266e-07,
+    "model_residuals": [
+      1.6657937468503637e-13,
+      -0.45705517178864125,
+      -0.06369620875572213
+    ],
+    "peak_residual": {
+      "displacement_magnitude": -0.4804200719250036,
+      "ks_maximum_von_mises_stress": 0.03052111726144664
+    }
+  },
+  "ab-stop": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 127.21184140793149,
+          "displacement_magnitude": 27.465755762072323,
+          "ks_maximum_von_mises_stress": 2.0659732835710143
+        },
+        "isolated": {
+          "A": {
+            "compliance": 127.21184140793149,
+            "ks_maximum_von_mises_stress": 2.0659732835710143
+          },
+          "B": {
+            "compliance": 29.752146832357024,
+            "displacement_magnitude": 27.465755762072323
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 59.611066170796484,
+          "displacement_magnitude": 64.9947865891127,
+          "ks_maximum_von_mises_stress": 2.0303748598489317
+        },
+        "isolated": {
+          "A": {
+            "compliance": 59.611066170796484,
+            "ks_maximum_von_mises_stress": 2.0303748598489317
+          },
+          "B": {
+            "compliance": 57.23768541540898,
+            "displacement_magnitude": 64.9947865891127
+          }
+        }
+      }
+    },
+    "max_relative_error": 2.7931436716682482e-08,
+    "residuals": {
+      "displacement_magnitude": -8.020632134297592e-05,
+      "ks_maximum_von_mises_stress": -0.009573239098081995,
+      "volume": -7.771980017445834e-06
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 4,
+      "ks_maximum_von_mises_stress": 1
+    },
+    "solves": 112,
+    "iterations": 27,
+    "peak_residual": {
+      "displacement_magnitude": 0.03209105147514387,
+      "ks_maximum_von_mises_stress": 0.0077918456443806195
+    },
+    "sample_checks": [
+      {
+        "refinement": 1,
+        "sampling": "cell_centers",
+        "count": 8,
+        "sample_maximum": 1.6996663740926925,
+        "compliance": 59.611066170796484,
+        "displacement_magnitude": 64.9947865891127,
+        "ks_maximum_von_mises_stress": 2.0303748598489317
+      },
+      {
+        "refinement": 1,
+        "sampling": "state_solver_quadrature_points",
+        "count": 32,
+        "sample_maximum": 2.166969458500168,
+        "compliance": 59.611066170796484,
+        "displacement_magnitude": 64.9947865891127,
+        "ks_maximum_von_mises_stress": 2.6293645280121414
+      },
+      {
+        "refinement": 2,
+        "sampling": "cell_centers",
+        "count": 32,
+        "sample_maximum": 2.0363144576437824,
+        "compliance": 67.01101285990708,
+        "displacement_magnitude": 69.99085740432083,
+        "ks_maximum_von_mises_stress": 2.627138950723321
+      },
+      {
+        "refinement": 2,
+        "sampling": "state_solver_quadrature_points",
+        "count": 128,
+        "sample_maximum": 2.8045512694260304,
+        "compliance": 67.01101285990708,
+        "displacement_magnitude": 69.99085740432083,
+        "ks_maximum_von_mises_stress": 3.2789497446055584
+      }
+    ]
+  },
+  "elasticity-native-ab-2d": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 127.21184140793149,
+          "displacement_magnitude": 27.465755762072323,
+          "ks_maximum_von_mises_stress": 2.0659732835710143
+        },
+        "isolated": {
+          "A": {
+            "compliance": 127.21184140793149,
+            "ks_maximum_von_mises_stress": 2.0659732835710143
+          },
+          "B": {
+            "compliance": 29.752146832357024,
+            "displacement_magnitude": 27.465755762072323
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 59.509094106440706,
+          "displacement_magnitude": 64.97426647060284,
+          "ks_maximum_von_mises_stress": 2.0498698887222284
+        },
+        "isolated": {
+          "A": {
+            "compliance": 59.509094106440706,
+            "ks_maximum_von_mises_stress": 2.0498698887222284
+          },
+          "B": {
+            "compliance": 57.066826547948054,
+            "displacement_magnitude": 64.97426647060284
+          }
+        }
+      }
+    },
+    "max_relative_error": 3.1640115665254156e-08,
+    "residuals": {
+      "displacement_magnitude": -0.0003959004522639676,
+      "ks_maximum_von_mises_stress": -6.346891598605137e-05,
+      "volume": -0.00017380339559169844
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 6,
+      "ks_maximum_von_mises_stress": 9
+    },
+    "solves": 324,
+    "iterations": 80,
+    "peak_residual": {
+      "displacement_magnitude": 0.03209105147514387,
+      "ks_maximum_von_mises_stress": 0.0077918456443806195
+    },
+    "sample_checks": [
+      {
+        "refinement": 1,
+        "sampling": "cell_centers",
+        "count": 8,
+        "sample_maximum": 1.8350819599893597,
+        "compliance": 59.509094106440706,
+        "displacement_magnitude": 64.97426647060284,
+        "ks_maximum_von_mises_stress": 2.0498698887222284
+      },
+      {
+        "refinement": 1,
+        "sampling": "state_solver_quadrature_points",
+        "count": 32,
+        "sample_maximum": 2.2876759696412545,
+        "compliance": 59.509094106440706,
+        "displacement_magnitude": 64.97426647060284,
+        "ks_maximum_von_mises_stress": 2.6525967847554406
+      },
+      {
+        "refinement": 2,
+        "sampling": "cell_centers",
+        "count": 32,
+        "sample_maximum": 2.136572094303021,
+        "compliance": 66.95883870317607,
+        "displacement_magnitude": 70.22477227323216,
+        "ks_maximum_von_mises_stress": 2.640523485435309
+      },
+      {
+        "refinement": 2,
+        "sampling": "state_solver_quadrature_points",
+        "count": 128,
+        "sample_maximum": 2.9127080821598237,
+        "compliance": 66.95883870317607,
+        "displacement_magnitude": 70.22477227323216,
+        "ks_maximum_von_mises_stress": 3.2904919172057676
+      }
+    ]
+  },
+  "ab-gauss-original-1": {
+    "rejected": "topd2: constrained MMA inequality is infeasible within move bounds"
+  },
+  "ab-gauss-original-2": {
+    "rejected": "topd2: constrained MMA inequality is infeasible within move bounds"
+  }
+}

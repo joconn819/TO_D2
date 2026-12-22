@@ -1,0 +1,102 @@
+{
+  "name": "elasticity-native-ab-2d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "MMA",
+  "linear_solver": "SparseDirectUMFPACK",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 8,
+    "ny": 4,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "aggregation": "single",
+    "cases": [
+      {
+        "name": "A",
+        "support": "left",
+        "traction": {
+          "side": "right",
+          "range": [
+            0.25,
+            0.75
+          ],
+          "vector": [
+            0.0,
+            -1.0
+          ]
+        },
+        "weight": 0.5
+      },
+      {
+        "name": "B",
+        "support": "bottom",
+        "traction": {
+          "side": "top",
+          "range": [
+            0.25,
+            0.75
+          ],
+          "vector": [
+            1.0,
+            0.0
+          ]
+        },
+        "weight": 0.5
+      }
+    ],
+    "objective_case": "A"
+  },
+  "response": {
+    "type": "compliance"
+  },
+  "constraints": [
+    {
+      "type": "displacement_magnitude",
+      "upper_bound": 65.0,
+      "scale": 65.0,
+      "point": {
+        "x": 1.0,
+        "y": 1.0
+      },
+      "load_case": "B"
+    },
+    {
+      "type": "ks_maximum_von_mises_stress",
+      "upper_bound": 2.05,
+      "scale": 2.05,
+      "ks_parameter": 3.0,
+      "load_case": "A",
+      "sampling": "cell_centers",
+      "region": [
+        0.25,
+        0.75,
+        0.25,
+        0.75
+      ]
+    }
+  ],
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 80,
+    "filter_radius": 0.35,
+    "design_filter": "two_field_density",
+    "move_limit": 0.1,
+    "change_tolerance": 0.0
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "results"
+  }
+}

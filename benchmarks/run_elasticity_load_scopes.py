@@ -54,9 +54,9 @@ def variants():
     yield infeasible, "reject"
 
 
-def run(directory, backend, executable):
+def run(directory, backend, executable, fixtures=variants):
     directory.mkdir(parents=True, exist_ok=True)
-    for case, mode in variants():
+    for case, mode in fixtures():
         name = case["name"]
         path = directory/f"{name}.json"
         path.write_text(json.dumps(case, indent=2)+"\n")

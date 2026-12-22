@@ -1,0 +1,66 @@
+{
+  "ab-first": {
+    "compliance": 4.487931901140049e-15,
+    "volume_fraction": 5.551115123125783e-17,
+    "max_design_change": 0.0,
+    "value": 4.614057078884789e-15,
+    "normalized_residual": 4.3298697960381105e-15,
+    "density_max_difference": 0.0
+  },
+  "ab-reordered": {
+    "compliance": 4.487931901140049e-15,
+    "volume_fraction": 5.551115123125783e-17,
+    "max_design_change": 0.0,
+    "value": 4.614057078884789e-15,
+    "normalized_residual": 4.3298697960381105e-15,
+    "density_max_difference": 0.0
+  },
+  "ab-changed-support": {
+    "compliance": 4.487931901140049e-15,
+    "volume_fraction": 5.551115123125783e-17,
+    "max_design_change": 0.0,
+    "value": 4.614057078884789e-15,
+    "normalized_residual": 4.3298697960381105e-15,
+    "density_max_difference": 0.0
+  },
+  "ab-active": {
+    "compliance": 2.583165248777327e-14,
+    "volume_fraction": 0.0,
+    "max_design_change": 0.0,
+    "value": 1.9878075544098056e-14,
+    "normalized_residual": 2.014534372651866e-14,
+    "density_max_difference": 0.0
+  },
+  "ab-clipped": {
+    "compliance": 4.487931901140049e-15,
+    "volume_fraction": 5.551115123125783e-17,
+    "max_design_change": 0.0,
+    "value": 5.721069657673026e-15,
+    "normalized_residual": 4.3298697960381105e-15,
+    "density_max_difference": 0.0
+  },
+  "ab-quadrature": {
+    "compliance": 4.487931901140049e-15,
+    "volume_fraction": 5.551115123125783e-17,
+    "max_design_change": 0.0,
+    "value": 4.339212980258215e-15,
+    "normalized_residual": 4.100886297209172e-15,
+    "density_max_difference": 0.0
+  },
+  "ab-stop": {
+    "compliance": 1.4546675397203447e-13,
+    "volume_fraction": 5.995204332975845e-15,
+    "max_design_change": 1.830979812211808e-12,
+    "value": 2.335102233902548e-13,
+    "normalized_residual": 2.365555668015773e-13,
+    "density_max_difference": 0.0
+  },
+  "elasticity-native-ab-2d": {
+    "compliance": 3.718892955356407e-10,
+    "volume_fraction": 1.886224509917156e-11,
+    "max_design_change": 9.169154324695228e-10,
+    "value": 3.2953732695522745e-10,
+    "normalized_residual": 3.311485512885737e-10,
+    "density_max_difference": 0.0
+  }
+}

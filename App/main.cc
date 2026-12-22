@@ -1715,6 +1715,23 @@ namespace
     return result;
   }
 
+  template <std::size_t N>
+  std::array<double, N> finite_array(const boost::property_tree::ptree &node)
+  {
+    if (node.size() != N)
+      throw std::invalid_argument("incorrect array length in elasticity case");
+    std::array<double, N> values{};
+    std::size_t i = 0;
+    for (const auto &entry : node)
+      {
+        const auto value = entry.second.get_value<double>();
+        if (!entry.first.empty() || !std::isfinite(value))
+          throw std::invalid_argument("expected finite elasticity array");
+        values[i++] = value;
+      }
+    return values;
+  }
+
   std::optional<topd2::ElasticityKsMaximumStressConstraint2D>
   elasticity_ks_maximum_stress_constraint(
     const std::unordered_map<std::string, std::string> &options)
@@ -1727,6 +1744,12 @@ namespace
     constraint.scale = item->get<double>("scale");
     constraint.scope = response_scope(*item);
     constraint.ks_parameter = item->get<double>("ks_parameter");
+    if (const auto region = item->get_child_optional("region"))
+      constraint.sampling.region = finite_array<4>(*region);
+    const auto sampling = item->get<std::string>("sampling", "state_solver_quadrature_points");
+    if (sampling != "cell_centers" && sampling != "state_solver_quadrature_points")
+      throw std::invalid_argument("unknown von Mises stress sampling rule");
+    constraint.sampling.cell_centers = sampling == "cell_centers";
     return constraint;
   }
 
@@ -1852,12 +1875,34 @@ namespace
     pt::ptree root;
     pt::read_json(input, root);
     std::vector<topd2::ElasticityLoadCase2D> load_cases;
+    const auto face_id = [](const std::string &name) -> unsigned int {
+      if (name == "left") return 0;
+      if (name == "right") return 1;
+      if (name == "bottom") return 2;
+      if (name == "top") return 3;
+      throw std::invalid_argument("invalid support or traction face");
+    };
     for (const auto &entry : root)
       {
         if (!entry.first.empty())
           throw std::invalid_argument(
             "elasticity load cases must be a JSON array");
         const auto &item = entry.second;
+        if (const auto traction = item.get_child_optional("traction"))
+          {
+            if (item.size() != 4 || traction->size() != 3)
+              throw std::invalid_argument("unexpected explicit traction fields");
+            topd2::ElasticityLoadCase2D load;
+            load.name = item.get<std::string>("name");
+            load.weight = item.get<double>("weight");
+            load.faces = topd2::ElasticityFaceLoading2D{
+              face_id(item.get<std::string>("support")),
+              face_id(traction->get<std::string>("side")),
+              finite_array<2>(traction->get_child("range")),
+              finite_array<2>(traction->get_child("vector"))};
+            load_cases.push_back(load);
+            continue;
+          }
         const auto &patch = item.get_child("patch");
         load_cases.push_back({item.get<std::string>("name"),
                               item.get<double>("weight"),
@@ -2064,8 +2109,7 @@ namespace
     if (independently_reanalyzed)
       constraint << ", \"independent_state_reanalysis_relative_gap\": "
                  << result.ks_maximum_von_mises_state_reanalysis_relative_gap;
-    constraint << ", \"total_design_sensitivity_available\": true, "
-                  "\"sampling\": \"state_solver_quadrature_points\"}]";
+    constraint << ", \"total_design_sensitivity_available\": true}]";
     if (result.has_displacement_constraint)
       {
         const auto key = contents.find("\"response_constraints\"");
@@ -4843,8 +4887,29 @@ int main(int argc, char **argv)
             elasticity_ks_maximum_stress_constraint(options);
           const std::string displacement_scope = displacement_constraint &&
             elasticity_load_cases.size() > 1 ? scope_json(displacement_constraint->scope) : "";
-          const std::string stress_scope = ks_stress_constraint &&
-            elasticity_load_cases.size() > 1 ? scope_json(ks_stress_constraint->scope) : "";
+          std::string stress_scope;
+          if (ks_stress_constraint)
+            {
+              const auto &sampling = ks_stress_constraint->sampling;
+              if (elasticity_load_cases.size() > 1)
+                stress_scope = scope_json(ks_stress_constraint->scope);
+              std::ostringstream metadata;
+              metadata << ", \"sampling\": \"" << (sampling.cell_centers ?
+                "cell_centers" : "state_solver_quadrature_points") << "\"";
+              if (sampling.region != topd2::ElasticityStressSampling2D{}.region)
+                metadata << std::setprecision(17) << ", \"region\": ["
+                         << sampling.region[0] << ',' << sampling.region[1] << ','
+                         << sampling.region[2] << ',' << sampling.region[3] << ']';
+              stress_scope += metadata.str();
+              if (formulation != topd2::OptimizationFormulation::nand &&
+                  (sampling.cell_centers ||
+                   sampling.region != topd2::ElasticityStressSampling2D{}.region))
+                throw std::invalid_argument("regional stress sampling requires NAND");
+            }
+          if (std::any_of(elasticity_load_cases.begin(), elasticity_load_cases.end(),
+                          [](const auto &load) { return load.faces.has_value(); }) &&
+              (formulation != topd2::OptimizationFormulation::nand || !design_regions.empty()))
+            throw std::invalid_argument("explicit support faces require NAND without domain regions");
           const auto selected_design_filter = options.find("--design-filter");
           if (displacement_constraint &&
               (dimension != 2 || benchmark != "cantilever" ||
@@ -5475,8 +5540,7 @@ int main(int argc, char **argv)
             std::cout << ",\"independent_state_reanalysis_relative_gap\":"
                       << result.ks_maximum_von_mises_state_reanalysis_relative_gap;
           if (result.has_ks_maximum_von_mises_constraint)
-            std::cout << ",\"total_design_sensitivity_available\":true,"
-                         "\"sampling\":\"state_solver_quadrature_points\"}";
+            std::cout << ",\"total_design_sensitivity_available\":true}";
           if (result.has_displacement_constraint ||
               result.has_ks_maximum_von_mises_constraint)
             std::cout << ']';

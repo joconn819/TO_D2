@@ -664,6 +664,38 @@ class CaseConfigTests(unittest.TestCase):
         self.assertAlmostEqual(sum(bottom["boundary_heat_input"].values()), 1.5)
         self.assertAlmostEqual(sum(top["boundary_heat_input"].values()), .6825)
 
+    def test_independent_support_faces(self):
+        from case_explanation import explain_model
+        path = ROOT / "cases/elasticity-native-ab-2d.json"
+        a, b = explain_model(load_case(path))["physical_geometry"]["loads"]
+        self.assertEqual([a["clamp_face"], b["clamp_face"]], ["left", "bottom"])
+        self.assertEqual([a["traction_face"], b["traction_face"]], ["right", "top"])
+        self.assertEqual(a["traction_ranges"], {"y": [.25, .75]})
+        self.assertEqual(b["traction_ranges"], {"x": [.5, 1.5]})
+        self.assertEqual(b["traction_vector"], [1., 0.])
+        for key, value in [("support", "top"), ("side", "invalid"), ("vector", [0, 0]),
+                           ("vector", [1]), ("range", [.8, .2]), ("range", [-1., .4])]:
+            data = json.loads(path.read_text())
+            b = data["load"]["cases"][1]
+            (b if key == "support" else b["traction"])[key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(CaseConfigError):
+                load_case(self.write_case(data))
+
+    def test_regional_stress_sampling(self):
+        path = ROOT / "cases/elasticity-native-ab-2d.json"
+        for key, value in [("sampling", "nodal"), ("region", []), ("region", [.6, .4, 0, 1]),
+                           ("region", [0, 1, None, .75]), ("region", [0, 1, 0, .12]),
+                           ("region", [0., .05, 0., 1.])]:
+            data = json.loads(path.read_text())
+            data["constraints"][1][key] = value
+            with self.subTest(key=key, value=value), self.assertRaisesRegex(CaseConfigError, key):
+                load_case(self.write_case(data))
+        data["mesh"]["refinement_level"] = 1
+        load_case(self.write_case(data))
+        data["constraints"][1].update(region=[.03125, .05, 0., 1.],
+                                      sampling="state_solver_quadrature_points")
+        load_case(self.write_case(data))
+
     def test_named_and_worst_case_elasticity_limits(self):
         case = json.loads((ROOT / "cases/elasticity-scoped-response-constraints-2d.json").read_text())
         load_case(self.write_case(case))
