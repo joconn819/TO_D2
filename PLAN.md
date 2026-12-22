@@ -1,5 +1,15 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.A.5 piecewise imported body forces.**
+The 5 × 3 and 2 × 2 fixtures match independent Q1 compliance within
+1.64e−12 on both builds. Direct CLI checks reject misaligned, incomplete
+and out-of-bounds grids. Python 469/469, application checks 2/2 per
+build, standalone Serial Gmsh optimization and replay 2/2. See the
+[body-force report](benchmarks/elasticity-sampled-body-force.md#imported-l-bracket).
+4.A.6 reusable components already pass. Complete the corrected stress
+archive, then map 4.A.7 roles and 4.B material IDs on the imported
+L-bracket. Keep the prior cost and convergence stops.
+
 **December 22 checkpoint — 4.A.4 sharp operators and refinement.**
 [Report, fields, commands and independent audit](benchmarks/l-bracket-fixed-radius.md).
 Corrected the Gmsh MMA volume derivative to Hᵀ times cell area and wired

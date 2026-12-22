@@ -36,6 +36,26 @@ def check_compliance(executable, directory):
         assert all(abs(float(row['volume_fraction']) - .4) < 1e-9 for row in rows)
 
 
+def check_force_grid(executable, directory):
+    # Bypass the case inspector to exercise the imported-cell vertex checks.
+    grid = json.loads((ROOT / 'cases/loads/l-bracket-piecewise-body-force-2d.json').read_text())
+    path = directory / 'grid.json'
+    command = [executable, '--gmsh-elasticity-optimize',
+               str(ROOT / 'cases/meshes/l-bracket-20x20.msh'),
+               '--clamp-boundary-physical-id', '1', '--load-boundary-physical-id', '2',
+               '--linear-solver', 'SparseDirectUMFPACK', '--iterations', '0',
+               '--gmsh-body-force-file', str(path)]
+    for change, message in (({}, None), ({'nx': 4, 'values': grid['values'][:12]}, 'align'),
+                            ({'lower': [.0001, 0.]}, 'outside body-force bounds'),
+                            ({'ny': 0}, 'finite bilinear grid')):
+        path.write_text(json.dumps(dict(grid, **change)))
+        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        if message is None:
+            assert result.returncode == 0, result.stderr
+        else:
+            assert result.returncode and message in result.stderr, result.stderr
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', required=True)
@@ -46,6 +66,7 @@ def main():
                         '--executable', args.executable, '--output-dir', directory],
                        check=True, stdout=subprocess.DEVNULL)
         check_compliance(args.executable, Path(directory))
+        check_force_grid(args.executable, Path(directory))
         prefix = Path(directory) / 'l-bracket-20x20-ks-stress'
         result = json.loads(Path(str(prefix) + '.optimization.json').read_text())
         with Path(str(prefix) + '.history.csv').open() as stream:

@@ -122,8 +122,8 @@ namespace topd2
       if (problem.body_force)
         {
           const auto &g = *problem.body_force;
-          if (problem.stress_constraint || g.nx != 2 || g.ny != 2 ||
-              g.values.size() != 4 ||
+          if (problem.stress_constraint || g.nx < 2 || g.ny < 2 ||
+              g.nx > 4096 / g.ny || g.values.size() != g.nx * g.ny ||
               !(std::isfinite(g.lower[0]) && std::isfinite(g.lower[1]) &&
                 std::isfinite(g.upper[0]) && std::isfinite(g.upper[1]) &&
                 g.upper[0] > g.lower[0] && g.upper[1] > g.lower[1]) ||
@@ -131,7 +131,7 @@ namespace topd2
                 return !std::isfinite(v[0]) || !std::isfinite(v[1]);
               }))
             throw std::invalid_argument(
-              "imported body force requires a finite bilinear 2x2 grid without stress constraints");
+              "imported body force requires a finite bilinear grid of at most 4096 nodes without stress constraints");
         }
       if (!Kokkos::is_initialized())
         throw std::logic_error("Kokkos must be initialized before optimization");
@@ -288,20 +288,41 @@ namespace topd2
                 unit_matrix(i, j);
           cells[cell_index].load.assign(dofs_per_cell, 0.0);
           if (problem.body_force)
-            for (unsigned int q = 0; q < quadrature.size(); ++q)
-              {
-                const auto point = fe_values.quadrature_point(q);
-                const auto &grid = *problem.body_force;
-                if (point[0] < grid.lower[0]-1e-12 || point[0] > grid.upper[0]+1e-12 ||
-                    point[1] < grid.lower[1]-1e-12 || point[1] > grid.upper[1]+1e-12)
-                  throw std::invalid_argument("imported mesh extends outside body-force bounds");
-                const auto force = grid.evaluate(point[0], point[1]);
-                for (unsigned int i = 0; i < dofs_per_cell; ++i)
-                  cells[cell_index].load[i] +=
-                    (force[0] * fe_values[displacement].value(i, q)[0] +
-                     force[1] * fe_values[displacement].value(i, q)[1]) *
-                    fe_values.JxW(q);
-              }
+            {
+              const auto &grid = *problem.body_force;
+              // A Q1 cell must lie inside a single interpolation patch.
+              // Check the actual vertices, including native CLI inputs that
+              // did not pass through the structured mesh inspector.
+              for (unsigned int axis = 0; axis < 2; ++axis)
+                {
+                  const unsigned int intervals = (axis == 0 ? grid.nx : grid.ny) - 1;
+                  double low = std::numeric_limits<double>::infinity();
+                  double high = -low;
+                  for (const auto vertex : cell->vertex_indices())
+                    {
+                      const double coordinate =
+                        (cell->vertex(vertex)[axis] - grid.lower[axis]) /
+                        (grid.upper[axis] - grid.lower[axis]) * intervals;
+                      low = std::min(low, coordinate);
+                      high = std::max(high, coordinate);
+                    }
+                  const double tolerance = 1e-12 * intervals;
+                  if (low < -tolerance || high > intervals + tolerance)
+                    throw std::invalid_argument("imported mesh extends outside body-force bounds");
+                  if (std::floor(low + tolerance) + 1 < high - tolerance)
+                    throw std::invalid_argument("body-force grid lines must align with imported mesh faces");
+                }
+              for (unsigned int q = 0; q < quadrature.size(); ++q)
+                {
+                  const auto point = fe_values.quadrature_point(q);
+                  const auto force = grid.evaluate(point[0], point[1]);
+                  for (unsigned int i = 0; i < dofs_per_cell; ++i)
+                    cells[cell_index].load[i] +=
+                      (force[0] * fe_values[displacement].value(i, q)[0] +
+                       force[1] * fe_values[displacement].value(i, q)[1]) *
+                      fe_values.JxW(q);
+                }
+            }
           for (const auto &face : cell->face_iterators())
             if (face->at_boundary())
               {

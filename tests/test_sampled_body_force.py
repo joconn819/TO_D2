@@ -16,6 +16,23 @@ class SampledBodyForceTests(unittest.TestCase):
         case = load_case(ROOT/'cases/elasticity-sampled-body-force-3d.json')
         self.assertEqual(case['mesh']['effective_subdivisions'], [8, 4, 4])
 
+    def test_imported_piecewise_force_alignment(self):
+        fixture = ROOT/'cases/l-bracket-piecewise-body-force-2d.json'
+        case = load_case(fixture)
+        self.assertEqual(case['mesh']['effective_subdivisions'], [20, 20])
+        grid = json.loads((fixture.parent/case['load']['sampled_body_force']).read_text())
+        self.assertEqual((grid['nx'], grid['ny']), (5, 3))
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder/'meshes').symlink_to(fixture.parent/'meshes', target_is_directory=True)
+            data = json.loads(fixture.read_text())
+            data['load']['sampled_body_force'] = 'grid.json'
+            (folder/'case.json').write_text(json.dumps(data))
+            grid.update(nx=4, values=grid['values'][:12])
+            (folder/'grid.json').write_text(json.dumps(grid))
+            with self.assertRaisesRegex(CaseConfigError, 'aligned with mesh faces'):
+                load_case(folder/'case.json')
+
     def test_invalid_grids(self):
         grid = json.loads((ROOT/'cases/loads/cantilever-body-force-2d.json').read_text())
         mesh = dict(origin=[1., -.5], width=2., height=1., effective_subdivisions=[8, 4])

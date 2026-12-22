@@ -3501,9 +3501,8 @@ def load_case(path):
                 "assembled NAND elasticity with compatible OC/MMA and no regions, other loads, "
                 "constraints or realization")
         grid = load_body_force_grid(body_force, case_path, mesh)
-        if imported and (grid["nx"], grid["ny"]) != (2, 2):
-            raise CaseConfigError("imported L-bracket body force requires a global bilinear 2x2 grid")
-        if (resolved["load"]["vertical_traction"] == 0 and
+        traction = resolved["load"]["vertical_resultant" if imported else "vertical_traction"]
+        if (traction == 0 and
                 not any(component != 0 for pair in grid["values"] for component in pair)):
             raise CaseConfigError("sampled body force and traction cannot both be zero")
     if resolved["domain_regions"]:
