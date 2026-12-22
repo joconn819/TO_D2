@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — corrected stress optimization archive.**
+All 16 2D runs pass independent Q1 and per-update feasibility checks.
+Conservative KS keeps sampled stress below 32.71891. The normalized
+measure allows peaks up to 35.94. Every run stops at 100 updates.
+[Report and fields](benchmarks/l-bracket-filtered-stress.md). The
+independent 3D path already used filtered volume sensitivities. Preserve
+its 60²×6 timeout. Next finish the 4.A.7 and 4.B imported region tests.
+
 **December 22 checkpoint — 4.A.5 piecewise imported body forces.**
 The 5 × 3 and 2 × 2 fixtures match independent Q1 compliance within
 1.64e−12 on both builds. Direct CLI checks reject misaligned, incomplete

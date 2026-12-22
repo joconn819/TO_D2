@@ -1,5 +1,9 @@
 # L-bracket optimized stress peaks
 
+**Historical 2D optimization fields.** See the [corrected filtered-volume
+comparison](l-bracket-filtered-stress.md) for current 2D stress designs.
+The 3D results and the checks on saved fields retain their original scope.
+
 The [independent audit](../docs/assets/data/l-bracket-optimized-peaks-20261216/audit.json)
 reassembles each saved density field and samples von Mises stress at Q1
 Gauss points in the specified stress region. It checks the native final

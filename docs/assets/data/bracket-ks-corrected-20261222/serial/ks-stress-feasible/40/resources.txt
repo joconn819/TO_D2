@@ -1,0 +1,23 @@
+	Command being timed: "timeout 3600s python3 tools/topd2.py run cases/l-bracket-40x40-ks-stress-feasible.json --backend serial --executable build/repo-serial/projection-bin/topd2 --output-dir /tmp/grad-stress-20261222/serial/ks-stress-feasible/40"
+	User time (seconds): 5.63
+	System time (seconds): 1.24
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:06.98
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 72108
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 616446
+	Voluntary context switches: 580
+	Involuntary context switches: 79
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

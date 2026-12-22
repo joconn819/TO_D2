@@ -1,0 +1,17 @@
+{
+  "active_cells": 4096,
+  "active_domain_measure": 0.6399999999999879,
+  "applied_vertical_resultant": -1,
+  "density_order": "deal.II active_cell_index",
+  "dofs": 8514,
+  "filter_neighbor_count": 409568,
+  "final_active_volume_fraction": 0.39959443765638025,
+  "final_compliance": 525.7660748381804,
+  "final_ks_von_mises_stress": 32.716846319511674,
+  "initial_compliance": 1725.2112040574639,
+  "initial_ks_von_mises_stress": 31.365523328310577,
+  "iterations": 100,
+  "relative_solve_residual": 1.452699597801615e-12,
+  "requested_vertical_resultant": -1,
+  "stop_reason": "iteration_limit"
+}

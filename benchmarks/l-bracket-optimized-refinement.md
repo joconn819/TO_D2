@@ -1,5 +1,9 @@
 # L-bracket optimized stress refinement
 
+**Historical 2D optimization fields.** See the [corrected filtered-volume
+comparison](l-bracket-filtered-stress.md) for current 2D stress designs.
+The 3D results and the checks on saved fields retain their original scope.
+
 The 2D true-notch Q1 plane-stress cases use the same unit load, SIMP law,
 physical filter radius 0.075, volume target 0.4, and volume-normalized
 log-mean-exp stress bound 32.71891178. Each run uses 100 MMA updates and
