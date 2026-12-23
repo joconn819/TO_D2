@@ -1937,11 +1937,11 @@ namespace topd2
             OptimizerType::gcmma &&
           (projection.enabled ||
            regularization.type != DensityRegularizationType::none ||
-           sensitivity_filter || load_cases.size() != 1 ||
+           sensitivity_filter ||
            (material_interpolation == MaterialInterpolation::simp &&
             (penalty < 1.0 || penalty_final < 1.0))))
         throw std::invalid_argument(
-          "GCMMA currently requires a single-load 2D cantilever with identity or two-field density mapping, differentiable SIMP/RAMP, no projection, and no regularization");
+          "GCMMA currently requires a 2D cantilever with identity or two-field density mapping, differentiable SIMP/RAMP, no projection, and no regularization");
       if ((displacement_constraint || ks_stress_constraint) &&
           (optimizer_type != OptimizerType::moving_asymptotes ||
            (ks_stress_constraint &&
@@ -2271,23 +2271,26 @@ namespace topd2
       std::string linear_solve_phase = "initial_design";
       std::vector<ElasticityLoadCaseResponse> current_load_case_responses;
 
-      auto evaluate_current_design = [&]() {
+      // Candidate and accepted states must use identical filtering, supports,
+      // load aggregation and material data. Only the active input changes.
+      auto evaluate_current_design = [&](const auto &trial_design) {
+        const auto input = has_domain_regions ? filter_input : trial_design;
         if (has_domain_regions)
           {
             const auto host_active = Kokkos::create_mirror_view_and_copy(
-              Kokkos::HostSpace(), design);
-            auto host_full = Kokkos::create_mirror_view(filter_input);
+              Kokkos::HostSpace(), trial_design);
+            auto host_full = Kokkos::create_mirror_view(input);
             for (unsigned int i = 0; i < n_cells; ++i)
               host_full(i) = role_mapping.roles[i] ==
                   DomainRegionRole::nondesign_solid ? 1.0 : minimum_density;
             for (unsigned int i = 0; i < n_design; ++i)
               host_full(role_mapping.active_cells[i]) = host_active(i);
-            Kokkos::deep_copy(filter_input, host_full);
+            Kokkos::deep_copy(input, host_full);
           }
         if (sensitivity_filter)
-          Kokkos::deep_copy(unprojected, filter_input);
+          Kokkos::deep_copy(unprojected, input);
         else
-          filter.apply_density(filter_input, unprojected, minimum_density, 1.0);
+          filter.apply_density(input, unprojected, minimum_density, 1.0);
         if (projection.enabled)
           {
             apply_smooth_heaviside_projection<ExecutionSpace>(
@@ -2464,7 +2467,7 @@ namespace topd2
       const double model_setup_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - model_setup_start).count();
       auto evaluate_timed_design = [&]() {
         const auto gradient_start = std::chrono::steady_clock::now();
-        auto evaluated = evaluate_current_design();
+        auto evaluated = evaluate_current_design(design);
         gradient_evaluation_seconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - gradient_start).count();
         return evaluated;
       };
@@ -2881,71 +2884,13 @@ namespace topd2
                         "GCMMA candidate does not match the elasticity mesh");
                     Kokkos::View<double *, MemorySpace> candidate_design(
                       "gcmma_candidate_design", n_design);
-                    Kokkos::View<double *, MemorySpace> candidate_filter_input;
-                    if (has_domain_regions)
-                      candidate_filter_input =
-                        Kokkos::View<double *, MemorySpace>(
-                          "gcmma_candidate_filter_input", n_cells);
-                    else
-                      candidate_filter_input = candidate_design;
-                    Kokkos::View<double *, MemorySpace> candidate_density(
-                      "gcmma_candidate_density", n_cells);
-                    auto host_candidate =
-                      Kokkos::create_mirror_view(candidate_design);
+                    auto host_candidate = Kokkos::create_mirror_view(candidate_design);
                     for (unsigned int i = 0; i < n_design; ++i)
                       host_candidate(i) = candidate_design_host[i];
                     Kokkos::deep_copy(candidate_design, host_candidate);
-                    if (has_domain_regions)
-                      {
-                        auto host_full = Kokkos::create_mirror_view(
-                          candidate_filter_input);
-                        for (unsigned int i = 0; i < n_cells; ++i)
-                          host_full(i) = role_mapping.roles[i] ==
-                              DomainRegionRole::nondesign_solid ? 1.0 :
-                            minimum_density;
-                        for (unsigned int i = 0; i < n_design; ++i)
-                          host_full(role_mapping.active_cells[i]) =
-                            host_candidate(i);
-                        Kokkos::deep_copy(candidate_filter_input, host_full);
-                      }
-                    else
-                      Kokkos::deep_copy(candidate_filter_input, candidate_design);
-                    filter.apply_density(candidate_filter_input, candidate_density,
-                                         minimum_density, 1.0);
-                    auto host_density = Kokkos::create_mirror_view_and_copy(
-                      Kokkos::HostSpace(), candidate_density);
-                    if (has_domain_regions)
-                      for (unsigned int i = 0; i < n_cells; ++i)
-                        if (role_mapping.roles[i] != DomainRegionRole::design)
-                          host_density(i) = role_mapping.roles[i] ==
-                              DomainRegionRole::nondesign_solid ? 1.0 :
-                            minimum_density;
-                    std::vector<double> physical_density(n_cells);
-                    for (unsigned int i = 0; i < n_cells; ++i)
-                      physical_density[i] = host_density(i);
-
-                    double objective = 0.0;
+                    linear_solve_optimization_iteration = iteration + 1;
                     linear_solve_phase = "gcmma_conservative_candidate";
-                    for (const auto &load_case : load_cases)
-                      {
-                        const auto candidate_evaluation =
-                          solve_density_cantilever(
-                            subdivisions_x, subdivisions_y, young_modulus,
-                            poisson_ratio, load_case.vertical_traction,
-                            current_penalty, void_fraction, physical_density,
-                            solver_type, solver_options,
-                            operator_representation, material_interpolation,
-                            current_ramp_parameter, load_case.patch,
-                            polynomial_degree, domain, {}, false, {}, false, 0.0,
-                            role_mapping.material_scales, role_mapping.poisson_ratios);
-                        objective += load_case.weight *
-                                     candidate_evaluation.compliance;
-                        linear_solve_history.push_back(
-                          {linear_solve_evaluation++, iteration + 1,
-                           linear_solve_phase,
-                           candidate_evaluation.state_solve});
-                      }
-                    return objective;
+                    return evaluate_current_design(candidate_design).compliance;
                   };
               time_optimizer_update([&]() {
                 topd2::update_design_with_gcmma(
@@ -5422,8 +5367,9 @@ namespace topd2
         (active_load_cases.size() < 2 ||
          operator_representation != LinearOperatorRepresentation::assembled ||
          (optimizer_type != OptimizerType::optimality_criteria &&
-          optimizer_type != OptimizerType::moving_asymptotes)))
-      throw std::invalid_argument("explicit cantilever faces require assembled multi-load OC or MMA");
+          optimizer_type != OptimizerType::moving_asymptotes &&
+          optimizer_type != OptimizerType::gcmma)))
+      throw std::invalid_argument("explicit cantilever faces require assembled multi-load OC, MMA or GCMMA");
     if (std::any_of(active_load_cases.begin(), active_load_cases.end(),
                     [](const auto &load) { return load.body_force.has_value(); }) &&
         (active_load_cases.size() != 1 || !domain_regions.empty() ||
@@ -5449,11 +5395,12 @@ namespace topd2
       validate_scope(ks_stress_constraint->scope);
     if ((worst_case_loads || !objective_case.empty()) &&
         ((optimizer_type != OptimizerType::optimality_criteria &&
-          optimizer_type != OptimizerType::moving_asymptotes) ||
+          optimizer_type != OptimizerType::moving_asymptotes &&
+          optimizer_type != OptimizerType::gcmma) ||
          !domain_regions.empty() || !checkpoint.checkpoint_file.empty() ||
          !checkpoint.resume_file.empty()))
       throw std::invalid_argument(
-        "selected elasticity objectives require multiple loads, OC or MMA, and no regions or checkpoint");
+        "selected elasticity objectives require multiple loads, OC, MMA or GCMMA, and no regions or checkpoint");
     if (topd2::is_binary_design_optimizer(optimizer_type))
       {
         if (active_load_cases.size() != 1)

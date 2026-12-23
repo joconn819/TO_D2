@@ -40,7 +40,8 @@ stiffness floor 0.001. Both states share one 40% volume inequality.
   samples only. All cells contribute to the stiffness derivative.
 
 Explicit support faces require a generated 2D assembled NAND cantilever
-with named loads and OC or MMA, without domain regions or realization.
+with named loads and OC, MMA or [volume-only GCMMA](gcmma-loads.md),
+without domain regions or realization.
 The two limits together require MMA. Each evaluation uses separate
 operators for the 80 and 72 free state degrees of freedom. Two state
 solves and two adjoints suffice. Only the stress adjoint uses A and only

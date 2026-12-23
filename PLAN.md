@@ -1,5 +1,24 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.D.2 multi-load GCMMA.**
+[Independent trials, matched MMA and reproduction](benchmarks/gcmma-loads.md).
+Both 2D compliance paths reuse the same trial and accepted evaluation.
+This fixes omitted top-level heat fluxes. Named clamps, weights, maxima,
+signed flux and sink overrides pass independent reassembly. Six first
+steps match trial counts and fields to 1.12e−7. Each backend completed
+16 cases with 899 solves, identical exported densities and matching
+histories. At 20 updates GCMMA improves four objectives but needs
+94–140 solves versus 42. Worst mechanical compliance favors MMA.
+Keep the one volume inequality, identity or two-field mapping and
+other current restrictions. All eight completed A/B histories replay
+exactly per backend. Python 482 passed, 35 distinct Serial and 74
+CUDA-build CTests passed. The 4.D.1 Pages deployment succeeded.
+Next 4.D.3 freeze the connected BESO stability and solid checks before
+a matched 192×96 intermediate grid, keeping 0.075 m density weighting
+and the experimental 0.1875 m width window. Do not retune the failed
+local-fraction controller or scale to a larger problem on a failed gate.
+Then address 4.D.4 ESO and 4.D.5 classical reference coverage.
+
 **December 22 checkpoint — 4.D.1 capability preflight and MMA replay.**
 [Registry](benchmarks/optimizer-capabilities.md) and [checks](benchmarks/mma-dual-replay.md).
 All seven methods have generated constraint kinds, design bounds,

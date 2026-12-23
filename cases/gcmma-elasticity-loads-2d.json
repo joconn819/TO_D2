@@ -1,0 +1,76 @@
+{
+  "name": "gcmma-elasticity-loads-2d",
+  "physics": "elasticity",
+  "benchmark": "cantilever",
+  "formulation": "NAND",
+  "dimension": 2,
+  "optimizer": "GCMMA",
+  "linear_solver": "SparseDirectUMFPACK",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_rectangle",
+    "nx": 8,
+    "ny": 4,
+    "width": 2.0,
+    "height": 1.0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.3
+  },
+  "load": {
+    "aggregation": "worst_case",
+    "cases": [
+      {
+        "name": "A",
+        "support": "left",
+        "traction": {
+          "side": "right",
+          "range": [
+            0.25,
+            0.75
+          ],
+          "vector": [
+            0.0,
+            -1.0
+          ]
+        },
+        "weight": 0.5
+      },
+      {
+        "name": "B",
+        "support": "bottom",
+        "traction": {
+          "side": "top",
+          "range": [
+            0.25,
+            0.75
+          ],
+          "vector": [
+            2.0,
+            0.0
+          ]
+        },
+        "weight": 0.5
+      }
+    ]
+  },
+  "response": {
+    "type": "compliance"
+  },
+  "constraints": [],
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 20,
+    "filter_radius": 0.35,
+    "design_filter": "two_field_density",
+    "move_limit": 0.1,
+    "change_tolerance": 0.0
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "results"
+  }
+}

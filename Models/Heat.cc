@@ -989,7 +989,7 @@ namespace topd2
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (optimizer_type == OptimizerType::gcmma &&
-          (!mean_temperature_region.name.empty() || !load_cases.empty() ||
+          (!mean_temperature_region.name.empty() ||
            !constraints.empty() || sensitivity_filter || projection.enabled ||
            regularization.type != DensityRegularizationType::none ||
            (material_interpolation == MaterialInterpolation::simp &&
@@ -1260,20 +1260,9 @@ namespace topd2
           full[active_cell(i)] = active[i];
         return full;
       };
-      auto evaluate_current_design = [&]() {
-        const auto host_current_design = Kokkos::create_mirror_view_and_copy(
-          Kokkos::HostSpace(), design);
-        std::vector<double> active_design(n_design);
-        for (unsigned int i = 0; i < n_design; ++i)
-          active_design[i] = host_current_design(i);
-        const auto current_design = expand_active_design(active_design);
-        if (!has_domain_regions)
-          {
-            if (sensitivity_filter)
-              Kokkos::deep_copy(unprojected, design);
-            else
-              filter.apply_density(design, unprojected, minimum_density, 1.0);
-          }
+      // GCMMA trials and reported designs share the exact same source,
+      // sink, flux, material and aggregation definitions.
+      auto evaluate_full_design = [&](const std::vector<double> &current_design) {
         auto evaluation = evaluate_heat_design<ExecutionSpace>(subdivisions_x,
                                                     subdivisions_y,
                                                     solid_conductivity,
@@ -1310,6 +1299,22 @@ namespace topd2
                                                     role_mapping.material_scales);
         record_solve_traces(evaluation);
         return evaluation;
+      };
+      auto evaluate_current_design = [&]() {
+        const auto host_current_design = Kokkos::create_mirror_view_and_copy(
+          Kokkos::HostSpace(), design);
+        std::vector<double> active_design(n_design);
+        for (unsigned int i = 0; i < n_design; ++i)
+          active_design[i] = host_current_design(i);
+        const auto current_design = expand_active_design(active_design);
+        if (!has_domain_regions)
+          {
+            if (sensitivity_filter)
+              Kokkos::deep_copy(unprojected, design);
+            else
+              filter.apply_density(design, unprojected, minimum_density, 1.0);
+          }
+        return evaluate_full_design(current_design);
       };
 
       double projection_volume_correction_seconds = 0.0;
@@ -1439,20 +1444,7 @@ namespace topd2
               linear_solve_phase = "gcmma_conservative_candidate";
               const typename GCMMA<ExecutionSpace>::ObjectiveEvaluator
                 evaluate_candidate = [&](const std::vector<double> &candidate) {
-                  const auto full_candidate = expand_active_design(candidate);
-                  const auto evaluation = evaluate_heat_design<ExecutionSpace>(
-                    subdivisions_x, subdivisions_y, solid_conductivity,
-                    minimum_conductivity_ratio, heat_source, full_candidate, filter,
-                    material_interpolation, current_penalty,
-                    current_ramp_parameter, {}, solver_type, solver_options,
-                    operator_representation, false, {}, current_projection_beta,
-                    {}, sink_patch, minimum_density, source_regions, {},
-                    aggregation, {}, false, polynomial_degree, domain,
-                    role_mapping.roles, structured_to_active_cell,
-                    gmsh_mesh_file, gmsh_boundary_id_remapping, {},
-                    role_mapping.material_scales);
-                  record_solve_traces(evaluation);
-                  return evaluation.objective;
+                  return evaluate_full_design(expand_active_design(candidate)).objective;
                 };
               time_optimizer_update([&]() { update_design_with_gcmma(
                 gcmma, design, design_sensitivity, design_volume_gradient,

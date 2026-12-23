@@ -1,0 +1,130 @@
+{
+  "elasticity-weighted_sum-gcmma-1": {
+    "objective_error": 1.3448389587086891e-14,
+    "volume_error": 5.551115123125783e-17,
+    "change_error": 0.0,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "elasticity-weighted_sum-gcmma-20": {
+    "objective_error": 4.032936123133759e-14,
+    "volume_error": 2.220446049250313e-16,
+    "change_error": 5.870859354217828e-13,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "elasticity-weighted_sum-mma-20": {
+    "objective_error": 3.757071253911934e-14,
+    "volume_error": 3.3306690738754696e-16,
+    "change_error": 7.360778653264788e-14,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "elasticity-worst_case-gcmma-1": {
+    "objective_error": 4.468406260902119e-15,
+    "volume_error": 5.551115123125783e-17,
+    "change_error": 0.0,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "elasticity-worst_case-gcmma-20": {
+    "objective_error": 4.2534605292800114e-14,
+    "volume_error": 1.6653345369377348e-16,
+    "change_error": 1.7763568394002505e-15,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "elasticity-worst_case-mma-20": {
+    "objective_error": 1.461183264148031e-14,
+    "volume_error": 2.220446049250313e-16,
+    "change_error": 1.354472090042691e-14,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "elasticity-single-gcmma-1": {
+    "objective_error": 2.0299756141941465e-15,
+    "volume_error": 1.1102230246251565e-16,
+    "change_error": 0.0,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "elasticity-single-gcmma-20": {
+    "objective_error": 4.9312153073175705e-15,
+    "volume_error": 2.220446049250313e-16,
+    "change_error": 9.636735853746359e-14,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "elasticity-single-mma-20": {
+    "objective_error": 4.470406570323012e-15,
+    "volume_error": 2.7755575615628914e-16,
+    "change_error": 4.274358644806853e-15,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "heat-weighted_sum-gcmma-1": {
+    "objective_error": 2.368957906549204e-15,
+    "volume_error": 5.551115123125783e-17,
+    "change_error": 2.220446049250313e-16,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "heat-weighted_sum-gcmma-20": {
+    "objective_error": 2.368957906549204e-15,
+    "volume_error": 2.7755575615628914e-16,
+    "change_error": 7.771561172376096e-15,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "heat-weighted_sum-mma-20": {
+    "objective_error": 1.4969831127514894e-14,
+    "volume_error": 3.885780586188048e-16,
+    "change_error": 6.661338147750939e-16,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "heat-worst_case-gcmma-1": {
+    "objective_error": 1.936719739139475e-15,
+    "volume_error": 1.1102230246251565e-16,
+    "change_error": 2.220446049250313e-16,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "heat-worst_case-gcmma-20": {
+    "objective_error": 1.2411696568962072e-14,
+    "volume_error": 2.7755575615628914e-16,
+    "change_error": 6.217248937900877e-15,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "heat-worst_case-mma-20": {
+    "objective_error": 2.0999393419709982e-15,
+    "volume_error": 1.6653345369377348e-16,
+    "change_error": 2.7755575615628914e-15,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  },
+  "heat-default_flux-gcmma-1": {
+    "objective_error": 1.936719739139475e-15,
+    "volume_error": 1.1102230246251565e-16,
+    "change_error": 2.220446049250313e-16,
+    "density_error": 0.0,
+    "same_trials": true,
+    "passed": true
+  }
+}

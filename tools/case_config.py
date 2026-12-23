@@ -1791,10 +1791,6 @@ def load_case(path):
             raise CaseConfigError(
                 "GCMMA currently supports 2D elasticity cantilever compliance and 2D heat volume-to-sink thermal-compliance NAND cases"
             )
-        if resolved["load"]["cases"]:
-            raise CaseConfigError(
-                "GCMMA currently supports only a single default mechanical or heat load case"
-            )
         if opt["design_filter"] not in {"identity", "two_field_density"}:
             raise CaseConfigError(
                 "GCMMA currently requires identity or two_field_density mapping; "
@@ -3970,10 +3966,10 @@ def load_case(path):
         if aggregation in ("worst_case", "single") and not (
                 resolved["dimension"] == 2 and resolved["benchmark"] == "cantilever" and
                 resolved["formulation"] == "NAND" and resolved["run_mode"] == "optimization" and
-                resolved["optimizer"] in {"OC", "MMA"} and
+                resolved["optimizer"] in {"OC", "MMA", "GCMMA"} and
                 len(resolved["load"]["cases"]) >= 2 and not resolved["domain_regions"]):
             raise CaseConfigError(
-                "worst-case elasticity or named compliance requires a 2D NAND cantilever with OC or MMA, "
+                "worst-case elasticity or named compliance requires a 2D NAND cantilever with OC, MMA or GCMMA, "
                 "multiple loads, and no domain regions"
             )
         if not _finite_number(material["young_modulus"]) or material["young_modulus"] <= 0:
@@ -4051,10 +4047,10 @@ def load_case(path):
                     if (resolved["dimension"] != 2 or resolved["formulation"] != "NAND" or
                             resolved["mesh"]["type"] != "generated_rectangle" or
                             resolved["operator_representation"] != "assembled" or
-                            resolved["optimizer"] not in ("OC", "MMA") or
+                            resolved["optimizer"] not in ("OC", "MMA", "GCMMA") or
                             resolved["domain_regions"] or realization["enabled"]):
                         raise CaseConfigError("explicit support faces require an assembled generated "
-                                              "2D NAND OC or MMA case without regions or realization")
+                                              "2D NAND OC, MMA or GCMMA case without regions or realization")
                     faces = ("left", "right", "bottom", "top")
                     traction = load_case["traction"]
                     if (load_case["support"] not in faces or not isinstance(traction, dict) or

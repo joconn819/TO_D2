@@ -832,6 +832,42 @@ if(BUILD_TESTING)
   set_tests_properties(gcmma_heat_case_run_serial
     gcmma_heat_case_outputs_serial PROPERTIES RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  foreach(_physics elasticity heat)
+    set(_fixture "gcmma-${_physics}-loads-2d")
+    set(_suite "gcmma_${_physics}_loads")
+    set(_backends serial)
+    if(Kokkos_ENABLE_CUDA)
+      list(APPEND _backends cuda)
+    endif()
+    foreach(_backend IN LISTS _backends)
+      set(_directory "${CMAKE_BINARY_DIR}/case-runs/${_fixture}-${_backend}")
+      set(_run "${_suite}_case_run_${_backend}")
+      set(_outputs "${_suite}_case_outputs_${_backend}")
+      add_test(NAME "${_run}"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tools/topd2.py"
+          run "${CMAKE_SOURCE_DIR}/cases/${_fixture}.json"
+          --executable "$<TARGET_FILE:topd2>" --backend "${_backend}"
+          --output-dir "${_directory}")
+      add_test(NAME "${_outputs}"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_case_outputs.py"
+          "${_directory}/${_fixture}")
+      set_tests_properties("${_outputs}" PROPERTIES DEPENDS "${_run}")
+      set_tests_properties("${_run}" "${_outputs}" PROPERTIES RUN_SERIAL TRUE
+        ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+      if(Kokkos_ENABLE_CUDA)
+        set_tests_properties("${_run}" PROPERTIES ENVIRONMENT_MODIFICATION
+          "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+      endif()
+    endforeach()
+    if(Kokkos_ENABLE_CUDA)
+      add_test(NAME "${_suite}_backend_parity"
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/check_backend_parity.py"
+          "${CMAKE_BINARY_DIR}/case-runs/${_fixture}-serial/${_fixture}.csv"
+          "${CMAKE_BINARY_DIR}/case-runs/${_fixture}-cuda/${_fixture}.csv")
+      set_tests_properties("${_suite}_backend_parity" PROPERTIES
+        DEPENDS "${_suite}_case_run_serial;${_suite}_case_run_cuda")
+    endif()
+  endforeach()
   set(_sand_heat_case_file "${CMAKE_SOURCE_DIR}/cases/sand-sqp-heat-2d.json")
   set(_sand_heat_serial_directory
     "${CMAKE_BINARY_DIR}/case-runs/sand-sqp-heat-2d-serial")

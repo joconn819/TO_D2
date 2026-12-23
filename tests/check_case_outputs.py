@@ -287,13 +287,12 @@ def main(output_prefix):
                 group = {
                     "optimization_iteration": int(values[1]),
                     "phase": values[2],
-                    "roles": set(),
+                    "roles": Counter(),
                 }
                 previous_evaluation = evaluation
             assert int(values[1]) == group["optimization_iteration"]
             assert values[2] == group["phase"]
-            assert values[3] not in group["roles"]
-            group["roles"].add(values[3])
+            group["roles"][values[3]] += 1
         if group:
             groups.append(group)
         assert groups
@@ -309,13 +308,35 @@ def main(output_prefix):
                 counts[iteration].update(group["roles"])
             assert all(actual == elasticity_roles for actual in counts)
         else:
-            assert all(group["roles"] == expected_roles for group in groups)
+            # A heat evaluation groups every named load under the same
+            # evaluation ID. Elasticity assigns one ID per state solve.
+            multiplicity = (max(1, len(resolved["load"]["cases"]))
+                            if resolved["physics"] == "heat" else 1)
+            expected = Counter({role: multiplicity for role in expected_roles})
+            assert all(group["roles"] == expected for group in groups)
         if resolved["optimizer"] == "GCMMA":
             candidate_iterations = {
                 group["optimization_iteration"] for group in groups
                 if group["phase"] == "gcmma_conservative_candidate"
             }
             assert candidate_iterations == set(range(1, completed_iterations + 1))
+            cases = max(1, len(resolved["load"]["cases"]))
+            candidates = Counter()
+            accepted = Counter()
+            for group in groups:
+                iteration = group["optimization_iteration"]
+                if group["phase"] == "gcmma_conservative_candidate":
+                    candidates[iteration] += sum(group["roles"].values())
+                else:
+                    assert group["phase"] == ("updated_design" if iteration else "initial_design")
+                    accepted[iteration] += sum(group["roles"].values())
+            assert accepted == Counter({i: cases for i in range(completed_iterations + 1)})
+            assert all(count % cases == 0 and 1 <= count // cases <= 21
+                       for count in candidates.values())
+            # Independent first-step primal solves in benchmarks/check_gcmma_loads.py.
+            expected_first = {"gcmma-elasticity-loads-2d": 9, "gcmma-heat-loads-2d": 7}
+            if resolved["name"] in expected_first:
+                assert candidates[1] == cases * expected_first[resolved["name"]]
             final_volume = float(rows[-1].split(",")[2])
             target_volume = resolved["optimization"]["volume_fraction"]
             assert final_volume <= target_volume + 1e-8

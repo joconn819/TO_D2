@@ -941,6 +941,21 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(resolved["benchmark"], "volume_to_sink")
         self.assertEqual(resolved["response"]["type"], "thermal_compliance")
 
+    def test_gcmma_two_load_objective_selection(self):
+        for physics in ("elasticity", "heat"):
+            data = json.loads((ROOT / f"cases/gcmma-{physics}-loads-2d.json").read_text())
+            for mode in ("weighted_sum", "worst_case"):
+                data["load"]["aggregation"] = mode
+                case = load_case(self.write_case(data))
+                self.assertEqual(case["load"]["aggregation"], mode)
+                self.assertEqual(len(case["load"]["cases"]), 2)
+            data["load"].update(aggregation="single", objective_case="B")
+            if physics == "elasticity":
+                self.assertEqual(load_case(self.write_case(data))["load"]["objective_case"], "B")
+                data["load"]["objective_case"] = "C"
+            with self.assertRaisesRegex(CaseConfigError, "objective_case"):
+                load_case(self.write_case(data))
+
     def test_rejects_gcmma_outside_supported_physics_dimension_or_benchmark(self):
         base = json.loads(
             (ROOT / "cases" / "elasticity-single-load-cantilever-reference-2d.json")
@@ -954,7 +969,7 @@ class CaseConfigTests(unittest.TestCase):
             ({"benchmark": "mbb_half"}, "2D elasticity cantilever"),
             ({"load": {"vertical_traction": -1.0,
                        "cases": [{"name": "first"}, {"name": "second"}]}},
-             "single default mechanical or heat load case"),
+             "either load.cases or the legacy"),
         )
         for updates, message in cases:
             with self.subTest(updates=updates):
