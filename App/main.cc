@@ -1,4 +1,5 @@
 #include "../Models/Elasticity.hpp"
+#include "../Geometry/BoundaryPatchRows.hpp"
 #include "../Models/DisplacementObjective3D.hpp"
 #include "../Models/ElasticityGmshDesignExport.hpp"
 #include "../Models/LBracketStress3DOptimization.hpp"
@@ -2983,6 +2984,11 @@ namespace
         load_patch_center - 0.5 * load_patch_width < 0.0 ||
         load_patch_center + 0.5 * load_patch_width > 1.0)
       throw std::invalid_argument("invalid solid-reanalysis load patch");
+    const auto patch_rows = topd2::boundary_patch_rows(ny, load_patch_center, load_patch_width);
+    for (unsigned int row = 0; row < ny; ++row)
+      if (patch_rows[row] && !mask[row * nx + nx - 1])
+        throw std::invalid_argument(
+          "solid profile is missing a cell under the prescribed traction patch");
     bool support_tag = false;
     bool load_tag = false;
     const auto &attachments = profile.get_child("attachments");
@@ -3011,9 +3017,7 @@ namespace
             if (x >= nx || y >= ny ||
                 (kind == "support" && x != 0) ||
                 (kind == "load" && x + 1 != nx) ||
-                (kind == "load" &&
-                 std::abs((static_cast<double>(y) + 0.5) / ny -
-                          load_patch_center) > 0.5 * load_patch_width + 1e-12) ||
+                (kind == "load" && !patch_rows[y]) ||
                 mask[y * nx + x] != 1)
               throw std::invalid_argument(
                 "solid attachment cells must be retained support cells or lie in the load patch");
@@ -3073,6 +3077,7 @@ namespace
            << "  \"retained_cells\": " << result.retained_cells << ",\n"
            << "  \"compliance\": " << result.compliance << ",\n"
            << "  \"maximum_displacement\": " << result.maximum_displacement << ",\n"
+           << "  \"applied_vertical_force\": " << result.applied_vertical_force << ",\n"
            << "  \"relative_free_residual\": "
            << result.relative_free_residual << ",\n"
            << "  \"relative_vertical_force_imbalance\": "

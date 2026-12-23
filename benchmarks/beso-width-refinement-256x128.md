@@ -1,5 +1,10 @@
 # Density-weighted connected BESO width screen · 256×128
 
+**Later check.** The [exterior-aware width audit](beso-width-audit.md)
+reverses the measured direction of the p90 change on the archived pair.
+Use the results here only with their original internal-void convention.
+The updated 128×64 tests also retain the full clipped traction interval.
+
 ## Question
 
 Does the experimental member-width ranking penalty reduce broad members at a refined grid while keeping the preferred density-weighted sensitivity filter and acceptable equal-volume solid response? This is a single matched CPU Serial comparison; it does not qualify BESO.

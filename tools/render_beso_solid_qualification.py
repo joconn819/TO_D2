@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 """Measure and render equal-volume threshold-realized 128x64 designs."""
 import argparse
-import heapq
 import json
 import math
 import sys
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from render_beso_quality_screen import topology_metrics  # noqa: E402
@@ -62,13 +60,22 @@ def distance_to_void(mask):
              for x in range(nx)] for y in range(ny)]
 
 
-def member_widths(mask, cell_size):
+def member_widths(mask, cell_size, *, exterior_void=False):
     """Return a medial-ridge local-thickness proxy in physical units.
 
     The 2*distance-minus-one-cell correction places the solid/void interface
     halfway between cell centers. Pixel parity introduces about one cell of
     uncertainty, so these values are explicitly reported as a grid proxy.
+    The historical convention measures distance to internal void only.
+    With exterior_void, include the first layer of surrounding void cells.
     """
+    if not mask or not mask[0] or any(len(row) != len(mask[0]) for row in mask):
+        raise ValueError("expected a nonempty rectangular mask")
+    if not math.isfinite(cell_size) or cell_size <= 0:
+        raise ValueError("cell size must be positive and finite")
+    if exterior_void:
+        edge = [False] * (len(mask[0]) + 2)
+        mask = [edge] + [[False, *row, False] for row in mask] + [edge]
     ny, nx = len(mask), len(mask[0])
     distance = distance_to_void(mask)
     widths = []
@@ -142,6 +149,8 @@ def render(items, output):
     panel_w = max(520, max(len(item["mask"][0]) for item in items) * scale + 48)
     panel_h = max(400, max(len(item["mask"]) for item in items) * scale + 160)
     width, height = len(items) * panel_w + (len(items) + 1) * 16, panel_h + 48
+    from PIL import Image, ImageDraw, ImageFont
+
     image = Image.new("RGB", (width, height), (244, 247, 250))
     draw = ImageDraw.Draw(image)
     font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 19)

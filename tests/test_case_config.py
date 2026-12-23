@@ -837,6 +837,23 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(resolved["physics"], "elasticity")
         self.assertEqual(resolved["dimension"], 2)
 
+    def test_binary_partial_load_faces_and_connected_path_budget(self):
+        data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
+        data["mesh"].update(nx=10, ny=10)
+        data["load"]["patch"].update(center_y=0.5, width_y=0.21)
+        for optimizer in ("BESO", "BESO_CONNECTED", "ESO"):
+            data["optimizer"] = optimizer
+            data["optimization"]["volume_fraction"] = 0.13
+            with self.assertRaisesRegex(CaseConfigError, "attachment cells"):
+                load_case(self.write_case(data))
+        data["optimizer"] = "BESO_CONNECTED"
+        for mode in ("full", "connected_random"):
+            data["optimization"].update(beso_initialization=mode, volume_fraction=0.21)
+            with self.assertRaisesRegex(CaseConfigError, "connected support path"):
+                load_case(self.write_case(data))
+            data["optimization"]["volume_fraction"] = 0.22
+            self.assertEqual(load_case(self.write_case(data))["optimizer"], "BESO_CONNECTED")
+
     def test_accepts_seeded_connected_beso_initialization(self):
         data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
         data["optimizer"] = "BESO_CONNECTED"

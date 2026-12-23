@@ -1,10 +1,11 @@
 #pragma once
 
+#include "../Geometry/BoundaryPatchRows.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <random>
 #include <stdexcept>
 #include <vector>
@@ -83,22 +84,12 @@ namespace topd2
         target_volume_fraction * static_cast<double>(cell_count) + 1e-12)));
     std::vector<unsigned char> mask(cell_count, 0);
     std::vector<unsigned int> load_rows;
-    double nearest_distance = std::numeric_limits<double>::infinity();
+    const auto loaded = boundary_patch_rows(ny, load_center_y, load_width_y);
     for (unsigned int y = 0; y < ny; ++y)
-      {
-        const double center = (static_cast<double>(y) + 0.5) / ny;
-        const double distance = std::abs(center - load_center_y);
-        nearest_distance = std::min(nearest_distance, distance);
-        if (distance <= 0.5 * load_width_y + 1e-12)
-          load_rows.push_back(y);
-      }
+      if (loaded[y])
+        load_rows.push_back(y);
     if (load_rows.empty())
-      for (unsigned int y = 0; y < ny; ++y)
-        {
-          const double center = (static_cast<double>(y) + 0.5) / ny;
-          if (std::abs(std::abs(center - load_center_y) - nearest_distance) <= 1e-12)
-            load_rows.push_back(y);
-        }
+      throw std::invalid_argument("BESO traction patch has no positive face overlap");
 
     // Start with the mandatory clamp and load cells, then connect them with a
     // centerline. Random growth begins only after this support path is legal.

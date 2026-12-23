@@ -36,6 +36,19 @@ bool check_seeded_initial_design(const char *backend)
   constexpr unsigned int nx = 10;
   constexpr unsigned int ny = 10;
   constexpr double target_volume = 0.4;
+  // The two outer faces overlap by only 0.005 each. At 22 cells the
+  // clamp, four loaded cells and eight interior path cells exhaust the budget.
+  const auto clipped = topd2::make_connected_random_beso_initial_design(
+    nx, ny, 0.22, 0.5, 0.21, 17);
+  for (unsigned int y = 0; y < ny; ++y)
+    if (bool(clipped[y * nx + nx - 1]) != (y >= 3 && y <= 6))
+      {
+        std::cerr << "seeded BESO lost a partially loaded face on " << backend << '\n';
+        return false;
+      }
+  const auto aligned = topd2::boundary_patch_rows(ny, 0.5, 0.2);
+  if (std::count(aligned.begin(), aligned.end(), 1) != 2 || !aligned[4] || !aligned[5])
+    return false;
   const auto first = topd2::make_connected_random_beso_initial_design(
     nx, ny, target_volume, 0.5, 0.2, 17);
   const auto repeated = topd2::make_connected_random_beso_initial_design(

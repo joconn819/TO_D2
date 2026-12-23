@@ -1,5 +1,10 @@
 # Connected BESO maximum member-width screen
 
+**Later check.** The [exterior-aware width audit](beso-width-audit.md)
+reverses the measured direction of the p90 change on the archived pair.
+Use the results here only with their original internal-void convention.
+The updated 128×64 tests also retain the full clipped traction interval.
+
 ## Motivation and method
 
 The 128×64 connected-BESO design has a p90 local-thickness proxy of 15 cells and broad junctions. This screen adds an optional local-volume ranking term, with a target window radius in cells and a selectable penalty weight. For each cell-centered window, it computes the fourth power of the excess solid fraction above 0.5 and applies its discrete derivative to BESO's sensitivity ranking. The local derivative is accumulated with two-dimensional prefix sums. The option is off by default and is currently restricted to `BESO_CONNECTED` on the supported 2D cantilever.

@@ -3,6 +3,7 @@
 #include "../Responses/ElasticityStress.hpp"
 
 #include "../Design/DensityFilter.hpp"
+#include "../Geometry/BoundaryPatchRows.hpp"
 #include "DesignMetrics.hpp"
 #include "../Models/Material.hpp"
 #include "../Optimizers/BesoInitialDesign.hpp"
@@ -108,19 +109,7 @@ namespace topd2
       const unsigned int subdivisions_y,
       const ElasticityLoadPatch2D &load_patch)
     {
-      std::vector<unsigned char> rows(subdivisions_y, 0);
-      for (unsigned int y = 0; y < subdivisions_y; ++y)
-        {
-          const double lower = static_cast<double>(y) / subdivisions_y;
-          const double upper = static_cast<double>(y + 1) / subdivisions_y;
-          const double patch_lower = load_patch.center_y -
-            0.5 * load_patch.width_y;
-          const double patch_upper = load_patch.center_y +
-            0.5 * load_patch.width_y;
-          rows[y] = std::min(upper, patch_upper) -
-            std::max(lower, patch_lower) > 1e-14;
-        }
-      return rows;
+      return boundary_patch_rows(subdivisions_y, load_patch.center_y, load_patch.width_y);
     }
 
     template <typename CellIterator>
@@ -2593,6 +2582,9 @@ namespace topd2
       std::map<std::vector<unsigned char>, unsigned int> seen_beso_designs;
       unsigned int beso_cycle_start_iteration = 0;
       unsigned int beso_cycle_period = 0;
+      const auto binary_load_rows = is_binary_design_optimizer(optimizer_type) ?
+        centered_load_rows(subdivisions_y, load_cases.front().patch) :
+        std::vector<unsigned char>{};
       auto record_best_beso_design = [&](const unsigned int design_iteration) {
         if (!is_beso_optimizer(optimizer_type) ||
             std::abs(current_volume_fraction() -
@@ -2770,7 +2762,6 @@ namespace topd2
             }
           if (topd2::is_binary_design_optimizer(optimizer_type))
             {
-              const auto &patch = load_cases.front().patch;
               auto host_design_sensitivity =
                 Kokkos::create_mirror_view_and_copy(
                   Kokkos::HostSpace(), design_sensitivity);
@@ -2778,12 +2769,8 @@ namespace topd2
                 {
                   const unsigned int x = i % subdivisions_x;
                   const unsigned int y = i / subdivisions_x;
-                  const double center_y = domain.y(
-                    (static_cast<double>(y) + 0.5) / subdivisions_y);
                   const bool clamp_cell = x == 0;
-                  const bool load_cell = x + 1 == subdivisions_x &&
-                    std::abs(center_y - domain.y(patch.center_y)) <=
-                      0.5 * patch.width_y * domain.height + 1e-12;
+                  const bool load_cell = x + 1 == subdivisions_x && binary_load_rows[y];
                   if (clamp_cell || load_cell)
                     host_design_sensitivity(i) = -1e30;
                 }
@@ -5407,15 +5394,19 @@ namespace topd2
           throw std::invalid_argument("binary evolutionary optimization currently requires one cantilever load case");
         const auto &patch = active_load_cases.front().patch;
         const auto load_rows = centered_load_rows(subdivisions_y, patch);
-        std::size_t passive_cells = subdivisions_y;
-        for (unsigned int y = 0; y < subdivisions_y; ++y)
-          if (load_rows[y])
-            ++passive_cells;
+        const auto loaded = std::count(load_rows.begin(), load_rows.end(), 1);
+        if (loaded == 0)
+          throw std::invalid_argument("binary traction patch has no positive face overlap");
+        const std::size_t passive_cells = subdivisions_y + (subdivisions_x > 1 ? loaded : 0);
         const auto target_cells = static_cast<std::size_t>(std::floor(
           volume_fraction * subdivisions_x * subdivisions_y + 1e-12));
         if (target_cells < passive_cells)
           throw std::invalid_argument(
             "binary evolutionary target volume is smaller than its required clamp and load attachment cells");
+        if (optimizer_type == OptimizerType::connected_bidirectional_evolution &&
+            subdivisions_x > 2 && target_cells < passive_cells + subdivisions_x - 2)
+          throw std::invalid_argument(
+            "BESO target volume is too small for a connected support path");
       }
 
     if (use_cuda)

@@ -1,5 +1,27 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.D.3 connected BESO remains experimental.**
+[Width audit, traction fix and reproduction](benchmarks/beso-width-audit.md).
+Binary marking, seeded growth, preflight and solid tags now use positive
+face overlap. An incomplete traction strip fails solid profile input.
+All four current 128×64 and 192×96 profiles retain the full patch without
+repair and integrate −0.2. Five stable updates were required. All four
+hit 120 still using every swap. The 0.0004 penalty raised compliance by
+1.43% and 0.40% and perimeter by 23.1% and 1.93%. No resolved narrowing.
+SciPy independently verifies the internal and exterior-aware widths.
+On archived 256×128 masks, 31→23 cells internally becomes 15.12→19
+including the exterior. The historical 128×64 pair lacks partially
+loaded rows 25 and 38. Use those fields for geometry checks only.
+Keep the penalty off and the density-weighted filter selected. Preserve
+the failed controller and large-grid stops. Python 486 passed. Connected
+unit tests passed on both backends. Both 128×64 CUDA histories pass
+parity with byte-identical profiles. 24 Serial and 41 CUDA-build
+app checks passed. The 4.D.2 Pages deployment succeeded.
+Next 4.D.4 add ESO target-count stopping and rejection tests, verify
+monotone removal, mapping, move and volume limits and compare with
+experimental BESO. A qualified BESO comparator remains unavailable.
+Continue 4.D.5 independently.
+
 **December 22 checkpoint — 4.D.2 multi-load GCMMA.**
 [Independent trials, matched MMA and reproduction](benchmarks/gcmma-loads.md).
 Both 2D compliance paths reuse the same trial and accepted evaluation.

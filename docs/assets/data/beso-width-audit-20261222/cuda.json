@@ -1,0 +1,368 @@
+{
+  "128x64-clipped": {
+    "baseline": {
+      "internal": {
+        "sample_count": 285,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 7.246211251235321,
+        "p90_cell_units": 15.0,
+        "p10_physical": 0.015625,
+        "median_physical": 0.1132220508005519,
+        "p90_physical": 0.234375,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "exterior": {
+        "sample_count": 389,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 7.0,
+        "p90_cell_units": 7.246211251235321,
+        "p10_physical": 0.015625,
+        "median_physical": 0.109375,
+        "p90_physical": 0.1132220508005519,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "perimeter_m": 16.125,
+      "retained": 3276,
+      "missing_load_rows": [],
+      "missing_clamp_rows": [],
+      "stop": "iteration_limit",
+      "stable": false,
+      "updates": 120,
+      "selected": 97,
+      "best": 2.7424655836259495,
+      "terminal": 2.7486014752439782,
+      "last_swaps": 16,
+      "max_swaps": 16,
+      "max_residual": 9.985078521578364e-09,
+      "solid": 2.749568324008158,
+      "loops": 5,
+      "audit": {
+        "dimensions": [
+          128,
+          64
+        ],
+        "retained_cells": 3276,
+        "checkerboards": 0,
+        "attachments": {
+          "clamp-left": true,
+          "centered-load": true
+        },
+        "topology": {
+          "threshold": 0.5,
+          "mean_density": 0.39990234375,
+          "threshold_volume_fraction": 0.39990234375,
+          "gray_fraction_0.05_to_0.95": 0.0,
+          "four_neighbor_components": 1,
+          "largest_component_share": 1.0,
+          "cells_in_components_10_or_smaller": 0,
+          "perimeter_edges_per_solid_cell": 0.315018315018315
+        },
+        "solid_reanalysis": {
+          "schema_version": 1,
+          "analysis": "solid_only_elasticity",
+          "material_model": "plane_strain",
+          "origin": [
+            0,
+            0
+          ],
+          "dimensions": [
+            2,
+            1
+          ],
+          "dofs": 7578,
+          "retained_cells": 3276,
+          "compliance": 2.749568324008158,
+          "maximum_displacement": 13.806344929192994,
+          "applied_vertical_force": -0.19999999999999996,
+          "relative_free_residual": 2.89870042118321e-10,
+          "relative_vertical_force_imbalance": 4.779501794338614e-11
+        },
+        "geometry_validation": {
+          "attachment_added_area": 0.0,
+          "attachment_added_cells": 0,
+          "boundary_loop_count": 5,
+          "consistently_oriented": true,
+          "positive_volume": true,
+          "realized_area_fraction": 0.39990234375,
+          "retained_density_cells": 3276,
+          "triangle_count": 15168,
+          "volume_relative_error": 1.3360632638224104e-14,
+          "watertight": true
+        },
+        "checks": {
+          "cell_counts_match": true,
+          "volume_within_one_cell": true,
+          "one_component": true,
+          "no_checkerboards": true,
+          "attachments_retained": true,
+          "valid_geometry": true,
+          "volume_consistent": true,
+          "solid_residual": true,
+          "solid_force_balance": true
+        },
+        "passed": true
+      }
+    },
+    "penalty": {
+      "internal": {
+        "sample_count": 241,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 4.656854249492381,
+        "p90_cell_units": 19.0,
+        "p10_physical": 0.015625,
+        "median_physical": 0.07276334764831845,
+        "p90_physical": 0.296875,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "exterior": {
+        "sample_count": 298,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 6.211102550927978,
+        "p90_cell_units": 9.0,
+        "p10_physical": 0.015625,
+        "median_physical": 0.09704847735824966,
+        "p90_physical": 0.140625,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "perimeter_m": 19.84375,
+      "retained": 3276,
+      "missing_load_rows": [],
+      "missing_clamp_rows": [],
+      "stop": "iteration_limit",
+      "stable": false,
+      "updates": 120,
+      "selected": 119,
+      "best": 2.781622343455421,
+      "terminal": 2.7919456785385908,
+      "last_swaps": 16,
+      "max_swaps": 16,
+      "max_residual": 9.985304417271236e-09,
+      "solid": 2.788858874842551,
+      "loops": 8,
+      "audit": {
+        "dimensions": [
+          128,
+          64
+        ],
+        "retained_cells": 3276,
+        "checkerboards": 0,
+        "attachments": {
+          "clamp-left": true,
+          "centered-load": true
+        },
+        "topology": {
+          "threshold": 0.5,
+          "mean_density": 0.39990234375,
+          "threshold_volume_fraction": 0.39990234375,
+          "gray_fraction_0.05_to_0.95": 0.0,
+          "four_neighbor_components": 1,
+          "largest_component_share": 1.0,
+          "cells_in_components_10_or_smaller": 0,
+          "perimeter_edges_per_solid_cell": 0.3876678876678877
+        },
+        "solid_reanalysis": {
+          "schema_version": 1,
+          "analysis": "solid_only_elasticity",
+          "material_model": "plane_strain",
+          "origin": [
+            0,
+            0
+          ],
+          "dimensions": [
+            2,
+            1
+          ],
+          "dofs": 7810,
+          "retained_cells": 3276,
+          "compliance": 2.788858874842551,
+          "maximum_displacement": 14.02102951817879,
+          "applied_vertical_force": -0.19999999999999996,
+          "relative_free_residual": 3.143984839679263e-10,
+          "relative_vertical_force_imbalance": 2.599104265144092e-11
+        },
+        "geometry_validation": {
+          "attachment_added_area": 0.0,
+          "attachment_added_cells": 0,
+          "boundary_loop_count": 8,
+          "consistently_oriented": true,
+          "positive_volume": true,
+          "realized_area_fraction": 0.39990234375,
+          "retained_density_cells": 3276,
+          "triangle_count": 15644,
+          "volume_relative_error": 1.8566073925843885e-14,
+          "watertight": true
+        },
+        "checks": {
+          "cell_counts_match": true,
+          "volume_within_one_cell": true,
+          "one_component": true,
+          "no_checkerboards": true,
+          "attachments_retained": true,
+          "valid_geometry": true,
+          "volume_consistent": true,
+          "solid_residual": true,
+          "solid_force_balance": true
+        },
+        "passed": true
+      }
+    },
+    "p90_change_cells": {
+      "internal": 4.0,
+      "exterior": 1.7537887487646788
+    },
+    "resolved_narrowing": false,
+    "perimeter_change": 0.23062015503875966,
+    "solid_change": 0.014289716131555386,
+    "both_stable": false
+  },
+  "archived-128x64": {
+    "baseline": {
+      "internal": {
+        "sample_count": 287,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 7.246211251235321,
+        "p90_cell_units": 15.0,
+        "p10_physical": 0.015625,
+        "median_physical": 0.1132220508005519,
+        "p90_physical": 0.234375,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "exterior": {
+        "sample_count": 388,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 7.0,
+        "p90_cell_units": 7.246211251235321,
+        "p10_physical": 0.015625,
+        "median_physical": 0.109375,
+        "p90_physical": 0.1132220508005519,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "perimeter_m": 16.0,
+      "retained": 3276,
+      "missing_load_rows": [
+        25,
+        38
+      ],
+      "missing_clamp_rows": []
+    },
+    "penalty": {
+      "internal": {
+        "sample_count": 239,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 6.211102550927978,
+        "p90_cell_units": 13.0,
+        "p10_physical": 0.015625,
+        "median_physical": 0.09704847735824966,
+        "p90_physical": 0.203125,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "exterior": {
+        "sample_count": 297,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 6.211102550927978,
+        "p90_cell_units": 9.0,
+        "p10_physical": 0.015625,
+        "median_physical": 0.09704847735824966,
+        "p90_physical": 0.140625,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "perimeter_m": 19.0,
+      "retained": 3276,
+      "missing_load_rows": [
+        25,
+        38
+      ],
+      "missing_clamp_rows": []
+    },
+    "p90_change_cells": {
+      "internal": -2.0,
+      "exterior": 1.7537887487646788
+    },
+    "resolved_narrowing": false,
+    "perimeter_change": 0.1875
+  },
+  "archived-256x128": {
+    "baseline": {
+      "internal": {
+        "sample_count": 495,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 15.124515496597098,
+        "p90_cell_units": 31.0,
+        "p10_physical": 0.0078125,
+        "median_physical": 0.11816027731716483,
+        "p90_physical": 0.2421875,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "exterior": {
+        "sample_count": 690,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 15.0,
+        "p90_cell_units": 15.124515496597098,
+        "p10_physical": 0.0078125,
+        "median_physical": 0.1171875,
+        "p90_physical": 0.11816027731716483,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "perimeter_m": 15.984375,
+      "retained": 13107,
+      "missing_load_rows": [],
+      "missing_clamp_rows": []
+    },
+    "penalty": {
+      "internal": {
+        "sample_count": 533,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 9.770329614269007,
+        "p90_cell_units": 23.0,
+        "p10_physical": 0.0078125,
+        "median_physical": 0.07633070011147662,
+        "p90_physical": 0.1796875,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "exterior": {
+        "sample_count": 663,
+        "p10_cell_units": 1.0,
+        "median_cell_units": 11.806248474865697,
+        "p90_cell_units": 19.0,
+        "p10_physical": 0.0078125,
+        "median_physical": 0.09223631620988826,
+        "p90_physical": 0.1484375,
+        "physical_units": "m",
+        "method": "8-neighbor local maxima of exact Euclidean distance transform; 2d-1 cell correction",
+        "discretization_uncertainty_cells": 1.0
+      },
+      "perimeter_m": 20.328125,
+      "retained": 13107,
+      "missing_load_rows": [],
+      "missing_clamp_rows": []
+    },
+    "p90_change_cells": {
+      "internal": -8.0,
+      "exterior": 3.8754845034029017
+    },
+    "resolved_narrowing": false,
+    "perimeter_change": 0.27174975562072334
+  }
+}

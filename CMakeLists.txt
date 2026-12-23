@@ -1104,6 +1104,15 @@ if(BUILD_TESTING)
   add_test(NAME optimizer_capability_contract
     COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_SOURCE_DIR}/tools/generate_optimizer_capabilities.py" --check)
+  add_test(NAME solid_load_patch
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/check_solid_load_patch.py" "$<TARGET_FILE:topd2>")
+  set_tests_properties(solid_load_patch PROPERTIES RUN_SERIAL TRUE
+    ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
+  if(Kokkos_ENABLE_CUDA)
+    set_tests_properties(solid_load_patch PROPERTIES ENVIRONMENT_MODIFICATION
+      "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:CUDA::cudart>;LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
+  endif()
   add_test(NAME compiled_mesh_budget_preflight
     COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_SOURCE_DIR}/tests/test_app_mesh_budget.py" "$<TARGET_FILE:topd2>")

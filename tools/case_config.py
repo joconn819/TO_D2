@@ -3320,35 +3320,25 @@ def load_case(path):
                 "binary evolutionary optimizers require at least 100 cells for their discrete updates"
             )
         patch = resolved["load"]["patch"]
-        passive_load_rows = sum(
-            abs((row + 0.5) / ny - patch["center_y"]) <=
-            0.5 * patch["width_y"] + 1e-12
-            for row in range(ny)
-        )
+        lo = patch["center_y"] - 0.5 * patch["width_y"]
+        hi = patch["center_y"] + 0.5 * patch["width_y"]
+        # Match the clipped traction integration, including partial faces.
+        loaded = sum(min((row + 1) / ny, hi) - max(row / ny, lo) > 1e-14
+                     for row in range(ny))
+        if not loaded:
+            raise CaseConfigError("binary traction patch has no positive face overlap")
         target_cells = math.floor(
             resolved["optimization"]["volume_fraction"] * nx * ny + 1e-12
         )
-        if target_cells < ny + passive_load_rows:
+        required = ny + (loaded if nx > 1 else 0)
+        if target_cells < required:
             raise CaseConfigError(
                 "binary evolutionary target volume is smaller than its required clamp and load attachment cells"
             )
-        if resolved["optimization"]["beso_initialization"] == "connected_random":
-            center_row = min(
-                range(ny),
-                key=lambda row: abs((row + 0.5) / ny - patch["center_y"]),
-            )
-            load_rows = [
-                row for row in range(ny)
-                if abs((row + 0.5) / ny - patch["center_y"]) <=
-                0.5 * patch["width_y"] + 1e-12
-            ] or [center_row]
-            seed_cells = {(0, row) for row in range(ny)}
-            seed_cells.update((x, center_row) for x in range(1, nx))
-            seed_cells.update((nx - 1, row) for row in load_rows)
-            if target_cells < len(seed_cells):
-                raise CaseConfigError(
-                    "BESO target volume is too small for the connected-random support path"
-                )
+        # A four-neighbor path needs at least one cell per interior column,
+        # regardless of how the connected design is initialized.
+        if resolved["optimizer"] == "BESO_CONNECTED" and target_cells < required + max(0, nx - 2):
+            raise CaseConfigError("BESO target volume is too small for a connected support path")
     axes = ("x", "y", "z")[:dimension]
     origin = mesh["origin"]
     if (not isinstance(origin, list) or len(origin) != dimension or
