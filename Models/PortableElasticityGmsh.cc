@@ -12,6 +12,8 @@
 #include <Kokkos_Core.hpp>
 #include <Kokkos_Profiling_ScopedRegion.hpp>
 #include <cmath>
+#include <cstdlib>
+#include <string_view>
 #include <stdexcept>
 
 namespace topd2
@@ -128,6 +130,14 @@ namespace topd2
   {
     const Kokkos::Profiling::ScopedRegion profile_region("topd2.elasticity.setup");
     typename MF<dim>::AdditionalData options;
+    // Opt in to ordered cell scatter for stress replay studies.
+    if (const char *setting = std::getenv("TOPD2_ELASTICITY_COLORING"))
+      {
+        const std::string_view value(setting);
+        if (value != "0" && value != "1")
+          throw std::invalid_argument("TOPD2_ELASTICITY_COLORING must be 0 or 1");
+        options.use_coloring = value == "1";
+      }
     options.mapping_update_flags = update_values | update_gradients | update_quadrature_points;
     impl->data.reinit(MappingQ1<dim>(), dofs, constraints, QGauss<1>(2), options);
     const unsigned int n = dofs.get_triangulation().n_active_cells();

@@ -1,0 +1,19 @@
+{
+  "density_csv": "/tmp/open-common-1/l-bracket-20x20x2-conservative-stress-40updates/l-bracket-20x20x2-conservative-stress-40updates.density.csv",
+  "dofs": 2673,
+  "final_compliance": 3903.039706517428,
+  "final_ks_von_mises_stress": 174.23736944003892,
+  "history_csv": "/tmp/open-common-1/l-bracket-20x20x2-conservative-stress-40updates/l-bracket-20x20x2-conservative-stress-40updates.history.csv",
+  "initial_compliance": 8335.098798545489,
+  "initial_ks_von_mises_stress": 149.29613643690575,
+  "iterations": 40,
+  "maximum_design_change": 0.0006249999999999867,
+  "normalized_stress_residual": -1.4600948306842893e-05,
+  "relative_residual": 9.070056181086274e-11,
+  "sample_count": 3616,
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "conservative_maximum",
+  "stress_scale": 145.1995745762679,
+  "stress_upper_bound": 174.23948949152148,
+  "volume_fraction": 0.39953648773208617
+}

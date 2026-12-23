@@ -141,6 +141,22 @@ namespace topd2
                                                    columns.size());
       weights_ = Kokkos::View<double *, memory_space>("point_filter_weights",
                                                        weights.size());
+      // Radial support is symmetric, even for unequal cell measures.
+      // Incoming edges arrive in ascending source order, exactly matching
+      // each sorted row. Preserve the original normalized weight by index.
+      reverse_ = Kokkos::View<int *, memory_space>("point_filter_reverse", columns.size());
+      auto reverse_host = Kokkos::create_mirror_view(reverse_);
+      auto next = row_offsets;
+      for (std::size_t row = 0; row < cell_count_; ++row)
+        for (int entry = row_offsets[row]; entry < row_offsets[row+1]; ++entry)
+          {
+            const int column = columns[entry];
+            const int slot = next[column]++;
+            if (slot >= row_offsets[column+1] || columns[slot] != static_cast<int>(row))
+              throw std::logic_error("asymmetric point-filter graph");
+            reverse_host(slot) = entry;
+          }
+      Kokkos::deep_copy(reverse_, reverse_host);
       auto offsets_host = Kokkos::create_mirror_view(row_offsets_);
       auto columns_host = Kokkos::create_mirror_view(columns_);
       auto weights_host = Kokkos::create_mirror_view(weights_);
@@ -224,16 +240,17 @@ namespace topd2
           Kokkos::deep_copy(output, gradient);
           return;
         }
-      Kokkos::deep_copy(output, 0.0);
+      const auto reverse = reverse_;
       const auto offsets = row_offsets_;
       const auto columns = columns_;
       const auto weights = weights_;
       Kokkos::parallel_for("point_density_filter_transpose",
         Kokkos::RangePolicy<ExecutionSpace>(0, cell_count_),
         KOKKOS_LAMBDA(const int row) {
+          double value = 0.;
           for (int entry = offsets(row); entry < offsets(row + 1); ++entry)
-            Kokkos::atomic_add(&output(columns(entry)),
-                               weights(entry) * gradient(row));
+            value += weights(reverse(entry)) * gradient(columns(entry));
+          output(row) = value;
         });
       ExecutionSpace().fence();
     }
@@ -356,7 +373,7 @@ namespace topd2
     std::size_t cell_count_ = 0;
     bool identity_ = false;
     Kokkos::View<int *, memory_space> row_offsets_;
-    Kokkos::View<int *, memory_space> columns_;
+    Kokkos::View<int *, memory_space> columns_, reverse_;
     Kokkos::View<double *, memory_space> weights_;
   };
 }

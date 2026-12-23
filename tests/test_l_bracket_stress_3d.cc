@@ -90,8 +90,15 @@ int main(int argc, char **argv)
       const auto base = topd2::evaluate_l_bracket_stress_3d(n, nz, density);
       if (!refined)
         {
-          const auto portable = topd2::evaluate_l_bracket_stress_3d(
-            n, nz, density, 2., true);
+          topd2::LBracketStress3DEvaluator evaluator(n, nz, true);
+          const auto measure = topd2::LBracketStressMeasure::von_mises;
+          const auto initial = evaluator.evaluate(std::vector<double>(count, .4), 2., measure);
+          const auto portable = evaluator.evaluate(density, 2., measure);
+          const auto replay = evaluator.evaluate(std::vector<double>(count, .4), 2., measure);
+          if (std::abs(initial.compliance-uniform.compliance) > 1e-5 ||
+              std::abs(replay.compliance-initial.compliance) > 1e-5 ||
+              std::abs(replay.ks_stress-initial.ks_stress) > 1e-6)
+            throw std::runtime_error("stale 3D bracket operator after density change");
           const auto gap = [](double a, double b) {
             return std::abs(a-b)/std::max(1., std::abs(b));
           };

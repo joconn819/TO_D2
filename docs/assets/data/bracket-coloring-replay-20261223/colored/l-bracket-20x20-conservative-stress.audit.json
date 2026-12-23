@@ -1,0 +1,24 @@
+{
+  "directory": "/tmp/open-color-1/l-bracket-20x20-conservative-stress",
+  "grid": [
+    20,
+    20
+  ],
+  "ks_parameter": 2.0,
+  "stress_bound": 32.71891177986164,
+  "aggregation": "conservative_maximum",
+  "case_ks": 32.71693351730766,
+  "normalized_ks": 29.31351883711157,
+  "sampled_maximum": 31.61821893338291,
+  "sample_count": 904,
+  "peak_over_bound": 0.9663591242311365,
+  "conservative_ks": 32.71693351730766,
+  "ks_relative_gap": 1.4142689420536763e-12,
+  "compliance_relative_gap": 1.5222903216804492e-12,
+  "free_residual": 3.2016352731707505e-13,
+  "history_rows": 101,
+  "maximum_history_volume": 0.40000000000000124,
+  "maximum_history_normalized_stress_residual": -2.4777889984028806e-06,
+  "maximum_history_state_residual": 3.2495985165167685e-13,
+  "sampling": "Q1 Gauss points in the case stress region; excludes specified neighborhoods"
+}

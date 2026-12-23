@@ -1,5 +1,16 @@
 # TO_D2 development plan
 
+**December 23 checkpoint — Stage 5 stress bracket coloring.**
+[Coloring replay](benchmarks/bracket-coloring-replay.md) on the CUDA
+build reproduced both conservative stress brackets byte for byte with
+`TOPD2_ELASTICITY_COLORING=1`: 20×20 (2.53 s) and 20×20×2×40
+(70.73 s). The common colored baseline and uncolored repeat still
+differ by 0.003225 in 3D. The point-filter transpose is a deterministic
+reverse gather, and one 3D bracket mesh/operator is reused per
+optimization. Focused Serial and CUDA CTests pass with coloring enabled;
+the 300 s per-case replay cap and prior scale stops remain. Next
+continue Stage 5 production scale and convergence qualification.
+
 **December 23 checkpoint — 4.D.5 native state and adjoint.**
 [Serial classical pilots](benchmarks/trust-region-cantilever.md) pass
 eight independent audits per build. Maximum relative final compliance

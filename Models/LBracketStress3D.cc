@@ -29,15 +29,96 @@
 
 namespace topd2
 {
+  struct LBracketStress3DEvaluator::Impl
+  {
+    dealii::Triangulation<3> mesh;
+    dealii::FESystem<3> element{dealii::FE_Q<3>(1), 3};
+    dealii::DoFHandler<3> dofs{mesh};
+    dealii::AffineConstraints<double> constraints;
+    std::vector<unsigned int> index;
+    std::unique_ptr<PortableElasticityQ1<3>> portable;
+    static constexpr double nu = .25, mu = 1/(2*(1+nu));
+    static constexpr double lambda = nu/((1+nu)*(1-2*nu));
+
+    Impl(const unsigned int n, const unsigned int nz, const bool portable_matrix_free)
+    {
+      using namespace dealii;
+      if (n < 20 || n > 100 || n % 20 || nz == 0 || nz > 10000 ||
+          static_cast<unsigned long long>(n) * n * nz > 21600)
+        throw std::invalid_argument("invalid 3D L-bracket grid");
+      Triangulation<3> box;
+      GridGenerator::subdivided_hyper_rectangle(
+        box, std::vector<unsigned int>{n, n, nz}, Point<3>(0, 0, 0),
+        Point<3>(1, 1, .2));
+      std::set<Triangulation<3>::active_cell_iterator> removed;
+      for (const auto &cell : box.active_cell_iterators())
+        if (cell->center()[0] > .4 && cell->center()[1] > .4)
+          removed.insert(cell);
+      GridGenerator::create_triangulation_with_removed_cells(box, removed, mesh);
+      for (const auto &cell : mesh.active_cell_iterators())
+        for (const auto &face : cell->face_iterators())
+          if (face->at_boundary())
+            {
+              const auto c = face->center();
+              if (std::abs(c[1] - 1) < 1e-10)
+                face->set_boundary_id(1);
+              else if (std::abs(c[1] - .4) < 1e-10 && c[0] > .95)
+                face->set_boundary_id(2);
+            }
+
+      dofs.distribute_dofs(element);
+      DoFTools::make_hanging_node_constraints(dofs, constraints);
+      VectorTools::interpolate_boundary_values(
+        dofs, 1, Functions::ZeroFunction<3>(3), constraints);
+      constraints.close();
+      std::vector<std::pair<unsigned int, unsigned int>> order;
+      // Sort physical cell coordinates independently of deal.II's cell order.
+      for (const auto &cell : dofs.active_cell_iterators())
+        {
+          const auto c = cell->center();
+          const unsigned int i = std::min(n-1, unsigned(c[0]*n));
+          const unsigned int j = std::min(n-1, unsigned(c[1]*n));
+          const unsigned int k = std::min(nz-1, unsigned(c[2]*nz/.2));
+          order.emplace_back((k*n+j)*n+i, cell->active_cell_index());
+        }
+      std::sort(order.begin(), order.end());
+      index.resize(mesh.n_active_cells());
+      for (unsigned int i = 0; i < order.size(); ++i)
+        index[order[i].second] = i;
+      if (portable_matrix_free)
+        portable = std::make_unique<PortableElasticityQ1<3>>(
+          dofs, constraints, mu, lambda);
+    }
+  };
+
+  LBracketStress3DEvaluator::LBracketStress3DEvaluator(
+    const unsigned int n, const unsigned int nz, const bool portable)
+    : impl(std::make_unique<Impl>(n, nz, portable))
+  {}
+
+  LBracketStress3DEvaluator::~LBracketStress3DEvaluator() = default;
+
   LBracketStress3DResult evaluate_l_bracket_stress_3d(
     const unsigned int n, const unsigned int nz,
     const std::vector<double> &density, const double ks_parameter,
     const bool portable_matrix_free, const LBracketStressMeasure measure)
   {
+    return LBracketStress3DEvaluator(n, nz, portable_matrix_free)
+      .evaluate(density, ks_parameter, measure);
+  }
+
+  LBracketStress3DResult LBracketStress3DEvaluator::evaluate(
+    const std::vector<double> &density, const double ks_parameter,
+    const LBracketStressMeasure measure)
+  {
     using namespace dealii;
-    if (n < 20 || n > 100 || n % 20 || nz == 0 || nz > 10000 ||
-        static_cast<unsigned long long>(n) * n * nz > 21600 ||
-        density.size() != static_cast<std::size_t>(n) * n * nz * 16 / 25 ||
+    auto &dofs = impl->dofs;
+    const auto &element = impl->element;
+    const auto &constraints = impl->constraints;
+    const auto &index = impl->index;
+    auto &portable = impl->portable;
+    constexpr double mu = Impl::mu, lambda = Impl::lambda;
+    if (density.size() != index.size() ||
         !(std::isfinite(ks_parameter) && ks_parameter > 0) ||
         (measure != LBracketStressMeasure::von_mises &&
          measure != LBracketStressMeasure::maximum_principal &&
@@ -47,39 +128,10 @@ namespace topd2
       if (!(std::isfinite(r) && r > 0 && r <= 1))
         throw std::invalid_argument("invalid 3D L-bracket density");
 
-    Triangulation<3> box, mesh;
-    GridGenerator::subdivided_hyper_rectangle(
-      box, std::vector<unsigned int>{n, n, nz}, Point<3>(0, 0, 0),
-      Point<3>(1, 1, .2));
-    std::set<Triangulation<3>::active_cell_iterator> removed;
-    for (const auto &cell : box.active_cell_iterators())
-      if (cell->center()[0] > .4 && cell->center()[1] > .4)
-        removed.insert(cell);
-    GridGenerator::create_triangulation_with_removed_cells(box, removed, mesh);
-    for (const auto &cell : mesh.active_cell_iterators())
-      for (const auto &face : cell->face_iterators())
-        if (face->at_boundary())
-          {
-            const auto c = face->center();
-            if (std::abs(c[1] - 1) < 1e-10)
-              face->set_boundary_id(1);
-            else if (std::abs(c[1] - .4) < 1e-10 && c[0] > .95)
-              face->set_boundary_id(2);
-          }
-
-    const FE_Q<3> scalar(1);
-    const FESystem<3> element(scalar, 3);
-    DoFHandler<3> dofs(mesh);
-    dofs.distribute_dofs(element);
-    AffineConstraints<double> constraints;
-    DoFTools::make_hanging_node_constraints(dofs, constraints);
-    VectorTools::interpolate_boundary_values(
-      dofs, 1, Functions::ZeroFunction<3>(3), constraints);
-    constraints.close();
     DynamicSparsityPattern dynamic(dofs.n_dofs());
     SparsityPattern pattern;
     SparseMatrix<double> matrix;
-    if (!portable_matrix_free)
+    if (!portable)
       {
         DoFTools::make_sparsity_pattern(dofs, dynamic, constraints, false);
         pattern.copy_from(dynamic);
@@ -100,31 +152,12 @@ namespace topd2
     Vector<double> load(nd);
     std::vector<types::global_dof_index> indices(nd);
 
-    // Sort physical cell coordinates independently of deal.II's cell order.
-    std::vector<std::pair<unsigned int, unsigned int>> order;
-    for (const auto &cell : dofs.active_cell_iterators())
-      {
-        const auto c = cell->center();
-        const unsigned int i = std::min(n-1, unsigned(c[0]*n));
-        const unsigned int j = std::min(n-1, unsigned(c[1]*n));
-        const unsigned int k = std::min(nz-1, unsigned(c[2]*nz/.2));
-        order.emplace_back((k*n+j)*n+i, cell->active_cell_index());
-      }
-    std::sort(order.begin(), order.end());
-    std::vector<unsigned int> index(mesh.n_active_cells());
     LBracketStress3DResult result;
-    result.centers.resize(order.size());
+    result.centers.resize(index.size());
     result.dofs = dofs.n_dofs();
-    for (unsigned int i = 0; i < order.size(); ++i)
-      index[order[i].second] = i;
-    const double nu = .25, mu = 1/(2*(1+nu));
-    const double lambda = nu/((1+nu)*(1-2*nu));
-    std::unique_ptr<PortableElasticityQ1<3>> portable;
-    if (portable_matrix_free)
+    if (portable)
       {
-        portable = std::make_unique<PortableElasticityQ1<3>>(
-          dofs, constraints, mu, lambda);
-        std::vector<double> stiffness(order.size());
+        std::vector<double> stiffness(index.size());
         for (unsigned int active = 0; active < index.size(); ++active)
           {
             const double r = density[index[active]];
@@ -139,7 +172,7 @@ namespace topd2
         const auto center = cell->center();
         result.centers[c] = {{center[0], center[1], center[2]}};
         const double r = density[c], modulus = .001 + .999*r*r*r;
-        result.volume_fraction += r / order.size();
+        result.volume_fraction += r / index.size();
         local = 0.;
         load = 0.;
         fe.reinit(cell);
@@ -285,8 +318,8 @@ namespace topd2
       solve_linear_system(matrix, adjoint_rhs, adjoint,
                           LinearSolverType::sparse_direct, LinearSolverOptions{});
     constraints.distribute(adjoint);
-    result.stress_density_gradient.assign(order.size(), 0.);
-    result.compliance_density_gradient.assign(order.size(), 0.);
+    result.stress_density_gradient.assign(index.size(), 0.);
+    result.compliance_density_gradient.assign(index.size(), 0.);
     for (const auto &cell : dofs.active_cell_iterators())
       {
         const unsigned int c = index[cell->active_cell_index()];

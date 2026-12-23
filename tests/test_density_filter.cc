@@ -233,13 +233,13 @@ template <typename ExecutionSpace>
 bool check_point_filter()
 {
   using MemorySpace = typename ExecutionSpace::memory_space;
-  using Point2 = topd2::DensityFilterFromPoints<ExecutionSpace, 2>::Point;
+  using Point2 = typename topd2::DensityFilterFromPoints<ExecutionSpace, 2>::Point;
   // Six active cells form an L. Cells absent from the re-entrant notch never
   // enter the filter graph.
   const std::vector<Point2> centers = {
     Point2{{0.0, 0.0}}, Point2{{1.0, 0.0}}, Point2{{2.0, 0.0}},
     Point2{{0.0, 1.0}}, Point2{{1.0, 1.0}}, Point2{{0.0, 2.0}}};
-  const std::vector<double> measures(centers.size(), 1.0);
+  const std::vector<double> measures{1., 2., .5, .75, 3., 1.25};
   topd2::DensityFilterFromPoints<ExecutionSpace, 2> filter(
     centers, measures, 1.1);
   constexpr int count = 6;
@@ -302,7 +302,7 @@ bool check_point_filter()
       std::abs(host_identity(i) - 0.37) < 1e-14;
 
   // Nonuniform cell measures change the normalized average as specified.
-  using Point1 = topd2::DensityFilterFromPoints<ExecutionSpace, 1>::Point;
+  using Point1 = typename topd2::DensityFilterFromPoints<ExecutionSpace, 1>::Point;
   topd2::DensityFilterFromPoints<ExecutionSpace, 1> weighted(
     std::vector<Point1>{Point1{{0.0}}, Point1{{0.5}}},
     std::vector<double>{1.0, 3.0}, 1.0);
@@ -317,7 +317,7 @@ bool check_point_filter()
   const auto host_weighted_output = Kokkos::create_mirror_view_and_copy(
     Kokkos::HostSpace(), weighted_output);
 
-  using Point3 = topd2::DensityFilterFromPoints<ExecutionSpace, 3>::Point;
+  using Point3 = typename topd2::DensityFilterFromPoints<ExecutionSpace, 3>::Point;
   topd2::DensityFilterFromPoints<ExecutionSpace, 3> volume_filter(
     std::vector<Point3>{Point3{{0.0, 0.0, 0.0}}, Point3{{1.0, 0.0, 0.0}},
                         Point3{{0.0, 0.0, 1.0}}},

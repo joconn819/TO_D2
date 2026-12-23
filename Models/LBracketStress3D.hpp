@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 #include <vector>
 
 namespace topd2
@@ -21,6 +22,20 @@ namespace topd2
     std::vector<std::array<double, 3>> centers;
     std::vector<double> stress_density_gradient;
     std::vector<double> compliance_density_gradient;
+  };
+
+  // One fixed mesh per optimization. Mutable solver buffers belong to this
+  // instance and are released before the caller finalizes Kokkos.
+  class LBracketStress3DEvaluator
+  {
+  public:
+    LBracketStress3DEvaluator(unsigned int n, unsigned int nz, bool portable);
+    ~LBracketStress3DEvaluator();
+    LBracketStress3DResult evaluate(const std::vector<double> &density,
+                                    double ks_parameter, LBracketStressMeasure measure);
+  private:
+    struct Impl;
+    std::unique_ptr<Impl> impl;
   };
 
   // Unit modulus and unit downward load on a true-notch 1×1×0.2 bracket.

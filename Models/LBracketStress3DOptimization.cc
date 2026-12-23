@@ -36,9 +36,9 @@ namespace topd2
     LBracketStress3DOptimizationResult result;
     result.design.assign(count, options.volume_fraction);
     result.density = result.design;
-    result.final = evaluate_l_bracket_stress_3d(
-      options.subdivisions, options.depth_subdivisions, result.density,
-      options.ks_parameter, options.portable_matrix_free, options.stress_measure);
+    LBracketStress3DEvaluator evaluator(options.subdivisions, options.depth_subdivisions,
+                                        options.portable_matrix_free);
+    result.final = evaluator.evaluate(result.density, options.ks_parameter, options.stress_measure);
     const auto normalize_stress_response = [&](LBracketStress3DResult &evaluation) {
       if (options.volume_normalized_log_mean_exp)
         evaluation.ks_stress -=
@@ -131,9 +131,8 @@ namespace topd2
             filter.apply_density(trial, density, .001, 1.);
             for (std::size_t i = 0; i < count; ++i)
               candidate_density[i] = density(i);
-            candidate = evaluate_l_bracket_stress_3d(
-              options.subdivisions, options.depth_subdivisions, candidate_density,
-              options.ks_parameter, options.portable_matrix_free, options.stress_measure);
+            candidate = evaluator.evaluate(candidate_density, options.ks_parameter,
+                                           options.stress_measure);
             normalize_stress_response(candidate);
             const bool stress_acceptable = options.stress_objective ?
               bound_sign * (candidate.ks_stress-result.final.ks_stress) <=
