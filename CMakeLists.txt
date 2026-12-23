@@ -196,7 +196,8 @@ if(BUILD_TESTING)
     COMMAND test_original_inequality_kkt)
   set_tests_properties(original_inequality_kkt PROPERTIES RUN_SERIAL TRUE)
   add_executable(test_elasticity_mbb
-    tests/test_elasticity_mbb.cc Models/Elasticity.cc)
+    tests/test_elasticity_mbb.cc Models/Elasticity.cc
+    Models/PortableElasticityGmsh.cc)
   deal_ii_setup_target(test_elasticity_mbb)
   add_test(NAME elasticity_mbb_serial COMMAND test_elasticity_mbb serial)
   set_tests_properties(elasticity_mbb_serial PROPERTIES RUN_SERIAL TRUE
@@ -1124,6 +1125,12 @@ if(BUILD_TESTING)
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_topd2_runner.py")
   add_test(NAME c3_manifest_coverage
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/test_c3_coverage.py")
+  add_test(NAME portable_switch_matrix_inventory
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/test_portable_matrix_inventory.py")
+  add_test(NAME portable_case_profile
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/test_portable_case_profile.py")
   add_test(NAME density_memory_realization
     COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_SOURCE_DIR}/tests/check_density_memory.py" "$<TARGET_FILE:topd2>")

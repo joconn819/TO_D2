@@ -212,7 +212,7 @@ namespace topd2
     else
       result.relative_residual = solve_linear_system(matrix, rhs, solution,
         LinearSolverType::sparse_direct, LinearSolverOptions{}).relative_residual;
-    result.compliance = rhs * solution;
+    result.compliance = portable ? portable->state_work() : rhs * solution;
     constraints.distribute(solution);
     const auto portable_energy = portable ? portable->unit_energies() :
       std::vector<double>();

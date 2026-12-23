@@ -25,10 +25,12 @@ still cross the boundary, and other optimization work remains on the host.
 | 3D bracket | 3 | 6 | 128,304 B | unchanged |
 
 Stress and temperature responses still require host states. The 2D bracket
-reuses its operator setup across evaluations. The heat and 3D bracket paths
-currently rebuild setup for each evaluation. Host-region times and all
-observed copy counts are in the archived JSON files. The Serial Kokkos build
-has dynamic tools disabled, so transfer profiling was performed on CUDA.
+reuses its operator setup across evaluations. The production 3D bracket
+optimization also reuses one operator now (`setup.calls == 1`; the archived
+three-setup profile predates commit `098cccbe`). Heat paths still rebuild setup
+for each evaluation. Host-region times and all observed copy counts are in
+the archived JSON files. The Serial Kokkos build has dynamic tools disabled,
+so transfer profiling was performed on CUDA.
 
 Serial/CUDA case parity passes after the heat change. Maximum design gaps
 are 1.07e−14 and 1.28e−15 for 2D and 3D. Temperature response optimization

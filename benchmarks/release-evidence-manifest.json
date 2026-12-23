@@ -5,8 +5,8 @@
       "sha256": "cf1b3d46cc77d4946f24d5dac3d10104d5d87a2a3360ab2b590654b73a7d2c01"
     },
     "benchmarks/bridge-topology-reference.md": {
-      "bytes": 4460,
-      "sha256": "b92252cd9ed71740f44ebaf909f17ddd46c06f186f351bae784c8daa0bd1b2d9"
+      "bytes": 6558,
+      "sha256": "894627d41732153c0d15c0b09bfae0b83f0e8efd8e01ebf975b8ec7c44b33a15"
     },
     "benchmarks/c3-extended-convergence.md": {
       "bytes": 1557,
@@ -69,12 +69,12 @@
       "sha256": "a3586c733e312d86bf9a3a511443b472f9a47c021254fb065623963e0c7c46c3"
     },
     "benchmarks/l-bracket-optimized-peaks.md": {
-      "bytes": 7679,
-      "sha256": "61cbf1b830c6fa53c624dbc6c5738f5e61c5257466b08f1884a61529933ec578"
+      "bytes": 7902,
+      "sha256": "340ebf44fe07dabc36e8241e97eeb62ec2d850a54a8bc5a9abcf8648dd49988d"
     },
     "benchmarks/l-bracket-optimized-refinement.md": {
-      "bytes": 6326,
-      "sha256": "87aff6abf836bc46bb62a8cebd13ed30a3e2e3063f634dea50b4bf7dfab45f98"
+      "bytes": 6549,
+      "sha256": "aa726069e330fbea09deab3ffa353bf7db1ab182f1f478bbcf4aa1b4bf7027c3"
     },
     "benchmarks/mbb-hp-convergence.md": {
       "bytes": 3286,
@@ -792,9 +792,25 @@
       "bytes": 290,
       "sha256": "a3af8759a5393024450eb71314241ddbd33a6777646cd62d20bd701a196fda19"
     },
+    "docs/assets/data/bridge-reference-20261216/bridge-2d-refined-solid.json": {
+      "bytes": 1887,
+      "sha256": "36744e1125b55b58a35630520c55aa82e1d19580e58a9087753562d93be0cf7b"
+    },
+    "docs/assets/data/bridge-reference-20261216/bridge-2d-refined-stress.json": {
+      "bytes": 2543,
+      "sha256": "96dd549fd99f82f85f3ce9e84d8296ba7c8f40fc823c597d7264a1143bdffd7a"
+    },
     "docs/assets/data/bridge-reference-20261216/bridge-2d-refined.json": {
       "bytes": 44619,
       "sha256": "6aa8e07f902a0a0278139c0727574b54ca310a4ee1ccb8ccbff051261759339d"
+    },
+    "docs/assets/data/bridge-reference-20261216/bridge-2d-solid.json": {
+      "bytes": 1832,
+      "sha256": "94dab1bd4300f88e94a304dec9ec275f3ba44cf0dc08b723c93285a04b41fd40"
+    },
+    "docs/assets/data/bridge-reference-20261216/bridge-2d-stress.json": {
+      "bytes": 2491,
+      "sha256": "c166afaf2f46a17621bcd6a9fef9d5e88431c6cab552976e80f03cc66fdf14fb"
     },
     "docs/assets/data/bridge-reference-20261216/bridge-2d.json": {
       "bytes": 17456,
@@ -804,6 +820,10 @@
       "bytes": 3216,
       "sha256": "361e454b219743f1f7b47f03af10d462d272db6753efe7497cb24c37e3d48e27"
     },
+    "docs/assets/data/bridge-reference-20261216/bridge-3d-refined-stress.json": {
+      "bytes": 2499,
+      "sha256": "e5b1261d01fec658e8ad25eb341d1f2b35e34bb1f2a84271b81ef443d11c9bb3"
+    },
     "docs/assets/data/bridge-reference-20261216/bridge-3d-refined.json": {
       "bytes": 65799,
       "sha256": "8ad7cd3dc63e3f87075c8dc23abea56f5d53bffe84dace2beea518b1c79067a8"
@@ -811,6 +831,10 @@
     "docs/assets/data/bridge-reference-20261216/bridge-3d-solid.json": {
       "bytes": 3177,
       "sha256": "95d6f69a852e017b610fd89a847ad1ebe1463c1d03f41125ee04b5c41b650d8b"
+    },
+    "docs/assets/data/bridge-reference-20261216/bridge-3d-stress.json": {
+      "bytes": 2475,
+      "sha256": "5e7440ef4d85b78891d98434b18cd2e3b6b422049b13d460b0c6ce5a87c45c36"
     },
     "docs/assets/data/bridge-reference-20261216/bridge-3d.json": {
       "bytes": 16990,

@@ -6,7 +6,13 @@ For the December 16 single node sweep, the host is an AMD Ryzen 7 7435HS
 The host RSS cap is 4 GiB and sampled device memory cap is 6 GiB. A pilot
 has a 600 s cap; a 20-update run has a 3,600 s cap. A full run requires
 matching successful pilots whose measured time multiplied by 20 is at
-most 3,600 s. The objective parity tolerance is 1e−4 relative, the true
+most 3,600 s. A full run whose matching pilot fails that projection is a
+protocol-limited stop, not a solver-quality failure; the recorded cases are
+production 2D 512×256 elasticity (6067 s projected, 5927 s after the
+energy-update pilot) and the December 20 high-cost elasticity pilots
+(568.64 s 2D and 183.47 s 3D on Serial, above the 180 s threshold). Do not
+rerun them under this protocol without an explicit budget decision.
+The objective parity tolerance is 1e−4 relative, the true
 state residual gate is 1e−10, and the volume bound is 0.4.
 
 The default stack uses identity density mapping, SIMP and Jacobi. The

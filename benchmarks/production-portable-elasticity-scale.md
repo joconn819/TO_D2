@@ -29,6 +29,25 @@ and sampled device memory at 6 GiB. The full-run gate requires a successful
 matching pilot with its elapsed time multiplied by 20 at most 3600 s.
 A fixed-budget result does not establish design convergence.
 
+## Protocol-limited stops
+
+Under the [scale protocol](portable-scale-protocol.md) two elasticity cells
+cannot be run as matched full pairs. This is a time/eligibility limit, not a
+solver-quality failure:
+
+- Production 2D 512×256 elasticity: the original 1,500-iteration CG pilot
+  failed its residual gate; the 3,000-iteration diagnostic passed with
+  Serial at 303.37 s (projected 6067 s for 20 updates), and the
+  execution-space energy pilot took 296.36 s (projected 5927 s). Both exceed
+  the 3600 s full-run gate, so the full pair was skipped under the protocol.
+- December 20 high-cost elasticity pilots: Serial took 568.64 s in 2D and
+  183.47 s in 3D, above the 180 s pilot eligibility threshold. Both full
+  pairs were skipped. CUDA pilots passed (214.91 s and 36.49 s).
+
+Rerunning either pair requires an explicit budget decision (a raised
+full-run gate or a CUDA-only pilot); until then, they remain protocol-limited.
+A fixed-budget result does not establish design convergence.
+
 ## Execution-space energy update
 
 The 2D compliance-only path now evaluates unit cell energies and state work on

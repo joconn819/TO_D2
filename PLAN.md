@@ -8,8 +8,15 @@ build reproduced both conservative stress brackets byte for byte with
 differ by 0.003225 in 3D. The point-filter transpose is a deterministic
 reverse gather, and one 3D bracket mesh/operator is reused per
 optimization. Focused Serial and CUDA CTests pass with coloring enabled;
-the 300 s per-case replay cap and prior scale stops remain. Next
-continue Stage 5 production scale and convergence qualification.
+the 300 s per-case replay cap and prior scale stops remain. Two remaining
+elasticity cells are protocol-limited rather than solver-quality failures:
+production 2D 512×256 elasticity projects to 6067 s from its 3,000-iteration
+Serial pilot (5927 s after the execution-space energy update), and the
+December 20 high-cost elasticity pilots took 568.64 s (2D) and 183.47 s (3D)
+on Serial, above the 180 s pilot eligibility threshold; both full pairs were
+skipped. Do not rerun either pair under the standing 3600 s protocol without
+an explicit budget decision. Next continue Stage 5 production scale and
+convergence qualification.
 
 **December 23 checkpoint — 4.D.5 native state and adjoint.**
 [Serial classical pilots](benchmarks/trust-region-cantilever.md) pass
