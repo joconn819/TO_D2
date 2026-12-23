@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "benchmark": "heat_trust_region_pilot",
+  "physics": "heat",
+  "dimension": 2,
+  "formulation": "NAND",
+  "backend": "serial",
+  "mesh": {
+    "nx": 16,
+    "ny": 8
+  },
+  "iterations": 300,
+  "name": "heat-slsqp-pilot",
+  "optimizer": "SLSQP"
+}

@@ -1393,14 +1393,15 @@ def main():
         raw_case = json.loads(Path(args.case).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         raw_case = {}
-    if isinstance(raw_case, dict) and raw_case.get("benchmark") == "elasticity_trust_region_pilot":
+    if isinstance(raw_case, dict) and raw_case.get("benchmark") in (
+            "elasticity_trust_region_pilot", "heat_trust_region_pilot"):
         try:
             from trust_region_case import load_pilot, run_pilot
             pilot = load_pilot(args.case)
             if args.command == "validate":
                 if args.explain:
                     pilot = dict(pilot, capabilities={"backend": "serial", "maximum_cells": 128,
-                        "optimizers": ["SLSQP", "TRUST_CONSTR"], "responses": ["compliance", "volume"]})
+                        "optimizers": ["SLSQP", "TRUST_CONSTR"], "responses": ["thermal_compliance" if pilot["physics"] == "heat" else "compliance", "volume"]})
                 print(json.dumps(pilot, indent=2, sort_keys=True))
                 return 0
             if args.command != "run":

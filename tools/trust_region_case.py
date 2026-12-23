@@ -7,8 +7,11 @@ import re
 
 def load_pilot(path):
     case = json.loads(Path(path).read_text(encoding="utf-8"))
-    expected = {"schema_version": 1, "benchmark": "elasticity_trust_region_pilot",
-                "physics": "elasticity", "dimension": 2, "formulation": "NAND",
+    physics = case.get("physics")
+    if physics not in ("heat", "elasticity"):
+        raise ValueError("unsupported pilot physics")
+    expected = {"schema_version": 1, "benchmark": physics+"_trust_region_pilot",
+                "physics": physics, "dimension": 2, "formulation": "NAND",
                 "backend": "serial"}
     if set(case) != set(expected) | {"name", "optimizer", "mesh", "iterations"}:
         raise ValueError("trust-region pilot has unsupported fields")
@@ -42,7 +45,7 @@ def run_pilot(case, args):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
     from trust_region_cantilever import qualifies, run
     method = "SLSQP" if case["optimizer"] == "SLSQP" else "trust-constr"
-    row, design, density, history = run(case["mesh"]["nx"], method, case["iterations"], True)
+    row, design, density, history = run(case["mesh"]["nx"], method, case["iterations"], True, case["physics"])
     directory = Path(args.output_dir or "results")
     directory.mkdir(parents=True, exist_ok=True)
     prefix = directory / case["name"]

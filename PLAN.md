@@ -1,5 +1,16 @@
 # TO_D2 development plan
 
+**December 23 checkpoint — 4.D.5 classical thermal compliance.**
+[Serial SciPy comparison](benchmarks/trust-region-cantilever.md).
+SLSQP and trust-constr pass 8×4 and 16×8 applied-flux heat cases
+and both original cantilevers. All eight exports pass reassembly and
+40% volume checks. Largest thermal Hessian directional error 2.02e−8.
+Heat ranking reverses across grids. All 489 Python tests pass. ESO
+Pages deployed. Next 4.D.5 compare against the native assembled heat
+and elasticity cases with identical loads and mapping, then address
+native optimizer integration. Keep the 128-cell reference cap and
+previous large-grid stops. Stage 5 includes the CUDA bracket replay gap.
+
 **December 23 checkpoint — 4.D.4 ESO target stopping.**
 [Checks](benchmarks/eso-removal.md). Both builds and all 488 Python
 tests passed. Six histories pass parity and all fields match. The

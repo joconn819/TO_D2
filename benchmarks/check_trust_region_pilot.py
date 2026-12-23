@@ -13,19 +13,29 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def check(prefix):
-    case = json.loads((ROOT / "cases/elasticity-domain-regions-2d.json").read_text())
-    case["mesh"].update(nx=16, ny=8)
-    case["optimization"]["filter_radius"] = .35
     report = json.loads(Path(str(prefix)+".optimization.json").read_text())
+    nx, ny = report["mesh"]
+    assert (nx, ny) in ((8, 4), (16, 8))
+    heat = report.get("physics") == "heat"
+    source = "heat-boundary-flux-2d" if heat else "elasticity-domain-regions-2d"
+    case = json.loads((ROOT / f"cases/{source}.json").read_text())
+    case["mesh"].update(nx=nx, ny=ny, width=2.)
+    case["optimization"]["filter_radius"] = .35
     with Path(str(prefix)+".design.csv").open() as stream:
         rows = list(csv.DictReader(stream))
-    assert [int(row["cell_index"]) for row in rows] == list(range(128))
+    assert [int(row["cell_index"]) for row in rows] == list(range(nx*ny))
     design = np.array([float(row["design"]) for row in rows])
-    density = np.array([float(row["physical_density"]) for row in rows]).reshape(8,16)
+    density = np.array([float(row["physical_density"]) for row in rows]).reshape(ny,nx)
     w, _ = filter_matrix(case)
     assert np.max(abs(w @ design - density.ravel())) < 1e-12
     assert design.min() >= .001-1e-10 and design.max() <= 1+1e-10
-    independent = solve_load_case(case, case["load"], density)["compliance"]
+    if heat:
+        from check_heat_case_boundary_flux import reference
+        result = reference.solve(case, density)
+        independent = result["thermal_compliance"]
+        assert max(result["relative_heat_imbalance"], result["relative_free_residual"]) < 1e-9
+    else:
+        independent = solve_load_case(case, case["load"], density)["compliance"]
     gap = abs(independent-report["final_compliance"]) / independent
     assert gap < 1e-10 and abs(density.mean()-.4) < 1e-8
     assert report["qualified"]

@@ -10,6 +10,16 @@ from trust_region_case import load_pilot
 
 
 class TrustRegionCaseTests(unittest.TestCase):
+    def test_heat_pilots_require_matching_physics(self):
+        for method in ("slsqp", "trust-constr"):
+            case = load_pilot(ROOT / f"cases/heat-{method}-pilot.json")
+            self.assertEqual(case["physics"], "heat")
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "bad.json"
+                path.write_text(json.dumps(dict(case, physics="elasticity")))
+                with self.assertRaises(ValueError):
+                    load_pilot(path)
+
     def test_supported_methods_and_invalid_inputs(self):
         for method in ("slsqp", "trust-constr"):
             path = ROOT / f"cases/elasticity-{method}-pilot.json"

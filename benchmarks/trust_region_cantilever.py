@@ -15,17 +15,27 @@ from worst_case_elasticity_2d import filter_matrix
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def run(nx, method, max_iterations, include_artifacts=False):
+def run(nx, method, max_iterations, include_artifacts=False, physics="elasticity"):
+    if nx not in (8, 16) or physics not in ("elasticity", "heat"):
+        raise ValueError("unsupported bounded pilot")
+    heat = None
     case = json.loads((ROOT / "cases/elasticity-domain-regions-2d.json").read_text())
     case["mesh"].update(nx=nx, ny=nx//2)
     case["domain_regions"] = []
     case["optimization"]["filter_radius"] = .35
+    if physics == "heat":
+        from trust_region_heat import HeatProblem
+        heat = HeatProblem(nx)
+        case = json.loads((ROOT / "cases/heat-boundary-flux-2d.json").read_text())
+        case["mesh"].update(nx=nx, ny=nx//2, width=2.)
     w, cell_area = filter_matrix(case)
     n = nx * (nx//2)
     x0 = np.full(n, .4)
     volume_gradient = np.asarray(w.T @ np.full(n, cell_area))
     volume_gradient /= volume_gradient.sum()
     def solve(x, gradient):
+        if heat:
+            return heat.solve((w @ x).reshape(nx//2, nx))
         return solve_load_case(case, case["load"], (w @ x).reshape(nx//2, nx),
                                return_gradient=gradient)
     initial = solve(x0, False)["compliance"]
@@ -38,18 +48,19 @@ def run(nx, method, max_iterations, include_artifacts=False):
             return value["compliance"] / initial, np.asarray(w.T @ value["gradient"].ravel()) / initial
         calls += 1
         rho = np.clip(w @ x, 0., 1.).reshape(nx//2, nx)
-        value = solve_load_case(case, case["load"], rho, return_gradient=True,
+        value = heat.solve(rho, method == "trust-constr") if heat else solve_load_case(
+                                case, case["load"], rho, return_gradient=True,
                                 return_system=method == "trust-constr")
         cached_x, cached_state = x.copy(), value
         return value["compliance"] / initial, np.asarray(w.T @ value["gradient"].ravel()) / initial
     hx, hy = case["mesh"]["width"]/nx, case["mesh"]["height"]/(nx//2)
-    unit = _element_stiffness(hx, hy, case["material"]["young_modulus"],
+    unit = heat.unit if heat else _element_stiffness(hx, hy, case["material"]["young_modulus"],
                               case["material"]["poisson_ratio"])
     def hessian(x):
         objective(x)
         state = cached_state
         rho = w @ x
-        u, free = state["displacement"], state["free_dofs"]
+        u, free = state["temperature" if heat else "displacement"], state["free_dofs"]
         coupling = np.zeros((u.size, n))
         diagonal = np.zeros(n)
         for j in range(nx//2):
@@ -57,7 +68,7 @@ def run(nx, method, max_iterations, include_artifacts=False):
                 cell = j*nx+i
                 node = j*(nx+1)+i
                 nodes = (node, node+1, node+nx+1, node+nx+2)
-                dofs = [d for node in nodes for d in (2*node, 2*node+1)]
+                dofs = list(nodes) if heat else [d for node in nodes for d in (2*node, 2*node+1)]
                 local = u[dofs]
                 coupling[dofs, cell] = 3*.999*rho[cell]**2 * (unit @ local)
                 diagonal[cell] = 6*.999*rho[cell] * (local @ unit @ local)
@@ -116,6 +127,15 @@ def run(nx, method, max_iterations, include_artifacts=False):
         row.update(solver_optimality=float(result.optimality),
                    solver_constraint_violation=float(result.constr_violation),
                    hessian_fd_relative_error=hessian_error)
+    if heat:
+        from check_heat_case_boundary_flux import reference
+        check = reference.solve(case, np.asarray(w @ result.x).reshape(nx//2, nx))
+        error = abs(check["thermal_compliance"]-row["final_compliance"])/row["final_compliance"]
+        if not max(error, check["relative_heat_imbalance"], check["relative_free_residual"]) < 1e-9:
+            raise ValueError("independent thermal reassembly failed")
+        row.update(physics="heat", reassembly_error=error,
+                   heat_imbalance=check["relative_heat_imbalance"],
+                   free_residual=check["relative_free_residual"])
     if include_artifacts:
         return row, result.x, np.asarray(w @ result.x).reshape(nx//2, nx), history
     return row

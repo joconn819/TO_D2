@@ -50,3 +50,34 @@ OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python tools/topd2.py run   case
 
 The pilot rejects native executable, CUDA, checkpoint and realization
 options. It does not extend the native optimizer registry.
+
+## Thermal compliance extension
+
+The [SLSQP](../cases/heat-slsqp-pilot.json) and
+[trust-constr](../cases/heat-trust-constr-pilot.json) heat pilots use
+a 2×1 rectangle, a full left sink at zero temperature, uniform source
+1 and right-edge inward flux 0.5. Conductivity is 0.001 + 0.999ρ³.
+The filter radius is 0.35 and the physical volume limit is 40%.
+The scalar Q1 state uses tensor-product element matrices. The reduced
+Hessian uses the same compliance derivative as elasticity with one
+unknown per node. A separate quadrature assembly checks all exports.
+
+| Grid | Method | Updates | Thermal compliance | Projected stationarity |
+|---|---|---:|---:|---:|
+| 8×4 | SLSQP | 48 | 38.99505 | 6.85e−7 |
+| 8×4 | trust-constr | 56 | 31.94303 | 1.08e−6 |
+| 16×8 | SLSQP | 174 | 40.93747 | 1.67e−7 |
+| 16×8 | trust-constr | 112 | 42.31568 | 1.10e−5 |
+
+The ranking reverses with refinement. Both methods meet the existing
+local stationarity criteria. The largest heat Hessian directional error
+is 2.02e−8. Independent thermal compliance agrees to 3.87e−15 relative.
+This comparison uses bounded Serial SciPy references only.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python3 tools/topd2.py run cases/heat-trust-constr-pilot.json --output-dir /tmp/thermal
+python3 benchmarks/check_trust_region_pilot.py /tmp/thermal/heat-trust-constr-pilot
+```
+
+[All eight inputs, histories, designs and reports](../docs/assets/data/classical-nand-20261223/runs.tar.gz)
