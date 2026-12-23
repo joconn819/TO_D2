@@ -1855,7 +1855,7 @@ def load_case(path):
             )
         if opt["change_tolerance"] != 0.0:
             raise CaseConfigError(
-                "ESO currently uses a fixed iteration budget; change_tolerance must be zero"
+                "ESO stops at the discrete target volume or update cap; change_tolerance must be zero"
             )
     if resolved["optimizer"] in {"BESO", "BESO_CONNECTED"}:
         if (resolved["physics"] not in capabilities["supported_physics"] or
@@ -3330,6 +3330,9 @@ def load_case(path):
         target_cells = math.floor(
             resolved["optimization"]["volume_fraction"] * nx * ny + 1e-12
         )
+        if (resolved["optimizer"] == "ESO" and target_cells < nx * ny and
+                min(opt["move_limit"], 0.02) * nx * ny + 1e-12 < 1):
+            raise CaseConfigError("ESO removal budget is smaller than one cell")
         required = ny + (loaded if nx > 1 else 0)
         if target_cells < required:
             raise CaseConfigError(

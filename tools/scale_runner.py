@@ -863,7 +863,7 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
                 summary.get("physics") != manifest.get("case", {}).get("physics") or
                 summary.get("stop_reason") not in {
                     "iteration_limit", "change_tolerance",
-                    "fixed_density_reference", "beso_stability_window",
+                    "fixed_density_reference", "beso_stability_window", "eso_target_volume",
                 }):
             raise ScaleManifestError(
                 "optimization summary has an unsupported schema, physics, or stop reason"
@@ -928,6 +928,27 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
             raise ScaleManifestError(
                 "optimization summary volume does not match history"
             )
+        if summary["stop_reason"] == "eso_target_volume":
+            case = manifest["case"]
+            if case.get("optimizer") != "ESO" or not history:
+                raise ScaleManifestError("ESO target stop requires an ESO case and history")
+            settings = case["settings"]
+            opt = settings["optimization"]
+            cells = math.prod(settings["mesh"]["effective_subdivisions"])
+            target = math.floor(opt["volume_fraction"] * cells + 1e-12)
+            budget = math.floor(min(.02, opt["move_limit"]) * cells + 1e-12)
+            if (summary_iterations > opt["iterations"] or
+                    not math.isclose(summary_volume, target/cells, rel_tol=0, abs_tol=1e-10)):
+                raise ScaleManifestError("ESO target stop does not match the discrete volume")
+            previous = cells
+            for row in history:
+                count = max(target, cells - row["iteration"] * budget)
+                if ((row["iteration"] and previous == target) or
+                        not math.isclose(row["volume_fraction"], count/cells, rel_tol=0, abs_tol=1e-10) or
+                        not math.isclose(row["max_design_change"], (previous-count)/cells,
+                                         rel_tol=0, abs_tol=1e-12)):
+                    raise ScaleManifestError("ESO history violates the removal budget or first target stop")
+                previous = count
         if history is not None:
             case_data = manifest.get("case", {})
             case_settings = case_data.get("settings", {})

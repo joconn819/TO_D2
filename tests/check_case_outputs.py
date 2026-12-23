@@ -51,7 +51,25 @@ def main(output_prefix):
     beso_window = resolved["optimization"].get("beso_stability_window", 0)
     is_beso = resolved.get("optimizer") in {"BESO", "BESO_CONNECTED"}
     summary = json.loads(Path(str(prefix) + ".optimization.json").read_text())
-    if tolerance > 0.0:
+    if resolved.get("optimizer") == "ESO":
+        opt = resolved["optimization"]
+        cells = math.prod(resolved["mesh"]["effective_subdivisions"])
+        target = math.floor(cells * opt["volume_fraction"] + 1e-12)
+        budget = math.floor(cells * min(.02, opt["move_limit"]) + 1e-12)
+        needed = (cells - target + budget - 1) // budget if target < cells else 0
+        assert completed_iterations == min(needed, maximum_iterations)
+        assert len(rows) == completed_iterations + 2
+        assert summary["stop_reason"] == ("eso_target_volume" if needed <= maximum_iterations
+                                          else "iteration_limit")
+        retained = cells
+        for i, line in enumerate(rows[1:]):
+            values = line.split(",")
+            count = max(target, cells - i * budget)
+            assert int(values[0]) == i and float(values[7]) == 0
+            assert math.isclose(float(values[2]), count / cells, rel_tol=0, abs_tol=1e-10)
+            assert math.isclose(float(values[3]), (retained-count) / cells, rel_tol=0, abs_tol=1e-12)
+            retained = count
+    elif tolerance > 0.0:
         assert 1 <= completed_iterations <= maximum_iterations
         assert len(rows) == completed_iterations + 2
         assert float(rows[-1].split(",")[3]) <= tolerance
@@ -90,7 +108,7 @@ def main(output_prefix):
     assert summary["iterations"] == completed_iterations
     assert summary["stop_reason"] in {
         "iteration_limit", "change_tolerance", "beso_stability_window",
-        "beso_cycle",
+        "beso_cycle", "eso_target_volume",
     }
     if summary.get("best_design_restored"):
         assert is_beso
@@ -110,7 +128,9 @@ def main(output_prefix):
         resolved["physics"] in {"elasticity", "heat"} and
         resolved["dimension"] in {2, 3}
     )
-    if summary["stop_reason"] == "beso_cycle":
+    if summary["stop_reason"] == "eso_target_volume":
+        assert resolved["optimizer"] == "ESO"
+    elif summary["stop_reason"] == "beso_cycle":
         assert is_beso
     elif summary["stop_reason"] == "beso_stability_window":
         assert is_beso and beso_window > 0

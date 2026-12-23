@@ -1,5 +1,15 @@
 # TO_D2 development plan
 
+**December 23 checkpoint — 4.D.4 ESO target stopping.**
+[Checks](benchmarks/eso-removal.md). Both builds and all 488 Python
+tests passed. Six histories pass parity and all fields match. The
+80×40 pilot stops at update 30 with compliance 3.33558 and two components.
+Identity filtering leaves 55 components. Count-based reporting fixes
+full-volume roundoff without relaxing the collector. The BESO audit
+deployed successfully. Next add direct ESO primitive rejection and
+monotonicity tests and retain the disconnected failures. Qualified BESO
+comparison remains blocked. Continue 4.D.5 independently.
+
 **December 22 checkpoint — 4.D.3 connected BESO remains experimental.**
 [Width audit, traction fix and reproduction](benchmarks/beso-width-audit.md).
 Binary marking, seeded growth, preflight and solid tags now use positive

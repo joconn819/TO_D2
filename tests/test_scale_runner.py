@@ -25,6 +25,30 @@ from scale_runner import (  # noqa: E402
 
 
 class ScaleRunnerTests(unittest.TestCase):
+    def test_eso_stop_checks_first_target_and_removal_count(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            case = ROOT / "cases/eso-cantilever-2d-32-update.json"
+            history = root / "history.csv"
+            summary = root / "summary.json"
+            for steps, invalid_change in ((30, False), (30, True), (29, False), (31, False)):
+                manifest = create_manifest(case, "eso-stop", "routine")
+                rows = ["iteration,compliance,volume_fraction,max_design_change"]
+                for i in range(steps + 1):
+                    change = 0 if i == 0 or i > 30 or (invalid_change and i == 2) else .02
+                    rows.append(f"{i},2,{max(.4, 1-i*.02)},{change}")
+                history.write_text("\n".join(rows)+"\n")
+                summary.write_text(json.dumps(dict(schema_version=1, physics="elasticity",
+                    iterations=steps, final_objective=2, volume_fraction=max(.4, 1-steps*.02),
+                    stop_reason="eso_target_volume")))
+                paths = dict(history_path=history, optimization_summary_path=summary)
+                if steps == 30 and not invalid_change:
+                    out = collect_manifest(manifest, **paths)
+                    self.assertEqual(out["measurements"]["outer_iterations"], 30)
+                else:
+                    with self.assertRaisesRegex(ScaleManifestError, "ESO"):
+                        collect_manifest(manifest, **paths)
+
     def test_collect_verifies_restored_beso_design(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

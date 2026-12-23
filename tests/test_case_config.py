@@ -837,6 +837,17 @@ class CaseConfigTests(unittest.TestCase):
         self.assertEqual(resolved["physics"], "elasticity")
         self.assertEqual(resolved["dimension"], 2)
 
+    def test_eso_rejects_subcell_budget_and_unsupported_controls(self):
+        for options, error in ((dict(move_limit=.0001), "smaller than one cell"),
+                               (dict(change_tolerance=.1), "change_tolerance"),
+                               (dict(beso_stability_window=1), "only for BESO"),
+                               (dict(penalty=2), "binary linear"),
+                               (dict(design_filter="two_field_density"), "identity or one_field")):
+            data = json.loads((ROOT / "cases/eso-cantilever-2d-smoke.json").read_text())
+            data["optimization"].update(options)
+            with self.subTest(options=options), self.assertRaisesRegex(CaseConfigError, error):
+                load_case(self.write_case(data))
+
     def test_binary_partial_load_faces_and_connected_path_budget(self):
         data = json.loads((ROOT / "cases" / "beso-cantilever-2d.json").read_text())
         data["mesh"].update(nx=10, ny=10)

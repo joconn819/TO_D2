@@ -2512,7 +2512,11 @@ namespace topd2
         restart_state->initial_objective : current_evaluation.compliance;
       std::vector<ElasticityIterationRecord> history;
       history.reserve(iterations + 1);
+      const bool is_eso = optimizer_type == OptimizerType::evolutionary_structural_optimization;
+      std::size_t eso_cells = n_cells;
       auto current_volume_fraction = [&]() {
+        if (is_eso)
+          return static_cast<double>(eso_cells) / n_cells;
         const auto host_filtered = Kokkos::create_mirror_view_and_copy(
           Kokkos::HostSpace(), volume_field);
         double physical_volume = 0.0;
@@ -2585,6 +2589,17 @@ namespace topd2
       const auto binary_load_rows = is_binary_design_optimizer(optimizer_type) ?
         centered_load_rows(subdivisions_y, load_cases.front().patch) :
         std::vector<unsigned char>{};
+      std::vector<unsigned char> eso_required;
+      if (is_eso)
+        {
+          eso_required.assign(n_cells, 0);
+          for (unsigned int y = 0; y < subdivisions_y; ++y)
+            {
+              eso_required[y * subdivisions_x] = 1;
+              if (binary_load_rows[y])
+                eso_required[(y + 1) * subdivisions_x - 1] = 1;
+            }
+        }
       auto record_best_beso_design = [&](const unsigned int design_iteration) {
         if (!is_beso_optimizer(optimizer_type) ||
             std::abs(current_volume_fraction() -
@@ -2674,10 +2689,12 @@ namespace topd2
         }
       std::string stop_reason = iterations == 0 ? "fixed_density_reference" :
                                                   "iteration_limit";
+      if (is_eso && iterations && eso_cells == beso_target_cells)
+        stop_reason = "eso_target_volume";
       unsigned int beso_stable_updates = 0;
       const auto optimization_loop_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = completed_iterations;
-           iteration < iterations; ++iteration)
+           iteration < iterations && (!is_eso || eso_cells > beso_target_cells); ++iteration)
         {
           if (projection.enabled)
             {
@@ -2760,7 +2777,7 @@ namespace topd2
                 host_gradient(i) += regularization_design_gradient[i];
               Kokkos::deep_copy(design_sensitivity, host_gradient);
             }
-          if (topd2::is_binary_design_optimizer(optimizer_type))
+          if (is_beso_optimizer(optimizer_type))
             {
               auto host_design_sensitivity =
                 Kokkos::create_mirror_view_and_copy(
@@ -2890,15 +2907,14 @@ namespace topd2
             }
           else
             time_optimizer_update([&]() {
-              if (optimizer_type ==
-                  OptimizerType::evolutionary_structural_optimization)
+              if (is_eso)
                 {
-                  update_design(optimizer_type, optimality_criteria,
-                                moving_asymptotes, bidirectional_evolution,
-                                design, design_sensitivity,
-                                design_volume_gradient, updated_design,
-                                iteration_target_volume,
-                                iteration_move_limit, minimum_density, 1.0);
+                  validate_optimizer_request(optimizer_type, OptimizationFormulation::nand,
+                                             1, 0, false, true);
+                  EvolutionaryStructuralOptimization<ExecutionSpace> eso;
+                  eso_cells = eso.update(design, design_sensitivity, design_volume_gradient,
+                                         updated_design, beso_target_cells * cell_area,
+                                         iteration_move_limit, eso_required);
                   return;
                 }
               update_design(optimizer_type,
@@ -3140,10 +3156,10 @@ namespace topd2
           if (projection.enabled)
             correct_volume(design, updated_design, move_limit);
           double max_design_change = 0.0;
-          if (is_beso_optimizer(optimizer_type))
+          if (is_binary_design_optimizer(optimizer_type))
             {
               Kokkos::parallel_reduce(
-                "beso_fractional_design_change",
+                "binary_fractional_design_change",
                 Kokkos::RangePolicy<ExecutionSpace>(0, n_cells),
                 KOKKOS_LAMBDA(const unsigned int i, double &changed) {
                   changed += updated_design(i) != design(i) ? 1.0 : 0.0;
@@ -3250,6 +3266,11 @@ namespace topd2
               const auto path = checkpoint.checkpoint_file.empty() ?
                 checkpoint.resume_file : checkpoint.checkpoint_file;
               write_restart_checkpoint(path, data);
+            }
+          if (is_eso && eso_cells == beso_target_cells)
+            {
+              stop_reason = "eso_target_volume";
+              break;
             }
           if (record_beso_cycle_state(completed_iterations,
                                       max_design_change))
@@ -5332,8 +5353,9 @@ namespace topd2
               beso_options.volume_evolution_rate > maximum_rate)))
           throw std::invalid_argument("invalid BESO volume/swap schedule");
       }
-    else if (optimizer_type != OptimizerType::evolutionary_structural_optimization &&
-             (beso_options.rate_decay_iterations != 0 ||
+    else if (beso_options.rate_decay_iterations != 0 ||
+             beso_options.initialization != "full" || beso_options.initial_seed != 0 ||
+             beso_options.final_evolutionary_rate != 0.005 ||
              beso_options.stability_window != 0 ||
              beso_options.volume_evolution_rate != 0.0 ||
              beso_options.swap_budget_ratio != 0.0 ||
@@ -5342,7 +5364,7 @@ namespace topd2
              beso_options.maximum_member_width_penalty != 0.0 ||
              beso_options.local_volume_radius_cells != 0 ||
              beso_options.candidate_reanalysis_count != 0 ||
-             beso_options.maximum_addition_ratio != 0.02))
+             beso_options.maximum_addition_ratio != 0.02)
       throw std::invalid_argument("BESO evolution options require a BESO optimizer");
 
     std::vector<ElasticityLoadCase2D> active_load_cases = load_cases;
@@ -5403,6 +5425,12 @@ namespace topd2
         if (target_cells < passive_cells)
           throw std::invalid_argument(
             "binary evolutionary target volume is smaller than its required clamp and load attachment cells");
+        if (optimizer_type == OptimizerType::evolutionary_structural_optimization &&
+            (change_tolerance != 0.0 || !std::isfinite(move_limit) ||
+             (target_cells < static_cast<std::size_t>(subdivisions_x) * subdivisions_y &&
+              std::min(move_limit, 0.02) * subdivisions_x * subdivisions_y + 1e-12 < 1.0)))
+          throw std::invalid_argument(
+            "ESO requires zero change tolerance and a removal budget of at least one cell");
         if (optimizer_type == OptimizerType::connected_bidirectional_evolution &&
             subdivisions_x > 2 && target_cells < passive_cells + subdivisions_x - 2)
           throw std::invalid_argument(

@@ -1,0 +1,208 @@
+{
+  "pilot": {
+    "summary": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "formulation": "NAND",
+      "initial_objective": 1.4310574585556437,
+      "final_objective": 3.3355791333123297,
+      "volume_fraction": 0.4,
+      "optimization_dofs": 6642,
+      "filter_neighbor_count": 316560,
+      "filter_storage": "csr",
+      "iterations": 30,
+      "stop_reason": "eso_target_volume",
+      "load_case_aggregation": "weighted_sum",
+      "load_case_responses": [
+        {
+          "name": "default",
+          "weight": 1,
+          "initial_compliance": 1.4310574585556437,
+          "final_compliance": 3.3355791333123297
+        }
+      ]
+    },
+    "topology": {
+      "threshold": 0.5,
+      "mean_density": 0.4,
+      "threshold_volume_fraction": 0.4,
+      "gray_fraction_0.05_to_0.95": 0.0,
+      "four_neighbor_components": 2,
+      "largest_component_share": 0.9984375,
+      "cells_in_components_10_or_smaller": 2,
+      "perimeter_edges_per_solid_cell": 0.50625
+    }
+  },
+  "cap": {
+    "summary": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "formulation": "NAND",
+      "initial_objective": 1.4310574585556437,
+      "final_objective": 1.4581549405184946,
+      "volume_fraction": 0.92,
+      "optimization_dofs": 6642,
+      "filter_neighbor_count": 316560,
+      "filter_storage": "csr",
+      "iterations": 4,
+      "stop_reason": "iteration_limit",
+      "load_case_aggregation": "weighted_sum",
+      "load_case_responses": [
+        {
+          "name": "default",
+          "weight": 1,
+          "initial_compliance": 1.4310574585556437,
+          "final_compliance": 1.4581549405184946
+        }
+      ]
+    },
+    "topology": {
+      "threshold": 0.5,
+      "mean_density": 0.92,
+      "threshold_volume_fraction": 0.92,
+      "gray_fraction_0.05_to_0.95": 0.0,
+      "four_neighbor_components": 1,
+      "largest_component_share": 1.0,
+      "cells_in_components_10_or_smaller": 0,
+      "perimeter_edges_per_solid_cell": 0.09986413043478261
+    }
+  },
+  "full": {
+    "summary": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "formulation": "NAND",
+      "initial_objective": 1.4310574585556437,
+      "final_objective": 1.4310574585556437,
+      "volume_fraction": 1,
+      "optimization_dofs": 6642,
+      "filter_neighbor_count": 316560,
+      "filter_storage": "csr",
+      "iterations": 0,
+      "stop_reason": "eso_target_volume",
+      "load_case_aggregation": "weighted_sum",
+      "load_case_responses": [
+        {
+          "name": "default",
+          "weight": 1,
+          "initial_compliance": 1.4310574585556437,
+          "final_compliance": 1.4310574585556437
+        }
+      ]
+    },
+    "topology": {
+      "threshold": 0.5,
+      "mean_density": 1.0,
+      "threshold_volume_fraction": 1.0,
+      "gray_fraction_0.05_to_0.95": 0.0,
+      "four_neighbor_components": 1,
+      "largest_component_share": 1.0,
+      "cells_in_components_10_or_smaller": 0,
+      "perimeter_edges_per_solid_cell": 0.075
+    }
+  },
+  "identity": {
+    "summary": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "formulation": "NAND",
+      "initial_objective": 1.4310574585556437,
+      "final_objective": 3.0094838311799377,
+      "volume_fraction": 0.4,
+      "optimization_dofs": 6642,
+      "filter_neighbor_count": 0,
+      "filter_storage": "csr",
+      "iterations": 30,
+      "stop_reason": "eso_target_volume",
+      "load_case_aggregation": "weighted_sum",
+      "load_case_responses": [
+        {
+          "name": "default",
+          "weight": 1,
+          "initial_compliance": 1.4310574585556437,
+          "final_compliance": 3.0094838311799377
+        }
+      ]
+    },
+    "topology": {
+      "threshold": 0.5,
+      "mean_density": 0.4,
+      "threshold_volume_fraction": 0.4,
+      "gray_fraction_0.05_to_0.95": 0.0,
+      "four_neighbor_components": 55,
+      "largest_component_share": 0.94609375,
+      "cells_in_components_10_or_smaller": 69,
+      "perimeter_edges_per_solid_cell": 0.7625
+    }
+  },
+  "fractional": {
+    "summary": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "formulation": "NAND",
+      "initial_objective": 1.4310574585556437,
+      "final_objective": 4.129185293132809,
+      "volume_fraction": 0.413125,
+      "optimization_dofs": 6642,
+      "filter_neighbor_count": 316560,
+      "filter_storage": "csr",
+      "iterations": 46,
+      "stop_reason": "eso_target_volume",
+      "load_case_aggregation": "weighted_sum",
+      "load_case_responses": [
+        {
+          "name": "default",
+          "weight": 1,
+          "initial_compliance": 1.4310574585556437,
+          "final_compliance": 4.129185293132809
+        }
+      ]
+    },
+    "topology": {
+      "threshold": 0.5,
+      "mean_density": 0.413125,
+      "threshold_volume_fraction": 0.413125,
+      "gray_fraction_0.05_to_0.95": 0.0,
+      "four_neighbor_components": 1,
+      "largest_component_share": 1.0,
+      "cells_in_components_10_or_smaller": 0,
+      "perimeter_edges_per_solid_cell": 0.4069591527987897
+    }
+  },
+  "connected": {
+    "summary": {
+      "schema_version": 1,
+      "physics": "elasticity",
+      "formulation": "NAND",
+      "initial_objective": 1.4310574585556437,
+      "final_objective": 5.0597542660266255,
+      "volume_fraction": 0.39999999999999286,
+      "optimization_dofs": 6642,
+      "filter_neighbor_count": 316560,
+      "filter_storage": "csr",
+      "iterations": 32,
+      "stop_reason": "iteration_limit",
+      "best_design_restored": true,
+      "best_design_iteration": 31,
+      "load_case_aggregation": "weighted_sum",
+      "load_case_responses": [
+        {
+          "name": "default",
+          "weight": 1,
+          "initial_compliance": 1.4310574585556437,
+          "final_compliance": 5.0597542660266255
+        }
+      ]
+    },
+    "topology": {
+      "threshold": 0.5,
+      "mean_density": 0.4,
+      "threshold_volume_fraction": 0.4,
+      "gray_fraction_0.05_to_0.95": 0.0,
+      "four_neighbor_components": 1,
+      "largest_component_share": 1.0,
+      "cells_in_components_10_or_smaller": 0,
+      "perimeter_edges_per_solid_cell": 0.3953125
+    }
+  }
+}
