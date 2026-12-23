@@ -179,39 +179,36 @@ namespace topd2
 
       std::vector<double> dual(m, 0.0);
       std::vector<double> residuals(m, 0.0);
-      auto evaluate_residuals = [&](const std::vector<double> &multipliers) {
-        // The small dual fits in the kernel capture. Avoid a host to device
-        // copy for every coordinate bisection evaluation.
+      // A coordinate search needs only its own residual. All multipliers
+      // still enter the candidate, and every inequality is tested again at
+      // the same dual point before a sweep can pass the stopping gates.
+      auto evaluate_residual = [&](const std::size_t j) {
         Kokkos::Array<double, maximum_constraints> device_multipliers{};
-        for (std::size_t j = 0; j < m; ++j)
-          device_multipliers[j] = multipliers[j];
-        for (std::size_t j = 0; j < m; ++j)
-          {
-            double residual = 0.0;
-            Kokkos::parallel_reduce(
-              "constrained_mma_evaluate_constraint",
-              Kokkos::RangePolicy<ExecutionSpace>(0, n),
-              KOKKOS_LAMBDA(const std::size_t i, double &sum) {
-                double combined_p = p0(i);
-                double combined_q = q0(i);
-                for (std::size_t k = 0; k < m; ++k)
-                  {
-                    combined_p += device_multipliers[k] * p(k, i);
-                    combined_q += device_multipliers[k] * q(k, i);
-                  }
-                const double root_p = sqrt(combined_p);
-                const double root_q = sqrt(combined_q);
-                const double candidate = fmin(
-                  variable_upper(i), fmax(variable_lower(i),
-                    (root_p * lo(i) + root_q * up(i)) /
-                      (root_p + root_q)));
-                sum += p(j, i) / (up(i) - candidate) +
-                  q(j, i) / (candidate - lo(i));
-              },
-              residual);
-            residuals[j] = residual - approximation_offsets[j];
-          }
-        return residuals;
+        for (std::size_t k = 0; k < m; ++k)
+          device_multipliers[k] = dual[k];
+        double residual = 0.0;
+        Kokkos::parallel_reduce(
+          "constrained_mma_evaluate_constraint",
+          Kokkos::RangePolicy<ExecutionSpace>(0, n),
+          KOKKOS_LAMBDA(const std::size_t i, double &sum) {
+            double combined_p = p0(i);
+            double combined_q = q0(i);
+            for (std::size_t k = 0; k < m; ++k)
+              {
+                combined_p += device_multipliers[k] * p(k, i);
+                combined_q += device_multipliers[k] * q(k, i);
+              }
+            const double root_p = sqrt(combined_p);
+            const double root_q = sqrt(combined_q);
+            const double candidate = fmin(
+              variable_upper(i), fmax(variable_lower(i),
+                (root_p * lo(i) + root_q * up(i)) /
+                  (root_p + root_q)));
+            sum += p(j, i) / (up(i) - candidate) +
+              q(j, i) / (candidate - lo(i));
+          },
+          residual);
+        return residual - approximation_offsets[j];
       };
 
       // Coordinate maximization is monotone in each multiplier for this
@@ -230,27 +227,23 @@ namespace topd2
           for (std::size_t j = 0; j < m; ++j)
             {
               dual[j] = 0.0;
-              const auto at_zero = evaluate_residuals(dual);
-              if (at_zero[j] <= feasibility_tolerance)
-                {
-                  residuals = at_zero;
-                  continue;
-                }
+              if (evaluate_residual(j) <= feasibility_tolerance)
+                continue;
 
               double upper_multiplier = 1.0;
               dual[j] = upper_multiplier;
-              auto at_upper = evaluate_residuals(dual);
+              auto at_upper = evaluate_residual(j);
               for (unsigned int expansion = 0;
-                   expansion < 80 && at_upper[j] > 0.0; ++expansion)
+                   expansion < 80 && at_upper > 0.0; ++expansion)
                 {
                   upper_multiplier *= 10.0;
                   if (!std::isfinite(upper_multiplier) ||
                       upper_multiplier > 1e30)
                     break;
                   dual[j] = upper_multiplier;
-                  at_upper = evaluate_residuals(dual);
+                  at_upper = evaluate_residual(j);
                 }
-              if (!(at_upper[j] <= 0.0))
+              if (!(at_upper <= 0.0))
                 throw std::runtime_error(
                   "constrained MMA inequality is infeasible within move bounds");
 
@@ -260,18 +253,19 @@ namespace topd2
                 {
                   const double middle =
                     0.5 * (lower_multiplier + upper_multiplier);
+                  if (middle == lower_multiplier || middle == upper_multiplier)
+                    break; // No representable midpoint remains in the bracket.
                   dual[j] = middle;
-                  const auto at_middle = evaluate_residuals(dual);
-                  if (at_middle[j] > 0.0)
+                  if (evaluate_residual(j) > 0.0)
                     lower_multiplier = middle;
                   else
                     upper_multiplier = middle;
                 }
               dual[j] = upper_multiplier;
-              residuals = evaluate_residuals(dual);
             }
 
-          residuals = evaluate_residuals(dual);
+          for (std::size_t j = 0; j < m; ++j)
+            residuals[j] = evaluate_residual(j);
           double maximum_violation = 0.0;
           double maximum_complementarity = 0.0;
           for (std::size_t j = 0; j < m; ++j)

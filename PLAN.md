@@ -1,5 +1,26 @@
 # TO_D2 development plan
 
+**December 22 checkpoint — 4.D.1 capability preflight and MMA replay.**
+[Registry](benchmarks/optimizer-capabilities.md) and [checks](benchmarks/mma-dual-replay.md).
+All seven methods have generated constraint kinds, design bounds,
+derivative and solver metadata. Preflight counts response inequalities
+plus volume. MMA coordinate searches now reduce just the target residual
+and stop at floating-point bracket stagnation. Full sweep gates remain.
+On each backend 17 completed cases and 3 move rejections replay exactly.
+Worst-case CUDA wall time falls from 138.89 to 17.81 s. Paired bracket
+runs pass independent regional stress checks. Serial histories match.
+CUDA densities differ by 1.72e−6 in 2D and 0.00641 in 3D. Even repeating
+the old executable changes the 3D field by 0.00165. Investigate determinism
+under Stage 5. Python 481 passed. MMA standalone tests pass in both builds.
+34 distinct Serial application tests pass. 63/64 CUDA-build tests pass.
+The CPU heat SQP case under the CUDA build stops at 679 instead of 536
+and objective 10.6193 instead of 10.1130. The old CUDA build matches
+679 steps exactly. Both pass independent Q1 reassembly. Keep the pinned
+test and track cross-build variability under SAND. A/B Pages deployed.
+Next 4.D.2 extend GCMMA to 2D multi-load compliance for both physics,
+reuse candidate and accepted-state definitions including boundary fluxes,
+then verify first steps and matched MMA histories. Preserve prior stops.
+
 **December 22 checkpoint — 4.C.5 native A/B acceptance example.**
 [Method, independent replay and archive](benchmarks/native-ab.md).
 The same 8×4 field satisfies the declared A regional cell-center KS and

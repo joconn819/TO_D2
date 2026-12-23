@@ -16,7 +16,10 @@
         "volume"
       ],
       "equality_constraints": false,
-      "requires_hessian": false
+      "requires_hessian": false,
+      "design_bounds": "minimum_density_to_one",
+      "subproblem_solver": "volume multiplier bisection",
+      "requires_constraint_gradients": true
     },
     {
       "name": "MMA",
@@ -35,10 +38,15 @@
         "ks_maximum_temperature",
         "ks_maximum_von_mises_stress",
         "displacement_projection",
-        "displacement_magnitude"
+        "displacement_magnitude",
+        "ks_maximum_principal_stress",
+        "ks_minimum_principal_stress"
       ],
       "equality_constraints": false,
-      "requires_hessian": false
+      "requires_hessian": false,
+      "design_bounds": "minimum_density_to_one",
+      "subproblem_solver": "volume multiplier bisection or cyclic dual coordinate maximization",
+      "requires_constraint_gradients": true
     },
     {
       "name": "GCMMA",
@@ -66,7 +74,10 @@
         "volume"
       ],
       "equality_constraints": false,
-      "requires_hessian": false
+      "requires_hessian": false,
+      "design_bounds": "minimum_density_to_one",
+      "subproblem_solver": "volume multiplier bisection with objective conservativeness retries",
+      "requires_constraint_gradients": true
     },
     {
       "name": "SAND_SQP",
@@ -107,7 +118,10 @@
       },
       "maximum_optimizer_system_dimension_by_physics": {
         "elasticity": 5000
-      }
+      },
+      "design_bounds": "minimum_density_to_one",
+      "subproblem_solver": "active-set quadratic program with KKT solves",
+      "requires_constraint_gradients": true
     },
     {
       "name": "ESO",
@@ -133,7 +147,10 @@
         "volume"
       ],
       "equality_constraints": false,
-      "requires_hessian": false
+      "requires_hessian": false,
+      "design_bounds": "binary",
+      "subproblem_solver": "ranked removal with a cell budget",
+      "requires_constraint_gradients": true
     },
     {
       "name": "BESO",
@@ -159,7 +176,10 @@
         "volume"
       ],
       "equality_constraints": false,
-      "requires_hessian": false
+      "requires_hessian": false,
+      "design_bounds": "binary",
+      "subproblem_solver": "ranked addition and removal with a cell budget",
+      "requires_constraint_gradients": true
     },
     {
       "name": "BESO_CONNECTED",
@@ -185,7 +205,10 @@
         "volume"
       ],
       "equality_constraints": false,
-      "requires_hessian": false
+      "requires_hessian": false,
+      "design_bounds": "binary",
+      "subproblem_solver": "connectivity-preserving ranked cell exchanges",
+      "requires_constraint_gradients": true
     }
   ]
 }

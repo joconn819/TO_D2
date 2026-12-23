@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the compiled CLI rejects oversized meshes before model allocation."""
+"""Check compiled mesh and optimizer preflight before model allocation."""
 
 import subprocess
 import sys
@@ -25,6 +25,28 @@ def main(executable):
                 "compiled CLI did not reject an oversized mesh: "
                 f"status={result.returncode}, stderr={result.stderr!r}"
             )
+
+        # Deliberately omit the region, scale and bound. Registry rejection
+        # must precede physics-specific parsing or any state solve.
+        for optimizer, option, items, expected in (
+            ("OC", "--heat-constraints-json", '[{"type":"mean_temperature"}]',
+             "does not declare response constraint"),
+            ("MMA", "--heat-constraints-json", '[{"type":"unknown"}]',
+             "does not declare response constraint"),
+            ("MMA", "--heat-constraints-json", '[{"type":"volume"}]',
+             "does not declare response constraint"),
+            ("MMA", "--heat-constraints-json", '[{"type":"mean_temperature"},'
+             '{"type":"mean_temperature"},{"type":"mean_temperature"}]',
+             "does not support the requested constraint set"),
+            ("MMA", "--elasticity-constraints-json", '[{"type":"displacement_magnitude"}]',
+             "constraint list does not match selected physics"),
+        ):
+            request = command.copy()
+            for flag, value in (("--nx", "8"), ("--ny", "4"), ("--optimizer", optimizer)):
+                request[request.index(flag) + 1] = value
+            result = subprocess.run(request + [option, items], capture_output=True, text=True)
+            if not result.returncode or expected not in result.stderr:
+                raise SystemExit(f"wrong preflight for {optimizer} {items}: {result.stderr!r}")
 
         q2_budget = command.copy()
         q2_budget[q2_budget.index("--nx") + 1] = "200"

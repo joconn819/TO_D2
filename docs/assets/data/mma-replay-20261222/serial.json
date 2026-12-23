@@ -1,0 +1,249 @@
+{
+  "ab-first": {
+    "status": "identical histories, summary and field",
+    "updates": 1,
+    "before": {
+      "wall_seconds": 0.26,
+      "optimizer_seconds": 0.000292942,
+      "rss_kib": 67716
+    },
+    "after": {
+      "wall_seconds": 0.29,
+      "optimizer_seconds": 5.6286e-05,
+      "rss_kib": 67564
+    }
+  },
+  "ab-reordered": {
+    "status": "identical histories, summary and field",
+    "updates": 1,
+    "before": {
+      "wall_seconds": 0.27,
+      "optimizer_seconds": 0.000272785,
+      "rss_kib": 67404
+    },
+    "after": {
+      "wall_seconds": 0.25,
+      "optimizer_seconds": 5.9142e-05,
+      "rss_kib": 67476
+    }
+  },
+  "ab-changed-support": {
+    "status": "identical histories, summary and field",
+    "updates": 1,
+    "before": {
+      "wall_seconds": 0.26,
+      "optimizer_seconds": 0.000289065,
+      "rss_kib": 67604
+    },
+    "after": {
+      "wall_seconds": 0.25,
+      "optimizer_seconds": 5.9031e-05,
+      "rss_kib": 67612
+    }
+  },
+  "ab-active": {
+    "status": "identical histories, summary and field",
+    "updates": 1,
+    "before": {
+      "wall_seconds": 0.33,
+      "optimizer_seconds": 0.066630318,
+      "rss_kib": 67816
+    },
+    "after": {
+      "wall_seconds": 0.27,
+      "optimizer_seconds": 0.009447822,
+      "rss_kib": 67464
+    }
+  },
+  "ab-clipped": {
+    "status": "identical histories, summary and field",
+    "updates": 1,
+    "before": {
+      "wall_seconds": 0.26,
+      "optimizer_seconds": 0.000289326,
+      "rss_kib": 67840
+    },
+    "after": {
+      "wall_seconds": 0.26,
+      "optimizer_seconds": 5.7809e-05,
+      "rss_kib": 67756
+    }
+  },
+  "ab-quadrature": {
+    "status": "identical histories, summary and field",
+    "updates": 1,
+    "before": {
+      "wall_seconds": 0.26,
+      "optimizer_seconds": 0.000273657,
+      "rss_kib": 67668
+    },
+    "after": {
+      "wall_seconds": 0.25,
+      "optimizer_seconds": 5.8641e-05,
+      "rss_kib": 67780
+    }
+  },
+  "ab-stop": {
+    "status": "identical histories, summary and field",
+    "updates": 27,
+    "before": {
+      "wall_seconds": 0.53,
+      "optimizer_seconds": 0.20999812799999998,
+      "rss_kib": 68308
+    },
+    "after": {
+      "wall_seconds": 0.34,
+      "optimizer_seconds": 0.033340683,
+      "rss_kib": 67620
+    }
+  },
+  "elasticity-native-ab-2d": {
+    "status": "identical histories, summary and field",
+    "updates": 80,
+    "before": {
+      "wall_seconds": 1.88,
+      "optimizer_seconds": 1.4581565639999998,
+      "rss_kib": 67928
+    },
+    "after": {
+      "wall_seconds": 0.63,
+      "optimizer_seconds": 0.22563011800000007,
+      "rss_kib": 67960
+    }
+  },
+  "ab-gauss-original-1": {
+    "status": "same move rejection"
+  },
+  "ab-gauss-original-2": {
+    "status": "same move rejection"
+  },
+  "elasticity-worst-response-constraints-2d": {
+    "status": "identical histories, summary and field",
+    "updates": 80,
+    "before": {
+      "wall_seconds": 4.89,
+      "optimizer_seconds": 4.388408341000002,
+      "rss_kib": 68016
+    },
+    "after": {
+      "wall_seconds": 1.11,
+      "optimizer_seconds": 0.6615389270000002,
+      "rss_kib": 67652
+    }
+  },
+  "elasticity-scoped-response-constraints-2d": {
+    "status": "identical histories, summary and field",
+    "updates": 80,
+    "before": {
+      "wall_seconds": 1.05,
+      "optimizer_seconds": 0.5894580319999998,
+      "rss_kib": 67876
+    },
+    "after": {
+      "wall_seconds": 0.5,
+      "optimizer_seconds": 0.08789208899999998,
+      "rss_kib": 67656
+    }
+  },
+  "elasticity-weighted-response-constraints-2d": {
+    "status": "identical histories, summary and field",
+    "updates": 40,
+    "before": {
+      "wall_seconds": 1.01,
+      "optimizer_seconds": 0.6259778020000001,
+      "rss_kib": 67792
+    },
+    "after": {
+      "wall_seconds": 0.44,
+      "optimizer_seconds": 0.09076018200000001,
+      "rss_kib": 67612
+    }
+  },
+  "active-worst": {
+    "status": "identical histories, summary and field",
+    "updates": 1,
+    "before": {
+      "wall_seconds": 0.3,
+      "optimizer_seconds": 0.035971002,
+      "rss_kib": 67880
+    },
+    "after": {
+      "wall_seconds": 0.27,
+      "optimizer_seconds": 0.005961396,
+      "rss_kib": 67804
+    }
+  },
+  "reordered-worst": {
+    "status": "identical histories, summary and field",
+    "updates": 1,
+    "before": {
+      "wall_seconds": 0.3,
+      "optimizer_seconds": 0.034755779,
+      "rss_kib": 67480
+    },
+    "after": {
+      "wall_seconds": 0.26,
+      "optimizer_seconds": 0.005007046,
+      "rss_kib": 67320
+    }
+  },
+  "active-named": {
+    "status": "identical histories, summary and field",
+    "updates": 1,
+    "before": {
+      "wall_seconds": 0.27,
+      "optimizer_seconds": 0.002213586,
+      "rss_kib": 67584
+    },
+    "after": {
+      "wall_seconds": 0.26,
+      "optimizer_seconds": 0.000335864,
+      "rss_kib": 67636
+    }
+  },
+  "reweighted-named": {
+    "status": "identical histories, summary and field",
+    "updates": 1,
+    "before": {
+      "wall_seconds": 0.27,
+      "optimizer_seconds": 0.00220502,
+      "rss_kib": 67232
+    },
+    "after": {
+      "wall_seconds": 0.25,
+      "optimizer_seconds": 0.000342916,
+      "rss_kib": 67388
+    }
+  },
+  "mixed-scopes": {
+    "status": "identical histories, summary and field",
+    "updates": 1,
+    "before": {
+      "wall_seconds": 0.27,
+      "optimizer_seconds": 0.000274869,
+      "rss_kib": 67608
+    },
+    "after": {
+      "wall_seconds": 0.26,
+      "optimizer_seconds": 5.8541e-05,
+      "rss_kib": 67760
+    }
+  },
+  "violated-stress": {
+    "status": "identical histories, summary and field",
+    "updates": 40,
+    "before": {
+      "wall_seconds": 0.95,
+      "optimizer_seconds": 0.5634056430000001,
+      "rss_kib": 67532
+    },
+    "after": {
+      "wall_seconds": 0.44,
+      "optimizer_seconds": 0.08148113299999998,
+      "rss_kib": 67664
+    }
+  },
+  "infeasible-move": {
+    "status": "same move rejection"
+  }
+}

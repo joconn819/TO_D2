@@ -1,4 +1,5 @@
 #include "../Optimizers/ConstrainedMovingAsymptotes.hpp"
+#include "../Optimizers/OptimizerCapabilities.hpp"
 
 #include <Kokkos_Core.hpp>
 
@@ -17,6 +18,39 @@ namespace
     using Optimizer = topd2::ConstrainedMovingAsymptotes<ExecutionSpace>;
     using View = typename Optimizer::View;
     using Grad = typename Optimizer::ConstraintGradientView;
+
+    static_assert(topd2::supports_optimizer_constraint(
+      topd2::OptimizerType::moving_asymptotes, "ks_minimum_principal_stress"));
+    static_assert(!topd2::supports_optimizer_constraint(
+      topd2::OptimizerType::optimality_criteria, "displacement_magnitude"));
+    // Each multiplier affects every candidate. A stale residual from an
+    // earlier coordinate must not let the first sweep appear converged.
+    {
+      View design("coupled_design", 3), objective("coupled_objective", 3);
+      View updated("coupled_result", 3);
+      Grad gradients("coupled_gradients", 3, 3);
+      Kokkos::deep_copy(design, 0.5);
+      Kokkos::deep_copy(objective, -1.);
+      auto host = Kokkos::create_mirror_view(gradients);
+      for (unsigned int j = 0; j < 3; ++j)
+        for (unsigned int i = 0; i < 3; ++i)
+          host(j, i) = i == j ? 1. : 0.25;
+      Kokkos::deep_copy(gradients, host);
+      // Symmetry gives three equal positive multipliers. Interpolate
+      // all three reciprocal constraints at a common optimum of 0.55.
+      const double change = (0.25 * 1.5 + 3.e-8) * (1./0.45 - 2.) +
+                            3.e-8 * (1./0.55 - 2.);
+      Optimizer optimizer;
+      optimizer.update(design, objective, gradients, {-change, -change, -change},
+                       updated, 0.2, 0., 1.);
+      const auto result = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), updated);
+      for (unsigned int i = 0; i < 3; ++i)
+        if (!(std::abs(result(i) - 0.55) < 1.e-7))
+          {
+            std::cerr << backend << ": coupled MMA candidate mismatch at " << i << '\n';
+            return false;
+          }
+    }
 
     // Two active constraints: minimizing x0+x1 with xi >= 0.4.
     {

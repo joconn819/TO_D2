@@ -3,11 +3,43 @@
 
 inline constexpr std::array<OptimizerCapabilities, 7>
   optimizer_capability_registry{{
-      {OptimizerType::optimality_criteria, "OC", true, true, false, 1, false, true, false, false, true},
-      {OptimizerType::moving_asymptotes, "MMA", true, true, false, 3, false, true, false, false, false},
-      {OptimizerType::gcmma, "GCMMA", true, true, false, 1, false, true, false, false, true},
-      {OptimizerType::sand_sqp, "SAND_SQP", true, true, false, 2, true, false, true, false, false},
-      {OptimizerType::evolutionary_structural_optimization, "ESO", true, false, true, 1, false, true, false, false, true},
-      {OptimizerType::bidirectional_evolution, "BESO", true, false, true, 1, false, true, false, false, true},
-      {OptimizerType::connected_bidirectional_evolution, "BESO_CONNECTED", true, false, true, 1, false, true, false, false, true}
+      {OptimizerType::optimality_criteria, "OC", true, true, false, 1, false, true, false, false, true, true, "minimum_density_to_one", "volume multiplier bisection"},
+      {OptimizerType::moving_asymptotes, "MMA", true, true, false, 3, false, true, false, false, false, true, "minimum_density_to_one", "volume multiplier bisection or cyclic dual coordinate maximization"},
+      {OptimizerType::gcmma, "GCMMA", true, true, false, 1, false, true, false, false, true, true, "minimum_density_to_one", "volume multiplier bisection with objective conservativeness retries"},
+      {OptimizerType::sand_sqp, "SAND_SQP", true, true, false, 2, true, false, true, false, false, true, "minimum_density_to_one", "active-set quadratic program with KKT solves"},
+      {OptimizerType::evolutionary_structural_optimization, "ESO", true, false, true, 1, false, true, false, false, true, true, "binary", "ranked removal with a cell budget"},
+      {OptimizerType::bidirectional_evolution, "BESO", true, false, true, 1, false, true, false, false, true, true, "binary", "ranked addition and removal with a cell budget"},
+      {OptimizerType::connected_bidirectional_evolution, "BESO_CONNECTED", true, false, true, 1, false, true, false, false, true, true, "binary", "connectivity-preserving ranked cell exchanges"}
   }};
+
+inline constexpr bool supports_optimizer_constraint(
+  const OptimizerType type, const std::string_view kind)
+{
+  switch (type)
+  {
+    case OptimizerType::optimality_criteria:
+      return kind == "volume";
+    case OptimizerType::moving_asymptotes:
+      return kind == "displacement_magnitude" ||
+             kind == "displacement_projection" ||
+             kind == "ks_maximum_principal_stress" ||
+             kind == "ks_maximum_temperature" ||
+             kind == "ks_maximum_von_mises_stress" ||
+             kind == "ks_minimum_principal_stress" ||
+             kind == "mean_temperature" ||
+             kind == "volume";
+    case OptimizerType::gcmma:
+      return kind == "volume";
+    case OptimizerType::sand_sqp:
+      return kind == "ks_maximum_von_mises_stress" ||
+             kind == "mean_temperature" ||
+             kind == "volume";
+    case OptimizerType::evolutionary_structural_optimization:
+      return kind == "volume";
+    case OptimizerType::bidirectional_evolution:
+      return kind == "volume";
+    case OptimizerType::connected_bidirectional_evolution:
+      return kind == "volume";
+  }
+  return false;
+}

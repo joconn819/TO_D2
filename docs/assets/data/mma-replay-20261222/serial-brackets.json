@@ -1,0 +1,98 @@
+{
+  "l-bracket-20x20-conservative-stress": {
+    "identical_density_and_history": true,
+    "density_max_absolute_difference": {
+      "active_cell_index": 0.0,
+      "density": 0.0
+    },
+    "history_max_absolute_difference": {
+      "iteration": 0.0,
+      "compliance": 0.0,
+      "volume_fraction": 0.0,
+      "max_design_change": 0.0,
+      "relative_solve_residual": 0.0,
+      "ks_von_mises_stress": 0.0
+    },
+    "before": {
+      "wall_seconds": 2.17,
+      "peak_rss_kib": 66236
+    },
+    "after": {
+      "wall_seconds": 1.69,
+      "peak_rss_kib": 67116
+    },
+    "independent_check": {
+      "grid": [
+        20,
+        20
+      ],
+      "ks_parameter": 2.0,
+      "stress_bound": 32.71891177986164,
+      "aggregation": "conservative_maximum",
+      "case_ks": 32.71697261493921,
+      "normalized_ks": 29.31355793474312,
+      "sampled_maximum": 31.61813970557782,
+      "sample_count": 904,
+      "peak_over_bound": 0.9663567027629157,
+      "conservative_ks": 32.71697261493921,
+      "ks_relative_gap": 1.1847094378793703e-12,
+      "compliance_relative_gap": 1.323953887411757e-12,
+      "free_residual": 3.8750187628120617e-13,
+      "history_rows": 101,
+      "maximum_history_volume": 0.40000000000000124,
+      "maximum_history_normalized_stress_residual": -2.49190498634917e-06,
+      "maximum_history_state_residual": 3.626850911307531e-13,
+      "sampling": "Q1 Gauss points in the case stress region; excludes specified neighborhoods"
+    }
+  },
+  "l-bracket-20x20x2-conservative-stress-40updates": {
+    "identical_density_and_history": true,
+    "density_max_absolute_difference": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
+      "design": 0.0,
+      "density": 0.0
+    },
+    "history_max_absolute_difference": {
+      "iteration": 0.0,
+      "compliance": 0.0,
+      "volume_fraction": 0.0,
+      "ks_von_mises_stress": 0.0,
+      "relative_residual": 0.0,
+      "max_design_change": 0.0
+    },
+    "before": {
+      "wall_seconds": 18.47,
+      "peak_rss_kib": 84880
+    },
+    "after": {
+      "wall_seconds": 17.92,
+      "peak_rss_kib": 85872
+    },
+    "independent_check": {
+      "grid": [
+        20,
+        20,
+        2
+      ],
+      "ks_parameter": 2.0,
+      "stress_bound": 174.23948949152148,
+      "aggregation": "conservative_maximum",
+      "case_ks": 174.23398117085983,
+      "normalized_ks": 170.1374193101038,
+      "sampled_maximum": 173.3208041900905,
+      "sample_count": 3616,
+      "peak_over_bound": 0.9947274564215498,
+      "conservative_ks": 174.23398117085983,
+      "ks_relative_gap": 7.355252228090093e-13,
+      "compliance_relative_gap": 5.502773899829314e-13,
+      "free_residual": 4.2514480399206167e-13,
+      "history_rows": 41,
+      "maximum_history_volume": 0.4000000000000036,
+      "maximum_history_normalized_stress_residual": 4.924258432809322e-07,
+      "maximum_history_state_residual": 4.3286779914563137e-13,
+      "sampling": "Q1 Gauss points in the case stress region; excludes specified neighborhoods"
+    }
+  }
+}

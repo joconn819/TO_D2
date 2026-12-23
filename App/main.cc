@@ -4746,13 +4746,37 @@ int main(int argc, char **argv)
            formulation != topd2::OptimizationFormulation::nand))
         throw std::invalid_argument(
           "ESO currently supports only 2D NAND elasticity cantilevers");
+      // Every generated case has one shared volume limit. Count the actual
+      // response list before entering a physics-specific model or solver.
+      std::size_t inequality_count = 1;
+      for (const auto &key : {"--heat-constraints-json", "--elasticity-constraints-json"})
+        if (const auto entry = options.find(key); entry != options.end())
+          {
+            if (std::string(key) != "--" + physics + "-constraints-json")
+              throw std::invalid_argument("constraint list does not match selected physics");
+            std::istringstream input(entry->second);
+            boost::property_tree::ptree list;
+            boost::property_tree::read_json(input, list);
+            if (list.empty())
+              throw std::invalid_argument("expected a nonempty response constraint list");
+            for (const auto &item : list)
+              {
+                const auto kind = item.second.get<std::string>("type");
+                if (!item.first.empty() || kind == "volume" ||
+                    !topd2::supports_optimizer_constraint(optimizer, kind))
+                  throw std::invalid_argument(
+                    std::string(topd2::optimizer_capabilities(optimizer).name) +
+                    " does not declare response constraint " + kind);
+                ++inequality_count;
+              }
+          }
       topd2::validate_optimizer_request(
         optimizer,
         formulation,
-        1,
+        inequality_count,
         formulation == topd2::OptimizationFormulation::sand ? 1 : 0,
         !topd2::is_binary_design_optimizer(optimizer),
-        true);
+        inequality_count == 1);
       const bool sensitivity_filter = selected_sensitivity_filter(options);
       const auto projection = selected_projection(options);
       const auto regularization = selected_regularization(options);

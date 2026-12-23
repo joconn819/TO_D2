@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 namespace topd2
 {
@@ -28,6 +29,9 @@ namespace topd2
     bool supports_sand;
     bool requires_hessian;
     bool volume_constraint_only;
+    bool requires_constraint_gradients;
+    const char *design_bounds;
+    const char *subproblem_solver;
   };
 
 #include "OptimizerCapabilities.generated.hpp"

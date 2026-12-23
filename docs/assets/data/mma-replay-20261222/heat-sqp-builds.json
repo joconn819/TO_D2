@@ -1,0 +1,31 @@
+{
+  "serial": {
+    "backend": "serial",
+    "executable_build": "serial",
+    "iterations": 536,
+    "stop_reason": "feasible_and_stationary",
+    "volume_fraction": 0.39999999999999647,
+    "objective": 10.113049500807037,
+    "independent_objective": 10.113049471734415,
+    "independent_residual": 3.1606476072543675e-15,
+    "independent_imbalance": 3.774758283725532e-15,
+    "stationarity": 8.869802574994428e-07,
+    "pde_residual_inf": 1.582067810090848e-15,
+    "reference_536_pass": true
+  },
+  "cuda": {
+    "backend": "serial",
+    "executable_build": "cuda",
+    "iterations": 679,
+    "stop_reason": "feasible_and_stationary",
+    "volume_fraction": 0.40000000000000024,
+    "objective": 10.61932645471947,
+    "independent_objective": 10.619326393872356,
+    "independent_residual": 2.781776625154162e-15,
+    "independent_imbalance": 1.5543122344752192e-15,
+    "stationarity": 9.168116425380064e-07,
+    "pde_residual_inf": 1.1657341758564144e-15,
+    "reference_536_pass": false,
+    "identical_pre_change_history": true
+  }
+}

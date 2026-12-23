@@ -243,6 +243,9 @@ OPTIMIZER_CAPABILITIES = {
         "constraint_kinds": set(item["constraint_kinds"]),
         "equality_constraints": item["equality_constraints"],
         "requires_hessian": item["requires_hessian"],
+        "requires_constraint_gradients": item["requires_constraint_gradients"],
+        "design_bounds": item["design_bounds"],
+        "subproblem_solver": item["subproblem_solver"],
     }
     for item in _OPTIMIZER_CAPABILITY_DATA["optimizers"]
 }
@@ -2821,9 +2824,7 @@ def load_case(path):
             raise CaseConfigError(
                 f"{label} must contain exactly " + ", ".join(sorted(expected_fields))
             )
-        if (constraint["type"] not in capabilities["constraint_kinds"] and
-                constraint["type"] not in ("ks_maximum_von_mises_stress",
-                    "ks_maximum_principal_stress", "ks_minimum_principal_stress")):
+        if constraint["type"] not in capabilities["constraint_kinds"]:
             raise CaseConfigError(
                 f"optimizer {resolved['optimizer']} does not declare support for "
                 f"constraint kind {constraint['type']}"

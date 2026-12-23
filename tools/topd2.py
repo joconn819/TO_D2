@@ -1473,6 +1473,9 @@ def main():
                         "equality_constraints"
                     ],
                     "requires_hessian": capabilities["requires_hessian"],
+                    "requires_constraint_gradients": capabilities["requires_constraint_gradients"],
+                    "design_bounds": capabilities["design_bounds"],
+                    "subproblem_solver": capabilities["subproblem_solver"],
                     "supported_formulations": sorted(
                         capabilities["formulations"]
                     ),
