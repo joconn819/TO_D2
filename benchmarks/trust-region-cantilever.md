@@ -48,7 +48,7 @@ Q1 reanalysis. See the [pilot outputs](../docs/assets/data/trust-region-pilot-20
 OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python tools/topd2.py run   cases/elasticity-trust-constr-pilot.json --output-dir /tmp/trust-pilot
 ```
 
-The pilot rejects native executable, CUDA, checkpoint and realization
+The pilot rejects CUDA, checkpoint and realization
 options. It does not extend the native optimizer registry.
 
 ## Thermal compliance extension
@@ -95,3 +95,40 @@ error is 1.66e−8. At 8×4 and 16×8 the native thermal responses are
 32.67483 and 33.48488. Mechanical responses are 9.45148 and 9.41324.
 MMA reaches the cap in all four runs. The results support comparison
 of final designs only, without a common stationarity or work budget.
+
+## Compiled Serial state and gradient
+
+Supply `--executable build/repo-serial/projection-bin/topd2` to the case
+runner to retain a compiled process across evaluations. SciPy supplies
+the outer optimizer. The compiled solver evaluates filtered compliance
+and its raw-design derivative. Trust-constr uses the independent reduced
+Hessian. Omitting the executable retains the original reference settings.
+
+The original barrier parameter 0.01 and gtol 1e−9 yielded SciPy success
+on 16×8 heat but projected stationarity 1.0004e−4. Tightening gtol alone
+to 1e−11 still missed the gate and 1e−13 exhausted 300 iterations.
+All compiled trust-constr pilots therefore use the SciPy starting
+barrier 0.1 and gtol 1e−11. The external 3e−5 and 300-update gates
+are unchanged. This changes the optimization trajectory. On 16×8 heat
+the compiled run reached 33.48145 versus 41.43890 in the initial
+failed trial. These local solutions cannot establish a solver ranking.
+
+[Eight audits](../docs/assets/data/native-classical-20261223/comparison.json)
+and [inputs, histories and designs](../docs/assets/data/native-classical-20261223/runs.tar.gz)
+cover both grids and physics. Errors against independent compliance
+and gradients at uniform, ramp and final designs stay below 6.15e−13.
+Independent final compliance gaps stay below 1.03e−13. Both builds
+exercise Serial. Reproduce under the single-thread 4 GiB environment.
+
+```sh
+for b in serial cuda; do
+  build/reference-venv/bin/python benchmarks/check_native_classical.py \
+    build/repo-$b/projection-bin/topd2 /tmp/classical-$b
+done
+python3 - <<'CHECK'
+import json
+a,b = [json.load(open(f"/tmp/classical-{k}/comparison.json")) for k in ("serial","cuda")]
+assert a.keys() == b.keys() and len(a) == 8
+assert max(abs(b[k]["compliance"]/a[k]["compliance"]-1) for k in a) < 1e-6
+CHECK
+```

@@ -1,0 +1,66 @@
+{
+  "heat-slsqp-8": {
+    "compliance_relative_gap": 3.8264848121816806e-15,
+    "physical_volume_fraction": 0.4,
+    "projected_stationarity": 6.75592868981667e-07,
+    "iterations": 47,
+    "compliance": 38.99505207353661,
+    "max_check_error": 1.3710017734301718e-14
+  },
+  "heat-slsqp-16": {
+    "compliance_relative_gap": 4.165627492904188e-15,
+    "physical_volume_fraction": 0.3999999999999999,
+    "projected_stationarity": 1.199054483480566e-07,
+    "iterations": 174,
+    "compliance": 40.937471454879095,
+    "max_check_error": 3.3399274649599105e-14
+  },
+  "heat-trust-constr-8": {
+    "compliance_relative_gap": 4.349175331695103e-16,
+    "physical_volume_fraction": 0.39999999997987246,
+    "projected_stationarity": 2.2030119950500193e-08,
+    "iterations": 80,
+    "compliance": 32.67482598744364,
+    "max_check_error": 1.3710017734301718e-14
+  },
+  "heat-trust-constr-16": {
+    "compliance_relative_gap": 3.607737387307611e-15,
+    "physical_volume_fraction": 0.39999999999281777,
+    "projected_stationarity": 2.5833755892272665e-06,
+    "iterations": 66,
+    "compliance": 33.48144615630201,
+    "max_check_error": 3.3399274649599105e-14
+  },
+  "elasticity-slsqp-8": {
+    "compliance_relative_gap": 2.7522230003392296e-14,
+    "physical_volume_fraction": 0.4000000000000077,
+    "projected_stationarity": 7.113140922943018e-07,
+    "iterations": 42,
+    "compliance": 9.487765175992596,
+    "max_check_error": 2.6065019643249863e-13
+  },
+  "elasticity-slsqp-16": {
+    "compliance_relative_gap": 2.262845751550412e-14,
+    "physical_volume_fraction": 0.39999999999997327,
+    "projected_stationarity": 1.0082204210393186e-08,
+    "iterations": 197,
+    "compliance": 9.420121569576017,
+    "max_check_error": 6.147241831266219e-13
+  },
+  "elasticity-trust-constr-8": {
+    "compliance_relative_gap": 2.8207925744591875e-15,
+    "physical_volume_fraction": 0.3999999998710817,
+    "projected_stationarity": 1.5044056533852768e-07,
+    "iterations": 45,
+    "compliance": 9.44605173463078,
+    "max_check_error": 2.6065019643249863e-13
+  },
+  "elasticity-trust-constr-16": {
+    "compliance_relative_gap": 3.1337636247014215e-14,
+    "physical_volume_fraction": 0.3999999999725813,
+    "projected_stationarity": 3.0878830971636795e-06,
+    "iterations": 106,
+    "compliance": 9.4096195710526,
+    "max_check_error": 6.147241831266219e-13
+  }
+}

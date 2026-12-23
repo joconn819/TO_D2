@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 23 checkpoint — 4.D.5 native state and adjoint.**
+[Serial classical pilots](benchmarks/trust-region-cantilever.md) pass
+eight independent audits per build. Maximum relative final compliance
+difference between builds 3.92e−7. SciPy still drives both methods and
+supplies trust-constr with an independent Hessian. Keep the 128-cell cap.
+489 Python and 10 Serial / 16 CUDA-build focused CTests pass. Next
+Stage 5 test opt-in graph coloring for both CUDA stress brackets. Preserve
+the 300 s replay cap per case and prior scale stops.
+
 **December 23 checkpoint — 4.D.5 classical thermal compliance.**
 [Serial SciPy comparison](benchmarks/trust-region-cantilever.md).
 SLSQP and trust-constr pass 8×4 and 16×8 applied-flux heat cases

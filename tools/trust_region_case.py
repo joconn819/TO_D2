@@ -1,5 +1,7 @@
 """Case-runner adapter for the bounded SciPy cantilever reference."""
 import csv
+import subprocess
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import re
@@ -31,10 +33,33 @@ def load_pilot(path):
     return case
 
 
+@contextmanager
+def native_evaluator(executable, physics, nx):
+    if not executable:
+        yield None
+        return
+    import numpy as np
+    command = [str(Path(executable).resolve()), "--classical-nand-pilot", physics, "--nx", str(nx)]
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as child:
+        def evaluate(x):
+            child.stdin.write(" ".join(format(v, ".17g") for v in x)+"\n")
+            child.stdin.flush()
+            data = np.asarray(child.stdout.readline().split(), dtype=float)
+            if data.size != len(x)+1 or not np.isfinite(data).all():
+                raise ValueError("invalid native compliance or gradient")
+            return float(data[0]), data[1:]
+        try:
+            yield evaluate
+        finally:
+            child.stdin.close()
+        if child.wait() != 0:
+            raise ValueError("native pilot evaluation failed")
+
+
 def run_pilot(case, args):
     if args.backend not in (None, "serial"):
         raise ValueError("trust-region pilot supports the serial backend only")
-    unsupported = ("executable", "density_output", "raw_design_output", "checkpoint_file",
+    unsupported = ("density_output", "raw_design_output", "checkpoint_file",
                    "resume_from", "stop_after_iteration", "kkt_failure_snapshot",
                    "kkt_snapshot_qp", "kkt_snapshot_min_iterations", "kkt_snapshot",
                    "gnu_time", "gnu_time_log")
@@ -45,7 +70,9 @@ def run_pilot(case, args):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
     from trust_region_cantilever import qualifies, run
     method = "SLSQP" if case["optimizer"] == "SLSQP" else "trust-constr"
-    row, design, density, history = run(case["mesh"]["nx"], method, case["iterations"], True, case["physics"])
+    with native_evaluator(args.executable, case["physics"], case["mesh"]["nx"]) as evaluate:
+        row, design, density, history = run(case["mesh"]["nx"], method, case["iterations"],
+                                             True, case["physics"], evaluate)
     directory = Path(args.output_dir or "results")
     directory.mkdir(parents=True, exist_ok=True)
     prefix = directory / case["name"]

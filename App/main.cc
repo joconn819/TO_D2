@@ -3929,6 +3929,44 @@ int main(int argc, char **argv)
   try
     {
       const auto options = parse_arguments(argc, argv);
+      if (options.count("--classical-nand-pilot"))
+        {
+          const auto physics = required(options, "--classical-nand-pilot");
+          const auto nx = positive_integer(options, "--nx");
+          if (options.size() != 2 || (nx != 8 && nx != 16) ||
+              (physics != "heat" && physics != "elasticity"))
+            throw std::invalid_argument("invalid bounded classical NAND pilot");
+          Kokkos::ScopeGuard guard;
+          std::vector<double> design(nx * (nx / 2));
+          const auto write_response = [&](const auto &response) {
+            std::cout << std::setprecision(17) << response.compliance;
+            for (const double derivative : response.design_sensitivities)
+              std::cout << ' ' << derivative;
+            std::cout << std::endl;
+          };
+          // One complete raw design per line. Keep Kokkos alive across
+          // optimizer evaluations and return the raw-design adjoint.
+          std::string line;
+          while (std::getline(std::cin, line))
+            {
+              std::istringstream input(line);
+              for (auto &x : design)
+                if (!(input >> x) || !std::isfinite(x) || x < 0.001 || x > 1.0)
+                  throw std::invalid_argument("invalid pilot design");
+              if (!(input >> std::ws).eof())
+                throw std::invalid_argument("excess pilot design entries");
+              if (physics == "heat")
+                write_response(topd2::evaluate_heat_volume_to_sink(
+                  nx, nx / 2, 1., 1., design, .35, false, .001,
+                  topd2::MaterialInterpolation::simp, 3., 3., {}, {}, {},
+                  topd2::HeatLoadCaseAggregation::weighted_sum,
+                  {0., 0., 2., 1.}, {}, .001, {{1, .5}}));
+              else
+                write_response(topd2::evaluate_elasticity_cantilever_compliance(
+                  nx, nx / 2, 1., .3, -1., design, .35, false, {.5, .2}));
+            }
+          return EXIT_SUCCESS;
+        }
       if (options.count("--local-heat-transfer-3d"))
         {
           topd2::run_local_heat_transfer_3d_cli(required(options, "--local-heat-transfer-3d"));
