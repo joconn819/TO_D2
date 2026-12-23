@@ -81,3 +81,17 @@ python3 benchmarks/check_trust_region_pilot.py /tmp/thermal/heat-trust-constr-pi
 ```
 
 [All eight inputs, histories, designs and reports](../docs/assets/data/classical-nand-20261223/runs.tar.gz)
+
+## Matched native MMA controls
+
+Extract the eight-run archive into a directory and pass it to
+`python3 benchmarks/check_classical_mma.py DIRECTORY` with the built
+Serial executable. The [comparison](../docs/assets/data/classical-nand-20261223/comparison.json)
+uses identical geometry, filter, SIMP, load, initial density and volume
+limit. Native MMA uses a 0.2 move limit and 300 updates. The SciPy
+methods stop under their own tolerances. Initial compliance matches
+within 1e−9 relative and the largest native exported-field reassembly
+error is 1.66e−8. At 8×4 and 16×8 the native thermal responses are
+32.67483 and 33.48488. Mechanical responses are 9.45148 and 9.41324.
+MMA reaches the cap in all four runs. The results support comparison
+of final designs only, without a common stationarity or work budget.
