@@ -6,8 +6,8 @@ tests passed. Six histories pass parity and all fields match. The
 80×40 pilot stops at update 30 with compliance 3.33558 and two components.
 Identity filtering leaves 55 components. Count-based reporting fixes
 full-volume roundoff without relaxing the collector. The BESO audit
-deployed successfully. Next add direct ESO primitive rejection and
-monotonicity tests and retain the disconnected failures. Qualified BESO
+deployed successfully. Direct ESO rejection, tie-breaking and monotone removal tests now
+pass Serial and CUDA. The disconnected failures remain archived. Qualified BESO
 comparison remains blocked. Continue 4.D.5 independently.
 
 **December 22 checkpoint — 4.D.3 connected BESO remains experimental.**

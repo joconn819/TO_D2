@@ -21,3 +21,11 @@ Run under a 4 GiB cap with single-thread settings from the repository root.
 python3 benchmarks/check_eso_removal.py /tmp/eso-serial serial
 python3 benchmarks/check_eso_removal.py /tmp/eso-cuda cuda
 ```
+
+The standalone CTest target `eso` exercises the update without a state
+solve. Eight cells with two mandatory endpoints and a two-cell removal
+budget follow counts 8 → 6 → 4 → 3 → 3. The first tie breaks by cell
+index. Reversing the ranking cannot restore removed cells. Invalid rates,
+volumes, sensitivities, masks, aliased outputs and infeasible mandatory
+counts must throw. The Serial build and both execution spaces in the
+CUDA build pass.

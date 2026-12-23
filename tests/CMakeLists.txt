@@ -67,6 +67,8 @@ add_executable(restart_checkpoint test_restart_checkpoint.cc)
 deal_ii_setup_target(restart_checkpoint)
 add_executable(mma_constraints test_mma_constraints.cc)
 deal_ii_setup_target(mma_constraints)
+add_executable(eso test_eso.cc)
+deal_ii_setup_target(eso)
 add_executable(beso test_beso.cc)
 deal_ii_setup_target(beso)
 add_executable(beso_connected test_beso_connected.cc)
@@ -132,6 +134,7 @@ add_test(NAME optimality_criteria_serial COMMAND optimality_criteria serial)
 add_test(NAME mma_serial COMMAND mma serial)
 add_test(NAME restart_checkpoint_serial COMMAND restart_checkpoint)
 add_test(NAME mma_constraints_serial COMMAND mma_constraints serial)
+add_test(NAME eso_serial COMMAND eso serial)
 add_test(NAME beso_serial COMMAND beso serial)
 add_test(NAME beso_connected_serial COMMAND beso_connected serial)
 add_test(NAME elasticity_optimization_serial COMMAND elasticity_optimization serial)
@@ -147,7 +150,7 @@ set_tests_properties(backend_serial elasticity_affine_patch elasticity_cantileve
   density_filter_serial optimality_criteria_serial
   mma_serial
   mma_constraints_serial
-  beso_serial
+  eso_serial beso_serial
   beso_connected_serial
   density_filter_3d_serial
   elasticity_optimization_serial
@@ -170,6 +173,7 @@ if(Kokkos_ENABLE_CUDA)
   add_test(NAME optimality_criteria_cuda COMMAND optimality_criteria cuda)
   add_test(NAME mma_cuda COMMAND mma cuda)
   add_test(NAME mma_constraints_cuda COMMAND mma_constraints cuda)
+  add_test(NAME eso_cuda COMMAND eso cuda)
   add_test(NAME beso_cuda COMMAND beso cuda)
   add_test(NAME beso_connected_cuda COMMAND beso_connected cuda)
   add_test(NAME elasticity_optimization_cuda COMMAND elasticity_optimization cuda)
@@ -183,7 +187,7 @@ if(Kokkos_ENABLE_CUDA)
     optimality_criteria_serial optimality_criteria_cuda
     mma_serial mma_cuda
     mma_constraints_serial mma_constraints_cuda
-    beso_serial beso_cuda
+    eso_serial eso_cuda beso_serial beso_cuda
     beso_connected_serial beso_connected_cuda
     elasticity_optimization_serial elasticity_optimization_cuda
     elasticity_gradient_serial elasticity_gradient_cuda
