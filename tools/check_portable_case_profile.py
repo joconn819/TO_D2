@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 
-def check(path, physics, require_resident):
+def check(path, physics, require_resident, expected_setup_calls=None):
     data = json.loads(path.read_text())
     prefix = f"topd2.{physics}."
     for phase in ("setup", "coefficients", "solve", "energy"):
@@ -14,6 +14,9 @@ def check(path, physics, require_resident):
             raise ValueError(f"invalid {phase} region")
         if any(row[key] < 0 for key in ("h2d_bytes", "d2h_bytes", "h2d_calls", "d2h_calls")):
             raise ValueError(f"invalid {phase} copy count")
+    if expected_setup_calls is not None:
+        if expected_setup_calls < 1 or data[prefix + "setup"]["calls"] != expected_setup_calls:
+            raise ValueError("unexpected operator setup count")
     solve = data[prefix + "solve"]
     if solve["h2d_bytes"] == 0:
         raise ValueError("expected CUDA right-hand-side transfers")
@@ -27,5 +30,6 @@ if __name__ == "__main__":
     p.add_argument("profile", type=Path)
     p.add_argument("--physics", choices=("heat", "elasticity"), required=True)
     p.add_argument("--require-resident", action="store_true")
+    p.add_argument("--setup-calls", type=int)
     args = p.parse_args()
-    print(json.dumps(check(args.profile, args.physics, args.require_resident), indent=2))
+    print(json.dumps(check(args.profile, args.physics, args.require_resident, args.setup_calls), indent=2))

@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 5.B setup regression.** The CUDA 3D bracket profile records one setup across three evaluations. The profile checker now accepts an explicit setup count and tests mismatches. The [reused profile](docs/assets/data/bracket-repeatability-20261223/reused-profile.json) still records 128,304 solve D2H bytes. Device stress response remains open.
+
 **December 23 checkpoint — Stage 5 bracket options.**
 [Bounded option checks](benchmarks/bracket-portable-options.md) pass on
 both builds. The 2D stress case agrees for CG, CG-Jacobi and portable

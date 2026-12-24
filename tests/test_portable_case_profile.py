@@ -58,6 +58,12 @@ class PortableCaseProfileTests(unittest.TestCase):
         data = profile()
         self.assertEqual(check(self.write(data), "heat", True), data)
 
+    def test_setup_reuse_count(self):
+        path = self.write(profile("elasticity", setup=region(calls=1)))
+        check(path, "elasticity", False, expected_setup_calls=1)
+        with self.assertRaisesRegex(ValueError, "unexpected operator setup count"):
+            check(path, "elasticity", False, expected_setup_calls=3)
+
     def test_solve_d2h_is_rejected_only_when_residency_required(self):
         path = self.write(profile(solve=region(calls=3, h2d_bytes=512, d2h_bytes=512)))
         self.assertEqual(check(path, "heat", False)["topd2.heat.solve"]["d2h_bytes"], 512)

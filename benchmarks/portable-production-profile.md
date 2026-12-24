@@ -59,3 +59,5 @@ python3 tests/check_portable_heat_responses.py \
 [Raw profiles and parity results](../docs/assets/data/portable-production-profile-20261220/)
 retain the measured copy counts. Larger meshes, setup reuse and GPU kernel
 timings remain open.
+
+The current 3D bracket retains its operator. The [reused profile](../docs/assets/data/bracket-repeatability-20261223/reused-profile.json) records one setup and six solves. Check it with `--setup-calls 1`.
