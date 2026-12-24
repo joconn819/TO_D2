@@ -16,7 +16,7 @@ test 68
 68:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
 68: Test timeout computed to be: 1500
 68: bilinear solved compliance gradient maximum error=1.40368e-10
-1/4 Test #68: bilinear_cut_compliance_gradient2d ...   Passed    0.01 sec
+1/4 Test #68: bilinear_cut_compliance_gradient2d ...   Passed    0.04 sec
 test 69
     Start 69: bilinear_cut_boundary_gradient2d
 
@@ -56,4 +56,4 @@ The following tests passed:
 
 100% tests passed, 0 tests failed out of 4
 
-Total Test time (real) =   0.03 sec
+Total Test time (real) =   0.06 sec

@@ -42,4 +42,57 @@ namespace topd2::geometry
     for (unsigned int k=0;k<4;++k) result[k]=2*load[k]-volume[k]-boundary[k];
     return result;
   }
+
+  // Assemble local contributions into the row-major level-set node order.
+  // State nodes share this grid; displacement components are interleaved.
+  inline std::vector<double> bilinear_grid_heat_compliance_gradient_2d(
+    const SampledLevelSet2D &field, const std::vector<double> &state,
+    double source, double conductivity, double penalty)
+  {
+    const std::size_t nodes=field.nx()*field.ny();
+    if (state.size()!=nodes) throw std::invalid_argument("invalid scalar state size");
+    std::vector<double> result(nodes,0.);
+    const double hx=(field.x_max()-field.x_min())/field.cells_x();
+    const double hy=(field.y_max()-field.y_min())/field.cells_y();
+    for (std::size_t j=0;j<field.cells_y();++j)
+      for (std::size_t i=0;i<field.cells_x();++i)
+        {
+          const std::size_t a=j*field.nx()+i;
+          const std::array<std::size_t,4> ids{{a,a+1,a+1+field.nx(),a+field.nx()}};
+          std::array<double,4> phi{},u{};
+          for (unsigned int k=0;k<4;++k)
+            { phi[k]=field.sample(ids[k]%field.nx(),ids[k]/field.nx()); u[k]=state[ids[k]]; }
+          const auto local=bilinear_cut_heat_compliance_gradient_2d(phi,hx,hy,u,source,conductivity,penalty);
+          for (unsigned int k=0;k<4;++k) result[ids[k]]+=local[k];
+        }
+    return result;
+  }
+
+  inline std::vector<double> bilinear_grid_elastic_compliance_gradient_2d(
+    const SampledLevelSet2D &field, const std::vector<double> &state,
+    const std::array<double,2> &body_force, double young, double poisson, double penalty)
+  {
+    const std::size_t nodes=field.nx()*field.ny();
+    if (state.size()/2!=nodes || state.size()%2) throw std::invalid_argument("invalid elastic state size");
+    std::vector<double> result(nodes,0.);
+    const double hx=(field.x_max()-field.x_min())/field.cells_x();
+    const double hy=(field.y_max()-field.y_min())/field.cells_y();
+    for (std::size_t j=0;j<field.cells_y();++j)
+      for (std::size_t i=0;i<field.cells_x();++i)
+        {
+          const std::size_t a=j*field.nx()+i;
+          const std::array<std::size_t,4> ids{{a,a+1,a+1+field.nx(),a+field.nx()}};
+          std::array<double,4> phi{};
+          std::array<double,8> u{};
+          for (unsigned int k=0;k<4;++k)
+            {
+              phi[k]=field.sample(ids[k]%field.nx(),ids[k]/field.nx());
+              u[2*k]=state[2*ids[k]]; u[2*k+1]=state[2*ids[k]+1];
+            }
+          const auto local=bilinear_cut_elastic_compliance_gradient_2d(
+            phi,hx,hy,u,body_force,young,poisson,penalty);
+          for (unsigned int k=0;k<4;++k) result[ids[k]]+=local[k];
+        }
+    return result;
+  }
 }

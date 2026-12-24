@@ -145,9 +145,11 @@ record both builds.
 
 ## Solved bilinear compliance check
 
-An independently assembled curved-cut Q1 cell verifies the combined
+Independently assembled curved-cut Q1 cells verify the combined
 heat and plane-stress compliance gradients. The test re-solves the
-systems at each perturbed node. The maximum absolute discrepancy is
+systems at each perturbed node. A two-cell check also verifies shared-node
+scattering of the [global gradients](../Geometry/BilinearCutQ1ComplianceGradient2D.hpp).
+The maximum absolute discrepancy is
 1.40e−10. The cell uses constant volume loads, homogeneous symmetric
 Nitsche conditions and a resolved bilinear contour.
 
