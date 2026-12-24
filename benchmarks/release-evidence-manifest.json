@@ -160,6 +160,10 @@
       "bytes": 3554,
       "sha256": "121e39cd506a9c0581d665867b9bad052131b5785c482a8b4dc7e37cda7b92b3"
     },
+    "benchmarks/l-bracket-threshold-limits.md": {
+      "bytes": 5047,
+      "sha256": "280581ee5a7cd18c34e6deedbe1d804be80a8203071feeefcad88a5aff0307c1"
+    },
     "benchmarks/levelset-holes-normal-speed.md": {
       "bytes": 531,
       "sha256": "60089401edfe2c754fdaf4b1150ba0f68dd1d05be16ff3254e9ba321db02e0d9"
@@ -315,6 +319,10 @@
     "cases/heat-volume-to-sink-3d-realization.json": {
       "bytes": 1062,
       "sha256": "9fb168a5c72f89c51a472cf00a31f2ed032c871a715faa57183452265e9a03a0"
+    },
+    "cases/l-bracket-160x160-conservative-stress.json": {
+      "bytes": 1653,
+      "sha256": "56dc0c11f10bfaccc6378919bf3be63090951ccb3fc6139ce13903e0e9385feb"
     },
     "cases/l-bracket-20x20-conservative-stress.json": {
       "bytes": 1647,
@@ -496,9 +504,17 @@
       "bytes": 1647,
       "sha256": "18a542c3d50ed7e1b5da71de2173da579c982a1ea66bd6502801bd8b20e0bc01"
     },
+    "cases/l-bracket-40x40-ks-stress-feasible.json": {
+      "bytes": 1656,
+      "sha256": "e3361280557937cf3f46eee58497bd53e43811a0d618070dfdb80ad016334259"
+    },
     "cases/l-bracket-60x60x6-ks-stress-screen.json": {
       "bytes": 1050,
       "sha256": "85c20a8666a079f7d050500921f844c793a56452f2d51ec8c0e637d0ab2f974d"
+    },
+    "cases/l-bracket-80x80-conservative-stress.json": {
+      "bytes": 1647,
+      "sha256": "d245c7d9852fb72c69d66368792b26c2ae04511174608cbadbdb410712de4337"
     },
     "cases/mbb-full-center-load-refined-240x80.json": {
       "bytes": 755,
@@ -3615,6 +3631,34 @@
     "docs/assets/data/bracket-solver-tolerance-20261224/tolerance-comparison.json": {
       "bytes": 845,
       "sha256": "f6c978f363991dfc83c0bdbdb48a8a71d0f3e8bac826c271b41ae8b63368aa18"
+    },
+    "docs/assets/data/bracket-threshold-stress-20261224/conservative-160.json": {
+      "bytes": 260629,
+      "sha256": "4c764aa0e3c0d44bdb506169b82e614e54700343769600af4814c332e55e2770"
+    },
+    "docs/assets/data/bracket-threshold-stress-20261224/conservative-40.json": {
+      "bytes": 8291,
+      "sha256": "188fb3a265def1124a18315c144e5f45512c39460647afce65814cc26b5fc16c"
+    },
+    "docs/assets/data/bracket-threshold-stress-20261224/conservative-80.json": {
+      "bytes": 64997,
+      "sha256": "290ab5431f1931f93e27409d7023348d1ab7c53d340be6e42a783ada9501f753"
+    },
+    "docs/assets/data/bracket-threshold-stress-20261224/normalized-40.json": {
+      "bytes": 15806,
+      "sha256": "b271e6babff65054c999cdc9f67bb1f5fb7af6963847f1dfe5eee0eeb3bef705"
+    },
+    "docs/assets/data/bracket-threshold-stress-20261224/time-160.txt": {
+      "bytes": 882,
+      "sha256": "c1a7154d8346ea148ec840d33a2ebc10b118e33acfdcec37cf1b6c4cb4160144"
+    },
+    "docs/assets/data/bracket-threshold-stress-20261224/time-40.txt": {
+      "bytes": 876,
+      "sha256": "470e12508f7ec9455690e693f5b4b2ffc0581983ac816e162ac690fd578ee97a"
+    },
+    "docs/assets/data/bracket-threshold-stress-20261224/time-80.txt": {
+      "bytes": 878,
+      "sha256": "77fa7bcf9303cc7ade057658f739d90604d66bb6bd67e107b70f262d6c97f290"
     },
     "docs/assets/data/bracket-tight-2d-100-20261224/audit.json": {
       "bytes": 1698,
@@ -11366,5 +11410,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "781107957689928ed73b699f503f4141d808d8319ce8118ea4691f55152d421e"
+  "spec_sha256": "ab7ba1ce8abb6a9d50c4572fce28bd0b32583ac82953618cc47b70d45c1875c7"
 }

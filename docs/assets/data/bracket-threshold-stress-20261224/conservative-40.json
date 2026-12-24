@@ -1,0 +1,249 @@
+{
+  "field": "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-40/density.csv",
+  "case": "cases/l-bracket-40x40-conservative-stress.json",
+  "active_cells": 1024,
+  "budget_cells": 409,
+  "candidates": [
+    {
+      "threshold": 0.5732729124783243,
+      "cells": 378,
+      "volume_fraction": 0.369140625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5730543922459359,
+      "cells": 378,
+      "volume_fraction": 0.369140625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5673588484945592,
+      "cells": 379,
+      "volume_fraction": 0.3701171875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5669610613133792,
+      "cells": 380,
+      "volume_fraction": 0.37109375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5657836421734916,
+      "cells": 381,
+      "volume_fraction": 0.3720703125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5653850055628685,
+      "cells": 382,
+      "volume_fraction": 0.373046875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5646189803905466,
+      "cells": 383,
+      "volume_fraction": 0.3740234375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5631676701426679,
+      "cells": 384,
+      "volume_fraction": 0.375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5628559283751841,
+      "cells": 385,
+      "volume_fraction": 0.3759765625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5621594944016344,
+      "cells": 386,
+      "volume_fraction": 0.376953125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5614580625649281,
+      "cells": 387,
+      "volume_fraction": 0.3779296875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.561415533892832,
+      "cells": 388,
+      "volume_fraction": 0.37890625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5607350556389996,
+      "cells": 389,
+      "volume_fraction": 0.3798828125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5606464938409377,
+      "cells": 390,
+      "volume_fraction": 0.380859375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.560540312484986,
+      "cells": 391,
+      "volume_fraction": 0.3818359375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5594959631488369,
+      "cells": 392,
+      "volume_fraction": 0.3828125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5584924859566874,
+      "cells": 393,
+      "volume_fraction": 0.3837890625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5531848172145613,
+      "cells": 394,
+      "volume_fraction": 0.384765625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5529020943758246,
+      "cells": 395,
+      "volume_fraction": 0.3857421875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5528182928879392,
+      "cells": 396,
+      "volume_fraction": 0.38671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5500147798724507,
+      "cells": 396,
+      "volume_fraction": 0.38671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5498640412794045,
+      "cells": 397,
+      "volume_fraction": 0.3876953125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5486285863507131,
+      "cells": 398,
+      "volume_fraction": 0.388671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5480231950785974,
+      "cells": 399,
+      "volume_fraction": 0.3896484375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5456850107145046,
+      "cells": 400,
+      "volume_fraction": 0.390625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5447005195259227,
+      "cells": 401,
+      "volume_fraction": 0.3916015625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5433782758116342,
+      "cells": 402,
+      "volume_fraction": 0.392578125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5430152616962861,
+      "cells": 403,
+      "volume_fraction": 0.3935546875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5427841889408825,
+      "cells": 404,
+      "volume_fraction": 0.39453125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5416246038380325,
+      "cells": 405,
+      "volume_fraction": 0.3955078125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5414138076238447,
+      "cells": 406,
+      "volume_fraction": 0.396484375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5413729087817775,
+      "cells": 407,
+      "volume_fraction": 0.3974609375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5387805435326469,
+      "cells": 408,
+      "volume_fraction": 0.3984375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.538502420192478,
+      "cells": 409,
+      "volume_fraction": 0.3994140625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    }
+  ],
+  "valid_count": 0,
+  "stress_feasible_count": 0,
+  "minimum_regional_ks": null
+}

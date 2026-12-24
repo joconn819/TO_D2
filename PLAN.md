@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.B bracket solid stress.** An exhaustive
+planar threshold sweep checks every valid in-budget mask for four saved
+fields. None meets its regional stress bound. The [report](benchmarks/l-bracket-threshold-limits.md#exhaustive-planar-stress-screen)
+records the limits of the threshold rule and the independent Q1 solves.
+
+
 **December 24 checkpoint — Stage 8.F.2 active displacement realization.**
 Independent solid solves at five thresholds on 32×16 and 64×32 meet
 the displacement bound for valid masks, but exceed the volume budget.

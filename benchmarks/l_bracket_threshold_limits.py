@@ -118,9 +118,9 @@ def audit(path, n, nz=0):
     return dict(field=str(path.relative_to(ROOT)), **search(values, anchors, .4))
 
 
-def plane_stress(n, mask, specification):
+def plane_stress(n, mask, specification, model=None):
     """Independent full-modulus Q1 solve on retained plane-stress cells."""
-    model = LBracket(n)
+    model = LBracket(n) if model is None else model
     retained = mask[tuple(model.origins.T)]
     dofs = model.dofs[retained]
     values = np.broadcast_to(model.ke, (len(dofs), 8, 8))

@@ -1,0 +1,1924 @@
+{
+  "field": "docs/assets/data/l-bracket-conservative-refinement-20261216/2d-80/density.csv",
+  "case": "cases/l-bracket-80x80-conservative-stress.json",
+  "active_cells": 4096,
+  "budget_cells": 1638,
+  "candidates": [
+    {
+      "threshold": 0.5666590041613472,
+      "cells": 1451,
+      "volume_fraction": 0.354248046875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5666466722923054,
+      "cells": 1452,
+      "volume_fraction": 0.3544921875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5665913312569798,
+      "cells": 1453,
+      "volume_fraction": 0.354736328125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5665047954486414,
+      "cells": 1454,
+      "volume_fraction": 0.35498046875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5664452621613781,
+      "cells": 1455,
+      "volume_fraction": 0.355224609375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5664042674223687,
+      "cells": 1456,
+      "volume_fraction": 0.35546875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5659421335881245,
+      "cells": 1457,
+      "volume_fraction": 0.355712890625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5657718553270044,
+      "cells": 1458,
+      "volume_fraction": 0.35595703125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5656541249840791,
+      "cells": 1458,
+      "volume_fraction": 0.35595703125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5655640948584646,
+      "cells": 1459,
+      "volume_fraction": 0.356201171875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5654520874315372,
+      "cells": 1460,
+      "volume_fraction": 0.3564453125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5653971272499614,
+      "cells": 1461,
+      "volume_fraction": 0.356689453125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5653205000463909,
+      "cells": 1462,
+      "volume_fraction": 0.35693359375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5653196905224431,
+      "cells": 1463,
+      "volume_fraction": 0.357177734375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5652970151309868,
+      "cells": 1464,
+      "volume_fraction": 0.357421875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5652921144084846,
+      "cells": 1465,
+      "volume_fraction": 0.357666015625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5652438138533853,
+      "cells": 1466,
+      "volume_fraction": 0.35791015625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5651680244574481,
+      "cells": 1467,
+      "volume_fraction": 0.358154296875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5650616916114344,
+      "cells": 1468,
+      "volume_fraction": 0.3583984375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5649585397197651,
+      "cells": 1469,
+      "volume_fraction": 0.358642578125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.564864303350948,
+      "cells": 1470,
+      "volume_fraction": 0.35888671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5644942881714207,
+      "cells": 1471,
+      "volume_fraction": 0.359130859375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5644666191582136,
+      "cells": 1472,
+      "volume_fraction": 0.359375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5644380787857112,
+      "cells": 1473,
+      "volume_fraction": 0.359619140625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5643987978241497,
+      "cells": 1474,
+      "volume_fraction": 0.35986328125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.564227257223919,
+      "cells": 1475,
+      "volume_fraction": 0.360107421875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.564112270541939,
+      "cells": 1476,
+      "volume_fraction": 0.3603515625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5641119540080419,
+      "cells": 1477,
+      "volume_fraction": 0.360595703125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5640202722998309,
+      "cells": 1478,
+      "volume_fraction": 0.36083984375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5639926468025085,
+      "cells": 1479,
+      "volume_fraction": 0.361083984375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5639213158196807,
+      "cells": 1480,
+      "volume_fraction": 0.361328125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5638989602303068,
+      "cells": 1481,
+      "volume_fraction": 0.361572265625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5638920675586048,
+      "cells": 1482,
+      "volume_fraction": 0.36181640625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5638838138937302,
+      "cells": 1483,
+      "volume_fraction": 0.362060546875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5638792624752307,
+      "cells": 1484,
+      "volume_fraction": 0.3623046875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5638280843383553,
+      "cells": 1485,
+      "volume_fraction": 0.362548828125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5635430684849756,
+      "cells": 1486,
+      "volume_fraction": 0.36279296875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.563422673863211,
+      "cells": 1487,
+      "volume_fraction": 0.363037109375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5631963657402057,
+      "cells": 1488,
+      "volume_fraction": 0.36328125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5630313145980392,
+      "cells": 1489,
+      "volume_fraction": 0.363525390625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5630013404843257,
+      "cells": 1490,
+      "volume_fraction": 0.36376953125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5629911287632465,
+      "cells": 1491,
+      "volume_fraction": 0.364013671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5628911039454685,
+      "cells": 1492,
+      "volume_fraction": 0.3642578125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5627447590889623,
+      "cells": 1493,
+      "volume_fraction": 0.364501953125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5625939264036399,
+      "cells": 1494,
+      "volume_fraction": 0.36474609375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5625724018809604,
+      "cells": 1495,
+      "volume_fraction": 0.364990234375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5625681043459884,
+      "cells": 1496,
+      "volume_fraction": 0.365234375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5624789297844823,
+      "cells": 1497,
+      "volume_fraction": 0.365478515625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5623790019358107,
+      "cells": 1498,
+      "volume_fraction": 0.36572265625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5621641889366759,
+      "cells": 1499,
+      "volume_fraction": 0.365966796875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5619191725349657,
+      "cells": 1500,
+      "volume_fraction": 0.3662109375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5616881041358733,
+      "cells": 1501,
+      "volume_fraction": 0.366455078125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5616199571265131,
+      "cells": 1502,
+      "volume_fraction": 0.36669921875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5614589640852455,
+      "cells": 1503,
+      "volume_fraction": 0.366943359375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5614283689888911,
+      "cells": 1504,
+      "volume_fraction": 0.3671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5612649466326157,
+      "cells": 1505,
+      "volume_fraction": 0.367431640625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5611898121270061,
+      "cells": 1506,
+      "volume_fraction": 0.36767578125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5611285456651369,
+      "cells": 1507,
+      "volume_fraction": 0.367919921875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5608631129635977,
+      "cells": 1508,
+      "volume_fraction": 0.3681640625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5607413685871878,
+      "cells": 1509,
+      "volume_fraction": 0.368408203125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5606949806454462,
+      "cells": 1510,
+      "volume_fraction": 0.36865234375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5606696286530722,
+      "cells": 1511,
+      "volume_fraction": 0.368896484375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5605450068852924,
+      "cells": 1512,
+      "volume_fraction": 0.369140625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5604019138799957,
+      "cells": 1513,
+      "volume_fraction": 0.369384765625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5603029809421316,
+      "cells": 1514,
+      "volume_fraction": 0.36962890625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5601153191869256,
+      "cells": 1515,
+      "volume_fraction": 0.369873046875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5600009803700866,
+      "cells": 1516,
+      "volume_fraction": 0.3701171875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5599434732683045,
+      "cells": 1517,
+      "volume_fraction": 0.370361328125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.559859980883961,
+      "cells": 1518,
+      "volume_fraction": 0.37060546875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5598196046502266,
+      "cells": 1519,
+      "volume_fraction": 0.370849609375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5597141004658537,
+      "cells": 1520,
+      "volume_fraction": 0.37109375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5596569837906925,
+      "cells": 1521,
+      "volume_fraction": 0.371337890625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.559461647393328,
+      "cells": 1522,
+      "volume_fraction": 0.37158203125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5594151808505586,
+      "cells": 1523,
+      "volume_fraction": 0.371826171875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5593504088070276,
+      "cells": 1524,
+      "volume_fraction": 0.3720703125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.55897126589914,
+      "cells": 1525,
+      "volume_fraction": 0.372314453125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.558646646376254,
+      "cells": 1526,
+      "volume_fraction": 0.37255859375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5586053319590452,
+      "cells": 1527,
+      "volume_fraction": 0.372802734375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5585575674968041,
+      "cells": 1528,
+      "volume_fraction": 0.373046875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5584739237078228,
+      "cells": 1529,
+      "volume_fraction": 0.373291015625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5581794132597329,
+      "cells": 1530,
+      "volume_fraction": 0.37353515625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5581679310521692,
+      "cells": 1531,
+      "volume_fraction": 0.373779296875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5578030423599273,
+      "cells": 1532,
+      "volume_fraction": 0.3740234375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5577734902894543,
+      "cells": 1533,
+      "volume_fraction": 0.374267578125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5576454313465623,
+      "cells": 1534,
+      "volume_fraction": 0.37451171875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5576277968883185,
+      "cells": 1535,
+      "volume_fraction": 0.374755859375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5573826297454393,
+      "cells": 1536,
+      "volume_fraction": 0.375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5569792319272088,
+      "cells": 1537,
+      "volume_fraction": 0.375244140625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5568867255441956,
+      "cells": 1538,
+      "volume_fraction": 0.37548828125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5567486469212141,
+      "cells": 1539,
+      "volume_fraction": 0.375732421875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5567469696127088,
+      "cells": 1540,
+      "volume_fraction": 0.3759765625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5565600278558948,
+      "cells": 1541,
+      "volume_fraction": 0.376220703125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5564937653057693,
+      "cells": 1542,
+      "volume_fraction": 0.37646484375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5561188860967289,
+      "cells": 1543,
+      "volume_fraction": 0.376708984375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5556345063602328,
+      "cells": 1544,
+      "volume_fraction": 0.376953125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5556291468344269,
+      "cells": 1545,
+      "volume_fraction": 0.377197265625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5550517353500906,
+      "cells": 1546,
+      "volume_fraction": 0.37744140625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5550464100015475,
+      "cells": 1547,
+      "volume_fraction": 0.377685546875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.554737342348553,
+      "cells": 1548,
+      "volume_fraction": 0.3779296875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 3"
+    },
+    {
+      "threshold": 0.5546922944207446,
+      "cells": 1549,
+      "volume_fraction": 0.378173828125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5539653579243051,
+      "cells": 1550,
+      "volume_fraction": 0.37841796875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5539044821909775,
+      "cells": 1551,
+      "volume_fraction": 0.378662109375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5535337865816711,
+      "cells": 1552,
+      "volume_fraction": 0.37890625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5532099999094658,
+      "cells": 1553,
+      "volume_fraction": 0.379150390625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5530760749244297,
+      "cells": 1554,
+      "volume_fraction": 0.37939453125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5528544593229596,
+      "cells": 1555,
+      "volume_fraction": 0.379638671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5526614860712867,
+      "cells": 1556,
+      "volume_fraction": 0.3798828125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5522998734397643,
+      "cells": 1557,
+      "volume_fraction": 0.380126953125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5520804963094089,
+      "cells": 1558,
+      "volume_fraction": 0.38037109375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5519805076014052,
+      "cells": 1559,
+      "volume_fraction": 0.380615234375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5519480797213527,
+      "cells": 1560,
+      "volume_fraction": 0.380859375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5517511784090197,
+      "cells": 1561,
+      "volume_fraction": 0.381103515625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5515939110408281,
+      "cells": 1562,
+      "volume_fraction": 0.38134765625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5515907744717495,
+      "cells": 1563,
+      "volume_fraction": 0.381591796875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.551440739631225,
+      "cells": 1564,
+      "volume_fraction": 0.3818359375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5507898707378186,
+      "cells": 1565,
+      "volume_fraction": 0.382080078125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5506779398713277,
+      "cells": 1566,
+      "volume_fraction": 0.38232421875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5506078017055481,
+      "cells": 1567,
+      "volume_fraction": 0.382568359375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.550055604287718,
+      "cells": 1568,
+      "volume_fraction": 0.3828125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5499219588915176,
+      "cells": 1569,
+      "volume_fraction": 0.383056640625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5493503852025658,
+      "cells": 1570,
+      "volume_fraction": 0.38330078125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.549163151669208,
+      "cells": 1571,
+      "volume_fraction": 0.383544921875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5490006443477219,
+      "cells": 1572,
+      "volume_fraction": 0.3837890625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5488867306584085,
+      "cells": 1573,
+      "volume_fraction": 0.384033203125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5486287452439254,
+      "cells": 1574,
+      "volume_fraction": 0.38427734375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5485972508753341,
+      "cells": 1575,
+      "volume_fraction": 0.384521484375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.548285188928436,
+      "cells": 1576,
+      "volume_fraction": 0.384765625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5482110756476538,
+      "cells": 1577,
+      "volume_fraction": 0.385009765625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5481714126374718,
+      "cells": 1578,
+      "volume_fraction": 0.38525390625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5479534377928282,
+      "cells": 1579,
+      "volume_fraction": 0.385498046875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5477947658818587,
+      "cells": 1580,
+      "volume_fraction": 0.3857421875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5472940030375758,
+      "cells": 1581,
+      "volume_fraction": 0.385986328125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5472151891651568,
+      "cells": 1582,
+      "volume_fraction": 0.38623046875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5470765996873788,
+      "cells": 1583,
+      "volume_fraction": 0.386474609375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.546997909642356,
+      "cells": 1584,
+      "volume_fraction": 0.38671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.546984981931374,
+      "cells": 1585,
+      "volume_fraction": 0.386962890625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5467544241587831,
+      "cells": 1586,
+      "volume_fraction": 0.38720703125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5464026988050417,
+      "cells": 1587,
+      "volume_fraction": 0.387451171875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5463327721794872,
+      "cells": 1588,
+      "volume_fraction": 0.3876953125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5458912305366416,
+      "cells": 1589,
+      "volume_fraction": 0.387939453125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5458722011178375,
+      "cells": 1590,
+      "volume_fraction": 0.38818359375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5456141325453169,
+      "cells": 1591,
+      "volume_fraction": 0.388427734375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5454708975595529,
+      "cells": 1592,
+      "volume_fraction": 0.388671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5451955563908651,
+      "cells": 1592,
+      "volume_fraction": 0.388671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.545075503606077,
+      "cells": 1593,
+      "volume_fraction": 0.388916015625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5450686896768615,
+      "cells": 1594,
+      "volume_fraction": 0.38916015625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5448835457878254,
+      "cells": 1595,
+      "volume_fraction": 0.389404296875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5448444956792026,
+      "cells": 1596,
+      "volume_fraction": 0.3896484375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5446866098009461,
+      "cells": 1597,
+      "volume_fraction": 0.389892578125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5446728156156465,
+      "cells": 1598,
+      "volume_fraction": 0.39013671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5443655816113813,
+      "cells": 1599,
+      "volume_fraction": 0.390380859375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.544308420047147,
+      "cells": 1600,
+      "volume_fraction": 0.390625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5442983382148258,
+      "cells": 1601,
+      "volume_fraction": 0.390869140625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5441780453765033,
+      "cells": 1602,
+      "volume_fraction": 0.39111328125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5441619252451714,
+      "cells": 1603,
+      "volume_fraction": 0.391357421875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5439838053587087,
+      "cells": 1604,
+      "volume_fraction": 0.3916015625,
+      "status": "valid",
+      "compliance": 17704.900752654452,
+      "free_residual": 1.254430727181125e-10,
+      "force_imbalance": 4.166702096578392e-10,
+      "sampled_area": 0.20234375,
+      "sampled_peak": 1575.6643271717935,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1575.6764787651505,
+        "sampled_extreme": 1575.6643271717935,
+        "sample_count": 5180,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 56.589567918391694,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5430306554714709,
+      "cells": 1605,
+      "volume_fraction": 0.391845703125,
+      "status": "valid",
+      "compliance": 17695.051007216112,
+      "free_residual": 1.2955454745017382e-10,
+      "force_imbalance": 4.429383497255373e-10,
+      "sampled_area": 0.2025,
+      "sampled_peak": 1575.6795133299652,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1575.6912968787908,
+        "sampled_extreme": 1575.6795133299652,
+        "sample_count": 5184,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 56.590111388067214,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5429596876049615,
+      "cells": 1606,
+      "volume_fraction": 0.39208984375,
+      "status": "valid",
+      "compliance": 17695.04410391684,
+      "free_residual": 1.1280102598925765e-10,
+      "force_imbalance": 4.422179866127785e-10,
+      "sampled_area": 0.2025,
+      "sampled_peak": 1575.6795183281242,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1575.691301753665,
+        "sampled_extreme": 1575.6795183281242,
+        "sample_count": 5184,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 56.590111566858276,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5427388149137186,
+      "cells": 1607,
+      "volume_fraction": 0.392333984375,
+      "status": "valid",
+      "compliance": 17445.2926116831,
+      "free_residual": 1.2770052087473127e-10,
+      "force_imbalance": 4.3599715752108954e-10,
+      "sampled_area": 0.20265625,
+      "sampled_peak": 1591.30450229199,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.30450229199,
+        "sampled_extreme": 1591.30450229199,
+        "sample_count": 5188,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.162741878405555,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5425532999726549,
+      "cells": 1608,
+      "volume_fraction": 0.392578125,
+      "status": "valid",
+      "compliance": 17319.64119081352,
+      "free_residual": 1.2148402147684454e-10,
+      "force_imbalance": 4.3016928368782886e-10,
+      "sampled_area": 0.2028125,
+      "sampled_peak": 1591.304502284177,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.304502284177,
+        "sampled_extreme": 1591.304502284177,
+        "sample_count": 5192,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16274187811901,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5424724437146432,
+      "cells": 1609,
+      "volume_fraction": 0.392822265625,
+      "status": "valid",
+      "compliance": 17319.641190813552,
+      "free_residual": 1.228855895241341e-10,
+      "force_imbalance": 4.302718041074182e-10,
+      "sampled_area": 0.20296875,
+      "sampled_peak": 1591.3045022841757,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.3045022841757,
+        "sampled_extreme": 1591.3045022841757,
+        "sample_count": 5196,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16274187811896,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5422513825082604,
+      "cells": 1610,
+      "volume_fraction": 0.39306640625,
+      "status": "valid",
+      "compliance": 17319.62828656271,
+      "free_residual": 1.1354465198907146e-10,
+      "force_imbalance": 4.4202802151536525e-10,
+      "sampled_area": 0.20296875,
+      "sampled_peak": 1591.304502287306,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.304502287306,
+        "sampled_extreme": 1591.304502287306,
+        "sample_count": 5196,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16274187823376,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5418163239048156,
+      "cells": 1611,
+      "volume_fraction": 0.393310546875,
+      "status": "valid",
+      "compliance": 17319.62806863807,
+      "free_residual": 1.15051225990583e-10,
+      "force_imbalance": 4.425717354321992e-10,
+      "sampled_area": 0.20296875,
+      "sampled_peak": 1591.3045022797655,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.3045022797655,
+        "sampled_extreme": 1591.3045022797655,
+        "sample_count": 5196,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16274187795721,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5417447705551174,
+      "cells": 1612,
+      "volume_fraction": 0.3935546875,
+      "status": "valid",
+      "compliance": 17319.628068638118,
+      "free_residual": 1.2765574791580013e-10,
+      "force_imbalance": 4.4270166296594535e-10,
+      "sampled_area": 0.203125,
+      "sampled_peak": 1591.304502279763,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.304502279763,
+        "sampled_extreme": 1591.304502279763,
+        "sample_count": 5200,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16274187795712,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5416945678232609,
+      "cells": 1613,
+      "volume_fraction": 0.393798828125,
+      "status": "valid",
+      "compliance": 17319.628068638103,
+      "free_residual": 1.2586669745480546e-10,
+      "force_imbalance": 4.425677937355938e-10,
+      "sampled_area": 0.20328125,
+      "sampled_peak": 1591.3045022797646,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.3045022797646,
+        "sampled_extreme": 1591.3045022797646,
+        "sample_count": 5204,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.162741877957174,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5413344186098321,
+      "cells": 1614,
+      "volume_fraction": 0.39404296875,
+      "status": "valid",
+      "compliance": 17312.84950896809,
+      "free_residual": 1.1417963147478039e-10,
+      "force_imbalance": 4.4244299242473103e-10,
+      "sampled_area": 0.2034375,
+      "sampled_peak": 1591.3043223096674,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.3043223096674,
+        "sampled_extreme": 1591.3043223096674,
+        "sample_count": 5208,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16273527736734,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5413127756786781,
+      "cells": 1615,
+      "volume_fraction": 0.394287109375,
+      "status": "valid",
+      "compliance": 17312.849508968,
+      "free_residual": 1.2730644805590057e-10,
+      "force_imbalance": 4.424463080219267e-10,
+      "sampled_area": 0.20359375,
+      "sampled_peak": 1591.3043223096718,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.3043223096718,
+        "sampled_extreme": 1591.3043223096718,
+        "sample_count": 5212,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.162735277367496,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5410630802013581,
+      "cells": 1616,
+      "volume_fraction": 0.39453125,
+      "status": "valid",
+      "compliance": 17312.84950896801,
+      "free_residual": 1.250350680682058e-10,
+      "force_imbalance": 4.423259056544868e-10,
+      "sampled_area": 0.20375,
+      "sampled_peak": 1591.3043223096715,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.3043223096715,
+        "sampled_extreme": 1591.3043223096715,
+        "sample_count": 5216,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16273527736749,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5403974000989663,
+      "cells": 1617,
+      "volume_fraction": 0.394775390625,
+      "status": "valid",
+      "compliance": 17312.849508968065,
+      "free_residual": 1.1649981003226976e-10,
+      "force_imbalance": 4.4245977268342183e-10,
+      "sampled_area": 0.20390625,
+      "sampled_peak": 1591.3043223096706,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.3043223096706,
+        "sampled_extreme": 1591.3043223096706,
+        "sample_count": 5220,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16273527736745,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5402683062332646,
+      "cells": 1618,
+      "volume_fraction": 0.39501953125,
+      "status": "valid",
+      "compliance": 17301.426464696575,
+      "free_residual": 1.059197658574139e-10,
+      "force_imbalance": 4.4017573623543715e-10,
+      "sampled_area": 0.2040625,
+      "sampled_peak": 1591.304322315687,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.304322315687,
+        "sampled_extreme": 1591.304322315687,
+        "sample_count": 5224,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16273527758811,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5400339460986694,
+      "cells": 1619,
+      "volume_fraction": 0.395263671875,
+      "status": "valid",
+      "compliance": 17295.095946304446,
+      "free_residual": 1.1883574385288838e-10,
+      "force_imbalance": 4.4219143103000774e-10,
+      "sampled_area": 0.2040625,
+      "sampled_peak": 1591.3045185141832,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.3045185141832,
+        "sampled_extreme": 1591.3045185141832,
+        "sample_count": 5224,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.1627424733713,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5397106124501254,
+      "cells": 1620,
+      "volume_fraction": 0.3955078125,
+      "status": "valid",
+      "compliance": 17282.915537856505,
+      "free_residual": 1.1747972965783188e-10,
+      "force_imbalance": 4.2256310109879425e-10,
+      "sampled_area": 0.20421875,
+      "sampled_peak": 1591.3045184982755,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.3045184982755,
+        "sampled_extreme": 1591.3045184982755,
+        "sample_count": 5228,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16274247278787,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5393179569284365,
+      "cells": 1621,
+      "volume_fraction": 0.395751953125,
+      "status": "valid",
+      "compliance": 17282.915537856516,
+      "free_residual": 1.2391448131625512e-10,
+      "force_imbalance": 4.2253203839497335e-10,
+      "sampled_area": 0.204375,
+      "sampled_peak": 1591.3045184982768,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.3045184982768,
+        "sampled_extreme": 1591.3045184982768,
+        "sample_count": 5232,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16274247278792,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5392854577201734,
+      "cells": 1622,
+      "volume_fraction": 0.39599609375,
+      "status": "valid",
+      "compliance": 17282.915537856472,
+      "free_residual": 1.1424935270959988e-10,
+      "force_imbalance": 4.2254938441413186e-10,
+      "sampled_area": 0.20453125,
+      "sampled_peak": 1591.3045184982755,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.3045184982755,
+        "sampled_extreme": 1591.3045184982755,
+        "sample_count": 5236,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.16274247278787,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5392102303056353,
+      "cells": 1623,
+      "volume_fraction": 0.396240234375,
+      "status": "valid",
+      "compliance": 17178.24646302963,
+      "free_residual": 1.1399759402281035e-10,
+      "force_imbalance": 4.211412213144697e-10,
+      "sampled_area": 0.2046875,
+      "sampled_peak": 1591.1162490306826,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.1162490306826,
+        "sampled_extreme": 1591.1162490306826,
+        "sample_count": 5240,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.15583749493801,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5391111406685686,
+      "cells": 1624,
+      "volume_fraction": 0.396484375,
+      "status": "valid",
+      "compliance": 17178.24646302962,
+      "free_residual": 1.1568352490594179e-10,
+      "force_imbalance": 4.211586973692512e-10,
+      "sampled_area": 0.20484375,
+      "sampled_peak": 1591.1162490306824,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.1162490306824,
+        "sampled_extreme": 1591.1162490306824,
+        "sample_count": 5244,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.155837494938005,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5388465612035322,
+      "cells": 1625,
+      "volume_fraction": 0.396728515625,
+      "status": "valid",
+      "compliance": 17166.31683496098,
+      "free_residual": 1.324537299404749e-10,
+      "force_imbalance": 4.158497836076197e-10,
+      "sampled_area": 0.205,
+      "sampled_peak": 1591.1162490144582,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.1162490144582,
+        "sampled_extreme": 1591.1162490144582,
+        "sample_count": 5248,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.15583749434297,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5385017251858282,
+      "cells": 1626,
+      "volume_fraction": 0.39697265625,
+      "status": "valid",
+      "compliance": 17120.37979213457,
+      "free_residual": 1.1805351566214915e-10,
+      "force_imbalance": 4.111563971659469e-10,
+      "sampled_area": 0.20515625,
+      "sampled_peak": 1591.116265622931,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.116265622931,
+        "sampled_extreme": 1591.116265622931,
+        "sample_count": 5252,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.15583810347592,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5380650098181845,
+      "cells": 1627,
+      "volume_fraction": 0.397216796875,
+      "status": "valid",
+      "compliance": 17120.37979213457,
+      "free_residual": 1.242167751832613e-10,
+      "force_imbalance": 4.112683981917052e-10,
+      "sampled_area": 0.2053125,
+      "sampled_peak": 1591.1162656229383,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.1162656229383,
+        "sampled_extreme": 1591.1162656229383,
+        "sample_count": 5256,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.155838103476185,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5380482748774611,
+      "cells": 1627,
+      "volume_fraction": 0.397216796875,
+      "status": "valid",
+      "compliance": 17120.37979213457,
+      "free_residual": 1.242167751832613e-10,
+      "force_imbalance": 4.112683981917052e-10,
+      "sampled_area": 0.2053125,
+      "sampled_peak": 1591.1162656229383,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.1162656229383,
+        "sampled_extreme": 1591.1162656229383,
+        "sample_count": 5256,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.155838103476185,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5378810336278746,
+      "cells": 1628,
+      "volume_fraction": 0.3974609375,
+      "status": "valid",
+      "compliance": 17120.379792134518,
+      "free_residual": 1.1472033641243939e-10,
+      "force_imbalance": 4.112360090967803e-10,
+      "sampled_area": 0.20546875,
+      "sampled_peak": 1591.1162656229344,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.1162656229344,
+        "sampled_extreme": 1591.1162656229344,
+        "sample_count": 5260,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.15583810347604,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5377386023146155,
+      "cells": 1629,
+      "volume_fraction": 0.397705078125,
+      "status": "valid",
+      "compliance": 17118.923494617786,
+      "free_residual": 1.203281897465218e-10,
+      "force_imbalance": 4.142511367261825e-10,
+      "sampled_area": 0.205625,
+      "sampled_peak": 1591.1155819581063,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.1155819581063,
+        "sampled_extreme": 1591.1155819581063,
+        "sample_count": 5264,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.15581302935991,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5376962678579468,
+      "cells": 1630,
+      "volume_fraction": 0.39794921875,
+      "status": "valid",
+      "compliance": 17118.923494617862,
+      "free_residual": 1.2045510651255298e-10,
+      "force_imbalance": 4.1417276977014503e-10,
+      "sampled_area": 0.20578125,
+      "sampled_peak": 1591.1155819581002,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.1155819581002,
+        "sampled_extreme": 1591.1155819581002,
+        "sample_count": 5268,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.155813029359685,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.53757037066583,
+      "cells": 1631,
+      "volume_fraction": 0.398193359375,
+      "status": "valid",
+      "compliance": 16998.73900161549,
+      "free_residual": 1.2930836146202092e-10,
+      "force_imbalance": 4.1785455621152697e-10,
+      "sampled_area": 0.2059375,
+      "sampled_peak": 1591.1155809917714,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.1155809917714,
+        "sampled_extreme": 1591.1155809917714,
+        "sample_count": 5272,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.15581299391857,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5375243584290235,
+      "cells": 1632,
+      "volume_fraction": 0.3984375,
+      "status": "valid",
+      "compliance": 16820.44451428826,
+      "free_residual": 1.2064616635159435e-10,
+      "force_imbalance": 4.085077155112751e-10,
+      "sampled_area": 0.20609375,
+      "sampled_peak": 1591.095666896016,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.095666896016,
+        "sampled_extreme": 1591.095666896016,
+        "sample_count": 5276,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.155082623817414,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5374252078849248,
+      "cells": 1633,
+      "volume_fraction": 0.398681640625,
+      "status": "valid",
+      "compliance": 16794.739330275625,
+      "free_residual": 1.2862111152136053e-10,
+      "force_imbalance": 4.2411894036254955e-10,
+      "sampled_area": 0.20625,
+      "sampled_peak": 1591.0956669212226,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.0956669212226,
+        "sampled_extreme": 1591.0956669212226,
+        "sample_count": 5280,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.155082624741894,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5371765423780567,
+      "cells": 1634,
+      "volume_fraction": 0.39892578125,
+      "status": "valid",
+      "compliance": 16789.453488199142,
+      "free_residual": 1.4890844057249466e-10,
+      "force_imbalance": 4.297565539612621e-10,
+      "sampled_area": 0.20640625,
+      "sampled_peak": 1591.0956669208501,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.0956669208501,
+        "sampled_extreme": 1591.0956669208501,
+        "sample_count": 5284,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.15508262472824,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5371499559435994,
+      "cells": 1635,
+      "volume_fraction": 0.399169921875,
+      "status": "valid",
+      "compliance": 16696.28769061094,
+      "free_residual": 1.5418978991867055e-10,
+      "force_imbalance": 4.197054257035375e-10,
+      "sampled_area": 0.2065625,
+      "sampled_peak": 1591.0956669120487,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.0956669120487,
+        "sampled_extreme": 1591.0956669120487,
+        "sample_count": 5288,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.15508262440544,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5370468298308344,
+      "cells": 1636,
+      "volume_fraction": 0.3994140625,
+      "status": "valid",
+      "compliance": 16635.549825378766,
+      "free_residual": 1.120677057343362e-10,
+      "force_imbalance": 3.9955703125020757e-10,
+      "sampled_area": 0.20671875,
+      "sampled_peak": 1591.0956668839985,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.0956668839985,
+        "sampled_extreme": 1591.0956668839985,
+        "sample_count": 5292,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.155082623376664,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5369023553344494,
+      "cells": 1637,
+      "volume_fraction": 0.399658203125,
+      "status": "valid",
+      "compliance": 16635.549825378755,
+      "free_residual": 1.1968787578258252e-10,
+      "force_imbalance": 3.9948099520411595e-10,
+      "sampled_area": 0.206875,
+      "sampled_peak": 1591.0956668839972,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.0956668839972,
+        "sampled_extreme": 1591.0956668839972,
+        "sample_count": 5296,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.155082623376614,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.536747145365554,
+      "cells": 1638,
+      "volume_fraction": 0.39990234375,
+      "status": "valid",
+      "compliance": 16635.54982537166,
+      "free_residual": 1.2150710298644625e-10,
+      "force_imbalance": 3.9948385584788443e-10,
+      "sampled_area": 0.20703125,
+      "sampled_peak": 1591.0956668839958,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "conservative_maximum",
+        "ks_parameter": 2.0,
+        "value": 1591.0956668839958,
+        "sampled_extreme": 1591.0956668839958,
+        "sample_count": 5300,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 57.155082623376565,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    }
+  ],
+  "valid_count": 36,
+  "stress_feasible_count": 0,
+  "minimum_regional_ks": 1575.6764787651505
+}

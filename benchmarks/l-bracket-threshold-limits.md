@@ -71,3 +71,34 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 DEAL_II_NUM_THREADS=1 KOKKOS_NUM
 timeout 180 build/reference-venv/bin/python benchmarks/l_bracket_threshold_limits.py \
   --executable build/repo-serial/projection-bin/topd2
 ```
+
+## Exhaustive planar stress screen
+
+The [new sweep](../docs/assets/data/bracket-threshold-stress-20261224/)
+solves the full-modulus plane-stress problem for every valid in-budget
+inclusive threshold in the archived 40² normalized and 40², 80², 160²
+conservative fields. It uses the same support/load attachments and planar
+profile checks as the earlier search. Isolated islands count toward area.
+The stress response uses each case's original aggregation and region.
+
+| Field | In-budget connected levels | Valid profiles | Minimum regional KS |
+|---|---:|---:|---:|
+| Normalized 40² | 36 | 13 | 1093.01 |
+| Conservative 40² | 34 | 0 | — |
+| Conservative 80² | 191 | 36 | 1575.68 |
+| Conservative 160² | 753 | 164 | 1730.60 |
+
+The bound is 32.7189. No valid candidate satisfies it. The normalized
+aggregate and conservative aggregate have different meanings, and neither
+screen bounds continuous stress. These results apply to the saved fields
+and the specified threshold and attachment rules. Geometry editing or
+reoptimization can change the outcome.
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+for n in 40 80 160; do
+  timeout 600 python3 benchmarks/check_bracket_threshold_stress.py --grid "$n" --output OUT
+done
+python3 tests/test_bracket_threshold_stress.py
+```

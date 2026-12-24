@@ -1,0 +1,471 @@
+{
+  "field": "docs/assets/data/l-bracket-native-stress-normalized-20261216/40x40/density.csv",
+  "case": "cases/l-bracket-40x40-ks-stress-feasible.json",
+  "active_cells": 1024,
+  "budget_cells": 409,
+  "candidates": [
+    {
+      "threshold": 0.5946441425919976,
+      "cells": 374,
+      "volume_fraction": 0.365234375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5941925819017296,
+      "cells": 375,
+      "volume_fraction": 0.3662109375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5939073357330797,
+      "cells": 376,
+      "volume_fraction": 0.3671875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5934896831562179,
+      "cells": 377,
+      "volume_fraction": 0.3681640625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5916877668678001,
+      "cells": 378,
+      "volume_fraction": 0.369140625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5907102900838875,
+      "cells": 379,
+      "volume_fraction": 0.3701171875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5899978029164465,
+      "cells": 380,
+      "volume_fraction": 0.37109375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5899284688432348,
+      "cells": 381,
+      "volume_fraction": 0.3720703125,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5892084433831933,
+      "cells": 382,
+      "volume_fraction": 0.373046875,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5890496143329779,
+      "cells": 383,
+      "volume_fraction": 0.3740234375,
+      "status": "valid",
+      "compliance": 9235.685768811578,
+      "free_residual": 1.9615007678316536e-11,
+      "force_imbalance": 6.101018001729938e-11,
+      "sampled_area": 0.19140625,
+      "sampled_peak": 1096.5634298796454,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.008081818156,
+        "sampled_extreme": 1096.5634298796454,
+        "sample_count": 1225,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.88720421408017,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5873805350906766,
+      "cells": 384,
+      "volume_fraction": 0.375,
+      "status": "valid",
+      "compliance": 9234.244375401813,
+      "free_residual": 2.5523219374479375e-11,
+      "force_imbalance": 7.125111988691043e-11,
+      "sampled_area": 0.19203125,
+      "sampled_peak": 1096.5629309138246,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.0059528590416,
+        "sampled_extreme": 1096.5629309138246,
+        "sample_count": 1229,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.887126132298164,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5873386068303852,
+      "cells": 385,
+      "volume_fraction": 0.3759765625,
+      "status": "valid",
+      "compliance": 9093.994274371611,
+      "free_residual": 2.2036084261894872e-11,
+      "force_imbalance": 6.848171703436025e-11,
+      "sampled_area": 0.19265625,
+      "sampled_peak": 1096.7630813446954,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.2044785931132,
+        "sampled_extreme": 1096.7630813446954,
+        "sample_count": 1233,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.894407269350914,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5863324858951808,
+      "cells": 386,
+      "volume_fraction": 0.376953125,
+      "status": "valid",
+      "compliance": 9093.993483060338,
+      "free_residual": 2.1499886535762704e-11,
+      "force_imbalance": 6.884474148084537e-11,
+      "sampled_area": 0.193125,
+      "sampled_peak": 1096.7630810827236,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.2032632637147,
+        "sampled_extreme": 1096.7630810827236,
+        "sample_count": 1236,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.89436269588563,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5856454852635952,
+      "cells": 387,
+      "volume_fraction": 0.3779296875,
+      "status": "valid",
+      "compliance": 9069.781834408252,
+      "free_residual": 2.022408182493749e-11,
+      "force_imbalance": 6.862656714107015e-11,
+      "sampled_area": 0.19359375,
+      "sampled_peak": 1096.7664070699352,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.2053771291207,
+        "sampled_extreme": 1096.7664070699352,
+        "sample_count": 1239,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.894440224090246,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5848749068420122,
+      "cells": 388,
+      "volume_fraction": 0.37890625,
+      "status": "valid",
+      "compliance": 9055.905591804603,
+      "free_residual": 2.133565526116411e-11,
+      "force_imbalance": 6.880311045054792e-11,
+      "sampled_area": 0.19359375,
+      "sampled_peak": 1096.7605639126284,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.199533971814,
+        "sampled_extreme": 1096.7605639126284,
+        "sample_count": 1239,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.89422592024007,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5829272255947354,
+      "cells": 389,
+      "volume_fraction": 0.3798828125,
+      "status": "valid",
+      "compliance": 9054.028661596365,
+      "free_residual": 2.0582299230643046e-11,
+      "force_imbalance": 7.922526773754648e-11,
+      "sampled_area": 0.19421875,
+      "sampled_peak": 1096.7576116993826,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.194970153627,
+        "sampled_extreme": 1096.7576116993826,
+        "sample_count": 1243,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.89405853747804,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5821045298300827,
+      "cells": 390,
+      "volume_fraction": 0.380859375,
+      "status": "valid",
+      "compliance": 9037.054261603183,
+      "free_residual": 2.830717572330469e-11,
+      "force_imbalance": 6.136478019896738e-11,
+      "sampled_area": 0.19484375,
+      "sampled_peak": 1096.745599441647,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.181351468807,
+        "sampled_extreme": 1096.745599441647,
+        "sample_count": 1247,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.89355905809761,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5815700562655295,
+      "cells": 391,
+      "volume_fraction": 0.3818359375,
+      "status": "valid",
+      "compliance": 9037.054246139853,
+      "free_residual": 2.218642641696853e-11,
+      "force_imbalance": 5.981559753483591e-11,
+      "sampled_area": 0.19546875,
+      "sampled_peak": 1096.7455994379234,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.17975018269,
+        "sampled_extreme": 1096.7455994379234,
+        "sample_count": 1251,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.89350032926967,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5807896192800704,
+      "cells": 392,
+      "volume_fraction": 0.3828125,
+      "status": "valid",
+      "compliance": 9036.90570361996,
+      "free_residual": 2.6782868642455037e-11,
+      "force_imbalance": 6.387083244941494e-11,
+      "sampled_area": 0.19609375,
+      "sampled_peak": 1096.7456545282835,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.1782091025004,
+        "sampled_extreme": 1096.7456545282835,
+        "sample_count": 1255,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.89344380855651,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.580466882371262,
+      "cells": 393,
+      "volume_fraction": 0.3837890625,
+      "status": "valid",
+      "compliance": 8931.448467106486,
+      "free_residual": 2.2399170440873127e-11,
+      "force_imbalance": 5.881816932090735e-11,
+      "sampled_area": 0.19671875,
+      "sampled_peak": 1096.745654520401,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.176618003379,
+        "sampled_extreme": 1096.745654520401,
+        "sample_count": 1259,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.893385453347186,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5766208339095245,
+      "cells": 394,
+      "volume_fraction": 0.384765625,
+      "status": "valid",
+      "compliance": 8605.238833366759,
+      "free_residual": 2.4954533697202952e-11,
+      "force_imbalance": 7.055105734547156e-11,
+      "sampled_area": 0.19734375,
+      "sampled_peak": 1096.7456545358016,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.1750319746263,
+        "sampled_extreme": 1096.7456545358016,
+        "sample_count": 1263,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.893327284098895,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5752227105232274,
+      "cells": 395,
+      "volume_fraction": 0.3857421875,
+      "status": "valid",
+      "compliance": 8604.843285552417,
+      "free_residual": 1.6819564210287788e-11,
+      "force_imbalance": 6.57502892010881e-11,
+      "sampled_area": 0.19796875,
+      "sampled_peak": 1096.746106658332,
+      "regional_response": {
+        "type": "ks_maximum_von_mises_stress",
+        "aggregation": "volume_normalized_log_mean_exp",
+        "ks_parameter": 2.0,
+        "value": 1093.1739030681715,
+        "sampled_extreme": 1096.746106658332,
+        "sample_count": 1267,
+        "upper_bound": 32.71891177986164,
+        "normalized_residual": 38.893285880284644,
+        "ks_feasible": false,
+        "sampled_extreme_feasible": false
+      }
+    },
+    {
+      "threshold": 0.5748960540505308,
+      "cells": 396,
+      "volume_fraction": 0.38671875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5710923317439142,
+      "cells": 397,
+      "volume_fraction": 0.3876953125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5710271388009074,
+      "cells": 398,
+      "volume_fraction": 0.388671875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5703308105234443,
+      "cells": 399,
+      "volume_fraction": 0.3896484375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5691403284784423,
+      "cells": 400,
+      "volume_fraction": 0.390625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5689259537362011,
+      "cells": 401,
+      "volume_fraction": 0.3916015625,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5687126605235148,
+      "cells": 402,
+      "volume_fraction": 0.392578125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5666507787618132,
+      "cells": 403,
+      "volume_fraction": 0.3935546875,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5659480915724987,
+      "cells": 404,
+      "volume_fraction": 0.39453125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5658413230407836,
+      "cells": 405,
+      "volume_fraction": 0.3955078125,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.564307201653952,
+      "cells": 406,
+      "volume_fraction": 0.396484375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5641588466608269,
+      "cells": 407,
+      "volume_fraction": 0.3974609375,
+      "status": "rejected",
+      "reason": "occupancy must be one edge-connected component; found 2"
+    },
+    {
+      "threshold": 0.5635174144953815,
+      "cells": 408,
+      "volume_fraction": 0.3984375,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    },
+    {
+      "threshold": 0.5592627245458445,
+      "cells": 409,
+      "volume_fraction": 0.3994140625,
+      "status": "rejected",
+      "reason": "boundary has a point contact or non-manifold vertex; separate regions before tracing"
+    }
+  ],
+  "valid_count": 13,
+  "stress_feasible_count": 0,
+  "minimum_regional_ks": 1093.0059528590416
+}

@@ -1444,6 +1444,21 @@
       "reproduce": "python3 benchmarks/check_displacement_solid.py --output OUT.json",
       "limits": "180 s; 4 GiB; one thread",
       "source_revision": "74dcb26a (saved input fields)"
+    },
+    {
+      "run_id": "bracket-threshold-stress-20261224",
+      "cases": [
+        "cases/l-bracket-40x40-ks-stress-feasible.json",
+        "cases/l-bracket-40x40-conservative-stress.json",
+        "cases/l-bracket-80x80-conservative-stress.json",
+        "cases/l-bracket-160x160-conservative-stress.json"
+      ],
+      "report": "benchmarks/l-bracket-threshold-limits.md",
+      "artifacts": "docs/assets/data/bracket-threshold-stress-20261224",
+      "classification": "independent-solid-screen",
+      "reproduce": "See report and benchmarks/check_bracket_threshold_stress.py",
+      "limits": "600 s per grid; 4 GiB; one thread",
+      "source_revision": "60a2828d (saved input fields)"
     }
   ]
 }
