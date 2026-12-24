@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 bilinear area derivative.** [The analytic contour derivative](benchmarks/implicit-heat-discrete-shape.md) passes independent cell and grid checks. Native quadrature differences remain measurable, reaching 9.87e−5 in the nodal area-gradient screen.
+
 **Stage 7 reinitialized evolution.** [Three-step native references](benchmarks/implicit-heat-discrete-shape.md) correct area after each reinitialization. Heat rejects the third reinitialization; elasticity accepts all three. Longer evolution and analytic derivatives remain open.
 
 **Full verification after shape sequences.** [Both suites](benchmarks/full-suite-shape.md) pass 311 Serial and 545 CUDA-build tests. Scientific qualification remains open.

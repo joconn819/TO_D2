@@ -91,3 +91,20 @@ Long-run behavior and topology changes remain open.
 
 [Reinitialized evolution logs](../docs/assets/data/implicit-reinitialized-evolution-20261224/)
 record the trial objectives and area errors.
+
+## Bilinear area derivative reference
+
+The [bilinear area utility](../Geometry/BilinearCutAreaGradient2D.hpp)
+integrates the zero-contour derivative by slicing the Q1 interpolant.
+It rejects a zero-contour saddle and strict nodal zeros. The gradient
+uses the contour integral of `-N_i / |grad phi|`. The test covers
+straight, curved and resolved saddle cells, scale invariance and
+centered differences.
+
+At 17 nodes the analytic-contour area differs from native quadrature
+by 7.13e−7 for heat and 2.42e−6 for elasticity. The largest nodal
+area-gradient differences are 4.39e−5 and 9.87e−5. These differences
+limit substitution for the numerical derivative of the native
+quadrature. The utility differentiates the bilinear geometric area.
+[Focused logs](../docs/assets/data/bilinear-area-gradient-20261224/)
+record the checks.

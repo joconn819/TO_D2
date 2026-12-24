@@ -1249,6 +1249,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^implicit_(heat|elasticity)_reinitialized_evolution$' -V",
       "limits": "17 nodes; three numerical steps; fixed active cells; 300 s test timeout",
       "source_revision": "reinitialized evolution in this change"
+    },
+    {
+      "run_id": "bilinear-area-gradient-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-discrete-shape.md",
+      "artifacts": "docs/assets/data/bilinear-area-gradient-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R '^(bilinear_cut_area_gradient2d|implicit_(heat|elasticity)_shape_sequence_reference)$' -V",
+      "limits": "Strict nodal signs; resolved bilinear contour; 17-node native comparison",
+      "source_revision": "bilinear contour-area derivative in this change"
     }
   ]
 }

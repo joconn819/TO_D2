@@ -117,8 +117,8 @@
       "sha256": "652436c8c1fbb4c3886b69232a1ae7d0ccbda8760e961b5806a5dfa0427cd1c6"
     },
     "benchmarks/implicit-heat-discrete-shape.md": {
-      "bytes": 4505,
-      "sha256": "a5c3dfebcdb364f772e30407d80cdb07c89b45d687dd4990b3a150b2317d059a"
+      "bytes": 5340,
+      "sha256": "2bd944e15de83ed3e9253dd8ab85a6278c76577ad2920ab6baba2db90fbc06ec"
     },
     "benchmarks/implicit-heat-method-comparison.md": {
       "bytes": 1333,
@@ -1035,6 +1035,14 @@
     "docs/assets/data/benchmark-suite-20261216/summary.json": {
       "bytes": 11154,
       "sha256": "52b13728a30ed80051edfe6bc94ab3ea0b3eea0e3bd02fbf1b7b94cee40051f2"
+    },
+    "docs/assets/data/bilinear-area-gradient-20261224/cuda-ctest.log": {
+      "bytes": 3436,
+      "sha256": "f02d42430fd9feffa547ee91bb88c031bf85cdbb6c23c9f9873669a7bf9fb8a7"
+    },
+    "docs/assets/data/bilinear-area-gradient-20261224/serial-ctest.log": {
+      "bytes": 3108,
+      "sha256": "deea50da7dbe9c12ea3d38bfb7c419f789f88f8bc91a7ff507481758a7027975"
     },
     "docs/assets/data/bracket-2d-kkt-volume-correction-20261224/audit.json": {
       "bytes": 6900,
@@ -10274,5 +10282,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "93897130d8e1f4f2ca6508422ef6f023cb9a636aafc103b9e061ab4f519086a6"
+  "spec_sha256": "64cc3b75b6f5cc612f627634e6d0e7375abfba5160a30f191e3e6ac9cfc53b06"
 }

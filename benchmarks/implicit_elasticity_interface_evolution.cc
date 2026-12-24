@@ -1,3 +1,4 @@
+#include "../Geometry/BilinearCutAreaGradient2D.hpp"
 #include "../Geometry/LevelSetReinitialization2D.hpp"
 #include "DiscreteShapeNodalGradient.hpp"
 #include <fstream>
@@ -97,6 +98,17 @@ int main(int argc, char **argv)
                         }
                       return std::array<double,2>{{value,system.inside_area}};
                     });
+                  if (iteration == 0)
+                    {
+                      const auto exact = topd2::geometry::bilinear_grid_area_2d(SampledLevelSet2D(0,2,0,1,nx,ny,values));
+                      double gradient_gap = 0.;
+                      for (std::size_t k = 0; k < values.size(); ++k)
+                        gradient_gap = std::max(gradient_gap,std::abs(exact.gradient[k]-derivatives[k][1]));
+                      std::cout << std::setprecision(12) << "bilinear_area_gap=" << std::abs(exact.area-base.inside_area)
+                                << " area_gradient_gap=" << gradient_gap << '\n';
+                      if (std::abs(exact.area-base.inside_area) > 1e-5 || gradient_gap > 2e-4)
+                        return 1;
+                    }
                   double margin = 1.;
                   for (double value : values) margin = std::min(margin,std::abs(value));
                   auto next = discrete_shape_area_descent(values,derivatives,base.inside_area,
