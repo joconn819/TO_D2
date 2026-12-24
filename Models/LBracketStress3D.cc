@@ -218,11 +218,12 @@ namespace topd2
     const auto portable_energy = portable ? portable->unit_energies() :
       std::vector<double>();
 
-    std::vector<double> device_samples;
+    std::vector<double> device_mask, device_weighted;
+    if (device_vm) device_mask.assign(index.size()*8, 0.);
     if (device_vm)
       {
         portable->save_state_strains();
-        device_samples = portable->von_mises_samples();
+
       }
     struct Sample
     {
@@ -245,11 +246,14 @@ namespace topd2
             if (p[1] >= .9 || std::hypot(p[0]-.4,p[1]-.4) < .1 ||
                 std::hypot(p[0]-.975,p[1]-.4) < .1)
               continue;
+            if (device_vm)
+              {
+                device_mask[cell->active_cell_index()*8+q] = 1.;
+                continue;
+              }
             double value = 0;
             SymmetricTensor<2,3> gradient;
-            if (device_vm)
-              value = device_samples[cell->active_cell_index()*8+q];
-            else
+            if (!device_vm)
               {
                 SymmetricTensor<2,3> strain;
                 for (unsigned int i = 0; i < nd; ++i)
@@ -295,33 +299,33 @@ namespace topd2
               std::max(result.sampled_extreme_stress, value);
           }
       }
-    if (samples.empty())
-      throw std::invalid_argument("empty 3D stress sampling region");
-    result.sample_count = samples.size();
-    double sum = 0;
-    for (const auto &s : samples)
-      sum += std::exp(ks_parameter*(s.value-result.sampled_extreme_stress));
-    result.ks_stress = result.sampled_extreme_stress + std::log(sum)/ks_parameter;
-    std::vector<double> weights(samples.size());
-    for (unsigned int i = 0; i < samples.size(); ++i)
-      weights[i] = std::exp(ks_parameter*(samples[i].value-result.sampled_extreme_stress))/sum;
+    std::vector<double> weights;
+    if (device_vm)
+      {
+        auto ks = portable->von_mises_ks(device_mask, ks_parameter);
+        result.sampled_extreme_stress = ks.maximum;
+        result.ks_stress = ks.value;
+        result.sample_count = std::count(device_mask.begin(), device_mask.end(), 1.);
+        device_weighted = std::move(ks.weighted_cell_values);
+      }
+    else
+      {
+      if (samples.empty())
+        throw std::invalid_argument("empty 3D stress sampling region");
+      result.sample_count = samples.size();
+      double sum = 0;
+      for (const auto &s : samples)
+        sum += std::exp(ks_parameter*(s.value-result.sampled_extreme_stress));
+      result.ks_stress = result.sampled_extreme_stress + std::log(sum)/ks_parameter;
+      weights.resize(samples.size());
+      for (unsigned int i = 0; i < samples.size(); ++i)
+        weights[i] = std::exp(ks_parameter*(samples[i].value-result.sampled_extreme_stress))/sum;
+      }
     // Accumulate response state partials in the original cell order.
     std::size_t sample_index = 0;
     if (device_vm)
-      {
-        std::vector<double> full_weights(index.size()*8, 0.);
-        std::size_t j = 0;
-        for (const auto &cell : dofs.active_cell_iterators())
-          {
-            const unsigned int c = index[cell->active_cell_index()];
-            while (j < samples.size() && samples[j].cell == c)
-              {
-                full_weights[cell->active_cell_index()*8+samples[j].quadrature] = weights[j];
-                ++j;
-              }
-          }
-        portable->assemble_von_mises_rhs(full_weights);
-      }
+      portable->assemble_saved_von_mises_rhs();
+    else
     for (const auto &cell : dofs.active_cell_iterators())
       {
         const unsigned int c = index[cell->active_cell_index()];
@@ -388,6 +392,17 @@ namespace topd2
         result.compliance_density_gradient[c] = -derivative*energy;
         result.stress_density_gradient[c] = -derivative*cross_energy;
       }
+    if (device_vm)
+      {
+        for (const auto &cell : dofs.active_cell_iterators())
+          {
+            const unsigned int c = index[cell->active_cell_index()];
+            const double r = density[c], modulus = .001 + .999*r*r*r;
+            result.stress_density_gradient[c] += device_weighted[cell->active_cell_index()] *
+              (3*.999*r*r)/modulus;
+          }
+      }
+    else
     for (unsigned int s = 0; s < samples.size(); ++s)
       {
         const unsigned int c = samples[s].cell;

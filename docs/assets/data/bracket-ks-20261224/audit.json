@@ -1,0 +1,25 @@
+{
+  "directory": "/tmp/ks-replay/l-bracket-20x20x2-conservative-stress-40updates",
+  "grid": [
+    20,
+    20,
+    2
+  ],
+  "ks_parameter": 2.0,
+  "stress_bound": 174.23948949152148,
+  "aggregation": "conservative_maximum",
+  "case_ks": 174.2096604752906,
+  "normalized_ks": 170.11309861453458,
+  "sampled_maximum": 173.20651045117248,
+  "sample_count": 3616,
+  "peak_over_bound": 0.9940714986977779,
+  "conservative_ks": 174.2096604752906,
+  "ks_relative_gap": 4.032983332858989e-13,
+  "compliance_relative_gap": 1.5013301169540803e-13,
+  "free_residual": 4.00753868334137e-13,
+  "history_rows": 41,
+  "maximum_history_volume": 0.4000000000000036,
+  "maximum_history_normalized_stress_residual": -3.984030415941319e-06,
+  "maximum_history_state_residual": 9.830979699785045e-11,
+  "sampling": "Q1 Gauss points in the case stress region; excludes specified neighborhoods"
+}

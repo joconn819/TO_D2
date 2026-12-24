@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 5.B device KS.**
+[Device KS](benchmarks/bracket-device-ks.md) retains von Mises weights
+on the execution space. The two-update profile records 36,864 D2H bytes
+and one 32,768-byte mask upload. Both builds pass three bracket tests,
+and the 40-update CUDA result passes independent reanalysis. Principal
+stresses still use host sampling and assembly. Continue Stage 5.B
+profiling and scale qualification within the existing budgets.
+
 **December 24 checkpoint — Stage 5.B device von Mises.**
 [Portable response](benchmarks/bracket-device-vm.md) evaluates samples
 and assembles the adjoint RHS on the execution space. Both builds pass

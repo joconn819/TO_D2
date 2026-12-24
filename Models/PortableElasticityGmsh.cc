@@ -211,8 +211,9 @@ namespace topd2
   struct PortableElasticityQ1<dim>::Impl
   {
     MF<dim> data;
-    Field stiffness, energy, mu, lambda, saved_strains, samples, sample_weights;
+    Field stiffness, energy, mu, lambda, saved_strains, samples, sample_weights, sample_mask;
     bool strains_saved = false;
+    std::vector<double> cached_sample_mask;
     Cell<dim> cell;
     std::vector<unsigned int> active_to_portable;
     DeviceVector state, rhs, residual, scratch, correction, refinement;
@@ -420,35 +421,76 @@ namespace topd2
   }
 
   template <int dim>
-  std::vector<double> PortableElasticityQ1<dim>::von_mises_samples() const
+  typename PortableElasticityQ1<dim>::VonMisesKS
+  PortableElasticityQ1<dim>::von_mises_ks(const std::vector<double> &mask,
+                                         const double parameter)
   {
+    const Kokkos::Profiling::ScopedRegion region("topd2.elasticity.stress_ks");
     auto &p = *impl;
-    if (!p.strains_saved) throw std::logic_error("state strains have not been saved");
-    const auto count = p.active_to_portable.size() * (1u << dim);
-    if (!p.samples.extent(0)) p.samples = Field("stress samples", count);
+    constexpr unsigned int nq = 1u << dim;
+    const auto n = p.active_to_portable.size();
+    if (!p.strains_saved || mask.size() != n*nq || !(parameter > 0.))
+      throw std::invalid_argument("invalid von Mises KS inputs");
+    if (!p.samples.extent(0))
+      {
+        p.samples = Field("stress samples", n*nq);
+        p.sample_weights = Field("stress weights", n*nq);
+        p.sample_mask = Field("stress mask", n*nq);
+      }
+    if (mask != p.cached_sample_mask)
+      {
+        auto host = Kokkos::create_mirror_view(p.sample_mask);
+        unsigned int count = 0;
+        for (unsigned int i = 0; i < n; ++i)
+          for (unsigned int q = 0; q < nq; ++q)
+            {
+              const double m = mask[i*nq+q];
+              if (m != 0. && m != 1.) throw std::invalid_argument("invalid stress mask");
+              host(p.active_to_portable[i]*nq+q) = m;
+              count += m != 0.;
+            }
+        if (!count) throw std::invalid_argument("empty stress mask");
+        Kokkos::deep_copy(p.sample_mask, host);
+        p.cached_sample_mask = mask;
+      }
     p.data.cell_loop(VonMises<dim>{p.cell, p.saved_strains.data(), p.samples.data(), nullptr, false},
                      p.state, p.scratch);
-    const auto host = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), p.samples);
-    std::vector<double> result(count);
-    for (unsigned int i = 0; i < p.active_to_portable.size(); ++i)
-      for (unsigned int q = 0; q < (1u << dim); ++q)
-        result[i*(1u << dim)+q] = host(p.active_to_portable[i]*(1u << dim)+q);
+    const auto samples = p.samples;
+    const auto active = p.sample_mask;
+    const auto weights = p.sample_weights;
+    double maximum = 0.;
+    Kokkos::parallel_reduce("von Mises maximum", n*nq,
+      KOKKOS_LAMBDA(const int i, double &v) {
+        if (active(i) && samples(i) > v) v = samples(i);
+      }, Kokkos::Max<double>(maximum));
+    double sum = 0.;
+    Kokkos::parallel_reduce("von Mises KS sum", n*nq,
+      KOKKOS_LAMBDA(const int i, double &v) {
+        if (active(i)) v += exp(parameter*(samples(i)-maximum));
+      }, sum);
+    Kokkos::parallel_for("von Mises KS weights", n*nq, KOKKOS_LAMBDA(const int i) {
+      weights(i) = active(i) ? exp(parameter*(samples(i)-maximum))/sum : 0.;
+    });
+    // Direct material partial is weighted stress divided by modulus.
+    const auto energy_view = p.energy;
+    Kokkos::parallel_for("von Mises weighted cell values", n, KOKKOS_LAMBDA(const int i) {
+      double value = 0.;
+      for (unsigned int q = 0; q < nq; ++q)
+        value += weights(i*nq+q)*samples(i*nq+q);
+      energy_view(i) = value;
+    });
+    const auto energy = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), p.energy);
+    VonMisesKS result{maximum, maximum+std::log(sum)/parameter, std::vector<double>(n)};
+    for (unsigned int i = 0; i < n; ++i) result.weighted_cell_values[i] = energy(p.active_to_portable[i]);
     return result;
   }
 
   template <int dim>
-  void PortableElasticityQ1<dim>::assemble_von_mises_rhs(const std::vector<double> &weights)
+  void PortableElasticityQ1<dim>::assemble_saved_von_mises_rhs()
   {
     auto &p = *impl;
-    constexpr unsigned int nq = 1u << dim;
-    if (!p.strains_saved || weights.size() != p.active_to_portable.size()*nq)
-      throw std::invalid_argument("invalid stress weights");
-    if (!p.sample_weights.extent(0)) p.sample_weights = Field("stress weights", weights.size());
-    auto host = Kokkos::create_mirror_view(p.sample_weights);
-    for (unsigned int i = 0; i < p.active_to_portable.size(); ++i)
-      for (unsigned int q = 0; q < nq; ++q)
-        host(p.active_to_portable[i]*nq+q) = weights[i*nq+q];
-    Kokkos::deep_copy(p.sample_weights, host);
+    if (!p.strains_saved || !p.sample_weights.extent(0))
+      throw std::logic_error("missing stress weights");
     p.rhs = 0.;
     p.data.cell_loop(VonMises<dim>{p.cell, p.saved_strains.data(), nullptr,
                                   p.sample_weights.data(), true}, p.state, p.rhs);
