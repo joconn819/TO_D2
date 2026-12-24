@@ -1,0 +1,148 @@
+{
+  "initial": {
+    "response": {
+      "schema_version": 1,
+      "reference": "independent_numpy_full_density_q1_heat_2d",
+      "mesh_dimensions": [
+        96,
+        64
+      ],
+      "dofs": 6305,
+      "physical_dimensions": [
+        1.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0
+      ],
+      "thermal_conductivity": 1.0,
+      "background_heat": 0.9999999999996362,
+      "prescribed_boundary_heat": 0.0,
+      "source_regions": [
+        {
+          "name": "upper_hot_spot",
+          "integrated_heat": 0.12499999999999716
+        },
+        {
+          "name": "lower_hot_spot",
+          "integrated_heat": 0.2499999999999943
+        }
+      ],
+      "total_generated_heat": 1.3749999999996276,
+      "thermal_compliance": 20.83609283256136,
+      "maximum_temperature": 18.74338544809346,
+      "sink_heat_rate": 1.374999999996009,
+      "sink_heat_rates": [
+        1.374999999996009
+      ],
+      "raw_sink_boundary_gradient_rate": 1.1560222062418577,
+      "raw_sink_boundary_gradient_rates": [
+        1.1560222062418577
+      ],
+      "reaction_raw_gradient_relative_difference": 0.15925657727620862,
+      "relative_free_residual": 5.102045291018689e-14,
+      "relative_heat_imbalance": 2.631753401064884e-12,
+      "sink_regions": [
+        {
+          "center_y": 0.5,
+          "width_y": 0.25,
+          "selected_cell_rows": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39
+          ],
+          "discrete_reaction_rate": 1.374999999996009,
+          "raw_boundary_gradient_rate": 1.1560222062418577
+        }
+      ]
+    },
+    "relative_error": 4.408305347332818e-12
+  },
+  "final": {
+    "response": {
+      "schema_version": 1,
+      "reference": "independent_numpy_full_density_q1_heat_2d",
+      "mesh_dimensions": [
+        96,
+        64
+      ],
+      "dofs": 6305,
+      "physical_dimensions": [
+        1.0,
+        1.0
+      ],
+      "origin": [
+        0.0,
+        0.0
+      ],
+      "thermal_conductivity": 1.0,
+      "background_heat": 0.9999999999996362,
+      "prescribed_boundary_heat": 0.0,
+      "source_regions": [
+        {
+          "name": "upper_hot_spot",
+          "integrated_heat": 0.12499999999999716
+        },
+        {
+          "name": "lower_hot_spot",
+          "integrated_heat": 0.2499999999999943
+        }
+      ],
+      "total_generated_heat": 1.3749999999996276,
+      "thermal_compliance": 4.1632932222415535,
+      "maximum_temperature": 8.37990169744618,
+      "sink_heat_rate": 1.374999999999914,
+      "sink_heat_rates": [
+        1.374999999999914
+      ],
+      "raw_sink_boundary_gradient_rate": 1.2263500352289283,
+      "raw_sink_boundary_gradient_rates": [
+        1.2263500352289283
+      ],
+      "reaction_raw_gradient_relative_difference": 0.10810906528799642,
+      "relative_free_residual": 2.8611349275140914e-14,
+      "relative_heat_imbalance": 2.0831821116608578e-13,
+      "sink_regions": [
+        {
+          "center_y": 0.5,
+          "width_y": 0.25,
+          "selected_cell_rows": [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39
+          ],
+          "discrete_reaction_rate": 1.374999999999914,
+          "raw_boundary_gradient_rate": 1.2263500352289283
+        }
+      ]
+    },
+    "relative_error": 1.3124430313849993e-09
+  }
+}

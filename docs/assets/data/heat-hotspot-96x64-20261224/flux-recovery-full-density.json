@@ -1,0 +1,14 @@
+{
+  "mesh": [
+    96,
+    64
+  ],
+  "generated_heat": 1.375,
+  "recovered_sink_rate": 1.3749999999999925,
+  "weak_reaction": 1.375000000001342,
+  "raw_sink_rate": 1.1560222062463419,
+  "max_raw_cell_imbalance": 0.0922994739907971,
+  "max_recovered_cell_imbalance": 1.0191500421363742e-16,
+  "flux_correction_l2": 0.12689971216402304,
+  "relative_global_imbalance": 5.490557503600774e-15
+}

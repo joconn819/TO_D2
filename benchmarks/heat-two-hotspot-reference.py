@@ -125,7 +125,7 @@ def selected_sink_rows(interval: dict, ny: int) -> list[int]:
     return rows
 
 
-def solve(case: dict, density=None, *, sparse=None) -> dict:
+def solve(case: dict, density=None, *, sparse=None, include_state=False) -> dict:
     mesh = case["mesh"]
     level = int(mesh.get("refinement_level", 0))
     if level < 0:
@@ -365,6 +365,8 @@ def solve(case: dict, density=None, *, sparse=None) -> dict:
                           constraint["scale"]})
     if responses:
         output["mean_temperature_constraints"] = responses
+    if include_state:
+        output["temperature"] = temperature.reshape(ny + 1, nx + 1)
     return output
 
 

@@ -101,8 +101,8 @@
       "sha256": "404e0fb085c041ac6776860b461b76476433068b59e76555769e0955ae7060d8"
     },
     "benchmarks/heat-two-hotspots-optimized.md": {
-      "bytes": 1383,
-      "sha256": "acc8eddbdeee13b4bb1e9b98b59637f7e16b91f90dd9fb3b4e78f9283fe32627"
+      "bytes": 1706,
+      "sha256": "c6a3386edc03d79b1e48b717ea567ef13b14dc9c5d053276613daa39f719cf58"
     },
     "benchmarks/heat-two-sinks-2d.md": {
       "bytes": 9516,
