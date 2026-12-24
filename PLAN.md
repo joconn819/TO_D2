@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 7.A.2 cut conditioning.** A two-cell 1D Nitsche patch with ghost penalty has an analytical condition-number bound of 68.643 over all cut fractions. The native 2D mesh-independent bound remains open. See the [derivation](benchmarks/cut-nitsche-patch-conditioning.md).
+
 **December 24 checkpoint — Stage 8.B.5 bridge deck.** Frozen 2D native designs now have independent Q1 load, moment, reaction and refinement checks. Both levels preserve the −1 force and −2.5 moment; compliance changes by 3.64%. The 3D checks are recorded separately. See the [load verification](benchmarks/bridge-deck-load-verification.md).
 
 **December 24 checkpoint — Stage 2.D.5 indicator validation.** Sixteen deterministic frozen designs cover heat and elasticity in 2D and 3D. Nested energy identities and native selection checks pass. Weighted heat capture improves in seven of eight cases, with a regression on the 3D random field. A general error bound remains open. See the [validation](benchmarks/local-indicator-validation.md).
