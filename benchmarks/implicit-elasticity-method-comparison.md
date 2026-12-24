@@ -52,3 +52,26 @@ cut results. The cut method includes ghost stabilization and Nitsche
 enforcement, while the conformal solve clamps the boundary strongly.
 The comparison does not establish mesh convergence or operator parity.
 The maximum conformal algebraic residual is below 6e−12.
+
+## Matched mesh and cost screen
+
+The second grid uses 16×8 background cells and the same physical radius,
+material, volume target and four-iteration budget. The sampled contours
+are rebuilt on each grid, so the represented geometries differ slightly.
+
+| Background grid | Cut NAND | Cut SAND | SAND stationarity | NAND time | SAND time |
+|---|---:|---:|---:|---:|---:|
+| 12×6 | 205.040 | 377.563 | 727.10 | 0.015 s | 0.121 s |
+| 16×8 | 240.685 | 405.805 | 260.74 | 0.022 s | 0.367 s |
+
+Both methods satisfy the volume gate. SAND uses four QP solves and seven
+state restorations on each grid. NAND times cover the update loop and its
+five state solves after initial setup. SAND times include initialization.
+These short, single-machine timings are indicative and do not establish a
+performance ranking. Both SAND runs reach the iteration limit.
+
+The 16×8 conformal level-3 responses are 299.439 and 455.279 at 16,608
+DoFs. The cut and conformal results remain separated. The
+[mesh archives](../docs/assets/data/implicit-elasticity-method-20261224/)
+contain both fields and their refinement histories. Run the second grid
+with `BUILD/projection-bin/implicit_elasticity_method_comparison OUT 16`.

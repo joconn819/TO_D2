@@ -1,0 +1,18 @@
+{
+  "base_revision": "5a548b709b700636a737fdc87ab333025bccf892",
+  "source_sha256": {
+    "CMakeLists.txt": "2e7fcd2957415e67ebc6926f37390c38aa48d14df03220439b0b829f23a0ae13",
+    "benchmarks/implicit_elasticity_method_comparison.cc": "c50268e573343f52bd63ed0d015d407e9fc68c81ca5ef9a0747087f75521f000",
+    "benchmarks/conformal_cut_elasticity.cc": "fb865abae3255f5538370b06a100c40db2dab02fc7db86bf806e5ceca156a277",
+    "benchmarks/conformal_cut_elasticity.hpp": "1ebb8ca948f07407ce36a4cfe8f542360e1d533f7857478017ebf3f779c254d5",
+    "Models/ImplicitElasticitySAND2D.cc": "8b813c753984593a6ae7b2380b8f8800fb6189e44f405096c9fcd1d6290ba4de",
+    "Models/ImplicitElasticitySAND2D.hpp": "996548efae5408850f313bdff5d24a376df8416b713fc05d1e808d8f9474a3ee",
+    "Models/ImplicitElasticity2D.cc": "365ecde26a2e77c3c54ee7aed44355620aba0e9c4f1d0d741f36e45b25cc9584",
+    "Models/ImplicitElasticityOperator2D.hpp": "b879db89dcf8b15aaf9092352d1859535080d7ee140f076092d084da7e095432"
+  },
+  "executable_sha256": {
+    "serial": "68db83a18ee0f42ee27c5ec81e19e2b86fbf586e056e7e999a896f574b7ed492",
+    "cuda": "37c403c81d2440bc6dd8989b7a98d9e52260653e3e5d55538250b0a1278fb7c0"
+  },
+  "note": "Both bounded tests passed on Serial and CUDA-configured builds. All PDE and filter work is on the host."
+}

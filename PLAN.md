@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.F.2 method mesh costs.** The implicit
+elasticity NAND/SAND screen now covers 12×6 and 16×8 grids with
+per-method times, QP counts, state restorations and conformal reanalysis.
+Both SAND runs remain nonstationary. See the
+[comparison](benchmarks/implicit-elasticity-method-comparison.md).
+
+
 **December 24 checkpoint — Stage 8.F.1 conformal elasticity.** The
 implicit plate NAND/SAND fields now have four independent conformal
 refinements. The responses differ substantially from the cut results

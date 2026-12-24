@@ -6,6 +6,7 @@
 #include "../Optimizers/MovingAsymptotes.hpp"
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -19,14 +20,17 @@ int main(int argc, char **argv)
   int status = 0;
   try
     {
-      if (argc != 2) throw std::invalid_argument("expected output directory");
+      if (argc < 2 || argc > 3) throw std::invalid_argument("expected output directory and optional x-cell count");
       const std::filesystem::path output(argv[1]);
       std::filesystem::create_directories(output);
-      constexpr std::size_t nx = 13, ny = 7;
+      const std::size_t nx = argc == 3 ? std::stoul(argv[2])+1 : 13;
+      if (nx != 13 && nx != 17) throw std::invalid_argument("supported x-cell counts are 12 and 16");
+      const std::size_t ny = (nx-1)/2+1;
+      const double spacing = 2./(nx-1);
       std::vector<double> phi;
       for (std::size_t j = 0; j < ny; ++j)
         for (std::size_t i = 0; i < nx; ++i)
-          phi.push_back(0.213-std::hypot(i/6.-1., j/6.-0.5));
+          phi.push_back(0.213-std::hypot(i*spacing-1., j*spacing-0.5));
       const topd2::geometry::SampledLevelSet2D field(0,2,0,1,nx,ny,std::move(phi));
       const auto domain = topd2::geometry::make_cut_cell_domain_2d(field,12);
       topd2::models::ImplicitElasticitySANDOptions2D options;
@@ -49,7 +53,7 @@ int main(int argc, char **argv)
             value += base.state[i]*entry*base.state[j];
         return value;
       };
-      constexpr double epsilon = 1e-6;
+      constexpr double epsilon = 1e-4;
       auto plus = material, minus = material;
       for (std::size_t i = 0; i < cells; ++i)
         {
@@ -70,6 +74,7 @@ int main(int argc, char **argv)
                 block.entries[i*n+j]*base.state[block.dof_indices[j]];
         }
       const double derivative_error = std::abs(fd-analytic)/std::max(1.,std::abs(analytic));
+      std::cerr << "operator fd=" << fd << " analytic=" << analytic << " error=" << derivative_error << "\n";
       if (derivative_error > 1e-5) throw std::runtime_error("operator derivative failed");
       // Match the SAND geometry, physical filter, material and initial design.
       using Host = Kokkos::DefaultHostExecutionSpace;
@@ -77,7 +82,7 @@ int main(int argc, char **argv)
       using View = Kokkos::View<double *, typename Host::memory_space>;
       std::vector<Filter::Point> centers;
       for (const auto index : domain.active_background_cell_indices)
-        centers.push_back({{(index%12+0.5)/6., (index/12+0.5)/6.}});
+        centers.push_back({{(index%(nx-1)+0.5)*spacing, (index/(nx-1)+0.5)*spacing}});
       material.active_density.assign(cells, 0.4);
       auto nand_state = topd2::models::solve_implicit_elasticity_sampled_2d(field,material);
       Filter filter(centers,nand_state.cell_inside_areas,options.density_filter_radius);
@@ -88,6 +93,7 @@ int main(int argc, char **argv)
       topd2::MovingAsymptotes<Host> mma;
       std::ofstream nand_history(output/"nand-history.csv");
       nand_history << std::setprecision(17) << "iteration,compliance,volume\n";
+      const auto nand_start = std::chrono::steady_clock::now();
       for (unsigned int iteration = 0; iteration <= options.maximum_iterations; ++iteration)
         {
           filter.apply(design,physical);
@@ -106,7 +112,10 @@ int main(int argc, char **argv)
           mma.update(design,mapped_gradient,mapped_volume,updated,0.4,0.05,0.05,1.0);
           Kokkos::deep_copy(design,updated);
         }
+      const double nand_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now()-nand_start).count();
+      const auto sand_start = std::chrono::steady_clock::now();
       const auto sand = topd2::models::optimize_implicit_elasticity_sand_2d(field,options);
+      const double sand_seconds = std::chrono::duration<double>(std::chrono::steady_clock::now()-sand_start).count();
       material.active_density = sand.final_physical_density;
       const auto independent = topd2::models::assemble_implicit_elasticity_operator_2d(field,material,true);
       const double reanalysis = std::inner_product(independent.load.begin(),independent.load.end(),
@@ -139,6 +148,11 @@ int main(int argc, char **argv)
         }
       std::ofstream out(output/"summary.json");
       out << std::setprecision(17) << "{\n  \"active_cells\": " << cells
+          << ",\n  \"x_cells\": " << nx-1
+          << ",\n  \"nand_seconds\": " << nand_seconds
+          << ",\n  \"sand_seconds\": " << sand_seconds
+          << ",\n  \"sand_qp_solves\": " << sand.optimizer.qp_solves
+          << ",\n  \"sand_state_restorations\": " << sand.optimizer.equality_restoration_calls
           << ",\n  \"dofs\": " << base.state.size()
           << ",\n  \"operator_derivative_relative_error\": " << derivative_error
           << ",\n  \"nand_compliance\": " << nand_state.compliance

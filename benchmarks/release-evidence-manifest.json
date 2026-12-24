@@ -125,8 +125,8 @@
       "sha256": "725fe2fef03af6d85a1205e995f5cdcdd658365b07ce2e2239c2eff2a2d448b7"
     },
     "benchmarks/implicit-elasticity-method-comparison.md": {
-      "bytes": 2604,
-      "sha256": "6edd999dc652e6aa734f4602a9cc77bdd94088af301f3a1a088224a7f813fdcb"
+      "bytes": 3803,
+      "sha256": "531220d124f2fd1280a4720f60517905a326b78e32e34aa58294a459fa7d7288"
     },
     "benchmarks/implicit-elasticity-nested-nand.md": {
       "bytes": 1740,
@@ -5935,6 +5935,50 @@
     "docs/assets/data/implicit-elasticity-method-20261224/history.csv": {
       "bytes": 193,
       "sha256": "3482ee6b7213b1a9ab4f2a55e682251ee229a2358bb427957993072ad9c87026"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/mesh-12/conformal.csv": {
+      "bytes": 359,
+      "sha256": "1620ffc818938a8407fa60812fbc79b0a561b0e5d5f44b71355277417519e2a4"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/mesh-12/density.csv": {
+      "bytes": 3106,
+      "sha256": "b5e874d50e34d292ce38846adf2804d82299953e1112c38948c1850e0fd0bc67"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/mesh-12/history.csv": {
+      "bytes": 190,
+      "sha256": "35d18702f85088668c498a026a7051bc4cd68cdc86359954a15fe92d6d84d1c7"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/mesh-12/nand-history.csv": {
+      "bytes": 232,
+      "sha256": "f2c3d225edcc53df2315b3888c91549fd15bb8c0711041944031767ad2a2037f"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/mesh-12/summary.json": {
+      "bytes": 725,
+      "sha256": "329c61263ef19b939ac43093b268c0b72979243bd6af7710ec402f0f9582c9e1"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/mesh-16/conformal.csv": {
+      "bytes": 362,
+      "sha256": "4b7c88f260f99eb3a9806b5c60a11a7aea44d0f738e50b78d038ab851d8fe970"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/mesh-16/density.csv": {
+      "bytes": 5347,
+      "sha256": "eae6af92efb3da23b5a767ac5cd58235676c090953fc9b3902d3c19182193dad"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/mesh-16/history.csv": {
+      "bytes": 194,
+      "sha256": "36add3f78d24032ee7cb61870c7c5caf7d70c2880300f97c5325c992f0335c2d"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/mesh-16/nand-history.csv": {
+      "bytes": 233,
+      "sha256": "e76de4090705fd826514e62103470824f679822e5e3598e403605ad48e6a665b"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/mesh-16/summary.json": {
+      "bytes": 733,
+      "sha256": "cf8bc78d33e29e4bc7de17a82dd0c0db5134c0f73ae4cfb8420f458e08226a02"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/mesh-provenance.json": {
+      "bytes": 1287,
+      "sha256": "2bbc293f7cddb81ffe833ab83aced2838a75cdc3207df6b2aadfca32bab90887"
     },
     "docs/assets/data/implicit-elasticity-method-20261224/nand-history.csv": {
       "bytes": 230,

@@ -169,8 +169,11 @@ if(BUILD_TESTING)
   add_test(NAME implicit_elasticity_method_comparison
     COMMAND implicit_elasticity_method_comparison
       "${CMAKE_BINARY_DIR}/case-runs/implicit-elasticity-method-comparison")
-  set_tests_properties(implicit_elasticity_method_comparison PROPERTIES
-    RUN_SERIAL TRUE TIMEOUT 600)
+  add_test(NAME implicit_elasticity_method_comparison_refined
+    COMMAND implicit_elasticity_method_comparison
+      "${CMAKE_BINARY_DIR}/case-runs/implicit-elasticity-method-comparison-16" 16)
+  set_tests_properties(implicit_elasticity_method_comparison
+    implicit_elasticity_method_comparison_refined PROPERTIES RUN_SERIAL TRUE TIMEOUT 600)
   add_test(NAME implicit_heat_holes_conformal COMMAND implicit_heat_holes_conformal 65)
   set_tests_properties(implicit_heat_holes_conformal PROPERTIES RUN_SERIAL TRUE)
   add_test(NAME implicit_elasticity_holes_conformal
