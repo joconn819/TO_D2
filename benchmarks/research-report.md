@@ -75,7 +75,7 @@ claim of 16 published reproductions. Several source conventions differ and
 some runs hit their budgets. Stress aggregates are sampled and may exclude
 singular locations. Fixed cut-domain and interface pilots use limited
 geometry and boundary conventions; exact discrete shape derivatives,
-general contour evolution and implicit elasticity SAND remain open.
+general contour evolution remain open. The [implicit elasticity SAND pilot](implicit-elasticity-method-comparison.md) is bounded and nonstationary.
 The production filtered elasticity SAND path retains the diagnostic stop
 conditions in PLAN.md. Full optimizer and mesh qualification requires
 converged runs, independent references and matched physical filter scales.

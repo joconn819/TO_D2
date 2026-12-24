@@ -336,6 +336,8 @@ namespace topd2::models
         result.cell_volume_gradient.resize(count);
         result.compliance_density_gradient.resize(count);
       }
+    if (operator_data && density_mode)
+      operator_data->cell_stiffness_derivatives.resize(options.active_density.size());
     FullMatrix<double> local_matrix(local_dofs, local_dofs);
     Vector<double> local_rhs(local_dofs);
     std::vector<types::global_dof_index> indices(local_dofs);
@@ -475,6 +477,16 @@ namespace topd2::models
                   }
             }
           cell->get_dof_indices(indices);
+          if (operator_data && density_mode)
+            {
+              const std::size_t active = preview.active_index_by_background_cell.at(cell->index());
+              auto &block = operator_data->cell_stiffness_derivatives.at(active);
+              block.dof_indices.assign(indices.begin(), indices.end());
+              const double factor = (1-options.minimum_stiffness_ratio) * options.simp_exponent *
+                std::pow(options.active_density[active], options.simp_exponent-1);
+              block.entries = unscaled_matrices[active];
+              for (double &entry : block.entries) entry *= factor;
+            }
           matrix.add(indices, local_matrix);
           rhs.add(indices, local_rhs);
           if (options.ghost_penalty > 0.0)
@@ -542,6 +554,20 @@ namespace topd2::models
           throw std::invalid_argument("operator export requires free-interface compliance");
         operator_data->active_background_cell_indices =
           preview.active_background_cell_indices;
+        if (density_mode)
+          {
+            operator_data->cell_inside_areas = result.cell_inside_areas;
+            double area = 0.;
+            for (const double value : result.cell_inside_areas) area += value;
+            if (!(area > 0.)) throw std::runtime_error("zero cut-elasticity area");
+            operator_data->cell_volume_gradient.resize(result.cell_inside_areas.size());
+            for (std::size_t i = 0; i < result.cell_inside_areas.size(); ++i)
+              {
+                operator_data->cell_volume_gradient[i] = result.cell_inside_areas[i]/area;
+                operator_data->design_volume_fraction += operator_data->cell_volume_gradient[i] *
+                  options.active_density[i];
+              }
+          }
         operator_data->rows.resize(dofs.n_dofs());
         operator_data->load.resize(dofs.n_dofs());
         for (std::size_t i = 0; i < dofs.n_dofs(); ++i)

@@ -1459,6 +1459,16 @@
       "reproduce": "See report and benchmarks/check_bracket_threshold_stress.py",
       "limits": "600 s per grid; 4 GiB; one thread",
       "source_revision": "60a2828d (saved input fields)"
+    },
+    {
+      "run_id": "implicit-elasticity-method-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-elasticity-method-comparison.md",
+      "artifacts": "docs/assets/data/implicit-elasticity-method-20261224",
+      "classification": "bounded-method-comparison",
+      "reproduce": "See linked report and CTest",
+      "limits": "4 iterations; 128 cells; 512 state DoFs; 4 GiB; 600 s test cap",
+      "source_revision": "See archived source hashes and base revision"
     }
   ]
 }

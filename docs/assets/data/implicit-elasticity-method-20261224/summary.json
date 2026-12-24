@@ -1,0 +1,17 @@
+{
+  "active_cells": 72,
+  "dofs": 182,
+  "operator_derivative_relative_error": 6.4830290434505752e-09,
+  "nand_compliance": 205.039774373564,
+  "nand_volume": 0.40000000000000002,
+  "initial_compliance": 386.1467972680249,
+  "final_compliance": 377.56297516479117,
+  "reanalysis_compliance": 377.56297516469857,
+  "relative_reanalysis_gap": 2.4525161473755119e-13,
+  "pde_residual_inf": 5.4711790653527714e-13,
+  "volume_fraction": 0.40000000000000113,
+  "projected_stationarity": 727.09678802922338,
+  "iterations": 3,
+  "stop_reason": "iteration_limit",
+  "converged": false
+}

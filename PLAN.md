@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.F.1 implicit elasticity.** A bounded
+cut-plate SAND pilot now shares the assembled operator and filtered design
+with NAND. Operator derivatives and final state reanalysis pass on both
+builds. SAND remains nonstationary at its four-iteration cap. See the
+[method comparison](benchmarks/implicit-elasticity-method-comparison.md).
+
+
 **December 24 checkpoint — Stage 8.B bracket solid stress.** An exhaustive
 planar threshold sweep checks every valid in-budget mask for four saved
 fields. None meets its regional stress bound. The [report](benchmarks/l-bracket-threshold-limits.md#exhaustive-planar-stress-screen)

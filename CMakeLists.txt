@@ -124,6 +124,12 @@ add_executable(implicit_elasticity_nested_nand
   benchmarks/implicit_elasticity_nested_nand.cc Models/ImplicitElasticity2D.cc)
 deal_ii_setup_target(implicit_elasticity_nested_nand)
 
+add_executable(implicit_elasticity_method_comparison
+  benchmarks/implicit_elasticity_method_comparison.cc
+  Models/ImplicitElasticity2D.cc Models/ImplicitElasticitySAND2D.cc
+  Optimizers/SparseUMFPACKKKT.cc)
+deal_ii_setup_target(implicit_elasticity_method_comparison)
+
 add_executable(implicit_heat_nested_nand
   benchmarks/implicit_heat_nested_nand.cc
   Models/ImplicitHeat2D.cc Models/ImplicitHeatNested2D.cc
@@ -160,6 +166,11 @@ endif()
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+  add_test(NAME implicit_elasticity_method_comparison
+    COMMAND implicit_elasticity_method_comparison
+      "${CMAKE_BINARY_DIR}/case-runs/implicit-elasticity-method-comparison")
+  set_tests_properties(implicit_elasticity_method_comparison PROPERTIES
+    RUN_SERIAL TRUE TIMEOUT 600)
   add_test(NAME implicit_heat_holes_conformal COMMAND implicit_heat_holes_conformal 65)
   set_tests_properties(implicit_heat_holes_conformal PROPERTIES RUN_SERIAL TRUE)
   add_test(NAME implicit_elasticity_holes_conformal

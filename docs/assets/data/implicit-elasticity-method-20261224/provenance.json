@@ -1,0 +1,28 @@
+{
+  "base_revision": "95ef30a13fc6ad5b8cd3422e8ec8126e31efd164",
+  "source_sha256": {
+    "Models/ImplicitElasticity2D.cc": "365ecde26a2e77c3c54ee7aed44355620aba0e9c4f1d0d741f36e45b25cc9584",
+    "Models/ImplicitElasticityOperator2D.hpp": "b879db89dcf8b15aaf9092352d1859535080d7ee140f076092d084da7e095432",
+    "Models/ImplicitElasticitySAND2D.cc": "8b813c753984593a6ae7b2380b8f8800fb6189e44f405096c9fcd1d6290ba4de",
+    "Models/ImplicitElasticitySAND2D.hpp": "996548efae5408850f313bdff5d24a376df8416b713fc05d1e808d8f9474a3ee",
+    "benchmarks/implicit_elasticity_method_comparison.cc": "214c451162240fad1eb99c5d5a9759004ca399cdaec04406e953e37d4570beba",
+    "CMakeLists.txt": "35e2ab0f9ec9a71339ec9581983032955135c9def63fb66c17c0dca0f79c5a33"
+  },
+  "executables": {
+    "serial": "c41e6ce62e68a3448c1fab5d0026ec85d39614c9210a2e0874ccafa1330b07b7",
+    "cuda": "b31628ec9708b4a28fb5aec824cac7d0760ae8f9ff5be84c6f669d37fd9992f1"
+  },
+  "tests": {
+    "serial": {
+      "passed": 349,
+      "total": 349,
+      "seconds": 351.91
+    },
+    "cuda": {
+      "passed": 585,
+      "total": 585,
+      "seconds": 590.9
+    }
+  },
+  "note": "Both builds execute the pilot filter on the host. Full suite preceded the final summary-only output fields."
+}
