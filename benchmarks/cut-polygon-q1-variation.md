@@ -58,3 +58,16 @@ background basis.
 [Serial](../docs/assets/data/cut-polygon-adjoint-20261224/serial-ctest.log)
 and [CUDA-build](../docs/assets/data/cut-polygon-adjoint-20261224/cuda-ctest.log)
 checks pass.
+
+## Two-cell heat adjoint with fixed ghost face
+
+A two-cell polygon heat solve includes a full-background-face jump
+penalty. The active cells and ghost face stay fixed under the tested
+perturbation, so the fixed-coefficient face matrix has zero derivative.
+The assembled compliance direction agrees with centered differences.
+This checks the polygon discretization under fixed face selection.
+Changes to the active set or penalty require separate treatment.
+
+[Serial](../docs/assets/data/cut-heat-ghost-adjoint-20261224/serial-ctest.log)
+and [CUDA-build](../docs/assets/data/cut-heat-ghost-adjoint-20261224/cuda-ctest.log)
+checks pass.

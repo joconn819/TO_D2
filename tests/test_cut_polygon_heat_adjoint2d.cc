@@ -1,0 +1,109 @@
+#include "../Geometry/CutPolygonQ1Variation2D.hpp"
+#include "../Geometry/ConformalCutTriangulation2D.hpp"
+
+#include <array>
+#include <cmath>
+#include <iostream>
+
+using namespace topd2::geometry;
+
+int main()
+{
+  const std::array<double,6> phi{{-.7,-.4,1.3,-.2,.5,1.7}};
+  const std::array<double,6> direction{{.4,-.2,.3,-.1,.2,-.3}};
+  const std::array<std::array<unsigned int,4>,2> ids{{{{0,1,4,3}},{{1,2,5,4}}}};
+  auto solve = [&](double step, bool derivative) {
+    std::array<std::array<double,6>,6> a{}, da{};
+    std::array<double,6> rhs{}, drhs{};
+    for (unsigned int cell = 0; cell < 2; ++cell)
+      {
+        const auto id = ids[cell];
+        std::array<double,4> dphi{};
+        for (unsigned int k = 0; k < 4; ++k) dphi[k] = direction[id[k]];
+        const auto value = [&](unsigned int k) { return phi[id[k]]+step*dphi[k]; };
+        const SampledLevelSet2D field(cell,cell+1.,0,1,2,2,
+                                      {value(0),value(1),value(3),value(2)});
+        const auto mesh = triangulate_cut_region_2d(field);
+        auto add = [&](double x, double y, double weight, bool boundary, double nx, double ny) {
+          x -= cell;
+          const std::array<double,4> n{{(1-x)*(1-y),x*(1-y),x*y,(1-x)*y}};
+          const std::array<Point2D,4> g{{{y-1,x-1},{1-y,-x},{y,x},{-y,1-x}}};
+          for (unsigned int m = 0; m < 4; ++m)
+            {
+              if (!boundary) rhs[id[m]] += weight*n[m];
+              for (unsigned int k = 0; k < 4; ++k)
+                a[id[m]][id[k]] += weight*(boundary ?
+                  -(g[m].x*nx+g[m].y*ny)*n[k]-(g[k].x*nx+g[k].y*ny)*n[m]+100*n[m]*n[k] :
+                  g[m].x*g[k].x+g[m].y*g[k].y);
+            }
+        };
+        for (const auto &tri : mesh.triangles)
+          {
+            const auto p = mesh.vertices[tri[0]], q = mesh.vertices[tri[1]], r = mesh.vertices[tri[2]];
+            const double area = .5*((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x));
+            for (unsigned int k = 0; k < 3; ++k)
+              {
+                const double u = k == 0 ? 2./3. : 1./6., v = k == 1 ? 2./3. : 1./6.;
+                const double w = k == 2 ? 2./3. : 1./6.;
+                add(u*p.x+v*q.x+w*r.x,u*p.y+v*q.y+w*r.y,area/3.,false,0,0);
+              }
+          }
+        const auto cut = cut_cell_geometry(field,0,0,1);
+        for (const auto &s : cut.interface_segments)
+          for (unsigned int k = 0; k < 3; ++k)
+            {
+              const double t = .5*(1.+(k == 0 ? -1. : k == 1 ? 0. : 1.)*std::sqrt(3./5.));
+              add(s.start.x+t*(s.end.x-s.start.x),s.start.y+t*(s.end.y-s.start.y),
+                  (k == 1 ? 4./9. : 5./18.)*s.length,true,
+                  (s.end.y-s.start.y)/s.length,-(s.end.x-s.start.x)/s.length);
+            }
+        if (derivative)
+          {
+            const auto dv = cut_polygon_q1_stiffness_direction_2d(field,0,0,dphi);
+            const auto dn = cut_polygon_q1_nitsche_direction_2d(field,0,0,dphi,1.,100.);
+            for (unsigned int m = 0; m < 4; ++m)
+              {
+                drhs[id[m]] += cut_polygon_integral_direction_2d(field,0,0,dphi,[m,cell](Point2D p) {
+                  const double x = p.x-cell, y = p.y;
+                  return std::array<double,4>{{(1-x)*(1-y),x*(1-y),x*y,(1-x)*y}}[m];
+                });
+                for (unsigned int k = 0; k < 4; ++k) da[id[m]][id[k]] += dv[m][k]+dn[m][k];
+              }
+          }
+      }
+    // Fixed full-face ghost penalty on the common background face.
+    // The active cells and face selection remain unchanged in this fixture.
+    for (double y : {.5-.5/std::sqrt(3.), .5+.5/std::sqrt(3.)})
+      {
+        const std::array<double,6> jump{{-(1-y),2*(1-y),-(1-y),-y,2*y,-y}};
+        for (unsigned int i = 0; i < 6; ++i)
+          for (unsigned int j = 0; j < 6; ++j) a[i][j] += .05*jump[i]*jump[j];
+      }
+    auto u = rhs;
+    for (unsigned int i = 0; i < 6; ++i)
+      for (unsigned int j = i+1; j < 6; ++j)
+        {
+          const double factor = a[j][i]/a[i][i];
+          for (unsigned int k = i; k < 6; ++k) a[j][k] -= factor*a[i][k];
+          u[j] -= factor*u[i];
+        }
+    for (int i = 5; i >= 0; --i)
+      {
+        for (unsigned int j = i+1; j < 6; ++j) u[i] -= a[i][j]*u[j];
+        u[i] /= a[i][i];
+      }
+    double result = 0.;
+    for (unsigned int i = 0; i < 6; ++i)
+      if (derivative)
+        {
+          result += 2*u[i]*drhs[i];
+          for (unsigned int j = 0; j < 6; ++j) result -= u[i]*da[i][j]*u[j];
+        }
+      else result += u[i]*rhs[i];
+    return result;
+  };
+  constexpr double eps = 1e-6;
+  const double adjoint = solve(0.,true), difference = (solve(eps,false)-solve(-eps,false))/(2*eps);
+  std::cout << "two-cell polygon adjoint=" << adjoint << " finite difference=" << difference << '\n';
+  return std::isfinite(adjoint) && std::abs(adjoint-difference) < 1e-7 ? 0 : 1;
+}

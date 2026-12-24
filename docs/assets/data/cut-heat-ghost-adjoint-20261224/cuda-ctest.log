@@ -1,0 +1,7 @@
+Test project /home/justin/TO_D2/build/repo-cuda
+    Start 76: cut_polygon_heat_adjoint2d
+1/1 Test #76: cut_polygon_heat_adjoint2d .......   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.02 sec
