@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 23 checkpoint — Stage 5 bracket options.**
+[Bounded option checks](benchmarks/bracket-portable-options.md) pass on
+both builds. The 2D stress case agrees for CG, CG-Jacobi and portable
+operator spelling. Plane-strain stress constraints remain rejected.
+The 3D portable case passes on both builds. Next profile the remaining
+stress state/adjoint traffic before implementing device response work.
+
 **December 23 checkpoint — Stage 5 bracket repeatability and setup.**
 [Replay and profiling](benchmarks/bracket-repeatability.md) show byte-identical
 2D and 3D CUDA bracket histories and fields with opt-in coloring and ordered

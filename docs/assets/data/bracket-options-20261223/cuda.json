@@ -1,0 +1,34 @@
+{
+  "2d-baseline": {
+    "iteration": 2.0,
+    "compliance": 1133.4946753049417,
+    "volume_fraction": 0.3964111200079515,
+    "max_design_change": 0.04999999999999999,
+    "relative_solve_residual": 7.761997082707472e-11,
+    "ks_von_mises_stress": 29.63597400481982
+  },
+  "2d-cg": {
+    "iteration": 2.0,
+    "compliance": 1133.494675305251,
+    "volume_fraction": 0.39641112000794265,
+    "max_design_change": 0.04999999999999999,
+    "relative_solve_residual": 9.07835030864625e-11,
+    "ks_von_mises_stress": 29.635974004783986
+  },
+  "2d-portable": {
+    "iteration": 2.0,
+    "compliance": 1133.4946753049662,
+    "volume_fraction": 0.3964111200079505,
+    "max_design_change": 0.04999999999999999,
+    "relative_solve_residual": 7.784978906508595e-11,
+    "ks_von_mises_stress": 29.635974004822994
+  },
+  "3d-baseline": {
+    "iteration": 2.0,
+    "compliance": 6910.318087227251,
+    "volume_fraction": 0.39927297527627004,
+    "ks_von_mises_stress": 150.6679751128765,
+    "relative_residual": 9.418814611584928e-11,
+    "max_design_change": 0.020000000000000018
+  }
+}
