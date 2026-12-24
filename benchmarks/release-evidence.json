@@ -1349,6 +1349,16 @@
       "reproduce": "python3 tools/cmake_build.py BUILD --parallel 1 && ctest --test-dir BUILD --parallel 1 --output-on-failure",
       "limits": "Serial and CUDA Release builds; sequential execution; 4 GiB address-space cap",
       "source_revision": "7d4580a0"
+    },
+    {
+      "run_id": "analytic-reinit-20261224",
+      "cases": [],
+      "report": "benchmarks/seeded-native-shape.md",
+      "artifacts": "docs/assets/data/analytic-reinit-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R '^implicit_(heat|elasticity)_analytic_reinit_' -V",
+      "limits": "Three steps at 17, 25 and 33 nodes; active-cell and area safeguards",
+      "source_revision": "analytic reinitialization in this change"
     }
   ]
 }

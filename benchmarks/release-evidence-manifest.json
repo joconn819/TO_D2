@@ -209,8 +209,8 @@
       "sha256": "64e90db5a0e44ebdf64b1d5d05a73cb6a46d4746fdae35c134ebb650ba48ad93"
     },
     "benchmarks/seeded-native-shape.md": {
-      "bytes": 2324,
-      "sha256": "e784e63bb3001d5903b8215cadf531021499800bde6cc61a3b07059c36bf5502"
+      "bytes": 3075,
+      "sha256": "698abb57dfe7a72783468e91f77c43bcc02c5de25147442f1019683989799981"
     },
     "benchmarks/suite-manifest.json": {
       "bytes": 6066,
@@ -467,6 +467,14 @@
     "cases/prismatic-cantilever-3d-24.json": {
       "bytes": 1597,
       "sha256": "d4847463dd3167857462bc71b99f680057bb685eabaa4ee96c53d88a7c79de6a"
+    },
+    "docs/assets/data/analytic-reinit-20261224/cuda-ctest.log": {
+      "bytes": 7097,
+      "sha256": "c4788b209f96f665870680b51913a08a283ab78986c5367cf821650004de86df"
+    },
+    "docs/assets/data/analytic-reinit-20261224/serial-ctest.log": {
+      "bytes": 6380,
+      "sha256": "89fc5d6936f57355369815bf17a4d491ae2e51b1677e32a39db9f90fd4dbdc29"
     },
     "docs/assets/data/analytic-shape-evolution-20261224/cuda-ctest.log": {
       "bytes": 5629,
@@ -10386,5 +10394,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "c6c471145a7f06643826e39f3e171616c978c937be3200e54edd6ac7e5f58c14"
+  "spec_sha256": "948e17aeaafb154830bd6d60367de706a5f765fa9893595e299ed052c780a427"
 }

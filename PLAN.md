@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 analytic reinitialization.** [Guarded redistancing](benchmarks/seeded-native-shape.md) passes on three grids for both physics, including rejected trials. Long-run convergence and changing active sets remain open.
+
 **Full verification after seeded shape changes.** [Serialized builds and full suites](benchmarks/full-suite-seeded-shape.md) pass 337 Serial and 571 CUDA-build tests.
 
 **Stage 7 seeded conformal reanalysis.** [Three-level P1 comparisons](benchmarks/seeded-native-shape.md) confirm decreasing seeded heat and elastic compliance. Finest native gaps fall to 1.19% and 1.65% at 65 nodes. Automatic seed selection remains open.

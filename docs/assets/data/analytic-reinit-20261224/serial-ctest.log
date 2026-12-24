@@ -1,0 +1,111 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-serial
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 13
+    Start 13: implicit_elasticity_analytic_reinit_17
+
+13: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "analytic-evolve-reinit" "17" "0.5"
+13: Working Directory: /home/justin/TO_D2/build/repo-serial
+13: Environment variable modifications: 
+13:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+13: Test timeout computed to be: 300
+13: step=1 compliance=35.5570095469 area_error=7.9891648852e-13
+13: reinit_step=1 accepted=1 candidate=35.5549308669 area_error=7.08100245106e-13
+13: step=2 compliance=35.5548001044 area_error=7.05879799057e-13
+13: reinit_step=2 accepted=1 candidate=35.5531828896 area_error=3.75255382323e-14
+13: step=3 compliance=35.5530526586 area_error=5.89306381471e-13
+13: reinit_step=3 accepted=1 candidate=35.5517161233 area_error=1.73816516735e-12
+1/6 Test #13: implicit_elasticity_analytic_reinit_17 ...   Passed    1.10 sec
+test 14
+    Start 14: implicit_elasticity_analytic_reinit_25
+
+14: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "analytic-evolve-reinit" "25" "0.5"
+14: Working Directory: /home/justin/TO_D2/build/repo-serial
+14: Environment variable modifications: 
+14:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+14: Test timeout computed to be: 300
+14: step=1 compliance=36.816109137 area_error=9.90763027175e-13
+14: reinit_step=1 accepted=1 candidate=36.8138457279 area_error=1.21058718605e-12
+14: step=2 compliance=36.8135412529 area_error=4.2965631053e-13
+14: reinit_step=2 accepted=1 candidate=36.8124217361 area_error=6.01296790137e-13
+14: step=3 compliance=36.812129806 area_error=2.02948768901e-13
+14: reinit_step=3 accepted=1 candidate=36.8113797646 area_error=1.69153580032e-12
+2/6 Test #14: implicit_elasticity_analytic_reinit_25 ...   Passed    2.09 sec
+test 15
+    Start 15: implicit_elasticity_analytic_reinit_33
+
+15: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "analytic-evolve-reinit" "33" "0.5"
+15: Working Directory: /home/justin/TO_D2/build/repo-serial
+15: Environment variable modifications: 
+15:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+15: Test timeout computed to be: 300
+15: step=1 compliance=37.4992403221 area_error=5.77315972805e-14
+15: reinit_step=1 accepted=1 candidate=37.4954738035 area_error=8.64419646973e-13
+15: step=2 compliance=37.4954459725 area_error=1.18174359187e-11
+15: reinit_step=2 accepted=0 candidate=37.4975679467 area_error=1.97175609173e-13
+15: step=3 compliance=37.4954188552 area_error=4.4408920985e-16
+15: reinit_step=3 accepted=0 candidate=37.4975432343 area_error=6.10844708149e-13
+3/6 Test #15: implicit_elasticity_analytic_reinit_33 ...   Passed    3.47 sec
+test 88
+    Start 88: implicit_heat_analytic_reinit_17
+
+88: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "analytic-evolve-reinit"
+88: Working Directory: /home/justin/TO_D2/build/repo-serial
+88: Environment variable modifications: 
+88:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+88: Test timeout computed to be: 300
+88: step=1 compliance=2.15114630974 area_error=1.19682042055e-13
+88: reinit_step=1 accepted=1 candidate=2.14909794118 area_error=6.90336676712e-13
+88: step=2 compliance=2.14903762952 area_error=2.26485497024e-14
+88: reinit_step=2 accepted=1 candidate=2.1474978125 area_error=1.75193193286e-13
+88: step=3 compliance=2.14749128219 area_error=2.88657986403e-15
+88: reinit_step=3 accepted=0 candidate=2.14846210271 area_error=3.93240995322e-13
+4/6 Test #88: implicit_heat_analytic_reinit_17 .........   Passed    0.67 sec
+test 89
+    Start 89: implicit_heat_analytic_reinit_25
+
+89: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_heat_circle_shape_derivative "25" "10" "0.5" "analytic-evolve-reinit"
+89: Working Directory: /home/justin/TO_D2/build/repo-serial
+89: Environment variable modifications: 
+89:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+89: Test timeout computed to be: 300
+89: step=1 compliance=2.23550603736 area_error=6.23945339839e-14
+89: reinit_step=1 accepted=1 candidate=2.23499354004 area_error=6.26387830494e-13
+89: step=2 compliance=2.2349717507 area_error=1.15241149956e-12
+89: reinit_step=2 accepted=1 candidate=2.23453493384 area_error=1.67199587509e-13
+89: step=3 compliance=2.23449545843 area_error=3.72746278288e-12
+89: reinit_step=3 accepted=1 candidate=2.23404429137 area_error=7.19646564562e-13
+5/6 Test #89: implicit_heat_analytic_reinit_25 .........   Passed    0.99 sec
+test 90
+    Start 90: implicit_heat_analytic_reinit_33
+
+90: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_heat_circle_shape_derivative "33" "10" "0.5" "analytic-evolve-reinit"
+90: Working Directory: /home/justin/TO_D2/build/repo-serial
+90: Environment variable modifications: 
+90:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+90: Test timeout computed to be: 300
+90: step=1 compliance=2.26324780139 area_error=1.25233157178e-13
+90: reinit_step=1 accepted=1 candidate=2.26309134568 area_error=4.75841588354e-13
+90: step=2 compliance=2.26308137055 area_error=1.0458300892e-13
+90: reinit_step=2 accepted=1 candidate=2.26296862933 area_error=3.58824081559e-13
+90: step=3 compliance=2.26296179254 area_error=6.43929354283e-15
+90: reinit_step=3 accepted=1 candidate=2.26283641631 area_error=9.95648008484e-13
+6/6 Test #90: implicit_heat_analytic_reinit_33 .........   Passed    1.43 sec
+
+The following tests passed:
+	implicit_elasticity_analytic_reinit_17
+	implicit_elasticity_analytic_reinit_25
+	implicit_elasticity_analytic_reinit_33
+	implicit_heat_analytic_reinit_17
+	implicit_heat_analytic_reinit_25
+	implicit_heat_analytic_reinit_33
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   9.76 sec

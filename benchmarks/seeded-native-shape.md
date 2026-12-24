@@ -40,3 +40,19 @@ small decreases do not establish mesh-independent optimality.
 include all three refinement levels. The existing `seed_circular_void_2d`
 API now checks interior intersected cells, resolved nodal signs and
 preservation of existing cut-cell values.
+
+## Reinitializing analytic descent
+
+The `analytic-evolve-reinit` mode redistances after each of three
+analytic descent steps and restores native area by a uniform shift.
+A trial is accepted only when the active-cell set is unchanged, area
+error is below 1e−10, and compliance does not exceed the preceding
+accepted state. Rejected trials retain the descent step.
+
+At 17, 25 and 33 nodes both builds pass. Elasticity at 33 nodes accepts
+one of three reinitializations. Heat at 17 nodes accepts two of three.
+The other listed cases accept all three. These bounded tests cover
+acceptance and rejection with fixed active cells.
+
+[Reinitialization logs](../docs/assets/data/analytic-reinit-20261224/)
+record the native trial objectives and area errors.
