@@ -1,0 +1,240 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-cuda
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 12
+      Start  12: implicit_elasticity_area_descent_reference
+
+12: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "descent" "17" "0.5"
+12: Working Directory: /home/justin/TO_D2/build/repo-cuda
+12: Environment variable modifications: 
+12:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+12:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+12: Test timeout computed to be: 300
+12: descent nodes=17 initial=35.5571392639 final=35.5570095468 area_error=7.99582622335e-13
+ 1/16 Test  #12: implicit_elasticity_area_descent_reference .....   Passed    0.63 sec
+test 13
+      Start  13: implicit_elasticity_shape_sequence_reference
+
+13: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "sequence" "17" "0.5"
+13: Working Directory: /home/justin/TO_D2/build/repo-cuda
+13: Environment variable modifications: 
+13:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+13:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+13: Test timeout computed to be: 300
+13: bilinear_area_gap=6.66133814775e-16 area_gradient_gap=3.38154276108e-08
+13: step=1 compliance=35.5570095468 area_error=8.02025112989e-13
+13: step=2 compliance=35.5568798409 area_error=7.90700838138e-13
+13: step=3 compliance=35.5567501447 area_error=7.80708830916e-13
+13: reinitialization compliance=35.4602579824 area_drift=0.00679395831828 compliance_drift=-0.0964921622581
+13: corrected_reinitialization compliance=35.5546861147 area_error=2.84217094304e-13 accepted=1
+ 2/16 Test  #13: implicit_elasticity_shape_sequence_reference ...   Passed    1.71 sec
+test 14
+      Start  14: implicit_elasticity_reinitialized_evolution
+
+14: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "evolve" "17" "0.5"
+14: Working Directory: /home/justin/TO_D2/build/repo-cuda
+14: Environment variable modifications: 
+14:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+14:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+14: Test timeout computed to be: 300
+14: bilinear_area_gap=6.66133814775e-16 area_gradient_gap=3.38154276108e-08
+14: step=1 compliance=35.5570095468 area_error=8.02025112989e-13
+14: reinit_step=1 accepted=1 candidate=35.5549308669 area_error=1.25965904374e-12
+14: step=2 compliance=35.5548001044 area_error=7.08544334316e-13
+14: reinit_step=2 accepted=1 candidate=35.5531828896 area_error=1.68998148808e-12
+14: step=3 compliance=35.5530526586 area_error=5.9197091673e-13
+14: reinit_step=3 accepted=1 candidate=35.5517161232 area_error=8.91287044169e-13
+ 3/16 Test  #14: implicit_elasticity_reinitialized_evolution ....   Passed    2.19 sec
+test 15
+      Start  15: implicit_elasticity_bilinear_comparison_17
+
+15: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "compare" "17" "0.5"
+15: Working Directory: /home/justin/TO_D2/build/repo-cuda
+15: Environment variable modifications: 
+15:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+15:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+15: Test timeout computed to be: 300
+15: bilinear_area_gap=6.66133814775e-16 area_gradient_gap=3.38154276108e-08
+15: bilinear_compliance_gap=6.81152688253e-07 relative=4.05503712485e-07 node=42 analytic=1.66602652922 native=1.66602721038
+ 4/16 Test  #15: implicit_elasticity_bilinear_comparison_17 .....   Passed    0.59 sec
+test 16
+      Start  16: implicit_elasticity_bilinear_comparison_25
+
+16: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "compare" "25" "0.5"
+16: Working Directory: /home/justin/TO_D2/build/repo-cuda
+16: Environment variable modifications: 
+16:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+16:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+16: Test timeout computed to be: 300
+16: bilinear_area_gap=2.22044604925e-16 area_gradient_gap=2.36226043976e-07
+16: bilinear_compliance_gap=1.23004112846e-05 relative=5.62209734178e-06 node=114 analytic=2.18788108618 native=2.18786878577
+ 5/16 Test  #16: implicit_elasticity_bilinear_comparison_25 .....   Passed    1.55 sec
+test 17
+      Start  17: implicit_elasticity_bilinear_comparison_33
+
+17: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "compare" "33" "0.5"
+17: Working Directory: /home/justin/TO_D2/build/repo-cuda
+17: Environment variable modifications: 
+17:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+17:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+17: Test timeout computed to be: 300
+17: bilinear_area_gap=0 area_gradient_gap=6.21854538571e-07
+17: bilinear_compliance_gap=3.09488359664e-05 relative=1.1223897641e-05 node=310 analytic=1.69743836396 native=1.69740741512
+ 6/16 Test  #17: implicit_elasticity_bilinear_comparison_33 .....   Passed    3.36 sec
+test 90
+      Start  90: bilinear_cut_q1_volume_gradient2d
+
+90: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/test_bilinear_cut_q1_volume_gradient2d
+90: Working Directory: /home/justin/TO_D2/build/repo-cuda
+90: Environment variable modifications: 
+90:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+90:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+90: Test timeout computed to be: 1500
+90: bilinear volume energy gradient maximum error=1.18666e-09
+ 7/16 Test  #90: bilinear_cut_q1_volume_gradient2d ..............   Passed    0.01 sec
+test 95
+      Start  95: implicit_heat_area_descent_reference
+
+95: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "descent"
+95: Working Directory: /home/justin/TO_D2/build/repo-cuda
+95: Environment variable modifications: 
+95:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+95:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+95: Test timeout computed to be: 300
+95: descent nodes=17 initial=2.15132946237 final=2.15124600844 area_error=1.42552636362e-13
+ 8/16 Test  #95: implicit_heat_area_descent_reference ...........   Passed    0.58 sec
+test 96
+      Start  96: implicit_heat_shape_sequence_reference
+
+96: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "sequence"
+96: Working Directory: /home/justin/TO_D2/build/repo-cuda
+96: Environment variable modifications: 
+96:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+96:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+96: Test timeout computed to be: 300
+96: bilinear_area_gap=7.13375648997e-07 area_gradient_gap=4.3940625713e-05
+96: bilinear_compliance_gap=0.00866850341038 relative=0.0163709787918
+96: step=1 compliance=2.15124600844 area_error=1.42552636362e-13
+96: step=2 compliance=2.15116223991 area_error=1.40332190313e-13
+96: step=3 compliance=2.15107816001 area_error=1.3389289677e-13
+96: reinitialization compliance=2.12269026416 area_drift=-0.0063851847712 compliance_drift=-0.0283878958578
+96: corrected_reinitialization compliance=2.14915893337 area_error=8.77076189454e-14 accepted=1
+ 9/16 Test  #96: implicit_heat_shape_sequence_reference .........   Passed    1.10 sec
+test 97
+      Start  97: implicit_heat_reinitialized_evolution
+
+97: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "evolve"
+97: Working Directory: /home/justin/TO_D2/build/repo-cuda
+97: Environment variable modifications: 
+97:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+97:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+97: Test timeout computed to be: 300
+97: bilinear_area_gap=7.13375648997e-07 area_gradient_gap=4.3940625713e-05
+97: bilinear_compliance_gap=0.00866850341038 relative=0.0163709787918
+97: step=1 compliance=2.15124600844 area_error=1.42552636362e-13
+97: reinit_step=1 accepted=1 candidate=2.14934905507 area_error=8.32889313074e-13
+97: step=2 compliance=2.14928765545 area_error=2.88657986403e-15
+97: reinit_step=2 accepted=1 candidate=2.14775788775 area_error=8.29780688605e-13
+97: step=3 compliance=2.14775052799 area_error=1.55431223448e-15
+97: reinit_step=3 accepted=0 candidate=2.14873300805 area_error=6.15063555642e-14
+10/16 Test  #97: implicit_heat_reinitialized_evolution ..........   Passed    1.36 sec
+test 98
+      Start  98: implicit_heat_bilinear_comparison_17
+
+98: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "compare"
+98: Working Directory: /home/justin/TO_D2/build/repo-cuda
+98: Environment variable modifications: 
+98:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+98:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+98: Test timeout computed to be: 300
+98: bilinear_area_gap=7.13375648997e-07 area_gradient_gap=4.3940625713e-05
+98: bilinear_compliance_gap=0.00866850341038 relative=0.0163709787918
+11/16 Test  #98: implicit_heat_bilinear_comparison_17 ...........   Passed    0.57 sec
+test 99
+      Start  99: implicit_heat_bilinear_high_order_17
+
+99: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "compare" "1e-6" "/dev/null" "6"
+99: Working Directory: /home/justin/TO_D2/build/repo-cuda
+99: Environment variable modifications: 
+99:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+99:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+99: Test timeout computed to be: 300
+99: bilinear_area_gap=3.2640556924e-14 area_gradient_gap=1.06728539895e-09
+99: bilinear_compliance_gap=1.6343242315e-09 relative=3.1040433697e-09
+12/16 Test  #99: implicit_heat_bilinear_high_order_17 ...........   Passed    0.64 sec
+test 100
+      Start 100: implicit_heat_bilinear_comparison_25
+
+100: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "25" "10" "0.5" "compare"
+100: Working Directory: /home/justin/TO_D2/build/repo-cuda
+100: Environment variable modifications: 
+100:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+100:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+100: Test timeout computed to be: 300
+100: bilinear_area_gap=1.23813436392e-07 area_gradient_gap=1.52580433056e-05
+100: bilinear_compliance_gap=0.00383969315466 relative=0.010986938792
+13/16 Test #100: implicit_heat_bilinear_comparison_25 ...........   Passed    0.88 sec
+test 101
+      Start 101: implicit_heat_bilinear_high_order_25
+
+101: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "25" "10" "0.5" "compare" "1e-6" "/dev/null" "6"
+101: Working Directory: /home/justin/TO_D2/build/repo-cuda
+101: Environment variable modifications: 
+101:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+101:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+101: Test timeout computed to be: 300
+101: bilinear_area_gap=1.22124532709e-14 area_gradient_gap=1.94380101598e-09
+101: bilinear_compliance_gap=1.22936932856e-09 relative=3.51699714558e-09
+14/16 Test #101: implicit_heat_bilinear_high_order_25 ...........   Passed    1.06 sec
+test 102
+      Start 102: implicit_heat_bilinear_comparison_33
+
+102: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "33" "10" "0.5" "compare"
+102: Working Directory: /home/justin/TO_D2/build/repo-cuda
+102: Environment variable modifications: 
+102:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+102:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+102: Test timeout computed to be: 300
+102: bilinear_area_gap=4.72820431696e-08 area_gradient_gap=1.27231168613e-05
+102: bilinear_compliance_gap=0.00299196994825 relative=0.0111335915316
+15/16 Test #102: implicit_heat_bilinear_comparison_33 ...........   Passed    1.35 sec
+test 103
+      Start 103: implicit_heat_bilinear_high_order_33
+
+103: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "33" "10" "0.5" "compare" "1e-6" "/dev/null" "6"
+103: Working Directory: /home/justin/TO_D2/build/repo-cuda
+103: Environment variable modifications: 
+103:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+103:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+103: Test timeout computed to be: 300
+103: bilinear_area_gap=2.22044604925e-15 area_gradient_gap=1.74502220313e-09
+103: bilinear_compliance_gap=1.90050131188e-09 relative=7.15125810786e-09
+16/16 Test #103: implicit_heat_bilinear_high_order_33 ...........   Passed    1.65 sec
+
+The following tests passed:
+	implicit_elasticity_area_descent_reference
+	implicit_elasticity_shape_sequence_reference
+	implicit_elasticity_reinitialized_evolution
+	implicit_elasticity_bilinear_comparison_17
+	implicit_elasticity_bilinear_comparison_25
+	implicit_elasticity_bilinear_comparison_33
+	bilinear_cut_q1_volume_gradient2d
+	implicit_heat_area_descent_reference
+	implicit_heat_shape_sequence_reference
+	implicit_heat_reinitialized_evolution
+	implicit_heat_bilinear_comparison_17
+	implicit_heat_bilinear_high_order_17
+	implicit_heat_bilinear_comparison_25
+	implicit_heat_bilinear_high_order_25
+	implicit_heat_bilinear_comparison_33
+	implicit_heat_bilinear_high_order_33
+
+100% tests passed, 0 tests failed out of 16
+
+Total Test time (real) =  19.24 sec

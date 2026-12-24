@@ -42,6 +42,8 @@ namespace topd2::models
     double poisson_ratio = 0.3;
     double nitsche_penalty = 40.0;
     double ghost_penalty = 0.0;
+    // One-dimensional quadrature order for cut volume and surface rules.
+    unsigned int cut_quadrature_order = 2;
     std::string linear_solver = "SparseDirectUMFPACK";
     double ssor_omega = 1.2;
     unsigned int chebyshev_degree = 4;

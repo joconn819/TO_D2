@@ -172,3 +172,29 @@ integration and native quadrature. The screen does not qualify the
 analytic gradient as an exact derivative of the native assembly.
 [Logs](../docs/assets/data/native-bilinear-heat-20261224/) record the
 three resolutions and the 5% screening limit.
+
+## Higher-order native cut quadrature
+
+The native density solvers accept an optional cut quadrature order from
+2 through 8. The default remains 2. The comparison benchmarks use order 6
+for the new high-order screen. The analytic gradient integrates the
+bilinear continuum contour with the native solved state and homogeneous
+Nitsche data. Elasticity uses plane strain. The comparison retains the
+native fixed-active-set operator differences, including ghost terms.
+
+At 17, 25 and 33 nodes, order 6 brings the maximum nodal gradient gap
+below 0.1% of the largest native component on both builds. The 17-node
+step-size sweep also records orders 2 and 4. Low-order elastic differences
+become unreliable as the perturbation shrinks. The heat comparison is
+less sensitive to the perturbation size but shows a similar benefit from
+higher quadrature order. This is a continuum-to-native comparison, and
+exact differentiation of the discrete quadrature and changing active
+sets remain open.
+
+[Comparison and sensitivity logs](../docs/assets/data/native-bilinear-elastic-20261224/)
+record both builds. Use the following commands to reproduce the screen.
+
+```sh
+build/repo-serial/projection-bin/implicit_heat_circle_shape_derivative 17 10 0.5 compare 1e-6 /dev/null 6
+build/repo-serial/projection-bin/implicit_elasticity_interface_evolution compare 17 0.5 1e-6 6
+```

@@ -1299,6 +1299,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^implicit_heat_bilinear_comparison_' -V",
       "limits": "17, 25 and 33 nodes; fixed active cells; 300 s test timeout; 5% screening limit",
       "source_revision": "native heat comparison in this change"
+    },
+    {
+      "run_id": "native-high-order-shape-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-elasticity-discrete-shape.md",
+      "artifacts": "docs/assets/data/native-bilinear-elastic-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R 'implicit_(heat|elasticity)_bilinear_' -V",
+      "limits": "Fixed active cells; order six comparison on 17, 25 and 33 nodes; numerical native operator directions",
+      "source_revision": "optional cut quadrature and continuum comparisons in this change"
     }
   ]
 }

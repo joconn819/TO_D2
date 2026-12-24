@@ -105,6 +105,7 @@ namespace topd2::models
   {
     double nitsche_penalty = 10.0;
     double ghost_penalty = 0.5;
+    unsigned int cut_quadrature_order = 2;
     unsigned int dirichlet_boundary_tag = 1;
     std::vector<unsigned int> dirichlet_box_boundary_tags;
     // Optional inhomogeneous values keyed by selected exterior box tag.

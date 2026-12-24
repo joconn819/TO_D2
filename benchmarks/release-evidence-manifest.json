@@ -105,8 +105,8 @@
       "sha256": "e6f6e0e1c8c7105debfe00dcf869a25db4331324196bc412f95b8798cb7aa2ae"
     },
     "benchmarks/implicit-elasticity-discrete-shape.md": {
-      "bytes": 4666,
-      "sha256": "936624a39deef0c5f006fef1188f43a82ea77feebe32277375dc3bbaa0d67ce8"
+      "bytes": 6024,
+      "sha256": "09fff9b5f55988cd30a69a81058a81d80bdd30b09ac372e4c1a07bad9efc1694"
     },
     "benchmarks/implicit-elasticity-nested-nand.md": {
       "bytes": 1740,
@@ -117,8 +117,8 @@
       "sha256": "652436c8c1fbb4c3886b69232a1ae7d0ccbda8760e961b5806a5dfa0427cd1c6"
     },
     "benchmarks/implicit-heat-discrete-shape.md": {
-      "bytes": 8615,
-      "sha256": "1498258efbdb7a78c6e468eb5674060fa93b70f54f732db275768279f6d92a38"
+      "bytes": 9973,
+      "sha256": "289f5937de07aff4e81a6db29c6c28fe129813c0a3c5eaba81b11d3b0eed2a1a"
     },
     "benchmarks/implicit-heat-method-comparison.md": {
       "bytes": 1333,
@@ -6432,6 +6432,30 @@
       "bytes": 7114,
       "sha256": "fba9f40f328e21422241dfa48037f3f4078544f8ccda09da37c9095342185ec7"
     },
+    "docs/assets/data/native-bilinear-elastic-20261224/cuda-ctest.log": {
+      "bytes": 8201,
+      "sha256": "c2f69184ac5ab0922cd555ed06ffbff984a1cbc9dfdc6bdff667253eca5d300d"
+    },
+    "docs/assets/data/native-bilinear-elastic-20261224/cuda-sensitivity.log": {
+      "bytes": 3467,
+      "sha256": "3417651cfad822dcc5203ab105f64b0a82423b197c6e283da2649f4346516ec1"
+    },
+    "docs/assets/data/native-bilinear-elastic-20261224/cuda-tests.log": {
+      "bytes": 14857,
+      "sha256": "6b6d424b747458c9c0c2ed5dabc1eba34d3fde9466e3307d13229e0c037bf120"
+    },
+    "docs/assets/data/native-bilinear-elastic-20261224/serial-ctest.log": {
+      "bytes": 7199,
+      "sha256": "d9742b60ab07d946319d3510b1739517b25e94a798584fc48095ed8ce3c03cd8"
+    },
+    "docs/assets/data/native-bilinear-elastic-20261224/serial-sensitivity.log": {
+      "bytes": 3467,
+      "sha256": "e17f3020e1cc93fd0b4fa22d839386ccc208e9f04d370e7356593bfa3177a4a2"
+    },
+    "docs/assets/data/native-bilinear-elastic-20261224/serial-tests.log": {
+      "bytes": 13007,
+      "sha256": "9744a510889eadebe9d256d75f7e6dcef415cc09c89860b30acd92386cf0d048"
+    },
     "docs/assets/data/native-bilinear-heat-20261224/cuda-ctest.log": {
       "bytes": 2864,
       "sha256": "e55c4102fb80cae6a7789b0df2b992cf1cdaa30fcd4871955bfa323e11b7d05b"
@@ -10314,5 +10338,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "da25e4ff317cff918e3c233a2cac391af9e6f6fe09ce2de95057dc4c0fc5b0ca"
+  "spec_sha256": "628c15d4c115dd87ab2959b3697da45977130210dbc530e47723509d71995582"
 }

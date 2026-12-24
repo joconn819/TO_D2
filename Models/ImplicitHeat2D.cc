@@ -94,10 +94,12 @@ namespace topd2::models
       const ImplicitHeatPreconditioner2D preconditioner_kind =
         ImplicitHeatPreconditioner2D::ssor,
       const double ssor_omega = 1.4,
-      const unsigned int chebyshev_degree = 3)
+      const unsigned int chebyshev_degree = 3,
+      const unsigned int cut_quadrature_order = 2)
     {
       using namespace dealii;
-      if (!(std::isfinite(nitsche_penalty) && nitsche_penalty > 0.0) ||
+      if (cut_quadrature_order < 2 || cut_quadrature_order > 8 ||
+          !(std::isfinite(nitsche_penalty) && nitsche_penalty > 0.0) ||
           !(std::isfinite(ghost_penalty) && ghost_penalty >= 0.0) ||
           !std::isfinite(exact_center.x) || !std::isfinite(exact_center.y) ||
           !std::isfinite(exact_constant) || !std::isfinite(solution_offset) ||
@@ -394,7 +396,7 @@ namespace topd2::models
       Vector<double> solution(result.degrees_of_freedom);
 
       constexpr unsigned int degree = 1;
-      const QGauss<1> immersed_quadrature(degree + 1);
+      const QGauss<1> immersed_quadrature(cut_quadrature_order);
       NonMatching::RegionUpdateFlags region_flags;
       region_flags.inside = update_values | update_gradients |
                             update_JxW_values | update_quadrature_points;
@@ -408,7 +410,7 @@ namespace topd2::models
                                                    level_set_dof_handler,
                                                    level_set);
 
-      const QGauss<1> face_quadrature(degree + 1);
+      const QGauss<1> face_quadrature(cut_quadrature_order);
       FEInterfaceValues<2> interface_values(
         finite_elements[q1_index],
         face_quadrature,
@@ -1104,7 +1106,8 @@ namespace topd2::models
       true,
       options.preconditioner,
       options.ssor_omega,
-      options.chebyshev_degree);
+      options.chebyshev_degree,
+      options.cut_quadrature_order);
   }
 
   std::vector<double> sample_implicit_heat_density_state_2d(
@@ -1194,6 +1197,8 @@ namespace topd2::models
       true,
       false,
       options.preconditioner,
-      options.ssor_omega);
+      options.ssor_omega,
+      options.chebyshev_degree,
+      options.cut_quadrature_order);
   }
 }

@@ -14,9 +14,10 @@ int main()
   constexpr double hx = 1.7, hy = .8, nu = .25, young = 2., conductivity = 1.3;
   const auto dh = bilinear_cut_heat_energy_gradient_2d(phi,hx,hy,heat,conductivity);
   const auto de = bilinear_cut_elastic_energy_gradient_2d(phi,hx,hy,elastic,young,nu);
+  const auto ds = bilinear_cut_plane_strain_energy_gradient_2d(phi,hx,hy,elastic,young,nu);
   // Independent volume integration for contours crossing the left and right
   // edges in this fixture. Simpson integration in y is exact for Q1 energy.
-  const auto energy = [&](const std::array<double,4> &p, bool vector) {
+  const auto energy = [&](const std::array<double,4> &p, unsigned int mode) {
     double sum = 0.;
     constexpr unsigned int intervals = 2000;
     for (unsigned int i = 0; i <= intervals; ++i)
@@ -35,11 +36,17 @@ int main()
               return ((1-x)*(u[3*stride+c]-u[c])+x*(u[2*stride+c]-u[stride+c]))/hy;
             };
             double value;
-            if (vector)
+            if (mode != 0)
               {
                 const double ex=dx(elastic,0,2), ey=dy(elastic,1,2);
                 const double shear=dy(elastic,0,2)+dx(elastic,1,2);
-                value=young/(1-nu*nu)*(ex*ex+ey*ey+2*nu*ex*ey+.5*(1-nu)*shear*shear);
+                if (mode == 1)
+                  value=young/(1-nu*nu)*(ex*ex+ey*ey+2*nu*ex*ey+.5*(1-nu)*shear*shear);
+                else
+                  {
+                    const double mu=young/(2*(1+nu)),lambda=young*nu/((1+nu)*(1-2*nu));
+                    value=lambda*(ex+ey)*(ex+ey)+2*mu*(ex*ex+ey*ey)+mu*shear*shear;
+                  }
               }
             else
               {
@@ -60,7 +67,8 @@ int main()
       plus[k]+=eps; minus[k]-=eps;
       const double fh=(energy(plus,false)-energy(minus,false))/(2*eps);
       const double fe=(energy(plus,true)-energy(minus,true))/(2*eps);
-      maximum=std::max({maximum,std::abs(fh-dh[k]),std::abs(fe-de[k])});
+      const double fs=(energy(plus,2)-energy(minus,2))/(2*eps);
+      maximum=std::max({maximum,std::abs(fh-dh[k]),std::abs(fe-de[k]),std::abs(fs-ds[k])});
     }
   std::cout << "bilinear volume energy gradient maximum error=" << maximum << '\n';
   return maximum < 2e-8 ? 0 : 1;

@@ -28,6 +28,7 @@ int main(const int argc, char **argv)
   const unsigned int ny = nx;
   const double nitsche_penalty = argc > 2 ? std::stod(argv[2]) : 10.0;
   const double ghost_penalty = argc > 3 ? std::stod(argv[3]) : 0.5;
+  const unsigned int cut_order = argc > 7 ? std::stoul(argv[7]) : 2;
   constexpr double x_min = -1.0, x_max = 1.0;
   constexpr double y_min = -1.0, y_max = 1.0;
   const double hx = (x_max - x_min) / (nx - 1);
@@ -51,6 +52,7 @@ int main(const int argc, char **argv)
     const auto preview = solve_implicit_heat_sampled_2d(level_set);
     std::vector<double> density(preview.active_cells, density_value);
     ImplicitHeatDensityOptions2D options;
+    options.cut_quadrature_order = cut_order;
     options.nitsche_penalty = nitsche_penalty;
     options.ghost_penalty = ghost_penalty;
     options.source = source;
@@ -64,7 +66,7 @@ int main(const int argc, char **argv)
 
   // Differentiate the assembled discrete operator in one fixed-topology
   // direction. This includes cut quadrature, Nitsche and ghost terms.
-  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal" || std::string(argv[4]) == "descent" || std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve" || std::string(argv[4]) == "compare"))
+  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal" || std::string(argv[4]) == "descent" || std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve" || std::string(argv[4]) == "compare" || std::string(argv[4]) == "sensitivity"))
     {
       const auto samples = make_samples(radius);
       const auto base = solve_samples(samples);
@@ -89,7 +91,8 @@ int main(const int argc, char **argv)
           minus_samples[i] -= epsilon*direction[i];
         }
       ImplicitHeatDensityOptions2D options;
-      options.nitsche_penalty = nitsche_penalty;
+      options.cut_quadrature_order = cut_order;
+    options.nitsche_penalty = nitsche_penalty;
       options.ghost_penalty = ghost_penalty;
       options.source = source;
       options.minimum_density = 0.05;
@@ -119,7 +122,7 @@ int main(const int argc, char **argv)
         return value;
       };
       const double adjoint = (contract(plus) - contract(minus))/(2*epsilon);
-      if (std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve" || std::string(argv[4]) == "compare")
+      if (std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve" || std::string(argv[4]) == "compare" || std::string(argv[4]) == "sensitivity")
         {
           if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 nodes per axis");
           auto values = samples;
@@ -177,10 +180,10 @@ int main(const int argc, char **argv)
                     }
                   std::cout << std::setprecision(12) << "bilinear_compliance_gap=" << gap
                             << " relative=" << gap/std::max(scale,1e-30) << '\n';
-                  if (!std::isfinite(gap) || gap/std::max(scale,1e-30) > .05)
+                  if (!std::isfinite(gap) || (std::string(argv[4]) != "sensitivity" && gap/std::max(scale,1e-30) > (cut_order >= 6 ? 1e-3 : .05)))
                     return 1;
                 }
-              if (std::string(argv[4]) == "compare") return 0;
+              if (std::string(argv[4]) == "compare" || std::string(argv[4]) == "sensitivity") return 0;
               double margin = 1.;
               for (double value : values) margin = std::min(margin,std::abs(value));
               auto next = discrete_shape_area_descent(values,derivatives,base.inside_area,

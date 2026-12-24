@@ -1,0 +1,54 @@
+elastic order=2 epsilon=1e-4
+bilinear_area_gap=2.42457591915e-06 area_gradient_gap=9.86990893245e-05
+bilinear_compliance_gap=0.0261913228713 relative=0.0156576346868 node=43 analytic=1.16749109198 native=1.19368241485
+heat order=2 epsilon=1e-4
+bilinear_area_gap=7.13375648997e-07 area_gradient_gap=4.40213310989e-05
+bilinear_compliance_gap=0.00866790635686 relative=0.0163698696793
+elastic order=2 epsilon=1e-6
+bilinear_area_gap=2.42457591915e-06 area_gradient_gap=9.86698271762e-05
+bilinear_compliance_gap=2.55868778281 relative=0.686678731427 node=43 analytic=1.16749109198 native=3.72617887479
+heat order=2 epsilon=1e-6
+bilinear_area_gap=7.13375648997e-07 area_gradient_gap=4.3940625713e-05
+bilinear_compliance_gap=0.00866850341038 relative=0.0163709787918
+elastic order=2 epsilon=1e-7
+bilinear_area_gap=2.42457591915e-06 area_gradient_gap=9.86696051316e-05
+bilinear_compliance_gap=25.5813983759 relative=0.95635366121 node=43 analytic=1.16749109198 native=26.7488894679
+heat order=2 epsilon=1e-7
+bilinear_area_gap=7.13375648997e-07 area_gradient_gap=4.39401816238e-05
+bilinear_compliance_gap=0.00866850385447 relative=0.0163709796167
+elastic order=4 epsilon=1e-4
+bilinear_area_gap=2.77680101135e-11 area_gradient_gap=3.20933246506e-08
+bilinear_compliance_gap=8.59146236709e-07 relative=5.11466967471e-07 node=41 analytic=0.750659719741 native=0.750660578888
+heat order=4 epsilon=1e-4
+bilinear_area_gap=5.64659430324e-13 area_gradient_gap=1.5509601016e-07
+bilinear_compliance_gap=1.78359993597e-06 relative=3.38755499525e-06
+elastic order=4 epsilon=1e-6
+bilinear_area_gap=2.77680101135e-11 area_gradient_gap=3.25517529598e-09
+bilinear_compliance_gap=1.07675869554e-05 relative=6.41016384973e-06 node=43 analytic=1.16744937342 native=1.167460141
+heat order=4 epsilon=1e-6
+bilinear_area_gap=5.64659430324e-13 area_gradient_gap=7.09071440452e-10
+bilinear_compliance_gap=7.56399778784e-08 relative=1.43661700675e-07
+elastic order=4 epsilon=1e-7
+bilinear_area_gap=2.77680101135e-11 area_gradient_gap=4.03233135771e-09
+bilinear_compliance_gap=0.00010407053632 relative=6.19552850239e-05 node=61 analytic=0.868798839988 native=0.868694769451
+heat order=4 epsilon=1e-7
+bilinear_area_gap=5.64659430324e-13 area_gradient_gap=1.16294018027e-08
+bilinear_compliance_gap=7.46440225186e-08 relative=1.417700999e-07
+elastic order=6 epsilon=1e-4
+bilinear_area_gap=6.66133814775e-16 area_gradient_gap=3.38154276108e-08
+bilinear_compliance_gap=6.81152688253e-07 relative=4.05503712485e-07 node=42 analytic=1.66602652922 native=1.66602721038
+heat order=6 epsilon=1e-4
+bilinear_area_gap=3.2640556924e-14 area_gradient_gap=1.54992759419e-07
+bilinear_compliance_gap=1.78355987723e-06 relative=3.38747852871e-06
+elastic order=6 epsilon=1e-6
+bilinear_area_gap=6.66133814775e-16 area_gradient_gap=1.04808925427e-10
+bilinear_compliance_gap=6.86036382369e-07 relative=4.08411156537e-07 node=78 analytic=1.07023015908 native=1.07022947304
+heat order=6 epsilon=1e-6
+bilinear_area_gap=3.2640556924e-14 area_gradient_gap=1.06728539895e-09
+bilinear_compliance_gap=1.63432434253e-09 relative=3.10404358057e-09
+elastic order=6 epsilon=1e-7
+bilinear_area_gap=6.66133814775e-16 area_gradient_gap=1.27242326398e-09
+bilinear_compliance_gap=8.33338941808e-06 relative=4.96103445671e-06 node=43 analytic=1.16744937501 native=1.16744104162
+heat order=6 epsilon=1e-7
+bilinear_area_gap=3.2640556924e-14 area_gradient_gap=9.40895575341e-09
+bilinear_compliance_gap=1.39562355561e-08 relative=2.65068334827e-08

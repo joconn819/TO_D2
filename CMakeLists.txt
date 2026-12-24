@@ -204,6 +204,11 @@ if(BUILD_TESTING)
   add_test(NAME implicit_elasticity_reinitialized_evolution
     COMMAND implicit_elasticity_interface_evolution evolve 17 0.5)
   set_tests_properties(implicit_elasticity_reinitialized_evolution PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
+  foreach(nodes 17 25 33)
+    add_test(NAME implicit_elasticity_bilinear_comparison_${nodes}
+      COMMAND implicit_elasticity_interface_evolution compare ${nodes} 0.5)
+    set_tests_properties(implicit_elasticity_bilinear_comparison_${nodes} PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
+  endforeach()
   if(Kokkos_ENABLE_CUDA AND CMAKE_GENERATOR MATCHES "Makefiles")
     add_test(NAME cuda_build_environment_rules
       COMMAND "${Python3_EXECUTABLE}"
@@ -761,6 +766,9 @@ if(BUILD_TESTING)
     add_test(NAME implicit_heat_bilinear_comparison_${nodes}
       COMMAND implicit_heat_circle_shape_derivative ${nodes} 10 0.5 compare)
     set_tests_properties(implicit_heat_bilinear_comparison_${nodes} PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
+    add_test(NAME implicit_heat_bilinear_high_order_${nodes}
+      COMMAND implicit_heat_circle_shape_derivative ${nodes} 10 0.5 compare 1e-6 /dev/null 6)
+    set_tests_properties(implicit_heat_bilinear_high_order_${nodes} PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
   endforeach()
   add_executable(test_implicit_heat2d
     tests/test_implicit_heat2d.cc Models/ImplicitHeat2D.cc

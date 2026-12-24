@@ -95,4 +95,33 @@ namespace topd2::geometry
         }
     return result;
   }
+
+  // Plane strain, free embedded interface, no volume force, fixed exterior loads and
+  // supports. A fixed full-face ghost term has zero derivative.
+  inline std::vector<double> bilinear_grid_elastic_free_compliance_gradient_2d(
+    const SampledLevelSet2D &field, const std::vector<double> &state,
+    double young, double poisson)
+  {
+    const std::size_t nodes=field.nx()*field.ny();
+    if (state.size()/2!=nodes || state.size()%2) throw std::invalid_argument("invalid elastic state size");
+    std::vector<double> result(nodes,0.);
+    const double hx=(field.x_max()-field.x_min())/field.cells_x();
+    const double hy=(field.y_max()-field.y_min())/field.cells_y();
+    for (std::size_t j=0;j<field.cells_y();++j)
+      for (std::size_t i=0;i<field.cells_x();++i)
+        {
+          const std::size_t a=j*field.nx()+i;
+          const std::array<std::size_t,4> ids{{a,a+1,a+1+field.nx(),a+field.nx()}};
+          std::array<double,4> phi{};
+          std::array<double,8> u{};
+          for (unsigned int k=0;k<4;++k)
+            {
+              phi[k]=field.sample(ids[k]%field.nx(),ids[k]/field.nx());
+              u[2*k]=state[2*ids[k]]; u[2*k+1]=state[2*ids[k]+1];
+            }
+          const auto local=bilinear_cut_plane_strain_energy_gradient_2d(phi,hx,hy,u,young,poisson);
+          for (unsigned int k=0;k<4;++k) result[ids[k]]-=local[k];
+        }
+    return result;
+  }
 }

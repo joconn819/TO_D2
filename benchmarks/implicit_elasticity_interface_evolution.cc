@@ -1,3 +1,4 @@
+#include "../Geometry/BilinearCutQ1ComplianceGradient2D.hpp"
 #include "../Geometry/BilinearCutAreaGradient2D.hpp"
 #include "../Geometry/LevelSetReinitialization2D.hpp"
 #include "DiscreteShapeNodalGradient.hpp"
@@ -21,7 +22,7 @@ int main(int argc, char **argv)
   using namespace topd2::geometry;
   try
     {
-      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal" || std::string(argv[1]) == "descent" || std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve"))
+      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal" || std::string(argv[1]) == "descent" || std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve" || std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity"))
         {
           const std::size_t nx = argc > 2 ? std::stoul(argv[2]) : 65;
           const std::size_t ny = (nx+1)/2;
@@ -53,6 +54,10 @@ int main(int argc, char **argv)
           topd2::models::ImplicitElasticityReferenceOptions2D options;
           options.free_interface_compliance = true;
           options.ghost_penalty = ghost;
+          if (std::string(argv[1]) != "discrete" && std::string(argv[1]) != "sensitivity")
+            options.cut_quadrature_order = 6;
+          if ((std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity") && argc > 5)
+            options.cut_quadrature_order = std::stoul(argv[5]);
           const auto base = topd2::models::assemble_implicit_elasticity_operator_2d(
             base_field, options, true);
           const auto plus = topd2::models::assemble_implicit_elasticity_operator_2d(plus_field, options);
@@ -72,7 +77,7 @@ int main(int argc, char **argv)
             return value;
           };
           const double adjoint = (contract(plus)-contract(minus))/(2*epsilon);
-          if (std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve")
+          if (std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve" || std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity")
             {
               if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 long-axis nodes");
               auto values = phi;
@@ -83,7 +88,9 @@ int main(int argc, char **argv)
               for (unsigned int iteration = 0; iteration < 3; ++iteration)
                 {
                   const auto &u = current.state;
-                  const auto derivatives = discrete_shape_nodal_derivatives(nx,ny,values,1e-6,
+                  const double nodal_epsilon = (std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity") && argc > 4 ?
+                    std::stod(argv[4]) : 1e-4;
+                  const auto derivatives = discrete_shape_nodal_derivatives(nx,ny,values,nodal_epsilon,
                     [&](const std::vector<double> &v) {
                       const auto system = topd2::models::assemble_implicit_elasticity_operator_2d(
                         SampledLevelSet2D(0,2,0,1,nx,ny,v),options);
@@ -109,6 +116,25 @@ int main(int argc, char **argv)
                       if (std::abs(exact.area-base.inside_area) > 1e-5 || gradient_gap > 2e-4)
                         return 1;
                     }
+                  if (iteration == 0 && (std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity"))
+                    {
+                      const auto analytic = bilinear_grid_elastic_free_compliance_gradient_2d(
+                        SampledLevelSet2D(0,2,0,1,nx,ny,values),base.nodal_state,
+                        options.young_modulus,options.poisson_ratio);
+                      double gap=0.,scale=0.;
+                      std::size_t worst=0;
+                      for (std::size_t k=0;k<analytic.size();++k)
+                        {
+                          if (std::abs(analytic[k]-derivatives[k][0])>gap)
+                            { gap=std::abs(analytic[k]-derivatives[k][0]); worst=k; }
+                          scale=std::max(scale,std::abs(derivatives[k][0]));
+                        }
+                      std::cout << std::setprecision(12) << "bilinear_compliance_gap=" << gap
+                                << " relative=" << gap/std::max(scale,1e-30) << " node=" << worst
+                                << " analytic=" << analytic[worst] << " native=" << derivatives[worst][0] << '\n';
+                      if (!std::isfinite(gap) || (std::string(argv[1]) == "compare" && gap/std::max(scale,1e-30) > (options.cut_quadrature_order >= 6 ? 1e-3 : .05))) return 1;
+                    }
+                  if (std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity") return 0;
                   double margin = 1.;
                   for (double value : values) margin = std::min(margin,std::abs(value));
                   auto next = discrete_shape_area_descent(values,derivatives,base.inside_area,

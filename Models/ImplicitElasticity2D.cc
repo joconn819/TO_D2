@@ -127,6 +127,7 @@ namespace topd2::models
             options.nitsche_penalty > 0.0) ||
           !(std::isfinite(options.ghost_penalty) &&
             options.ghost_penalty >= 0.0) ||
+          options.cut_quadrature_order < 2 || options.cut_quadrature_order > 8 ||
           !(std::isfinite(options.ssor_omega) &&
             options.ssor_omega > 0.0 && options.ssor_omega < 2.0) ||
           options.maximum_iterations == 0 ||
@@ -302,7 +303,7 @@ namespace topd2::models
     sparsity_pattern.copy_from(dynamic_pattern);
     SparseMatrix<double> matrix(sparsity_pattern);
     Vector<double> rhs(dofs.n_dofs()), solution(dofs.n_dofs());
-    const QGauss<1> quadrature(2);
+    const QGauss<1> quadrature(options.cut_quadrature_order);
     NonMatching::RegionUpdateFlags flags;
     flags.inside = update_values | update_gradients | update_JxW_values |
                    update_quadrature_points;
@@ -645,6 +646,36 @@ namespace topd2::models
         operator_data->state.resize(dofs.n_dofs());
         for (std::size_t i = 0; i < dofs.n_dofs(); ++i)
           operator_data->state[i] = solution[i];
+        const std::size_t nx = level_set.nx(), ny = level_set.ny();
+        const double hx = (level_set.x_max()-level_set.x_min())/(nx-1);
+        const double hy = (level_set.y_max()-level_set.y_min())/(ny-1);
+        operator_data->nodal_state.assign(2*nx*ny,0.);
+        for (const auto &cell : dofs.active_cell_iterators())
+          if (cell->active_fe_index() == 0)
+            for (unsigned int v = 0; v < 4; ++v)
+              {
+                const auto point = cell->vertex(v);
+                const auto i = static_cast<std::size_t>(std::llround((point[0]-level_set.x_min())/hx));
+                const auto j = static_cast<std::size_t>(std::llround((point[1]-level_set.y_min())/hy));
+                for (unsigned int c = 0; c < 2; ++c)
+                  operator_data->nodal_state[2*(j*nx+i)+c] = solution[cell->vertex_dof_index(v,c)];
+              }
+        for (const auto &cell : dofs.active_cell_iterators())
+          if (cell->active_fe_index() == 0)
+            {
+              cell->get_dof_indices(indices);
+              const auto &points = elements[0].get_unit_support_points();
+              for (std::size_t k = 0; k < indices.size(); ++k)
+                {
+                  const auto point = cell->vertex((points[k][0] > .5 ? 1 : 0) +
+                                                  (points[k][1] > .5 ? 2 : 0));
+                  const auto i = static_cast<std::size_t>(std::llround((point[0]-level_set.x_min())/hx));
+                  const auto j = static_cast<std::size_t>(std::llround((point[1]-level_set.y_min())/hy));
+                  const auto c = elements[0].system_to_component_index(k).first;
+                  if (std::abs(operator_data->nodal_state[2*(j*nx+i)+c]-solution[indices[k]]) > 1e-12)
+                    throw std::runtime_error("elasticity nodal state mapping mismatch");
+                }
+            }
       }
     matrix.vmult(residual, solution);
     residual -= rhs;

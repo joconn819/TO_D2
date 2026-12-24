@@ -1,0 +1,128 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-serial
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 11
+    Start 11: implicit_elasticity_nodal_shape_reference
+
+11: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "nodal" "17" "0.5"
+11: Working Directory: /home/justin/TO_D2/build/repo-serial
+11: Environment variable modifications: 
+11:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+11: Test timeout computed to be: 300
+11: nodal nodes=17 contraction=-18.6976851944 direction=-18.6975180441 gap=8.93970888817e-06
+1/9 Test #11: implicit_elasticity_nodal_shape_reference ......   Passed    0.32 sec
+test 12
+    Start 12: implicit_elasticity_area_descent_reference
+
+12: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "descent" "17" "0.5"
+12: Working Directory: /home/justin/TO_D2/build/repo-serial
+12: Environment variable modifications: 
+12:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+12: Test timeout computed to be: 300
+12: descent nodes=17 initial=35.5574126817 final=35.5573646899 area_error=7.88258347484e-14
+2/9 Test #12: implicit_elasticity_area_descent_reference .....   Passed    0.33 sec
+test 13
+    Start 13: implicit_elasticity_shape_sequence_reference
+
+13: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "sequence" "17" "0.5"
+13: Working Directory: /home/justin/TO_D2/build/repo-serial
+13: Environment variable modifications: 
+13:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+13: Test timeout computed to be: 300
+13: bilinear_area_gap=2.42457591915e-06 area_gradient_gap=9.86990893245e-05
+13: step=1 compliance=35.5572751507 area_error=8.92397267194e-13
+13: step=2 compliance=35.5571427975 area_error=8.81072992343e-13
+13: step=3 compliance=35.5570126179 area_error=8.01581023779e-13
+13: reinitialization compliance=35.4603769334 area_drift=0.00679550478865 compliance_drift=-0.09663568455
+13: corrected_reinitialization compliance=35.5548250002 area_error=3.24185123191e-14 accepted=1
+3/9 Test #13: implicit_elasticity_shape_sequence_reference ...   Passed    0.69 sec
+test 14
+    Start 14: implicit_elasticity_reinitialized_evolution
+
+14: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "evolve" "17" "0.5"
+14: Working Directory: /home/justin/TO_D2/build/repo-serial
+14: Environment variable modifications: 
+14:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+14: Test timeout computed to be: 300
+14: bilinear_area_gap=2.42457591915e-06 area_gradient_gap=9.86990893245e-05
+14: step=1 compliance=35.5572751507 area_error=8.92397267194e-13
+14: reinit_step=1 accepted=1 candidate=35.5550712543 area_error=1.08468789506e-12
+14: step=2 compliance=35.5549383711 area_error=7.58060281214e-13
+14: reinit_step=2 accepted=1 candidate=35.5533209189 area_error=1.0187406474e-12
+14: step=3 compliance=35.5531900142 area_error=5.99076344088e-13
+14: reinit_step=3 accepted=1 candidate=35.5518527858 area_error=1.17439391545e-12
+4/9 Test #14: implicit_elasticity_reinitialized_evolution ....   Passed    0.90 sec
+test 15
+    Start 15: implicit_elasticity_bilinear_comparison_17
+
+15: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "compare" "17" "0.5"
+15: Working Directory: /home/justin/TO_D2/build/repo-serial
+15: Environment variable modifications: 
+15:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+15: Test timeout computed to be: 300
+15: bilinear_area_gap=2.42457591915e-06 area_gradient_gap=9.86990893245e-05
+15: bilinear_compliance_gap=0.0261913228713 relative=0.0156576346868 node=43 analytic=1.16749109198 native=1.19368241485
+5/9 Test #15: implicit_elasticity_bilinear_comparison_17 .....   Passed    0.32 sec
+test 16
+    Start 16: implicit_elasticity_bilinear_comparison_25
+
+16: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "compare" "25" "0.5"
+16: Working Directory: /home/justin/TO_D2/build/repo-serial
+16: Environment variable modifications: 
+16:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+16: Test timeout computed to be: 300
+16: bilinear_area_gap=7.3046278537e-07 area_gradient_gap=9.21623806989e-05
+16: bilinear_compliance_gap=0.0214941365492 relative=0.00983002785918 node=211 analytic=1.59445857031 native=1.57296443376
+6/9 Test #16: implicit_elasticity_bilinear_comparison_25 .....   Passed    0.61 sec
+test 17
+    Start 17: implicit_elasticity_bilinear_comparison_33
+
+17: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "compare" "33" "0.5"
+17: Working Directory: /home/justin/TO_D2/build/repo-serial
+17: Environment variable modifications: 
+17:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+17: Test timeout computed to be: 300
+17: bilinear_area_gap=3.32126163904e-07 area_gradient_gap=4.69063182589e-05
+17: bilinear_compliance_gap=0.0835955467485 relative=0.0295139562128 node=217 analytic=1.68216554419 native=1.59856999744
+7/9 Test #17: implicit_elasticity_bilinear_comparison_33 .....   Passed    1.13 sec
+test 71
+    Start 71: bilinear_cut_compliance_gradient2d
+
+71: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/test_bilinear_cut_compliance_gradient2d
+71: Working Directory: /home/justin/TO_D2/build/repo-serial
+71: Environment variable modifications: 
+71:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+71: Test timeout computed to be: 1500
+71: bilinear solved compliance gradient maximum error=1.40368e-10
+8/9 Test #71: bilinear_cut_compliance_gradient2d .............   Passed    0.04 sec
+test 73
+    Start 73: bilinear_cut_q1_volume_gradient2d
+
+73: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/test_bilinear_cut_q1_volume_gradient2d
+73: Working Directory: /home/justin/TO_D2/build/repo-serial
+73: Environment variable modifications: 
+73:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+73: Test timeout computed to be: 1500
+73: bilinear volume energy gradient maximum error=1.18666e-09
+9/9 Test #73: bilinear_cut_q1_volume_gradient2d ..............   Passed    0.00 sec
+
+The following tests passed:
+	implicit_elasticity_nodal_shape_reference
+	implicit_elasticity_area_descent_reference
+	implicit_elasticity_shape_sequence_reference
+	implicit_elasticity_reinitialized_evolution
+	implicit_elasticity_bilinear_comparison_17
+	implicit_elasticity_bilinear_comparison_25
+	implicit_elasticity_bilinear_comparison_33
+	bilinear_cut_compliance_gradient2d
+	bilinear_cut_q1_volume_gradient2d
+
+100% tests passed, 0 tests failed out of 9
+
+Total Test time (real) =   4.33 sec
