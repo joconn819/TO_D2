@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**Stage 8 evidence check.** The release inventory includes the device KS
+report and archive. The bracket archive checker verifies 41 history rows,
+512 density cells, the final KS value and the recorded bounds. The profile
+checker also guards mask reuse and unexpected transfers. Both checker
+test suites pass. The archive check validates consistency with the recorded
+independent audit and does not repeat the finite-element solve.
+
 **December 24 checkpoint — Stage 5.B device KS.**
 [Device KS](benchmarks/bracket-device-ks.md) retains von Mises weights
 on the execution space. The two-update profile records 36,864 D2H bytes
