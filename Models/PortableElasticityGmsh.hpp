@@ -23,6 +23,10 @@ namespace topd2
     double solve(const dealii::Vector<double> &rhs, dealii::Vector<double> &solution,
                  double tolerance, unsigned int max_iterations, bool jacobi,
                  bool copy_solution = true);
+    // Save quadrature strains before solving an adjoint, then contract them
+    // with the current state on the execution space.
+    void save_state_strains();
+    std::vector<double> cross_energies() const;
     double state_work() const;
     unsigned int last_iterations() const;
     std::vector<double> unit_energies() const;

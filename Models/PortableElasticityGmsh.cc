@@ -79,6 +79,59 @@ namespace topd2
     };
 
     template <int dim>
+    struct Strains
+    {
+      static constexpr unsigned int n_q_points = 1u << dim;
+      Cell<dim> cell;
+      double *values;
+      DEAL_II_HOST_DEVICE void operator()(const typename MF<dim>::Data *data,
+        const Portable::DeviceVector<double> &src, Portable::DeviceVector<double> &) const
+      {
+        FE<dim> fe(data);
+        fe.read_dof_values(src);
+        fe.evaluate(EvaluationFlags::gradients);
+        const unsigned int i = cell.index(data);
+        data->for_each_quad_point([&](const int q) {
+          const auto strain = fe.get_symmetric_gradient(q);
+          unsigned int component = 0;
+          for (unsigned int a = 0; a < dim; ++a)
+            for (unsigned int b = a; b < dim; ++b)
+              values[(i*(1u << dim)+q)*(dim*(dim+1)/2)+component++] = strain[a][b];
+        });
+      }
+    };
+
+    template <int dim>
+    struct CrossEnergy
+    {
+      static constexpr unsigned int n_q_points = 1u << dim;
+      Cell<dim> cell;
+      const double *values;
+      double *energy;
+      DEAL_II_HOST_DEVICE void operator()(const typename MF<dim>::Data *data,
+        const Portable::DeviceVector<double> &src, Portable::DeviceVector<double> &) const
+      {
+        FE<dim> fe(data);
+        fe.read_dof_values(src);
+        fe.evaluate(EvaluationFlags::gradients);
+        const unsigned int i = cell.index(data);
+        const double mu = cell.cell_mu ? cell.cell_mu[i] : cell.mu;
+        const double lambda = cell.cell_lambda ? cell.cell_lambda[i] : cell.lambda;
+        data->for_each_quad_point([&](const int q) {
+          const auto adjoint = fe.get_symmetric_gradient(q);
+          SymmetricTensor<2,dim> strain;
+          unsigned int component = 0;
+          for (unsigned int a = 0; a < dim; ++a)
+            for (unsigned int b = a; b < dim; ++b)
+              strain[a][b] = values[(i*(1u << dim)+q)*(dim*(dim+1)/2)+component++];
+          const double e = 2.*mu*scalar_product(strain,adjoint) +
+                           lambda*trace(strain)*trace(adjoint);
+          Kokkos::atomic_add(&energy[i], e*data->precomputed_data[0].JxW(q, data->cell_index));
+        });
+      }
+    };
+
+    template <int dim>
     struct Energy
     {
       static constexpr unsigned int n_q_points = 1u << dim;
@@ -107,7 +160,8 @@ namespace topd2
   struct PortableElasticityQ1<dim>::Impl
   {
     MF<dim> data;
-    Field stiffness, energy, mu, lambda;
+    Field stiffness, energy, mu, lambda, saved_strains;
+    bool strains_saved = false;
     Cell<dim> cell;
     std::vector<unsigned int> active_to_portable;
     DeviceVector state, rhs, residual, scratch, correction, refinement;
@@ -266,6 +320,33 @@ namespace topd2
         for (unsigned int i = 0; i < solution.size(); ++i) solution(i) = p.host.local_element(i);
       }
     return relative;
+  }
+
+  template <int dim>
+  void PortableElasticityQ1<dim>::save_state_strains()
+  {
+    const Kokkos::Profiling::ScopedRegion region("topd2.elasticity.save_strains");
+    auto &p = *impl;
+    if (!p.saved_strains.extent(0))
+      p.saved_strains = Field("saved strains", p.active_to_portable.size() *
+        (1u << dim) * (dim*(dim+1)/2));
+    p.data.cell_loop(Strains<dim>{p.cell, p.saved_strains.data()}, p.state, p.scratch);
+    p.strains_saved = true;
+  }
+
+  template <int dim>
+  std::vector<double> PortableElasticityQ1<dim>::cross_energies() const
+  {
+    const Kokkos::Profiling::ScopedRegion region("topd2.elasticity.cross_energy");
+    auto &p = *impl;
+    if (!p.strains_saved) throw std::logic_error("state strains have not been saved");
+    Kokkos::deep_copy(p.energy, 0.);
+    p.data.cell_loop(CrossEnergy<dim>{p.cell, p.saved_strains.data(), p.energy.data()},
+                     p.state, p.scratch);
+    const auto host = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), p.energy);
+    std::vector<double> result(p.active_to_portable.size());
+    for (unsigned int i = 0; i < result.size(); ++i) result[i] = host(p.active_to_portable[i]);
+    return result;
   }
 
   template <int dim>

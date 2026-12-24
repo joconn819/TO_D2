@@ -1,0 +1,8 @@
+{
+  "topd2.elasticity.coefficients": {"calls": 3, "host_region_seconds": 5.0575e-05, "h2d_bytes": 12288, "d2h_bytes": 0, "h2d_calls": 3, "d2h_calls": 0},
+  "topd2.elasticity.cross_energy": {"calls": 3, "host_region_seconds": 0.000849764, "h2d_bytes": 0, "d2h_bytes": 12288, "h2d_calls": 0, "d2h_calls": 3},
+  "topd2.elasticity.energy": {"calls": 3, "host_region_seconds": 0.000840075, "h2d_bytes": 0, "d2h_bytes": 12288, "h2d_calls": 0, "d2h_calls": 3},
+  "topd2.elasticity.save_strains": {"calls": 3, "host_region_seconds": 0.000760805, "h2d_bytes": 0, "d2h_bytes": 0, "h2d_calls": 0, "d2h_calls": 0},
+  "topd2.elasticity.setup": {"calls": 1, "host_region_seconds": 0.005848754, "h2d_bytes": 478336, "d2h_bytes": 0, "h2d_calls": 69, "d2h_calls": 0},
+  "topd2.elasticity.solve": {"calls": 6, "host_region_seconds": 0.548112433, "h2d_bytes": 128304, "d2h_bytes": 64152, "h2d_calls": 6, "d2h_calls": 3}
+}

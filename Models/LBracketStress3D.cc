@@ -313,11 +313,15 @@ namespace topd2
         constraints.distribute_local_to_global(load, indices, adjoint_rhs);
       }
     if (portable)
-      portable->solve(adjoint_rhs, adjoint, 1e-10, 10000, true);
+      {
+        portable->save_state_strains();
+        portable->solve(adjoint_rhs, adjoint, 1e-10, 10000, true, false);
+      }
     else
       solve_linear_system(matrix, adjoint_rhs, adjoint,
                           LinearSolverType::sparse_direct, LinearSolverOptions{});
-    constraints.distribute(adjoint);
+    if (!portable) constraints.distribute(adjoint);
+    const auto cross_energies = portable ? portable->cross_energies() : std::vector<double>();
     result.stress_density_gradient.assign(index.size(), 0.);
     result.compliance_density_gradient.assign(index.size(), 0.);
     for (const auto &cell : dofs.active_cell_iterators())
@@ -334,14 +338,18 @@ namespace topd2
               {
                 const auto shape = fe[displacement].symmetric_gradient(i,q);
                 strain += solution(indices[i])*shape;
-                adjoint_strain += adjoint(indices[i])*shape;
+                if (!portable) adjoint_strain += adjoint(indices[i])*shape;
               }
             energy += (2*mu*scalar_product(strain,strain) +
                        lambda*trace(strain)*trace(strain))*fe.JxW(q);
             cross_energy += (2*mu*scalar_product(strain,adjoint_strain) +
               lambda*trace(strain)*trace(adjoint_strain))*fe.JxW(q);
           }
-        if (portable) energy = portable_energy[cell->active_cell_index()];
+        if (portable)
+          {
+            energy = portable_energy[cell->active_cell_index()];
+            cross_energy = cross_energies[cell->active_cell_index()];
+          }
         result.compliance_density_gradient[c] = -derivative*energy;
         result.stress_density_gradient[c] = -derivative*cross_energy;
       }

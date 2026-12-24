@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**Stage 5.B cross-energy checkpoint.** [Device contraction](benchmarks/bracket-cross-energy.md)
+halves 3D bracket solve D2H from 128,304 to 64,152 bytes. It adds a
+12,288-byte cross-energy readback. Both builds pass three bracket tests.
+The 40-update CUDA result passes independent reassembly. State stress
+sampling and adjoint RHS assembly still run on the host.
+
 **Stage 5.B transfer guard.** The portable profile checker can reject recorded D2H transfers outside named regions with `--no-outside-d2h`. Eleven checker tests pass. The profiler records explicit non-scalar copies only. The current 3D bracket still copies state and adjoint in solve regions. Implement the device response and verify gradients against assembled references before enabling the residency gate.
 
 **Stage 5.B setup regression.** The CUDA 3D bracket profile records one setup across three evaluations. The profile checker now accepts an explicit setup count and tests mismatches. The [reused profile](docs/assets/data/bracket-repeatability-20261223/reused-profile.json) still records 128,304 solve D2H bytes. Device stress response remains open.
