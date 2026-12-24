@@ -672,6 +672,19 @@
       "reproduce": "See 240x80 refinement screen in benchmarks/mbb-full-independent-reference.md",
       "limits": "600 s per backend; 4 GiB; one thread; 500 updates",
       "source_revision": "68485dfe"
+    },
+    {
+      "run_id": "bracket-principal-40",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-40.json",
+        "cases/l-bracket-3d-minimum-principal-40.json"
+      ],
+      "report": "benchmarks/bracket-device-principal.md",
+      "artifacts": "docs/assets/data/bracket-principal-40-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See forty-update trajectory screen in benchmarks/bracket-device-principal.md",
+      "limits": "300 s per run; 4 GiB; one thread; 40 updates",
+      "source_revision": "5a60ae5951f95954926410cca32be8e624418f7f"
     }
   ]
 }

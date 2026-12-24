@@ -1279,6 +1279,14 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 5.B principal trajectory.** Four 40-update
+3D bracket runs pass independent final reassembly and history feasibility
+checks. Both principal responses fail the 1e−6 Serial/CUDA trajectory parity
+gate at this budget. Normalized KS does not bound sampled extremes.
+[The report](benchmarks/bracket-device-principal.md) records the differences.
+Investigate repeatability and sensitivity before claiming longer-run parity.
+
+
 **December 24 checkpoint — Stage 8 fixed MBB solid.** Q1 and Q2 solid
 refinement screens retain the same 240×80 mask. Independent Q1 level 1
 agrees within 3.47e−11. Compliance increases with refinement under point
