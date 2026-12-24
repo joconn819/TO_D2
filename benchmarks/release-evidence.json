@@ -1179,6 +1179,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^cut_polygon_(heat|elastic)_adjoint2d$' --output-on-failure",
       "limits": "Two cells; fixed topology and ghost face",
       "source_revision": "local polygon nodal gradients in this change"
+    },
+    {
+      "run_id": "full-suite-bracket-nodal-20261224",
+      "cases": [],
+      "report": "benchmarks/full-suite-bracket-nodal.md",
+      "artifacts": "docs/assets/data/full-suite-bracket-nodal-20261224",
+      "classification": "verification",
+      "reproduce": "See benchmarks/full-suite-bracket-nodal.md",
+      "limits": "Serialized; 4 GiB address space; one thread; 3600 s per build or suite",
+      "source_revision": "3e7bb4bc84bbac3ce7330f085a3afa8990f8ab9f"
     }
   ]
 }

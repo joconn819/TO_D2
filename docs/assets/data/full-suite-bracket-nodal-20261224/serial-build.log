@@ -1,0 +1,297 @@
+[ 15%] Built target topd2
+[ 16%] Building CXX object CMakeFiles/kkt_snapshot_replay.dir/Optimizers/SparseUMFPACKKKT.cc.o
+[ 16%] Building CXX object CMakeFiles/kkt_snapshot_replay.dir/tools/kkt_snapshot_replay.cc.o
+[ 16%] Linking CXX executable projection-bin/kkt_snapshot_replay
+[ 16%] Built target kkt_snapshot_replay
+[ 17%] Building CXX object CMakeFiles/conformal_ellipse_heat_convergence.dir/Models/ConformalEllipseHeat2D.cc.o
+[ 17%] Building CXX object CMakeFiles/conformal_ellipse_heat_convergence.dir/Models/ImplicitHeat2D.cc.o
+[ 17%] Building CXX object CMakeFiles/conformal_ellipse_heat_convergence.dir/benchmarks/conformal_ellipse_heat_convergence.cc.o
+[ 18%] Linking CXX executable projection-bin/conformal_ellipse_heat_convergence
+[ 18%] Built target conformal_ellipse_heat_convergence
+[ 18%] Building CXX object CMakeFiles/implicit_heat_circle_shape_derivative.dir/Models/ImplicitHeat2D.cc.o
+[ 19%] Linking CXX executable projection-bin/implicit_heat_circle_shape_derivative
+[ 20%] Built target implicit_heat_circle_shape_derivative
+[ 21%] Built target implicit_heat_holes_conformal
+[ 22%] Built target implicit_elasticity_holes_conformal
+[ 22%] Building CXX object CMakeFiles/implicit_heat_interface_evolution.dir/Models/ConformalSampledHeat2D.cc.o
+In file included from /home/justin/TO_D2/Models/ConformalSampledHeat2D.cc:2:
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp: In function ‘topd2::geometry::ConformalCutTriangulation2D topd2::geometry::triangulate_cut_region_2d(const SampledLevelSet2D&)’:
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:134:47: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+  134 |                       mesh.triangles.push_back({a,b,c});
+      |                       ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:134:47: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:134:47: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:145:39: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+  145 |               mesh.triangles.push_back({polygon[0],polygon[1],polygon[2]});
+      |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:145:39: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:145:39: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+[ 23%] Building CXX object CMakeFiles/implicit_heat_interface_evolution.dir/Models/ImplicitHeat2D.cc.o
+[ 24%] Linking CXX executable projection-bin/implicit_heat_interface_evolution
+[ 24%] Built target implicit_heat_interface_evolution
+[ 25%] Building CXX object CMakeFiles/implicit_heat_holes_evolution.dir/Models/ConformalSampledHeat2D.cc.o
+In file included from /home/justin/TO_D2/Models/ConformalSampledHeat2D.cc:2:
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp: In function ‘topd2::geometry::ConformalCutTriangulation2D topd2::geometry::triangulate_cut_region_2d(const SampledLevelSet2D&)’:
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:134:47: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+  134 |                       mesh.triangles.push_back({a,b,c});
+      |                       ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:134:47: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:134:47: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:145:39: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+  145 |               mesh.triangles.push_back({polygon[0],polygon[1],polygon[2]});
+      |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:145:39: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+/home/justin/TO_D2/Models/../Geometry/ConformalCutTriangulation2D.hpp:145:39: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+[ 25%] Building CXX object CMakeFiles/implicit_heat_holes_evolution.dir/Models/ImplicitHeat2D.cc.o
+[ 26%] Linking CXX executable projection-bin/implicit_heat_holes_evolution
+[ 27%] Built target implicit_heat_holes_evolution
+[ 28%] Building CXX object CMakeFiles/implicit_elasticity_interface_evolution.dir/benchmarks/elasticity_interface_conformal.cc.o
+In file included from /home/justin/TO_D2/benchmarks/elasticity_interface_conformal.cc:2:
+/home/justin/TO_D2/benchmarks/../Geometry/ConformalCutTriangulation2D.hpp: In function ‘topd2::geometry::ConformalCutTriangulation2D topd2::geometry::triangulate_cut_region_2d(const SampledLevelSet2D&)’:
+/home/justin/TO_D2/benchmarks/../Geometry/ConformalCutTriangulation2D.hpp:134:47: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+  134 |                       mesh.triangles.push_back({a,b,c});
+      |                       ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~
+/home/justin/TO_D2/benchmarks/../Geometry/ConformalCutTriangulation2D.hpp:134:47: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+/home/justin/TO_D2/benchmarks/../Geometry/ConformalCutTriangulation2D.hpp:134:47: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+/home/justin/TO_D2/benchmarks/../Geometry/ConformalCutTriangulation2D.hpp:145:39: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+  145 |               mesh.triangles.push_back({polygon[0],polygon[1],polygon[2]});
+      |               ~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/justin/TO_D2/benchmarks/../Geometry/ConformalCutTriangulation2D.hpp:145:39: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+/home/justin/TO_D2/benchmarks/../Geometry/ConformalCutTriangulation2D.hpp:145:39: warning: missing braces around initializer for ‘std::__array_traits<long unsigned int, 3>::_Type’ {aka ‘long unsigned int [3]’} [-Wmissing-braces]
+[ 29%] Linking CXX executable projection-bin/implicit_elasticity_interface_evolution
+[ 29%] Built target implicit_elasticity_interface_evolution
+[ 30%] Built target implicit_elasticity_nested_nand
+[ 30%] Building CXX object CMakeFiles/implicit_heat_nested_nand.dir/Models/ConformalEllipseHeat2D.cc.o
+[ 30%] Building CXX object CMakeFiles/implicit_heat_nested_nand.dir/Models/ImplicitHeat2D.cc.o
+[ 31%] Linking CXX executable projection-bin/implicit_heat_nested_nand
+[ 33%] Built target implicit_heat_nested_nand
+[ 34%] Building CXX object CMakeFiles/implicit_heat_method_comparison.dir/Models/ImplicitHeat2D.cc.o
+[ 35%] Building CXX object CMakeFiles/implicit_heat_method_comparison.dir/Optimizers/SparseUMFPACKKKT.cc.o
+[ 35%] Linking CXX executable projection-bin/implicit_heat_method_comparison
+[ 36%] Built target implicit_heat_method_comparison
+[ 37%] Building CXX object CMakeFiles/implicit_heat_density_transfer.dir/Models/ConformalEllipseHeat2D.cc.o
+[ 37%] Building CXX object CMakeFiles/implicit_heat_density_transfer.dir/Models/ImplicitHeat2D.cc.o
+[ 38%] Building CXX object CMakeFiles/implicit_heat_density_transfer.dir/benchmarks/implicit_heat_density_transfer.cc.o
+[ 38%] Linking CXX executable projection-bin/implicit_heat_density_transfer
+[ 38%] Built target implicit_heat_density_transfer
+[ 39%] Building CXX object CMakeFiles/implicit_heat_sampled_conformal_comparison.dir/Models/ImplicitHeat2D.cc.o
+[ 40%] Linking CXX executable projection-bin/implicit_heat_sampled_conformal_comparison
+[ 40%] Built target implicit_heat_sampled_conformal_comparison
+[ 41%] Building CXX object CMakeFiles/implicit_heat_cut_refinement.dir/Models/ImplicitHeat2D.cc.o
+[ 41%] Building CXX object CMakeFiles/implicit_heat_cut_refinement.dir/benchmarks/implicit_heat_cut_refinement.cc.o
+[ 41%] Linking CXX executable projection-bin/implicit_heat_cut_refinement
+[ 41%] Built target implicit_heat_cut_refinement
+[ 43%] Built target portable_heat_q1
+[ 44%] Built target portable_elasticity_q1
+[ 44%] Building CXX object CMakeFiles/test_original_inequality_kkt.dir/tests/test_original_inequality_kkt.cc.o
+[ 45%] Linking CXX executable projection-bin/test_original_inequality_kkt
+[ 45%] Built target test_original_inequality_kkt
+[ 45%] Building CXX object CMakeFiles/test_elasticity_mbb.dir/Models/Elasticity.cc.o
+/home/justin/TO_D2/Models/Elasticity.cc: In function ‘topd2::{anonymous}::DensityElasticityEvaluation topd2::{anonymous}::solve_density_cantilever(unsigned int, unsigned int, double, double, double, double, double, const std::vector<double>&, topd2::LinearSolverType, const topd2::LinearSolverOptions&, topd2::LinearOperatorRepresentation, topd2::MaterialInterpolation, double, const topd2::ElasticityLoadPatch2D&, unsigned int, const topd2::DomainGeometry2D&, const std::vector<double>&, bool, const std::optional<topd2::ElasticityDisplacementProjectionConstraint2D>&, bool, double, const std::vector<double>&, const std::vector<double>&, const topd2::ElasticityBodyForceGrid2D*, const topd2::ElasticityFaceLoading2D*, const topd2::ElasticityStressSampling2D&)’:
+/home/justin/TO_D2/Models/Elasticity.cc:1158:30: warning: unused variable ‘active_cell_index’ [-Wunused-variable]
+ 1158 |           const unsigned int active_cell_index = cell->active_cell_index();
+      |                              ^~~~~~~~~~~~~~~~~
+/home/justin/TO_D2/Models/Elasticity.cc: In function ‘topd2::ElasticitySolidReanalysisResult topd2::solve_elasticity_solid_mask(unsigned int, unsigned int, const DomainGeometry2D&, const std::vector<unsigned char>&, double, double, double, LinearSolverType, const LinearSolverOptions&, const ElasticityLoadPatch2D&)’:
+/home/justin/TO_D2/Models/Elasticity.cc:4449:62: warning: missing braces around initializer for ‘std::__array_traits<std::pair<int, int>, 4>::_Type’ {aka ‘std::pair<int, int> [4]’} [-Wmissing-braces]
+ 4449 |           std::pair<int, int>{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+      |                                                              ^
+/home/justin/TO_D2/Models/Elasticity.cc: In function ‘topd2::ElasticitySolidReanalysisResult topd2::solve_elasticity_mbb_solid_mask(unsigned int, unsigned int, const std::vector<unsigned char>&, double, double, double, LinearSolverType, const LinearSolverOptions&, unsigned int, unsigned int, bool, bool, const DomainGeometry2D&)’:
+/home/justin/TO_D2/Models/Elasticity.cc:4709:62: warning: missing braces around initializer for ‘std::__array_traits<std::pair<int, int>, 4>::_Type’ {aka ‘std::pair<int, int> [4]’} [-Wmissing-braces]
+ 4709 |           std::pair<int, int>{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+      |                                                              ^
+/home/justin/TO_D2/Models/Elasticity.cc: In instantiation of ‘topd2::ElasticityComplianceResult topd2::{anonymous}::evaluate_mbb_compliance(unsigned int, unsigned int, double, double, const std::vector<double>&, double, double) [with ExecutionSpace = Kokkos::Serial]’:
+/home/justin/TO_D2/Models/Elasticity.cc:5867:51:   required from here
+ 5867 |     return evaluate_mbb_compliance<Kokkos::Serial>(subdivisions_x,
+      |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~
+ 5868 |                                                    subdivisions_y,
+      |                                                    ~~~~~~~~~~~~~~~
+ 5869 |                                                    young_modulus,
+      |                                                    ~~~~~~~~~~~~~~
+ 5870 |                                                    poisson_ratio,
+      |                                                    ~~~~~~~~~~~~~~
+ 5871 |                                                    design_density,
+      |                                                    ~~~~~~~~~~~~~~~
+ 5872 |                                                    filter_radius,
+      |                                                    ~~~~~~~~~~~~~~
+ 5873 |                                                    point_force);
+      |                                                    ~~~~~~~~~~~~
+/home/justin/TO_D2/Models/Elasticity.cc:3953:57: warning: missing initializer for member ‘topd2::ElasticityComplianceResult::displacement_projection_sensitivities’ [-Wmissing-field-initializers]
+ 3953 |       return {state.compliance, std::move(sensitivities)};
+      |                                                         ^
+[ 46%] Building CXX object CMakeFiles/test_elasticity_mbb.dir/tests/test_elasticity_mbb.cc.o
+[ 46%] Linking CXX executable projection-bin/test_elasticity_mbb
+[ 47%] Built target test_elasticity_mbb
+[ 47%] Building CXX object CMakeFiles/test_elasticity_gmsh_solid_reanalysis.dir/Models/Elasticity.cc.o
+/home/justin/TO_D2/Models/Elasticity.cc: In function ‘topd2::{anonymous}::DensityElasticityEvaluation topd2::{anonymous}::solve_density_cantilever(unsigned int, unsigned int, double, double, double, double, double, const std::vector<double>&, topd2::LinearSolverType, const topd2::LinearSolverOptions&, topd2::LinearOperatorRepresentation, topd2::MaterialInterpolation, double, const topd2::ElasticityLoadPatch2D&, unsigned int, const topd2::DomainGeometry2D&, const std::vector<double>&, bool, const std::optional<topd2::ElasticityDisplacementProjectionConstraint2D>&, bool, double, const std::vector<double>&, const std::vector<double>&, const topd2::ElasticityBodyForceGrid2D*, const topd2::ElasticityFaceLoading2D*, const topd2::ElasticityStressSampling2D&)’:
+/home/justin/TO_D2/Models/Elasticity.cc:1158:30: warning: unused variable ‘active_cell_index’ [-Wunused-variable]
+ 1158 |           const unsigned int active_cell_index = cell->active_cell_index();
+      |                              ^~~~~~~~~~~~~~~~~
+/home/justin/TO_D2/Models/Elasticity.cc: In function ‘topd2::ElasticitySolidReanalysisResult topd2::solve_elasticity_solid_mask(unsigned int, unsigned int, const DomainGeometry2D&, const std::vector<unsigned char>&, double, double, double, LinearSolverType, const LinearSolverOptions&, const ElasticityLoadPatch2D&)’:
+/home/justin/TO_D2/Models/Elasticity.cc:4449:62: warning: missing braces around initializer for ‘std::__array_traits<std::pair<int, int>, 4>::_Type’ {aka ‘std::pair<int, int> [4]’} [-Wmissing-braces]
+ 4449 |           std::pair<int, int>{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+      |                                                              ^
+/home/justin/TO_D2/Models/Elasticity.cc: In function ‘topd2::ElasticitySolidReanalysisResult topd2::solve_elasticity_mbb_solid_mask(unsigned int, unsigned int, const std::vector<unsigned char>&, double, double, double, LinearSolverType, const LinearSolverOptions&, unsigned int, unsigned int, bool, bool, const DomainGeometry2D&)’:
+/home/justin/TO_D2/Models/Elasticity.cc:4709:62: warning: missing braces around initializer for ‘std::__array_traits<std::pair<int, int>, 4>::_Type’ {aka ‘std::pair<int, int> [4]’} [-Wmissing-braces]
+ 4709 |           std::pair<int, int>{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+      |                                                              ^
+/home/justin/TO_D2/Models/Elasticity.cc: In instantiation of ‘topd2::ElasticityComplianceResult topd2::{anonymous}::evaluate_mbb_compliance(unsigned int, unsigned int, double, double, const std::vector<double>&, double, double) [with ExecutionSpace = Kokkos::Serial]’:
+/home/justin/TO_D2/Models/Elasticity.cc:5867:51:   required from here
+ 5867 |     return evaluate_mbb_compliance<Kokkos::Serial>(subdivisions_x,
+      |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~
+ 5868 |                                                    subdivisions_y,
+      |                                                    ~~~~~~~~~~~~~~~
+ 5869 |                                                    young_modulus,
+      |                                                    ~~~~~~~~~~~~~~
+ 5870 |                                                    poisson_ratio,
+      |                                                    ~~~~~~~~~~~~~~
+ 5871 |                                                    design_density,
+      |                                                    ~~~~~~~~~~~~~~~
+ 5872 |                                                    filter_radius,
+      |                                                    ~~~~~~~~~~~~~~
+ 5873 |                                                    point_force);
+      |                                                    ~~~~~~~~~~~~
+/home/justin/TO_D2/Models/Elasticity.cc:3953:57: warning: missing initializer for member ‘topd2::ElasticityComplianceResult::displacement_projection_sensitivities’ [-Wmissing-field-initializers]
+ 3953 |       return {state.compliance, std::move(sensitivities)};
+      |                                                         ^
+[ 48%] Building CXX object CMakeFiles/test_elasticity_gmsh_solid_reanalysis.dir/Models/ElasticityGmshSolidReanalysis.cc.o
+[ 49%] Building CXX object CMakeFiles/test_elasticity_gmsh_solid_reanalysis.dir/tests/test_elasticity_gmsh_solid_reanalysis.cc.o
+[ 50%] Linking CXX executable projection-bin/test_elasticity_gmsh_solid_reanalysis
+[ 50%] Built target test_elasticity_gmsh_solid_reanalysis
+[ 51%] Built target test_linear_solver_warm_start
+[ 53%] Built target test_l_bracket_stress_3d_optimization
+[ 55%] Built target test_l_bracket_stress_3d
+[ 57%] Built target test_gmsh_l_bracket_stress
+[ 58%] Built target test_elasticity_multigrid_3d
+[ 59%] Building CXX object CMakeFiles/test_local_heat_transfer.dir/Models/LocalHeatTransfer.cc.o
+[ 59%] Building CXX object CMakeFiles/test_local_heat_transfer.dir/tests/test_local_heat_transfer.cc.o
+[ 59%] Linking CXX executable projection-bin/test_local_heat_transfer
+[ 59%] Built target test_local_heat_transfer
+[ 59%] Building CXX object CMakeFiles/test_local_heat_transfer_3d.dir/Models/LocalHeatTransfer3D.cc.o
+[ 60%] Building CXX object CMakeFiles/test_local_heat_transfer_3d.dir/tests/test_local_heat_transfer_3d.cc.o
+[ 61%] Linking CXX executable projection-bin/test_local_heat_transfer_3d
+[ 61%] Built target test_local_heat_transfer_3d
+[ 61%] Building CXX object CMakeFiles/test_local_elasticity_transfer_3d.dir/Models/LocalElasticityTransfer3D.cc.o
+[ 62%] Building CXX object CMakeFiles/test_local_elasticity_transfer_3d.dir/tests/test_local_elasticity_transfer_3d.cc.o
+[ 63%] Linking CXX executable projection-bin/test_local_elasticity_transfer_3d
+[ 63%] Built target test_local_elasticity_transfer_3d
+[ 64%] Building CXX object CMakeFiles/test_local_elasticity_transfer.dir/Models/LocalElasticityTransfer.cc.o
+[ 64%] Building CXX object CMakeFiles/test_local_elasticity_transfer.dir/tests/test_local_elasticity_transfer.cc.o
+[ 64%] Linking CXX executable projection-bin/test_local_elasticity_transfer
+[ 64%] Built target test_local_elasticity_transfer
+[ 65%] Building CXX object CMakeFiles/test_heat_optimization.dir/Models/PortableHeatQ1.cc.o
+[ 66%] Linking CXX executable projection-bin/test_heat_optimization
+[ 67%] Built target test_heat_optimization
+[ 68%] Building CXX object CMakeFiles/test_dense_equality_sqp.dir/Optimizers/SparseUMFPACKKKT.cc.o
+[ 68%] Building CXX object CMakeFiles/test_dense_equality_sqp.dir/tests/test_dense_equality_sqp.cc.o
+[ 68%] Linking CXX executable projection-bin/test_dense_equality_sqp
+[ 68%] Built target test_dense_equality_sqp
+[ 69%] Building CXX object CMakeFiles/test_implicit_circle2d.dir/tests/test_implicit_circle2d.cc.o
+[ 69%] Linking CXX executable projection-bin/test_implicit_circle2d
+[ 69%] Built target test_implicit_circle2d
+[ 69%] Building CXX object CMakeFiles/test_sampled_level_set2d.dir/tests/test_sampled_level_set2d.cc.o
+[ 70%] Linking CXX executable projection-bin/test_sampled_level_set2d
+[ 70%] Built target test_sampled_level_set2d
+[ 70%] Building CXX object CMakeFiles/test_cut_cell2d.dir/tests/test_cut_cell2d.cc.o
+[ 71%] Linking CXX executable projection-bin/test_cut_cell2d
+[ 71%] Built target test_cut_cell2d
+[ 72%] Built target test_cut_cell_variation2d
+[ 73%] Built target test_cut_polygon_q1_variation2d
+[ 74%] Built target test_cut_polygon_heat_adjoint2d
+[ 75%] Built target test_cut_polygon_elastic_adjoint2d
+[ 75%] Building CXX object CMakeFiles/test_levelset_reinitialization2d.dir/tests/test_levelset_reinitialization2d.cc.o
+[ 76%] Linking CXX executable projection-bin/test_levelset_reinitialization2d
+[ 76%] Built target test_levelset_reinitialization2d
+[ 78%] Built target test_levelset_evolution2d
+[ 79%] Built target test_levelset_translation2d
+[ 80%] Built target test_polygon_area_derivative2d
+[ 80%] Building CXX object CMakeFiles/test_implicit_heat2d.dir/Models/ImplicitHeat2D.cc.o
+[ 80%] Building CXX object CMakeFiles/test_implicit_heat2d.dir/Optimizers/SparseUMFPACKKKT.cc.o
+[ 81%] Linking CXX executable projection-bin/test_implicit_heat2d
+[ 83%] Built target test_implicit_heat2d
+[ 84%] Building CXX object CMakeFiles/test_conformal_ellipse_heat2d.dir/Models/ConformalEllipseHeat2D.cc.o
+[ 84%] Building CXX object CMakeFiles/test_conformal_ellipse_heat2d.dir/Models/ImplicitHeat2D.cc.o
+[ 84%] Building CXX object CMakeFiles/test_conformal_ellipse_heat2d.dir/tests/test_conformal_ellipse_heat2d.cc.o
+[ 85%] Linking CXX executable projection-bin/test_conformal_ellipse_heat2d
+[ 85%] Built target test_conformal_ellipse_heat2d
+[ 86%] Building CXX object CMakeFiles/test_implicit_elasticity2d.dir/Models/ImplicitHeat2D.cc.o
+[ 86%] Linking CXX executable projection-bin/test_implicit_elasticity2d
+[ 87%] Built target test_implicit_elasticity2d
+[ 89%] Built target test_heat_sand
+[ 89%] Building CXX object CMakeFiles/test_elasticity_sand.dir/Models/ElasticitySAND.cc.o
+[ 90%] Building CXX object CMakeFiles/test_elasticity_sand.dir/tests/test_elasticity_sand.cc.o
+[ 91%] Linking CXX executable projection-bin/test_elasticity_sand
+[ 91%] Built target test_elasticity_sand
+[ 91%] Building CXX object CMakeFiles/test_elasticity_sand_optimization_callbacks.dir/Models/ElasticitySAND.cc.o
+[ 92%] Building CXX object CMakeFiles/test_elasticity_sand_optimization_callbacks.dir/Models/ElasticitySANDOptimization.cc.o
+[ 92%] Building CXX object CMakeFiles/test_elasticity_sand_optimization_callbacks.dir/Models/ElasticitySANDOptimizationCallbacks.cc.o
+[ 93%] Building CXX object CMakeFiles/test_elasticity_sand_optimization_callbacks.dir/Optimizers/SparseUMFPACKKKT.cc.o
+[ 93%] Building CXX object CMakeFiles/test_elasticity_sand_optimization_callbacks.dir/tests/test_elasticity_sand_optimization_callbacks.cc.o
+[ 94%] Linking CXX executable projection-bin/test_elasticity_sand_optimization_callbacks
+[ 94%] Built target test_elasticity_sand_optimization_callbacks
+[ 94%] Building CXX object CMakeFiles/test_displacement_objective_3d.dir/Models/Elasticity3D.cc.o
+/home/justin/TO_D2/Models/Elasticity3D.cc: In instantiation of ‘topd2::ElasticityOptimizationResult topd2::{anonymous}::run_optimization_3d(unsigned int, unsigned int, unsigned int, double, double, double, double, unsigned int, double, double, topd2::LinearSolverType, const topd2::LinearSolverOptions&, topd2::LinearOperatorRepresentation, topd2::OptimizerType, bool, double, double, unsigned int, topd2::MaterialInterpolation, double, double, unsigned int, const topd2::SmoothProjectionOptions&, const topd2::DensityRegularizationOptions&, const topd2::ElasticityLoadPatch3D&, const std::vector<topd2::ElasticityLoadCase3D>&, double, double, double, unsigned int, bool, const topd2::DomainRegions3D&, const std::vector<double>&, const topd2::DisplacementObjective3D*, const topd2::DomainGeometry3D&) [with ExecutionSpace = Kokkos::Serial; topd2::DomainRegions3D = std::vector<topd2::DomainRegion3D>]’:
+/home/justin/TO_D2/Models/Elasticity3D.cc:2003:49:   required from ‘topd2::optimize_elasticity_displacement_3d(unsigned int, unsigned int, unsigned int, double, double, double, double, unsigned int, double, double, bool, LinearSolverType, const LinearSolverOptions&, LinearOperatorRepresentation, double, const ElasticityLoadPatch3D&, double, double, double, unsigned int, bool, const DisplacementObjective3D&, const DomainGeometry3D&)::<lambda(auto:862)> [with auto:862 = Kokkos::Serial]’
+ 2003 |       return run_optimization_3d<ExecutionSpace>(
+      |              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+ 2004 |         nx, ny, nz, young_modulus, poisson_ratio, vertical_traction,
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 2005 |         volume_fraction, iterations, filter_radius, move_limit, solver,
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 2006 |         solver_options, representation, OptimizerType::moving_asymptotes,
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 2007 |         false, penalty, penalty, 0, MaterialInterpolation::simp, 3.0, -1.0, 0,
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 2008 |         {}, {}, patch, {}, change_tolerance, minimum_stiffness_ratio,
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 2009 |         minimum_density, polynomial_degree, on_the_fly_filter, {}, {}, &objective, domain);
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/home/justin/TO_D2/Models/Elasticity3D.cc:2019:15:   required from here
+ 2019 |     return run(Kokkos::Serial{});
+      |            ~~~^~~~~~~~~~~~~~~~~~
+/home/justin/TO_D2/Models/Elasticity3D.cc:999:36: warning: missing initializer for member ‘topd2::ElasticityLoadCase3D::body_force’ [-Wmissing-field-initializers]
+  999 |         active_load_cases.push_back(
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+ 1000 |           {"default", 1.0, vertical_traction, load_patch});
+      |           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[ 95%] Building CXX object CMakeFiles/test_displacement_objective_3d.dir/tests/test_displacement_objective_3d.cc.o
+[ 95%] Linking CXX executable projection-bin/test_displacement_objective_3d
+[ 96%] Built target test_displacement_objective_3d
+[ 97%] Building CXX object CMakeFiles/test_elasticity_stress_gradient.dir/Models/Elasticity.cc.o
+/home/justin/TO_D2/Models/Elasticity.cc: In function ‘topd2::{anonymous}::DensityElasticityEvaluation topd2::{anonymous}::solve_density_cantilever(unsigned int, unsigned int, double, double, double, double, double, const std::vector<double>&, topd2::LinearSolverType, const topd2::LinearSolverOptions&, topd2::LinearOperatorRepresentation, topd2::MaterialInterpolation, double, const topd2::ElasticityLoadPatch2D&, unsigned int, const topd2::DomainGeometry2D&, const std::vector<double>&, bool, const std::optional<topd2::ElasticityDisplacementProjectionConstraint2D>&, bool, double, const std::vector<double>&, const std::vector<double>&, const topd2::ElasticityBodyForceGrid2D*, const topd2::ElasticityFaceLoading2D*, const topd2::ElasticityStressSampling2D&)’:
+/home/justin/TO_D2/Models/Elasticity.cc:1158:30: warning: unused variable ‘active_cell_index’ [-Wunused-variable]
+ 1158 |           const unsigned int active_cell_index = cell->active_cell_index();
+      |                              ^~~~~~~~~~~~~~~~~
+/home/justin/TO_D2/Models/Elasticity.cc: In function ‘topd2::ElasticitySolidReanalysisResult topd2::solve_elasticity_solid_mask(unsigned int, unsigned int, const DomainGeometry2D&, const std::vector<unsigned char>&, double, double, double, LinearSolverType, const LinearSolverOptions&, const ElasticityLoadPatch2D&)’:
+/home/justin/TO_D2/Models/Elasticity.cc:4449:62: warning: missing braces around initializer for ‘std::__array_traits<std::pair<int, int>, 4>::_Type’ {aka ‘std::pair<int, int> [4]’} [-Wmissing-braces]
+ 4449 |           std::pair<int, int>{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+      |                                                              ^
+/home/justin/TO_D2/Models/Elasticity.cc: In function ‘topd2::ElasticitySolidReanalysisResult topd2::solve_elasticity_mbb_solid_mask(unsigned int, unsigned int, const std::vector<unsigned char>&, double, double, double, LinearSolverType, const LinearSolverOptions&, unsigned int, unsigned int, bool, bool, const DomainGeometry2D&)’:
+/home/justin/TO_D2/Models/Elasticity.cc:4709:62: warning: missing braces around initializer for ‘std::__array_traits<std::pair<int, int>, 4>::_Type’ {aka ‘std::pair<int, int> [4]’} [-Wmissing-braces]
+ 4709 |           std::pair<int, int>{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+      |                                                              ^
+/home/justin/TO_D2/Models/Elasticity.cc: In instantiation of ‘topd2::ElasticityComplianceResult topd2::{anonymous}::evaluate_mbb_compliance(unsigned int, unsigned int, double, double, const std::vector<double>&, double, double) [with ExecutionSpace = Kokkos::Serial]’:
+/home/justin/TO_D2/Models/Elasticity.cc:5867:51:   required from here
+ 5867 |     return evaluate_mbb_compliance<Kokkos::Serial>(subdivisions_x,
+      |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~
+ 5868 |                                                    subdivisions_y,
+      |                                                    ~~~~~~~~~~~~~~~
+ 5869 |                                                    young_modulus,
+      |                                                    ~~~~~~~~~~~~~~
+ 5870 |                                                    poisson_ratio,
+      |                                                    ~~~~~~~~~~~~~~
+ 5871 |                                                    design_density,
+      |                                                    ~~~~~~~~~~~~~~~
+ 5872 |                                                    filter_radius,
+      |                                                    ~~~~~~~~~~~~~~
+ 5873 |                                                    point_force);
+      |                                                    ~~~~~~~~~~~~
+/home/justin/TO_D2/Models/Elasticity.cc:3953:57: warning: missing initializer for member ‘topd2::ElasticityComplianceResult::displacement_projection_sensitivities’ [-Wmissing-field-initializers]
+ 3953 |       return {state.compliance, std::move(sensitivities)};
+      |                                                         ^
+[ 97%] Building CXX object CMakeFiles/test_elasticity_stress_gradient.dir/tests/test_elasticity_stress_gradient.cc.o
+[ 98%] Linking CXX executable projection-bin/test_elasticity_stress_gradient
+[ 98%] Built target test_elasticity_stress_gradient
+[ 98%] Building CXX object CMakeFiles/test_gcmma_update.dir/tests/test_gcmma_update.cc.o
+[ 99%] Linking CXX executable projection-bin/test_gcmma_update
+[ 99%] Built target test_gcmma_update
+[100%] Built target test_nand_volume_adapters

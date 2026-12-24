@@ -72,6 +72,10 @@
       "bytes": 1564,
       "sha256": "47420062771d1f5e1fa4bd1de9bce52c831de9fefc61b5d991d3e03ef52094ed"
     },
+    "benchmarks/full-suite-bracket-nodal.md": {
+      "bytes": 1071,
+      "sha256": "674ae482c39bac2f1033019b112243de4ad9e5f9bc245292e21fa2f3f17442e6"
+    },
     "benchmarks/full-suite-cut-variation.md": {
       "bytes": 760,
       "sha256": "6662026ff61778cd9a5404203853cb7f7c0cd8f95a376cfcc62cba5641114eb6"
@@ -4243,6 +4247,22 @@
     "docs/assets/data/full-suite-20261224/valgrind.log": {
       "bytes": 715,
       "sha256": "974ebcb579548b884a94e163a82e844f16dd6fcc952c60c821d914d824f30677"
+    },
+    "docs/assets/data/full-suite-bracket-nodal-20261224/cuda-build.log": {
+      "bytes": 22433,
+      "sha256": "d416a1d2fa895e6d719cc8b3938eaec820c7fabe1668bc3cfdc9db3d70a2d9c6"
+    },
+    "docs/assets/data/full-suite-bracket-nodal-20261224/cuda-ctest.log": {
+      "bytes": 85829,
+      "sha256": "67770df4362de62cd73ebb3a75e8a71da3003247ec098718270a08afd7463e58"
+    },
+    "docs/assets/data/full-suite-bracket-nodal-20261224/serial-build.log": {
+      "bytes": 32613,
+      "sha256": "57da7648c6a92a64c9e28ef162726336c037337c15ac4ae51e35540cb8e4a988"
+    },
+    "docs/assets/data/full-suite-bracket-nodal-20261224/serial-ctest.log": {
+      "bytes": 48287,
+      "sha256": "2e2a23d83f91b6d7454f4566d2c909bfeff54e2eb5d9261308fc2b1fa16a3b85"
     },
     "docs/assets/data/full-suite-cut-variation-20261224/cuda-ctest.log": {
       "bytes": 85376,
@@ -10154,5 +10174,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "d3079fea15fbc0dd228a72018467f7e155c8fef3ff4b051a64b1a8614de5086a"
+  "spec_sha256": "1ab6b66e860c7faf437eb7e2da21edf31684e7ac4461afe8376a584147668263"
 }
