@@ -99,3 +99,6 @@ KKT gate. These results qualify the selected slice only.
 python3 tools/audit_release_slice.py docs/assets/data/clean-release-20261224 --large
 python3 tools/audit_release_evidence.py
 ```
+
+The [research report](research-report.md) links selected results to run IDs.
+Verify those links with `python3 tools/audit_report_trace.py`.

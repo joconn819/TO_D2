@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.F.3 report traceability.** The research
+report links 15 selected run IDs to their archived artifacts. A new audit
+checks those links against the release inventory. Historical provenance
+limitations remain recorded. See the [report](benchmarks/research-report.md).
+
+
 **December 24 checkpoint — Stage 8.F.2 method mesh costs.** The implicit
 elasticity NAND/SAND screen now covers 12×6 and 16×8 grids with
 per-method times, QP counts, state restorations and conformal reanalysis.

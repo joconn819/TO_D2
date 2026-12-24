@@ -184,6 +184,10 @@
       "bytes": 1399,
       "sha256": "39c6d0e01ab40ca4e956586904a4d32c69cf0c80faf367933c1abf627c6392bb"
     },
+    "benchmarks/local-indicator-validation.md": {
+      "bytes": 1387,
+      "sha256": "ab165ac800b6c5657c11898481f25ea0d5b5aaefa1cc30f4c096b284b7dcf625"
+    },
     "benchmarks/mbb-full-independent-reference.md": {
       "bytes": 8277,
       "sha256": "3cd060a9d0e7de1b7f5f942bb0840d45bcbcf7667ebc3ce52ac0a2a86e912d68"
@@ -224,13 +228,21 @@
       "bytes": 1693,
       "sha256": "c25a9705b83f84d976c17495419eee3e934842c2a5c9b016e3859de7e055d577"
     },
+    "benchmarks/production-portable-elasticity-scale.md": {
+      "bytes": 4159,
+      "sha256": "acec2e00bf602962fcf19ad185ebb99d666f9e9205f94b380aabdcd397d24224"
+    },
+    "benchmarks/production-portable-heat-scale.md": {
+      "bytes": 2001,
+      "sha256": "06fa73ca588c2328ed62979495ecd88deb4ecc13edf3a76dd5a3275a197008db"
+    },
     "benchmarks/release-evidence.md": {
-      "bytes": 5185,
-      "sha256": "da8aa886d08bb24f932e792591d3fdbab3e33d6d96cf17f898bf92e1b1d18f71"
+      "bytes": 5326,
+      "sha256": "a369c522fc1ab270ba61745493430bb9c90f6571e746b95291c6daa46e057769"
     },
     "benchmarks/research-report.md": {
-      "bytes": 5755,
-      "sha256": "5e255473246bb170f9331c0d0eda9d5fb6f3b05fd20ff41e18af1e232a620b1e"
+      "bytes": 7659,
+      "sha256": "2795ab27ceacfc61563fbc1c0167182ce89b0be1f9fd2127ea045dd53ca76bbc"
     },
     "benchmarks/seeded-native-shape.md": {
       "bytes": 3075,
@@ -6716,6 +6728,10 @@
       "bytes": 1341,
       "sha256": "b8872174e0c7750d742e196cd919d61dca5c37bc522529e32d619ebc7681a305"
     },
+    "docs/assets/data/local-indicator-validation-20261224/summary.json": {
+      "bytes": 6002,
+      "sha256": "b91ef25ac603df06fe3a8a01039ae86e6f4b0f01d8a6c79b033dd29f27731f0d"
+    },
     "docs/assets/data/mbb-full-refinement-20261224/comparison.json": {
       "bytes": 475,
       "sha256": "504b70247b21b75098614ccd8fc5f67c2b49d396ab99af58898cec61f2446f93"
@@ -11324,6 +11340,414 @@
       "bytes": 2835,
       "sha256": "a28aa5a7b21c15bf0b126a30f7b8f3f5de662b865deed26b74c753cd5685af80"
     },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-cuda-pilot/case.json": {
+      "bytes": 916,
+      "sha256": "a1ca17de6a7688a6edca8f61dab24e81799e58763e1738c8083ef39c6fad8053"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-cuda-pilot/elasticity-cantilever-512x256-portable-20-update.csv": {
+      "bytes": 442,
+      "sha256": "d4a5a90936fa27e8b3885efa87f4a53cdc70000586a8836b1452b9f334d02ae4"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-cuda-pilot/elasticity-cantilever-512x256-portable-20-update.linear-solves.csv": {
+      "bytes": 287,
+      "sha256": "59e8784d85724bb3fce0a6d3a2ae2c76f9a7120d81c2bfc944f245b09f711907"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-cuda-pilot/elasticity-cantilever-512x256-portable-20-update.optimization.json": {
+      "bytes": 547,
+      "sha256": "1b287cc0bc52c9ebb45861ce368ebf2116f4b82733803042e9b22c717bd58696"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-cuda-pilot/execution.json": {
+      "bytes": 1046,
+      "sha256": "2c80c4196d678befb988051ab1eb1c6899c041f7ae081186721b4e84df0afb62"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-cuda-pilot/run.log": {
+      "bytes": 168,
+      "sha256": "d03c89d5fd832eb4381997fa4227c9279bde600933efcc37c3ae13863572bc3e"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-pilot-parity.json": {
+      "bytes": 252,
+      "sha256": "d1535a41ebb9f9e34ff42d55a87b1747566ea7dc7ed100705e02422113ef962e"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-serial-pilot-3000/case.json": {
+      "bytes": 918,
+      "sha256": "7d666fd788f1d8ffc69fe0971e1716368d232580eccde5a3021d549f2ead4726"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-serial-pilot-3000/elasticity-cantilever-512x256-portable-20-update.csv": {
+      "bytes": 440,
+      "sha256": "400b5e620ec532ff350e8fec897d3ca91014ed491a1308bcaf2137cb29b67071"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-serial-pilot-3000/elasticity-cantilever-512x256-portable-20-update.linear-solves.csv": {
+      "bytes": 287,
+      "sha256": "d6ca20f28cd5c0c99aaba79d27222a7465a8d3b85bb46fc8a5c20e64d55f3cec"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-serial-pilot-3000/elasticity-cantilever-512x256-portable-20-update.optimization.json": {
+      "bytes": 543,
+      "sha256": "1dd186fa7e01c10351f88eafc342a41b51b844e8b88923a69bcafb34d3c56372"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-serial-pilot-3000/execution.json": {
+      "bytes": 1058,
+      "sha256": "b2a3e587262f75d4f8297587596257739af545a62dfe4bd80ad47f508e1d6f8e"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-serial-pilot-3000/run.log": {
+      "bytes": 168,
+      "sha256": "d03c89d5fd832eb4381997fa4227c9279bde600933efcc37c3ae13863572bc3e"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-serial-pilot-v2/case.json": {
+      "bytes": 916,
+      "sha256": "f5d0ab19de81f6a61d8a75be474e7d396606c084d52c7a6675586c1bfdf57839"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-serial-pilot-v2/execution.json": {
+      "bytes": 1046,
+      "sha256": "49e7959564be6a510955da4ca1c3359d0143a9b34af583414b4b1ee666b0cc38"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-serial-pilot-v2/run.log": {
+      "bytes": 3837,
+      "sha256": "6555b9141172af2708f727c87cfa8bd9747b57dbe351ceb10f97df3dc8f416ff"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-20/case.json": {
+      "bytes": 975,
+      "sha256": "10f2528bcf34799033f271198a4cb3fd9bd0ad3ee90c5466dfe78729d5576973"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-20/elasticity-cantilever-64x32x32-assembled.csv": {
+      "bytes": 2274,
+      "sha256": "ec0382686bbfd525f10967acb71f0ca3e6adb9d7e74b43ab02a4f92eb4182783"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-20/elasticity-cantilever-64x32x32-assembled.linear-solves.csv": {
+      "bytes": 1651,
+      "sha256": "43e29983c30183bb37bbaec810593e7ea49a826f7fa7a6bba05073e4246e8629"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-20/elasticity-cantilever-64x32x32-assembled.optimization.json": {
+      "bytes": 551,
+      "sha256": "51c5bd0574d677dc4a70957d882a246ada0cc9495c2d00564af007f08cd8ef24"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-20/elasticity-cantilever-64x32x32-assembled.vtu.gz": {
+      "bytes": 896642,
+      "sha256": "17a3892bc04b176a700ae22e3dbcb84880e6be7399f8841499e2cc11532a3aad"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-20/execution.json": {
+      "bytes": 1044,
+      "sha256": "5a16ec07a7c536eac4daa03a816272b481532d6a700d4852969ced19ddfdbcde"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-20/run.log": {
+      "bytes": 177,
+      "sha256": "e98a31bcd269f096c13e13c36b3dd0edc8ab95ec34a2e29f3c6fb2b75a5b9db1"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-pilot/case.json": {
+      "bytes": 974,
+      "sha256": "2210e00a71654bb9890b475cfcaca34a61bd4e42b6c744cadc668da04f9ef854"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-pilot/elasticity-cantilever-64x32x32-assembled.csv": {
+      "bytes": 443,
+      "sha256": "03fe0c87edba5af1b8337cb0eba62de7bd8720d0554ead93fe42dfa255c76ea8"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-pilot/elasticity-cantilever-64x32x32-assembled.linear-solves.csv": {
+      "bytes": 285,
+      "sha256": "0fc316fb444fff43bece81bf16de687773f4770a66ce42f54a2752f9605d028b"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-pilot/elasticity-cantilever-64x32x32-assembled.optimization.json": {
+      "bytes": 550,
+      "sha256": "a6c98eea705c57e5fb48221f525fb580c99ed486b8099d368b1dc17b6e4c616f"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-pilot/execution.json": {
+      "bytes": 1047,
+      "sha256": "4caf1198860d49d03a110064c62deefbe9ed02e9749456960a96a0e2513220bd"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-cuda-pilot/run.log": {
+      "bytes": 169,
+      "sha256": "d5492d657a61acb94dbabb597c89b4ec387369a9c68761559bc2bb570f82920e"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-parity.json": {
+      "bytes": 250,
+      "sha256": "0dd7e4879a42f274016562694c12013152fbd7dfb56bb9bfbe476e7047bccfda"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-pilot-parity.json": {
+      "bytes": 233,
+      "sha256": "73bb523173a997bbd438ba61879b9ea74c9b664df9bb70b3e154eedf13b39919"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-20/case.json": {
+      "bytes": 977,
+      "sha256": "0fa78a6879c25db379ec805a4e1c1257658210818654937ea112923cc9aeb3e2"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-20/elasticity-cantilever-64x32x32-assembled.csv": {
+      "bytes": 2275,
+      "sha256": "d6cc82871b0df914da503b887d94f6e6f115532b8846e53210c229697b948b8e"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-20/elasticity-cantilever-64x32x32-assembled.linear-solves.csv": {
+      "bytes": 1655,
+      "sha256": "6181603f3da2f3f736a6e7659d52ee5c5bb372ef30a6dbf8cce5af02ab1aba96"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-20/elasticity-cantilever-64x32x32-assembled.optimization.json": {
+      "bytes": 549,
+      "sha256": "c9731c3211e4d1abbc02af7a77340b1167dfabc785bb4bd1146c63a783587467"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-20/elasticity-cantilever-64x32x32-assembled.vtu.gz": {
+      "bytes": 896025,
+      "sha256": "6ec0e75e21a491428465aea5de3302bab222757ee8b07a2062199ec0fe67604e"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-20/execution.json": {
+      "bytes": 1046,
+      "sha256": "2af53c88e4df882095da2799b86b2944e4d384770549cbe75f04da587ca2fa2e"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-20/run.log": {
+      "bytes": 177,
+      "sha256": "e98a31bcd269f096c13e13c36b3dd0edc8ab95ec34a2e29f3c6fb2b75a5b9db1"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-pilot-v2/case.json": {
+      "bytes": 976,
+      "sha256": "24c8e0daa4666f6cf934c07a2c1993f690e2e6e0b729ced3dec6f520cefff3da"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-pilot-v2/elasticity-cantilever-64x32x32-assembled.csv": {
+      "bytes": 443,
+      "sha256": "3f90a11de5d160598c635a62ad13dddeb499abf46a83e7b26ca5300a4711b3a4"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-pilot-v2/elasticity-cantilever-64x32x32-assembled.linear-solves.csv": {
+      "bytes": 285,
+      "sha256": "04ad3886ea4a14f46e6d4af18d667a444fdffb3fb3bde73e0e74b3b2696e86dc"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-pilot-v2/elasticity-cantilever-64x32x32-assembled.optimization.json": {
+      "bytes": 550,
+      "sha256": "487ce0e77fab9691091a82b735606bbffe51ee696659f67cbe7f61502ac6693b"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-pilot-v2/execution.json": {
+      "bytes": 1052,
+      "sha256": "8007dab4f18d8f8c65980f5175dd9f61012a620257b83195f499bf5d6b58af4b"
+    },
+    "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-3d-serial-pilot-v2/run.log": {
+      "bytes": 169,
+      "sha256": "d5492d657a61acb94dbabb597c89b4ec387369a9c68761559bc2bb570f82920e"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-20/case.json": {
+      "bytes": 969,
+      "sha256": "c16e2c45da2d139a1e7bd9ecd6dddbeb6b58f373f52bfac7976f9772a4bb79c2"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-20/execution.json": {
+      "bytes": 992,
+      "sha256": "e88bc9b88a16a3fed9f49924f12acdc0c6cbf734b2607d2060b4eba19ebc6709"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-20/heat-uniform-square-center-sink-512x256-matrix-free-20-update.csv": {
+      "bytes": 1910,
+      "sha256": "543f5360530945a677a380a1881bb02e3fcb0ebafff1fb0c74b50d61522cbf0d"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-20/heat-uniform-square-center-sink-512x256-matrix-free-20-update.design.csv.gz": {
+      "bytes": 1070878,
+      "sha256": "e16b28647207b84a93b791a7d8bca98f3fb978389e0a747742bb5dba0201fd1c"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-20/heat-uniform-square-center-sink-512x256-matrix-free-20-update.linear-solves.csv": {
+      "bytes": 1629,
+      "sha256": "36d69856291786720271aeefaeaf581d5242e84a837dee6b542973f01311b907"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-20/heat-uniform-square-center-sink-512x256-matrix-free-20-update.optimization.json": {
+      "bytes": 348,
+      "sha256": "27fdfa4860b43a8950aedbc04062548d88c128a24b229c24c803e56deee01aa1"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-20/run.log": {
+      "bytes": 211,
+      "sha256": "31a2765458fa92d51d1c449e83bdca21cfa8e6dead9fe678d03f65819837097a"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-pilot/case.json": {
+      "bytes": 968,
+      "sha256": "3552eb48855dcd536e7995dc5e4759629218810f155f52edddafca256db44724"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-pilot/execution.json": {
+      "bytes": 991,
+      "sha256": "70391b3c649a655fecd723e0c59b2002abd5d8563d381a8cde65ee4f3221d659"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-pilot/heat-uniform-square-center-sink-512x256-matrix-free-20-update.csv": {
+      "bytes": 253,
+      "sha256": "bb4ab1b08a33a4c9a695d20daf2514829037b618a96a84c44919623c7206150e"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-pilot/heat-uniform-square-center-sink-512x256-matrix-free-20-update.design.csv.gz": {
+      "bytes": 747362,
+      "sha256": "e613a76dd0bb65c0bcc5d90343602719676b5ff994cde9adfb5e026e10cb20e1"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-pilot/heat-uniform-square-center-sink-512x256-matrix-free-20-update.linear-solves.csv": {
+      "bytes": 283,
+      "sha256": "a34e32ed5716a2a407cc1577483802cdecd9978ea3189399168221782e3c066b"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-pilot/heat-uniform-square-center-sink-512x256-matrix-free-20-update.optimization.json": {
+      "bytes": 348,
+      "sha256": "2062b7d6e336347da45f178c9c1139b8a8213df8242fe0bd123c6769708fca58"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-cuda-pilot/run.log": {
+      "bytes": 203,
+      "sha256": "e13f8f5c0ef5c7399ec845a4ad45584b6f56689dc586c72bca2a4cdb239402a3"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-parity.json": {
+      "bytes": 239,
+      "sha256": "f98f53ae17e48edf892ca692b99da44f6e2effb183d30c9561acb18ea9af7321"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-20/case.json": {
+      "bytes": 971,
+      "sha256": "409928510c4033381b1dc4b35eff58fb438e09f9b600c434109235d0bd812dfa"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-20/execution.json": {
+      "bytes": 997,
+      "sha256": "1994c0a80f01de4693d2d5840627cb121210b8d3e1d442ce38a5930b0b3bb763"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-20/heat-uniform-square-center-sink-512x256-matrix-free-20-update.csv": {
+      "bytes": 1910,
+      "sha256": "71f13bc0949c689a8438cdd6eb9bb5f06a762d1dd818d049e0744e5743c1c600"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-20/heat-uniform-square-center-sink-512x256-matrix-free-20-update.design.csv.gz": {
+      "bytes": 1070647,
+      "sha256": "e9a065a0d0e07ecd87a5011a4564ce964e672444f8983968149dfab130263faf"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-20/heat-uniform-square-center-sink-512x256-matrix-free-20-update.linear-solves.csv": {
+      "bytes": 1634,
+      "sha256": "0d88c6a820178594d008176cb0f3da3eba871701fc0c9e29eb4c770589c44917"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-20/heat-uniform-square-center-sink-512x256-matrix-free-20-update.optimization.json": {
+      "bytes": 349,
+      "sha256": "ff11bc25d7d47ca8b7d7f006d1c485e44dc436044b74a3a6869db307ebf59611"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-20/run.log": {
+      "bytes": 211,
+      "sha256": "31a2765458fa92d51d1c449e83bdca21cfa8e6dead9fe678d03f65819837097a"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-pilot/case.json": {
+      "bytes": 970,
+      "sha256": "051052e18195dc9f73bec1b645b18098182a25a2dc66a5d5544f6b0ab67e26d1"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-pilot/execution.json": {
+      "bytes": 999,
+      "sha256": "9ee728d5994373f4a0efa449e2edaaeecf5ce9678c5b7b1dd00ee4b7e15129c7"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-pilot/heat-uniform-square-center-sink-512x256-matrix-free-20-update.csv": {
+      "bytes": 253,
+      "sha256": "4be8445e9747a15df5df089dc5d62b050ac144ebd2356132888e597053b5ab99"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-pilot/heat-uniform-square-center-sink-512x256-matrix-free-20-update.design.csv.gz": {
+      "bytes": 747645,
+      "sha256": "c046ccd3261b2a61354d9f03c048d87f8da34c015b852b1ede94942ff7130011"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-pilot/heat-uniform-square-center-sink-512x256-matrix-free-20-update.linear-solves.csv": {
+      "bytes": 283,
+      "sha256": "0cba83153ad633c2132cd5ac3426ba2fb71a1d9538e93d50007e7bfd8f4328a4"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-pilot/heat-uniform-square-center-sink-512x256-matrix-free-20-update.optimization.json": {
+      "bytes": 348,
+      "sha256": "e1a727385298c6e847d5280bafbdf45d00b68aa44eb32eed7387247d67c28e94"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/2d-serial-pilot/run.log": {
+      "bytes": 203,
+      "sha256": "e13f8f5c0ef5c7399ec845a4ad45584b6f56689dc586c72bca2a4cdb239402a3"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-20/case.json": {
+      "bytes": 880,
+      "sha256": "da1294f79ae604e01ec1713adbfa7dbf2de5265e51a71b4776e49a4dcebe7cc5"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-20/execution.json": {
+      "bytes": 995,
+      "sha256": "3a6b6761f936a37c3059a812a4e6ac4678b9eadb3783ab4e567ae8066ba36d66"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-20/heat-volume-to-sink-3d-40cubed.csv": {
+      "bytes": 1947,
+      "sha256": "6d9c708e91b55f4b14a3cd59f6f95030ad918f68b5d1221e795061d6f6e37a2a"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-20/heat-volume-to-sink-3d-40cubed.design.csv.gz": {
+      "bytes": 622284,
+      "sha256": "33d3f9a66524418218684c6d7be73d0fc0440906e53ed2867b3bbceb786c9d87"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-20/heat-volume-to-sink-3d-40cubed.linear-solves.csv": {
+      "bytes": 1598,
+      "sha256": "00ceefdc438616b06d126c64f1c459a1c01948832ee72f91b04428a09d59ec46"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-20/heat-volume-to-sink-3d-40cubed.optimization.json": {
+      "bytes": 347,
+      "sha256": "9137187f45bc398143fb03b0b2b14ecd9dbbcae64d11afb001305f5709a8c09d"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-20/run.log": {
+      "bytes": 207,
+      "sha256": "f5eb9e5a0efb808204378a0c5c56d2ae699dceb9bca225bc927de7469875b472"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-pilot/case.json": {
+      "bytes": 879,
+      "sha256": "8f793fd3989074500468514869493e469eedae8c1ce978bd933fce59b140f3e4"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-pilot/execution.json": {
+      "bytes": 998,
+      "sha256": "2b2408da315c025cb54883ff3df63e2ac18350b84adf82c4cafbe326ad73288e"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-pilot/heat-volume-to-sink-3d-40cubed.csv": {
+      "bytes": 252,
+      "sha256": "5253bddc4f0c2f80d92c9e4cafb4a125c8432c2e18122c05abe3e12b3b688f22"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-pilot/heat-volume-to-sink-3d-40cubed.design.csv.gz": {
+      "bytes": 231567,
+      "sha256": "2954c7d6c3c26322cc366db13c424981fe980f9e26d8de36424372bd0c9aae9b"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-pilot/heat-volume-to-sink-3d-40cubed.linear-solves.csv": {
+      "bytes": 279,
+      "sha256": "6873697e82bd46fb59bddb68fb8af9e3d858a22888928786bc19831d232822d0"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-pilot/heat-volume-to-sink-3d-40cubed.optimization.json": {
+      "bytes": 346,
+      "sha256": "5d781a1d406f692409000fbbddb53f54b3c96204bb1aad552af9eea08e0f8373"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-cuda-pilot/run.log": {
+      "bytes": 203,
+      "sha256": "199bf3f344f9ca8563956d7af851aa9ec96523851af1eb00d2b412ea0d713e93"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-parity.json": {
+      "bytes": 240,
+      "sha256": "743b5d64a448c19649353e25be86546fc99d70262f6e5bcc44d71ff6a189db9e"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-20/case.json": {
+      "bytes": 882,
+      "sha256": "97c377becfe1659d3606ae3a7b969a76cb06d8861876b5e8ba5176642ba7b3d7"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-20/execution.json": {
+      "bytes": 997,
+      "sha256": "f96bd8370de55b275688255b39801ded8adf99961f748cdc8d20ac5b08de60da"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-20/heat-volume-to-sink-3d-40cubed.csv": {
+      "bytes": 1950,
+      "sha256": "d3ec4309f50005e1dfbcadb144f5e3dfe676f8f323b8a1ca45d64a7aec769261"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-20/heat-volume-to-sink-3d-40cubed.design.csv.gz": {
+      "bytes": 623206,
+      "sha256": "f98263a952c9513e8dd6fd013fb60d54c98583d8a1b58fd7c8cd2200fa1f3cec"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-20/heat-volume-to-sink-3d-40cubed.linear-solves.csv": {
+      "bytes": 1600,
+      "sha256": "f2cbc5a5b27cb555b99a636f5ce2301c4be0a116f97d7fd5b07e4b08491ef750"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-20/heat-volume-to-sink-3d-40cubed.optimization.json": {
+      "bytes": 346,
+      "sha256": "a198cf9388d05eedfcea9e36a0e007d3163ca9d0e9495a6fdae0c68fe35de540"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-20/run.log": {
+      "bytes": 207,
+      "sha256": "f5eb9e5a0efb808204378a0c5c56d2ae699dceb9bca225bc927de7469875b472"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-pilot/case.json": {
+      "bytes": 881,
+      "sha256": "faef31747f119bd4b1f9c8bb9bb143964353cd41916164d88bd7b82a538c122c"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-pilot/execution.json": {
+      "bytes": 1000,
+      "sha256": "a042c08c62bf1f497c5fe26b8d0823dabb0cd2aff306d354680a41bd69d6c377"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-pilot/heat-volume-to-sink-3d-40cubed.csv": {
+      "bytes": 252,
+      "sha256": "33a73f351488521b7bdf58a96a19cb9fe4cf3d60f6a65d168d409d1194d9efb9"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-pilot/heat-volume-to-sink-3d-40cubed.design.csv.gz": {
+      "bytes": 230325,
+      "sha256": "f6906f0353863729566f62af8d7e45437d3d9534ba8dbdeb4c3cf95d68d01009"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-pilot/heat-volume-to-sink-3d-40cubed.linear-solves.csv": {
+      "bytes": 278,
+      "sha256": "d6ba0609bcf59f4a4fdb69167663879559b67ab57db871538808ba759b0d82a6"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-pilot/heat-volume-to-sink-3d-40cubed.optimization.json": {
+      "bytes": 346,
+      "sha256": "73dff9bde7d31ca7e94ade5ce51c842d2ceac45aa4df6e4c0dabec2777487023"
+    },
+    "docs/assets/data/production-portable-heat-scale-20261220/3d-serial-pilot/run.log": {
+      "bytes": 203,
+      "sha256": "199bf3f344f9ca8563956d7af851aa9ec96523851af1eb00d2b412ea0d713e93"
+    },
     "docs/assets/data/seeded-conformal-shape-20261224/cuda-ctest.log": {
       "bytes": 9712,
       "sha256": "a366e92ea773628386c5fe2cde667b99eea153bb72d2f9451b9e9a1bf5ccd1c4"
@@ -11494,5 +11918,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "8f455ecf020c7aed472704bccc41fddc6eff35ae2655b7ba3050de7773539e81"
+  "spec_sha256": "f29e7677c6b8414408d50bf6e6d03008dbf5f7a49430c7f300198cf3a28e1efc"
 }

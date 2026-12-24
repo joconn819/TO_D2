@@ -1469,6 +1469,36 @@
       "reproduce": "See linked report and CTest",
       "limits": "4 iterations; 128 cells; 512 state DoFs; 4 GiB; 600 s test cap",
       "source_revision": "See archived source hashes and base revision"
+    },
+    {
+      "run_id": "production-portable-elasticity-scale-20261220",
+      "cases": [],
+      "report": "benchmarks/production-portable-elasticity-scale.md",
+      "artifacts": "docs/assets/data/production-portable-elasticity-scale-20261220",
+      "classification": "measured-screen",
+      "reproduce": "See linked report",
+      "limits": "20 updates; 4 GiB host; 6 GiB sampled device; pilot eligibility applies",
+      "source_revision": "See archived provenance and report"
+    },
+    {
+      "run_id": "production-portable-heat-scale-20261220",
+      "cases": [],
+      "report": "benchmarks/production-portable-heat-scale.md",
+      "artifacts": "docs/assets/data/production-portable-heat-scale-20261220",
+      "classification": "measured-screen",
+      "reproduce": "See linked report",
+      "limits": "20 updates; 4 GiB host; 6 GiB sampled device",
+      "source_revision": "See archived provenance and report"
+    },
+    {
+      "run_id": "local-indicator-validation-20261224",
+      "cases": [],
+      "report": "benchmarks/local-indicator-validation.md",
+      "artifacts": "docs/assets/data/local-indicator-validation-20261224",
+      "classification": "measured-screen",
+      "reproduce": "See linked report",
+      "limits": "16 frozen fields; see report for limitations",
+      "source_revision": "See archived provenance and report"
     }
   ]
 }

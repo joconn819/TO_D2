@@ -34,15 +34,15 @@ records tested combinations.
 
 | Experiment | Observation | Limit |
 |---|---|---|
-| [L-bracket stress](l-bracket-optimized-refinement.md) | 2D 80² and 160² compliance 421.25 and 419.19; normalized stress responses near 32.7187 | Fixed update budgets; aggregate excludes singular regions and does not bound the peak |
-| [L-bracket 3D stress](l-bracket-stress-reference.md) | Independent Q1 stress derivatives and sharp-solid equilibrium checks pass | Sampled peaks vary with mesh and threshold |
+| [L-bracket stress](l-bracket-optimized-peaks.md) | 2D 80² and 160² compliance 421.25 and 419.19; normalized stress responses near 32.7187 | Fixed update budgets; aggregate excludes singular regions and does not bound the peak |
+| [L-bracket solid stress](l-bracket-threshold-limits.md) | Independent Q1 stress derivatives and sharp-solid equilibrium checks pass | Sampled peaks vary with mesh and threshold |
 | [Implicit heat](implicit-heat-method-comparison.md) | Matched NAND/SAND screens include independent conformal reanalysis | Substantial cut/conformal gaps and SAND stationarity errors remain |
 | [Implicit elasticity](implicit-elasticity-nested-nand.md) | Filtered cut-cell pilot reduces compliance 438.19 to 143.41; gradient and design backend checks pass | 30 updates, CPU PDE solve |
 | [Interface evolution](elasticity-interface-evolution.md) | Three area controlled plate steps have independent body fitted checks | Bounded pilot, approximate shape derivative |
 | [Matched methods](method-mesh-screen.md) | Heat and elasticity screens preserve matched inputs; both longer SAND runs fail line search | No converged method ranking |
 | [Portable elasticity](production-portable-elasticity-scale.md) | 64×32×32 passes paired 20-update checks; 512×256 pilots agree | The Serial 2D pilot exceeds the full-run time gate |
 | [Portable heat](production-portable-heat-scale.md) | 512×256 and 40³ pass paired 20-update checks | Fixed budgets do not establish convergence |
-| [Scale inventory](scale-coverage-inventory.md) | Records measured large CPU paths and solver traces | Fixed-budget runs are not converged designs |
+| [Large CPU runs](c3-extended-convergence.md) | The default 3D case reaches its change stop | Other cases reach iteration limits |
 
 The [active displacement study](displacement-constraint-cantilever-2d.md)
 reaches the response bound on two meshes. Its thresholded solids show
@@ -51,6 +51,31 @@ masks exceed the volume target. The [L-bracket threshold study](l-bracket-thresh
 similarly identifies volume and stress failures. The [Q2 solid ladder](mbb-q2-matrix-free-solid.md)
 and [3D heat study](burger-dirker-meyer-heat.md) provide further
 refinement evidence with stated convergence limits.
+
+## Evidence trace
+
+| Run ID | Saved artifacts |
+| --- | --- |
+The selected results above and the additional studies below use the run IDs
+in the [release inventory](release-evidence.json). Each archive contains the
+saved artifacts for the corresponding result. The inventory manifest hashes
+those files.
+
+| `l-bracket-optimized-peaks` | [Archive](../docs/assets/data/l-bracket-optimized-peaks-20261216/) |
+| `bracket-threshold-stress-20261224` | [Archive](../docs/assets/data/bracket-threshold-stress-20261224/) |
+| `implicit-heat-matched-methods` | [Archive](../docs/assets/data/implicit-heat-method-comparison-20261216/) |
+| `implicit-elastic-design-parity` | [Archive](../docs/assets/data/implicit-elasticity-backend-parity-20261216/) |
+| `implicit-elasticity-method-20261224` | [Archive](../docs/assets/data/implicit-elasticity-method-20261224/) |
+| `elasticity-interface` | [Archive](../docs/assets/data/elasticity-interface-evolution-20261216/) |
+| `matched-method-convergence` | [Archive](../docs/assets/data/method-mesh-convergence-20261216/) |
+| `production-portable-elasticity-scale-20261220` | [Archive](../docs/assets/data/production-portable-elasticity-scale-20261220/) |
+| `production-portable-heat-scale-20261220` | [Archive](../docs/assets/data/production-portable-heat-scale-20261220/) |
+| `c3-3d-default-historical` | [Archive](../docs/assets/data/c3-mg3d-convergence-20261215/) |
+| `local-indicator-validation-20261224` | [Archive](../docs/assets/data/local-indicator-validation-20261224/) |
+| `mbb-q2-matrix-free-solid-20261224` | [Archive](../docs/assets/data/mbb-q2-matrix-free-solid-20261224/) |
+| `burger-dirker-meyer-native-20261224` | [Archive](../docs/assets/data/burger-dirker-meyer-native-20261224/) |
+| `classical-solid-quality-20261224` | [Archive](../docs/assets/data/classical-solid-quality-20261224/) |
+| `clean-release-20261224` | [Archive](../docs/assets/data/clean-release-20261224/) |
 
 ## Verification and performance
 
