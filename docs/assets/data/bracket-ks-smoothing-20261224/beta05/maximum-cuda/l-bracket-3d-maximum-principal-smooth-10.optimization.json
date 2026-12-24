@@ -1,0 +1,19 @@
+{
+  "density_csv": "/tmp/bracket-ks-smoothing/maximum-cuda/l-bracket-3d-maximum-principal-smooth-10.density.csv",
+  "dofs": 2673,
+  "final_compliance": 4991.316644742511,
+  "final_ks_maximum_principal_stress": 140.85200317167318,
+  "history_csv": "/tmp/bracket-ks-smoothing/maximum-cuda/l-bracket-3d-maximum-principal-smooth-10.history.csv",
+  "initial_compliance": 8335.098798545467,
+  "initial_ks_maximum_principal_stress": 140.42599832890969,
+  "iterations": 10,
+  "maximum_design_change": 0.010000000000000009,
+  "normalized_stress_residual": -0.0009294124563575082,
+  "relative_residual": 1.4293775751276345e-15,
+  "sample_count": 3616,
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "volume_normalized_log_mean_exp",
+  "stress_scale": 147.43696540517863,
+  "stress_upper_bound": 140.9890329238483,
+  "volume_fraction": 0.3994710270751988
+}

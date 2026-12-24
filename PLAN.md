@@ -1279,6 +1279,13 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 5.B KS smoothing.** Separate 0.5 and 0.2
+KS cases reduce the 10-update compliance gap. Both pass independent final
+checks and both fail full backend parity on density. Their bounds differ
+from the original response. [The report](benchmarks/bracket-device-principal.md)
+records the screen. Original constraint parity remains open.
+
+
 **December 24 checkpoint — Stage 5.B pre-divergence fields.** Independent
 reanalysis at update 8 finds a 23.2% stress-gradient difference for a maximum
 density difference of 1.27e−4. KS sample weights differ by 0.0378 total

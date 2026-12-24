@@ -9,8 +9,8 @@
       "sha256": "8ab5e152501fe97f079d8f8fbfe4579702644f961dd678815ee76b04d68dcbac"
     },
     "benchmarks/bracket-device-principal.md": {
-      "bytes": 7362,
-      "sha256": "b158b14e32808c4d9b4fc28b0fb497ff59084320271dcd0f4fc6a0fc7bc820ae"
+      "bytes": 8370,
+      "sha256": "05aaf9ab458bec75deaea92f9703a91739c5de912a58af74091c6f1e1e412286"
     },
     "benchmarks/bridge-topology-reference.md": {
       "bytes": 6558,
@@ -235,6 +235,14 @@
     "cases/l-bracket-3d-maximum-principal-pilot.json": {
       "bytes": 1040,
       "sha256": "4fd6506592129d551ce47b2486339ebbcbf84c3d4b20c3f1100582c056b2203a"
+    },
+    "cases/l-bracket-3d-maximum-principal-smooth-10.json": {
+      "bytes": 1139,
+      "sha256": "1fae821657ecbb07e24f3a9e27d3fc88fd2d4e7b1a71f6bfad735f888d20f14b"
+    },
+    "cases/l-bracket-3d-maximum-principal-smooth02-10.json": {
+      "bytes": 1142,
+      "sha256": "6e867ba2e23588002f68b56c4125d09ba8a1e98a47c8a884f5323a0727db3974"
     },
     "cases/l-bracket-3d-maximum-principal-tight-10.json": {
       "bytes": 1126,
@@ -875,6 +883,110 @@
     "docs/assets/data/bracket-ks-20261224/profile.json": {
       "bytes": 1052,
       "sha256": "ca87fd4e8eccda2987d76dc6d58e0125980d9cd745eac51e57ab07ea312e9036"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/audit.json": {
+      "bytes": 1639,
+      "sha256": "33e5a8acdd0d6f21065c858e7e9c6827d461fba8ba7b83c6413bfc024ae73018"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-cuda/l-bracket-3d-maximum-principal-smooth02-10.density.csv": {
+      "bytes": 48618,
+      "sha256": "9e8b49805ede0a810a60baa46b6be4c4690dd287d21d0ddaafb8ec372188e80d"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-cuda/l-bracket-3d-maximum-principal-smooth02-10.history.csv": {
+      "bytes": 1221,
+      "sha256": "bc58e300d05a8f1335a957f43dcb6cbac170555981b529d5052113a55973bc61"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-cuda/l-bracket-3d-maximum-principal-smooth02-10.optimization.json": {
+      "bytes": 871,
+      "sha256": "c139cb5dde7ac70806011271b4cd279d9c57097e83a79e97fb9c18b51d964f42"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-cuda/l-bracket-3d-maximum-principal-smooth02-10.progress.csv": {
+      "bytes": 1221,
+      "sha256": "bc58e300d05a8f1335a957f43dcb6cbac170555981b529d5052113a55973bc61"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-cuda/l-bracket-3d-maximum-principal-smooth02-10.resolved.json": {
+      "bytes": 5739,
+      "sha256": "851ee5d2cc0e1c6bbd3893adb58ed1da527511b4d5c2275cfcf4983b2a8133ae"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-cuda/l-bracket-3d-maximum-principal-smooth02-10.volumes.json": {
+      "bytes": 347,
+      "sha256": "4e87de6e6ebc16fb74db1870e25f8c3c401fda9b2fe7676a697b9989194a6156"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-serial/l-bracket-3d-maximum-principal-smooth02-10.density.csv": {
+      "bytes": 48632,
+      "sha256": "d5f37e1ae1928c5ac4dc4a7715e1b1963b2ec164d4cbeb5b11e0cf863954aeae"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-serial/l-bracket-3d-maximum-principal-smooth02-10.history.csv": {
+      "bytes": 1225,
+      "sha256": "54f4e6169c4825df8c1b0ffda3749e17137e3385d8a265eb4e7442f2a3aaa415"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-serial/l-bracket-3d-maximum-principal-smooth02-10.optimization.json": {
+      "bytes": 873,
+      "sha256": "d580bc00a7adec89cc280bb0facdb099354ad15e72c87b2a7adba2e12157c8c1"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-serial/l-bracket-3d-maximum-principal-smooth02-10.progress.csv": {
+      "bytes": 1225,
+      "sha256": "54f4e6169c4825df8c1b0ffda3749e17137e3385d8a265eb4e7442f2a3aaa415"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-serial/l-bracket-3d-maximum-principal-smooth02-10.resolved.json": {
+      "bytes": 5743,
+      "sha256": "d150c0cc2e995e46407a0390ea2669a8968b24d8799e8be70cebf0c1405ef4dd"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta02/maximum-serial/l-bracket-3d-maximum-principal-smooth02-10.volumes.json": {
+      "bytes": 346,
+      "sha256": "d0862b0c18902b795e30574ba7a9c1da9f191a78c2c90575c45da703a28d0760"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/audit.json": {
+      "bytes": 1642,
+      "sha256": "4d46043554ae078de8756c90847750387b1d69774999ad28a60c655583318044"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-cuda/l-bracket-3d-maximum-principal-smooth-10.density.csv": {
+      "bytes": 48626,
+      "sha256": "05df8a5c405f87d9eff78c4cd5d9ed14c8759a0cec86d46686cbe6fe5c334397"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-cuda/l-bracket-3d-maximum-principal-smooth-10.history.csv": {
+      "bytes": 1221,
+      "sha256": "c02a865c70e44af757b8a2cb128bf3243b3d6f9623afb70eab402fba9a17548e"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-cuda/l-bracket-3d-maximum-principal-smooth-10.optimization.json": {
+      "bytes": 859,
+      "sha256": "9c2e191548104e0db545e2bfe9ae2c2b473bb45e5e3af73216e9c87a9b0243bd"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-cuda/l-bracket-3d-maximum-principal-smooth-10.progress.csv": {
+      "bytes": 1221,
+      "sha256": "c02a865c70e44af757b8a2cb128bf3243b3d6f9623afb70eab402fba9a17548e"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-cuda/l-bracket-3d-maximum-principal-smooth-10.resolved.json": {
+      "bytes": 5733,
+      "sha256": "d2e700aa5f8bb6f7b7f4c6ad2f7d951f9a5e0ade61b0fccfa432bba990ec92ce"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-cuda/l-bracket-3d-maximum-principal-smooth-10.volumes.json": {
+      "bytes": 346,
+      "sha256": "a838b605adaef606bf4449393e8ad7d3e870b2154f89012592a0b0155d2a2656"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-serial/l-bracket-3d-maximum-principal-smooth-10.density.csv": {
+      "bytes": 48636,
+      "sha256": "8df9e25c83545d9bcd70be82753619c9c4e3dd874807fb84cccd6deb3cf534a1"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-serial/l-bracket-3d-maximum-principal-smooth-10.history.csv": {
+      "bytes": 1221,
+      "sha256": "ed8b0a6914ef6ca11941725dac796544549bdeed751e6455a1113890c396e3f3"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-serial/l-bracket-3d-maximum-principal-smooth-10.optimization.json": {
+      "bytes": 863,
+      "sha256": "99ddd5535291ec412f014cd60ce76e1e332c081e708f02746f69cafd0e1d85eb"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-serial/l-bracket-3d-maximum-principal-smooth-10.progress.csv": {
+      "bytes": 1221,
+      "sha256": "ed8b0a6914ef6ca11941725dac796544549bdeed751e6455a1113890c396e3f3"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-serial/l-bracket-3d-maximum-principal-smooth-10.resolved.json": {
+      "bytes": 5737,
+      "sha256": "bed55b08285a6cb978b9eca2b668af473d1661d4915eeb11bcacba2f6833cf60"
+    },
+    "docs/assets/data/bracket-ks-smoothing-20261224/beta05/maximum-serial/l-bracket-3d-maximum-principal-smooth-10.volumes.json": {
+      "bytes": 347,
+      "sha256": "ff9f9c4d202a370a08419a38269df1351ce9d2b408c26d7dfac9f1ca960f5753"
     },
     "docs/assets/data/bracket-line-search-20261224/comparison.json": {
       "bytes": 644,
@@ -7718,5 +7830,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "dd6956725be63f83fee8678bcaf7fb0d092928db868c20d08ce89ba6df21ab2e"
+  "spec_sha256": "47db0be9ed949d010a10d9f53e0c6b20345b80aa8163c24b258907daf1bbf6e6"
 }

@@ -149,3 +149,27 @@ can be reproduced with
 ```sh
 python3 benchmarks/compare_bracket_predivergence.py SERIAL.density.csv CUDA.density.csv
 ```
+
+### KS smoothing screen
+
+Two separate ten-update maximum-principal cases reduce the KS parameter
+from 2 to 0.5 and 0.2. Each bound is reset to preserve the initial absolute
+slack of 0.56303. These are different response functions and bounds, so
+their feasibility cannot certify the original constraint.
+
+| KS parameter | Maximum scaled compliance gap | Maximum density gap | Parity at 1e−6 |
+| --- | ---: | ---: | --- |
+| 2 | 0.00418 at update 9 | see original trace | Failed |
+| 0.5 | 7.36e−7 | 2.21e−4 | Failed |
+| 0.2 | 1.27e−8 | 1.43e−5 | Failed |
+
+Both smoothed cases pass independent final reassembly and history feasibility.
+The lower parameter reduced compliance divergence in this screen. Neither
+case passes the full history and density parity gate. The
+[archives](../docs/assets/data/bracket-ks-smoothing-20261224/) retain the
+distinct case inputs and audit results.
+
+```sh
+python3 benchmarks/compare_bracket_smoothing.py OUT \
+  cases/l-bracket-3d-maximum-principal-smooth-10.json
+```
