@@ -1,0 +1,35 @@
+# 3D bracket independent SLSQP diagnostic
+
+The independent Q1 model starts from the [native warm-start design](../cases/l-bracket-3d-max-principal-stress-start.csv)
+for the 20×20×2 bracket. Two SLSQP calls each reached the 300-iteration
+limit. The second ended at compliance 2040.1892 and conservative KS
+148.000330, slightly above the bound of 148.
+
+A projected stress-gradient correction with a volume projection produced
+a feasible design. The largest raw-density change was 9.51e−6. Its
+compliance is 2040.1946, volume fraction 0.39999990, conservative KS
+147.999990 and sampled maximum 147.08550. The projected stationarity
+infinity norm is 1.69e−4 under the [documented scaling](bracket-extended-stress.md).
+The repair is a feasibility adjustment. Neither SLSQP call reported
+successful termination.
+
+Zero-update native evaluations on both builds reproduce the repaired
+physical density within 1.84e−15 and KS within 1.50e−10 absolute.
+The native checks use the original bound of 148. These checks verify
+the response at one design and do not establish native optimizer parity.
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+python3 benchmarks/solve_bracket_3d_slsqp.py \
+  cases/l-bracket-3d-max-principal-stress-start.csv OUT1
+python3 benchmarks/solve_bracket_3d_slsqp.py OUT1/design.csv OUT2
+python3 benchmarks/repair_bracket_3d_feasibility.py OUT2/design.csv OUT3
+```
+
+Each SLSQP command exits nonzero on its iteration limit after writing the
+design and history. The recorded runs used a 300 s and 240 s wall cap
+respectively, one thread and a 4 GiB process memory cap. The
+[archive](../docs/assets/data/bracket-slsqp-3d-20261224/) includes both
+histories, the repaired design and the native response audit.
+Run `python3 benchmarks/check_bracket_3d_slsqp.py ARCHIVE` to check the
+saved native responses against independent reanalysis.

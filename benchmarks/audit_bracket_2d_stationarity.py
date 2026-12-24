@@ -12,7 +12,7 @@ from l_bracket_stress_optimization import density_filter
 from l_bracket_stress_reference import LBracket
 
 
-def evaluate(raw, model, h, objective_scale):
+def evaluate(raw, model, h, objective_scale, bound=31.10341468019609, stress_scale=25.):
     if (raw.shape != (len(model.origins),) or np.any(~np.isfinite(raw)) or
         np.any(raw < .001) or np.any(raw > 1)):
         raise ValueError("invalid raw design")
@@ -20,9 +20,9 @@ def evaluate(raw, model, h, objective_scale):
     metrics, stress, compliance = model.evaluate(rho, measure="maximum_principal")
     conservative_ks = metrics["ks"] + np.log(model.sample.sum()) / 2
     constraints = np.array([rho.mean() / .4 - 1,
-                            (conservative_ks - 31.10341468019609) / 25])
+                            (conservative_ks - bound) / stress_scale])
     gradients = np.column_stack((h.T @ (np.ones(len(raw)) / (len(raw) * .4)),
-                                 h.T @ stress / 25))
+                                 h.T @ stress / stress_scale))
     objective_gradient = (h.T @ compliance) / objective_scale
 
     def residual(multipliers):

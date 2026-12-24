@@ -1,0 +1,32 @@
+{
+  "reference": {
+    "compliance": 2040.1945610741266,
+    "volume_fraction": 0.39999990142977065,
+    "conservative_ks": 147.99998999999437,
+    "sampled_maximum": 147.08549853755238,
+    "state_residual": 7.038352099026711e-13,
+    "scaled_constraints": [
+      -2.464255733913845e-07,
+      -6.782563384420662e-08
+    ],
+    "multipliers": [
+      0.46286837571555256,
+      0.19259725034897443
+    ],
+    "projected_stationarity_inf": 0.0001692425274556486,
+    "projected_stationarity_l2": 0.0005015601655530377,
+    "complementarity_inf": 1.1406260489044382e-07,
+    "multiplier_fit_success": true
+  },
+  "native_evaluation_bound": 148.0,
+  "serial": {
+    "density_maximum": 1.8318679906315083e-15,
+    "compliance_relative": 2.2382096176443156e-13,
+    "ks_absolute": 9.251266419596504e-11
+  },
+  "cuda": {
+    "density_maximum": 1.8318679906315083e-15,
+    "compliance_relative": 6.350475700855895e-14,
+    "ks_absolute": 1.4995293895481154e-10
+  }
+}

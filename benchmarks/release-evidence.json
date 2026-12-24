@@ -963,6 +963,19 @@
       "reproduce": "See benchmarks/bracket-extended-stress.md",
       "limits": "300 iterations; 300 s; 4 GiB; one thread",
       "source_revision": "independent SLSQP continuation in this change"
+    },
+    {
+      "run_id": "bracket-slsqp-3d-20261224",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-warm-100.json",
+        "cases/l-bracket-3d-max-principal-stress-start.csv"
+      ],
+      "report": "benchmarks/bracket-3d-slsqp-reference.md",
+      "artifacts": "docs/assets/data/bracket-slsqp-3d-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-3d-slsqp-reference.md",
+      "limits": "Two 300-iteration calls; 300 s and 240 s; 4 GiB; one thread",
+      "source_revision": "3D independent SLSQP diagnostic in this change"
     }
   ]
 }
