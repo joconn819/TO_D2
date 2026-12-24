@@ -26,7 +26,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
+#include <iomanip>
 #include <limits>
 #include <map>
 #include <set>
@@ -742,6 +744,15 @@ namespace topd2
       result.initial_ks_von_mises_stress = current.stress;
       const double objective_scale = stress_objective ?
         std::max(std::abs(current.stress), 1e-12) : 1.;
+      std::ofstream line_search_trace;
+      if (const char *path = std::getenv("TOPD2_GMSH_BRACKET_LINE_SEARCH_TRACE"))
+        {
+          line_search_trace.open(path);
+          if (!line_search_trace)
+            throw std::runtime_error("cannot open bracket line-search trace");
+          line_search_trace << std::setprecision(17)
+            << "iteration,attempt,step,change,compliance,volume,stress,accepted\n";
+        }
       auto host_physical_gradient = Kokkos::create_mirror_view(
         physical_gradient);
       for (unsigned int i = 0; i < n_cells; ++i)
@@ -871,8 +882,14 @@ namespace topd2
                   const bool stress_acceptable = stress_objective ?
                     stress_sign*(candidate.stress-current.stress) <= 1e-10*objective_scale :
                     stress_residual(candidate.stress) <= 1e-6 * problem.stress_constraint->scale;
-                  if (candidate.volume <= maximum_volume + 1e-9 * design_measure &&
-                      stress_acceptable)
+                  const bool candidate_accepted =
+                    candidate.volume <= maximum_volume + 1e-9 * design_measure &&
+                    stress_acceptable;
+                  if (line_search_trace.is_open())
+                    line_search_trace << iteration+1 << ',' << attempt << ',' << step << ','
+                      << maximum_change << ',' << candidate.compliance << ',' << candidate.volume
+                      << ',' << candidate.stress << ',' << candidate_accepted << '\n';
+                  if (candidate_accepted)
                     {
                       current = std::move(candidate);
                       accepted = true;

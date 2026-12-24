@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**2D stress line-search diagnostic.** [Candidate traces](benchmarks/bracket-extended-stress.md) locate the first different accepted step at update 75. Each traced history reproduces its original run. The source of earlier response differences remains open.
+
 **Extended stress checkpoint.** [100-update probes](benchmarks/bracket-extended-stress.md) pass 2D minimum-principal parity and independent sampled bounds. The 2D maximum trajectory diverges. Both 3D Serial probes timed out at the 300 s cap, so CUDA pairs remain skipped.
 
 **Minimum-principal warm start.** [The lower-bound case](benchmarks/bracket-warm-start.md) passes independent sampled-stress checks on both builds. The 40-update trajectory still fails parity.

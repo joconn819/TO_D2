@@ -17,8 +17,8 @@
       "sha256": "05aaf9ab458bec75deaea92f9703a91739c5de912a58af74091c6f1e1e412286"
     },
     "benchmarks/bracket-extended-stress.md": {
-      "bytes": 1604,
-      "sha256": "b7c939e3ac4c57a06c133e58a3b19d771d5abb55c803d3b133d46762339e5826"
+      "bytes": 2438,
+      "sha256": "ceacf8c3483672c36eec7f10441ec29accb41a20e85fc977c3c838895eee9333"
     },
     "benchmarks/bracket-sampled-peak.md": {
       "bytes": 1479,
@@ -1443,6 +1443,38 @@
     "docs/assets/data/bracket-line-search-20261224/serial.csv": {
       "bytes": 3309,
       "sha256": "2ed9849e6f2a034d3604d6b6798f683f8eb066117655b45ecb817325ec188777"
+    },
+    "docs/assets/data/bracket-line-search-2d-20261224/comparison.json": {
+      "bytes": 537,
+      "sha256": "83978a9b1e6ad36e1cc519bcd04f418cdfdb1be2da607bfbba811cbfffa0fc81"
+    },
+    "docs/assets/data/bracket-line-search-2d-20261224/cuda-test.log": {
+      "bytes": 346,
+      "sha256": "ad4d85b074a602a8fbeaf716146b21f356588f07b19e597d17b9af6139cc63c1"
+    },
+    "docs/assets/data/bracket-line-search-2d-20261224/cuda.csv": {
+      "bytes": 34959,
+      "sha256": "ec3809275f7c988bc98a0be0cde1e39e41c6068b1a30ecff303b3a7faacbd118"
+    },
+    "docs/assets/data/bracket-line-search-2d-20261224/cuda.log": {
+      "bytes": 947,
+      "sha256": "7b5aace85d28cb12936ffceac7829bf09bed15ec3fc8e185690b7aa4299af458"
+    },
+    "docs/assets/data/bracket-line-search-2d-20261224/replay.json": {
+      "bytes": 153,
+      "sha256": "43652d4d94f564cbd6557fe468ffbe0fe3c9d4a57ddb43ff5e0085e7787a26cb"
+    },
+    "docs/assets/data/bracket-line-search-2d-20261224/serial-test.log": {
+      "bytes": 348,
+      "sha256": "0c2c48cb05e2523b8cee828139becc9f63b69c2516fe2fd2abd8490977528eb4"
+    },
+    "docs/assets/data/bracket-line-search-2d-20261224/serial.csv": {
+      "bytes": 34699,
+      "sha256": "2aaddc5203b6f437bb15a01e83b2260ac261f4105db09262e3520138b80ffe09"
+    },
+    "docs/assets/data/bracket-line-search-2d-20261224/serial.log": {
+      "bytes": 957,
+      "sha256": "ad05868a9f4b4592dd68c7c180ebd09799f51782dd80987cdd54515b0e5253fd"
     },
     "docs/assets/data/bracket-predivergence-20261224/comparison.json": {
       "bytes": 498,
@@ -8814,5 +8846,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "03e249b634405ed4d1a243b6efc6be7ad32c4d68f617e225bf9f84576dcb9de3"
+  "spec_sha256": "bd109f77cc1d7de22ccba6ab0d1e3ec89b1e90cc88143c79d9406a28e1efbe2a"
 }

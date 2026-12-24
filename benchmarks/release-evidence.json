@@ -891,6 +891,18 @@
       "reproduce": "See benchmarks/bracket-extended-stress.md",
       "limits": "300 s per run; 4 GiB; one thread; 100 updates requested",
       "source_revision": "extended case screens in this change"
+    },
+    {
+      "run_id": "bracket-line-search-2d-20261224",
+      "cases": [
+        "cases/l-bracket-2d-maximum-principal-100-conservative.json"
+      ],
+      "report": "benchmarks/bracket-extended-stress.md",
+      "artifacts": "docs/assets/data/bracket-line-search-2d-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-extended-stress.md",
+      "limits": "300 s per run; 4 GiB; one thread; 100 updates",
+      "source_revision": "line-search instrumentation in this change"
     }
   ]
 }

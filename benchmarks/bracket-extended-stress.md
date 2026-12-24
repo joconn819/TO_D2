@@ -29,3 +29,22 @@ python3 benchmarks/audit_bracket_timeout.py cases/l-bracket-3d-maximum-principal
 The 3D limit remains 300 s per probe. A longer run or new hardware needs
 an explicit budget decision. The partial histories cannot establish
 final sampled-stress feasibility.
+
+## 2D maximum-principal line search
+
+Optional `TOPD2_GMSH_BRACKET_LINE_SEARCH_TRACE=PATH` records each candidate.
+The traced histories match the original 100-update runs exactly on each
+backend. The first different accepted step occurs at update 75. Serial
+accepts 0.125 with stress 31.10083, while CUDA accepts 0.5 with stress
+31.10005. The Serial 0.25 candidate has stress 31.10353, just above the
+allowed 31.10344 including tolerance. Candidate responses had already
+diverged before this step. The trace locates a decision and does not
+establish the source of the earlier differences.
+
+```sh
+python3 benchmarks/compare_bracket_line_search_2d.py \
+  docs/assets/data/bracket-line-search-2d-20261224
+```
+
+The [trace archive](../docs/assets/data/bracket-line-search-2d-20261224/)
+contains both candidate histories and replay checks.

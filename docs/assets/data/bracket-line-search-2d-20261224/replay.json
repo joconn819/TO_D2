@@ -1,0 +1,10 @@
+{
+  "serial": {
+    "rows": 101,
+    "maximum_absolute_history_gap": 0.0
+  },
+  "cuda": {
+    "rows": 101,
+    "maximum_absolute_history_gap": 0.0
+  }
+}

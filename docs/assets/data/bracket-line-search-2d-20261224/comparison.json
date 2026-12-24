@@ -1,0 +1,23 @@
+{
+  "first_different_step": 75,
+  "serial": {
+    "iteration": "75",
+    "attempt": "3",
+    "step": "0.125",
+    "change": "0.0062500000000000056",
+    "compliance": "456.63718575201494",
+    "volume": "0.25556980570650617",
+    "stress": "31.100825853191125",
+    "accepted": "1"
+  },
+  "cuda": {
+    "iteration": "75",
+    "attempt": "1",
+    "step": "0.5",
+    "change": "0.025000000000000008",
+    "compliance": "453.99561660164034",
+    "volume": "0.25559743659644085",
+    "stress": "31.10004721214835",
+    "accepted": "1"
+  }
+}
