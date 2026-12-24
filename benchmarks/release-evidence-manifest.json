@@ -84,6 +84,10 @@
       "bytes": 6549,
       "sha256": "aa726069e330fbea09deab3ffa353bf7db1ab182f1f478bbcf4aa1b4bf7027c3"
     },
+    "benchmarks/l-bracket-stress-objectives.md": {
+      "bytes": 3554,
+      "sha256": "121e39cd506a9c0581d665867b9bad052131b5785c482a8b4dc7e37cda7b92b3"
+    },
     "benchmarks/levelset-holes-normal-speed.md": {
       "bytes": 531,
       "sha256": "60089401edfe2c754fdaf4b1150ba0f68dd1d05be16ff3254e9ba321db02e0d9"
@@ -215,6 +219,14 @@
     "cases/l-bracket-20x20x2-conservative-stress.json": {
       "bytes": 1045,
       "sha256": "4e774406c90ff12c1efab09a74632851eb37cfe8748578bad60057e99982e78b"
+    },
+    "cases/l-bracket-2d-maximum-principal-40.json": {
+      "bytes": 1619,
+      "sha256": "2d9cc13cb28d8c3b7a0e7fc9f49acd658ff14fd6584583c48903df35f0875297"
+    },
+    "cases/l-bracket-2d-minimum-principal-40.json": {
+      "bytes": 1620,
+      "sha256": "ce32ed918e42e93b3a9740c45ef1fdb8b9eed8d856ca3bc2678b52a608a8a7ea"
     },
     "cases/l-bracket-3d-maximum-principal-40.json": {
       "bytes": 1029,
@@ -867,6 +879,122 @@
     "docs/assets/data/bracket-principal-20261224/minimum-profile.json": {
       "bytes": 1052,
       "sha256": "af127724ed3be0db7fb4ea39536f82734a2d19f6842ab4fef564164bd00f41b7"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/audit.json": {
+      "bytes": 3377,
+      "sha256": "ecc28813d5c03563ed2b328a53295a1ccbef33ed0113f7c543cd1d763553fc53"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-cuda.time": {
+      "bytes": 1509,
+      "sha256": "313f1492c510db9a60f31ef9f42884010787bed8e482ec18eb3db204426af8ad"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-cuda/l-bracket-2d-maximum-principal-40.cell-centers.csv": {
+      "bytes": 5662,
+      "sha256": "1e3da789171ee108dd01ab7769b2ecc46b1dddac623327f735c15e553a276765"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-cuda/l-bracket-2d-maximum-principal-40.density.csv": {
+      "bytes": 5924,
+      "sha256": "98be83b0cc3fdc32edb5e580dea4e1769f1ea0e4a0a9c9b7689b638549467e4e"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-cuda/l-bracket-2d-maximum-principal-40.history.csv": {
+      "bytes": 4269,
+      "sha256": "3a067b7e7bb1d9a42bb9e6fce2e8d0d04d09e167bc3166278f97919daf3f0b9a"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-cuda/l-bracket-2d-maximum-principal-40.optimization.json": {
+      "bytes": 948,
+      "sha256": "50385a47a3bc4e3c4c5c0266ef2caf3451327d318107f0eb8a0f04f3090aca88"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-cuda/l-bracket-2d-maximum-principal-40.resolved.json": {
+      "bytes": 20850,
+      "sha256": "dd7f30a90d05e470c021fde410b86bab7b78e96dc8176875961ac64ecaf48511"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-cuda/l-bracket-2d-maximum-principal-40.volumes.json": {
+      "bytes": 344,
+      "sha256": "4e424059bd7cd8344504d3958ff351b7795455398ae425c46118d956786ae5af"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-serial.time": {
+      "bytes": 1509,
+      "sha256": "34c2883c6d37a2e289c3b74e519e58a74537d24ae86c720db05353358eab436a"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-serial/l-bracket-2d-maximum-principal-40.cell-centers.csv": {
+      "bytes": 5662,
+      "sha256": "1e3da789171ee108dd01ab7769b2ecc46b1dddac623327f735c15e553a276765"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-serial/l-bracket-2d-maximum-principal-40.density.csv": {
+      "bytes": 5922,
+      "sha256": "0502cd67812f718f1f23827531a41b1e08490f43f5bb8c56fff66eee82afc51a"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-serial/l-bracket-2d-maximum-principal-40.history.csv": {
+      "bytes": 4287,
+      "sha256": "17801fa6297520ddb1becaa7d50b757502fe31a1e9cb93c8e6a1bae05fd2efb5"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-serial/l-bracket-2d-maximum-principal-40.optimization.json": {
+      "bytes": 957,
+      "sha256": "f16696cd710f28c2d33dc70a154a188fb4a08c2f09bb204582f804241169b3b4"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-serial/l-bracket-2d-maximum-principal-40.resolved.json": {
+      "bytes": 20854,
+      "sha256": "6f5c0d1fb2aecbe8d8c33c49050ab36ab81b1abbdd4bc35cd6c5f083c37d134f"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/maximum-serial/l-bracket-2d-maximum-principal-40.volumes.json": {
+      "bytes": 344,
+      "sha256": "83d7d8aef12ef146ce2ec6a1fd69251baf6c8a2fcf3b60b43bbb5ebf37336d42"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-cuda.time": {
+      "bytes": 1508,
+      "sha256": "8449e310d5ac2aa1828b4fe34fe28bac2e6bd86231561deb9be14b96a506f5d5"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-cuda/l-bracket-2d-minimum-principal-40.cell-centers.csv": {
+      "bytes": 5662,
+      "sha256": "1e3da789171ee108dd01ab7769b2ecc46b1dddac623327f735c15e553a276765"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-cuda/l-bracket-2d-minimum-principal-40.density.csv": {
+      "bytes": 5517,
+      "sha256": "33675e75d4345e07636ab3b43729077fc1c3df20c4dd4c091d5589015dbce1d4"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-cuda/l-bracket-2d-minimum-principal-40.history.csv": {
+      "bytes": 4105,
+      "sha256": "b8bfc4288c9a75855f56039bb9332f568f8da921abef14bd651f79f4042db126"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-cuda/l-bracket-2d-minimum-principal-40.optimization.json": {
+      "bytes": 952,
+      "sha256": "75b5d19e36e72d4c188f04e92f61c3ac329b67b9965d9ffa7be1782b720752c9"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-cuda/l-bracket-2d-minimum-principal-40.resolved.json": {
+      "bytes": 20851,
+      "sha256": "cc2c0f71d23853c1c396839be03141c61ba4b2601c920561f532c8e74e5b7f4c"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-cuda/l-bracket-2d-minimum-principal-40.volumes.json": {
+      "bytes": 347,
+      "sha256": "4a556239ea311620ee32b491d58f9dc02c22d6ecdb71a6af84a8ac22cd50df83"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-serial.time": {
+      "bytes": 1509,
+      "sha256": "b055b0986e5e8bc851477f3cbf7352c604ec4c4641dbe7203368c3b494e7c8a2"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-serial/l-bracket-2d-minimum-principal-40.cell-centers.csv": {
+      "bytes": 5662,
+      "sha256": "1e3da789171ee108dd01ab7769b2ecc46b1dddac623327f735c15e553a276765"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-serial/l-bracket-2d-minimum-principal-40.density.csv": {
+      "bytes": 5507,
+      "sha256": "37cd2a596c9beb4edf9a89796adff5471f50c6634c48ea2546115f7ced8cb3a4"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-serial/l-bracket-2d-minimum-principal-40.history.csv": {
+      "bytes": 4126,
+      "sha256": "240d926feca02ca99bf3951343a5e2b1ad19bbd75af947add09aeba8b5265d1b"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-serial/l-bracket-2d-minimum-principal-40.optimization.json": {
+      "bytes": 956,
+      "sha256": "5892b371a40fa05aa0a79c58d238cd0ab8d30151b09e56bdf01eabf0e5213a82"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-serial/l-bracket-2d-minimum-principal-40.resolved.json": {
+      "bytes": 20855,
+      "sha256": "d09aa7318a6212a7c378fa378fcab90e8cfc3e83b8446a5b51977adf87a61655"
+    },
+    "docs/assets/data/bracket-principal-2d-40-20261224/minimum-serial/l-bracket-2d-minimum-principal-40.volumes.json": {
+      "bytes": 343,
+      "sha256": "91e07d549c2353c42ad2dec37582c1ffa66fe21012638ebe2d262348d6ac19c8"
     },
     "docs/assets/data/bracket-principal-40-20261224/audit.json": {
       "bytes": 3547,
@@ -7434,5 +7562,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "39bd032281a58b93b7de0f528d21b54488e3b65f91181557c01890a2571b0cf9"
+  "spec_sha256": "1cc98d46fbf20384da103f9dd99f01be06ed134d4cd3abfc4e44d8f6e646fbcf"
 }

@@ -697,6 +697,19 @@
       "reproduce": "Repeat maximum principal case on both backends with TOPD2_ELASTICITY_COLORING=1; compare with benchmarks/compare_bracket_principal_repeats.py",
       "limits": "300 s per run; 4 GiB; one thread; 40 updates",
       "source_revision": "863080b1"
+    },
+    {
+      "run_id": "bracket-principal-2d-40",
+      "cases": [
+        "cases/l-bracket-2d-maximum-principal-40.json",
+        "cases/l-bracket-2d-minimum-principal-40.json"
+      ],
+      "report": "benchmarks/l-bracket-stress-objectives.md",
+      "artifacts": "docs/assets/data/bracket-principal-2d-40-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See two-dimensional principal constraints at 40 updates in benchmarks/l-bracket-stress-objectives.md",
+      "limits": "300 s per run; 4 GiB; one thread; 40 updates",
+      "source_revision": "0a2e4178"
     }
   ]
 }

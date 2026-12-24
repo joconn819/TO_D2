@@ -48,3 +48,32 @@ OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python benchmarks/check_l_bracke
 
 The [2D archives](../docs/assets/data/l-bracket-stress-objectives-2d-20261221/)
 include independent checks on both backends.
+
+## Two-dimensional principal constraints at 40 updates
+
+The [maximum](../cases/l-bracket-2d-maximum-principal-40.json) and
+[minimum](../cases/l-bracket-2d-minimum-principal-40.json) cases extend
+the 20×20 plane-stress pilots to 40 updates with the same physical
+bounds and normalized KS. Serial and CUDA both pass the 1e−6 scaled
+trajectory parity gate. Independent Q1 final reassembly and history
+feasibility checks pass for all four runs.
+
+| Response | Serial compliance | Serial KS | Serial sampled extreme | Bound |
+| --- | ---: | ---: | ---: | ---: |
+| Maximum principal | 591.96 | 27.6953 | 30.2931 | 27.7 |
+| Minimum principal | 413.50 | −23.3976 | −25.3220 | −23.4 |
+
+The sampled extremes exceed the respective signed bounds. Normalized KS
+does not certify a peak limit. All runs reached the update cap and do not
+establish optimizer convergence. The largest backend density difference is
+1.17e−9. The [archive](../docs/assets/data/bracket-principal-2d-40-20261224/)
+contains fields, histories, timings and independent audits.
+
+Run both cases on both backends with
+`TOPD2_ELASTICITY_COLORING=1`, a 300-second per-run timeout and a 4 GiB cap.
+Place outputs under `OUT/maximum-serial`, `OUT/maximum-cuda`,
+`OUT/minimum-serial` and `OUT/minimum-cuda`, then run
+
+```sh
+python3 benchmarks/audit_bracket_principal_2d_40.py OUT --require-parity
+```

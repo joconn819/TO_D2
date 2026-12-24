@@ -1279,6 +1279,13 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 5 2D principal constraints.** Four
+40-update plane-stress bracket runs pass independent Q1 checks and backend
+trajectory parity. Normalized KS is feasible while sampled extremes exceed
+the bounds. See [the report](benchmarks/l-bracket-stress-objectives.md).
+The 3D trajectory discrepancy remains open.
+
+
 **December 24 checkpoint — Stage 5.B repeatability.** Maximum-principal
 40-update repeats reproduce each backend's own history and density exactly.
 Cross-backend compliance diverges above 1e−6 at update 9. The cause remains
