@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 seeded-hole check.** The updated normal-speed path passes the heat hole evolution CTest on both builds. [Conformal reanalysis](benchmarks/levelset-holes-normal-speed.md) records a 1.37% finest-grid cut gap.
+
 **Stage 7 normal-speed checkpoint.** [The level-set update](benchmarks/levelset-normal-speed.md)
 includes the gradient norm for physical normal speeds. The scale-invariance
 test and heat/elasticity evolution CTests pass on both builds. Three-step

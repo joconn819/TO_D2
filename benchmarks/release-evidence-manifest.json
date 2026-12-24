@@ -84,6 +84,10 @@
       "bytes": 6549,
       "sha256": "aa726069e330fbea09deab3ffa353bf7db1ab182f1f478bbcf4aa1b4bf7027c3"
     },
+    "benchmarks/levelset-holes-normal-speed.md": {
+      "bytes": 531,
+      "sha256": "60089401edfe2c754fdaf4b1150ba0f68dd1d05be16ff3254e9ba321db02e0d9"
+    },
     "benchmarks/levelset-normal-speed.md": {
       "bytes": 1542,
       "sha256": "a7441b49b4304c666ee35dcf837649c6a7a445d7ab45c1e6dbec88da579f9b84"
@@ -2511,6 +2515,10 @@
     "docs/assets/data/levelset-normal-speed-20261224/hj-heat.log": {
       "bytes": 1109,
       "sha256": "7fc51b92136ee98bc2e577df545c2334de081bcee01b6c1c7fb791e98c4c9c47"
+    },
+    "docs/assets/data/levelset-normal-speed-20261224/hj-holes.log": {
+      "bytes": 706,
+      "sha256": "f0406c06567b73d32705b631dfc7d50d3d28e94213fa4df3b2fbdc0fd8fa9f00"
     },
     "docs/assets/data/mbb-hp-convergence/README.md": {
       "bytes": 715,
@@ -6982,5 +6990,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "4af7eb5b210e079aca261d9988bc31aa34916a9e966a139eb34a8951e97b3ccc"
+  "spec_sha256": "254d4ae9d9f4fecb1f4410e699cf39a1c4aefcc13c19db77e0b864916edffb18"
 }

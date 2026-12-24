@@ -605,6 +605,16 @@
       "reproduce": "See report commands",
       "limits": "4 GiB; single thread; 600 s per physics",
       "source_revision": "working tree following de188d46"
+    },
+    {
+      "run_id": "levelset-holes-normal-speed",
+      "cases": [],
+      "report": "benchmarks/levelset-holes-normal-speed.md",
+      "artifacts": "docs/assets/data/levelset-normal-speed-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "build/repo-serial/projection-bin/implicit_heat_holes_evolution OUT.csv",
+      "limits": "4 GiB; 600 s",
+      "source_revision": "27bf86a4"
     }
   ]
 }
