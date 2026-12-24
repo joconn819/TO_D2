@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 polygon integral directions.** [Nodal area gradients and fixed-integrand directions](benchmarks/cut-cell-variation.md) pass triangulation and difference checks. PDE quadrature, Nitsche and ghost derivatives remain open.
+
 **Stage 7 cell polygon area.** [Local area directions](benchmarks/cut-cell-variation.md) match centered differences and conformal triangulation, including resolved saddles. PDE cut-volume quadrature derivatives remain open.
 
 **Complete verification.** [Serialized builds and full suites](benchmarks/full-suite-cut-variation.md) pass 302 Serial and 536 CUDA-build tests after the cut-cell geometry changes. Scientific qualification gates remain open.

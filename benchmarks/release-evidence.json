@@ -1019,6 +1019,16 @@
       "reproduce": "See benchmarks/cut-cell-variation.md",
       "limits": "Fixed topology; serialized build; 4 GiB",
       "source_revision": "cell polygon area directions in this change"
+    },
+    {
+      "run_id": "cut-integral-variation-20261224",
+      "cases": [],
+      "report": "benchmarks/cut-cell-variation.md",
+      "artifacts": "docs/assets/data/cut-integral-variation-20261224",
+      "classification": "verification",
+      "reproduce": "See benchmarks/cut-cell-variation.md",
+      "limits": "Fixed topology; serialized build; 4 GiB",
+      "source_revision": "nodal area and fixed-integrand directions in this change"
     }
   ]
 }

@@ -40,3 +40,22 @@ It differs from the cut-volume quadrature in the PDE operator. The
 [Serial](../docs/assets/data/cut-area-variation-20261224/serial-ctest.log)
 and [CUDA-build](../docs/assets/data/cut-area-variation-20261224/cuda-ctest.log)
 focused checks pass.
+
+## Nodal gradients and fixed-integrand volume directions
+
+The grid assembly returns the area gradient in row-major nodal order.
+Its contraction agrees with the independent closed-polygon directional
+calculation on a domain with a hole.
+
+For a fixed spatial integrand, the cut-polygon integral direction uses
+the interface flux of the crossing velocity. Three-point Gauss quadrature
+integrates cubic polynomials on each straight segment exactly. Constant
+integrands recover the area direction. Linear integrands agree with
+centered differences of independently triangulated integrals in the tests.
+These directions apply to the polygonal approximation and fixed topology.
+The PDE operator uses its own cut quadrature and still needs matching
+derivatives for its volume, Nitsche and ghost terms.
+
+[Serial checks](../docs/assets/data/cut-integral-variation-20261224/serial-ctest.log)
+and [CUDA-build checks](../docs/assets/data/cut-integral-variation-20261224/cuda-ctest.log)
+pass.

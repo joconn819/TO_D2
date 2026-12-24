@@ -72,6 +72,23 @@ int main()
       const auto ap = cut_polygon_area_variation_2d(field(eps), 0, 0, {});
       const auto am = cut_polygon_area_variation_2d(field(-eps), 0, 0, {});
       if (!close(area.derivative, (ap.area-am.area)/(2*eps))) return 8;
+      const double constant_direction = cut_polygon_integral_direction_2d(
+        field(0), 0, 0, dphi, [](Point2D) { return 1.; });
+      if (!close(constant_direction, area.derivative)) return 10;
+      auto integrand = [](Point2D p) { return 1.+.3*p.x-.2*p.y; };
+      auto integral = [&](double step) {
+        const auto m = triangulate_cut_region_2d(field(step));
+        double value = 0.;
+        for (const auto &tri : m.triangles)
+          {
+            const auto u = m.vertices[tri[0]], v = m.vertices[tri[1]], w = m.vertices[tri[2]];
+            const double a = .5*((v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x));
+            value += a*integrand({(u.x+v.x+w.x)/3., (u.y+v.y+w.y)/3.});
+          }
+        return value;
+      };
+      const double linear_direction = cut_polygon_integral_direction_2d(field(0), 0, 0, dphi, integrand);
+      if (!close(linear_direction, (integral(eps)-integral(-eps))/(2*eps))) return 11;
       const auto mesh = triangulate_cut_region_2d(field(0));
       double triangulated_area = 0.;
       for (const auto &tri : mesh.triangles)

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <numeric>
 #include <stdexcept>
 #include <vector>
 
@@ -40,6 +41,12 @@ int main()
                 << " finite_difference=" << difference << " error=" << error << '\n';
       if (!(variation.area > 0.0) || error > 1e-7)
         throw std::runtime_error("polygon area derivative mismatch");
+      const auto gradient = cut_polygon_area_gradient_2d(field(0));
+      const double assembled = std::inner_product(gradient.nodal_gradient.begin(),
+        gradient.nodal_gradient.end(), direction.begin(), 0.);
+      if (std::abs(gradient.area-variation.area) > 1e-11 ||
+          std::abs(assembled-variation.directional_derivative) > 1e-11)
+        throw std::runtime_error("assembled nodal area gradient mismatch");
       // Scaling phi leaves all crossings fixed.
       const auto scaling = polygon_area_variation_2d(field(0),phi);
       if (std::abs(scaling.directional_derivative) > 1e-12)

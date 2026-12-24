@@ -165,4 +165,91 @@ namespace topd2::geometry
       accumulate(segment.start, segment.end, velocity(segment.start), velocity(segment.end));
     return result;
   }
+
+  struct PolygonAreaGradient2D
+  {
+    double area = 0.;
+    std::vector<double> nodal_gradient;
+  };
+
+  /** Assemble the derivative of the straight cut-polygon area on the grid.
+   * Entries use the same row-major nodal order as SampledLevelSet2D.
+   */
+  inline PolygonAreaGradient2D cut_polygon_area_gradient_2d(const SampledLevelSet2D &field)
+  {
+    PolygonAreaGradient2D result;
+    result.nodal_gradient.resize(field.nx()*field.ny(), 0.);
+    for (std::size_t j = 0; j < field.cells_y(); ++j)
+      for (std::size_t i = 0; i < field.cells_x(); ++i)
+        {
+          const auto area = cut_polygon_area_variation_2d(field, i, j, {});
+          result.area += area.area;
+          const std::array<std::size_t,4> nodes{{j*field.nx()+i,j*field.nx()+i+1,
+            (j+1)*field.nx()+i+1,(j+1)*field.nx()+i}};
+          for (std::size_t k = 0; k < 4; ++k)
+            {
+              std::array<double,4> direction{};
+              direction[k] = 1.;
+              result.nodal_gradient[nodes[k]] +=
+                cut_polygon_area_variation_2d(field, i, j, direction).derivative;
+            }
+        }
+    return result;
+  }
+
+  /** Directional derivative of a fixed integrand over a cut polygon.
+   * The integrand is evaluated on the straight interface. Three-point Gauss
+   * quadrature is exact for a cubic integrand along each segment.
+   */
+  template <typename Integrand>
+  double cut_polygon_integral_direction_2d(const SampledLevelSet2D &field,
+    const std::size_t i, const std::size_t j, const std::array<double,4> &direction,
+    const Integrand &integrand)
+  {
+    const auto cut = cut_cell_geometry(field, i, j, 1);
+    for (std::size_t k = 0; k < 4; ++k)
+      if (cut.nodes_near_zero[k] || !std::isfinite(direction[k]))
+        throw std::invalid_argument("cut integral needs strict nonzero nodes");
+    if (cut.location != CellLocation2D::cut) return 0.;
+    if (cut.status != CutCellGeometryStatus2D::regular_interface)
+      throw std::invalid_argument("cut integral needs resolved topology");
+    const double dx = (field.x_max()-field.x_min()) / field.cells_x();
+    const double dy = (field.y_max()-field.y_min()) / field.cells_y();
+    const double x = field.x_min()+i*dx, y = field.y_min()+j*dy;
+    const std::array<Point2D,4> corners{{{x,y},{x+dx,y},{x+dx,y+dy},{x,y+dy}}};
+    const std::array<double,4> phi{{field.sample(i,j),field.sample(i+1,j),
+                                   field.sample(i+1,j+1),field.sample(i,j+1)}};
+    std::vector<CutEdgeVariation2D> crossings;
+    for (std::size_t k = 0; k < 4; ++k)
+      {
+        const auto l = (k+1)%4;
+        if ((phi[k] < 0) != (phi[l] < 0))
+          crossings.push_back(cut_edge_variation_2d(corners[k], corners[l], phi[k], phi[l],
+                                                   direction[k], direction[l]));
+      }
+    const auto velocity = [&](const Point2D p) {
+      for (const auto &v : crossings)
+        if (std::hypot(p.x-v.crossing.x, p.y-v.crossing.y) <= 4*cut.coordinate_tolerance)
+          return v.velocity;
+      throw std::runtime_error("cannot match cut integral endpoint");
+    };
+    double result = 0.;
+    const std::array<double,3> points{{.5*(1.-std::sqrt(3./5.)), .5,
+                                       .5*(1.+std::sqrt(3./5.))}};
+    const std::array<double,3> weights{{5./18., 4./9., 5./18.}};
+    for (const auto &segment : cut.interface_segments)
+      {
+        const auto a = segment.start, b = segment.end;
+        const auto da = velocity(a), db = velocity(b);
+        for (std::size_t q = 0; q < points.size(); ++q)
+          {
+            const double t = points[q];
+            const Point2D p{a.x+t*(b.x-a.x), a.y+t*(b.y-a.y)};
+            const Point2D v{da.x+t*(db.x-da.x), da.y+t*(db.y-da.y)};
+            // Outward normal times arclength is (dy, -dx) for this orientation.
+            result += weights[q]*integrand(p)*(v.x*(b.y-a.y)-v.y*(b.x-a.x));
+          }
+      }
+    return result;
+  }
 }
