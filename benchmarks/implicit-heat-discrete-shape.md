@@ -24,3 +24,20 @@ ctest --test-dir build/repo-serial -R '^implicit_heat_discrete_shape_direction$'
 This is a directional verification using numerical operator derivatives.
 It does not provide an analytic nodal gradient or handle topology changes,
 inhomogeneous boundary data, or geometry-dependent density changes.
+
+## Nodal operator-adjoint reference
+
+The benchmark's `nodal` mode computes centered operator differences for
+nodes adjacent to sign-changing cells. It contracts each difference with
+the fixed base state. Nodes outside this band have zero direction under
+the fixed active-cell and ghost-face assumptions. Active-cell identity
+and operator size are checked for every perturbation.
+
+The 17-node fixture compares the assembled gradient contraction with
+the existing nonuniform directional operator difference. This is a
+numerical reference and requires two assemblies per affected node.
+The reference is capped at 33 nodes on the long axis. It provides
+neither analytic quadrature derivatives nor topology-change derivatives.
+
+[Reference outputs and tests](../docs/assets/data/implicit-nodal-reference-20261224/)
+record both builds.

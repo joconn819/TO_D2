@@ -192,6 +192,9 @@ if(BUILD_TESTING)
   add_test(NAME implicit_elasticity_discrete_shape_direction
     COMMAND implicit_elasticity_interface_evolution discrete 65 0.5)
   set_tests_properties(implicit_elasticity_discrete_shape_direction PROPERTIES RUN_SERIAL TRUE)
+  add_test(NAME implicit_elasticity_nodal_shape_reference
+    COMMAND implicit_elasticity_interface_evolution nodal 17 0.5)
+  set_tests_properties(implicit_elasticity_nodal_shape_reference PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
   if(Kokkos_ENABLE_CUDA AND CMAKE_GENERATOR MATCHES "Makefiles")
     add_test(NAME cuda_build_environment_rules
       COMMAND "${Python3_EXECUTABLE}"
@@ -721,6 +724,9 @@ if(BUILD_TESTING)
   add_test(NAME implicit_heat_discrete_shape_direction
     COMMAND implicit_heat_circle_shape_derivative 65 10 0.5 discrete)
   set_tests_properties(implicit_heat_discrete_shape_direction PROPERTIES RUN_SERIAL TRUE)
+  add_test(NAME implicit_heat_nodal_shape_reference
+    COMMAND implicit_heat_circle_shape_derivative 17 10 0.5 nodal)
+  set_tests_properties(implicit_heat_nodal_shape_reference PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
   add_executable(test_implicit_heat2d
     tests/test_implicit_heat2d.cc Models/ImplicitHeat2D.cc
     Models/ImplicitHeatSAND2D.cc Optimizers/SparseUMFPACKKKT.cc)

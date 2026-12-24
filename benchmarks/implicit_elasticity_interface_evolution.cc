@@ -1,3 +1,5 @@
+#include "DiscreteShapeNodalGradient.hpp"
+#include <fstream>
 #include "../Geometry/LevelSetShapeSpeed2D.hpp"
 #include "../Models/ImplicitElasticity2D.hpp"
 #include "../Models/ImplicitElasticityOperator2D.hpp"
@@ -17,7 +19,7 @@ int main(int argc, char **argv)
   using namespace topd2::geometry;
   try
     {
-      if (argc > 1 && std::string(argv[1]) == "discrete")
+      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal"))
         {
           const std::size_t nx = argc > 2 ? std::stoul(argv[2]) : 65;
           const std::size_t ny = (nx+1)/2;
@@ -68,6 +70,32 @@ int main(int argc, char **argv)
             return value;
           };
           const double adjoint = (contract(plus)-contract(minus))/(2*epsilon);
+          if (std::string(argv[1]) == "nodal")
+            {
+              if (nx > 33) throw std::invalid_argument("nodal reference is limited to 33 long-axis nodes");
+              const auto gradient = discrete_shape_nodal_gradient(nx,ny,phi,1e-6,
+                [&](const std::vector<double> &values) {
+                  const auto system = topd2::models::assemble_implicit_elasticity_operator_2d(
+                    SampledLevelSet2D(0,2,0,1,nx,ny,values),options);
+                  if (system.active_background_cell_indices != base.active_background_cell_indices ||
+                      system.rows.size() != base.state.size())
+                    throw std::runtime_error("nodal shape perturbation changed active topology");
+                  return contract(system);
+                });
+              double contraction = 0.;
+              for (std::size_t i = 0; i < gradient.size(); ++i) contraction += gradient[i]*direction[i];
+              const double gap = std::abs(contraction-adjoint)/std::max(1.,std::abs(adjoint));
+              if (argc > 4)
+                {
+                  std::ofstream out(argv[4]);
+                  if (!out) throw std::runtime_error("cannot write nodal gradient");
+                  out << std::setprecision(17) << "node,gradient\n";
+                  for (std::size_t i = 0; i < gradient.size(); ++i) out << i << ',' << gradient[i] << '\n';
+                }
+              std::cout << std::setprecision(12) << "nodal nodes=" << nx
+                        << " contraction=" << contraction << " direction=" << adjoint << " gap=" << gap << '\n';
+              return std::isfinite(gap) && gap < 2e-4 ? 0 : 1;
+            }
           const double fd = (topd2::models::solve_implicit_elasticity_sampled_2d(
             plus_field, options).compliance - topd2::models::solve_implicit_elasticity_sampled_2d(
             minus_field, options).compliance)/(2*epsilon);

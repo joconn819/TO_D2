@@ -25,3 +25,20 @@ ctest --test-dir build/repo-serial -R '^implicit_elasticity_discrete_shape_direc
 This verifies numerical directional derivatives of the assembled operator.
 It does not provide analytic nodal gradients or derivatives across topology
 changes. The fixture uses uniform material and fixed boundary definitions.
+
+## Nodal operator-adjoint reference
+
+The benchmark's `nodal` mode computes centered operator differences for
+nodes adjacent to sign-changing cells. It contracts each difference with
+the fixed base state. Nodes outside this band have zero direction under
+the fixed active-cell and ghost-face assumptions. Active-cell identity
+and operator size are checked for every perturbation.
+
+The 17-node fixture compares the assembled gradient contraction with
+the existing nonuniform directional operator difference. This is a
+numerical reference and requires two assemblies per affected node.
+The reference is capped at 33 nodes on the long axis. It provides
+neither analytic quadrature derivatives nor topology-change derivatives.
+
+[Reference outputs and tests](../docs/assets/data/implicit-nodal-reference-20261224/)
+record both builds.

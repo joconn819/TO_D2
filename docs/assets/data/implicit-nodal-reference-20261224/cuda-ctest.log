@@ -1,0 +1,39 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-cuda
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 11
+    Start 11: implicit_elasticity_nodal_shape_reference
+
+11: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "nodal" "17" "0.5"
+11: Working Directory: /home/justin/TO_D2/build/repo-cuda
+11: Environment variable modifications: 
+11:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+11:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+11: Test timeout computed to be: 300
+11: nodal nodes=17 contraction=-18.6976851944 direction=-18.6975180441 gap=8.93970888817e-06
+1/2 Test #11: implicit_elasticity_nodal_shape_reference ...   Passed    0.32 sec
+test 84
+    Start 84: implicit_heat_nodal_shape_reference
+
+84: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "nodal"
+84: Working Directory: /home/justin/TO_D2/build/repo-cuda
+84: Environment variable modifications: 
+84:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+84:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+84: Test timeout computed to be: 300
+84: nodal nodes=17 contraction=14.5448877853 direction=14.5448877806 gap=3.2349423535e-10
+2/2 Test #84: implicit_heat_nodal_shape_reference .........   Passed    0.57 sec
+
+The following tests passed:
+	implicit_elasticity_nodal_shape_reference
+	implicit_heat_nodal_shape_reference
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.90 sec

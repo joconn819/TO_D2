@@ -1,4 +1,6 @@
 #include "../Geometry/SampledLevelSet2D.hpp"
+#include "DiscreteShapeNodalGradient.hpp"
+#include <fstream>
 #include "../Models/ImplicitHeat2D.hpp"
 
 #include <algorithm>
@@ -59,7 +61,7 @@ int main(const int argc, char **argv)
 
   // Differentiate the assembled discrete operator in one fixed-topology
   // direction. This includes cut quadrature, Nitsche and ghost terms.
-  if (argc > 4 && std::string(argv[4]) == "discrete")
+  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal"))
     {
       const auto samples = make_samples(radius);
       const auto base = solve_samples(samples);
@@ -114,6 +116,31 @@ int main(const int argc, char **argv)
         return value;
       };
       const double adjoint = (contract(plus) - contract(minus))/(2*epsilon);
+      if (std::string(argv[4]) == "nodal")
+        {
+          if (nx > 33) throw std::invalid_argument("nodal reference is limited to 33 nodes per axis");
+          const auto gradient = discrete_shape_nodal_gradient(nx,ny,samples,requested_epsilon,
+            [&](const std::vector<double> &values) {
+              const auto system = assemble(values);
+              if (system.active_background_cell_indices != base.active_background_cell_indices ||
+                  system.degrees_of_freedom != base.degrees_of_freedom)
+                throw std::runtime_error("nodal shape perturbation changed active topology");
+              return contract(system);
+            });
+          double contraction = 0.;
+          for (std::size_t i = 0; i < gradient.size(); ++i) contraction += gradient[i]*direction[i];
+          const double gap = std::abs(contraction-adjoint)/std::max(1.,std::abs(adjoint));
+          if (argc > 6)
+            {
+              std::ofstream out(argv[6]);
+              if (!out) throw std::runtime_error("cannot write nodal gradient");
+              out << std::setprecision(17) << "node,gradient\n";
+              for (std::size_t i = 0; i < gradient.size(); ++i) out << i << ',' << gradient[i] << '\n';
+            }
+          std::cout << std::setprecision(12) << "nodal nodes=" << nx
+                    << " contraction=" << contraction << " direction=" << adjoint << " gap=" << gap << '\n';
+          return std::isfinite(gap) && gap < 2e-4 ? 0 : 1;
+        }
       const auto solved_plus = solve_samples(plus_samples);
       const auto solved_minus = solve_samples(minus_samples);
       const double fd = (solved_plus.thermal_compliance -

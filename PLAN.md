@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 native nodal reference.** [Numerical operator-adjoint gradients](benchmarks/implicit-heat-discrete-shape.md) match directional checks for heat and elasticity on both builds. Analytic native quadrature derivatives remain open.
+
 **Stage 7 polygon descent.** [Area-preserving nodal steps](benchmarks/cut-polygon-q1-variation.md) decrease heat and elastic compliance in two-cell re-solves on both builds. Native implicit evolution remains open.
 
 **Full verification, December 24.** [Serialized builds and suites](benchmarks/full-suite-bracket-nodal.md) pass 305 Serial and 539 CUDA-build tests after the bracket and polygon changes. Scientific qualification gates remain open.
