@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 23 checkpoint — Stage 5 bracket repeatability and setup.**
+[Replay and profiling](benchmarks/bracket-repeatability.md) show byte-identical
+2D and 3D CUDA bracket histories and fields with opt-in coloring and ordered
+filter transpose. The 3D optimization retains its operator across evaluations.
+Both builds pass six focused tests. State and adjoint transfers remain.
+Continue Stage 5.B profiling and residency work under existing scale stops.
+
 **December 23 checkpoint — Stage 5 stress bracket coloring.**
 [Coloring replay](benchmarks/bracket-coloring-replay.md) on the CUDA
 build reproduced both conservative stress brackets byte for byte with
