@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 
-def check(path, physics, require_resident, expected_setup_calls=None):
+def check(path, physics, require_resident, expected_setup_calls=None, require_no_outside_d2h=False):
     data = json.loads(path.read_text())
     prefix = f"topd2.{physics}."
     for phase in ("setup", "coefficients", "solve", "energy"):
@@ -17,6 +17,8 @@ def check(path, physics, require_resident, expected_setup_calls=None):
     if expected_setup_calls is not None:
         if expected_setup_calls < 1 or data[prefix + "setup"]["calls"] != expected_setup_calls:
             raise ValueError("unexpected operator setup count")
+    if require_no_outside_d2h and data.get("outside", {}).get("d2h_bytes", 0) != 0:
+        raise ValueError("unexpected device-to-host transfer outside operator regions")
     solve = data[prefix + "solve"]
     if solve["h2d_bytes"] == 0:
         raise ValueError("expected CUDA right-hand-side transfers")
@@ -31,5 +33,6 @@ if __name__ == "__main__":
     p.add_argument("--physics", choices=("heat", "elasticity"), required=True)
     p.add_argument("--require-resident", action="store_true")
     p.add_argument("--setup-calls", type=int)
+    p.add_argument("--no-outside-d2h", action="store_true")
     args = p.parse_args()
-    print(json.dumps(check(args.profile, args.physics, args.require_resident, args.setup_calls), indent=2))
+    print(json.dumps(check(args.profile, args.physics, args.require_resident, args.setup_calls, args.no_outside_d2h), indent=2))

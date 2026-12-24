@@ -64,6 +64,15 @@ class PortableCaseProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected operator setup count"):
             check(path, "elasticity", False, expected_setup_calls=3)
 
+    def test_outside_transfer_guard(self):
+        path = self.write(profile())
+        with self.assertRaisesRegex(ValueError, "outside operator regions"):
+            check(path, "heat", True, require_no_outside_d2h=True)
+        data = profile()
+        data["outside"]["d2h_bytes"] = 0
+        data["outside"]["d2h_calls"] = 0
+        check(self.write(data), "heat", True, require_no_outside_d2h=True)
+
     def test_solve_d2h_is_rejected_only_when_residency_required(self):
         path = self.write(profile(solve=region(calls=3, h2d_bytes=512, d2h_bytes=512)))
         self.assertEqual(check(path, "heat", False)["topd2.heat.solve"]["d2h_bytes"], 512)
