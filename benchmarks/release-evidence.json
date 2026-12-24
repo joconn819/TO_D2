@@ -1359,6 +1359,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^implicit_(heat|elasticity)_analytic_reinit_' -V",
       "limits": "Three steps at 17, 25 and 33 nodes; active-cell and area safeguards",
       "source_revision": "analytic reinitialization in this change"
+    },
+    {
+      "run_id": "implicit-derivative-contract-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-derivative-capabilities.md",
+      "artifacts": "docs/assets/data/implicit-derivative-contract-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R '^(implicit_heat2d|implicit_heat_method_comparison|implicit_elasticity_nested_nand)$' -V",
+      "limits": "Fixed-domain heat SAND requires homogeneous prescribed temperatures",
+      "source_revision": "SAND boundary-data validation in this change"
     }
   ]
 }

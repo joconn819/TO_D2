@@ -266,6 +266,22 @@ int main(int argc, char **argv)
   cut_sand_options.density_filter_radius = 0.16;
   cut_sand_options.maximum_volume_fraction = 0.4;
   cut_sand_options.maximum_iterations = 2;
+  for (const bool nodal : {false, true})
+    {
+      auto invalid_sand = cut_sand_options;
+      invalid_sand.density.dirichlet_box_boundary_tags = {topd2::models::implicit_heat_box_x_min_tag_2d};
+      if (nodal)
+        invalid_sand.density.dirichlet_box_boundary_nodal_values = {
+          {topd2::models::implicit_heat_box_x_min_tag_2d,
+           std::vector<double>(ellipse_nx * ellipse_ny, 1.)}};
+      else
+        invalid_sand.density.dirichlet_box_boundary_values = {
+          {topd2::models::implicit_heat_box_x_min_tag_2d, 1.}};
+      bool rejected = false;
+      try { (void)topd2::models::optimize_implicit_heat_sand_2d(ellipse_level_set, invalid_sand); }
+      catch (const std::invalid_argument &) { rejected = true; }
+      if (!rejected) throw std::runtime_error("nonhomogeneous cut heat SAND data accepted");
+    }
   const auto cut_sand = topd2::models::optimize_implicit_heat_sand_2d(
     ellipse_level_set, cut_sand_options);
 

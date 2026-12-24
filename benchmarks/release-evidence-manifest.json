@@ -108,6 +108,10 @@
       "bytes": 7906,
       "sha256": "e6f6e0e1c8c7105debfe00dcf869a25db4331324196bc412f95b8798cb7aa2ae"
     },
+    "benchmarks/implicit-derivative-capabilities.md": {
+      "bytes": 1839,
+      "sha256": "13c1cdeb7550febd6901831404f12848edefe95e88d514f5de5267344e896c2b"
+    },
     "benchmarks/implicit-elasticity-discrete-shape.md": {
       "bytes": 6926,
       "sha256": "725fe2fef03af6d85a1205e995f5cdcdd658365b07ce2e2239c2eff2a2d448b7"
@@ -4799,6 +4803,14 @@
     "docs/assets/data/implicit-area-descent-20261224/serial-ctest.log": {
       "bytes": 4347,
       "sha256": "2c7d52a902667612b85be3bbe4423afd02438bccaf90f179f13bbc055cc06b1b"
+    },
+    "docs/assets/data/implicit-derivative-contract-20261224/cuda-ctest.log": {
+      "bytes": 7072,
+      "sha256": "adb9b02224c8f3f6fee05368a2792b2344a849e6398a99e5352787fc6c4bfe82"
+    },
+    "docs/assets/data/implicit-derivative-contract-20261224/serial-ctest.log": {
+      "bytes": 6744,
+      "sha256": "ca5ce32a0e2f5a43d31286306e788501f45594cf8db8f1922d481a3a9fd34e9f"
     },
     "docs/assets/data/implicit-elasticity-backend-parity-20261216/elastic-parity-comparison.json": {
       "bytes": 370,
@@ -10394,5 +10406,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "948e17aeaafb154830bd6d60367de706a5f765fa9893595e299ed052c780a427"
+  "spec_sha256": "30396e28e0cb08c5da114880cdbd78f490902e2a4bd1025a4b94db54b13a5799"
 }

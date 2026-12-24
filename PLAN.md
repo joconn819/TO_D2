@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 derivative contract.** [Implicit derivative capabilities](benchmarks/implicit-derivative-capabilities.md) distinguish fixed-domain heat SAND, elastic NAND and moving-interface gradients. Heat SAND now rejects nonhomogeneous Dirichlet data whose load derivatives it does not expose. Elastic cut SAND and moving-geometry SAND remain unimplemented.
+
 **Stage 7 analytic reinitialization.** [Guarded redistancing](benchmarks/seeded-native-shape.md) passes on three grids for both physics, including rejected trials. Long-run convergence and changing active sets remain open.
 
 **Full verification after seeded shape changes.** [Serialized builds and full suites](benchmarks/full-suite-seeded-shape.md) pass 337 Serial and 571 CUDA-build tests.

@@ -145,6 +145,16 @@ namespace topd2::models
           options.maximum_iterations > 0))
       throw std::invalid_argument("invalid cut heat SAND options");
 
+    // The full-space derivative currently assumes a density-independent
+    // load. Nonzero Nitsche data introduce a density-dependent load.
+    for (const auto &[tag, value] : options.density.dirichlet_box_boundary_values)
+      if (value != 0.)
+        throw std::invalid_argument("cut heat SAND requires homogeneous Dirichlet data");
+    for (const auto &[tag, values] : options.density.dirichlet_box_boundary_nodal_values)
+      for (const double value : values)
+        if (value != 0.)
+          throw std::invalid_argument("cut heat SAND requires homogeneous Dirichlet data");
+
     ImplicitHeatSANDResult2D result;
     const std::size_t cells =
       topd2::geometry::make_cut_cell_domain_2d(level_set, 12)
