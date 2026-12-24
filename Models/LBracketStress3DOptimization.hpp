@@ -1,8 +1,10 @@
 #pragma once
 
 #include "LBracketStress3D.hpp"
+#include "../Optimizers/OriginalInequalityKKT.hpp"
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -26,6 +28,8 @@ namespace topd2
     bool portable_matrix_free = false;
     double solver_tolerance = 1e-10;
     unsigned int solver_max_iterations = 10000;
+    // Zero disables KKT stopping and diagnostics.
+    double stationarity_tolerance = 0.;
     // Optional design variables in active-cell x-fastest order.
     std::vector<double> initial_design;
     LBracketStressMeasure stress_measure = LBracketStressMeasure::von_mises;
@@ -51,6 +55,7 @@ namespace topd2
     std::vector<double> density;
     std::vector<LBracketStress3DIteration> history;
     std::string stop_reason = "iteration_limit";
+    std::optional<OriginalInequalityKKTDiagnostics> kkt;
   };
 
   // Bounded MMA pilot on the true-notch 3D bracket.

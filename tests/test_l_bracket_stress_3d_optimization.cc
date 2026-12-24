@@ -23,6 +23,21 @@ int main(int argc, char **argv)
       std::vector<topd2::LBracketStress3DIteration> progress;
       options.progress = [&](const auto &row) { progress.push_back(row); };
       const auto result = topd2::optimize_l_bracket_stress_3d(options);
+      options.progress = {};
+      options.maximum_iterations = 1;
+      options.stationarity_tolerance = .99;
+      const auto loose_kkt = topd2::optimize_l_bracket_stress_3d(options);
+      if (!loose_kkt.kkt || !loose_kkt.kkt->converged ||
+          loose_kkt.stop_reason != "stationarity_tolerance" || loose_kkt.history.size() != 1)
+        throw std::runtime_error("initial KKT stop failed");
+      options.stationarity_tolerance = 1e-12;
+      options.maximum_iterations = 0;
+      const auto strict_kkt = topd2::optimize_l_bracket_stress_3d(options);
+      if (!strict_kkt.kkt || strict_kkt.kkt->converged ||
+          strict_kkt.stop_reason != "iteration_limit")
+        throw std::runtime_error("strict KKT diagnostic failed");
+      options.stationarity_tolerance = 0.;
+      options.maximum_iterations = argc > 1 ? std::stoul(argv[1]) : 20;
       if (progress.size() != result.history.size() ||
           progress.back().iteration != result.history.back().iteration ||
           progress.back().compliance != result.history.back().compliance ||

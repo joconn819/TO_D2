@@ -34,7 +34,9 @@ namespace topd2
           std::isfinite(options.stress_scale) && options.stress_scale > 0 &&
           std::isfinite(options.ks_parameter) && options.ks_parameter > 0 &&
           std::isfinite(options.solver_tolerance) && options.solver_tolerance > 0 &&
-          options.solver_tolerance < 1 && options.solver_max_iterations > 0))
+          options.solver_tolerance < 1 && options.solver_max_iterations > 0 &&
+          std::isfinite(options.stationarity_tolerance) && options.stationarity_tolerance >= 0 &&
+          options.stationarity_tolerance < 1))
       throw std::invalid_argument("invalid 3D L-bracket optimization options");
     const std::size_t count = static_cast<std::size_t>(options.subdivisions) *
       options.subdivisions * options.depth_subdivisions * 16 / 25;
@@ -117,7 +119,41 @@ namespace topd2
       if (options.progress)
         options.progress(result.history.back());
     };
+    const auto check_stationarity = [&]() {
+      if (options.stationarity_tolerance == 0.) return false;
+      std::vector<double> objective_gradient(count), volume_gradient(count), stress_gradient(count);
+      for (std::size_t i = 0; i < count; ++i)
+        physical(i) = (options.stress_objective ?
+          bound_sign * result.final.stress_density_gradient[i] :
+          result.final.compliance_density_gradient[i]) / objective_scale;
+      filter.apply_transpose(physical, objective);
+      if (!options.stress_objective)
+        {
+          for (std::size_t i = 0; i < count; ++i)
+            physical(i) = bound_sign * result.final.stress_density_gradient[i] / options.stress_scale;
+          filter.apply_transpose(physical, temporary);
+        }
+      for (std::size_t i = 0; i < count; ++i)
+        {
+          objective_gradient[i] = objective(i);
+          volume_gradient[i] = volume(i);
+          if (!options.stress_objective) stress_gradient[i] = temporary(i);
+        }
+      std::vector<OriginalInequalityKKTConstraint> constraints{
+        {result.final.volume_fraction-options.volume_fraction, std::move(volume_gradient)}};
+      if (!options.stress_objective)
+        constraints.push_back({stress_residual(result.final)/options.stress_scale,
+                               std::move(stress_gradient)});
+      result.kkt = estimate_original_inequality_kkt(objective_gradient, constraints,
+        result.design, .001, 1., 1e-8, options.stationarity_tolerance);
+      return result.kkt->converged;
+    };
     record(0, 0);
+    if (check_stationarity())
+      {
+        result.stop_reason = "stationarity_tolerance";
+        return result;
+      }
     for (unsigned int iteration = 0; iteration < options.maximum_iterations; ++iteration)
       {
         for (std::size_t i = 0; i < count; ++i)
@@ -200,6 +236,11 @@ namespace topd2
         result.density = std::move(candidate_density);
         result.final = std::move(candidate);
         record(iteration+1, change);
+        if (check_stationarity())
+          {
+            result.stop_reason = "stationarity_tolerance";
+            break;
+          }
       }
     return result;
   }

@@ -122,6 +122,7 @@ DEFAULTS = {
         "minimum_conductivity_ratio": 1e-3,
         "initial_design_file": None,
         "change_tolerance": 0.0,
+        "stationarity_tolerance": None,
         "beso_rate_decay_iterations": 0,
         "beso_final_evolutionary_rate": 0.005,
         "beso_stability_window": 0,
@@ -1334,7 +1335,7 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
         "optimization": {"volume_fraction", "iterations", "filter_radius",
                          "move_limit", "design_filter", "material_interpolation",
                          "penalty", "minimum_density", "minimum_stiffness_ratio",
-                         "initial_design_file"},
+                         "initial_design_file", "stationarity_tolerance"},
         "response": {"type", "ks_parameter", "aggregation"},
         "solver_options": {"relative_tolerance", "maximum_iterations"},
         "realization": {"enabled", "threshold", "solid_refinement_level"},
@@ -1382,6 +1383,9 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
         raise CaseConfigError("3D L-bracket pilot requires a 1×1×0.2 box, "
                               "nx=ny=20, 40 or 60 and 1–6 depth cells within 21600 box cells")
     opt = resolved["optimization"]
+    tolerance = opt["stationarity_tolerance"]
+    if tolerance is not None and (not _finite_number(tolerance) or not 0 < tolerance < 1):
+        raise CaseConfigError("3D bracket stationarity_tolerance must be in (0, 1)")
     initial_file = case.get("optimization", {}).get("initial_design_file")
     if initial_file is not None and (not isinstance(initial_file, str) or
             not initial_file or Path(initial_file).is_absolute()):
@@ -1656,6 +1660,8 @@ def load_case(path):
         resolved["outputs"]["projection_field"] = "intermediate"
     if resolved["benchmark"] == "l_bracket_stress_3d_pilot":
         return _validate_l_bracket_stress_3d_pilot(case, resolved)
+    if resolved["optimization"]["stationarity_tolerance"] is not None:
+        raise CaseConfigError("optimization.stationarity_tolerance requires the 3D L-bracket pilot")
     if resolved["physics"] not in {"elasticity", "heat"}:
         raise CaseConfigError("physics must be elasticity or heat")
     if resolved["physics"] == "heat" and "benchmark" not in case:

@@ -3790,6 +3790,8 @@ namespace
       arguments, "--filter-radius", options.filter_radius);
     options.move_limit = optional_finite_number(
       arguments, "--move-limit", options.move_limit);
+    options.stationarity_tolerance = optional_finite_number(
+      arguments, "--stationarity-tolerance", options.stationarity_tolerance);
     options.initial_design = read_initial_design(arguments);
     if (arguments.count("--stress-objective"))
       {
@@ -3926,7 +3928,13 @@ namespace
       << ",\"sample_count\":" << result.final.sample_count
       << ",\"dofs\":" << result.final.dofs
       << ",\"iterations\":" << last.iteration
-      << ",\"stop_reason\":\"" << result.stop_reason << "\"}\n";
+      << ",\"stop_reason\":\"" << result.stop_reason << "\"";
+    if (result.kkt)
+      std::cout << ",\"kkt_normalized_stationarity\":" << result.kkt->normalized_projected_stationarity
+                << ",\"kkt_normalized_complementarity\":" << result.kkt->normalized_complementarity
+                << ",\"kkt_primal_infeasibility\":" << result.kkt->primal_infeasibility
+                << ",\"kkt_converged\":" << (result.kkt->converged ? "true" : "false");
+    std::cout << "}\n";
   }
 }
 

@@ -1,0 +1,53 @@
+{
+  "name": "l-bracket-3d-minimum-principal-kkt-20",
+  "physics": "elasticity",
+  "benchmark": "l_bracket_stress_3d_pilot",
+  "dimension": 3,
+  "formulation": "NAND",
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free",
+  "backend": "serial",
+  "mesh": {
+    "type": "generated_box",
+    "nx": 20,
+    "ny": 20,
+    "nz": 2,
+    "origin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "width": 1.0,
+    "height": 1.0,
+    "depth": 0.2
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.25
+  },
+  "load": {
+    "vertical_resultant": -1.0
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 20,
+    "filter_radius": 0.075,
+    "move_limit": 0.02,
+    "initial_design_file": "l-bracket-3d-minimum-principal-slsqp-start.csv",
+    "stationarity_tolerance": 0.01
+  },
+  "constraints": [
+    {
+      "type": "ks_minimum_principal_stress",
+      "scale": 125.09492322994625,
+      "ks_parameter": 2.0,
+      "aggregation": "conservative_maximum",
+      "lower_bound": -125.5
+    }
+  ],
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  }
+}

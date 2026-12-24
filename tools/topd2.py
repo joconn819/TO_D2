@@ -474,6 +474,8 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             "--progress-path", str(prefix) + ".progress.csv",
         ]
         initial_file = case["optimization"].get("initial_design_file")
+        if opt.get("stationarity_tolerance") is not None:
+            command.extend(["--stationarity-tolerance", str(opt["stationarity_tolerance"])])
         if initial_file:
             source = (Path(args.case).resolve().parent / initial_file).resolve()
             if not source.is_file() or source.stat().st_size > 64 * 1024 * 1024:

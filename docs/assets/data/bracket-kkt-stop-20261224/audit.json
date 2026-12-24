@@ -1,0 +1,124 @@
+{
+  "maximum": {
+    "diagnostics": {
+      "serial": {
+        "updates": 20,
+        "stop_reason": "iteration_limit",
+        "converged": false,
+        "stationarity": 0.22923235464140965,
+        "complementarity": 1.9910930533700317e-05,
+        "primal": 9.717292706960627e-07,
+        "reference": {
+          "history_rows": 21,
+          "maximum_volume": 0.39999990142977077,
+          "maximum_normalized_constraint_residual": 9.953251258312773e-07,
+          "maximum_state_residual": 9.937070006792145e-11,
+          "final_reference": {
+            "ks": 143.90358140788223,
+            "sampled_maximum": 147.0894069169607,
+            "compliance": 2040.1840379332712,
+            "active_cells": 512,
+            "sample_count": 3616,
+            "dofs": 2673,
+            "free_residual": 6.732581111807365e-13,
+            "vertical_force_balance": 3.26405569239796e-14
+          },
+          "relative_gaps": {
+            "ks": 1.1933265637435673e-12,
+            "compliance": 1.9503335220123552e-13
+          }
+        }
+      },
+      "cuda": {
+        "updates": 20,
+        "stop_reason": "iteration_limit",
+        "converged": false,
+        "stationarity": 0.22923235460403824,
+        "complementarity": 1.9910930331828618e-05,
+        "primal": 9.717294582631575e-07,
+        "reference": {
+          "history_rows": 21,
+          "maximum_volume": 0.39999990142977077,
+          "maximum_normalized_constraint_residual": 9.953256740746666e-07,
+          "maximum_state_residual": 9.30998334041229e-11,
+          "final_reference": {
+            "ks": 143.90358140786128,
+            "sampled_maximum": 147.08940691661604,
+            "compliance": 2040.1840379332302,
+            "active_cells": 512,
+            "sample_count": 3616,
+            "dofs": 2673,
+            "free_residual": 6.508107973093883e-13,
+            "vertical_force_balance": 4.8627768478581856e-14
+          },
+          "relative_gaps": {
+            "ks": 1.521712212922797e-12,
+            "compliance": 2.485282145192804e-13
+          }
+        }
+      }
+    },
+    "density_gap": 2.877142968316093e-12
+  },
+  "minimum": {
+    "diagnostics": {
+      "serial": {
+        "updates": 20,
+        "stop_reason": "iteration_limit",
+        "converged": false,
+        "stationarity": 0.1510582287223239,
+        "complementarity": 0.00011861654727242724,
+        "primal": 9.571064618301943e-07,
+        "reference": {
+          "history_rows": 21,
+          "maximum_volume": 0.39999917514877587,
+          "maximum_normalized_constraint_residual": 9.96818821205112e-07,
+          "maximum_state_residual": 9.646717197462629e-11,
+          "final_reference": {
+            "ks": -121.4035578685658,
+            "sampled_minimum": -123.99724335932717,
+            "compliance": 1900.4071189036072,
+            "active_cells": 512,
+            "sample_count": 3616,
+            "dofs": 2673,
+            "free_residual": 6.274463762309725e-13,
+            "vertical_force_balance": 1.5765166949677223e-13
+          },
+          "relative_gaps": {
+            "ks": 1.2946019677872446e-12,
+            "compliance": 2.467074102702357e-13
+          }
+        }
+      },
+      "cuda": {
+        "updates": 20,
+        "stop_reason": "iteration_limit",
+        "converged": false,
+        "stationarity": 0.15105822898300122,
+        "complementarity": 0.00011861654749555215,
+        "primal": 9.571059104130223e-07,
+        "reference": {
+          "history_rows": 21,
+          "maximum_volume": 0.39999917514877587,
+          "maximum_normalized_constraint_residual": 9.968189321928698e-07,
+          "maximum_state_residual": 9.990049057982246e-11,
+          "final_reference": {
+            "ks": -121.40355786857147,
+            "sampled_minimum": -123.99724335929992,
+            "compliance": 1900.4071189034194,
+            "active_cells": 512,
+            "sample_count": 3616,
+            "dofs": 2673,
+            "free_residual": 6.004579754320139e-13,
+            "vertical_force_balance": 1.3933298959045715e-13
+          },
+          "relative_gaps": {
+            "ks": 1.889419088122963e-12,
+            "compliance": 3.3392841031243253e-13
+          }
+        }
+      }
+    },
+    "density_gap": 1.613709166292665e-12
+  }
+}

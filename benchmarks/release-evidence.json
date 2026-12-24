@@ -1104,6 +1104,19 @@
       "reproduce": "See benchmarks/bracket-3d-slsqp-reference.md",
       "limits": "10 updates; 300 s per run; 4 GiB; one thread",
       "source_revision": "native reference-start cases in this change"
+    },
+    {
+      "run_id": "bracket-kkt-stop-20261224",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-kkt-20.json",
+        "cases/l-bracket-3d-minimum-principal-kkt-20.json"
+      ],
+      "report": "benchmarks/bracket-3d-slsqp-reference.md",
+      "artifacts": "docs/assets/data/bracket-kkt-stop-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-3d-slsqp-reference.md",
+      "limits": "20 updates; 300 s per run; 4 GiB; one thread",
+      "source_revision": "native KKT stopping in this change"
     }
   ]
 }

@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Native 3D KKT stopping.** [Optional stationarity stopping](benchmarks/bracket-3d-slsqp-reference.md) is implemented and tested. Both 20-update cases reach the cap at tolerance 0.01. The normalized stationarity remains 0.229 and 0.151.
+
 **Native 3D KKT screen.** [Independent raw-design diagnostics](benchmarks/bracket-3d-slsqp-reference.md) give projected stationarity norms of 1.72e−4 and 3.79e−4 after ten native updates. Stationarity-based stopping remains open.
 
 **3D native SLSQP-start screen.** [Ten-update native runs](benchmarks/bracket-3d-slsqp-reference.md) agree across builds within 4e−12 in density. Final KS values use the existing feasibility tolerance. Native stationarity remains open.

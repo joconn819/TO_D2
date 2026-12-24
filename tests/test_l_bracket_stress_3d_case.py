@@ -24,6 +24,14 @@ class LBracketStress3DCaseTests(unittest.TestCase):
     def test_valid_pilot(self):
         self.assertEqual(self.load()["mesh"]["effective_subdivisions"], [20, 20, 2])
 
+    def test_stationarity_tolerance(self):
+        self.case["optimization"]["stationarity_tolerance"] = 1e-4
+        self.assertEqual(self.load()["optimization"]["stationarity_tolerance"], 1e-4)
+        for invalid in (0, -1, 1, True, "0.1"):
+            self.case["optimization"]["stationarity_tolerance"] = invalid
+            with self.assertRaises(CaseConfigError):
+                self.load()
+
     def test_portable_solver_controls(self):
         self.case = json.loads(
             (ROOT / "cases/l-bracket-3d-portable-ks-stress.json").read_text())

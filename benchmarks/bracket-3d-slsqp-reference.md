@@ -83,3 +83,34 @@ maximum-principal projected stationarity infinity norm is 1.72e−4
 and the minimum-principal norm is 3.79e−4 under the documented scaling.
 These are fitted-multiplier diagnostics. Neither native run uses a
 stationarity stopping rule.
+
+## Optional native KKT stopping
+
+The 3D case option `optimization.stationarity_tolerance` enables the
+existing original-inequality KKT estimator. Its value must lie in (0,1).
+The default is disabled. The estimator fits nonnegative multipliers on
+free variables and projects bound-active gradient violations. It
+normalizes stationarity and complementarity by the maximum absolute
+objective-gradient component. Its scale differs from the independent
+Python diagnostic above.
+
+The stop requires primal and dual feasibility, bound feasibility,
+normalized complementarity and normalized stationarity within the
+requested tolerance. The existing line search retains its separate
+stress and volume tolerances. An initial design can satisfy a loose
+tolerance before any update.
+
+At tolerance 0.01, both 20-update principal cases reached the iteration
+limit. The normalized stationarity was 0.2292 for maximum principal
+and 0.1511 for minimum principal. Both builds agree in density within
+2.88e−12. The independent reassembly checks pass. A deliberately loose
+0.99 test exercises the initial stopping path. It supplies no scientific
+convergence evidence.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_kkt_stop.py \
+  docs/assets/data/bracket-kkt-stop-20261224
+```
+
+The [KKT archive](../docs/assets/data/bracket-kkt-stop-20261224/)
+contains native results, independent reassembly and focused test logs.
