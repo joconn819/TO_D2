@@ -1,0 +1,9 @@
+{
+  "status": "timeout",
+  "exit_status": 124,
+  "limit_seconds": 300,
+  "last_completed_update": 80,
+  "final_design_available": false,
+  "skipped_backend": "cuda",
+  "reason": "Serial eligibility probe exceeded the 300 s cap"
+}

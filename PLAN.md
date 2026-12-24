@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Extended stress checkpoint.** [100-update probes](benchmarks/bracket-extended-stress.md) pass 2D minimum-principal parity and independent sampled bounds. The 2D maximum trajectory diverges. Both 3D Serial probes timed out at the 300 s cap, so CUDA pairs remain skipped.
+
 **Minimum-principal warm start.** [The lower-bound case](benchmarks/bracket-warm-start.md) passes independent sampled-stress checks on both builds. The 40-update trajectory still fails parity.
 
 **3D bracket warm start.** [A stress-reduced initial design](benchmarks/bracket-warm-start.md) enables a tighter conservative bound of 148. Both builds pass independent sampled-stress checks. The 40-update runs remain iteration-limited and fail trajectory parity.

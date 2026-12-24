@@ -865,6 +865,32 @@
       "reproduce": "See benchmarks/bracket-warm-start.md",
       "limits": "300 s per run; 4 GiB; one thread; 40 updates",
       "source_revision": "warm-start support and minimum case in these changes"
+    },
+    {
+      "run_id": "bracket-conservative-2d-100-20261224",
+      "cases": [
+        "cases/l-bracket-2d-maximum-principal-100-conservative.json",
+        "cases/l-bracket-2d-minimum-principal-100-conservative.json"
+      ],
+      "report": "benchmarks/bracket-extended-stress.md",
+      "artifacts": "docs/assets/data/bracket-conservative-2d-100-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-extended-stress.md",
+      "limits": "300 s per run; 4 GiB; one thread; 100 updates requested",
+      "source_revision": "extended case screens in this change"
+    },
+    {
+      "run_id": "bracket-warm-100-20261224",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-warm-100.json",
+        "cases/l-bracket-3d-minimum-principal-warm-100.json"
+      ],
+      "report": "benchmarks/bracket-extended-stress.md",
+      "artifacts": "docs/assets/data/bracket-warm-100-20261224",
+      "classification": "failed",
+      "reproduce": "See benchmarks/bracket-extended-stress.md",
+      "limits": "300 s per run; 4 GiB; one thread; 100 updates requested",
+      "source_revision": "extended case screens in this change"
     }
   ]
 }

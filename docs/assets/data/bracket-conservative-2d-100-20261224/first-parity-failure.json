@@ -1,0 +1,12 @@
+{
+  "maximum": {
+    "compliance": 67,
+    "ks_maximum_principal_stress": 64,
+    "max_design_change": 75
+  },
+  "minimum": {
+    "compliance": null,
+    "ks_minimum_principal_stress": null,
+    "max_design_change": null
+  }
+}

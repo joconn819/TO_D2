@@ -11,9 +11,9 @@ import numpy as np
 from l_bracket_stress_reference import LBracket
 
 
-def audit(directory, mode, model, conservative=False):
+def audit(directory, mode, model, conservative=False, updates=40):
     suffix = "-conservative" if conservative else ""
-    prefix = directory / f"l-bracket-2d-{mode}-principal-40{suffix}"
+    prefix = directory / f"l-bracket-2d-{mode}-principal-{updates}{suffix}"
     def rows(suffix):
         with Path(str(prefix)+suffix).open() as stream:
             return list(csv.DictReader(stream))
@@ -23,8 +23,8 @@ def audit(directory, mode, model, conservative=False):
     bound = 27.7 if sign > 0 else -23.4
     shift = math.log(int(model.sample.sum())) / 2 if conservative else 0.
     bound += sign*shift
-    if [int(r["iteration"]) for r in history] != list(range(41)):
-        raise ValueError("expected 40 updates")
+    if [int(r["iteration"]) for r in history] != list(range(updates+1)):
+        raise ValueError(f"expected {updates} updates")
     volume = max(float(r["volume_fraction"]) for r in history)
     violation = max(sign*(float(r[key])-bound)/25. for r in history)
     residual = max(float(r["relative_solve_residual"]) for r in history)
@@ -56,12 +56,13 @@ def main():
     parser.add_argument("directory", type=Path)
     parser.add_argument("--require-parity", action="store_true")
     parser.add_argument("--conservative", action="store_true")
+    parser.add_argument("--updates", type=int, default=40)
     args = parser.parse_args()
     result = {}
     model = LBracket(20)
     for mode in ("maximum", "minimum"):
-        a, fa, ra = audit(args.directory/f"{mode}-serial", mode, model, args.conservative)
-        b, fb, rb = audit(args.directory/f"{mode}-cuda", mode, model, args.conservative)
+        a, fa, ra = audit(args.directory/f"{mode}-serial", mode, model, args.conservative, args.updates)
+        b, fb, rb = audit(args.directory/f"{mode}-cuda", mode, model, args.conservative, args.updates)
         gaps = {key: max(abs(float(x[key])-float(y[key])) / max(1., abs(float(x[key])))
                          for x,y in zip(a,b)) for key in a[0]}
         density_gap = max(abs(fa[k]-fb[k]) for k in fa)
