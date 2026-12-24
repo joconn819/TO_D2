@@ -1,0 +1,34 @@
+{
+  "elasticity-compression-transverse-scoped-2d": {
+    "compliance": 3.1170381644982883e-10,
+    "volume_fraction": 2.4156510125550312e-11,
+    "max_design_change": 3.4817754235305642e-09,
+    "value": 8.258468344197599e-10,
+    "normalized_residual": 6.337968205816225e-10,
+    "density_max_difference": 0.0
+  },
+  "compression-transverse-first": {
+    "compliance": 9.073328540168638e-15,
+    "volume_fraction": 5.551115123125783e-17,
+    "max_design_change": 0.0,
+    "value": 4.2199215240898634e-14,
+    "normalized_residual": 4.249725571447982e-14,
+    "density_max_difference": 0.0
+  },
+  "compression-transverse-reordered": {
+    "compliance": 9.073328540168638e-15,
+    "volume_fraction": 5.551115123125783e-17,
+    "max_design_change": 0.0,
+    "value": 4.2199215240898634e-14,
+    "normalized_residual": 4.249725571447982e-14,
+    "density_max_difference": 0.0
+  },
+  "compression-transverse-weighted-control": {
+    "compliance": 9.073328540168638e-15,
+    "volume_fraction": 5.551115123125783e-17,
+    "max_design_change": 0.0,
+    "value": 4.2199215240898634e-14,
+    "normalized_residual": 4.249725571447982e-14,
+    "density_max_difference": 0.0
+  }
+}

@@ -758,6 +758,22 @@ class CaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(CaseConfigError, "load_aggregation"):
             load_case(self.write_case(case))
 
+    def test_unweighted_named_compression_and_transverse(self):
+        path = ROOT / "cases/elasticity-compression-transverse-scoped-2d.json"
+        data = json.loads(path.read_text())
+        resolved = load_case(path)
+        self.assertTrue(all("weight" not in load for load in resolved["load"]["cases"]))
+        self.assertEqual([c["load_case"] for c in resolved["constraints"]],
+                         ["transverse", "compression"])
+        data["load"]["cases"][0]["weight"] = .5
+        with self.assertRaisesRegex(CaseConfigError, "weights"):
+            load_case(self.write_case(data))
+        del data["load"]["cases"][0]["weight"]
+        del data["constraints"][0]["load_case"]
+        data["constraints"][0]["load_aggregation"] = "weighted_sum"
+        with self.assertRaisesRegex(CaseConfigError, "weights"):
+            load_case(self.write_case(data))
+
     def test_rejects_mean_temperature_as_an_elasticity_constraint(self):
         data = self.displacement_constraint_case()
         data["constraints"] = [{

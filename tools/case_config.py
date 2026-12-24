@@ -4064,13 +4064,22 @@ def load_case(path):
                 )
             names = set()
             total_weight = 0.0
+            named_unweighted = (
+                aggregation == "single" and bool(objective_case) and
+                all(isinstance(load, dict) and "weight" not in load for load in load_cases) and
+                all(isinstance(limit, dict) and "load_case" in limit and
+                    "load_aggregation" not in limit for limit in resolved["constraints"])
+            )
             for index, load_case in enumerate(load_cases):
-                if not isinstance(load_case, dict) or set(load_case) not in (
-                        {"name", "weight", "vertical_traction", "patch"},
-                        {"name", "weight", "support", "traction"}):
+                fields = {"name", "vertical_traction", "patch"} if (
+                    isinstance(load_case, dict) and "vertical_traction" in load_case
+                ) else {"name", "support", "traction"}
+                if not named_unweighted:
+                    fields.add("weight")
+                if not isinstance(load_case, dict) or set(load_case) != fields:
                     raise CaseConfigError(
-                        f"load.cases[{index}] must contain name, weight, vertical_traction, and patch"
-                        " or name, weight, support, and traction"
+                        f"load.cases[{index}] requires named traction fields and weights unless "
+                        "all responses select named loads"
                     )
                 name = load_case["name"]
                 if (not isinstance(name, str) or
@@ -4080,7 +4089,7 @@ def load_case(path):
                         f"load.cases[{index}].name must be a unique identifier"
                     )
                 names.add(name)
-                weight = load_case["weight"]
+                weight = load_case.get("weight", 1.0)
                 if not _finite_number(weight) or weight <= 0.0:
                     raise CaseConfigError(
                         f"load.cases[{index}].weight must be positive and finite"
@@ -4136,7 +4145,7 @@ def load_case(path):
                             f"load.cases[{index}].patch {axis} interval must be inside [0, 1]"
                         )
                 total_weight += weight
-            if not math.isclose(total_weight, 1.0, rel_tol=0.0, abs_tol=1e-10):
+            if not named_unweighted and not math.isclose(total_weight, 1.0, rel_tol=0.0, abs_tol=1e-10):
                 raise CaseConfigError("load.cases weights must sum to one")
     else:
         if (resolved["load"]["aggregation"] == "worst_case" and

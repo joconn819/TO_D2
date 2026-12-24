@@ -1,0 +1,222 @@
+{
+  "elasticity-compression-transverse-scoped-2d": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 7.677658839342541,
+          "displacement_magnitude": 265.1365321248581,
+          "ks_maximum_von_mises_stress": 1.1780471431842394
+        },
+        "isolated": {
+          "compression": {
+            "compliance": 7.677658839342541,
+            "ks_maximum_von_mises_stress": 1.1780471431842394
+          },
+          "transverse": {
+            "compliance": 127.21184140793149,
+            "displacement_magnitude": 265.1365321248581
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 4.332535978704249,
+          "displacement_magnitude": 158.07562710759126,
+          "ks_maximum_von_mises_stress": 1.0800000131372003
+        },
+        "isolated": {
+          "compression": {
+            "compliance": 4.332535978704249,
+            "ks_maximum_von_mises_stress": 1.0800000131372003
+          },
+          "transverse": {
+            "compliance": 78.78076473399486,
+            "displacement_magnitude": 158.07562710759126
+          }
+        }
+      }
+    },
+    "max_relative_error": 1.2624870045168583e-08,
+    "residuals": {
+      "displacement_magnitude": -0.2472589185352797,
+      "ks_maximum_von_mises_stress": 1.2164074274594398e-08,
+      "volume": 1.536682225911079e-09
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 2,
+      "ks_maximum_von_mises_stress": 14
+    },
+    "solves": 324,
+    "iterations": 80
+  },
+  "compression-transverse-first": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 7.677658839342541,
+          "displacement_magnitude": 265.1365321248581,
+          "ks_maximum_von_mises_stress": 1.1780471431842394
+        },
+        "isolated": {
+          "compression": {
+            "compliance": 7.677658839342541,
+            "ks_maximum_von_mises_stress": 1.1780471431842394
+          },
+          "transverse": {
+            "compliance": 127.21184140793149,
+            "displacement_magnitude": 265.1365321248581
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 8.614225892582086,
+          "displacement_magnitude": 211.4830044767577,
+          "ks_maximum_von_mises_stress": 1.0643367788338165
+        },
+        "isolated": {
+          "compression": {
+            "compliance": 8.614225892582086,
+            "ks_maximum_von_mises_stress": 1.0643367788338165
+          },
+          "transverse": {
+            "compliance": 102.19235461487787,
+            "displacement_magnitude": 211.4830044767577
+          }
+        }
+      }
+    },
+    "max_relative_error": 9.071336656052826e-09,
+    "residuals": {
+      "displacement_magnitude": 0.007061926079798636,
+      "ks_maximum_von_mises_stress": -0.014502982561281083,
+      "volume": -0.008852170407772086
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 2,
+      "ks_maximum_von_mises_stress": 1
+    },
+    "solves": 8,
+    "iterations": 1,
+    "field_error": 7.362498616325652e-08,
+    "model_residuals": [
+      2.5399552096412538e-14,
+      1.790234627208065e-13,
+      3.139849491518021e-14
+    ]
+  },
+  "compression-transverse-reordered": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 7.677658839342541,
+          "ks_maximum_von_mises_stress": 1.1780471431842394,
+          "displacement_magnitude": 265.1365321248581
+        },
+        "isolated": {
+          "transverse": {
+            "compliance": 127.21184140793149,
+            "displacement_magnitude": 265.1365321248581
+          },
+          "compression": {
+            "compliance": 7.677658839342541,
+            "ks_maximum_von_mises_stress": 1.1780471431842394
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 8.614225892582086,
+          "ks_maximum_von_mises_stress": 1.0643367788338165,
+          "displacement_magnitude": 211.4830044767577
+        },
+        "isolated": {
+          "transverse": {
+            "compliance": 102.19235461487787,
+            "displacement_magnitude": 211.4830044767577
+          },
+          "compression": {
+            "compliance": 8.614225892582086,
+            "ks_maximum_von_mises_stress": 1.0643367788338165
+          }
+        }
+      }
+    },
+    "max_relative_error": 9.071336656052826e-09,
+    "residuals": {
+      "ks_maximum_von_mises_stress": -0.014502982561281083,
+      "displacement_magnitude": 0.007061926079798636,
+      "volume": -0.008852170407772086
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 2,
+      "ks_maximum_von_mises_stress": 1
+    },
+    "solves": 8,
+    "iterations": 1,
+    "field_error": 7.362002529820444e-08,
+    "model_residuals": [
+      3.027122117026638e-14,
+      3.1932789745781065e-14,
+      1.5853984791647235e-13
+    ],
+    "density_control_gap": 0.0
+  },
+  "compression-transverse-weighted-control": {
+    "phases": {
+      "initial": {
+        "aggregate": {
+          "compliance": 7.677658839342541,
+          "displacement_magnitude": 265.1365321248581,
+          "ks_maximum_von_mises_stress": 1.1780471431842394
+        },
+        "isolated": {
+          "compression": {
+            "compliance": 7.677658839342541,
+            "ks_maximum_von_mises_stress": 1.1780471431842394
+          },
+          "transverse": {
+            "compliance": 127.21184140793149,
+            "displacement_magnitude": 265.1365321248581
+          }
+        }
+      },
+      "final": {
+        "aggregate": {
+          "compliance": 8.614225892582086,
+          "displacement_magnitude": 211.4830044767577,
+          "ks_maximum_von_mises_stress": 1.0643367788338165
+        },
+        "isolated": {
+          "compression": {
+            "compliance": 8.614225892582086,
+            "ks_maximum_von_mises_stress": 1.0643367788338165
+          },
+          "transverse": {
+            "compliance": 102.19235461487787,
+            "displacement_magnitude": 211.4830044767577
+          }
+        }
+      }
+    },
+    "max_relative_error": 9.071336656052826e-09,
+    "residuals": {
+      "displacement_magnitude": 0.007061926079798636,
+      "ks_maximum_von_mises_stress": -0.014502982561281083,
+      "volume": -0.008852170407772086
+    },
+    "positive_residual_counts": {
+      "displacement_magnitude": 2,
+      "ks_maximum_von_mises_stress": 1
+    },
+    "solves": 8,
+    "iterations": 1,
+    "field_error": 7.362498616325652e-08,
+    "model_residuals": [
+      2.5399552096412538e-14,
+      1.790234627208065e-13,
+      3.139849491518021e-14
+    ],
+    "density_control_gap": 0.0
+  }
+}

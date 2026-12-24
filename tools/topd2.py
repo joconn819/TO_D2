@@ -1924,9 +1924,14 @@ def main():
                     json.dumps(cli_load_cases, separators=(",", ":")),
                 ])
             elif case["load"]["cases"]:
+                loads = case["load"]["cases"]
+                # The native JSON interface requires normalized weights. Named-only
+                # responses never use these compatibility values in an aggregate.
+                if all("weight" not in load for load in loads):
+                    loads = [dict(load, weight=1.0 / len(loads)) for load in loads]
                 command.extend([
                     "--elasticity-load-cases-json",
-                    json.dumps(case["load"]["cases"], separators=(",", ":")),
+                    json.dumps(loads, separators=(",", ":")),
                     "--elasticity-case-aggregation", case["load"]["aggregation"],
                 ])
                 if case["load"].get("objective_case"):

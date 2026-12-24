@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — separate load constraints.** A weight-free 2D cantilever example binds compression to regional KS stress and transverse loading to tip displacement. Independent Q1, first-update, ordering and backend checks pass. The 80-update run remains fixed-budget. See the [report](benchmarks/scoped-compression-transverse.md).
+
 **December 24 checkpoint — Stage 8.F.3 report traceability.** The research
 report links 15 selected run IDs to their archived artifacts. A new audit
 checks those links against the release inventory. Historical provenance
