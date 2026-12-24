@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 cut-cell variations.** [Analytic geometry directions](benchmarks/cut-cell-variation.md) cover edge crossings, segment quadrature and bilinear normals for fixed topology. Both builds pass focused checks. Cut-volume and PDE assembly derivatives remain open.
+
 **3D minimum-principal diagnostic.** [The repaired reference](benchmarks/bracket-3d-slsqp-reference.md) satisfies the −125.5 bound on both builds. SLSQP reached its iteration limits and native stationarity remains open.
 
 **3D bracket local diagnostic.** [Two bounded SLSQP runs](benchmarks/bracket-3d-slsqp-reference.md) reached their iteration limits. A small feasibility correction yields KS 147.99999 and projected stationarity 1.69e−4. Both native builds verify the fixed response. Native convergence and trajectory parity remain open.

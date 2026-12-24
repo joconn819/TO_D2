@@ -52,6 +52,10 @@
       "bytes": 1743,
       "sha256": "79d681d8f194462b9cc5ddc1020aef40ac65f134cd876f6944c22254bacb68c7"
     },
+    "benchmarks/cut-cell-variation.md": {
+      "bytes": 1410,
+      "sha256": "51f9acb1809ea7f975d32ecec5d990cf8f3393210c100f64125dd73bd715134c"
+    },
     "benchmarks/displacement-constraint-cantilever-2d.md": {
       "bytes": 3572,
       "sha256": "26f93303b0d6e5a5d8d5b91910a25148b414a1289daa59ff1aee0fd5b9ec25b6"
@@ -3231,6 +3235,14 @@
     "docs/assets/data/clean-release-20261216/sand/sand-sqp-heat-mean-temperature-constraint-2d-fixed-budget.vtu": {
       "bytes": 1906,
       "sha256": "27d63ba2354b76120bd05c5116480e2a945a2443fe7b8d8ab43c581c12372fd7"
+    },
+    "docs/assets/data/cut-cell-variation-20261224/cuda-ctest.log": {
+      "bytes": 344,
+      "sha256": "d529afd65e4b685a3443e4a7bb1909d3c588c1f8a14360f85bc755a35c8727a5"
+    },
+    "docs/assets/data/cut-cell-variation-20261224/serial-ctest.log": {
+      "bytes": 346,
+      "sha256": "04597f93f34394e0867eaa4a012850181ef9dbee67d023dd9e0f5999be0c29ca"
     },
     "docs/assets/data/displacement-refined-20261216/elasticity-displacement-constraint-2d-refined.csv": {
       "bytes": 13614,
@@ -9210,5 +9222,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "a15e8af7b5f52da9abec584906405f3fa358667548fbc1366ef33d7958858746"
+  "spec_sha256": "213499255614fd66f61c3eafa879858a3a3f3b1f702125625ccb1977ddcffddc"
 }

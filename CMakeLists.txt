@@ -693,6 +693,8 @@ if(BUILD_TESTING)
   add_executable(test_cut_cell2d tests/test_cut_cell2d.cc)
   add_test(NAME cut_cell2d COMMAND test_cut_cell2d)
   set_tests_properties(cut_cell2d PROPERTIES RUN_SERIAL TRUE)
+  add_executable(test_cut_cell_variation2d tests/test_cut_cell_variation2d.cc)
+  add_test(NAME cut_cell_variation2d COMMAND test_cut_cell_variation2d)
   add_executable(test_levelset_reinitialization2d
     tests/test_levelset_reinitialization2d.cc)
   add_test(NAME levelset_reinitialization2d

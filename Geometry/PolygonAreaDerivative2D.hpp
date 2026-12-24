@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CutCellDomain2D.hpp"
+#include "CutCellVariation2D.hpp"
 
 #include <algorithm>
 #include <array>
@@ -66,14 +67,11 @@ namespace topd2::geometry
               const double b = field.sample(ids[l]%field.nx(), ids[l]/field.nx());
               if ((a < 0.0) == (b < 0.0))
                 continue;
-              const double t = a/(a-b);
-              const Point2D delta{corners[l].x-corners[k].x, corners[l].y-corners[k].y};
-              const Point2D crossing{corners[k].x+t*delta.x, corners[k].y+t*delta.y};
+              const auto variation = cut_edge_variation_2d(
+                corners[k], corners[l], a, b, direction[ids[k]], direction[ids[l]]);
+              const auto crossing = variation.crossing;
               if (std::hypot(point.x-crossing.x, point.y-crossing.y) <= tolerance)
-                {
-                  const double dt = (a*direction[ids[l]]-b*direction[ids[k]])/((a-b)*(a-b));
-                  return Point2D{dt*delta.x, dt*delta.y};
-                }
+                return variation.velocity;
             }
           throw std::runtime_error("cannot match polygon endpoint to edge");
         };
