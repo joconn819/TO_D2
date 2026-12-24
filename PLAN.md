@@ -1279,6 +1279,14 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 7 translated contour.** The new
+`levelset_translation2d` regression passes on both builds. Maximum field
+error decreases from 1.49e−3 to 7.69e−5 over 33–129 nodes with a jointly
+refined time step. See [the report](benchmarks/levelset-translation.md).
+This is a one-step circle check. General contour evolution and exact
+discrete PDE shape derivatives remain open.
+
+
 **December 24 checkpoint — Stage 8 two-sink refinement.** The 96×64
 Serial and CUDA design runs reached change tolerance in 159 updates.
 Independent Q1 agreement, backend parity, connected volume repair and solid

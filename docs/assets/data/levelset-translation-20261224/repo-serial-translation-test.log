@@ -1,0 +1,28 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-serial
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 58
+    Start 58: levelset_translation2d
+
+58: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/test_levelset_translation2d
+58: Working Directory: /home/justin/TO_D2/build/repo-serial
+58: Environment variable modifications:
+58:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+58: Test timeout computed to be: 1500
+58: nodes=33 dt=0.04 max_contour_field_error=0.00149494 rms=0.000745188 area_error=5.42535e-05 correction=0.0161095
+58: nodes=65 dt=0.02 max_contour_field_error=0.000377288 rms=0.000193398 area_error=-1.35634e-05 correction=0.00851714
+58: nodes=129 dt=0.01 max_contour_field_error=7.69183e-05 rms=3.76719e-05 area_error=-3.39084e-06 correction=0.00243533
+1/1 Test #58: levelset_translation2d ...........   Passed    0.01 sec
+
+The following tests passed:
+	levelset_translation2d
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.02 sec

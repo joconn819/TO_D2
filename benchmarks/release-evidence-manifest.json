@@ -92,6 +92,10 @@
       "bytes": 1542,
       "sha256": "a7441b49b4304c666ee35dcf837649c6a7a445d7ab45c1e6dbec88da579f9b84"
     },
+    "benchmarks/levelset-translation.md": {
+      "bytes": 1399,
+      "sha256": "39c6d0e01ab40ca4e956586904a4d32c69cf0c80faf367933c1abf627c6392bb"
+    },
     "benchmarks/mbb-hp-convergence.md": {
       "bytes": 3286,
       "sha256": "bf3a437962fdedeeb520f8d041b2906b462e67f225c8b5a81afbbbad98c81373"
@@ -2523,6 +2527,14 @@
     "docs/assets/data/levelset-normal-speed-20261224/hj-holes.log": {
       "bytes": 706,
       "sha256": "f0406c06567b73d32705b631dfc7d50d3d28e94213fa4df3b2fbdc0fd8fa9f00"
+    },
+    "docs/assets/data/levelset-translation-20261224/repo-cuda-translation-test.log": {
+      "bytes": 1447,
+      "sha256": "0aa91cdb30a88bcc45aa762415641c4debc88c9f1ccf13e5d298db1b26e51289"
+    },
+    "docs/assets/data/levelset-translation-20261224/repo-serial-translation-test.log": {
+      "bytes": 1341,
+      "sha256": "b8872174e0c7750d742e196cd919d61dca5c37bc522529e32d619ebc7681a305"
     },
     "docs/assets/data/mbb-hp-convergence/README.md": {
       "bytes": 715,
@@ -7074,5 +7086,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "895669c69bee1939a5b6d50d47cca31567f0c7f1570a532dd7a26cba664bb692"
+  "spec_sha256": "86ea3182e2c2d31cb6d238c4284d7871f54630931e2f9151bb74bbc90b13913d"
 }

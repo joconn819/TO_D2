@@ -627,6 +627,16 @@
       "reproduce": "See the fine refinement section of benchmarks/heat-two-sinks-2d.md",
       "limits": "600 s per backend; 4 GiB; one thread; 300 update cap",
       "source_revision": "6e37caf7edce1cef971e671dc4e99093029ff6c0"
+    },
+    {
+      "run_id": "levelset-translation",
+      "cases": [],
+      "report": "benchmarks/levelset-translation.md",
+      "artifacts": "docs/assets/data/levelset-translation-20261224",
+      "classification": "internal reference",
+      "reproduce": "ctest --test-dir BUILD -R '^levelset_translation2d$' -V",
+      "limits": "4 GiB; one thread; one update at each resolution",
+      "source_revision": "test added with this evidence"
     }
   ]
 }

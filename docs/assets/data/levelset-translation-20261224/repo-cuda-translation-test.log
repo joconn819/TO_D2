@@ -1,0 +1,29 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-cuda
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 75
+    Start 75: levelset_translation2d
+
+75: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/test_levelset_translation2d
+75: Working Directory: /home/justin/TO_D2/build/repo-cuda
+75: Environment variable modifications:
+75:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+75:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+75: Test timeout computed to be: 1500
+75: nodes=33 dt=0.04 max_contour_field_error=0.00149494 rms=0.000745188 area_error=5.42535e-05 correction=0.0161095
+75: nodes=65 dt=0.02 max_contour_field_error=0.000377288 rms=0.000193398 area_error=-1.35634e-05 correction=0.00851714
+75: nodes=129 dt=0.01 max_contour_field_error=7.69183e-05 rms=3.76719e-05 area_error=-3.39084e-06 correction=0.00243533
+1/1 Test #75: levelset_translation2d ...........   Passed    0.19 sec
+
+The following tests passed:
+	levelset_translation2d
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.20 sec
