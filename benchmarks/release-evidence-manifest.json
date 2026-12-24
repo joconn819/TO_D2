@@ -17,8 +17,8 @@
       "sha256": "05aaf9ab458bec75deaea92f9703a91739c5de912a58af74091c6f1e1e412286"
     },
     "benchmarks/bracket-extended-stress.md": {
-      "bytes": 2438,
-      "sha256": "ceacf8c3483672c36eec7f10441ec29accb41a20e85fc977c3c838895eee9333"
+      "bytes": 3101,
+      "sha256": "a2ffce3f7819bd1e5cc793c44cc723f9bc6de235448be0f21939548af71312cc"
     },
     "benchmarks/bracket-sampled-peak.md": {
       "bytes": 1479,
@@ -251,6 +251,10 @@
     "cases/l-bracket-20x20x2-conservative-stress.json": {
       "bytes": 1045,
       "sha256": "4e774406c90ff12c1efab09a74632851eb37cfe8748578bad60057e99982e78b"
+    },
+    "cases/l-bracket-2d-maximum-principal-100-conservative-tight.json": {
+      "bytes": 1643,
+      "sha256": "d312e0a011e23e40e25baabac8ab304feed5f1dcc5db208d0a5f445ef0a55663"
     },
     "cases/l-bracket-2d-maximum-principal-100-conservative.json": {
       "bytes": 1637,
@@ -2027,6 +2031,66 @@
     "docs/assets/data/bracket-solver-tolerance-20261224/tolerance-comparison.json": {
       "bytes": 845,
       "sha256": "f6c978f363991dfc83c0bdbdb48a8a71d0f3e8bac826c271b41ae8b63368aa18"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/audit.json": {
+      "bytes": 1698,
+      "sha256": "58979d48ecb4a64d9c85cee2682e290b62c17ddcd85c2ad3ba15d22f30c79857"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/cuda.log": {
+      "bytes": 1004,
+      "sha256": "429c861d3eb60cc28cf50a960b5b21b02a3ae19d0c65a42fa845fc3ac6009587"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-cuda/l-bracket-2d-maximum-principal-100-conservative-tight.cell-centers.csv": {
+      "bytes": 5662,
+      "sha256": "1e3da789171ee108dd01ab7769b2ecc46b1dddac623327f735c15e553a276765"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-cuda/l-bracket-2d-maximum-principal-100-conservative-tight.density.csv": {
+      "bytes": 5576,
+      "sha256": "28355b49f6cfca1979677ed0e0ad7e31364ef5760f757269db7fe762c8bbf1da"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-cuda/l-bracket-2d-maximum-principal-100-conservative-tight.history.csv": {
+      "bytes": 10399,
+      "sha256": "e2ac389dd7d25520ae8e80354d4859032656368d75e3cb9456623dde35d27764"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-cuda/l-bracket-2d-maximum-principal-100-conservative-tight.optimization.json": {
+      "bytes": 1004,
+      "sha256": "429c861d3eb60cc28cf50a960b5b21b02a3ae19d0c65a42fa845fc3ac6009587"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-cuda/l-bracket-2d-maximum-principal-100-conservative-tight.resolved.json": {
+      "bytes": 20891,
+      "sha256": "1866a441019bd03853ad3494515ab75cb2577cbd5b6b7d03e9696408d16206c2"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-cuda/l-bracket-2d-maximum-principal-100-conservative-tight.volumes.json": {
+      "bytes": 340,
+      "sha256": "8feb49b584950dfceb303db293c2c743690970e6967dcb47b95c6337f4101c3f"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-serial/l-bracket-2d-maximum-principal-100-conservative-tight.cell-centers.csv": {
+      "bytes": 5662,
+      "sha256": "1e3da789171ee108dd01ab7769b2ecc46b1dddac623327f735c15e553a276765"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-serial/l-bracket-2d-maximum-principal-100-conservative-tight.density.csv": {
+      "bytes": 5562,
+      "sha256": "2217baf047d0ed95ef9ef37282225565f6d107602759ec512e468f5b6d104590"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-serial/l-bracket-2d-maximum-principal-100-conservative-tight.history.csv": {
+      "bytes": 10427,
+      "sha256": "786793991417f5525fefdfd931b99d2f955ce58aeb0c4ed93f1dfa5451ad9b1c"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-serial/l-bracket-2d-maximum-principal-100-conservative-tight.optimization.json": {
+      "bytes": 1009,
+      "sha256": "83c0f3ebd7297b902bec361461193001a990dfd05c05669af0c643aef2c8ef9c"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-serial/l-bracket-2d-maximum-principal-100-conservative-tight.resolved.json": {
+      "bytes": 20895,
+      "sha256": "ed6be9f72d5c07de2dfef5c78beaca0726af2da7a087390ef9abf5c4e2f292b1"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/maximum-serial/l-bracket-2d-maximum-principal-100-conservative-tight.volumes.json": {
+      "bytes": 344,
+      "sha256": "20cbeaf0b8a685f203d4c16fa959f34a179f6094d3b4304d890bd46def807540"
+    },
+    "docs/assets/data/bracket-tight-2d-100-20261224/serial.log": {
+      "bytes": 1009,
+      "sha256": "83c0f3ebd7297b902bec361461193001a990dfd05c05669af0c643aef2c8ef9c"
     },
     "docs/assets/data/bracket-warm-100-20261224/maximum-execution.json": {
       "bytes": 230,
@@ -8846,5 +8910,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "bd109f77cc1d7de22ccba6ab0d1e3ec89b1e90cc88143c79d9406a28e1efbe2a"
+  "spec_sha256": "e02c6a8c5c8f4be9395222d2b317d7050c2f35349ad6219c748bc7988d0803c2"
 }

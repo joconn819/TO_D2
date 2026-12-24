@@ -1,0 +1,20 @@
+{
+  "active_cell_centers_csv": "/tmp/bracket-tight-2d-100/maximum-serial/l-bracket-2d-maximum-principal-100-conservative-tight.cell-centers.csv",
+  "active_cells": 256,
+  "active_domain_measure": 0.6399999999999986,
+  "applied_vertical_resultant": -1,
+  "density_csv": "/tmp/bracket-tight-2d-100/maximum-serial/l-bracket-2d-maximum-principal-100-conservative-tight.density.csv",
+  "density_order": "deal.II active_cell_index",
+  "dofs": 594,
+  "filter_neighbor_count": 2070,
+  "final_active_volume_fraction": 0.3997574318188436,
+  "final_compliance": 424.57003678000626,
+  "final_ks_maximum_principal_stress": 31.10263767370801,
+  "history_csv": "/tmp/bracket-tight-2d-100/maximum-serial/l-bracket-2d-maximum-principal-100-conservative-tight.history.csv",
+  "initial_compliance": 1678.0301778787111,
+  "initial_ks_maximum_principal_stress": 30.95456868417038,
+  "iterations": 100,
+  "relative_solve_residual": 1.3466521707845347e-15,
+  "requested_vertical_resultant": -1,
+  "stop_reason": "iteration_limit"
+}

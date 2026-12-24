@@ -1,0 +1,74 @@
+{
+  "name": "l-bracket-2d-maximum-principal-100-conservative-tight",
+  "physics": "elasticity",
+  "benchmark": "l_bracket",
+  "formulation": "NAND",
+  "run_mode": "optimization",
+  "dimension": 2,
+  "optimizer": "MMA",
+  "linear_solver": "CGJacobi",
+  "operator_representation": "matrix_free",
+  "discretization": {
+    "polynomial_degree": 1,
+    "kinematics": "plane_stress"
+  },
+  "mesh": {
+    "type": "gmsh",
+    "file": "meshes/l-bracket-20x20.msh",
+    "clamp_group": "TopSupport",
+    "load_group": "InnerLoad",
+    "nx": 20,
+    "ny": 20,
+    "origin": [
+      0.0,
+      0.0
+    ],
+    "width": 1.0,
+    "height": 1.0,
+    "refinement_level": 0
+  },
+  "material": {
+    "young_modulus": 1.0,
+    "poisson_ratio": 0.25
+  },
+  "load": {
+    "vertical_resultant": -1.0
+  },
+  "response": {
+    "type": "compliance"
+  },
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 100,
+    "filter_radius": 0.075,
+    "filter_storage": "csr",
+    "design_filter": "two_field_density",
+    "move_limit": 0.05,
+    "penalty": 3.0,
+    "material_interpolation": "SIMP",
+    "minimum_density": 0.001,
+    "minimum_stiffness_ratio": 0.001,
+    "change_tolerance": 0.0
+  },
+  "solver_options": {
+    "relative_tolerance": 1e-12,
+    "maximum_iterations": 4000
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "constraints": [
+    {
+      "type": "ks_maximum_principal_stress",
+      "upper_bound": 31.10341468019609,
+      "scale": 25.0,
+      "ks_parameter": 2.0,
+      "aggregation": "conservative_maximum",
+      "feasible_line_search": true
+    }
+  ]
+}

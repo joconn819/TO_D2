@@ -903,6 +903,18 @@
       "reproduce": "See benchmarks/bracket-extended-stress.md",
       "limits": "300 s per run; 4 GiB; one thread; 100 updates",
       "source_revision": "line-search instrumentation in this change"
+    },
+    {
+      "run_id": "bracket-tight-2d-100-20261224",
+      "cases": [
+        "cases/l-bracket-2d-maximum-principal-100-conservative-tight.json"
+      ],
+      "report": "benchmarks/bracket-extended-stress.md",
+      "artifacts": "docs/assets/data/bracket-tight-2d-100-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-extended-stress.md",
+      "limits": "300 s per run; 4 GiB; one thread; 100 updates",
+      "source_revision": "tighter CG case in this change"
     }
   ]
 }

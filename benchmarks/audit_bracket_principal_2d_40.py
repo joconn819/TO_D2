@@ -11,8 +11,8 @@ import numpy as np
 from l_bracket_stress_reference import LBracket
 
 
-def audit(directory, mode, model, conservative=False, updates=40):
-    suffix = "-conservative" if conservative else ""
+def audit(directory, mode, model, conservative=False, updates=40, tag=""):
+    suffix = ("-conservative" if conservative else "") + ("-" + tag if tag else "")
     prefix = directory / f"l-bracket-2d-{mode}-principal-{updates}{suffix}"
     def rows(suffix):
         with Path(str(prefix)+suffix).open() as stream:
@@ -57,12 +57,14 @@ def main():
     parser.add_argument("--require-parity", action="store_true")
     parser.add_argument("--conservative", action="store_true")
     parser.add_argument("--updates", type=int, default=40)
+    parser.add_argument("--mode", choices=("maximum", "minimum"))
+    parser.add_argument("--tag", default="")
     args = parser.parse_args()
     result = {}
     model = LBracket(20)
-    for mode in ("maximum", "minimum"):
-        a, fa, ra = audit(args.directory/f"{mode}-serial", mode, model, args.conservative, args.updates)
-        b, fb, rb = audit(args.directory/f"{mode}-cuda", mode, model, args.conservative, args.updates)
+    for mode in ((args.mode,) if args.mode else ("maximum", "minimum")):
+        a, fa, ra = audit(args.directory/f"{mode}-serial", mode, model, args.conservative, args.updates, args.tag)
+        b, fb, rb = audit(args.directory/f"{mode}-cuda", mode, model, args.conservative, args.updates, args.tag)
         gaps = {key: max(abs(float(x[key])-float(y[key])) / max(1., abs(float(x[key])))
                          for x,y in zip(a,b)) for key in a[0]}
         density_gap = max(abs(fa[k]-fb[k]) for k in fa)

@@ -48,3 +48,19 @@ python3 benchmarks/compare_bracket_line_search_2d.py \
 
 The [trace archive](../docs/assets/data/bracket-line-search-2d-20261224/)
 contains both candidate histories and replay checks.
+
+## 2D tighter state tolerance
+
+Repeating the maximum-principal case with CG tolerance 1e−12 reduced
+the final density gap from 0.01145 to 0.00479. Both runs satisfy the
+sampled bound and independent Q1 reanalysis. The trajectory still fails
+the existing parity gate. Tightening the state solve alone does not
+resolve the discrepancy.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_principal_2d_40.py \
+  docs/assets/data/bracket-tight-2d-100-20261224 --conservative --updates 100 --mode maximum --tag tight
+```
+
+The [tight-tolerance archive](../docs/assets/data/bracket-tight-2d-100-20261224/)
+contains the two histories and independent audit.
