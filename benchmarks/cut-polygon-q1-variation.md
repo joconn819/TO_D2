@@ -94,6 +94,10 @@ constant vector body force and plane stress. Both use homogeneous
 symmetric Nitsche conditions. The fixed full-face ghost term has zero
 direction under unchanged face selection and coefficients.
 
+The global utilities scatter cell contributions into a row-major nodal gradient.
+Elastic states use interleaved displacement components. The tests verify
+the global scatter against local contractions.
+
 The two-cell tests compare each of six assembled nodal derivatives
 against an independently re-solved centered difference. They also
 check a nonuniform directional contraction. Both builds pass. This

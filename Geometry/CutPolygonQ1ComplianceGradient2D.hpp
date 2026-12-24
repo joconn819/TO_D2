@@ -66,4 +66,58 @@ namespace topd2::geometry
       }
     return gradient;
   }
+
+  // Global state and gradient use row-major nodes, with x varying fastest.
+  // Elastic state components are interleaved at each node.
+  inline std::vector<double> cut_polygon_q1_compliance_nodal_gradient_2d(
+    const SampledLevelSet2D &field, const std::vector<double> &state,
+    const double source, const double conductivity, const double penalty)
+  {
+    const std::size_t nodes = field.nx()*field.ny();
+    if (state.size() != nodes) throw std::invalid_argument("invalid scalar nodal state size");
+    std::vector<double> gradient(nodes, 0.);
+    for (std::size_t j = 0; j < field.cells_y(); ++j)
+      for (std::size_t i = 0; i < field.cells_x(); ++i)
+        {
+          const auto cut = cut_cell_geometry(field,i,j,1);
+          for (const bool near_zero : cut.nodes_near_zero)
+            if (near_zero) throw std::invalid_argument("nodal gradient needs strict nonzero nodes");
+          if (cut.location != CellLocation2D::cut) continue;
+          const std::size_t a = j*field.nx()+i;
+          const std::array<std::size_t,4> ids{{a,a+1,a+1+field.nx(),a+field.nx()}};
+          std::array<double,4> local{};
+          for (std::size_t k = 0; k < 4; ++k) local[k] = state[ids[k]];
+          const auto local_gradient = cut_polygon_q1_heat_compliance_gradient_2d(
+            field,i,j,local,source,conductivity,penalty);
+          for (std::size_t k = 0; k < 4; ++k) gradient[ids[k]] += local_gradient[k];
+        }
+    return gradient;
+  }
+
+  inline std::vector<double> cut_polygon_q1_elastic_compliance_nodal_gradient_2d(
+    const SampledLevelSet2D &field, const std::vector<double> &state,
+    const std::array<double,2> &body_force, const double young,
+    const double poisson, const double penalty)
+  {
+    const std::size_t nodes = field.nx()*field.ny();
+    if (state.size()/2 != nodes || state.size()%2 != 0)
+      throw std::invalid_argument("invalid elastic nodal state size");
+    std::vector<double> gradient(nodes, 0.);
+    for (std::size_t j = 0; j < field.cells_y(); ++j)
+      for (std::size_t i = 0; i < field.cells_x(); ++i)
+        {
+          const auto cut = cut_cell_geometry(field,i,j,1);
+          for (const bool near_zero : cut.nodes_near_zero)
+            if (near_zero) throw std::invalid_argument("nodal gradient needs strict nonzero nodes");
+          if (cut.location != CellLocation2D::cut) continue;
+          const std::size_t a = j*field.nx()+i;
+          const std::array<std::size_t,4> ids{{a,a+1,a+1+field.nx(),a+field.nx()}};
+          std::array<double,8> local{};
+          for (std::size_t k = 0; k < 8; ++k) local[k] = state[2*ids[k/2]+k%2];
+          const auto local_gradient = cut_polygon_q1_elastic_compliance_gradient_2d(
+            field,i,j,local,body_force,young,poisson,penalty);
+          for (std::size_t k = 0; k < 4; ++k) gradient[ids[k]] += local_gradient[k];
+        }
+    return gradient;
+  }
 }

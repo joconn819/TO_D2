@@ -137,6 +137,14 @@ int main()
             field,0,0,local,{{0.,1.}},young,nu,penalty);
             for (unsigned int k = 0; k < 4; ++k) contraction += gradient[k]*direction[ids[cell][k]];
           }
+        const SampledLevelSet2D grid(0,2,0,1,3,2,
+          std::vector<double>(phi.begin(),phi.end()));
+        const auto global = cut_polygon_q1_elastic_compliance_nodal_gradient_2d(
+          grid,std::vector<double>(u.begin(),u.end()),{{0.,1.}},young,nu,penalty);
+        double global_contraction = 0.;
+        for (unsigned int k = 0; k < 6; ++k) global_contraction += global[k]*direction[k];
+        if (std::abs(global_contraction-contraction) > 1e-10 * std::max(1.,std::abs(result)))
+          throw std::runtime_error("global nodal gradient scatter mismatch");
         if (std::abs(contraction-result) > 1e-10 * std::max(1.,std::abs(result)))
           throw std::runtime_error("nodal compliance contraction mismatch");
       }

@@ -1,6 +1,6 @@
 # TO_D2 development plan
 
-**Stage 7 polygon nodal gradients.** [Heat and elastic compliance gradients](benchmarks/cut-polygon-q1-variation.md) pass six-node centered-difference checks on both builds. Native implicit quadrature derivatives remain open.
+**Stage 7 polygon nodal gradients.** [Local and globally scattered heat and elastic compliance gradients](benchmarks/cut-polygon-q1-variation.md) pass six-node centered-difference checks on both builds. Native implicit quadrature derivatives remain open.
 
 **3D KKT volume safeguard.** [Repeated reference starts](benchmarks/bracket-3d-slsqp-reference.md) pass independent checks with volume-corrected trials. Both objectives reach the 20-update cap above stationarity tolerance.
 
