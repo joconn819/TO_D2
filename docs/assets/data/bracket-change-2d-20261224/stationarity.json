@@ -1,0 +1,47 @@
+{
+  "objective_scale": 1678.0301778807757,
+  "constraint_order": [
+    "volume / 0.4 - 1",
+    "(conservative KS - bound) / 25"
+  ],
+  "projection_step": 1.0,
+  "multiplier_method": "nonnegative least squares on projected stationarity and complementarity",
+  "serial": {
+    "compliance": 581.3003422327373,
+    "volume_fraction": 0.3988383607014267,
+    "conservative_ks": 31.10191895211922,
+    "sampled_maximum": 30.285909239394016,
+    "state_residual": 2.804854523501287e-13,
+    "scaled_constraints": [
+      -0.00290409824643334,
+      -5.982912307473498e-05
+    ],
+    "multipliers": [
+      0.9491662829987996,
+      0.17509479384224205
+    ],
+    "projected_stationarity_inf": 0.010478645086468896,
+    "projected_stationarity_l2": 0.038259180982881426,
+    "complementarity_inf": 0.002756472138030465,
+    "multiplier_fit_success": true
+  },
+  "cuda": {
+    "compliance": 581.3003422384211,
+    "volume_fraction": 0.3988383607017193,
+    "conservative_ks": 31.1019189514157,
+    "sampled_maximum": 30.28590923904785,
+    "state_residual": 2.5100220133524596e-13,
+    "scaled_constraints": [
+      -0.002904098245701814,
+      -5.982915121549581e-05
+    ],
+    "multipliers": [
+      0.9491662876689749,
+      0.17509479330422173
+    ],
+    "projected_stationarity_inf": 0.010478644969943662,
+    "projected_stationarity_l2": 0.03825918090751845,
+    "complementarity_inf": 0.0027564721508987733,
+    "multiplier_fit_success": true
+  }
+}

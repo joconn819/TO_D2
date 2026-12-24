@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**2D stress KKT diagnostic.** [Independent projected residuals](benchmarks/bracket-extended-stress.md) show the change-stopped design is not stationary under the reported scaling. The 100-update designs have smaller residuals. A stationarity-based stop remains open.
+
 **2D stress change-stop check.** [Direct-solve probes](benchmarks/bracket-extended-stress.md) pass independent bounds. The change-stopped pair matches at update 45. The fixed-budget pair still diverges, and stationarity is unverified.
 
 **2D shared-design gradient check.** [The saved update-74 design](benchmarks/bracket-extended-stress.md) matches independent stress gradients within 2.01e−11 on both builds. The source of trajectory drift remains open.

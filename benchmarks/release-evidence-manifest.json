@@ -17,8 +17,8 @@
       "sha256": "05aaf9ab458bec75deaea92f9703a91739c5de912a58af74091c6f1e1e412286"
     },
     "benchmarks/bracket-extended-stress.md": {
-      "bytes": 5276,
-      "sha256": "5a2321513d3f401d8d81bd1c36b45fde9f3b167335ce4b7f9370a179b1863a70"
+      "bytes": 6383,
+      "sha256": "bd0caa4f7822feda8ed8f445089ee9342002e89943165f21cf4065552e02603c"
     },
     "benchmarks/bracket-sampled-peak.md": {
       "bytes": 1479,
@@ -976,6 +976,10 @@
       "bytes": 1775,
       "sha256": "bd7bb63336feb75eabde26a22d250071d7db5fd54204ed78740afed09ceaffa9"
     },
+    "docs/assets/data/bracket-change-2d-20261224/cuda-raw.json": {
+      "bytes": 6619,
+      "sha256": "4617bd13169449e22228b83a676e4ac92439cf3e09caeacb6f1c9a84df5c2f1a"
+    },
     "docs/assets/data/bracket-change-2d-20261224/cuda.log": {
       "bytes": 975,
       "sha256": "3ce7b31b56c8c8e4b7c6494cfd2d83716d4bd75cb7ffe82a79406699d30e8677"
@@ -1028,9 +1032,21 @@
       "bytes": 346,
       "sha256": "d51aab6cd96bf04241736ebc8a27cfa2a7012e7b7c29804842ca40d5cca183e1"
     },
+    "docs/assets/data/bracket-change-2d-20261224/projected-residuals.csv": {
+      "bytes": 12810,
+      "sha256": "cd014489cb8c8f8df36dfcefbf721de7a7b896a6263b678c4876bb62ae9af24c"
+    },
+    "docs/assets/data/bracket-change-2d-20261224/serial-raw.json": {
+      "bytes": 6602,
+      "sha256": "5ef4881abe48eefaaf3aa9290d1ce42797a14fc8806187f68887583653d66d5b"
+    },
     "docs/assets/data/bracket-change-2d-20261224/serial.log": {
       "bytes": 979,
       "sha256": "40f9dbb94ed47824b21d8f39937321ecd7e7dd3868a4aff1c4487977ff0c6464"
+    },
+    "docs/assets/data/bracket-change-2d-20261224/stationarity.json": {
+      "bytes": 1448,
+      "sha256": "11f2445c7ef185f575df0d5060d53897fc760e67918a00e6ddb522b85960047a"
     },
     "docs/assets/data/bracket-conservative-2d-100-20261224/audit.json": {
       "bytes": 3393,
@@ -1388,6 +1404,10 @@
       "bytes": 1696,
       "sha256": "fa2a4df26ee1bffc6799d040ebb46b2f72ce55a96b748ceeaa80aca6a2c1e139"
     },
+    "docs/assets/data/bracket-direct-2d-100-20261224/cuda-raw.json": {
+      "bytes": 4202,
+      "sha256": "94afb9b23e0d838fc1f0ed2b38a3b4c0413afe64513162bf70f640367dcafa85"
+    },
     "docs/assets/data/bracket-direct-2d-100-20261224/cuda.log": {
       "bytes": 976,
       "sha256": "c07b607e6ad393cdb581ccc402e35e9497c70d6444afa1cef93ad00872766c23"
@@ -1440,9 +1460,21 @@
       "bytes": 343,
       "sha256": "0cb8f8103a52a5aafd21a5eb70256a105607bf06f85091373b95fb86256aeafc"
     },
+    "docs/assets/data/bracket-direct-2d-100-20261224/projected-residuals.csv": {
+      "bytes": 7159,
+      "sha256": "4ff40738d4f20be1bada91f186e5210a6c3f049537b40b98914d5b856e3cc7cb"
+    },
+    "docs/assets/data/bracket-direct-2d-100-20261224/serial-raw.json": {
+      "bytes": 4179,
+      "sha256": "ead03bdfeef949debb0c5ce52fc86b99ea6d7f1a92e1d4d86fed223b0503dbbd"
+    },
     "docs/assets/data/bracket-direct-2d-100-20261224/serial.log": {
       "bytes": 983,
       "sha256": "100dd397217c67a64fb20b5382957115f44ff012a6298674b97e21157b9ffe50"
+    },
+    "docs/assets/data/bracket-direct-2d-100-20261224/stationarity.json": {
+      "bytes": 1459,
+      "sha256": "f69b8a6ae832a51f0f32904a807449963b925079a4d4c2c05c11ad53a00e32d0"
     },
     "docs/assets/data/bracket-fixed-2d-74-20261224/audit.json": {
       "bytes": 568,

@@ -111,3 +111,26 @@ OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_principal_2d_40.py \
 The [direct 100-update archive](../docs/assets/data/bracket-direct-2d-100-20261224/)
 and [change-stop archive](../docs/assets/data/bracket-change-2d-20261224/)
 retain the results. Both cases use the same conservative bound and filter.
+
+## Independent projected KKT diagnostic
+
+The saved raw designs allow independent gradients through the density
+filter. The diagnostic scales compliance by its uniform-design value,
+uses volume / 0.4 − 1 and (conservative KS − bound) / 25 as inequalities,
+and fits nonnegative multipliers to the projected Lagrangian residual
+and complementarity. The projection step is 1 on the raw bounds
+[0.001, 1]. This is a scale-dependent diagnostic.
+
+At the change stop, the projected infinity norm is 0.01048 and the
+complementarity infinity norm is 0.00276 on both builds. At 100 fixed
+updates the corresponding ranges are 0.00331–0.00358 and
+0.000230–0.000244. The smaller residuals accompany lower compliance.
+Neither run has a certified KKT stop. The fitted multipliers minimize a
+combined residual and are not optimizer-reported multipliers.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_2d_stationarity.py \
+  docs/assets/data/bracket-change-2d-20261224
+OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_2d_stationarity.py \
+  docs/assets/data/bracket-direct-2d-100-20261224
+```
