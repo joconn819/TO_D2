@@ -57,8 +57,8 @@
       "sha256": "d3fa0abda42e713360629fa6187eb767e7bba33bda2fac807f6389ef7072d88c"
     },
     "benchmarks/cut-polygon-q1-variation.md": {
-      "bytes": 4117,
-      "sha256": "3b17332496c898ce168a72c0b20347a99cc7dd987a80233ff2e7cbc81c7783ac"
+      "bytes": 5081,
+      "sha256": "bfc8b7609cece07e849d93e83c8bb64c6f9d824840074945755773cabba414e5"
     },
     "benchmarks/displacement-constraint-cantilever-2d.md": {
       "bytes": 3572,
@@ -4151,6 +4151,14 @@
     "docs/assets/data/cut-polygon-adjoint-20261224/serial-ctest.log": {
       "bytes": 242,
       "sha256": "4e7ba28efed2085a297d198f1a02db9ea40f977c1815b43e0a68982b7e456a66"
+    },
+    "docs/assets/data/cut-polygon-nodal-20261224/cuda-ctest.log": {
+      "bytes": 354,
+      "sha256": "c9b7613b3b0f63dcbdb7d4d74adb905ced90c1a2794cd277ad3bbeb06fa1bd5e"
+    },
+    "docs/assets/data/cut-polygon-nodal-20261224/serial-ctest.log": {
+      "bytes": 356,
+      "sha256": "e5a8d993376f7314f095c64bd25edfd6617f5b8f6ce332890efbae395d0eba00"
     },
     "docs/assets/data/cut-q1-variation-20261224/cuda-ctest.log": {
       "bytes": 240,
@@ -10146,5 +10154,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "b84c3d035cecc23f5ca81801405d923954aadc23d6c54aa94e4f2054b3b530dc"
+  "spec_sha256": "d3079fea15fbc0dd228a72018467f7e155c8fef3ff4b051a64b1a8614de5086a"
 }

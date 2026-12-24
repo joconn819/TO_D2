@@ -1,4 +1,4 @@
-#include "../Geometry/CutPolygonQ1Variation2D.hpp"
+#include "../Geometry/CutPolygonQ1ComplianceGradient2D.hpp"
 #include "../Geometry/ConformalCutTriangulation2D.hpp"
 
 #include <array>
@@ -10,7 +10,7 @@ using namespace topd2::geometry;
 int main()
 {
   const std::array<double,6> phi{{-.7,-.4,1.3,-.2,.5,1.7}};
-  const std::array<double,6> direction{{.4,-.2,.3,-.1,.2,-.3}};
+  std::array<double,6> direction{{.4,-.2,.3,-.1,.2,-.3}};
   const std::array<std::array<unsigned int,4>,2> ids{{{{0,1,4,3}},{{1,2,5,4}}}};
   auto solve = [&](double step, bool derivative) {
     std::array<std::array<double,6>,6> a{}, da{};
@@ -100,10 +100,36 @@ int main()
           for (unsigned int j = 0; j < 6; ++j) result -= u[i]*da[i][j]*u[j];
         }
       else result += u[i]*rhs[i];
+
+    if (derivative)
+      {
+        double contraction = 0.;
+        for (unsigned int cell = 0; cell < 2; ++cell)
+          {
+            const auto value = [&](unsigned int k) { return phi[ids[cell][k]]; };
+            const SampledLevelSet2D field(cell,cell+1.,0,1,2,2,
+              {value(0),value(1),value(3),value(2)});
+          std::array<double,4> local{};
+          for (unsigned int k = 0; k < 4; ++k) local[k] = u[ids[cell][k]];
+          const auto gradient = cut_polygon_q1_heat_compliance_gradient_2d(
+            field,0,0,local,1.,1.,100.);
+            for (unsigned int k = 0; k < 4; ++k) contraction += gradient[k]*direction[ids[cell][k]];
+          }
+        if (std::abs(contraction-result) > 1e-10 * std::max(1.,std::abs(result)))
+          throw std::runtime_error("nodal compliance contraction mismatch");
+      }
     return result;
   };
   constexpr double eps = 1e-6;
   const double adjoint = solve(0.,true), difference = (solve(eps,false)-solve(-eps,false))/(2*eps);
+  for (unsigned int node = 0; node < 6; ++node)
+    {
+      direction.fill(0.);
+      direction[node] = 1.;
+      const double gradient = solve(0.,true);
+      const double fd = (solve(eps,false)-solve(-eps,false))/(2*eps);
+      if (!std::isfinite(gradient) || std::abs(gradient-fd) > 1e-7) return 1;
+    }
   std::cout << "two-cell polygon adjoint=" << adjoint << " finite difference=" << difference << '\n';
   return std::isfinite(adjoint) && std::abs(adjoint-difference) < 1e-7 ? 0 : 1;
 }

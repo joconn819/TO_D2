@@ -1169,6 +1169,16 @@
       "reproduce": "See benchmarks/bracket-3d-slsqp-reference.md",
       "limits": "20 updates; 300 s per run; 4 GiB; one thread",
       "source_revision": "3D KKT volume correction in this change"
+    },
+    {
+      "run_id": "cut-polygon-nodal-20261224",
+      "cases": [],
+      "report": "benchmarks/cut-polygon-q1-variation.md",
+      "artifacts": "docs/assets/data/cut-polygon-nodal-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R '^cut_polygon_(heat|elastic)_adjoint2d$' --output-on-failure",
+      "limits": "Two cells; fixed topology and ghost face",
+      "source_revision": "local polygon nodal gradients in this change"
     }
   ]
 }

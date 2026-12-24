@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 polygon nodal gradients.** [Heat and elastic compliance gradients](benchmarks/cut-polygon-q1-variation.md) pass six-node centered-difference checks on both builds. Native implicit quadrature derivatives remain open.
+
 **3D KKT volume safeguard.** [Repeated reference starts](benchmarks/bracket-3d-slsqp-reference.md) pass independent checks with volume-corrected trials. Both objectives reach the 20-update cap above stationarity tolerance.
 
 **2D reference-start KKT stop.** [Volume-corrected trials](benchmarks/bracket-extended-stress.md) allow both builds to reach the native 1e−4 KKT tolerance in nine updates from the SLSQP reference. Uniform starts remain iteration-limited.

@@ -84,3 +84,22 @@ Centered differences pass on both builds.
 and [CUDA-build](../docs/assets/data/cut-elastic-ghost-adjoint-20261224/cuda-ctest.log)
 checks record the result. The fixture uses polygon quadrature and
 does not replace the native implicit operator.
+
+## Local nodal compliance gradients
+
+The [nodal gradient utility](../Geometry/CutPolygonQ1ComplianceGradient2D.hpp)
+contracts each of four nodal stiffness and load directions with the
+local state. Heat uses a constant volume source. Elasticity uses a
+constant vector body force and plane stress. Both use homogeneous
+symmetric Nitsche conditions. The fixed full-face ghost term has zero
+direction under unchanged face selection and coefficients.
+
+The two-cell tests compare each of six assembled nodal derivatives
+against an independently re-solved centered difference. They also
+check a nonuniform directional contraction. Both builds pass. This
+utility differentiates the straight-polygon discretization. The native
+implicit quadrature and changes in active cells remain open.
+
+[Serial](../docs/assets/data/cut-polygon-nodal-20261224/serial-ctest.log)
+and [CUDA-build](../docs/assets/data/cut-polygon-nodal-20261224/cuda-ctest.log)
+test logs record the checks.
