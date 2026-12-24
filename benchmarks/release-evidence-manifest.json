@@ -56,6 +56,10 @@
       "bytes": 3117,
       "sha256": "d3fa0abda42e713360629fa6187eb767e7bba33bda2fac807f6389ef7072d88c"
     },
+    "benchmarks/cut-polygon-q1-variation.md": {
+      "bytes": 1113,
+      "sha256": "55ef614ab67b94895cc1e60a6f4ec67066c16d81648726a5e8512a41d9ba0dfa"
+    },
     "benchmarks/displacement-constraint-cantilever-2d.md": {
       "bytes": 3572,
       "sha256": "26f93303b0d6e5a5d8d5b91910a25148b414a1289daa59ff1aee0fd5b9ec25b6"
@@ -3263,6 +3267,14 @@
     "docs/assets/data/cut-integral-variation-20261224/serial-ctest.log": {
       "bytes": 346,
       "sha256": "04597f93f34394e0867eaa4a012850181ef9dbee67d023dd9e0f5999be0c29ca"
+    },
+    "docs/assets/data/cut-q1-variation-20261224/cuda-ctest.log": {
+      "bytes": 240,
+      "sha256": "89e0df33620f7ab63d78b7806f0b8b94d876f478e15bf6d927587c4af5548063"
+    },
+    "docs/assets/data/cut-q1-variation-20261224/serial-ctest.log": {
+      "bytes": 242,
+      "sha256": "4e7ba28efed2085a297d198f1a02db9ea40f977c1815b43e0a68982b7e456a66"
     },
     "docs/assets/data/displacement-refined-20261216/elasticity-displacement-constraint-2d-refined.csv": {
       "bytes": 13614,
@@ -9250,5 +9262,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "249b678300ff45dac5133b79f90c7722eb711e7054d4d8f7e04a42a8f4567d3c"
+  "spec_sha256": "c5c917d554d3961080ba6039bca679dd0ef59084feb1b8a2594bdd653c78c3d4"
 }

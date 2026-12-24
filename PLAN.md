@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 Q1 volume directions.** [Heat and plane-stress elasticity stiffness directions](benchmarks/cut-polygon-q1-variation.md) match independent polygon quadrature differences on both builds. The native cut quadrature, Nitsche and ghost derivatives remain open.
+
 **Stage 7 polygon integral directions.** [Nodal area gradients and fixed-integrand directions](benchmarks/cut-cell-variation.md) pass triangulation and difference checks. PDE quadrature, Nitsche and ghost derivatives remain open.
 
 **Stage 7 cell polygon area.** [Local area directions](benchmarks/cut-cell-variation.md) match centered differences and conformal triangulation, including resolved saddles. PDE cut-volume quadrature derivatives remain open.

@@ -1,0 +1,91 @@
+#include "../Geometry/CutPolygonQ1Variation2D.hpp"
+#include "../Geometry/ConformalCutTriangulation2D.hpp"
+
+#include <array>
+#include <cmath>
+#include <iostream>
+
+int main()
+{
+  using namespace topd2::geometry;
+  const std::array<double,4> phi{{-.7,1.3,1.7,-.2}}, dphi{{.4,-.2,.3,-.1}};
+  auto field = [&](double step) {
+    return SampledLevelSet2D(0,1,0,1,2,2,
+      {phi[0]+step*dphi[0],phi[1]+step*dphi[1],
+       phi[3]+step*dphi[3],phi[2]+step*dphi[2]});
+  };
+  auto stiffness = [&](double step) {
+    const auto mesh = triangulate_cut_region_2d(field(step));
+    std::array<std::array<double,4>,4> k{};
+    for (const auto &tri : mesh.triangles)
+      {
+        const auto a = mesh.vertices[tri[0]], b = mesh.vertices[tri[1]], c = mesh.vertices[tri[2]];
+        const double area = .5*((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x));
+        // Degree-two triangle quadrature integrates products of Q1 gradients.
+        for (unsigned int q = 0; q < 3; ++q)
+          {
+            const double u = q == 0 ? 2./3. : 1./6.;
+            const double v = q == 1 ? 2./3. : 1./6.;
+            const double w = q == 2 ? 2./3. : 1./6.;
+            const double x = u*a.x+v*b.x+w*c.x, y = u*a.y+v*b.y+w*c.y;
+            const std::array<Point2D,4> g{{{y-1,x-1},{1-y,-x},{y,x},{-y,1-x}}};
+            for (unsigned int m = 0; m < 4; ++m)
+              for (unsigned int n = 0; n < 4; ++n)
+                k[m][n] += area/3.*(g[m].x*g[n].x+g[m].y*g[n].y);
+          }
+      }
+    return k;
+  };
+  constexpr double eps = 1e-6;
+  const auto derivative = cut_polygon_q1_stiffness_direction_2d(field(0),0,0,dphi);
+  const auto plus = stiffness(eps), minus = stiffness(-eps);
+  double error = 0.;
+  for (unsigned int i = 0; i < 4; ++i)
+    {
+      double row = 0.;
+      for (unsigned int j = 0; j < 4; ++j)
+        {
+          error = std::max(error, std::abs(derivative[i][j]-(plus[i][j]-minus[i][j])/(2*eps)));
+          row += derivative[i][j];
+        }
+      if (std::abs(row) > 1e-12) return 1;
+    }
+  auto elastic = [&](double step) {
+    const auto mesh = triangulate_cut_region_2d(field(step));
+    std::array<std::array<double,8>,8> k{};
+    constexpr double nu = .25, young = 2.;
+    for (const auto &tri : mesh.triangles)
+      {
+        const auto a = mesh.vertices[tri[0]], b = mesh.vertices[tri[1]], c = mesh.vertices[tri[2]];
+        const double area = .5*((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x));
+        for (unsigned int q = 0; q < 3; ++q)
+          {
+            const double u = q == 0 ? 2./3. : 1./6., v = q == 1 ? 2./3. : 1./6.;
+            const double w = q == 2 ? 2./3. : 1./6.;
+            const double x = u*a.x+v*b.x+w*c.x, y = u*a.y+v*b.y+w*c.y;
+            const std::array<Point2D,4> g{{{y-1,x-1},{1-y,-x},{y,x},{-y,1-x}}};
+            for (unsigned int m = 0; m < 8; ++m)
+              for (unsigned int n = 0; n < 8; ++n)
+                {
+                  const auto gm = g[m/2], gn = g[n/2];
+                  const double value = (m%2 == 0 && n%2 == 0) ?
+                    gm.x*gn.x+.5*(1-nu)*gm.y*gn.y :
+                    (m%2 == 1 && n%2 == 1) ? gm.y*gn.y+.5*(1-nu)*gm.x*gn.x :
+                    (m%2 == 0 ? nu*gm.x*gn.y+.5*(1-nu)*gm.y*gn.x :
+                                 nu*gm.y*gn.x+.5*(1-nu)*gm.x*gn.y);
+                  k[m][n] += area/3.*young/(1-nu*nu)*value;
+                }
+          }
+      }
+    return k;
+  };
+  const auto de = cut_polygon_q1_elasticity_direction_2d(field(0),0,0,dphi,2.,.25);
+  const auto ep = elastic(eps), em = elastic(-eps);
+  double elastic_error = 0.;
+  for (unsigned int i = 0; i < 8; ++i)
+    for (unsigned int j = 0; j < 8; ++j)
+      elastic_error = std::max(elastic_error, std::abs(de[i][j]-(ep[i][j]-em[i][j])/(2*eps)));
+  if (elastic_error >= 1e-8) return 3;
+  std::cout << "Q1 cut volume stiffness direction error=" << error << '\n';
+  return error < 1e-8 ? 0 : 2;
+}

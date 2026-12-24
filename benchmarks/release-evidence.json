@@ -1029,6 +1029,16 @@
       "reproduce": "See benchmarks/cut-cell-variation.md",
       "limits": "Fixed topology; serialized build; 4 GiB",
       "source_revision": "nodal area and fixed-integrand directions in this change"
+    },
+    {
+      "run_id": "cut-q1-variation-20261224",
+      "cases": [],
+      "report": "benchmarks/cut-polygon-q1-variation.md",
+      "artifacts": "docs/assets/data/cut-q1-variation-20261224",
+      "classification": "verification",
+      "reproduce": "See benchmarks/cut-polygon-q1-variation.md",
+      "limits": "Fixed topology; serialized build; 4 GiB",
+      "source_revision": "Q1 polygon volume directions in this change"
     }
   ]
 }

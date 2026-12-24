@@ -1,0 +1,22 @@
+# Q1 cut-polygon volume stiffness directions
+
+The [geometry integral direction](cut-cell-variation.md) now supplies
+volume stiffness derivatives for scalar Q1 heat and plane-stress Q1
+elasticity on straight cut polygons. The background basis and material
+coefficients stay fixed. The elasticity degrees of freedom are
+interleaved by node in counterclockwise corner order.
+
+The test compares both matrices with centered differences of independent
+triangle-quadrature assembly. The [Serial](../docs/assets/data/cut-q1-variation-20261224/serial-ctest.log)
+and [CUDA-build](../docs/assets/data/cut-q1-variation-20261224/cuda-ctest.log)
+checks pass. The test also checks the scalar constant-field null mode.
+
+This utility covers the volume term on polygonal geometry. The existing
+implicit PDE operator uses separate cut quadrature, Nitsche terms and
+ghost penalties. Matching derivatives for those terms and a full PDE
+adjoint remain open.
+
+```sh
+python3 tools/cmake_build.py BUILD --target test_cut_polygon_q1_variation2d --parallel 1
+ctest --test-dir BUILD -R '^cut_polygon_q1_variation2d$' --output-on-failure
+```
