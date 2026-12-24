@@ -18,7 +18,11 @@ from l_bracket_stress_reference import LBracket
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--mode", choices=("maximum", "minimum"), default="maximum")
     args = parser.parse_args()
+    sign, bound, scale = ((1, 148., 147.43696540517863) if args.mode == "maximum"
+                          else (-1, -125.5, 125.09492322994625))
+    measure = args.mode + "_principal"
     model = LBracket(20, 2)
     _, h = density_filter(model, 20, 2)
     with (args.directory / "repaired/design.csv").open() as stream:
@@ -26,11 +30,11 @@ def main():
     if [int(r["active_design_index"]) for r in rows] != list(range(len(model.origins))):
         raise ValueError("invalid raw design ordering")
     raw = np.array([float(r["design_value"]) for r in rows])
-    initial, _, _ = model.evaluate(h @ np.full(len(raw), .4), measure="maximum_principal")
-    diagnostic, _ = stationarity(raw, model, h, initial["compliance"], 148., 147.43696540517863)
-    if diagnostic["conservative_ks"] > 148. or diagnostic["volume_fraction"] > .4 + 1e-9:
+    initial, _, _ = model.evaluate(h @ np.full(len(raw), .4), measure=measure)
+    diagnostic, _ = stationarity(raw, model, h, initial["compliance"], bound, scale, measure)
+    if sign * (diagnostic["conservative_ks"] - bound) > 0 or diagnostic["volume_fraction"] > .4 + 1e-9:
         raise ValueError("repaired design is infeasible")
-    result = {"reference": diagnostic, "native_evaluation_bound": 148.}
+    result = {"reference": diagnostic, "native_evaluation_bound": bound}
     for backend in ("serial", "cuda"):
         prefix = args.directory / "native-check" / backend
         with Path(str(prefix)+"-history.csv").open() as stream:
@@ -42,7 +46,7 @@ def main():
         errors = dict(density_maximum=float(abs(density-h@raw).max()),
                       compliance_relative=abs(float(history[0]["compliance"]) /
                                               diagnostic["compliance"]-1),
-                      ks_absolute=abs(float(history[0]["ks_maximum_principal_stress"]) -
+                      ks_absolute=abs(float(history[0][f"ks_{args.mode}_principal_stress"]) -
                                       diagnostic["conservative_ks"]))
         if max(errors.values()) > 1e-6:
             raise ValueError(f"{backend} mismatch {errors}")

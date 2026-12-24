@@ -1,0 +1,26 @@
+{
+  "success": false,
+  "status": 9,
+  "message": "Iteration limit reached",
+  "iterations": 300,
+  "objective_scale": 8335.098798541756,
+  "diagnostic": {
+    "compliance": 1900.4197911641136,
+    "volume_fraction": 0.4000000000070966,
+    "conservative_ks": -125.50182119180141,
+    "sampled_minimum": -123.97898716710756,
+    "state_residual": 6.230591884339049e-13,
+    "scaled_constraints": [
+      1.7741585978114927e-11,
+      1.4558478908564874e-05
+    ],
+    "multipliers": [
+      0.4747369831477426,
+      0.1976220526548901
+    ],
+    "projected_stationarity_inf": 0.0007958357726878251,
+    "projected_stationarity_l2": 0.0017923822346943895,
+    "complementarity_inf": 2.8770764854435146e-06,
+    "multiplier_fit_success": true
+  }
+}

@@ -28,14 +28,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--mode", choices=("maximum", "minimum"), default="maximum")
     args = parser.parse_args()
+    sign, bound, stress_scale = ((1, 148., 147.43696540517863) if args.mode == "maximum"
+                                 else (-1, -125.5, 125.09492322994625))
+    measure = args.mode + "_principal"
     model = LBracket(20, 2)
     _, h = density_filter(model, 20, 2)
     count = len(model.origins)
     candidate = read_design(args.candidate, count)
     shift = np.log(model.sample.sum()) / 2
-    metrics, stress, _ = model.evaluate(h @ candidate, measure="maximum_principal")
-    direction = h.T @ stress
+    metrics, stress, _ = model.evaluate(np.minimum(h @ candidate, 1.), measure=measure)
+    direction = sign * (h.T @ stress)
     volume_gradient = h.T @ np.full(count, 1 / count)
 
     def projected(step):
@@ -52,8 +56,8 @@ def main():
         return np.clip(candidate - step * direction - multiplier * volume_gradient, .001, 1.)
 
     def constraint(step):
-        metrics, _, _ = model.evaluate(h @ projected(step), measure="maximum_principal")
-        return metrics["ks"] + shift - (148. - 1e-5)
+        metrics, _, _ = model.evaluate(np.minimum(h @ projected(step), 1.), measure=measure)
+        return sign * (metrics["ks"] + sign * shift - bound) + 1e-5
 
     if constraint(0) <= 0:
         raise ValueError("expected an infeasible candidate")
@@ -62,9 +66,9 @@ def main():
         upper *= 2
     step = brentq(constraint, 0., upper, xtol=1e-14)
     raw = projected(step)
-    initial, _, _ = model.evaluate(h @ np.full(count, .4), measure="maximum_principal")
-    diagnostic, _ = stationarity(raw, model, h, initial["compliance"], 148., 147.43696540517863)
-    if diagnostic["volume_fraction"] > .4+1e-9 or diagnostic["conservative_ks"] > 148:
+    initial, _, _ = model.evaluate(h @ np.full(count, .4), measure=measure)
+    diagnostic, _ = stationarity(raw, model, h, initial["compliance"], bound, stress_scale, measure)
+    if diagnostic["volume_fraction"] > .4+1e-9 or sign*(diagnostic["conservative_ks"]-bound) > 0:
         raise ValueError("repaired design is infeasible")
     args.output.mkdir(parents=True, exist_ok=True)
     with (args.output / "design.csv").open("w", newline="") as stream:
@@ -72,7 +76,7 @@ def main():
         writer.writerow(["active_design_index", "design_value"])
         writer.writerows(enumerate(raw))
     result = dict(projected_gradient_step=step, maximum_design_change=float(abs(raw-candidate).max()),
-                  target_ks=148.-1e-5, diagnostic=diagnostic)
+                  target_ks=bound-sign*1e-5, diagnostic=diagnostic)
     (args.output / "summary.json").write_text(json.dumps(result, indent=2)+"\n")
     print(json.dumps(result, indent=2))
 

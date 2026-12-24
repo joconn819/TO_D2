@@ -12,17 +12,19 @@ from l_bracket_stress_optimization import density_filter
 from l_bracket_stress_reference import LBracket
 
 
-def evaluate(raw, model, h, objective_scale, bound=31.10341468019609, stress_scale=25.):
+def evaluate(raw, model, h, objective_scale, bound=31.10341468019609, stress_scale=25.,
+             measure="maximum_principal"):
     if (raw.shape != (len(model.origins),) or np.any(~np.isfinite(raw)) or
         np.any(raw < .001) or np.any(raw > 1)):
         raise ValueError("invalid raw design")
-    rho = h @ raw
-    metrics, stress, compliance = model.evaluate(rho, measure="maximum_principal")
-    conservative_ks = metrics["ks"] + np.log(model.sample.sum()) / 2
+    rho = np.minimum(h @ raw, 1.)
+    sign = 1 if measure == "maximum_principal" else -1
+    metrics, stress, compliance = model.evaluate(rho, measure=measure)
+    conservative_ks = metrics["ks"] + sign * np.log(model.sample.sum()) / 2
     constraints = np.array([rho.mean() / .4 - 1,
-                            (conservative_ks - bound) / stress_scale])
+                            sign * (conservative_ks - bound) / stress_scale])
     gradients = np.column_stack((h.T @ (np.ones(len(raw)) / (len(raw) * .4)),
-                                 h.T @ stress / stress_scale))
+                                 sign * (h.T @ stress) / stress_scale))
     objective_gradient = (h.T @ compliance) / objective_scale
 
     def residual(multipliers):
@@ -36,7 +38,9 @@ def evaluate(raw, model, h, objective_scale, bound=31.10341468019609, stress_sca
     lagrangian = objective_gradient + gradients @ multipliers
     projected = raw - np.clip(raw - lagrangian, .001, 1.)
     return dict(compliance=metrics["compliance"], volume_fraction=float(rho.mean()),
-                conservative_ks=float(conservative_ks), sampled_maximum=metrics["sampled_maximum"],
+                conservative_ks=float(conservative_ks),
+                **{("sampled_maximum" if sign > 0 else "sampled_minimum"):
+                   metrics["sampled_maximum" if sign > 0 else "sampled_minimum"]},
                 state_residual=metrics["free_residual"], scaled_constraints=constraints.tolist(),
                 multipliers=multipliers.tolist(), projected_stationarity_inf=float(abs(projected).max()),
                 projected_stationarity_l2=float(np.linalg.norm(projected)),

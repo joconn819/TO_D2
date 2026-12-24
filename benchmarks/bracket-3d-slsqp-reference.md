@@ -33,3 +33,27 @@ respectively, one thread and a 4 GiB process memory cap. The
 histories, the repaired design and the native response audit.
 Run `python3 benchmarks/check_bracket_3d_slsqp.py ARCHIVE` to check the
 saved native responses against independent reanalysis.
+
+## Minimum-principal case
+
+The same two-call protocol with `--mode minimum` starts from
+`cases/l-bracket-3d-min-principal-stress-start.csv`. Both calls reached
+300 iterations. The second call returned conservative KS −125.50182,
+outside the −125.5 lower bound. Projected-gradient repair changed raw
+density by at most 1.07e−4. The repaired design has compliance
+1900.4563, volume 0.39999918, KS −125.49999 and sampled minimum
+−123.98576. Its projected stationarity infinity norm is 8.35e−4.
+Both native builds reproduce KS within 2.46e−10 absolute.
+
+```sh
+python3 benchmarks/solve_bracket_3d_slsqp.py \
+  cases/l-bracket-3d-min-principal-stress-start.csv OUT1 --mode minimum
+python3 benchmarks/solve_bracket_3d_slsqp.py OUT1/design.csv OUT2 --mode minimum
+python3 benchmarks/repair_bracket_3d_feasibility.py OUT2/design.csv OUT3 --mode minimum
+python3 benchmarks/check_bracket_3d_slsqp.py ARCHIVE --mode minimum
+```
+
+The [minimum-principal archive](../docs/assets/data/bracket-slsqp-min-3d-20261224/)
+records both iteration-limited histories and the repaired fixed-design
+checks. The solver clips filtered densities at 1 to remove summation
+roundoff at the upper bound.
