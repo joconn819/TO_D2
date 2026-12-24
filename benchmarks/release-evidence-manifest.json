@@ -32,6 +32,10 @@
       "bytes": 2526,
       "sha256": "f22676a9092cd9adc20de7dbd38cda9569af92f3a2c7d3be79aaa5793e179dbf"
     },
+    "benchmarks/bridge-source-pilot.md": {
+      "bytes": 1941,
+      "sha256": "30e44407a30ad7e21553582876120daf3064b4b0b5d02c861a8d42d625ef3b82"
+    },
     "benchmarks/bridge-topology-reference.md": {
       "bytes": 8554,
       "sha256": "d4eec7b89fcb5c321a3f82e8a1718059650835b2e8baa39865b63bc3b2bb569a"
@@ -4099,6 +4103,14 @@
     "docs/assets/data/bridge-reference-20261216/native-3d-run/bridge-local-elasticity-3d.resolved.json": {
       "bytes": 2268,
       "sha256": "df3b97c3238968d99244b3df7f9d1833966f70751ff71c1dcb94c76218d48a35"
+    },
+    "docs/assets/data/bridge-source-pilot-20261224/results.json": {
+      "bytes": 135951,
+      "sha256": "07e37b1ae838a49f86a72eca13d851b5e638bbb9840aab54cc76cdcc30ebcb94"
+    },
+    "docs/assets/data/bridge-source-pilot-20261224/time.txt": {
+      "bytes": 862,
+      "sha256": "9f53ff4aef0292a0545a9881ad5be7350d965ddeecfcfc0d86af4bce437baef5"
     },
     "docs/assets/data/bridge-volume-repair-20261224/results.json": {
       "bytes": 44803,
@@ -12330,5 +12342,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "8c827abe15a2f3441dc2b26ce7981ca921823ea274fbd4208296e4c37d6d7927"
+  "spec_sha256": "61dd96baa8cfb317d06f98dfb44ad7085145b9add2cb88a18894d904db6d27bf"
 }

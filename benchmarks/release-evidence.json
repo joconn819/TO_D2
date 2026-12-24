@@ -1531,6 +1531,16 @@
       "reproduce": "See prismatic-cantilever-3d.md",
       "limits": "100 updates; 3600 s; 4 GiB; one thread",
       "source_revision": "8c663ec9 plus new case input"
+    },
+    {
+      "run_id": "bridge-source-pilot-20261224",
+      "cases": [],
+      "report": "benchmarks/bridge-source-pilot.md",
+      "artifacts": "docs/assets/data/bridge-source-pilot-20261224",
+      "classification": "bounded-source-aligned-pilot",
+      "reproduce": "See bridge-source-pilot.md",
+      "limits": "10 updates per stage; 3600 s; 4 GiB; one thread",
+      "source_revision": "Pilot script in this revision"
     }
   ]
 }

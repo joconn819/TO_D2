@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — source-aligned bridge pilot.** The
+[quarter-domain pilot](benchmarks/bridge-source-pilot.md) uses the cited slab,
+supports, volume, filter radius and penalty sequence on a bounded rectilinear
+mesh. Full-domain symmetry, derivative and final-state checks pass. All six
+stages reach their 10-update caps. Published topology and convergence
+qualification remain open.
+
 **December 24 checkpoint — prismatic mesh ladder.** A third fixed-filter
 3D cantilever grid passes independent Q1 response, residual and volume
 checks. Its 100-update cap leaves change 0.04676, so 2.D.3 optimized
