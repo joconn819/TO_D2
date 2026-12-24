@@ -1,0 +1,93 @@
+{
+  "physics": "heat",
+  "benchmark": "volume_to_sink",
+  "formulation": "NAND",
+  "optimizer": "MMA",
+  "linear_solver": "SparseDirectUMFPACK",
+  "operator_representation": "assembled",
+  "backend": "serial",
+  "material": {
+    "thermal_conductivity": 1.0
+  },
+  "load": {
+    "heat_source": 1.0,
+    "source_regions": [
+      {
+        "name": "corner-source",
+        "bounds": {
+          "x": [
+            0.75,
+            1.0
+          ],
+          "y": [
+            0.75,
+            1.0
+          ],
+          "z": [
+            0.75,
+            1.0
+          ]
+        },
+        "intensity": 16.0
+      }
+    ],
+    "sink_patch_3d": {
+      "face": "x_min",
+      "ranges": {
+        "y": [
+          0.0,
+          1.0
+        ],
+        "z": [
+          0.0,
+          1.0
+        ]
+      }
+    }
+  },
+  "response": {
+    "type": "thermal_compliance"
+  },
+  "realization": {
+    "enabled": false
+  },
+  "outputs": {
+    "directory": "results",
+    "density_field": "final"
+  },
+  "name": "heat-mean-active-3d",
+  "dimension": 3,
+  "mesh": {
+    "type": "generated_box",
+    "nx": 12,
+    "ny": 12,
+    "nz": 12,
+    "width": 1.0,
+    "height": 1.0,
+    "depth": 1.0
+  },
+  "constraints": [
+    {
+      "type": "mean_temperature",
+      "upper_bound": 3.04,
+      "scale": 6.97802451644696,
+      "region": {
+        "name": "corner",
+        "x_min": 0.75,
+        "x_max": 1.0,
+        "y_min": 0.75,
+        "y_max": 1.0,
+        "z_min": 0.75,
+        "z_max": 1.0
+      }
+    }
+  ],
+  "optimization": {
+    "volume_fraction": 0.4,
+    "iterations": 120,
+    "filter_radius": 0.25,
+    "move_limit": 0.1,
+    "change_tolerance": 0.0,
+    "initial_design_file": "../docs/assets/data/heat-mean-active-3d-20261224/intermediate/heat-mean-active-3d-intermediate.design.json"
+  }
+}

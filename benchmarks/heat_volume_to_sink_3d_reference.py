@@ -192,6 +192,30 @@ def solve(case: dict, density: np.ndarray, material_scales=None, solid_mask=None
     matrix.sum_duplicates()
     rhs = np.zeros(dof_count, dtype=np.float64)
     cell_loads = np.tile(element_load, (node_ids.shape[0], 1))
+    response_weights = np.zeros_like(cell_loads)
+    regions = load_spec.get("source_regions", [])
+    constraints = [c for c in case.get("constraints", [])
+                   if c.get("type") == "mean_temperature"]
+    for xi in _GAUSS:
+        for eta in _GAUSS:
+            for zeta in _GAUSS:
+                point = np.array((xi, eta, zeta))
+                normalized = (cells + point) / np.array((nx, ny, nz))
+                shape = np.prod(np.where(_CORNERS, point, 1 - point), axis=1)
+                weight = dx * dy * dz / 8
+                for region in regions:
+                    bounds = np.array([region["bounds"][axis] for axis in "xyz"])
+                    selected = np.all((normalized >= bounds[:, 0]) &
+                                      (normalized <= bounds[:, 1]), axis=1)
+                    cell_loads[selected] += float(region["intensity"]) * shape * weight
+                for index, constraint in enumerate(constraints):
+                    if index:
+                        raise ValueError("reference supports one mean-temperature constraint")
+                    region = constraint["region"]
+                    lower = np.array([region[axis + "_min"] for axis in "xyz"])
+                    upper = np.array([region[axis + "_max"] for axis in "xyz"])
+                    selected = np.all((normalized >= lower) & (normalized <= upper), axis=1)
+                    response_weights[selected] += shape * weight
     if solid_mask is not None:
         cell_loads *= solid_mask.ravel()[:, None]
     np.add.at(rhs, node_ids.ravel(), cell_loads.ravel())
@@ -239,6 +263,14 @@ def solve(case: dict, density: np.ndarray, material_scales=None, solid_mask=None
         "relative_free_residual": free_residual,
         "relative_heat_imbalance": heat_imbalance,
     }
+    if constraints:
+        volume = float(response_weights.sum())
+        if volume <= 0:
+            raise ValueError("mean-temperature region contains no quadrature points")
+        mean = float(np.sum(response_weights * temperature[node_ids]) / volume)
+        result["mean_temperature"] = mean
+        result["normalized_response_residual"] = (
+            mean - constraints[0]["upper_bound"]) / constraints[0]["scale"]
 
     if with_gradient:
         energy = np.einsum("ij,jk,ik->i", temperature[node_ids], element, temperature[node_ids])

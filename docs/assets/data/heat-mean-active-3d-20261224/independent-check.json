@@ -1,0 +1,136 @@
+{
+  "baseline": {
+    "mean_temperature": 3.1463761273033457,
+    "normalized_response_residual": -13.87980561610468,
+    "reference_compliance": 3.4297363677840638,
+    "compliance_absolute_gap": 8.399092976674183e-09,
+    "response_residual_absolute_gap": 2.399394460894655e-09,
+    "relative_free_residual": 3.3540349080111667e-14,
+    "relative_heat_imbalance": 7.993605777301127e-15,
+    "native_kkt": {
+      "method": "projected_nonnegative_least_squares",
+      "estimated": true,
+      "converged": false,
+      "constraint_order": [
+        "volume_fraction",
+        "response_constraint"
+      ],
+      "inequality_multipliers": [
+        7.390873319069494,
+        0
+      ],
+      "primal_infeasibility": 0,
+      "dual_infeasibility": 0,
+      "complementarity": 0.00020668663378891166,
+      "normalized_complementarity": 0.007632163787629003,
+      "projected_stationarity": 0.0006019654423965234,
+      "normalized_projected_stationarity": 0.02222833071806162,
+      "bound_infeasibility": 0,
+      "multiplier_fit_residual": 0.022228330718061684,
+      "free_variables": 116,
+      "active_lower_bounds": 965,
+      "active_upper_bounds": 647
+    }
+  },
+  "intermediate": {
+    "mean_temperature": 3.0963671788782765,
+    "normalized_response_residual": -1.2847716533352975e-06,
+    "reference_compliance": 3.4090207427786896,
+    "compliance_absolute_gap": 3.6342711062786748e-09,
+    "response_residual_absolute_gap": 4.5119197009085985e-10,
+    "relative_free_residual": 3.456846946859728e-14,
+    "relative_heat_imbalance": 6.394884621840902e-15,
+    "native_kkt": {
+      "method": "projected_nonnegative_least_squares",
+      "estimated": true,
+      "converged": false,
+      "constraint_order": [
+        "volume_fraction",
+        "response_constraint"
+      ],
+      "inequality_multipliers": [
+        7.337317174068897,
+        0.0998175978138492
+      ],
+      "primal_infeasibility": 0,
+      "dual_infeasibility": 0,
+      "complementarity": 7.148688355720815e-05,
+      "normalized_complementarity": 0.0025695854491276727,
+      "projected_stationarity": 0.0007368696074537876,
+      "normalized_projected_stationarity": 0.026486668980365037,
+      "bound_infeasibility": 0,
+      "multiplier_fit_residual": 0.026486668980365044,
+      "free_variables": 65,
+      "active_lower_bounds": 1001,
+      "active_upper_bounds": 662
+    }
+  },
+  "serial": {
+    "mean_temperature": 3.0399888087733435,
+    "normalized_response_residual": -1.6037815043663903e-06,
+    "reference_compliance": 3.382927061255131,
+    "compliance_absolute_gap": 2.3869795029440866e-10,
+    "response_residual_absolute_gap": 1.317375129897712e-09,
+    "relative_free_residual": 3.559327814196648e-14,
+    "relative_heat_imbalance": 7.105427357601002e-15,
+    "native_kkt": {
+      "method": "projected_nonnegative_least_squares",
+      "estimated": true,
+      "converged": false,
+      "constraint_order": [
+        "volume_fraction",
+        "response_constraint"
+      ],
+      "inequality_multipliers": [
+        7.2061240445561285,
+        0.2642783067076122
+      ],
+      "primal_infeasibility": 0,
+      "dual_infeasibility": 0,
+      "complementarity": 6.525371219001912e-05,
+      "normalized_complementarity": 0.0023542290319313866,
+      "projected_stationarity": 0.0005944452696738023,
+      "normalized_projected_stationarity": 0.021446447486161587,
+      "bound_infeasibility": 0,
+      "multiplier_fit_residual": 0.0214464474861616,
+      "free_variables": 58,
+      "active_lower_bounds": 996,
+      "active_upper_bounds": 674
+    }
+  },
+  "cuda": {
+    "mean_temperature": 3.0399888087733435,
+    "normalized_response_residual": -1.6037815043663903e-06,
+    "reference_compliance": 3.382927061255131,
+    "compliance_absolute_gap": 2.3869795029440866e-10,
+    "response_residual_absolute_gap": 1.317375129897712e-09,
+    "relative_free_residual": 3.559327814196648e-14,
+    "relative_heat_imbalance": 7.105427357601002e-15,
+    "native_kkt": {
+      "method": "projected_nonnegative_least_squares",
+      "estimated": true,
+      "converged": false,
+      "constraint_order": [
+        "volume_fraction",
+        "response_constraint"
+      ],
+      "inequality_multipliers": [
+        7.2061240445561285,
+        0.2642783067076122
+      ],
+      "primal_infeasibility": 0,
+      "dual_infeasibility": 0,
+      "complementarity": 6.525371219001912e-05,
+      "normalized_complementarity": 0.0023542290319313866,
+      "projected_stationarity": 0.0005944452696738023,
+      "normalized_projected_stationarity": 0.021446447486161587,
+      "bound_infeasibility": 0,
+      "multiplier_fit_residual": 0.0214464474861616,
+      "free_variables": 58,
+      "active_lower_bounds": 996,
+      "active_upper_bounds": 674
+    }
+  },
+  "serial_cuda_max_density_gap": 0.0,
+  "serial_cuda_max_objective_history_gap": 8.881784197001252e-16
+}

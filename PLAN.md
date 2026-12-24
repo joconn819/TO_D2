@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.D.5 3D active heat response.** A staged 12³ localized-source case reaches the 3.04 mean cap on both backends. Independent Q1 checks pass, with fitted response multiplier 0.264. Normalized stationarity remains 0.02145 and all stages hit their update caps. See the [3D report](benchmarks/heat-mean-active-3d.md).
+
 **December 24 checkpoint — Stage 8.D.5 active heat response.** A skewed
 source and local mean-temperature cap produce a binding 2D response at
 4.6 on both backends. Independent Q1 checks pass, with a fitted response
