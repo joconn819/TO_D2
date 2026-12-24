@@ -17,8 +17,8 @@
       "sha256": "05aaf9ab458bec75deaea92f9703a91739c5de912a58af74091c6f1e1e412286"
     },
     "benchmarks/bracket-extended-stress.md": {
-      "bytes": 3101,
-      "sha256": "a2ffce3f7819bd1e5cc793c44cc723f9bc6de235448be0f21939548af71312cc"
+      "bytes": 4095,
+      "sha256": "86f3796c4c6657593d04db9c547a795b4276c452dbc2825a57df47cad2fc6e36"
     },
     "benchmarks/bracket-sampled-peak.md": {
       "bytes": 1479,
@@ -1315,6 +1315,18 @@
     "docs/assets/data/bracket-conservative-40-20261224/minimum-serial/l-bracket-3d-minimum-principal-40-conservative.volumes.json": {
       "bytes": 349,
       "sha256": "6e1842278a6445b7be0613ef77b7b4562066eddef752240377b4eff6fe236fb6"
+    },
+    "docs/assets/data/bracket-fixed-2d-74-20261224/audit.json": {
+      "bytes": 568,
+      "sha256": "4fba9cf8ae422393a2ad05102e4f380056c2deb3ebd08fe2fb022aec0306419e"
+    },
+    "docs/assets/data/bracket-fixed-2d-74-20261224/design.json": {
+      "bytes": 5183,
+      "sha256": "9d903f3461dec7767a3a8b884985c415ef25f7292fabc66ef5723cb7d76ac271"
+    },
+    "docs/assets/data/bracket-fixed-2d-74-20261224/gradients.csv": {
+      "bytes": 36561,
+      "sha256": "bcfa0b93b6a856c3830ec03be468b9b926cb3e1ad6ae8c3db5fdba4ae533b615"
     },
     "docs/assets/data/bracket-ks-20261224/audit.json": {
       "bytes": 874,
@@ -8910,5 +8922,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "e02c6a8c5c8f4be9395222d2b317d7050c2f35349ad6219c748bc7988d0803c2"
+  "spec_sha256": "1856c4d0025351e5f8e799a2e52e23558592228407df479a9f9c948f89e107c3"
 }

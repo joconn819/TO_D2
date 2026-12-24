@@ -64,3 +64,25 @@ OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_principal_2d_40.py \
 
 The [tight-tolerance archive](../docs/assets/data/bracket-tight-2d-100-20261224/)
 contains the two histories and independent audit.
+
+## 2D fixed-design gradient check
+
+The raw Serial design after 74 updates of the tight-tolerance case was
+replayed with zero updates on both builds. An independent Q1 solve and
+filter transpose give stress-gradient relative errors of 2.01e−11 or
+less and compliance-gradient errors of 1.47e−12 or less. The two native
+stress gradients differ by 1.10e−12 relative. This checks one shared
+design. It does not establish agreement at every candidate or explain
+the trajectory divergence.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 TOPD2_ELASTICITY_COLORING=1
+python3 benchmarks/check_bracket_2d_fixed_design.py \
+  docs/assets/data/bracket-fixed-2d-74-20261224/design.json OUT \
+  --serial SERIAL/topd2 --cuda CUDA/topd2
+```
+
+The [fixed-design archive](../docs/assets/data/bracket-fixed-2d-74-20261224/)
+contains the restartable raw design, all cell gradients and the audit.
+The source case is the tight maximum-principal case with its iteration
+limit set to 74 and `--raw-design-output` enabled.

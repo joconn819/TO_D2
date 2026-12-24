@@ -1,0 +1,18 @@
+{
+  "serial": {
+    "compliance_relative": 5.654479738163012e-13,
+    "ks_relative": 4.917426359166825e-13,
+    "stress_gradient_relative": 2.009324578335752e-11,
+    "compliance_gradient_relative": 1.4680043281734417e-12
+  },
+  "cuda": {
+    "compliance_relative": 5.665615475065302e-13,
+    "ks_relative": 4.940271545504418e-13,
+    "stress_gradient_relative": 2.0025370632534003e-11,
+    "compliance_gradient_relative": 1.4665705623471665e-12
+  },
+  "backend_gradient_relative": {
+    "stress": 1.091491814452531e-12,
+    "compliance": 1.1813692304911592e-14
+  }
+}

@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**2D shared-design gradient check.** [The saved update-74 design](benchmarks/bracket-extended-stress.md) matches independent stress gradients within 2.01e−11 on both builds. The source of trajectory drift remains open.
+
 **2D stress solver tolerance.** [The tighter solve](benchmarks/bracket-extended-stress.md) reduces the 100-update density gap to 0.00479. Both bounds pass independent reanalysis. Trajectory parity remains open.
 
 **2D stress line-search diagnostic.** [Candidate traces](benchmarks/bracket-extended-stress.md) locate the first different accepted step at update 75. Each traced history reproduces its original run. The source of earlier response differences remains open.
