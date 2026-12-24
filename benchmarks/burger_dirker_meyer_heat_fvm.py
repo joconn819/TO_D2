@@ -12,8 +12,8 @@ from scipy.sparse.linalg import LinearOperator, cg
 
 class Cube:
     def __init__(self, n, ratio=500., sink_width=.1):
-        if n not in (10, 20, 40, 50) or ratio <= 1:
-            raise ValueError("reference is bounded to 10³, 20³, 40³ or 50³ cells and ratio > 1")
+        if n not in (10, 20, 40, 50, 60, 80) or ratio <= 1:
+            raise ValueError("unsupported bounded reference grid")
         self.n, self.ratio, self.h = n, ratio, 1/n
         ids = np.arange(n**3).reshape(n, n, n)
         self.size = n**3
@@ -198,7 +198,7 @@ def run(n, updates, optimizer="projected"):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--grid", type=int, choices=(10, 20, 40, 50), default=10)
+    parser.add_argument("--grid", type=int, choices=(10, 20, 40, 50, 60), default=10)
     parser.add_argument("--updates", type=int, default=60)
     parser.add_argument("--optimizer", choices=("projected", "mma"), default="projected")
     parser.add_argument("--output", type=Path, required=True)

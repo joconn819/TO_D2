@@ -1,6 +1,6 @@
 # TO_D2 development plan
 
-**December 24 checkpoint — source-based heat cross-check.** The 50³ finite-volume MMA reference completes under the memory cap. A separate Q1 comparison passes analytical and balance checks but differs by 78.5% at 20³ and 33.9% at 40³ for a uniform design. The small sink remains underresolved. See the [study](benchmarks/burger-dirker-meyer-heat.md).
+**December 24 checkpoint — source-based heat cross-check.** The 50³ finite-volume MMA reference completes under the memory cap. A separate Q1 comparison passes analytical and balance checks but differs by 78.5%, 33.9%, 21.6% and 15.8% at 20³, 40³, 60³ and 80³ for a uniform design. The small sink remains underresolved. See the [study](benchmarks/burger-dirker-meyer-heat.md).
 
 **December 24 checkpoint — published 3D heat formulation.** A bounded independent finite-volume reference implements Burger–Dirker–Meyer conductivity and design-dependent generation, with adjoint and analytical checks on 10³ and 20³ grids. A 50³ moving-asymptote run completes in 49.2 s under the 4 GiB cap. Projected-gradient and separable moving-asymptote runs use 60 updates and a 1-to-3 penalty ramp. The manuscript uses MMA and 50³, so reproduction and native design-dependent source support remain open. See the [reference](benchmarks/burger-dirker-meyer-heat.md).
 

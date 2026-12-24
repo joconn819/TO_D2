@@ -33,7 +33,8 @@ An independent Q1 comparison on fixed 20³ fields matches total generated
 heat and passes equilibrium. The mean temperatures differ substantially.
 For the uniform field the FV and Q1 means are 3.87464 and 2.17124, a
 78.5% difference relative to Q1. At 40³ they are 3.23688 and 2.41680,
-a 33.9% difference. For the 20³ MMA field the difference is 47.5%.
+a 33.9% difference. The differences at 60³ and 80³ are 21.6% and
+15.8%. For the 20³ MMA field the difference is 47.5%.
 The small sink is poorly resolved at these sizes and the two boundary
 discretizations differ. These results do not qualify cross-method
 agreement. A finer fixed-field study is needed.
@@ -42,6 +43,9 @@ Run `python3 benchmarks/check_burger_dirker_meyer_q1.py` to reproduce
 the [comparison](../docs/assets/data/burger-dirker-meyer-20261224/q1-comparison.json).
 The full-face manufactured case checks both methods against their
 cell-centered and nodal Q1 analytical discrete values.
+Add `--extended` to include the 60³ and 80³ uniform fields. The
+[extended record](../docs/assets/data/burger-dirker-meyer-20261224/q1-comparison-extended.json)
+used 1.75 GiB peak RSS under the 4 GiB cap.
 
 The [run archive](../docs/assets/data/burger-dirker-meyer-20261224/)
 contains histories and final densities. With NumPy and SciPy, run

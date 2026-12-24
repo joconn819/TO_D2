@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare fixed Burger–Dirker–Meyer fields using independent FV and Q1 solves."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -13,6 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--extended", action="store_true", help="include a 60³ fixed-field check")
+    args = parser.parse_args()
     archive = ROOT / "docs/assets/data/burger-dirker-meyer-20261224"
     record = json.loads((archive / "mma-grid-20.json").read_text())
     case = {
@@ -52,20 +56,21 @@ def main():
                              generated_heat=fv["generated_heat"],
                              q1_balance=q1["relative_heat_imbalance"],
                              fvm_balance=fv["relative_balance"])
-    n = 40
-    density = np.full((n,)*3, .1)
-    mean, _, fv = Cube(n).evaluate(density.ravel(), 3.)
-    fine_case = dict(case, mesh=dict(case["mesh"], nx=n, ny=n, nz=n))
-    q1 = solve(fine_case, density, cell_sources=1-density**3,
-               linear_solver="cg_jacobi")
-    assert abs(fv["generated_heat"]-q1["total_heat_input"]) < 1e-10
-    assert q1["relative_heat_imbalance"] < 1e-9
-    assert q1["relative_free_residual"] < 1e-9
-    results["uniform_40"] = dict(fvm_mean=mean, q1_mean=q1["mean_temperature"],
-        relative_mean_gap=abs(mean-q1["mean_temperature"])/q1["mean_temperature"],
-        generated_heat=fv["generated_heat"], q1_balance=q1["relative_heat_imbalance"],
-        fvm_balance=fv["relative_balance"])
-    (archive / "q1-comparison.json").write_text(json.dumps(results, indent=2) + "\n")
+    for n in ((40, 60, 80) if args.extended else (40,)):
+        density = np.full((n,)*3, .1)
+        mean, _, fv = Cube(n).evaluate(density.ravel(), 3.)
+        fine_case = dict(case, mesh=dict(case["mesh"], nx=n, ny=n, nz=n))
+        q1 = solve(fine_case, density, cell_sources=1-density**3,
+                   linear_solver="cg_jacobi")
+        assert abs(fv["generated_heat"]-q1["total_heat_input"]) < 1e-10
+        assert q1["relative_heat_imbalance"] < 1e-9
+        assert q1["relative_free_residual"] < 1e-9
+        results[f"uniform_{n}"] = dict(fvm_mean=mean, q1_mean=q1["mean_temperature"],
+            relative_mean_gap=abs(mean-q1["mean_temperature"])/q1["mean_temperature"],
+            generated_heat=fv["generated_heat"], q1_balance=q1["relative_heat_imbalance"],
+            fvm_balance=fv["relative_balance"])
+    name = "q1-comparison-extended.json" if args.extended else "q1-comparison.json"
+    (archive / name).write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))
 
 
