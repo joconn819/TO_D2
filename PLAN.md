@@ -1279,6 +1279,14 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 5.B solver diagnostic.** The 3D portable
+bracket accepts CG tolerance and iteration controls. Tightening to 1e−12
+leaves the first cross-backend compliance gap above 1e−6 at update 9.
+Both fixed-field gradients agree with independent Q1 within 7.1e−10 in
+relative norm. Both builds pass focused tests. [The report](benchmarks/bracket-device-principal.md)
+records the evidence. The trajectory divergence remains unexplained.
+
+
 **December 24 checkpoint — Stage 5 2D principal constraints.** Four
 40-update plane-stress bracket runs pass independent Q1 checks and backend
 trajectory parity. Normalized KS is feasible while sampled extremes exceed

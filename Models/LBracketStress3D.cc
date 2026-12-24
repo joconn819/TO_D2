@@ -37,11 +37,17 @@ namespace topd2
     dealii::AffineConstraints<double> constraints;
     std::vector<unsigned int> index;
     std::unique_ptr<PortableElasticityQ1<3>> portable;
+    double solver_tolerance;
+    unsigned int solver_max_iterations;
     static constexpr double nu = .25, mu = 1/(2*(1+nu));
     static constexpr double lambda = nu/((1+nu)*(1-2*nu));
 
-    Impl(const unsigned int n, const unsigned int nz, const bool portable_matrix_free)
+    Impl(const unsigned int n, const unsigned int nz, const bool portable_matrix_free,
+         const double tolerance, const unsigned int max_iterations)
+      : solver_tolerance(tolerance), solver_max_iterations(max_iterations)
     {
+      if (!std::isfinite(tolerance) || tolerance <= 0 || tolerance >= 1 || max_iterations == 0)
+        throw std::invalid_argument("invalid 3D bracket solver controls");
       using namespace dealii;
       if (n < 20 || n > 100 || n % 20 || nz == 0 || nz > 10000 ||
           static_cast<unsigned long long>(n) * n * nz > 21600)
@@ -92,8 +98,9 @@ namespace topd2
   };
 
   LBracketStress3DEvaluator::LBracketStress3DEvaluator(
-    const unsigned int n, const unsigned int nz, const bool portable)
-    : impl(std::make_unique<Impl>(n, nz, portable))
+    const unsigned int n, const unsigned int nz, const bool portable,
+    const double tolerance, const unsigned int max_iterations)
+    : impl(std::make_unique<Impl>(n, nz, portable, tolerance, max_iterations))
   {}
 
   LBracketStress3DEvaluator::~LBracketStress3DEvaluator() = default;
@@ -211,7 +218,8 @@ namespace topd2
     const int stress_mode = measure == LBracketStressMeasure::von_mises ? 0 :
       (measure == LBracketStressMeasure::maximum_principal ? 1 : 2);
     if (portable)
-      result.relative_residual = portable->solve(rhs, solution, 1e-10, 10000, true, !device_stress);
+      result.relative_residual = portable->solve(rhs, solution, impl->solver_tolerance,
+        impl->solver_max_iterations, true, !device_stress);
     else
       result.relative_residual = solve_linear_system(matrix, rhs, solution,
         LinearSolverType::sparse_direct, LinearSolverOptions{}).relative_residual;
@@ -348,11 +356,12 @@ namespace topd2
     if (portable)
       {
         if (device_stress)
-          portable->solve_saved_rhs(1e-10, 10000, true);
+          portable->solve_saved_rhs(impl->solver_tolerance, impl->solver_max_iterations, true);
         else
           {
             portable->save_state_strains();
-            portable->solve(adjoint_rhs, adjoint, 1e-10, 10000, true, false);
+            portable->solve(adjoint_rhs, adjoint, impl->solver_tolerance,
+                            impl->solver_max_iterations, true, false);
           }
       }
     else

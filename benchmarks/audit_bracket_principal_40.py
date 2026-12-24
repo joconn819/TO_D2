@@ -14,8 +14,9 @@ from compare_l_bracket_stress_3d import read_density
 from l_bracket_stress_reference import LBracket
 
 
-def audit(directory, mode):
-    case = json.loads((ROOT / f"cases/l-bracket-3d-{mode}-principal-40.json").read_text())
+def audit(directory, mode, case_path=None):
+    case_path = case_path or ROOT / f"cases/l-bracket-3d-{mode}-principal-40.json"
+    case = json.loads(case_path.read_text())
     constraint = case["constraints"][0]
     n, nz = case["mesh"]["nx"], case["mesh"]["nz"]
     prefix = directory / case["name"]

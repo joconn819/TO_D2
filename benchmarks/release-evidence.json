@@ -710,6 +710,18 @@
       "reproduce": "See two-dimensional principal constraints at 40 updates in benchmarks/l-bracket-stress-objectives.md",
       "limits": "300 s per run; 4 GiB; one thread; 40 updates",
       "source_revision": "0a2e4178"
+    },
+    {
+      "run_id": "bracket-solver-tolerance",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-tight-10.json"
+      ],
+      "report": "benchmarks/bracket-device-principal.md",
+      "artifacts": "docs/assets/data/bracket-solver-tolerance-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See solver tolerance and fixed-field gradient in benchmarks/bracket-device-principal.md",
+      "limits": "300 s per run; 4 GiB; one thread; 10 updates",
+      "source_revision": "solver-control implementation in this change"
     }
   ]
 }

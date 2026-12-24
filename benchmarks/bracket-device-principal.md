@@ -79,3 +79,32 @@ and comparison can be checked with
 ```sh
 python3 benchmarks/compare_bracket_principal_repeats.py ORIGINAL REPEAT
 ```
+
+### Solver tolerance and fixed-field gradient
+
+The 3D portable pilot now accepts `solver_options.relative_tolerance` and
+`maximum_iterations` for state and adjoint CG. The default remains
+1e−10 and 10000 iterations for this pilot. Tightening to 1e−12 on the
+maximum-principal case did not remove the trajectory discrepancy. Both
+screens first exceeded 1e−6 relative compliance difference at update 9.
+At that update the tight-run difference was 0.00418.
+
+At the same saved Serial physical field, the two portable builds agree
+with independent Q1 reassembly. Relative gradient norm errors are
+7.02e−10 and 6.18e−10 for stress, and below 7.5e−12 for compliance.
+This checks a single fixed field. It does not locate the source of the
+trajectory divergence.
+
+The [diagnostic archive](../docs/assets/data/bracket-solver-tolerance-20261224/)
+contains the tight histories, gradient arrays, comparison and audits.
+Use the original 40-update archive for the fixed input field.
+
+```sh
+field=docs/assets/data/bracket-principal-40-20261224/maximum-serial/l-bracket-3d-maximum-principal-40.density.csv
+for backend in serial cuda; do
+  TOPD2_ELASTICITY_COLORING=1 BUILD_$backend/projection-bin/test_l_bracket_stress_3d \
+    --evaluate-maximum-field "$field" OUT/$backend-gradient.csv >OUT/$backend-field.json
+done
+python3 benchmarks/check_bracket_principal_fixed_field.py "$field" OUT
+python3 benchmarks/compare_bracket_solver_tolerance.py ORIGINAL TIGHT
+```

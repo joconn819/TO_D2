@@ -3,7 +3,10 @@
 #include <Kokkos_Core.hpp>
 
 #include <cmath>
+#include <fstream>
 #include <iomanip>
+#include <sstream>
+#include <string>
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -13,6 +16,49 @@ int main(int argc, char **argv)
   Kokkos::ScopeGuard kokkos(argc, argv);
   try
     {
+      if (argc == 4 && std::string(argv[1]) == "--evaluate-maximum-field")
+        {
+          std::ifstream input(argv[2]);
+          if (!input) throw std::runtime_error("cannot open density field");
+          std::string line;
+          std::getline(input, line);
+          if (line != "x,y,z,design,density")
+            throw std::runtime_error("unexpected density header");
+          std::vector<double> density;
+          std::vector<std::array<double, 3>> centers;
+          while (std::getline(input, line))
+            {
+              for (char &c : line)
+                if (c == ',') c = ' ';
+              std::istringstream row(line);
+              std::array<double, 3> center;
+              double design, physical;
+              if (!(row >> center[0] >> center[1] >> center[2] >> design >> physical))
+                throw std::runtime_error("invalid density row");
+              centers.push_back(center);
+              density.push_back(physical);
+            }
+          const auto result = topd2::evaluate_l_bracket_stress_3d(
+            20, 2, density, 2., true, topd2::LBracketStressMeasure::maximum_principal);
+          for (std::size_t i = 0; i < centers.size(); ++i)
+            for (unsigned int d = 0; d < 3; ++d)
+              if (std::abs(centers[i][d]-result.centers[i][d]) > 1e-10)
+                throw std::runtime_error("density field is not in native cell order");
+          std::ofstream output(argv[3]);
+          if (!output) throw std::runtime_error("cannot write gradient");
+          output << std::setprecision(17) << "stress_gradient,compliance_gradient\n";
+          for (std::size_t i = 0; i < density.size(); ++i)
+            output << result.stress_density_gradient[i] << ','
+                   << result.compliance_density_gradient[i] << '\n';
+          output.close();
+          if (!output) throw std::runtime_error("cannot write gradient");
+          std::cout << std::setprecision(17)
+                    << "{\"ks\":" << result.ks_stress
+                    << ",\"compliance\":" << result.compliance
+                    << ",\"sample_count\":" << result.sample_count
+                    << ",\"residual\":" << result.relative_residual << "}\n";
+          return 0;
+        }
       if (argc > 1 && std::string(argv[1]) == "--principal")
         {
           using namespace topd2;

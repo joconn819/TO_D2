@@ -9,8 +9,8 @@
       "sha256": "8ab5e152501fe97f079d8f8fbfe4579702644f961dd678815ee76b04d68dcbac"
     },
     "benchmarks/bracket-device-principal.md": {
-      "bytes": 3938,
-      "sha256": "c59a4129f5b0f80db81807237695ea757dbfeec5d73651d5eeb163b36c19f166"
+      "bytes": 5397,
+      "sha256": "24ba0c99178401a702882ea8aa07ac7118a67aded70b141070dee63e74b1652f"
     },
     "benchmarks/bridge-topology-reference.md": {
       "bytes": 6558,
@@ -235,6 +235,10 @@
     "cases/l-bracket-3d-maximum-principal-pilot.json": {
       "bytes": 1040,
       "sha256": "4fd6506592129d551ce47b2486339ebbcbf84c3d4b20c3f1100582c056b2203a"
+    },
+    "cases/l-bracket-3d-maximum-principal-tight-10.json": {
+      "bytes": 1126,
+      "sha256": "d9e962b427dc2a2c126320406ce65333d1725156e799891e15dce1ca0f44826f"
     },
     "cases/l-bracket-3d-minimum-principal-40.json": {
       "bytes": 1030,
@@ -1171,6 +1175,90 @@
     "docs/assets/data/bracket-principal-repeat-20261224/maximum-serial/l-bracket-3d-maximum-principal-40.volumes.json": {
       "bytes": 346,
       "sha256": "ec8b4d7d27dc274197f60ce654f140afc9f92daaf89c1d751fa3b2fca96130e6"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/cuda-field.json": {
+      "bytes": 111,
+      "sha256": "e0bcb8c508a595045b72ad72061640699150c7bcbce580a3bafb592ec051d9cf"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/cuda-gradient.csv": {
+      "bytes": 20928,
+      "sha256": "826349dc0240d869dceb4eb995ca9ca91524ddfe3d195cac93895d6e3f4113f5"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/fixed-field-audit.json": {
+      "bytes": 378,
+      "sha256": "03a75b99f25ee381164007dbd08ab3260bc4d4c421e687b5d05e19e557e4b9d3"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-cuda.time": {
+      "bytes": 1287,
+      "sha256": "6b7513e20e25b8a7269be10d6c08f4c22096a10b900645c00c791faee4420465"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-cuda/l-bracket-3d-maximum-principal-tight-10.density.csv": {
+      "bytes": 48646,
+      "sha256": "fa3b4177769b7d8f10050ba4b708b80a153fc3387edfdc56367bd622e3ed3c0f"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-cuda/l-bracket-3d-maximum-principal-tight-10.history.csv": {
+      "bytes": 1230,
+      "sha256": "d9fa015e7fd6f325d2d84627b7cada382fd760e66645363cd7846ade2758ec8a"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-cuda/l-bracket-3d-maximum-principal-tight-10.optimization.json": {
+      "bytes": 849,
+      "sha256": "487c6c1192248362f304f5c98736059ffb28e6708216f0df0915c96deadfd3aa"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-cuda/l-bracket-3d-maximum-principal-tight-10.progress.csv": {
+      "bytes": 1230,
+      "sha256": "d9fa015e7fd6f325d2d84627b7cada382fd760e66645363cd7846ade2758ec8a"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-cuda/l-bracket-3d-maximum-principal-tight-10.resolved.json": {
+      "bytes": 5723,
+      "sha256": "6eb7abb8253ecf4a2e4ee31671b59f089934e30518b1743d936a9feb9742e76b"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-cuda/l-bracket-3d-maximum-principal-tight-10.volumes.json": {
+      "bytes": 346,
+      "sha256": "adb2f44b5ed94e4c4d5f450c97600cdfbb492b2c244071018438e30471afd81d"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-serial.time": {
+      "bytes": 1291,
+      "sha256": "2b8245dd405590f0ae114dd3b4b9788fbf868d9c40188dcb6f9bd0e07e0e9f71"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-serial/l-bracket-3d-maximum-principal-tight-10.density.csv": {
+      "bytes": 48639,
+      "sha256": "accc298d1c6bf61e89d4463b8fe0b144f962a985f7e094629a8f18d7c5c97cbc"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-serial/l-bracket-3d-maximum-principal-tight-10.history.csv": {
+      "bytes": 1229,
+      "sha256": "5e4faba940eccd90f0576cbf354e200050fdb31b4ac36e6ece06bf3b885efac6"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-serial/l-bracket-3d-maximum-principal-tight-10.optimization.json": {
+      "bytes": 855,
+      "sha256": "5e2c681f549bde81f696a06d0a2d2c357bb6eb96ae19dfeb5b56a4d369719022"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-serial/l-bracket-3d-maximum-principal-tight-10.progress.csv": {
+      "bytes": 1229,
+      "sha256": "5e4faba940eccd90f0576cbf354e200050fdb31b4ac36e6ece06bf3b885efac6"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-serial/l-bracket-3d-maximum-principal-tight-10.resolved.json": {
+      "bytes": 5727,
+      "sha256": "a3fa214f9f330146f4e122dcf62d8fc03f29947ba38bbaa18a57d67cd8c46208"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/maximum-serial/l-bracket-3d-maximum-principal-tight-10.volumes.json": {
+      "bytes": 347,
+      "sha256": "bd6c709ae01fa78491fc3d06d5cde4303a64672161e18e3b4c96ec3a165db1a9"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/serial-field.json": {
+      "bytes": 112,
+      "sha256": "cf77fbacf13e4e5227ee8f6ec56bbe5cb9ee244bd44e0e24f27ae1392b1c7ea8"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/serial-gradient.csv": {
+      "bytes": 20910,
+      "sha256": "141017891e1d7e583caee444c5ecaaa39b54eed88ecfe1c57acc94f9ea080d90"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/tight-audit.json": {
+      "bytes": 1277,
+      "sha256": "cff494a3e5fd1c34b5e80fb845c492ff51dca3140f772f9d5ee2d35b6201c92b"
+    },
+    "docs/assets/data/bracket-solver-tolerance-20261224/tolerance-comparison.json": {
+      "bytes": 845,
+      "sha256": "f6c978f363991dfc83c0bdbdb48a8a71d0f3e8bac826c271b41ae8b63368aa18"
     },
     "docs/assets/data/bridge-reference-20261216/2d-comparison.json": {
       "bytes": 295,
@@ -7562,5 +7650,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "1cc98d46fbf20384da103f9dd99f01be06ed134d4cd3abfc4e44d8f6e646fbcf"
+  "spec_sha256": "85cc9268db9237184eccda3c8cd10c51fcd689d5d6006291d70219089f63e55b"
 }

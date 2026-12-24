@@ -24,6 +24,17 @@ class LBracketStress3DCaseTests(unittest.TestCase):
     def test_valid_pilot(self):
         self.assertEqual(self.load()["mesh"]["effective_subdivisions"], [20, 20, 2])
 
+    def test_portable_solver_controls(self):
+        self.case = json.loads(
+            (ROOT / "cases/l-bracket-3d-portable-ks-stress.json").read_text())
+        self.case["solver_options"] = {"relative_tolerance": 1e-12, "maximum_iterations": 500}
+        self.assertEqual(self.load()["solver_options"], self.case["solver_options"])
+        for options in ({"relative_tolerance": 0}, {"relative_tolerance": 1},
+                        {"maximum_iterations": 0}, {"maximum_iterations": True}):
+            self.case["solver_options"] = options
+            with self.assertRaises(CaseConfigError):
+                self.load()
+
     def test_portable_pilot_contract(self):
         self.case = json.loads(
             (ROOT / "cases/l-bracket-3d-portable-ks-stress.json").read_text())

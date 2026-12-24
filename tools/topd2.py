@@ -473,6 +473,9 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             "--backend", backend,
             "--progress-path", str(prefix) + ".progress.csv",
         ]
+        if case["operator_representation"] == "matrix_free":
+            command.extend(["--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
+                            "--solver-max-iterations", str(case["solver_options"]["maximum_iterations"])])
         if stress_objective:
             command.extend(["--stress-objective", "true"])
         else:

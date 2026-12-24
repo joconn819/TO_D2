@@ -24,6 +24,8 @@ namespace topd2
     double ks_parameter = 2;
     bool volume_normalized_log_mean_exp = false;
     bool portable_matrix_free = false;
+    double solver_tolerance = 1e-10;
+    unsigned int solver_max_iterations = 10000;
     LBracketStressMeasure stress_measure = LBracketStressMeasure::von_mises;
     // Minimize maximum stress, or maximize minimum principal stress.
     bool stress_objective = false;

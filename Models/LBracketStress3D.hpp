@@ -29,7 +29,8 @@ namespace topd2
   class LBracketStress3DEvaluator
   {
   public:
-    LBracketStress3DEvaluator(unsigned int n, unsigned int nz, bool portable);
+    LBracketStress3DEvaluator(unsigned int n, unsigned int nz, bool portable,
+                              double tolerance = 1e-10, unsigned int max_iterations = 10000);
     ~LBracketStress3DEvaluator();
     LBracketStress3DResult evaluate(const std::vector<double> &density,
                                     double ks_parameter, LBracketStressMeasure measure);

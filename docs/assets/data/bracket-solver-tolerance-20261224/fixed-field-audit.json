@@ -1,0 +1,14 @@
+{
+  "serial": {
+    "ks": 2.652123422397778e-13,
+    "compliance": 2.2592622305116727e-13,
+    "stress_gradient": 7.018970982476141e-10,
+    "compliance_gradient": 7.423312733318035e-12
+  },
+  "cuda": {
+    "ks": 6.738813243442291e-13,
+    "compliance": 2.312680113569668e-13,
+    "stress_gradient": 6.178164900596442e-10,
+    "compliance_gradient": 7.161141864061353e-12
+  }
+}

@@ -3778,6 +3778,9 @@ namespace
     const std::unordered_map<std::string, std::string> &arguments)
   {
     topd2::LBracketStress3DOptions options;
+    options.solver_tolerance = optional_finite_number(arguments, "--solver-tolerance", options.solver_tolerance);
+    if (arguments.count("--solver-max-iterations"))
+      options.solver_max_iterations = positive_integer(arguments, "--solver-max-iterations");
     options.subdivisions = nonnegative_integer(arguments, "--nx", 20);
     options.depth_subdivisions = nonnegative_integer(arguments, "--nz", 2);
     options.maximum_iterations = nonnegative_integer(arguments, "--iterations", 20);

@@ -1,0 +1,19 @@
+{
+  "density_csv": "/tmp/bracket-principal-tight/maximum-serial/l-bracket-3d-maximum-principal-tight-10.density.csv",
+  "dofs": 2673,
+  "final_compliance": 6014.053598794837,
+  "final_ks_maximum_principal_stress": 147.98597520315118,
+  "history_csv": "/tmp/bracket-principal-tight/maximum-serial/l-bracket-3d-maximum-principal-tight-10.history.csv",
+  "initial_compliance": 8335.098798545461,
+  "initial_ks_maximum_principal_stress": 147.43696540506187,
+  "iterations": 10,
+  "maximum_design_change": 0.0012500000000000289,
+  "normalized_stress_residual": -9.512402001949235e-05,
+  "relative_residual": 1.3294519563955006e-15,
+  "sample_count": 3616,
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "volume_normalized_log_mean_exp",
+  "stress_scale": 147.43696540517863,
+  "stress_upper_bound": 148,
+  "volume_fraction": 0.39935863243745917
+}

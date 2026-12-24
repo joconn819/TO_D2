@@ -29,7 +29,9 @@ namespace topd2
           (options.stress_objective || options.stress_measure != LBracketStressMeasure::von_mises ||
            options.stress_bound > 0) &&
           std::isfinite(options.stress_scale) && options.stress_scale > 0 &&
-          std::isfinite(options.ks_parameter) && options.ks_parameter > 0))
+          std::isfinite(options.ks_parameter) && options.ks_parameter > 0 &&
+          std::isfinite(options.solver_tolerance) && options.solver_tolerance > 0 &&
+          options.solver_tolerance < 1 && options.solver_max_iterations > 0))
       throw std::invalid_argument("invalid 3D L-bracket optimization options");
     const std::size_t count = static_cast<std::size_t>(options.subdivisions) *
       options.subdivisions * options.depth_subdivisions * 16 / 25;
@@ -37,7 +39,8 @@ namespace topd2
     result.design.assign(count, options.volume_fraction);
     result.density = result.design;
     LBracketStress3DEvaluator evaluator(options.subdivisions, options.depth_subdivisions,
-                                        options.portable_matrix_free);
+                                        options.portable_matrix_free, options.solver_tolerance,
+                                        options.solver_max_iterations);
     result.final = evaluator.evaluate(result.density, options.ks_parameter, options.stress_measure);
     const auto normalize_stress_response = [&](LBracketStress3DResult &evaluation) {
       if (options.volume_normalized_log_mean_exp)
