@@ -1,0 +1,50 @@
+{
+  "maximum": {
+    "serial": {
+      "native_stop": "iteration_limit",
+      "iterations": 20,
+      "compliance": 2054.6929072289604,
+      "constraints": [
+        -6.34864757398379e-06,
+        9.166157358854511e-07
+      ],
+      "stationarity": 0.0012060422092865508,
+      "complementarity": 1.2017700028132184e-05
+    },
+    "cuda": {
+      "native_stop": "iteration_limit",
+      "iterations": 20,
+      "compliance": 2054.692907230369,
+      "constraints": [
+        -6.3486474812801674e-06,
+        9.166138571301515e-07
+      ],
+      "stationarity": 0.0012060419683972423,
+      "complementarity": 1.201769986994545e-05
+    }
+  },
+  "minimum": {
+    "serial": {
+      "native_stop": "iteration_limit",
+      "iterations": 20,
+      "compliance": 5754.00169944983,
+      "constraints": [
+        -0.0013849673642174487,
+        -1.2653456391065167e-05
+      ],
+      "stationarity": 0.054936994337094036,
+      "complementarity": 0.0036042347797841947
+    },
+    "cuda": {
+      "native_stop": "iteration_limit",
+      "iterations": 20,
+      "compliance": 5754.001699067547,
+      "constraints": [
+        -0.0013849673681423091,
+        -1.2650658229738342e-05
+      ],
+      "stationarity": 0.054936990972210886,
+      "complementarity": 0.0036042347827687942
+    }
+  }
+}

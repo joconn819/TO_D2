@@ -1,0 +1,24 @@
+{
+  "projected_gradient_step": 3.980306975838364e-06,
+  "maximum_design_change": 4.2933169843328844e-05,
+  "target_ks": 147.99999,
+  "diagnostic": {
+    "compliance": 2054.7973425877844,
+    "volume_fraction": 0.3999995679615493,
+    "conservative_ks": 147.99998999999835,
+    "sampled_maximum": 147.1111270782655,
+    "state_residual": 6.704773109717698e-13,
+    "scaled_constraints": [
+      -1.0800961268708775e-06,
+      -6.782560685613542e-08
+    ],
+    "multipliers": [
+      0.4704626629284064,
+      0.17978384562669034
+    ],
+    "projected_stationarity_inf": 0.0018555491250543676,
+    "projected_stationarity_l2": 0.004362169475734521,
+    "complementarity_inf": 5.081449000663309e-07,
+    "multiplier_fit_success": true
+  }
+}

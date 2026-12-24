@@ -165,3 +165,50 @@ Run the independent audit with
 ```sh
 OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python benchmarks/audit_bracket_3d_projected_kkt.py RUN_DIRECTORY --stopped --output AUDIT.json
 ```
+
+## Uniform-origin study with feasibility restoration
+
+Direct uniform starts at the tight bounds 148 and −125.5 are rejected
+by the native feasibility preflight. Independent uniform-field evaluation
+gives conservative KS 151.5335 and −129.1915 respectively. Relaxing the
+bounds to 152 and −130 permits 20 native Serial updates from uniform
+density. Both stop at the update cap.
+
+For minimum principal stress the projected-gradient repair restores the
+tight bound from that native result. For maximum principal stress the
+same one-direction repair cannot bracket a feasible root. A separate
+300-iteration SLSQP call followed by repair produces a feasible start.
+SLSQP reaches its iteration limit. These paths include external
+optimization or repair and do not establish a fully native uniform-start
+trajectory.
+
+The subsequent tight-bound native runs use 20 updates and tolerance 0.001.
+
+| Measure | Serial compliance | Unit-step stationarity | Complementarity | Stop |
+|---|---:|---:|---:|---|
+| Maximum principal | 2054.6929 | 0.001206 | 1.20e−5 | Update cap |
+| Minimum principal | 5754.0017 | 0.054937 | 0.003604 | Update cap |
+
+CUDA agrees in the independent stationarity audit within 4e−9.
+The maximum-principal normalized stress violation is 9.17e−7, within
+the existing 1e−6 primal tolerance. The minimum-principal stress is
+feasible. Neither satisfies the requested stationarity tolerance.
+
+The [archive](../docs/assets/data/bracket-uniform-kkt-20261224/)
+contains relaxed runs, extracted raw designs, repairs, native tight runs
+and independent audits. The maximum SLSQP iteration-limit record and
+direct uniform-start rejections are included.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TOPD2_ELASTICITY_COLORING=1
+d=docs/assets/data/bracket-uniform-kkt-20261224
+python3 benchmarks/extract_bracket_raw_design.py \
+  "$d/minimum-relaxed/bracket-3d-minimum-uniform-relaxed.density.csv" /tmp/minimum.csv
+python3 benchmarks/repair_bracket_3d_feasibility.py /tmp/minimum.csv /tmp/minimum-repair --mode minimum
+python3 benchmarks/solve_bracket_3d_slsqp.py "$d/maximum-candidate.csv" /tmp/maximum-slsqp --iterations 300
+python3 benchmarks/repair_bracket_3d_feasibility.py /tmp/maximum-slsqp/design.csv /tmp/maximum-repair --mode maximum
+python3 benchmarks/audit_bracket_uniform_kkt.py RUN_DIRECTORY --output /tmp/audit.json
+```
+
+The SLSQP command returns nonzero on its recorded iteration cap after
+writing the design. Tight cases use the archived repaired designs.

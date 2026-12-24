@@ -1517,6 +1517,14 @@ is 7.48911 versus 7.44453 at 32×16, a 0.599% increase. Both final runs
 hit the update cap. Stationarity and mesh independence remain open.
 See the [report](benchmarks/displacement-constraint-cantilever-2d.md).
 
+**December 24 checkpoint — 3D bracket uniform-origin study.** Tight
+uniform starts fail the native feasibility preflight. Relaxed starts,
+external feasibility restoration and a bounded native replay now give
+unit-step stationarity 0.001206 (maximum) and 0.05494 (minimum).
+Both stop at 20 updates and miss 0.001. Independent audits pass.
+The maximum path also requires an iteration-limited SLSQP solve.
+See the [report](benchmarks/bracket-3d-slsqp-reference.md).
+
 **Historical stress-problem candidate, December 15.** The [corrected 2D study](benchmarks/l-bracket-filtered-stress.md) and [3D sharp replay](benchmarks/l-bracket-3d-case-realization.md) supersede the optimization and realization status in this entry.
 
 The user identified the 2D and 3D

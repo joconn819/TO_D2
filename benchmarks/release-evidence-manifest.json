@@ -5,8 +5,8 @@
       "sha256": "cf1b3d46cc77d4946f24d5dac3d10104d5d87a2a3360ab2b590654b73a7d2c01"
     },
     "benchmarks/bracket-3d-slsqp-reference.md": {
-      "bytes": 8315,
-      "sha256": "a55f512a18ce6318ea3210b15cd5e82cb5814902c318f3107e6982ddd99eb6ca"
+      "bytes": 10808,
+      "sha256": "575a58f020fbb67038ac6b307d6f7fd41fa2d01e36d82d5994238fcb97cab240"
     },
     "benchmarks/bracket-conservative-40.md": {
       "bytes": 2036,
