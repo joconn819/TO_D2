@@ -38,3 +38,24 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 benchmarks/mbb_q9_kurdi_referen
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 benchmarks/mbb_q9_kurdi_audit.py \
   --directory docs/assets/data/mbb-q9-kurdi-20261216
 ```
+
+## Second published design grid
+
+The 99×33 Q9 case follows Figure 12 of Kurdi (2015), which reports
+168 iterations and compliance 194.8 for penalty 2.0 and volume 0.5.
+Our fixed-penalty, identity-mapped OC run completed 168 updates at
+195.1189344, 0.164% above the reported value. Independent Q9 assembly
+agrees within 1.01e−10 relative, with free residual 6.93e−12 and
+vertical force imbalance 3.07e−11. The run took 62.45 s and peaked
+at 183,648 KiB RSS under the 4 GiB cap.
+
+The published update rule and floor are incompletely specified. The
+numerical proximity does not establish an identical optimization
+trajectory. The [archive](../docs/assets/data/mbb-kurdi-99-20261224/)
+contains the native field, history and independent check. Reproduce
+the independent check with:
+
+```sh
+python3 benchmarks/mbb_q9_kurdi_audit.py --fine-prefix \
+  docs/assets/data/mbb-kurdi-99-20261224/mbb-q9-kurdi-99x33-p20
+```

@@ -16,8 +16,26 @@ from density_input import read_vtu_density
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--directory", type=Path, required=True)
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--directory", type=Path)
+    selection.add_argument("--fine-prefix", type=Path,
+                           help="99x33 p=2 case output prefix")
     args = parser.parse_args()
+    if args.fine_prefix:
+        prefix = str(args.fine_prefix)
+        grid = read_vtu_density(Path(prefix + ".vtu"))
+        if (grid.nx, grid.ny) != (99, 33):
+            raise ValueError("expected a 99x33 field")
+        native = json.loads(Path(prefix + ".optimization.json").read_text())["final_objective"]
+        result = solve_half_mbb_q2(np.asarray(grid.density), penalty=2.,
+                                   minimum_stiffness_ratio=1e-5)
+        error = abs(result["compliance"]/native-1)
+        if error > 1e-8 or result["relative_free_residual"] > 1e-8:
+            raise ValueError("independent response gate failed")
+        result.update(native_compliance=native, relative_native_error=error,
+                      relative_to_published_q9=native/194.8-1)
+        print(json.dumps(result, indent=2))
+        return
     results = []
     for tag, penalty in (("p20", 2.), ("p23", 2.3)):
         name = "mbb-q9-kurdi-" + tag

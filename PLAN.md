@@ -1493,6 +1493,14 @@ solid checks pass. See [the report](benchmarks/heat-two-sinks-2d.md)
 and [the archive](docs/assets/data/two-sink-finest-20261224/).
 Stationarity and literature matching remain open.
 
+**December 24 checkpoint — Stage 2.D.3 Q2 refinement.** Optimized
+half-MBB Q2 cases now cover 60×20, 90×30 and 120×40 with fixed physical
+filter and change tolerance. Independent compliance checks pass within
+5.54e−9 relative. Changes are −1.116% then +0.306%, so mesh independence
+and stationarity remain open. See the [Q2 report](benchmarks/mbb-q2-independent-reference.md).
+The second Kurdi Q9 grid gives 195.119 versus published 194.8, with an
+independent response check. See the [published comparison](benchmarks/mbb-q9-kurdi-reference.md).
+
 **Historical stress-problem candidate, December 15.** The [corrected 2D study](benchmarks/l-bracket-filtered-stress.md) and [3D sharp replay](benchmarks/l-bracket-3d-case-realization.md) supersede the optimization and realization status in this entry.
 
 The user identified the 2D and 3D

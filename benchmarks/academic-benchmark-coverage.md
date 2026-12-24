@@ -53,3 +53,5 @@ The source list in the plan includes the [Top88 88-line MBB reference](https://u
 4. Do not count the 28-case integration matrix or fixed-budget C3 screens toward the 16 academic cases. Update this table only when a case has a runnable input, frozen source definition, archived run, and stated comparison tolerance.
 
 The [prismatic cantilever](prismatic-cantilever-3d.md) now has two converged change-tolerance runs, independent Q1 checks and a balanced fine-grid solid. Its 2.65% compliance change leaves mesh independence open.
+
+The optimized half-MBB Q2 ladder now covers 60×20, 90×30 and 120×40. Independent checks pass, with nonmonotone response changes. The published Kurdi Q9 comparison also covers 99×33. See the [Q2 report](mbb-q2-independent-reference.md) and [Q9 report](mbb-q9-kurdi-reference.md).

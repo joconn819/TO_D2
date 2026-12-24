@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "initial_objective": 525.88981537280802,
+  "final_objective": 195.11893441097737,
+  "volume_fraction": 0.5,
+  "optimization_dofs": 26666,
+  "filter_neighbor_count": 0,
+  "filter_storage": "csr",
+  "iterations": 168,
+  "stop_reason": "iteration_limit"
+}

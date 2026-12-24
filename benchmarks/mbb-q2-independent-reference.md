@@ -75,3 +75,34 @@ field. It does not provide an independent optimizer reference, establish
 mesh-converged compliance, or compare realized-solid performance. The published
 Top88 reference remains the Q1 optimization comparison; this Q2 evaluator is a
 project-level independent finite-element check.
+
+## Three optimized design meshes
+
+The 60×20, 90×30 and 120×40 Q2 cases share the 3×1 geometry, physical
+filter radius 0.075, volume 0.5, SIMP p=3 and 0.01 change tolerance.
+All reach the change tolerance before the 500-update cap.
+
+| Mesh | Updates | Native compliance | Independent relative error | Change from previous |
+|---|---:|---:|---:|---:|
+| 60×20 | 205 | 226.610287 | 2.62e−10 | — |
+| 90×30 | 272 | 224.081887 | 5.54e−9 | −1.116% |
+| 120×40 | 341 | 224.766792 | 1.41e−10 | +0.306% |
+
+The two new native runs took 80.66 s and 203.54 s, with peak RSS
+161,604 and 224,236 KiB under the 4 GiB cap. These are single timings.
+The response changes are nonmonotone. A change-tolerance stop does not
+establish stationarity, and these optimized fields do not establish a
+mesh-independent topology.
+
+The [archive](../docs/assets/data/mbb-q2-refinement-20261224/) includes
+the new cases' fields, histories, independent checks and timing records.
+Reproduce the comparison with:
+
+```sh
+d=docs/assets/data/mbb-q2-refinement-20261224
+q=docs/assets/data/mbb-optimized-q1-q2-60x20/q2
+python3 benchmarks/check_mbb_q2_refinement.py \
+  --pair "$q/summary.json" "$q/independent-reference.json" \
+  --pair "$d/90/mbb-optimized-q2-90x30.optimization.json" "$d/90/reference.json" \
+  --pair "$d/120/mbb-optimized-q2-120x40.optimization.json" "$d/120/reference.json"
+```

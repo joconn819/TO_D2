@@ -1,0 +1,16 @@
+{
+  "nx": 99,
+  "ny": 33,
+  "degrees_of_freedom": 26666,
+  "free_degrees_of_freedom": 26598,
+  "compliance": 195.1189344305534,
+  "density_volume_fraction": 0.49999999997263334,
+  "relative_free_residual": 6.926426315133952e-12,
+  "applied_vertical_force": -1.0,
+  "vertical_support_reaction": 1.0000000000306724,
+  "relative_vertical_force_imbalance": 3.0672353545924125e-11,
+  "horizontal_support_reaction": 3.630429290524262e-13,
+  "native_compliance": 195.11893441097737,
+  "relative_native_error": 1.0032863428932615e-10,
+  "relative_to_published_q9": 0.0016372403027584692
+}

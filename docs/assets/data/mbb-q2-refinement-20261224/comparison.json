@@ -1,0 +1,25 @@
+[
+  {
+    "nx": 60,
+    "ny": 20,
+    "compliance": 226.6102865495977,
+    "relative_reference_error": 2.619364305741363e-10,
+    "iterations": 205
+  },
+  {
+    "nx": 90,
+    "ny": 30,
+    "compliance": 224.08188721470594,
+    "relative_reference_error": 5.5350535176548915e-09,
+    "iterations": 272,
+    "relative_change_from_previous": -0.011157478212439287
+  },
+  {
+    "nx": 120,
+    "ny": 40,
+    "compliance": 224.76679245001876,
+    "relative_reference_error": 1.4074352664770078e-10,
+    "iterations": 341,
+    "relative_change_from_previous": 0.0030564953010081553
+  }
+]
