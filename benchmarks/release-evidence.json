@@ -1269,6 +1269,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^bilinear_cut_q1_volume_gradient2d$' -V",
       "limits": "Fixed Q1 state; resolved bilinear contour; volume stiffness only",
       "source_revision": "bilinear Q1 energy directions in this change"
+    },
+    {
+      "run_id": "bilinear-boundary-gradient-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-discrete-shape.md",
+      "artifacts": "docs/assets/data/bilinear-boundary-gradient-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R '^bilinear_cut_boundary_gradient2d$' -V",
+      "limits": "Fixed state and resolved contour; homogeneous Nitsche data; fixed ghost faces",
+      "source_revision": "bilinear boundary and local compliance directions in this change"
     }
   ]
 }

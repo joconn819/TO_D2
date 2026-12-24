@@ -1,0 +1,26 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-serial
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 68
+    Start 68: bilinear_cut_boundary_gradient2d
+
+68: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/test_bilinear_cut_boundary_gradient2d
+68: Working Directory: /home/justin/TO_D2/build/repo-serial
+68: Environment variable modifications: 
+68:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+68: Test timeout computed to be: 1500
+68: bilinear Nitsche energy gradient maximum error=7.84993e-10
+1/1 Test #68: bilinear_cut_boundary_gradient2d ...   Passed    0.00 sec
+
+The following tests passed:
+	bilinear_cut_boundary_gradient2d
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.01 sec

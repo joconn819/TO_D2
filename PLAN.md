@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 bilinear boundary derivatives.** [Heat and elastic Nitsche energy directions](benchmarks/implicit-heat-discrete-shape.md) pass independent contour checks. Local compliance contributions are available with fixed ghost faces. Native quadrature differentiation remains open.
+
 **Stage 7 bilinear volume energy.** [Heat and elastic Q1 volume-energy directions](benchmarks/implicit-heat-discrete-shape.md) pass independent integration checks. Boundary and native quadrature derivatives remain open.
 
 **Stage 7 bilinear area derivative.** [The analytic contour derivative](benchmarks/implicit-heat-discrete-shape.md) passes independent cell and grid checks. Native quadrature differences remain measurable, reaching 9.87e−5 in the nodal area-gradient screen.

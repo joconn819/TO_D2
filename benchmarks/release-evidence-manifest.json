@@ -117,8 +117,8 @@
       "sha256": "652436c8c1fbb4c3886b69232a1ae7d0ccbda8760e961b5806a5dfa0427cd1c6"
     },
     "benchmarks/implicit-heat-discrete-shape.md": {
-      "bytes": 6088,
-      "sha256": "229013c1277bd4ab767cc81eab65aea9c1eedebce6293223b2baa9e119c6ae49"
+      "bytes": 7099,
+      "sha256": "3a257a43bfd1464f6e38a3e77c5ee08e3bc4b5ee3cbc3105c5ca3671650d6648"
     },
     "benchmarks/implicit-heat-method-comparison.md": {
       "bytes": 1333,
@@ -1043,6 +1043,14 @@
     "docs/assets/data/bilinear-area-gradient-20261224/serial-ctest.log": {
       "bytes": 3108,
       "sha256": "deea50da7dbe9c12ea3d38bfb7c419f789f88f8bc91a7ff507481758a7027975"
+    },
+    "docs/assets/data/bilinear-boundary-gradient-20261224/cuda-ctest.log": {
+      "bytes": 1188,
+      "sha256": "21915a75bb5f45865b31b935460d63bf4bb87839aca784cc2ed15469888484ca"
+    },
+    "docs/assets/data/bilinear-boundary-gradient-20261224/serial-ctest.log": {
+      "bytes": 1082,
+      "sha256": "51f4fc981bd97b1ac464244989c0559a83b2cde03ede3b669314e01bb4aa4b30"
     },
     "docs/assets/data/bilinear-q1-volume-gradient-20261224/cuda-ctest.log": {
       "bytes": 1191,
@@ -10290,5 +10298,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "b7e5aad5baf8ae249b8548c4c1e9f0c455890507d1e17d728276ab0a32ba507b"
+  "spec_sha256": "53b2436a6f8fff0b6eddf4a8e9a37fbf3ab9986a153447d2fc640403708e6f96"
 }

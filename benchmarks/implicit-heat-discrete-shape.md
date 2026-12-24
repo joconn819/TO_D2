@@ -123,3 +123,22 @@ load variation and native quadrature differentiation require separate
 checks before a complete analytic compliance gradient is available.
 [Both build logs](../docs/assets/data/bilinear-q1-volume-gradient-20261224/)
 record the tests.
+
+## Bilinear Nitsche and compliance directions
+
+The [boundary utility](../Geometry/BilinearCutBoundaryGradient2D.hpp)
+differentiates moving contour endpoints, physical length, normal and
+fixed-state Q1 traces using forward derivatives. Heat and plane-stress
+elastic Nitsche energies are checked against independent contour
+integration and centered differences, including a cell-edge crossing.
+The maximum absolute error is 7.85e−10 in the tested cases.
+
+The [local compliance utility](../Geometry/BilinearCutQ1ComplianceGradient2D.hpp)
+combines the volume load, volume stiffness and homogeneous symmetric
+Nitsche directions as `2 u^T db - u^T dA u`. A fixed full-face
+ghost operator contributes zero. Its constant-state source terms are
+checked separately. The continuum bilinear contour and native numerical
+quadrature still have different discretizations. Changing ghost faces
+and nonhomogeneous data remain open.
+[Focused logs](../docs/assets/data/bilinear-boundary-gradient-20261224/)
+record both builds.

@@ -1,0 +1,27 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-cuda
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 85
+    Start 85: bilinear_cut_boundary_gradient2d
+
+85: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/test_bilinear_cut_boundary_gradient2d
+85: Working Directory: /home/justin/TO_D2/build/repo-cuda
+85: Environment variable modifications: 
+85:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+85:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+85: Test timeout computed to be: 1500
+85: bilinear Nitsche energy gradient maximum error=7.84993e-10
+1/1 Test #85: bilinear_cut_boundary_gradient2d ...   Passed    0.01 sec
+
+The following tests passed:
+	bilinear_cut_boundary_gradient2d
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.02 sec
