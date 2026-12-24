@@ -802,6 +802,16 @@
       "reproduce": "See benchmarks/implicit-elasticity-discrete-shape.md",
       "limits": "4 GiB; one thread; 12000 displacement DoFs; 300 s per run",
       "source_revision": "sparse operator export in this change"
+    },
+    {
+      "run_id": "full-suite-verified-20261224",
+      "cases": [],
+      "report": "benchmarks/full-suite-verified-20261224.md",
+      "artifacts": "docs/assets/data/full-suite-verified-20261224",
+      "classification": "integration-verification",
+      "reproduce": "ctest --test-dir BUILD --output-on-failure",
+      "limits": "4 GiB; serialized builds and tests; 3600 s per suite",
+      "source_revision": "working tree with corrected signed-peak test"
     }
   ]
 }

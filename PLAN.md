@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Updated full-suite checkpoint.** [Both complete builds](benchmarks/full-suite-verified-20261224.md) pass 301 Serial-build and 535 CUDA-build tests, including the new discrete shape checks. Remaining scientific qualification gates stay open.
+
 **Stage 7 discrete elasticity direction check.** [The sparse operator export](benchmarks/implicit-elasticity-discrete-shape.md) verifies compliance directions including Nitsche and ghost terms against solved differences on both builds. Analytic nodal shape gradients remain open. The existing DoF cap prevents the 129-node case.
 
 **Stage 7 discrete heat direction check.** [Assembled-operator directional checks](benchmarks/implicit-heat-discrete-shape.md) include cut, Nitsche and ghost terms and agree with solved finite differences on both builds. Analytic nodal PDE shape gradients and topology changes remain open.

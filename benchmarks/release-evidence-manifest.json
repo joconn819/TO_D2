@@ -48,6 +48,10 @@
       "bytes": 1564,
       "sha256": "47420062771d1f5e1fa4bd1de9bce52c831de9fefc61b5d991d3e03ef52094ed"
     },
+    "benchmarks/full-suite-verified-20261224.md": {
+      "bytes": 726,
+      "sha256": "e07eeed851d0596a2a50e7edff8782b3b1af47c783fbdb4ba64f6081ae0a5069"
+    },
     "benchmarks/heat-interface-evolution.md": {
       "bytes": 2173,
       "sha256": "7e6fee69b003aba8a72094f5b1554c6e518cc920fc2209387b0f32428e051163"
@@ -2247,6 +2251,14 @@
     "docs/assets/data/full-suite-20261224/valgrind.log": {
       "bytes": 715,
       "sha256": "974ebcb579548b884a94e163a82e844f16dd6fcc952c60c821d914d824f30677"
+    },
+    "docs/assets/data/full-suite-verified-20261224/cuda-ctest.log": {
+      "bytes": 85232,
+      "sha256": "52d3c4c55592a0a9c041ba455da9e8464fd4bca0f19e6e23defca5112d33ac01"
+    },
+    "docs/assets/data/full-suite-verified-20261224/serial-ctest.log": {
+      "bytes": 47690,
+      "sha256": "8f4810651b89dca1b087412818a09fcee5f5d7a074ef047b9929d149673acd55"
     },
     "docs/assets/data/heat-interface-evolution-20261216/history.csv": {
       "bytes": 464,
@@ -8142,5 +8154,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "ef4342e09c9b330f010a084ceb6e0ba6e9154fce3563699b06c2d1a5de4debb8"
+  "spec_sha256": "c52f6597611e90db9fd2a6a22f16e21cd31abdb276fc1be71dd8c3a01aed2fee"
 }
