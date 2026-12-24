@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "status": 0,
+  "message": "Optimization terminated successfully",
+  "iterations": 299,
+  "objective_scale": 1678.0301778807757,
+  "diagnostic": {
+    "compliance": 404.8654811094612,
+    "volume_fraction": 0.4,
+    "conservative_ks": 31.10341468223999,
+    "sampled_maximum": 30.273991208396808,
+    "state_residual": 4.2341618404619833e-13,
+    "scaled_constraints": [
+      0.0,
+      8.175604193638719e-11
+    ],
+    "multipliers": [
+      0.4485636946888181,
+      0.1274280369851326
+    ],
+    "projected_stationarity_inf": 3.547641913459465e-06,
+    "projected_stationarity_l2": 7.370613016214199e-06,
+    "complementarity_inf": 1.0418011935628e-11,
+    "multiplier_fit_success": true
+  }
+}

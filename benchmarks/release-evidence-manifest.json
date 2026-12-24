@@ -17,8 +17,8 @@
       "sha256": "05aaf9ab458bec75deaea92f9703a91739c5de912a58af74091c6f1e1e412286"
     },
     "benchmarks/bracket-extended-stress.md": {
-      "bytes": 6383,
-      "sha256": "bd0caa4f7822feda8ed8f445089ee9342002e89943165f21cf4065552e02603c"
+      "bytes": 7383,
+      "sha256": "b5c6280766da54e15796af1bcf0601b6d4ae103e532893334d78f53e4e621862"
     },
     "benchmarks/bracket-sampled-peak.md": {
       "bytes": 1479,
@@ -2119,6 +2119,26 @@
     "docs/assets/data/bracket-sampled-peak-20261224/normalized-serial/l-bracket-3d-maximum-principal-portable-objective.volumes.json": {
       "bytes": 346,
       "sha256": "95fd1b1fb3b054f804820041c864b71ebab9d511b40e6ea69fe87e8bda3f51b8"
+    },
+    "docs/assets/data/bracket-slsqp-2d-20261224/design.json": {
+      "bytes": 5771,
+      "sha256": "1d6775c343f7defa2cb5c00e25f116b8ca14b8f88cfff3cdefcb024091f9f2f8"
+    },
+    "docs/assets/data/bracket-slsqp-2d-20261224/history.csv": {
+      "bytes": 18097,
+      "sha256": "4f92a27f340815f085639b41b58759d3212508a9a6c2a227a25468f09566eb07"
+    },
+    "docs/assets/data/bracket-slsqp-2d-20261224/native-check/audit.json": {
+      "bytes": 565,
+      "sha256": "ff167e23cf84330612acb388083d1fd1b02180e3c24ff050e5c31c18974f239e"
+    },
+    "docs/assets/data/bracket-slsqp-2d-20261224/native-check/gradients.csv": {
+      "bytes": 37024,
+      "sha256": "2b67a7ee2253dd5a23b176d82fe7c5dae17dec5e6c54b0917ff153b406382404"
+    },
+    "docs/assets/data/bracket-slsqp-2d-20261224/summary.json": {
+      "bytes": 720,
+      "sha256": "5222b7dadc5efc5cc42f2fe2f3a2fbae38f5d483219bb24528d087d48e94792d"
     },
     "docs/assets/data/bracket-solver-tolerance-20261224/cuda-field.json": {
       "bytes": 111,
@@ -9082,5 +9102,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "45cbafac6547bf63ab93d2c0226f6baf3395d644099114b730cdc2a03cbaac51"
+  "spec_sha256": "b310ec85f092267c089754371b0b42c3d799a77eac802ccbc6cf0f5113d7d52a"
 }

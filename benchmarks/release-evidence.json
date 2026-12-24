@@ -951,6 +951,18 @@
       "reproduce": "See benchmarks/bracket-extended-stress.md",
       "limits": "300 s per run; 4 GiB; one thread",
       "source_revision": "direct stress screens in this change"
+    },
+    {
+      "run_id": "bracket-slsqp-2d-20261224",
+      "cases": [
+        "cases/l-bracket-2d-maximum-principal-100-conservative-direct.json"
+      ],
+      "report": "benchmarks/bracket-extended-stress.md",
+      "artifacts": "docs/assets/data/bracket-slsqp-2d-20261224",
+      "classification": "local-reference",
+      "reproduce": "See benchmarks/bracket-extended-stress.md",
+      "limits": "300 iterations; 300 s; 4 GiB; one thread",
+      "source_revision": "independent SLSQP continuation in this change"
     }
   ]
 }

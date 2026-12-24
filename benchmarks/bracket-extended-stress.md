@@ -134,3 +134,25 @@ OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_2d_stationarity.py \
 OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_2d_stationarity.py \
   docs/assets/data/bracket-direct-2d-100-20261224
 ```
+
+## Independent SLSQP continuation
+
+Starting from the Serial 100-update raw design, an independent Q1 SLSQP
+solve terminated successfully after 299 iterations. Compliance was
+404.86548, volume fraction 0.4, conservative KS 31.1034146822 and sampled
+maximum 30.27399. The projected stationarity infinity norm under the
+same scaling was 3.55e−6 and complementarity was 1.04e−11. The solver
+used a 300-iteration cap and objective tolerance 1e−10. This is one local
+solution from a warm start. Both native builds match its fixed-design
+stress gradient within 9.2e−12 relative.
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+python3 benchmarks/solve_bracket_2d_slsqp.py \
+  docs/assets/data/bracket-direct-2d-100-20261224/serial-raw.json OUT
+```
+
+The [SLSQP archive](../docs/assets/data/bracket-slsqp-2d-20261224/)
+includes the final design, history, KKT diagnostic and native fixed-design
+checks. The SLSQP result provides a local reference for the native MMA
+runs. It does not establish a global optimum.

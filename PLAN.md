@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**2D bracket local reference.** [Independent SLSQP continuation](benchmarks/bracket-extended-stress.md) reaches compliance 404.87 with projected stationarity 3.55e−6. Native fixed-design gradients match. Native MMA stationarity and 3D scale qualification remain open.
+
 **2D stress KKT diagnostic.** [Independent projected residuals](benchmarks/bracket-extended-stress.md) show the change-stopped design is not stationary under the reported scaling. The 100-update designs have smaller residuals. A stationarity-based stop remains open.
 
 **2D stress change-stop check.** [Direct-solve probes](benchmarks/bracket-extended-stress.md) pass independent bounds. The change-stopped pair matches at update 45. The fixed-budget pair still diverges, and stationarity is unverified.
