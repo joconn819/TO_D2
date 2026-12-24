@@ -118,9 +118,10 @@ namespace topd2::geometry
 
   /** Apply one explicit normal-speed step with a scalar area correction.
    *
-   * Nodal values are updated by `phi_new = phi - dt*(speed-lambda)`; positive
-   * speed points outward because negative level-set values denote the
-   * interior. Bisection chooses lambda to match `target_area` under the same
+   * Nodal values are updated by `phi_new = phi - dt*(speed-lambda)*|grad phi|`.
+   * The gradient norm uses centered nodal differences and one-sided
+   * differences at the box boundary. Positive speed points outward because
+   * negative level-set values denote the interior. Bisection chooses lambda to match `target_area` under the same
    * deterministic midpoint area estimator. The result is not reinitialized;
    * callers may apply `reinitialize_signed_distance_2d` afterward.
    */
@@ -159,6 +160,23 @@ namespace topd2::geometry
     const double bracket = maximum_magnitude +
                            maximum_field_magnitude / time_step + 1.0;
 
+    // The input may be a sampled contour rather than an exact signed
+    // distance. The Hamilton-Jacobi factor keeps speed in physical units.
+    const double dx = (level_set.x_max()-level_set.x_min()) / level_set.cells_x();
+    const double dy = (level_set.y_max()-level_set.y_min()) / level_set.cells_y();
+    std::vector<double> gradient_norm(nodal_outward_speed.size());
+    for (std::size_t j = 0; j < level_set.ny(); ++j)
+      for (std::size_t i = 0; i < level_set.nx(); ++i)
+        {
+          const auto il = i ? i-1 : i;
+          const auto ir = std::min(i+1, level_set.nx()-1);
+          const auto jb = j ? j-1 : j;
+          const auto jt = std::min(j+1, level_set.ny()-1);
+          const double gx = (level_set.sample(ir,j)-level_set.sample(il,j))/((ir-il)*dx);
+          const double gy = (level_set.sample(i,jt)-level_set.sample(i,jb))/((jt-jb)*dy);
+          gradient_norm[j*level_set.nx()+i] = std::hypot(gx, gy);
+        }
+
     auto make_candidate = [&](const double correction) {
       std::vector<double> values;
       values.reserve(nodal_outward_speed.size());
@@ -167,7 +185,7 @@ namespace topd2::geometry
           {
             const std::size_t k = j * level_set.nx() + i;
             values.push_back(level_set.sample(i, j) - time_step *
-              (nodal_outward_speed[k] - correction));
+              (nodal_outward_speed[k] - correction) * gradient_norm[k]);
           }
       return SampledLevelSet2D(
         level_set.x_min(), level_set.x_max(), level_set.y_min(),

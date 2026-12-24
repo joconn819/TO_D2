@@ -84,6 +84,10 @@
       "bytes": 6549,
       "sha256": "aa726069e330fbea09deab3ffa353bf7db1ab182f1f478bbcf4aa1b4bf7027c3"
     },
+    "benchmarks/levelset-normal-speed.md": {
+      "bytes": 1542,
+      "sha256": "a7441b49b4304c666ee35dcf837649c6a7a445d7ab45c1e6dbec88da579f9b84"
+    },
     "benchmarks/mbb-hp-convergence.md": {
       "bytes": 3286,
       "sha256": "bf3a437962fdedeeb520f8d041b2906b462e67f225c8b5a81afbbbad98c81373"
@@ -2491,6 +2495,22 @@
     "docs/assets/data/l-bracket-optimized-peaks-20261216/conservative-realized-3d.time": {
       "bytes": 971,
       "sha256": "1d6eb548380085fb4919af4db321ea60e960843899bc796b71c679c75f021353"
+    },
+    "docs/assets/data/levelset-normal-speed-20261224/hj-elasticity.csv": {
+      "bytes": 313,
+      "sha256": "c17b54f7a227346b44591f5a2116bdf0f81858bb4cc9524c099eb43387f3a965"
+    },
+    "docs/assets/data/levelset-normal-speed-20261224/hj-elasticity.log": {
+      "bytes": 1085,
+      "sha256": "0b9a22217d72bd71e1965e6d701c652c9b5b97e02295914c288eb1962ac8a421"
+    },
+    "docs/assets/data/levelset-normal-speed-20261224/hj-heat.csv": {
+      "bytes": 465,
+      "sha256": "b63630c3f0363ea00e699b43289aa42a420c110f00625eb82607f28b610c2ffb"
+    },
+    "docs/assets/data/levelset-normal-speed-20261224/hj-heat.log": {
+      "bytes": 1109,
+      "sha256": "7fc51b92136ee98bc2e577df545c2334de081bcee01b6c1c7fb791e98c4c9c47"
     },
     "docs/assets/data/mbb-hp-convergence/README.md": {
       "bytes": 715,
@@ -6962,5 +6982,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "04410d52888c9a5570e2cad2ce64179dbbf28948c61d6f898aeeab85c8e9c936"
+  "spec_sha256": "4af7eb5b210e079aca261d9988bc31aa34916a9e966a139eb34a8951e97b3ccc"
 }

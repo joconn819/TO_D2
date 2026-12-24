@@ -595,6 +595,16 @@
       "reproduce": "build/reference-venv/bin/python benchmarks/check_bracket_principal_device.py SERIAL CUDA OUT",
       "limits": "4 GiB host; 300 s per case; 2 updates",
       "source_revision": "working tree following 912bca3e"
+    },
+    {
+      "run_id": "levelset-normal-speed",
+      "cases": [],
+      "report": "benchmarks/levelset-normal-speed.md",
+      "artifacts": "docs/assets/data/levelset-normal-speed-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See report commands",
+      "limits": "4 GiB; single thread; 600 s per physics",
+      "source_revision": "working tree following de188d46"
     }
   ]
 }

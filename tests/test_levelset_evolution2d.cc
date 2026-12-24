@@ -85,6 +85,22 @@ int main()
       const double target_area = sampled_area(circle, volume_samples);
       const auto update = topd2::geometry::advance_level_set_preserving_area_2d(
         circle, variable_speed, 0.02, target_area, volume_samples, 56);
+      // A level-set contour may be supplied with a different field scale.
+      // Physical normal speeds must produce the same interface update.
+      std::vector<double> scaled_phi;
+      for (std::size_t j = 0; j < ny; ++j)
+        for (std::size_t i = 0; i < nx; ++i)
+          scaled_phi.push_back(3.5*circle.sample(i,j));
+      const SampledLevelSet2D scaled(-1., 1., -1., 1., nx, ny, std::move(scaled_phi));
+      const auto scaled_update = topd2::geometry::advance_level_set_preserving_area_2d(
+        scaled, variable_speed, 0.02, target_area, volume_samples, 56);
+      double scale_error = 0.;
+      for (std::size_t j = 0; j < ny; ++j)
+        for (std::size_t i = 0; i < nx; ++i)
+          scale_error = std::max(scale_error, std::abs(
+            scaled_update.level_set.sample(i,j)/3.5-update.level_set.sample(i,j)));
+      if (scale_error > 1e-10)
+        throw std::runtime_error("normal-speed update depends on level-set scale");
       const double volume_error = std::abs(update.area_after-target_area);
       const auto checked = topd2::geometry::make_cut_cell_domain_2d(
         update.level_set, 8);

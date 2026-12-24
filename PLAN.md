@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**Stage 7 normal-speed checkpoint.** [The level-set update](benchmarks/levelset-normal-speed.md)
+includes the gradient norm for physical normal speeds. The scale-invariance
+test and heat/elasticity evolution CTests pass on both builds. Three-step
+conformal pilots pass their existing gates. General contour convergence
+and exact discrete shape derivatives remain open.
+
 **Stage 5.B principal-stress checkpoint.** [Device principal responses](benchmarks/bracket-device-principal.md)
 now share the tested eigensystem with host evaluation. Both builds pass
 three bracket tests. Maximum/minimum two-update runs match Serial histories

@@ -1,0 +1,12 @@
+step=0 compliance=38.3816484016 area=1.85864257812 dt=0 residual=3.73034936274e-14
+shape_unit_prediction=-49.9415249276 centered_difference=-48.9090701999
+step=1 compliance=38.2980441584 area=1.85919189453 dt=0.0078125 residual=3.81916720471e-14
+step=2 compliance=38.2527704842 area=1.85894775391 dt=0.0078125 residual=4.08562073062e-14
+step=3 compliance=38.2148544158 area=1.85894775391 dt=0.0078125 residual=4.08562073062e-14
+conformal_angular=32 radial=8 initial_compliance=35.6628934516 compliance=35.5501121157
+conformal_angular=64 radial=16 initial_compliance=37.5876595362 compliance=37.4074227995
+conformal_angular=128 radial=32 initial_compliance=38.3431352349 compliance=38.1371519174
+conformal_angular=256 radial=64 initial_compliance=38.6020046677 compliance=38.3897434589
+cellwise_level=0 initial_compliance=38.4260542844 compliance=38.2278296068 cut_gap=0.00033953265654
+cellwise_level=1 initial_compliance=38.6475024049 compliance=38.4380682225 cut_gap=0.00584102203419
+cellwise_level=2 initial_compliance=38.7130060786 compliance=38.5008652307 cut_gap=0.00748428377591
