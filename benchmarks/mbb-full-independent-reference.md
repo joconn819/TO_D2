@@ -117,3 +117,29 @@ python3 benchmarks/check_mbb_full_solid.py "$p.resolved.json" OUT/solid.profile.
 
 The final command checks the profile and native reanalysis from the archive
 or from the full-domain realization pipeline.
+
+### Fixed-solid refinement
+
+The same 240×80 threshold mask was subdivided without changing its geometry.
+The point load and corner supports remain fixed. The native solid results are
+
+| Element | Refinement level | DoFs | Compliance |
+| --- | --- | ---: | ---: |
+| Q1 | 0 | 20,928 | 23.63130681 |
+| Q1 | 1 | 80,760 | 24.92956158 |
+| Q1 | 2 | 317,112 | 26.16215059 |
+| Q2 | 0 | 80,760 | 25.65327375 |
+| Q2 | 1 | 317,112 | 26.86633095 |
+
+All residuals are below 5e−12 and vertical force imbalance below 5e−10.
+The independent Q1 level-1 result agrees within 3.47e−11 relative.
+The Q2 level-1 run used 1,359,424 KiB peak RSS under the 4 GiB cap.
+Higher assembled levels were not attempted. The increasing compliance
+is consistent with sensitivity to the point-load and support singularities.
+These values do not establish a finite continuum limit.
+
+```sh
+ulimit -v 4194304
+BUILD/topd2 --solid-mbb-full-profile ARCHIVE/solid.profile.json --solid-output OUT/solid-q1-level1.json --young-modulus 1 --poisson-ratio .3 --point-force -1 --solid-fe-degree 1 --solid-refinement-level 1 --linear-solver SparseDirectUMFPACK --solver-tolerance 1e-10 --solver-max-iterations 3000
+python3 benchmarks/check_mbb_full_solid.py ARCHIVE/serial/mbb-full-center-load-refined-240x80.resolved.json ARCHIVE/solid.profile.json OUT/solid-q1-level1.json --refinement-level 1
+```

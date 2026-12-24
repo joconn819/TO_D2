@@ -1279,6 +1279,13 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 8 fixed MBB solid.** Q1 and Q2 solid
+refinement screens retain the same 240×80 mask. Independent Q1 level 1
+agrees within 3.47e−11. Compliance increases with refinement under point
+loads and supports. Higher assembled levels remain outside this measured
+screen. See [the report](benchmarks/mbb-full-independent-reference.md).
+
+
 **December 24 checkpoint — Stage 8 full MBB.** The 240×80 adaptation
 completed 500 updates on both backends and reached the iteration cap.
 Independent Q1 density and solid checks pass. The final change is 0.02555,

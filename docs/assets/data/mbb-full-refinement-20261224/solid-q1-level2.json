@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "analysis": "solid_only_elasticity",
+  "benchmark": "mbb_full_adaptation",
+  "origin": [0, 0],
+  "dimensions": [3, 1],
+  "material_model": "plane_stress",
+  "polynomial_degree": 1,
+  "refinement_level": 2,
+  "design_subdivisions": [240, 80],
+  "effective_subdivisions": [960, 320],
+  "dofs": 317112,
+  "retained_cells": 155584,
+  "compliance": 26.16215059381355,
+  "maximum_displacement": 26.16215059381355,
+  "relative_free_residual": 2.2864905173749576e-12,
+  "relative_vertical_force_imbalance": 4.2508774278360306e-10
+}

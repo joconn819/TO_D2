@@ -101,8 +101,8 @@
       "sha256": "39c6d0e01ab40ca4e956586904a4d32c69cf0c80faf367933c1abf627c6392bb"
     },
     "benchmarks/mbb-full-independent-reference.md": {
-      "bytes": 6919,
-      "sha256": "a682c330f8d8327c7192dc27c90db6b148c97d4fef970df6bf12b810409b5acd"
+      "bytes": 8277,
+      "sha256": "3cd060a9d0e7de1b7f5f942bb0840d45bcbcf7667ebc3ce52ac0a2a86e912d68"
     },
     "benchmarks/mbb-hp-convergence.md": {
       "bytes": 3286,
@@ -2619,6 +2619,42 @@
     "docs/assets/data/mbb-full-refinement-20261224/serial/mbb-full-center-load-refined-240x80.vtu": {
       "bytes": 399867,
       "sha256": "a8508c1f343ba37a32c4bb230de9ab1c83f364ec762820834110e4f733abf3ff"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid-q1-level1-reference.json": {
+      "bytes": 626,
+      "sha256": "ddfa5d2bef0b603dd14dcad8617bc8485209d982ae377c7c61abfff29ed72252"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid-q1-level1.json": {
+      "bytes": 551,
+      "sha256": "0a8aeb17555a5f202d8fa84cd6aa3f91b3f476ecba59f7526bb9bf80326f5e04"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid-q1-level1.time": {
+      "bytes": 1065,
+      "sha256": "21f5809bfef423efa111ddccc8fe087c47c934e518e849dfce3cca6ba4bdc48d"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid-q1-level2.json": {
+      "bytes": 551,
+      "sha256": "75d4c8db98d5d7b2f6693f4d6291dfdc427f30a0a6e49c439c0db6807d2cff69"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid-q1-level2.time": {
+      "bytes": 1067,
+      "sha256": "680ab5074f505afa75347085df83463414c83e11f023eec4c69b27dd4e88fddd"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid-q2-level0.json": {
+      "bytes": 549,
+      "sha256": "86b028c1d9f993a7677b540af4a52fca33a7e129e45f716d84dcf569c1062838"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid-q2-level0.time": {
+      "bytes": 1066,
+      "sha256": "bcac44222a3d69d4fbdc68e3e1786e65991ddfd2814e50aa339000503ed9a02d"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid-q2-level1.json": {
+      "bytes": 551,
+      "sha256": "378bc29aed2a6b1fb2099a0a217dab7167cca78920a6922e00d5ea42c408e198"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid-q2-level1.time": {
+      "bytes": 1067,
+      "sha256": "ee9745ee4b467970c1ef205bef550b158a23bd299f20ed41d87aa0ac7734865e"
     },
     "docs/assets/data/mbb-full-refinement-20261224/solid-reference.json": {
       "bytes": 625,
