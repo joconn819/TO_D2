@@ -99,6 +99,8 @@ namespace topd2
     if (result.final.volume_fraction > options.volume_fraction + 1e-9 ||
         (!options.stress_objective && stress_residual(result.final) > 1e-6 * options.stress_scale))
       throw std::invalid_argument("3D L-bracket initial design violates volume or stress bound");
+    if (options.projected_stationarity_stop && options.stationarity_tolerance == 0.)
+      throw std::invalid_argument("projected KKT stopping requires a stationarity tolerance");
     const double objective_scale = options.stress_objective ?
       std::max(std::abs(result.final.ks_stress), 1e-12) : result.final.compliance;
     MMA mma;
@@ -119,7 +121,7 @@ namespace topd2
       if (options.progress)
         options.progress(result.history.back());
     };
-    const auto check_stationarity = [&]() {
+    const auto check_stationarity = [&](bool projected_diagnostic = false) {
       if (options.stationarity_tolerance == 0.) return false;
       std::vector<double> objective_gradient(count), volume_gradient(count), stress_gradient(count);
       for (std::size_t i = 0; i < count; ++i)
@@ -146,12 +148,21 @@ namespace topd2
                                std::move(stress_gradient)});
       result.kkt = estimate_original_inequality_kkt(objective_gradient, constraints,
         result.design, .001, 1., 1e-8, options.stationarity_tolerance);
+      if (projected_diagnostic || options.projected_stationarity_stop)
+        result.projected_kkt = fit_projected_kkt(objective_gradient, constraints,
+                                                  result.design, .001, 1.);
+      if (options.projected_stationarity_stop)
+        return result.final.volume_fraction <= options.volume_fraction + 1e-9 &&
+          (options.stress_objective || stress_residual(result.final) <= 1e-6 * options.stress_scale) &&
+          result.projected_kkt->stationarity <= options.stationarity_tolerance &&
+          result.projected_kkt->complementarity <= options.stationarity_tolerance;
       return result.kkt->converged;
     };
     record(0, 0);
     if (check_stationarity())
       {
-        result.stop_reason = "stationarity_tolerance";
+        result.stop_reason = options.projected_stationarity_stop ? "projected_stationarity_tolerance" : "stationarity_tolerance";
+        check_stationarity(true);
         return result;
       }
     for (unsigned int iteration = 0; iteration < options.maximum_iterations; ++iteration)
@@ -255,10 +266,11 @@ namespace topd2
         record(iteration+1, change);
         if (check_stationarity())
           {
-            result.stop_reason = "stationarity_tolerance";
+            result.stop_reason = options.projected_stationarity_stop ? "projected_stationarity_tolerance" : "stationarity_tolerance";
             break;
           }
       }
+    check_stationarity(true);
     return result;
   }
 }

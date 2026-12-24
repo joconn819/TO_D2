@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**3D bracket projected KKT.** [The opt-in unit-step stopping metric](benchmarks/bracket-3d-slsqp-reference.md) matches independent projected-gradient fits. Both reference starts stop at update zero at 0.01. The 0.001 minimum-principal run reaches 20 updates above tolerance. Uniform-start convergence remains open.
+
 **Stage 7 derivative contract.** [Implicit derivative capabilities](benchmarks/implicit-derivative-capabilities.md) distinguish fixed-domain heat SAND, elastic NAND and moving-interface gradients. Heat SAND now rejects nonhomogeneous Dirichlet data whose load derivatives it does not expose. Elastic cut SAND and moving-geometry SAND remain unimplemented.
 
 **Stage 7 analytic reinitialization.** [Guarded redistancing](benchmarks/seeded-native-shape.md) passes on three grids for both physics, including rejected trials. Long-run convergence and changing active sets remain open.

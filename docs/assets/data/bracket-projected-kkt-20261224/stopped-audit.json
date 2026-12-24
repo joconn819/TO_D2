@@ -1,0 +1,78 @@
+{
+  "maximum": {
+    "serial": {
+      "stop_reason": "projected_stationarity_tolerance",
+      "native_normalized_stationarity": 0.22795429991600802,
+      "native_unit_step_stationarity": 0.0006914307425320218,
+      "native_unit_step_complementarity": 4.659962809526114e-07,
+      "independent_projected_stationarity": 0.0006914307274312748,
+      "independent_complementarity": 4.659962812690166e-07,
+      "independent_constraints": [
+        -2.464255733913845e-07,
+        -6.782563384420662e-08
+      ],
+      "independent_multipliers": [
+        1.8910224083313778,
+        0.7868451085135432
+      ],
+      "fit_success": true,
+      "compliance": 2040.1945610741266
+    },
+    "cuda": {
+      "stop_reason": "projected_stationarity_tolerance",
+      "native_normalized_stationarity": 0.22795429998723474,
+      "native_unit_step_stationarity": 0.0006914307306472821,
+      "native_unit_step_complementarity": 4.659962809383279e-07,
+      "independent_projected_stationarity": 0.0006914307314442869,
+      "independent_complementarity": 4.6599628143260993e-07,
+      "independent_constraints": [
+        -2.464255733913845e-07,
+        -6.782563384420662e-08
+      ],
+      "independent_multipliers": [
+        1.891022408995243,
+        0.7868451082772652
+      ],
+      "fit_success": true,
+      "compliance": 2040.1945610741266
+    }
+  },
+  "minimum": {
+    "serial": {
+      "stop_reason": "projected_stationarity_tolerance",
+      "native_normalized_stationarity": 0.17723144886949682,
+      "native_unit_step_stationarity": 0.00366124978740717,
+      "native_unit_step_complementarity": 4.2961091297905035e-06,
+      "independent_projected_stationarity": 0.0036612497758599094,
+      "independent_complementarity": 4.296109134617729e-06,
+      "independent_constraints": [
+        -2.06212806097561e-06,
+        -7.993929809656434e-08
+      ],
+      "independent_multipliers": [
+        2.0833377014350916,
+        0.8928727097291173
+      ],
+      "fit_success": true,
+      "compliance": 1900.4562880706023
+    },
+    "cuda": {
+      "stop_reason": "projected_stationarity_tolerance",
+      "native_normalized_stationarity": 0.17723144899413917,
+      "native_unit_step_stationarity": 0.003661249783593051,
+      "native_unit_step_complementarity": 4.296109130851179e-06,
+      "independent_projected_stationarity": 0.0036612498055687004,
+      "independent_complementarity": 4.2961091364467814e-06,
+      "independent_constraints": [
+        -2.06212806097561e-06,
+        -7.993929809656434e-08
+      ],
+      "independent_multipliers": [
+        2.0833377023220647,
+        0.8928727133245115
+      ],
+      "fit_success": true,
+      "compliance": 1900.4562880706023
+    }
+  }
+}

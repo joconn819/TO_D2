@@ -130,3 +130,38 @@ The correction does not establish stationarity convergence.
 The [corrected archive](../docs/assets/data/bracket-3d-kkt-volume-correction-20261224/)
 contains the histories and audit. Both builds pass the focused volume
 correction test.
+
+## Unit-step projected stationarity
+
+The optional 3D `optimization.stationarity_metric: "unit_step_projection"`
+uses the dimensionless objective gradient already scaled by the initial
+compliance (or initial absolute stress for a stress objective). It fits
+nonnegative inequality multipliers to the squared unit-step box-projected
+gradient and complementarity residuals. Coordinate minimization searches
+the piecewise quadratic breakpoints for each multiplier, with at most
+12 sweeps. The existing stopping metric remains the default.
+
+The new stop requires the configured tolerance for both projected
+stationarity and complementarity, volume within 1e−9 of its bound, and
+normalized stress violation at most 1e−6. The output reports
+`projected_kkt_converged` separately from the legacy `kkt_converged`
+field. The unit step and objective scaling are part of the definition.
+
+At tolerance 0.01 the two reference-start cases stop at update zero on
+both builds. This evaluates the supplied designs. The maximum-principal
+unit-step residual is 0.000691 and the minimum-principal residual is
+0.00366. A stricter minimum-principal case at 0.001 reaches the
+20-update cap with residual 0.001387. It remains unconverged under that
+criterion. The independent SciPy projected-gradient fit agrees with
+the native residuals on the 20-update designs within 1.1e−11.
+These tests do not establish convergence from a uniform start.
+
+[Native runs and independent audits](../docs/assets/data/bracket-projected-kkt-20261224/)
+include the strict capped results and a comparison of the breakpoint
+sweep with the earlier direct interval evaluation. Reproduce the stop
+cases with `tools/topd2.py run` and the corresponding files in `cases/`.
+Run the independent audit with
+
+```sh
+OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python benchmarks/audit_bracket_3d_projected_kkt.py RUN_DIRECTORY --stopped --output AUDIT.json
+```

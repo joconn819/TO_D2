@@ -1,0 +1,40 @@
+{
+  "minimum": {
+    "serial": {
+      "stop_reason": "iteration_limit",
+      "native_normalized_stationarity": 0.1510582287223239,
+      "native_unit_step_stationarity": 0.0013872401414746019,
+      "native_unit_step_complementarity": 1.000204335677617e-05,
+      "independent_projected_stationarity": 0.0013872401523168654,
+      "independent_complementarity": 1.0002043349380194e-05,
+      "independent_constraints": [
+        -4.800232516144476e-06,
+        9.571079188711186e-07
+      ],
+      "independent_multipliers": [
+        2.0836580969235605,
+        0.8865253995630895
+      ],
+      "fit_success": true,
+      "compliance": 1900.4071189038718
+    },
+    "cuda": {
+      "stop_reason": "iteration_limit",
+      "native_normalized_stationarity": 0.15105822898300122,
+      "native_unit_step_stationarity": 0.0013872401403672032,
+      "native_unit_step_complementarity": 1.0002043375614847e-05,
+      "independent_projected_stationarity": 0.0013872401324279693,
+      "independent_complementarity": 1.0002043383095104e-05,
+      "independent_constraints": [
+        -4.80023252502626e-06,
+        9.571079130774895e-07
+      ],
+      "independent_multipliers": [
+        2.083658100091805,
+        0.8865254016304527
+      ],
+      "fit_success": true,
+      "compliance": 1900.4071189035994
+    }
+  }
+}

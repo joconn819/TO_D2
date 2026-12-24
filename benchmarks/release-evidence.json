@@ -1369,6 +1369,20 @@
       "reproduce": "ctest --test-dir BUILD -R '^(implicit_heat2d|implicit_heat_method_comparison|implicit_elasticity_nested_nand)$' -V",
       "limits": "Fixed-domain heat SAND requires homogeneous prescribed temperatures",
       "source_revision": "SAND boundary-data validation in this change"
+    },
+    {
+      "run_id": "bracket-projected-kkt-20261224",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-projected-kkt.json",
+        "cases/l-bracket-3d-minimum-principal-projected-kkt.json",
+        "cases/l-bracket-3d-minimum-principal-projected-kkt-strict.json"
+      ],
+      "report": "benchmarks/bracket-3d-slsqp-reference.md",
+      "artifacts": "docs/assets/data/bracket-projected-kkt-20261224",
+      "classification": "verification",
+      "reproduce": "python3 benchmarks/audit_bracket_3d_projected_kkt.py RUN_DIRECTORY --stopped --output AUDIT.json",
+      "limits": "Reference starts; 0.01 initial stops and 0.001 minimum-principal 20-update cap",
+      "source_revision": "opt-in projected KKT stopping in this change"
     }
   ]
 }

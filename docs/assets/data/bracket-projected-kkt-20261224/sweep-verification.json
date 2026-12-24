@@ -1,0 +1,56 @@
+{
+  "maximum-serial-stop": {
+    "stop_reason": "projected_stationarity_tolerance",
+    "iterations": 0,
+    "absolute_gaps": {
+      "kkt_unit_step_stationarity": 3.469446951953614e-18,
+      "kkt_unit_step_complementarity": 3.1763735522036263e-22,
+      "final_compliance": 0.0
+    }
+  },
+  "maximum-cuda-stop": {
+    "stop_reason": "projected_stationarity_tolerance",
+    "iterations": 0,
+    "absolute_gaps": {
+      "kkt_unit_step_stationarity": 6.035453387065459e-12,
+      "kkt_unit_step_complementarity": 2.117582368135751e-22,
+      "final_compliance": 0.0
+    }
+  },
+  "minimum-serial-stop": {
+    "stop_reason": "projected_stationarity_tolerance",
+    "iterations": 0,
+    "absolute_gaps": {
+      "kkt_unit_step_stationarity": 2.3882432489963357e-12,
+      "kkt_unit_step_complementarity": 1.0473664036753094e-15,
+      "final_compliance": 0.0
+    }
+  },
+  "minimum-cuda-stop": {
+    "stop_reason": "projected_stationarity_tolerance",
+    "iterations": 0,
+    "absolute_gaps": {
+      "kkt_unit_step_stationarity": 6.938893903907228e-18,
+      "kkt_unit_step_complementarity": 4.235164736271502e-21,
+      "final_compliance": 0.0
+    }
+  },
+  "minimum-serial-strict": {
+    "stop_reason": "iteration_limit",
+    "iterations": 20,
+    "absolute_gaps": {
+      "kkt_unit_step_stationarity": 3.458268610714854e-12,
+      "kkt_unit_step_complementarity": 3.3881317890172014e-21,
+      "final_compliance": 0.0
+    }
+  },
+  "minimum-cuda-strict": {
+    "stop_reason": "iteration_limit",
+    "iterations": 20,
+    "absolute_gaps": {
+      "kkt_unit_step_stationarity": 3.4582621055018192e-12,
+      "kkt_unit_step_complementarity": 1.0164395367051604e-20,
+      "final_compliance": 0.0
+    }
+  }
+}

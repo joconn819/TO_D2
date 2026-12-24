@@ -14,6 +14,18 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_projected_bracket_stationarity_contract(self):
+        path = ROOT / "cases/l-bracket-3d-maximum-principal-projected-kkt.json"
+        case = json.loads(path.read_text())
+        self.assertEqual(load_case(path)["optimization"]["stationarity_metric"],
+                         "unit_step_projection")
+        for metric, tolerance in (("unknown", .01), ("unit_step_projection", None)):
+            with self.subTest(metric=metric, tolerance=tolerance):
+                case["optimization"]["stationarity_metric"] = metric
+                case["optimization"]["stationarity_tolerance"] = tolerance
+                with self.assertRaisesRegex(CaseConfigError, "stationarity_metric"):
+                    load_case(self.write_case(case))
+
     def test_bracket_3d_initial_design_path(self):
         path = ROOT / "cases/l-bracket-3d-maximum-principal-warm-40.json"
         case = json.loads(path.read_text())

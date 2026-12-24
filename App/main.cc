@@ -3792,6 +3792,13 @@ namespace
       arguments, "--move-limit", options.move_limit);
     options.stationarity_tolerance = optional_finite_number(
       arguments, "--stationarity-tolerance", options.stationarity_tolerance);
+    if (arguments.count("--projected-kkt-stop"))
+      {
+        const auto value = required(arguments, "--projected-kkt-stop");
+        if (value != "true" && value != "false")
+          throw std::invalid_argument("--projected-kkt-stop must be true or false");
+        options.projected_stationarity_stop = value == "true";
+      }
     options.initial_design = read_initial_design(arguments);
     if (arguments.count("--stress-objective"))
       {
@@ -3934,6 +3941,10 @@ namespace
                 << ",\"kkt_normalized_complementarity\":" << result.kkt->normalized_complementarity
                 << ",\"kkt_primal_infeasibility\":" << result.kkt->primal_infeasibility
                 << ",\"kkt_converged\":" << (result.kkt->converged ? "true" : "false");
+    if (result.projected_kkt)
+      std::cout << ",\"kkt_unit_step_stationarity\":" << result.projected_kkt->stationarity
+                << ",\"kkt_unit_step_complementarity\":" << result.projected_kkt->complementarity
+                << ",\"projected_kkt_converged\":" << (result.stop_reason == "projected_stationarity_tolerance" ? "true" : "false");
     std::cout << "}\n";
   }
 }

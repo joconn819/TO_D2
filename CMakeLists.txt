@@ -231,6 +231,8 @@ if(BUILD_TESTING)
         "${CMAKE_BINARY_DIR}")
     set_tests_properties(cuda_build_environment_rules PROPERTIES RUN_SERIAL TRUE)
   endif()
+  add_executable(test_projected_kkt tests/test_projected_kkt.cc)
+  add_test(NAME projected_kkt COMMAND test_projected_kkt)
   add_executable(test_original_inequality_kkt
     tests/test_original_inequality_kkt.cc)
   add_test(NAME original_inequality_kkt
