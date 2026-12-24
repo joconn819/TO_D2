@@ -1,0 +1,25 @@
+{
+  "first_different_accepted_step": 9,
+  "serial": {
+    "iteration": "9",
+    "backtrack": "4",
+    "step": "0.0625",
+    "change": "0.0012500000000000289",
+    "compliance": "6040.4678139579783",
+    "volume": "0.39935670235852855",
+    "ks": "147.92845745102136",
+    "stress_residual": "-0.00048524159990699542",
+    "accepted": "1"
+  },
+  "cuda": {
+    "iteration": "9",
+    "backtrack": "3",
+    "step": "0.125",
+    "change": "0.0025000000000000022",
+    "compliance": "6015.2288655387474",
+    "volume": "0.39935980179876301",
+    "ks": "147.94740250756331",
+    "stress_residual": "-0.00035674562544164894",
+    "accepted": "1"
+  }
+}

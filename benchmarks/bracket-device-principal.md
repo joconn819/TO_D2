@@ -108,3 +108,44 @@ done
 python3 benchmarks/check_bracket_principal_fixed_field.py "$field" OUT
 python3 benchmarks/compare_bracket_solver_tolerance.py ORIGINAL TIGHT
 ```
+
+### Line-search trace
+
+Set `TOPD2_BRACKET_LINE_SEARCH_TRACE` to a CSV output path to record each
+candidate and its acceptance decision. The 10-update tight-CG runs first
+accept different step sizes at update 9. Serial accepts 0.0625 and CUDA
+accepts 0.125. Earlier candidates already show small response differences.
+The traced and untraced histories match exactly on each backend.
+
+The [trace comparison](../docs/assets/data/bracket-line-search-20261224/comparison.json)
+locates the first different accepted step. The source of the preceding
+gradient and candidate differences remains unverified.
+
+```sh
+TOPD2_ELASTICITY_COLORING=1 TOPD2_BRACKET_LINE_SEARCH_TRACE=OUT/serial.csv \
+  python3 tools/topd2.py run cases/l-bracket-3d-maximum-principal-tight-10.json \
+  --executable SERIAL_BUILD/topd2 --backend serial --output-dir OUT/serial --no-realization
+# Repeat with CUDA_BUILD, backend cuda, and a distinct trace path.
+python3 benchmarks/compare_bracket_line_search.py OUT/serial.csv OUT/cuda.csv
+```
+
+### Fields immediately before divergence
+
+The [eight-update cases](../cases/l-bracket-3d-maximum-principal-tight-8.json)
+stop before the first different accepted step. Their maximum physical-density
+difference is 1.27e−4. Independent Q1 reanalysis gives a 23.2% relative
+stress-gradient norm difference and a 8.04e−5 relative compliance-gradient
+difference. The KS sample weights have total variation 0.0378. The top
+samples have large eigenvalue gaps, at least 140.8, so the observed change
+does not require a repeated top eigenvalue.
+
+This measures sensitivity between two nearby fields. It does not identify
+the first source of backend rounding differences or establish that changing
+the KS parameter would resolve the trajectory discrepancy.
+
+The [comparison](../docs/assets/data/bracket-predivergence-20261224/comparison.json)
+can be reproduced with
+
+```sh
+python3 benchmarks/compare_bracket_predivergence.py SERIAL.density.csv CUDA.density.csv
+```

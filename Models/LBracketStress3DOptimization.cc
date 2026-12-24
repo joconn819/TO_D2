@@ -7,6 +7,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
 #include <numeric>
 #include <stdexcept>
 
@@ -80,6 +83,16 @@ namespace topd2
       }
     filter.apply_transpose(physical, volume);
     MMA mma;
+    // Optional diagnostic for comparing line-search decisions across backends.
+    std::ofstream line_search_trace;
+    if (const char *path = std::getenv("TOPD2_BRACKET_LINE_SEARCH_TRACE"))
+      {
+        line_search_trace.open(path);
+        if (!line_search_trace)
+          throw std::runtime_error("cannot open 3D bracket line-search trace");
+        line_search_trace << std::setprecision(17)
+          << "iteration,backtrack,step,change,compliance,volume,ks,stress_residual,accepted\n";
+      }
     auto record = [&](unsigned int iteration, double change) {
       result.history.push_back({iteration, result.final.compliance,
         result.final.volume_fraction, result.final.ks_stress,
@@ -141,7 +154,14 @@ namespace topd2
               bound_sign * (candidate.ks_stress-result.final.ks_stress) <=
                 1e-10 * objective_scale :
               stress_residual(candidate) <= 1e-6 * options.stress_scale;
-            if (candidate.volume_fraction <= options.volume_fraction + 1e-9 && stress_acceptable)
+            const bool candidate_accepted =
+              candidate.volume_fraction <= options.volume_fraction + 1e-9 && stress_acceptable;
+            if (line_search_trace.is_open())
+              line_search_trace << iteration+1 << ',' << backtrack << ',' << step << ','
+                << change << ',' << candidate.compliance << ',' << candidate.volume_fraction << ','
+                << candidate.ks_stress << ',' << stress_residual(candidate)/options.stress_scale
+                << ',' << candidate_accepted << '\n';
+            if (candidate_accepted)
               {
                 accepted = true;
                 break;

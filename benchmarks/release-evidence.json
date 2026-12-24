@@ -722,6 +722,30 @@
       "reproduce": "See solver tolerance and fixed-field gradient in benchmarks/bracket-device-principal.md",
       "limits": "300 s per run; 4 GiB; one thread; 10 updates",
       "source_revision": "solver-control implementation in this change"
+    },
+    {
+      "run_id": "bracket-line-search",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-tight-10.json"
+      ],
+      "report": "benchmarks/bracket-device-principal.md",
+      "artifacts": "docs/assets/data/bracket-line-search-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See line-search trace in benchmarks/bracket-device-principal.md",
+      "limits": "300 s per run; 4 GiB; one thread; 10 updates",
+      "source_revision": "line-search instrumentation in this change"
+    },
+    {
+      "run_id": "bracket-predivergence",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-tight-8.json"
+      ],
+      "report": "benchmarks/bracket-device-principal.md",
+      "artifacts": "docs/assets/data/bracket-predivergence-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See fields immediately before divergence in benchmarks/bracket-device-principal.md",
+      "limits": "300 s per run; 4 GiB; one thread; 8 updates",
+      "source_revision": "line-search instrumentation in this change"
     }
   ]
 }

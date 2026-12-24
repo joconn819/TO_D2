@@ -1,0 +1,19 @@
+{
+  "density_csv": "/tmp/bracket-predivergence/cuda/l-bracket-3d-maximum-principal-tight-8.density.csv",
+  "dofs": 2673,
+  "final_compliance": 6066.435627371364,
+  "final_ks_maximum_principal_stress": 147.86014604413427,
+  "history_csv": "/tmp/bracket-predivergence/cuda/l-bracket-3d-maximum-principal-tight-8.history.csv",
+  "initial_compliance": 8335.098798545467,
+  "initial_ks_maximum_principal_stress": 147.436965405062,
+  "iterations": 8,
+  "maximum_design_change": 0.0050000000000000044,
+  "normalized_stress_residual": -0.0009485677861138319,
+  "relative_residual": 1.4369087122080214e-15,
+  "sample_count": 3616,
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "volume_normalized_log_mean_exp",
+  "stress_scale": 147.43696540517863,
+  "stress_upper_bound": 148,
+  "volume_fraction": 0.3993542310207863
+}

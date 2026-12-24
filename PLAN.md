@@ -1279,6 +1279,21 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 5.B pre-divergence fields.** Independent
+reanalysis at update 8 finds a 23.2% stress-gradient difference for a maximum
+density difference of 1.27e−4. KS sample weights differ by 0.0378 total
+variation. Top eigenvalue gaps are large. [The report](benchmarks/bracket-device-principal.md)
+records the sensitivity. The initial source of backend differences remains
+unverified.
+
+
+**December 24 checkpoint — Stage 5.B line search.** Optional candidate
+tracing finds the first different accepted step at update 9, with Serial
+accepting 0.0625 and CUDA 0.125. Tracing leaves each history unchanged.
+[The report](benchmarks/bracket-device-principal.md) records the candidates.
+The cause of the earlier candidate differences remains open.
+
+
 **December 24 checkpoint — Stage 5.B solver diagnostic.** The 3D portable
 bracket accepts CG tolerance and iteration controls. Tightening to 1e−12
 leaves the first cross-backend compliance gap above 1e−6 at update 9.

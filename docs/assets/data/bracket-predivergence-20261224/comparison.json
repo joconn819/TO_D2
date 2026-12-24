@@ -1,0 +1,16 @@
+{
+  "maximum_density_difference": 0.0001272188246467798,
+  "relative_density_norm_difference": 2.707177245341221e-05,
+  "ks": [
+    147.86686915197754,
+    147.86014604406165
+  ],
+  "compliance": [
+    6066.433708299238,
+    6066.43562736938
+  ],
+  "relative_stress_gradient_difference": 0.23217533704346358,
+  "relative_compliance_gradient_difference": 8.036274357627949e-05,
+  "ks_weight_total_variation": 0.037780890902719494,
+  "minimum_top_eigenvalue_gap_at_top_samples": 140.84469825962958
+}
