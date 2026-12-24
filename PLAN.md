@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 5.B host contraction cleanup.** Portable bracket gradients now use the existing execution-space energies directly, avoiding redundant host FEValues contractions. Serial and CUDA stress and principal-stress tests pass. Device stress sampling and adjoint assembly remain open.
+
 **Stage 5.B sampling experiment.** A portable strain readback prototype
 passed Serial and CUDA stress and principal-stress tests. It requires
 512 × 8 × 6 × 8 = 196,608 bytes per evaluation versus 21,384 bytes for

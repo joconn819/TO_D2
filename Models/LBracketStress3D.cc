@@ -328,27 +328,30 @@ namespace topd2
       {
         const unsigned int c = index[cell->active_cell_index()];
         const double r = density[c], derivative = 3*.999*r*r;
-        cell->get_dof_indices(indices);
-        fe.reinit(cell);
         double energy = 0, cross_energy = 0;
-        for (unsigned int q = 0; q < quadrature.size(); ++q)
-          {
-            SymmetricTensor<2,3> strain, adjoint_strain;
-            for (unsigned int i = 0; i < nd; ++i)
-              {
-                const auto shape = fe[displacement].symmetric_gradient(i,q);
-                strain += solution(indices[i])*shape;
-                if (!portable) adjoint_strain += adjoint(indices[i])*shape;
-              }
-            energy += (2*mu*scalar_product(strain,strain) +
-                       lambda*trace(strain)*trace(strain))*fe.JxW(q);
-            cross_energy += (2*mu*scalar_product(strain,adjoint_strain) +
-              lambda*trace(strain)*trace(adjoint_strain))*fe.JxW(q);
-          }
         if (portable)
           {
             energy = portable_energy[cell->active_cell_index()];
             cross_energy = cross_energies[cell->active_cell_index()];
+          }
+        else
+          {
+            cell->get_dof_indices(indices);
+            fe.reinit(cell);
+            for (unsigned int q = 0; q < quadrature.size(); ++q)
+              {
+                SymmetricTensor<2,3> strain, adjoint_strain;
+                for (unsigned int i = 0; i < nd; ++i)
+                  {
+                    const auto shape = fe[displacement].symmetric_gradient(i,q);
+                    strain += solution(indices[i])*shape;
+                    adjoint_strain += adjoint(indices[i])*shape;
+                  }
+                energy += (2*mu*scalar_product(strain,strain) +
+                           lambda*trace(strain)*trace(strain))*fe.JxW(q);
+                cross_energy += (2*mu*scalar_product(strain,adjoint_strain) +
+                  lambda*trace(strain)*trace(adjoint_strain))*fe.JxW(q);
+              }
           }
         result.compliance_density_gradient[c] = -derivative*energy;
         result.stress_density_gradient[c] = -derivative*cross_energy;
