@@ -1,0 +1,28 @@
+[
+  {
+    "compliance": 44.68126663437847,
+    "applied_force": [
+      0.0,
+      -1.0000000000000007
+    ],
+    "applied_moment": -2.5,
+    "force_imbalance": 5.134179053594105e-13,
+    "moment_imbalance": 1.4157564010019996e-12,
+    "free_residual": 8.525455843758011e-13,
+    "relative_native_gap": 6.421419496625682e-13,
+    "density_gap": 1.6653345369377348e-16
+  },
+  {
+    "compliance": 46.30741185990244,
+    "applied_force": [
+      0.0,
+      -0.9999999999999986
+    ],
+    "applied_moment": -2.5,
+    "force_imbalance": 2.5328288309606376e-12,
+    "moment_imbalance": 6.348255254806645e-12,
+    "free_residual": 3.2882611593640422e-12,
+    "relative_native_gap": 3.279174584809347e-12,
+    "density_gap": 1.6653345369377348e-16
+  }
+]

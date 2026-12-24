@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.B.5 bridge deck.** Frozen 2D native designs now have independent Q1 load, moment, reaction and refinement checks. Both levels preserve the −1 force and −2.5 moment; compliance changes by 3.64%. The 3D checks are recorded separately. See the [load verification](benchmarks/bridge-deck-load-verification.md).
+
 **December 24 checkpoint — Stage 2.D.5 indicator validation.** Sixteen deterministic frozen designs cover heat and elasticity in 2D and 3D. Nested energy identities and native selection checks pass. Weighted heat capture improves in seven of eight cases, with a regression on the 3D random field. A general error bound remains open. See the [validation](benchmarks/local-indicator-validation.md).
 
 **December 24 checkpoint — Stage 8.D.3 hotspot optimization and flux.** The 96×64 run extends the optimized two-hotspot ladder. Both backends reach the 150-update cap at compliance 4.16329, with independent Q1 checks. A conservative face-flux reconstruction now balances every cell and the global source on full and optimized densities. Local flux accuracy and topology convergence remain open. See the [optimization](benchmarks/heat-two-hotspots-optimized.md) and [flux reports](benchmarks/heat-flux-recovery.md).
