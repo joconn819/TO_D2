@@ -78,4 +78,86 @@ namespace topd2::geometry
         }
     return result;
   }
+
+  /** Symmetric scalar Nitsche boundary direction on straight cut segments.
+   * The penalty coefficient is fixed in physical units and includes 1/h.
+   * The normal is the outward polygon normal.
+   */
+  inline std::array<std::array<double,4>,4> cut_polygon_q1_nitsche_direction_2d(
+    const SampledLevelSet2D &field, const std::size_t i, const std::size_t j,
+    const std::array<double,4> &direction, const double conductivity,
+    const double penalty)
+  {
+    if (!(conductivity > 0.) || !(penalty > 0.) || !std::isfinite(conductivity) ||
+        !std::isfinite(penalty))
+      throw std::invalid_argument("invalid Nitsche coefficients");
+    const auto cut = cut_cell_geometry(field, i, j, 1);
+    for (std::size_t k = 0; k < 4; ++k)
+      if (cut.nodes_near_zero[k] || !std::isfinite(direction[k]))
+        throw std::invalid_argument("Nitsche direction needs strict nonzero nodes");
+    std::array<std::array<double,4>,4> result{};
+    if (cut.location != CellLocation2D::cut) return result;
+    if (cut.status != CutCellGeometryStatus2D::regular_interface)
+      throw std::invalid_argument("Nitsche direction needs resolved topology");
+    const double dx = (field.x_max()-field.x_min()) / field.cells_x();
+    const double dy = (field.y_max()-field.y_min()) / field.cells_y();
+    const double x0 = field.x_min()+i*dx, y0 = field.y_min()+j*dy;
+    const std::array<Point2D,4> corners{{{x0,y0},{x0+dx,y0},{x0+dx,y0+dy},{x0,y0+dy}}};
+    const std::array<double,4> phi{{field.sample(i,j),field.sample(i+1,j),
+                                   field.sample(i+1,j+1),field.sample(i,j+1)}};
+    std::vector<CutEdgeVariation2D> crossings;
+    for (std::size_t k = 0; k < 4; ++k)
+      {
+        const auto l = (k+1)%4;
+        if ((phi[k] < 0) != (phi[l] < 0))
+          crossings.push_back(cut_edge_variation_2d(corners[k], corners[l], phi[k], phi[l],
+                                                   direction[k], direction[l]));
+      }
+    const auto velocity = [&](Point2D p) {
+      for (const auto &v : crossings)
+        if (std::hypot(p.x-v.crossing.x, p.y-v.crossing.y) <= 4*cut.coordinate_tolerance)
+          return v.velocity;
+      throw std::runtime_error("cannot match Nitsche endpoint");
+    };
+    const std::array<double,3> points{{.5*(1.-std::sqrt(3./5.)),.5,.5*(1.+std::sqrt(3./5.))}};
+    const std::array<double,3> weights{{5./18.,4./9.,5./18.}};
+    const std::array<double,4> mixed{{1./(dx*dy),-1./(dx*dy),1./(dx*dy),-1./(dx*dy)}};
+    for (const auto &segment : cut.interface_segments)
+      {
+        const auto a = segment.start, b = segment.end, da = velocity(a), db = velocity(b);
+        const auto variation = cut_segment_variation_2d(a,b,da,db);
+        const double length = segment.length, dl = variation.length_derivative;
+        const Point2D normal{(b.y-a.y)/length, -(b.x-a.x)/length};
+        const Point2D dn{(db.y-da.y)/length-normal.x*dl/length,
+                         -(db.x-da.x)/length-normal.y*dl/length};
+        for (std::size_t q = 0; q < 3; ++q)
+          {
+            const double t = points[q];
+            const Point2D p{a.x+t*(b.x-a.x), a.y+t*(b.y-a.y)};
+            const Point2D v{da.x+t*(db.x-da.x), da.y+t*(db.y-da.y)};
+            const double x = (p.x-x0)/dx, y = (p.y-y0)/dy;
+            const std::array<double,4> n{{(1-x)*(1-y),x*(1-y),x*y,(1-x)*y}};
+            const std::array<Point2D,4> g{{{-(1-y)/dx,-(1-x)/dy},
+              {(1-y)/dx,-x/dy},{y/dx,x/dy},{-y/dx,(1-x)/dy}}};
+            std::array<double,4> dshape{}, flux{}, dflux{};
+            for (std::size_t k = 0; k < 4; ++k)
+              {
+                dshape[k] = g[k].x*v.x+g[k].y*v.y;
+                flux[k] = conductivity*(g[k].x*normal.x+g[k].y*normal.y);
+                dflux[k] = conductivity*(mixed[k]*(v.y*normal.x+v.x*normal.y)+
+                                          g[k].x*dn.x+g[k].y*dn.y);
+              }
+            for (std::size_t m = 0; m < 4; ++m)
+              for (std::size_t k = 0; k < 4; ++k)
+                {
+                  const double value = -flux[m]*n[k]-flux[k]*n[m]+penalty*n[m]*n[k];
+                  const double derivative = -dflux[m]*n[k]-flux[m]*dshape[k]-
+                    dflux[k]*n[m]-flux[k]*dshape[m]+
+                    penalty*(dshape[m]*n[k]+n[m]*dshape[k]);
+                  result[m][k] += weights[q]*(dl*value+length*derivative);
+                }
+          }
+      }
+    return result;
+  }
 }

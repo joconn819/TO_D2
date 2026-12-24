@@ -20,3 +20,17 @@ adjoint remain open.
 python3 tools/cmake_build.py BUILD --target test_cut_polygon_q1_variation2d --parallel 1
 ctest --test-dir BUILD -R '^cut_polygon_q1_variation2d$' --output-on-failure
 ```
+
+## Scalar Nitsche boundary direction
+
+The scalar polygon Nitsche derivative includes moving basis values and
+gradients, the straight-segment normal, and segment measure. The
+penalty coefficient is held fixed in physical units. A centered
+difference of independently assembled boundary matrices verifies the
+direction on the tested cell. The normal here is perpendicular to the
+straight polygon edge. The native implicit operator has its own normal
+and quadrature conventions.
+
+[Serial](../docs/assets/data/cut-nitsche-variation-20261224/serial-ctest.log)
+and [CUDA-build](../docs/assets/data/cut-nitsche-variation-20261224/cuda-ctest.log)
+checks pass.

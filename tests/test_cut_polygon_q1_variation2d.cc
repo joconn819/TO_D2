@@ -86,6 +86,36 @@ int main()
     for (unsigned int j = 0; j < 8; ++j)
       elastic_error = std::max(elastic_error, std::abs(de[i][j]-(ep[i][j]-em[i][j])/(2*eps)));
   if (elastic_error >= 1e-8) return 3;
+  auto nitsche = [&](double step) {
+    const auto cell = cut_cell_geometry(field(step),0,0,1);
+    std::array<std::array<double,4>,4> k{};
+    for (const auto &s : cell.interface_segments)
+      {
+        const double nx = (s.end.y-s.start.y)/s.length;
+        const double ny = -(s.end.x-s.start.x)/s.length;
+        for (unsigned int q = 0; q < 3; ++q)
+          {
+            const double t = .5*(1.+(q == 0 ? -1. : q == 1 ? 0. : 1.)*std::sqrt(3./5.));
+            const double weight = (q == 1 ? 4./9. : 5./18.)*s.length;
+            const double x = s.start.x+t*(s.end.x-s.start.x);
+            const double y = s.start.y+t*(s.end.y-s.start.y);
+            const std::array<double,4> n{{(1-x)*(1-y),x*(1-y),x*y,(1-x)*y}};
+            const std::array<Point2D,4> g{{{y-1,x-1},{1-y,-x},{y,x},{-y,1-x}}};
+            for (unsigned int m = 0; m < 4; ++m)
+              for (unsigned int l = 0; l < 4; ++l)
+                k[m][l] += weight*(-2.*(g[m].x*nx+g[m].y*ny)*n[l]-
+                  2.*(g[l].x*nx+g[l].y*ny)*n[m]+7.*n[m]*n[l]);
+          }
+      }
+    return k;
+  };
+  const auto dn = cut_polygon_q1_nitsche_direction_2d(field(0),0,0,dphi,2.,7.);
+  const auto np = nitsche(eps), nm = nitsche(-eps);
+  double nitsche_error = 0.;
+  for (unsigned int i = 0; i < 4; ++i)
+    for (unsigned int j = 0; j < 4; ++j)
+      nitsche_error = std::max(nitsche_error, std::abs(dn[i][j]-(np[i][j]-nm[i][j])/(2*eps)));
+  if (nitsche_error >= 1e-8) return 4;
   std::cout << "Q1 cut volume stiffness direction error=" << error << '\n';
   return error < 1e-8 ? 0 : 2;
 }
