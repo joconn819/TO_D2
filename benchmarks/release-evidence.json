@@ -317,6 +317,16 @@
       "source_revision": "5772cc1f4c9e3da17c6f1194fd53189226ec9cd5"
     },
     {
+      "run_id": "clean-release-20261224",
+      "cases": [],
+      "report": "benchmarks/release-evidence.md",
+      "artifacts": "docs/assets/data/clean-release-20261224",
+      "classification": "clean-reproduction",
+      "reproduce": "See release evidence and tools/reproduce_release_slice.py",
+      "limits": "3600 s per run; 4 GiB; one thread",
+      "source_revision": "74dcb26a1a2b9754276d5bab2bf3d2bd92b6a632"
+    },
+    {
       "run_id": "clean-release-slice",
       "cases": [],
       "report": "benchmarks/release-evidence.md",

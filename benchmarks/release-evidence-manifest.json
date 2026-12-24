@@ -217,8 +217,8 @@
       "sha256": "c25a9705b83f84d976c17495419eee3e934842c2a5c9b016e3859de7e055d577"
     },
     "benchmarks/release-evidence.md": {
-      "bytes": 3973,
-      "sha256": "43805f368d994bcdd91cde65993f209ecf27b64522b65cfa360935d3f3e9d8aa"
+      "bytes": 5185,
+      "sha256": "da8aa886d08bb24f932e792591d3fdbab3e33d6d96cf17f898bf92e1b1d18f71"
     },
     "benchmarks/research-report.md": {
       "bytes": 5149,
@@ -4731,6 +4731,346 @@
     "docs/assets/data/clean-release-20261216/sand/sand-sqp-heat-mean-temperature-constraint-2d-fixed-budget.vtu": {
       "bytes": 1906,
       "sha256": "27d63ba2354b76120bd05c5116480e2a945a2443fe7b8d8ab43c581c12372fd7"
+    },
+    "docs/assets/data/clean-release-20261224/audit.json": {
+      "bytes": 1795,
+      "sha256": "d318f045cca33e0b9c66d9f016c673a4e77995996ed16e366515fc2f670773de"
+    },
+    "docs/assets/data/clean-release-20261224/build-provenance.json": {
+      "bytes": 983,
+      "sha256": "515f2871a600cc1dea1d67b033cfbb7d6e08f9bbb3816be3dcf673c1dd5bfe6b"
+    },
+    "docs/assets/data/clean-release-20261224/elasticity.execution.json": {
+      "bytes": 16653,
+      "sha256": "532f659efb1649c872828778507f6094daa674af9816cad23f7f36354c9ad3ef"
+    },
+    "docs/assets/data/clean-release-20261224/elasticity.log": {
+      "bytes": 177,
+      "sha256": "9ae999cfa86e557b8bbe1ed08fd64e1c7f446c6bab45ae48e7cd5a5db9fcaeff"
+    },
+    "docs/assets/data/clean-release-20261224/elasticity.time.txt": {
+      "bytes": 1037,
+      "sha256": "d9e160596d51d139ae605794b58524c2fbbdba507e33f1442ca765a5565d9b50"
+    },
+    "docs/assets/data/clean-release-20261224/elasticity/prismatic-cantilever-3d-12.csv": {
+      "bytes": 6239,
+      "sha256": "72813616cc86031ac0489e75d26d56b74a7694d0f9651cff5c788f22937e19e3"
+    },
+    "docs/assets/data/clean-release-20261224/elasticity/prismatic-cantilever-3d-12.linear-solves.csv": {
+      "bytes": 6578,
+      "sha256": "c108500f84eb212d488b6290fe953444180c816da75f7c594ede3bf0676d53cd"
+    },
+    "docs/assets/data/clean-release-20261224/elasticity/prismatic-cantilever-3d-12.optimization.json": {
+      "bytes": 545,
+      "sha256": "53ce874d8fbcba015d283b215a2f34650bcf42113844c7fd5196359db129bf4d"
+    },
+    "docs/assets/data/clean-release-20261224/elasticity/prismatic-cantilever-3d-12.resolved.json": {
+      "bytes": 5573,
+      "sha256": "59f03cbce413263ce30ef822bb97afe157440f2aa017715ff9e6cd8edc9b8714"
+    },
+    "docs/assets/data/clean-release-20261224/elasticity/prismatic-cantilever-3d-12.timing.json": {
+      "bytes": 1963,
+      "sha256": "7b3dda3d1402dfb025bf1c0f4c6a9cf3a88e866ca7a3560ebbbd3247517d4a25"
+    },
+    "docs/assets/data/clean-release-20261224/elasticity/prismatic-cantilever-3d-12.volumes.json": {
+      "bytes": 340,
+      "sha256": "b1e00a75f559b1a1d895ef1f05a7e897d19a77bb24eadaeb585087f0a6ab6a65"
+    },
+    "docs/assets/data/clean-release-20261224/elasticity/prismatic-cantilever-3d-12.vtu": {
+      "bytes": 20613,
+      "sha256": "033fbd716ecf14d51039b6a35b855002d64b6ac1e1768f1e03fd1a8c94dd9ec8"
+    },
+    "docs/assets/data/clean-release-20261224/figure-manifests/mbb_hp_q1_120x40.json": {
+      "bytes": 15405,
+      "sha256": "89bb9ee159b67c4e0619bda9ce17b5792dd5366936f4a4e85d274620a4d160f0"
+    },
+    "docs/assets/data/clean-release-20261224/figure-manifests/mbb_hp_q1_240x80.json": {
+      "bytes": 15412,
+      "sha256": "6fa11e98ba3a6e4ccf1cab147e12d46cd3d042c06478cbe1c1db3d350ca6aa6b"
+    },
+    "docs/assets/data/clean-release-20261224/figure-manifests/mbb_hp_q1_30x10.json": {
+      "bytes": 15371,
+      "sha256": "0c6803bb22018d71a2b8f08f05bcbb90ad12fbc8d54e321b55b12e9b7911cb72"
+    },
+    "docs/assets/data/clean-release-20261224/figure-manifests/mbb_hp_q1_60x20.json": {
+      "bytes": 15373,
+      "sha256": "8f8ab396df01d978ec35b25b08f1ce669a5e726f36919cb65962d2b4060f79c0"
+    },
+    "docs/assets/data/clean-release-20261224/figure-manifests/mbb_hp_q2_120x40.json": {
+      "bytes": 15406,
+      "sha256": "8bd10236446ea374bf9c1abda4740a808bc5eaa83271f45429301aa35169e964"
+    },
+    "docs/assets/data/clean-release-20261224/figure-manifests/mbb_hp_q2_30x10.json": {
+      "bytes": 15373,
+      "sha256": "7ee6acf82e929b5b3d09e2c6e1be5c8c20df74080a10e40337fb39bfdb4f67e1"
+    },
+    "docs/assets/data/clean-release-20261224/figure-manifests/mbb_hp_q2_60x20.json": {
+      "bytes": 15372,
+      "sha256": "48d0ad7164a04acdc616a1caaef76dec9bda18264d477d6ee768f36690b8e99a"
+    },
+    "docs/assets/data/clean-release-20261224/figure.execution.json": {
+      "bytes": 16604,
+      "sha256": "c40cbec9c9d0677eb7c0118e1570dca89a55749805132650efb8346ba4553812"
+    },
+    "docs/assets/data/clean-release-20261224/figure.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "docs/assets/data/clean-release-20261224/figure.svg": {
+      "bytes": 4110,
+      "sha256": "f723fdb8bc2c8fa76ab906d408bf010b2ba7fbea671e9490dc1bcd0d10a9b081"
+    },
+    "docs/assets/data/clean-release-20261224/figure.time.txt": {
+      "bytes": 971,
+      "sha256": "74eff9dd7aad87e35b04dbda3106c274fd1daccded453c602037af3f4f928c26"
+    },
+    "docs/assets/data/clean-release-20261224/heat.execution.json": {
+      "bytes": 16646,
+      "sha256": "3816fd811e3caf4fee28841bc44c21e6b12d93448b7993fb0e00e90ae1c66398"
+    },
+    "docs/assets/data/clean-release-20261224/heat.log": {
+      "bytes": 261,
+      "sha256": "263495aba1ebe81213d9dae958befd455667046d7a804014ce5fd67a08252ec7"
+    },
+    "docs/assets/data/clean-release-20261224/heat.time.txt": {
+      "bytes": 1030,
+      "sha256": "19b397048ebee1e80d57f1132ce45bc7f82649c2fcc4709c2e23a3b62925dcef"
+    },
+    "docs/assets/data/clean-release-20261224/heat/heat-two-sinks-2d-refined.csv": {
+      "bytes": 10026,
+      "sha256": "31043ce9b45fa4d43522fae28d2025cef9cf223ca10f0654945b82a90ca71a30"
+    },
+    "docs/assets/data/clean-release-20261224/heat/heat-two-sinks-2d-refined.design.csv": {
+      "bytes": 23771,
+      "sha256": "16a4d57974ea76ec403b9bd3bde6efa4efed3d58fc975cbec577aa9763209619"
+    },
+    "docs/assets/data/clean-release-20261224/heat/heat-two-sinks-2d-refined.design.json": {
+      "bytes": 25730,
+      "sha256": "ee5ffc9a39ccf9e382af7b94eef9d5975affe3b24c163e47f15d56607af67c09"
+    },
+    "docs/assets/data/clean-release-20261224/heat/heat-two-sinks-2d-refined.linear-solves.csv": {
+      "bytes": 12028,
+      "sha256": "3ad0be2a0f467ecbb0e54f56a050244e445eb595d9b0474af765d6f4364d37c1"
+    },
+    "docs/assets/data/clean-release-20261224/heat/heat-two-sinks-2d-refined.optimization.json": {
+      "bytes": 346,
+      "sha256": "fa1d2268bacc40f660ddd0350333510cab11004baa67f6cd97ea6a460c09f108"
+    },
+    "docs/assets/data/clean-release-20261224/heat/heat-two-sinks-2d-refined.resolved.json": {
+      "bytes": 5933,
+      "sha256": "b6a75c0df798dc32cca7f39185b4642d64e7dbb45cf30002e2ed59dbe2161f39"
+    },
+    "docs/assets/data/clean-release-20261224/heat/heat-two-sinks-2d-refined.timing.json": {
+      "bytes": 1968,
+      "sha256": "bed58237bd96d6b8dde0073764b7762317728979ecf92de78293956fb3e9a93c"
+    },
+    "docs/assets/data/clean-release-20261224/heat/heat-two-sinks-2d-refined.volumes.json": {
+      "bytes": 342,
+      "sha256": "9fd40786e7dd20153c05d1917db530a232e7cfa998640a6d11dbc89dd41ca3d7"
+    },
+    "docs/assets/data/clean-release-20261224/heat/heat-two-sinks-2d-refined.vtu": {
+      "bytes": 40226,
+      "sha256": "57e9bb52f8aa195390c7512d39dc9331a16f9e1ae75e3a3fb07f17dc038af15b"
+    },
+    "docs/assets/data/clean-release-20261224/implicit.execution.json": {
+      "bytes": 16402,
+      "sha256": "ceb6d8653a88f1db16e8a8ed3a68c8ec23f40a2d1589b8e91dccf4b6d5a546f5"
+    },
+    "docs/assets/data/clean-release-20261224/implicit.log": {
+      "bytes": 12112,
+      "sha256": "03a762dbfbc344d348d08bfcdbaaa697d0a647138746dd1b210c54a47f62ca10"
+    },
+    "docs/assets/data/clean-release-20261224/implicit.time.txt": {
+      "bytes": 839,
+      "sha256": "312bba6082e12b14c824084e68c691571374b0dcc1a08e7f9af81ee42ff7cc95"
+    },
+    "docs/assets/data/clean-release-20261224/implicit/final-active-density.csv": {
+      "bytes": 12042,
+      "sha256": "6b85e989da00766b46dfb9516dca2582f1c9d8b4bcda82dd9f6cddcbcacda2ac"
+    },
+    "docs/assets/data/clean-release-20261224/implicit/level-set.csv": {
+      "bytes": 18895,
+      "sha256": "7719fdb7306757781846c0de9f8687be13bf62b33675f03533a87f643b74687d"
+    },
+    "docs/assets/data/clean-release-20261224/implicit/optimization-history.csv": {
+      "bytes": 7214,
+      "sha256": "c67e6be276047c467958836d8db5ebcb04664af65021af6138fb15fcc04b5d7b"
+    },
+    "docs/assets/data/clean-release-20261224/large-default.execution.json": {
+      "bytes": 16699,
+      "sha256": "a1ad81e6fdfb8e098da2b80c794277f4b455b98268bee817652222dc6ed6bb63"
+    },
+    "docs/assets/data/clean-release-20261224/large-default.log": {
+      "bytes": 178,
+      "sha256": "2ee3b1eddd889a9866f0e070b05eeec4d2562a197cc76c71ce08ac2c693ea030"
+    },
+    "docs/assets/data/clean-release-20261224/large-default.time.txt": {
+      "bytes": 1095,
+      "sha256": "952520cc7a3763edfa15e10974a6d2c6dd2072f4277ef7fe18a61fa6b0cffb14"
+    },
+    "docs/assets/data/clean-release-20261224/large-default/c3-convergence-extended-elasticity-3d-default.csv": {
+      "bytes": 27320,
+      "sha256": "e9cbe6431d03f14508d59ee5d63af08814470614b5afef4b615d1d6bfb16274c"
+    },
+    "docs/assets/data/clean-release-20261224/large-default/c3-convergence-extended-elasticity-3d-default.linear-solves.csv": {
+      "bytes": 30134,
+      "sha256": "9acce34e75db34a95232284166c0f2865b8980a2611a6944ead3716a4316b62f"
+    },
+    "docs/assets/data/clean-release-20261224/large-default/c3-convergence-extended-elasticity-3d-default.optimization.json": {
+      "bytes": 551,
+      "sha256": "ecc26134457a360ea0509ceba1166ef50568d75b8260e77e1126efe01b44ff95"
+    },
+    "docs/assets/data/clean-release-20261224/large-default/c3-convergence-extended-elasticity-3d-default.resolved.json": {
+      "bytes": 5608,
+      "sha256": "805ef5eb971c32b57de846af5bece2b4c205aa7ca9797676cf7917ee06bd747b"
+    },
+    "docs/assets/data/clean-release-20261224/large-default/c3-convergence-extended-elasticity-3d-default.timing.json": {
+      "bytes": 1933,
+      "sha256": "9bebf919aa1807c916256e9f49ee4a48d3b116816427726113b4161d832093a6"
+    },
+    "docs/assets/data/clean-release-20261224/large-default/c3-convergence-extended-elasticity-3d-default.volumes.json": {
+      "bytes": 340,
+      "sha256": "fd977eda269b9f0ff104561693c75ad0daebc65ce7825419df355bfe3125d808"
+    },
+    "docs/assets/data/clean-release-20261224/large-default/c3-convergence-extended-elasticity-3d-default.vtu": {
+      "bytes": 2696789,
+      "sha256": "5f01ebf20b3368fac6794b3ff1f90f2942230107e1dda20a887dc0cc12872822"
+    },
+    "docs/assets/data/clean-release-20261224/large-high-cost.execution.json": {
+      "bytes": 16690,
+      "sha256": "c7ad2c0a92a56ab887cb34fe3a3df8b377de1eaa5562766f4145a7f0b5adfa80"
+    },
+    "docs/assets/data/clean-release-20261224/large-high-cost.log": {
+      "bytes": 179,
+      "sha256": "cbb2815fe71d8bb457c6e31f96c31ced438e0ba38af5fb6192dc3e23e657bfcd"
+    },
+    "docs/assets/data/clean-release-20261224/large-high-cost.time.txt": {
+      "bytes": 1085,
+      "sha256": "6be41756da542acea40abae50d3e7fd953d99bbba08fdf76c070efa67b36d2ba"
+    },
+    "docs/assets/data/clean-release-20261224/large-high-cost/c3-mg3d-elasticity-stress-225.csv": {
+      "bytes": 31399,
+      "sha256": "ef09487e71b1fbac801a124b0e63eef2f0214acbccf055195140038e54f99fd9"
+    },
+    "docs/assets/data/clean-release-20261224/large-high-cost/c3-mg3d-elasticity-stress-225.linear-solves.csv": {
+      "bytes": 24188,
+      "sha256": "b49a6226ee0a5bd4f3f2ab0a375f1113068f5a7234265c3926f3802c098523ad"
+    },
+    "docs/assets/data/clean-release-20261224/large-high-cost/c3-mg3d-elasticity-stress-225.optimization.json": {
+      "bytes": 723,
+      "sha256": "fdbb1af2838feb21017efe5d59d1d73b1098b4938a8a0d9a895f9c36b7701b39"
+    },
+    "docs/assets/data/clean-release-20261224/large-high-cost/c3-mg3d-elasticity-stress-225.resolved.json": {
+      "bytes": 5632,
+      "sha256": "a3b5fa783f58a466d69dc6938e8b754e9b72f9cb0c5542d7fb4929bd2a8714a1"
+    },
+    "docs/assets/data/clean-release-20261224/large-high-cost/c3-mg3d-elasticity-stress-225.timing.json": {
+      "bytes": 1967,
+      "sha256": "2cc041da219d5d5b81eb36439768a1c07f522a5dd1f080e7935cacbd68aa0e37"
+    },
+    "docs/assets/data/clean-release-20261224/large-high-cost/c3-mg3d-elasticity-stress-225.volumes.json": {
+      "bytes": 374,
+      "sha256": "d33a12ad0fabba38bddc17bd36993f34d0bdea337a166f7a6020b182ec1c0c92"
+    },
+    "docs/assets/data/clean-release-20261224/large-high-cost/c3-mg3d-elasticity-stress-225.vtu": {
+      "bytes": 2789969,
+      "sha256": "8c836b7dbfe10fcc12e682ba87e1dd0facf5b6da719e1583638cdc9016d30e1d"
+    },
+    "docs/assets/data/clean-release-20261224/mvp.execution.json": {
+      "bytes": 16615,
+      "sha256": "d14c1918f9666670a356c44114472d49045dff44f166182dcff6aa57b3f5bbc2"
+    },
+    "docs/assets/data/clean-release-20261224/mvp.log": {
+      "bytes": 176,
+      "sha256": "6a801beb367548f858def66d207b2643b9d3c2f840f29f81eb3d05fc09f7e2c0"
+    },
+    "docs/assets/data/clean-release-20261224/mvp.time.txt": {
+      "bytes": 1011,
+      "sha256": "63b720b54ad9a522ab5665990fb6020dee0c0e84d808ae79eb60a84493ff1df6"
+    },
+    "docs/assets/data/clean-release-20261224/mvp/mvp-cantilever-solid.csv": {
+      "bytes": 12804,
+      "sha256": "b1f3315720c4f927eaf470b9f3acdd3a4ae26f43942c23c4dd28b3b1cdfa622d"
+    },
+    "docs/assets/data/clean-release-20261224/mvp/mvp-cantilever-solid.linear-solves.csv": {
+      "bytes": 13673,
+      "sha256": "7cfa0d28a8a863dcacb5104b35d1abf9e40435c1050f0b676f1a5232d2c4cd0f"
+    },
+    "docs/assets/data/clean-release-20261224/mvp/mvp-cantilever-solid.optimization.json": {
+      "bytes": 546,
+      "sha256": "8db3cc5b42223032056b527b579cc5c092698242857b574d90a4dc161d9a08b6"
+    },
+    "docs/assets/data/clean-release-20261224/mvp/mvp-cantilever-solid.profile.json": {
+      "bytes": 71362,
+      "sha256": "1ada4dd345b67b1f9c9c40afcbc5021797cf81d44e201edad7d79436e7e4ef9c"
+    },
+    "docs/assets/data/clean-release-20261224/mvp/mvp-cantilever-solid.realization.json": {
+      "bytes": 852,
+      "sha256": "741451773116afc07ed2c57c211c4c60b67808b4c54f363e582a32832cea8d84"
+    },
+    "docs/assets/data/clean-release-20261224/mvp/mvp-cantilever-solid.reanalysis.json": {
+      "bytes": 434,
+      "sha256": "48d7730b45ba1d7d18de79e691a148840eaa3e309c8e1f0fe42d61cc8417d8c4"
+    },
+    "docs/assets/data/clean-release-20261224/mvp/mvp-cantilever-solid.resolved.json": {
+      "bytes": 5827,
+      "sha256": "595dcd123478a0a6a48f053e37214a6ffb960fc492be0f30a8e1622749b78878"
+    },
+    "docs/assets/data/clean-release-20261224/mvp/mvp-cantilever-solid.stl": {
+      "bytes": 1492448,
+      "sha256": "9aed73419c5d90e8d9d121555a09f2d7d22f4675b113406cca0d26d4e46fa3bb"
+    },
+    "docs/assets/data/clean-release-20261224/mvp/mvp-cantilever-solid.timing.json": {
+      "bytes": 1966,
+      "sha256": "71e108f66f715761ae6205d8cd8bb5a3d49540081713d2243cc63c26640f4643"
+    },
+    "docs/assets/data/clean-release-20261224/mvp/mvp-cantilever-solid.volumes.json": {
+      "bytes": 342,
+      "sha256": "7a0596b3d41a3173a1221ab01a9e7721e4b8b18b6363d4d0948ad6d220356baa"
+    },
+    "docs/assets/data/clean-release-20261224/mvp/mvp-cantilever-solid.vtu": {
+      "bytes": 68907,
+      "sha256": "3aee4e60169a9f48b9a8a487b640c71ad6fe1cea67c28d076b8eba0c76cda84c"
+    },
+    "docs/assets/data/clean-release-20261224/sand.execution.json": {
+      "bytes": 16665,
+      "sha256": "d4a636b35b4e5ff572f50d41d9cc0e6b31499a5ffd2155f016d9d8a23d91fb9c"
+    },
+    "docs/assets/data/clean-release-20261224/sand.log": {
+      "bytes": 299,
+      "sha256": "82fe705b8db9c45780c002fad0a3d383bae2ae735288bd21ff2a0eb6ea209c5c"
+    },
+    "docs/assets/data/clean-release-20261224/sand.time.txt": {
+      "bytes": 1048,
+      "sha256": "96f59a101a5454bd3f4e7ae5e4c30b6e1bc0ecaec632bd2950a6659f52894249"
+    },
+    "docs/assets/data/clean-release-20261224/sand/sand-sqp-heat-mean-temperature-constraint-2d-fixed-budget.csv": {
+      "bytes": 263,
+      "sha256": "5487569e5d53bdb9e1eee6c4252564143c9c29841d8296328ba94cc882c4276f"
+    },
+    "docs/assets/data/clean-release-20261224/sand/sand-sqp-heat-mean-temperature-constraint-2d-fixed-budget.linear-solves.csv": {
+      "bytes": 264,
+      "sha256": "c8d5989c7d26a00a0ef4244ec2fad33fd4956240715d9bd7ad5d059c1b183d64"
+    },
+    "docs/assets/data/clean-release-20261224/sand/sand-sqp-heat-mean-temperature-constraint-2d-fixed-budget.optimization.json": {
+      "bytes": 2823,
+      "sha256": "3e9d28c5721b4f7c705e60f5bac97da37c185a458098694862e855df167f0787"
+    },
+    "docs/assets/data/clean-release-20261224/sand/sand-sqp-heat-mean-temperature-constraint-2d-fixed-budget.resolved.json": {
+      "bytes": 5858,
+      "sha256": "f1deb1237c9c2ada501b7e11d858945bc3a0a5e8740d49c45883f57760070b82"
+    },
+    "docs/assets/data/clean-release-20261224/sand/sand-sqp-heat-mean-temperature-constraint-2d-fixed-budget.timing.json": {
+      "bytes": 1890,
+      "sha256": "3257fba6a11f15bbec72368159ea644c35e405478d0fa831fba5c85dcb601a7d"
+    },
+    "docs/assets/data/clean-release-20261224/sand/sand-sqp-heat-mean-temperature-constraint-2d-fixed-budget.volumes.json": {
+      "bytes": 342,
+      "sha256": "72b77476bfc5570fbaa0e69a9e32bef16b00e6ccb1f44ff04bd8bbc22be1dd9c"
+    },
+    "docs/assets/data/clean-release-20261224/sand/sand-sqp-heat-mean-temperature-constraint-2d-fixed-budget.vtu": {
+      "bytes": 1907,
+      "sha256": "c0ee0744cba3683f2fc2b8b7980030b50a79badd794d7987f88f5351bb2da5a8"
     },
     "docs/assets/data/cut-area-variation-20261224/cuda-ctest.log": {
       "bytes": 344,
@@ -11010,5 +11350,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "f04659cf8f1532d22e1038d70471e839ecbea4f8c12812cc3bad3ae282a95110"
+  "spec_sha256": "744ec737994103f81d16f69f06d00bef75c04c087d28830fc92baf13ad45848d"
 }

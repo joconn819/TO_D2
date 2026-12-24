@@ -1,0 +1,23 @@
+	Command being timed: "/home/justin/TO_D2/build/reference-venv/bin/python /home/justin/to-d2-clean-20261224/tools/topd2.py run /home/justin/to-d2-clean-20261224/cases/c3-mg3d-convergence-extended/c3-mg3d-elasticity-stress-225.json --executable /home/justin/to-d2-clean-build-20261224/topd2 --output-dir /home/justin/to-d2-clean-results-20261224/large-high-cost --no-realization"
+	User time (seconds): 2767.40
+	System time (seconds): 1.39
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 46:09.72
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 254416
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 546535
+	Voluntary context switches: 575
+	Involuntary context switches: 99010
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 5616
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

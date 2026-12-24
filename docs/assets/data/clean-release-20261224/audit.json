@@ -1,0 +1,69 @@
+{
+  "mvp": {
+    "rows": 124,
+    "solves": 124,
+    "maximum_volume": 0.40000000000001,
+    "maximum_residual": 9.996263310739071e-09,
+    "initial": 21.67698963644833,
+    "final": 3.526093169847903,
+    "stop": "change_tolerance",
+    "solid_compliance": 2.7291045869291994
+  },
+  "heat": {
+    "rows": 110,
+    "solves": 110,
+    "maximum_volume": 0.4000000000000009,
+    "maximum_residual": 9.985763181368787e-09,
+    "initial": 7.287034985110816,
+    "final": 1.679840277618673,
+    "stop": "change_tolerance"
+  },
+  "elasticity": {
+    "rows": 58,
+    "solves": 58,
+    "maximum_volume": 0.4000000000000009,
+    "maximum_residual": 9.7865454462633e-10,
+    "initial": 0.950192025290578,
+    "final": 0.23855972985024626,
+    "stop": "change_tolerance"
+  },
+  "sand": {
+    "rows": 2,
+    "solves": 2,
+    "maximum_volume": 0.4,
+    "maximum_residual": 7.989472515730159e-15,
+    "initial": 5.187912408031076,
+    "final": 1.3615215358780017,
+    "stop": "iteration_limit",
+    "stationarity": 0.10600325271245892,
+    "kkt_converged": false
+  },
+  "implicit": {
+    "rows": 64,
+    "maximum_volume": 0.40000000000000363,
+    "maximum_residual": 9.77655456591009e-14,
+    "initial": 6.135695672447199,
+    "final": 2.7847694821398044
+  },
+  "figure": {
+    "matches_archive": true
+  },
+  "large-default": {
+    "rows": 268,
+    "solves": 268,
+    "maximum_volume": 0.40000000000038516,
+    "maximum_residual": 4.9979250447373045e-09,
+    "initial": 1.002971493550859,
+    "final": 0.1437425232311329,
+    "stop": "change_tolerance"
+  },
+  "large-high-cost": {
+    "rows": 226,
+    "solves": 228,
+    "maximum_volume": 0.4000000000003184,
+    "maximum_residual": 4.984907232496984e-09,
+    "initial": 1.5037141382540564,
+    "final": 0.2628050648900896,
+    "stop": "iteration_limit"
+  }
+}

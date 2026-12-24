@@ -75,3 +75,27 @@ Verify the archive with:
 python3 tools/audit_release_slice.py docs/assets/data/clean-release-20261216 --large
 python3 tools/audit_release_evidence.py
 ```
+
+## Clean checkout run, December 24
+
+The [new archive](../docs/assets/data/clean-release-20261224/) contains the
+[physical audit](../docs/assets/data/clean-release-20261224/audit.json),
+execution identities, raw outputs and resource traces. Source revision
+`74dcb26a1a2b9754276d5bab2bf3d2bd92b6a632` was cloned cleanly and built
+in Release with one job and a 4 GiB address-space limit. The dependency
+installations were reused from the workstation. Their runtime hashes and
+configuration are recorded per execution. The Kokkos installation source
+revision was not independently verified.
+
+All eight commands returned zero and passed the numerical gates. The
+figure matched the committed SVG. The MVP solid passed geometry and
+equilibrium checks. The default 3D run stopped at 267 updates in 1,464 s
+with 190,432 KiB peak RSS. The high-cost run reached its 225-update limit
+in 2,770 s with 254,416 KiB peak RSS. Both stayed within the 3,600 s cap.
+The SAND heat run had projected stationarity 0.106 and did not meet its
+KKT gate. These results qualify the selected slice only.
+
+```sh
+python3 tools/audit_release_slice.py docs/assets/data/clean-release-20261224 --large
+python3 tools/audit_release_evidence.py
+```

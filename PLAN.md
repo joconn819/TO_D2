@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.F.4 clean release slice.** A fresh
+checkout at `74dcb26a` built both release targets serially under 4 GiB.
+All eight commands passed the numerical audit. The high-cost 3D run
+reached its iteration limit and SAND remained short of stationarity.
+The full academic release gate remains open. See the
+[release evidence](benchmarks/release-evidence.md).
+
+
 **December 24 checkpoint — Stage 8.F.2 solid quality.** A matched
 SLSQP/trust-constr/MMA screen now checks five realization thresholds
 for heat and elasticity on two meshes. At 0.5 all elastic attachments

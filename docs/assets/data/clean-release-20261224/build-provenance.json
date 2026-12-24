@@ -1,0 +1,22 @@
+{
+  "source_revision": "74dcb26a1a2b9754276d5bab2bf3d2bd92b6a632",
+  "build_settings": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+    "CUDAToolkit_ROOT": "/home/justin/.local/cuda-13.3",
+    "DEAL_II_DIR": "/home/justin/TO_D2/build/dealii",
+    "Kokkos_DIR": "/home/justin/TO_D2/build/kokkos-serial-install/lib/cmake/Kokkos"
+  },
+  "compiler": "c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "build_memory_limit_bytes": 4294967296,
+  "build_parallelism": 1,
+  "architecture": "x86_64",
+  "executables": {
+    "topd2": "4ef69ed36279594e29a0995ff56244725625ac8319713bc31e492dc8611065cb",
+    "implicit_heat_nested_nand": "7bab7f8ece3a6dd2e0fb2442992715925587e582a1daa96b5a56252df1ef8668"
+  },
+  "dependency_source_revisions": {
+    "deal.II": "2115546d8b7e1de8818be21b7d013a1d3b5de6c8"
+  },
+  "note": "Dependency paths identify the local installation. Kokkos installation source revision is unverified; runtime library hashes are in execution records."
+}
