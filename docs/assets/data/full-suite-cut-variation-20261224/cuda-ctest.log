@@ -1,0 +1,1077 @@
+Test project /home/justin/TO_D2/build/repo-cuda
+        Start   1: implicit_heat_holes_conformal
+  1/536 Test   #1: implicit_heat_holes_conformal .................................   Passed    0.20 sec
+        Start   2: implicit_elasticity_holes_conformal
+  2/536 Test   #2: implicit_elasticity_holes_conformal ...........................   Passed    0.21 sec
+        Start   3: implicit_heat_holes_evolution
+  3/536 Test   #3: implicit_heat_holes_evolution .................................   Passed    0.68 sec
+        Start   4: portable_heat_q1
+  4/536 Test   #4: portable_heat_q1 ..............................................   Passed    1.01 sec
+        Start   5: portable_elasticity_q1
+  5/536 Test   #5: portable_elasticity_q1 ........................................   Passed    1.92 sec
+        Start   6: implicit_elasticity_nested_nand
+  6/536 Test   #6: implicit_elasticity_nested_nand ...............................   Passed    0.88 sec
+        Start   7: implicit_heat_method_comparison
+  7/536 Test   #7: implicit_heat_method_comparison ...............................   Passed    1.35 sec
+        Start   8: implicit_heat_interface_evolution
+  8/536 Test   #8: implicit_heat_interface_evolution .............................   Passed    1.37 sec
+        Start   9: implicit_elasticity_interface_evolution
+  9/536 Test   #9: implicit_elasticity_interface_evolution .......................   Passed    2.46 sec
+        Start  10: implicit_elasticity_discrete_shape_direction
+ 10/536 Test  #10: implicit_elasticity_discrete_shape_direction ..................   Passed    0.43 sec
+        Start  11: cuda_build_environment_rules
+ 11/536 Test  #11: cuda_build_environment_rules ..................................   Passed    0.04 sec
+        Start  12: original_inequality_kkt
+ 12/536 Test  #12: original_inequality_kkt .......................................   Passed    0.00 sec
+        Start  13: elasticity_mbb_serial
+ 13/536 Test  #13: elasticity_mbb_serial .........................................   Passed    2.52 sec
+        Start  14: elasticity_gmsh_solid_reanalysis
+ 14/536 Test  #14: elasticity_gmsh_solid_reanalysis ..............................   Passed    0.68 sec
+        Start  15: gmsh_bracket_solid_operators
+ 15/536 Test  #15: gmsh_bracket_solid_operators ..................................   Passed    6.34 sec
+        Start  16: linear_solver_warm_start
+ 16/536 Test  #16: linear_solver_warm_start ......................................   Passed    0.37 sec
+        Start  17: gmsh_l_bracket_stress_case
+ 17/536 Test  #17: gmsh_l_bracket_stress_case ....................................   Passed    4.78 sec
+        Start  18: l_bracket_stress_3d_pilot
+ 18/536 Test  #18: l_bracket_stress_3d_pilot .....................................   Passed    5.38 sec
+        Start  19: l_bracket_stress_3d_case
+ 19/536 Test  #19: l_bracket_stress_3d_case ......................................   Passed    2.05 sec
+        Start  20: l_bracket_stress_3d_optimization
+ 20/536 Test  #20: l_bracket_stress_3d_optimization ..............................   Passed    7.06 sec
+        Start  21: l_bracket_stress_3d
+ 21/536 Test  #21: l_bracket_stress_3d ...........................................   Passed    1.17 sec
+        Start  22: l_bracket_principal_stress_3d
+ 22/536 Test  #22: l_bracket_principal_stress_3d .................................   Passed    1.33 sec
+        Start  23: l_bracket_stress_3d_refined
+ 23/536 Test  #23: l_bracket_stress_3d_refined ...................................   Passed    6.94 sec
+        Start  24: gmsh_l_bracket_stress
+ 24/536 Test  #24: gmsh_l_bracket_stress .........................................   Passed    1.34 sec
+        Start  25: elasticity_multigrid_3d
+ 25/536 Test  #25: elasticity_multigrid_3d .......................................   Passed    0.39 sec
+        Start  26: elasticity_multigrid_3d_case
+ 26/536 Test  #26: elasticity_multigrid_3d_case ..................................   Passed    1.04 sec
+        Start  27: local_heat_transfer
+ 27/536 Test  #27: local_heat_transfer ...........................................   Passed    0.19 sec
+        Start  28: local_heat_transfer_3d
+ 28/536 Test  #28: local_heat_transfer_3d ........................................   Passed    0.23 sec
+        Start  29: local_elasticity_transfer_3d
+ 29/536 Test  #29: local_elasticity_transfer_3d ..................................   Passed    0.73 sec
+        Start  30: local_heat_case
+ 30/536 Test  #30: local_heat_case ...............................................   Passed    3.18 sec
+        Start  31: local_heat_adaptive_case
+ 31/536 Test  #31: local_heat_adaptive_case ......................................   Passed    3.02 sec
+        Start  32: local_heat_adaptive_case_3d
+ 32/536 Test  #32: local_heat_adaptive_case_3d ...................................   Passed    3.06 sec
+        Start  33: local_elasticity_adaptive_case
+ 33/536 Test  #33: local_elasticity_adaptive_case ................................   Passed    3.03 sec
+        Start  34: local_heat_adaptive_hp_case
+ 34/536 Test  #34: local_heat_adaptive_hp_case ...................................   Passed    3.02 sec
+        Start  35: local_elasticity_adaptive_hp_case
+ 35/536 Test  #35: local_elasticity_adaptive_hp_case .............................   Passed    3.04 sec
+        Start  36: local_elasticity_adaptive_case-3d
+ 36/536 Test  #36: local_elasticity_adaptive_case-3d .............................   Passed    3.31 sec
+        Start  37: local_heat_adaptive_hp_case-3d
+ 37/536 Test  #37: local_heat_adaptive_hp_case-3d ................................   Passed    3.11 sec
+        Start  38: local_elasticity_adaptive_hp_case-3d
+ 38/536 Test  #38: local_elasticity_adaptive_hp_case-3d ..........................   Passed    3.81 sec
+        Start  39: local_heat_case_3d
+ 39/536 Test  #39: local_heat_case_3d ............................................   Passed    3.23 sec
+        Start  40: local_elasticity_case
+ 40/536 Test  #40: local_elasticity_case .........................................   Passed    3.20 sec
+        Start  41: local_elasticity_case_3d
+ 41/536 Test  #41: local_elasticity_case_3d ......................................   Passed    3.50 sec
+        Start  42: local_elasticity_transfer
+ 42/536 Test  #42: local_elasticity_transfer .....................................   Passed    0.20 sec
+        Start  43: heat_optimization_serial
+ 43/536 Test  #43: heat_optimization_serial ......................................   Passed    0.46 sec
+        Start  44: heat_optimization_cuda
+ 44/536 Test  #44: heat_optimization_cuda ........................................   Passed    0.83 sec
+        Start  45: heat_domain_regions_case_run_serial
+ 45/536 Test  #45: heat_domain_regions_case_run_serial ...........................   Passed    0.48 sec
+        Start  46: heat_domain_regions_case_outputs_serial
+ 46/536 Test  #46: heat_domain_regions_case_outputs_serial .......................   Passed    0.04 sec
+        Start  47: heat_domain_regions_case_run_cuda
+ 47/536 Test  #47: heat_domain_regions_case_run_cuda .............................   Passed    0.53 sec
+        Start  48: heat_domain_regions_case_outputs_cuda
+ 48/536 Test  #48: heat_domain_regions_case_outputs_cuda .........................   Passed    0.03 sec
+        Start  49: heat_domain_regions_backend_parity
+ 49/536 Test  #49: heat_domain_regions_backend_parity ............................   Passed    0.02 sec
+        Start  50: heat_domain_regions_3d_case_run_serial
+ 50/536 Test  #50: heat_domain_regions_3d_case_run_serial ........................   Passed    0.49 sec
+        Start  51: heat_domain_regions_3d_case_outputs_serial
+ 51/536 Test  #51: heat_domain_regions_3d_case_outputs_serial ....................   Passed    0.03 sec
+        Start  52: heat_domain_regions_3d_case_run_cuda
+ 52/536 Test  #52: heat_domain_regions_3d_case_run_cuda ..........................   Passed    0.49 sec
+        Start  53: heat_domain_regions_3d_case_outputs_cuda
+ 53/536 Test  #53: heat_domain_regions_3d_case_outputs_cuda ......................   Passed    0.03 sec
+        Start  54: heat_domain_regions_3d_backend_parity
+ 54/536 Test  #54: heat_domain_regions_3d_backend_parity .........................   Passed    0.02 sec
+        Start  55: elasticity_domain_regions_3d_case_run_serial
+ 55/536 Test  #55: elasticity_domain_regions_3d_case_run_serial ..................   Passed    0.50 sec
+        Start  56: elasticity_domain_regions_3d_case_outputs_serial
+ 56/536 Test  #56: elasticity_domain_regions_3d_case_outputs_serial ..............   Passed    0.03 sec
+        Start  57: elasticity_domain_regions_3d_case_run_cuda
+ 57/536 Test  #57: elasticity_domain_regions_3d_case_run_cuda ....................   Passed    0.50 sec
+        Start  58: elasticity_domain_regions_3d_case_outputs_cuda
+ 58/536 Test  #58: elasticity_domain_regions_3d_case_outputs_cuda ................   Passed    0.04 sec
+        Start  59: elasticity_domain_regions_3d_backend_parity
+ 59/536 Test  #59: elasticity_domain_regions_3d_backend_parity ...................   Passed    0.02 sec
+        Start  60: elasticity_domain_regions_case_run_serial
+ 60/536 Test  #60: elasticity_domain_regions_case_run_serial .....................   Passed    0.50 sec
+        Start  61: elasticity_domain_regions_case_outputs_serial
+ 61/536 Test  #61: elasticity_domain_regions_case_outputs_serial .................   Passed    0.03 sec
+        Start  62: elasticity_domain_regions_case_run_cuda
+ 62/536 Test  #62: elasticity_domain_regions_case_run_cuda .......................   Passed    0.49 sec
+        Start  63: elasticity_domain_regions_case_outputs_cuda
+ 63/536 Test  #63: elasticity_domain_regions_case_outputs_cuda ...................   Passed    0.04 sec
+        Start  64: elasticity_domain_regions_backend_parity
+ 64/536 Test  #64: elasticity_domain_regions_backend_parity ......................   Passed    0.02 sec
+        Start  65: beso_cgm_case_run_serial
+ 65/536 Test  #65: beso_cgm_case_run_serial ......................................   Passed    7.90 sec
+        Start  66: beso_cgm_case_outputs_serial
+ 66/536 Test  #66: beso_cgm_case_outputs_serial ..................................   Passed    4.50 sec
+        Start  67: beso_cgm_case_run_cuda
+ 67/536 Test  #67: beso_cgm_case_run_cuda ........................................   Passed    7.97 sec
+        Start  68: beso_cgm_backend_parity
+ 68/536 Test  #68: beso_cgm_backend_parity .......................................   Passed    0.02 sec
+        Start  69: beso_cgm_candidate_parity
+ 69/536 Test  #69: beso_cgm_candidate_parity .....................................   Passed    4.51 sec
+        Start  70: dense_equality_sqp
+ 70/536 Test  #70: dense_equality_sqp ............................................   Passed    0.18 sec
+        Start  71: implicit_circle2d
+ 71/536 Test  #71: implicit_circle2d .............................................   Passed    0.00 sec
+        Start  72: sampled_level_set2d
+ 72/536 Test  #72: sampled_level_set2d ...........................................   Passed    0.00 sec
+        Start  73: cut_cell2d
+ 73/536 Test  #73: cut_cell2d ....................................................   Passed    0.01 sec
+        Start  74: cut_cell_variation2d
+ 74/536 Test  #74: cut_cell_variation2d ..........................................   Passed    0.00 sec
+        Start  75: levelset_reinitialization2d
+ 75/536 Test  #75: levelset_reinitialization2d ...................................   Passed    0.20 sec
+        Start  76: levelset_evolution2d
+ 76/536 Test  #76: levelset_evolution2d ..........................................   Passed    0.27 sec
+        Start  77: levelset_translation2d
+ 77/536 Test  #77: levelset_translation2d ........................................   Passed    0.18 sec
+        Start  78: polygon_area_derivative2d
+ 78/536 Test  #78: polygon_area_derivative2d .....................................   Passed    0.01 sec
+        Start  79: implicit_heat_discrete_shape_direction
+ 79/536 Test  #79: implicit_heat_discrete_shape_direction ........................   Passed    0.46 sec
+        Start  80: implicit_heat2d
+ 80/536 Test  #80: implicit_heat2d ...............................................   Passed    0.62 sec
+        Start  81: sampled_heat_reference_cli
+ 81/536 Test  #81: sampled_heat_reference_cli ....................................   Passed    3.67 sec
+        Start  82: conformal_ellipse_heat2d
+ 82/536 Test  #82: conformal_ellipse_heat2d ......................................   Passed    0.39 sec
+        Start  83: implicit_elasticity2d
+ 83/536 Test  #83: implicit_elasticity2d .........................................   Passed    0.20 sec
+        Start  84: elasticity_sand_jacobian_actions
+ 84/536 Test  #84: elasticity_sand_jacobian_actions ..............................   Passed    0.19 sec
+        Start  85: elasticity_sand_optimization_callbacks
+ 85/536 Test  #85: elasticity_sand_optimization_callbacks ........................   Passed    0.18 sec
+        Start  86: displacement_objective_3d_gradient
+ 86/536 Test  #86: displacement_objective_3d_gradient ............................   Passed    0.57 sec
+        Start  87: elasticity_ks_stress_total_gradient
+ 87/536 Test  #87: elasticity_ks_stress_total_gradient ...........................   Passed    0.38 sec
+        Start  88: gcmma_update_serial
+ 88/536 Test  #88: gcmma_update_serial ...........................................   Passed    0.19 sec
+        Start  89: gcmma_update_cuda
+ 89/536 Test  #89: gcmma_update_cuda .............................................   Passed    0.19 sec
+        Start  90: nand_volume_adapters_serial
+ 90/536 Test  #90: nand_volume_adapters_serial ...................................   Passed    0.19 sec
+        Start  91: nand_volume_adapters_cuda
+ 91/536 Test  #91: nand_volume_adapters_cuda .....................................   Passed    0.21 sec
+        Start  92: gcmma_cantilever_case_run_serial
+ 92/536 Test  #92: gcmma_cantilever_case_run_serial ..............................   Passed    0.49 sec
+        Start  93: gcmma_cantilever_case_outputs_serial
+ 93/536 Test  #93: gcmma_cantilever_case_outputs_serial ..........................   Passed    0.02 sec
+        Start  94: gcmma_heat_case_run_serial
+ 94/536 Test  #94: gcmma_heat_case_run_serial ....................................   Passed    0.48 sec
+        Start  95: gcmma_heat_case_outputs_serial
+ 95/536 Test  #95: gcmma_heat_case_outputs_serial ................................   Passed    0.03 sec
+        Start  96: gcmma_elasticity_loads_case_run_serial
+ 96/536 Test  #96: gcmma_elasticity_loads_case_run_serial ........................   Passed    0.57 sec
+        Start  97: gcmma_elasticity_loads_case_outputs_serial
+ 97/536 Test  #97: gcmma_elasticity_loads_case_outputs_serial ....................   Passed    0.02 sec
+        Start  98: gcmma_elasticity_loads_case_run_cuda
+ 98/536 Test  #98: gcmma_elasticity_loads_case_run_cuda ..........................   Passed    0.84 sec
+        Start  99: gcmma_elasticity_loads_case_outputs_cuda
+ 99/536 Test  #99: gcmma_elasticity_loads_case_outputs_cuda ......................   Passed    0.03 sec
+        Start 100: gcmma_elasticity_loads_backend_parity
+100/536 Test #100: gcmma_elasticity_loads_backend_parity .........................   Passed    0.02 sec
+        Start 101: gcmma_heat_loads_case_run_serial
+101/536 Test #101: gcmma_heat_loads_case_run_serial ..............................   Passed    0.51 sec
+        Start 102: gcmma_heat_loads_case_outputs_serial
+102/536 Test #102: gcmma_heat_loads_case_outputs_serial ..........................   Passed    0.02 sec
+        Start 103: gcmma_heat_loads_case_run_cuda
+103/536 Test #103: gcmma_heat_loads_case_run_cuda ................................   Passed    0.72 sec
+        Start 104: gcmma_heat_loads_case_outputs_cuda
+104/536 Test #104: gcmma_heat_loads_case_outputs_cuda ............................   Passed    0.02 sec
+        Start 105: gcmma_heat_loads_backend_parity
+105/536 Test #105: gcmma_heat_loads_backend_parity ...............................   Passed    0.02 sec
+        Start 106: sand_sqp_heat_case_run_serial
+106/536 Test #106: sand_sqp_heat_case_run_serial .................................   Passed    0.51 sec
+        Start 107: sand_sqp_heat_case_outputs_serial
+107/536 Test #107: sand_sqp_heat_case_outputs_serial .............................   Passed    0.02 sec
+        Start 108: sand_sqp_elasticity_ks_stress_case_run_serial
+108/536 Test #108: sand_sqp_elasticity_ks_stress_case_run_serial .................   Passed    4.26 sec
+        Start 109: sand_sqp_elasticity_ks_stress_case_outputs_serial
+109/536 Test #109: sand_sqp_elasticity_ks_stress_case_outputs_serial .............   Passed    0.03 sec
+        Start 110: sand_sqp_heat_mean_temperature_constraint_run_serial
+110/536 Test #110: sand_sqp_heat_mean_temperature_constraint_run_serial ..........   Passed    2.75 sec
+        Start 111: sand_sqp_heat_mean_temperature_constraint_outputs_serial
+111/536 Test #111: sand_sqp_heat_mean_temperature_constraint_outputs_serial ......   Passed    0.02 sec
+        Start 112: sand_sqp_heat_converged_case_run_serial
+112/536 Test #112: sand_sqp_heat_converged_case_run_serial .......................   Passed    3.16 sec
+        Start 113: sand_sqp_heat_converged_case_outputs_serial
+113/536 Test #113: sand_sqp_heat_converged_case_outputs_serial ...................   Passed    0.02 sec
+        Start 114: sand_sqp_heat_8x8_cost_probe_run_serial
+114/536 Test #114: sand_sqp_heat_8x8_cost_probe_run_serial .......................   Passed    0.52 sec
+        Start 115: sand_sqp_heat_8x8_cost_probe_outputs_serial
+115/536 Test #115: sand_sqp_heat_8x8_cost_probe_outputs_serial ...................   Passed    0.02 sec
+        Start 116: nand_heat_sand_reference_case_run_serial
+116/536 Test #116: nand_heat_sand_reference_case_run_serial ......................   Passed    0.46 sec
+        Start 117: nand_heat_sand_reference_case_outputs_serial
+117/536 Test #117: nand_heat_sand_reference_case_outputs_serial ..................   Passed    0.02 sec
+        Start 118: gcmma_cantilever_case_run_cuda
+118/536 Test #118: gcmma_cantilever_case_run_cuda ................................   Passed    0.55 sec
+        Start 119: gcmma_cantilever_case_outputs_cuda
+119/536 Test #119: gcmma_cantilever_case_outputs_cuda ............................   Passed    0.03 sec
+        Start 120: gcmma_cantilever_backend_parity
+120/536 Test #120: gcmma_cantilever_backend_parity ...............................   Passed    0.02 sec
+        Start 121: gcmma_heat_case_run_cuda
+121/536 Test #121: gcmma_heat_case_run_cuda ......................................   Passed    0.56 sec
+        Start 122: gcmma_heat_case_outputs_cuda
+122/536 Test #122: gcmma_heat_case_outputs_cuda ..................................   Passed    0.02 sec
+        Start 123: gcmma_heat_backend_parity
+123/536 Test #123: gcmma_heat_backend_parity .....................................   Passed    0.02 sec
+        Start 124: fixed-density-heat-direct_run_serial
+124/536 Test #124: fixed-density-heat-direct_run_serial ..........................   Passed    0.45 sec
+        Start 125: fixed-density-heat-iterative-assembled_run_serial
+125/536 Test #125: fixed-density-heat-iterative-assembled_run_serial .............   Passed    0.46 sec
+        Start 126: fixed-density-heat-iterative-matrix-free_run_serial
+126/536 Test #126: fixed-density-heat-iterative-matrix-free_run_serial ...........   Passed    0.45 sec
+        Start 127: fixed-density-heat-optimization-evaluation_run_serial
+127/536 Test #127: fixed-density-heat-optimization-evaluation_run_serial .........   Passed    0.45 sec
+        Start 128: fixed-density-heat-iterative-cg_run_serial
+128/536 Test #128: fixed-density-heat-iterative-cg_run_serial ....................   Passed    0.45 sec
+        Start 129: fixed-density-heat-iterative-ssor_run_serial
+129/536 Test #129: fixed-density-heat-iterative-ssor_run_serial ..................   Passed    0.45 sec
+        Start 130: fixed_density_heat_compare_serial
+130/536 Test #130: fixed_density_heat_compare_serial .............................   Passed    0.03 sec
+        Start 131: fixed-density-elasticity-direct_run_serial
+131/536 Test #131: fixed-density-elasticity-direct_run_serial ....................   Passed    0.45 sec
+        Start 132: fixed-density-elasticity-iterative-assembled_run_serial
+132/536 Test #132: fixed-density-elasticity-iterative-assembled_run_serial .......   Passed    0.45 sec
+        Start 133: fixed-density-elasticity-iterative-matrix-free_run_serial
+133/536 Test #133: fixed-density-elasticity-iterative-matrix-free_run_serial .....   Passed    0.45 sec
+        Start 134: fixed-density-elasticity-optimization-evaluation_run_serial
+134/536 Test #134: fixed-density-elasticity-optimization-evaluation_run_serial ...   Passed    0.45 sec
+        Start 135: fixed-density-elasticity-iterative-cg_run_serial
+135/536 Test #135: fixed-density-elasticity-iterative-cg_run_serial ..............   Passed    0.45 sec
+        Start 136: fixed-density-elasticity-iterative-ssor_run_serial
+136/536 Test #136: fixed-density-elasticity-iterative-ssor_run_serial ............   Passed    0.46 sec
+        Start 137: fixed_density_elasticity_compare_serial
+137/536 Test #137: fixed_density_elasticity_compare_serial .......................   Passed    0.02 sec
+        Start 138: optimizer_capability_contract
+138/536 Test #138: optimizer_capability_contract .................................   Passed    0.04 sec
+        Start 139: solid_load_patch
+139/536 Test #139: solid_load_patch ..............................................   Passed    2.09 sec
+        Start 140: compiled_mesh_budget_preflight
+140/536 Test #140: compiled_mesh_budget_preflight ................................   Passed    3.69 sec
+        Start 141: case_schema
+141/536 Test #141: case_schema ...................................................   Passed    1.59 sec
+        Start 142: backend_parity_script
+142/536 Test #142: backend_parity_script .........................................   Passed    0.05 sec
+        Start 143: case_runner
+143/536 Test #143: case_runner ...................................................   Passed    2.46 sec
+        Start 144: c3_manifest_coverage
+144/536 Test #144: c3_manifest_coverage ..........................................   Passed    0.09 sec
+        Start 145: portable_switch_matrix_inventory
+145/536 Test #145: portable_switch_matrix_inventory ..............................   Passed    0.07 sec
+        Start 146: portable_case_profile
+146/536 Test #146: portable_case_profile .........................................   Passed    0.21 sec
+        Start 147: density_memory_realization
+147/536 Test #147: density_memory_realization ....................................   Passed   62.34 sec
+        Start 148: checkpoint_realization
+148/536 Test #148: checkpoint_realization ........................................   Passed    5.12 sec
+        Start 149: heat_design_output
+149/536 Test #149: heat_design_output ............................................   Passed    0.94 sec
+        Start 150: optimization_restart_checkpoint
+150/536 Test #150: optimization_restart_checkpoint ...............................   Passed    7.71 sec
+        Start 151: optimization_restart_checkpoint_cuda
+151/536 Test #151: optimization_restart_checkpoint_cuda ..........................   Passed    7.56 sec
+        Start 152: realization_pipeline
+152/536 Test #152: realization_pipeline ..........................................   Passed    0.17 sec
+        Start 153: realization_profile
+153/536 Test #153: realization_profile ...........................................   Passed    0.05 sec
+        Start 154: realization_acceptance
+154/536 Test #154: realization_acceptance ........................................   Passed    0.15 sec
+        Start 155: realization_record
+155/536 Test #155: realization_record ............................................   Passed    0.05 sec
+        Start 156: boundary_attachments_2d
+156/536 Test #156: boundary_attachments_2d .......................................   Passed    0.05 sec
+        Start 157: scale_manifest_parser
+157/536 Test #157: scale_manifest_parser .........................................   Passed    3.13 sec
+        Start 158: gallery_renderer
+158/536 Test #158: gallery_renderer ..............................................   Passed    0.20 sec
+        Start 159: voxel_surface_realization
+159/536 Test #159: voxel_surface_realization .....................................   Passed    0.05 sec
+        Start 160: voxel_realization_record
+160/536 Test #160: voxel_realization_record ......................................   Passed    0.07 sec
+        Start 161: boundary_attachments_3d
+161/536 Test #161: boundary_attachments_3d .......................................   Passed    0.05 sec
+        Start 162: case_validate_3d_realization
+162/536 Test #162: case_validate_3d_realization ..................................   Passed    0.08 sec
+        Start 163: case_run_serial
+163/536 Test #163: case_run_serial ...............................................   Passed    0.46 sec
+        Start 164: case_outputs_serial
+164/536 Test #164: case_outputs_serial ...........................................   Passed    0.03 sec
+        Start 165: zero_load_oc_case_run_serial
+165/536 Test #165: zero_load_oc_case_run_serial ..................................   Passed    0.46 sec
+        Start 166: zero_load_oc_case_outputs_serial
+166/536 Test #166: zero_load_oc_case_outputs_serial ..............................   Passed    0.02 sec
+        Start 167: zero_load_oc_3d_case_run_serial
+167/536 Test #167: zero_load_oc_3d_case_run_serial ...............................   Passed    0.45 sec
+        Start 168: zero_load_oc_3d_case_outputs_serial
+168/536 Test #168: zero_load_oc_3d_case_outputs_serial ...........................   Passed    0.02 sec
+        Start 169: matrix_free_cpu_assembled_reference_run
+169/536 Test #169: matrix_free_cpu_assembled_reference_run .......................   Passed    0.46 sec
+        Start 170: matrix_free_cpu_native_run
+170/536 Test #170: matrix_free_cpu_native_run ....................................   Passed    0.45 sec
+        Start 171: matrix_free_cpu_mg_run
+171/536 Test #171: matrix_free_cpu_mg_run ........................................   Passed    0.47 sec
+        Start 172: matrix_free_cpu_mg_operator_parity
+172/536 Test #172: matrix_free_cpu_mg_operator_parity ............................   Passed    0.05 sec
+        Start 173: matrix_free_cpu_operator_parity
+173/536 Test #173: matrix_free_cpu_operator_parity ...............................   Passed    0.05 sec
+        Start 174: density_output_none_case_run_serial
+174/536 Test #174: density_output_none_case_run_serial ...........................   Passed    0.45 sec
+        Start 175: density_output_none_case_outputs_serial
+175/536 Test #175: density_output_none_case_outputs_serial .......................   Passed    0.02 sec
+        Start 176: sensitivity_filter_case_run_serial
+176/536 Test #176: sensitivity_filter_case_run_serial ............................   Passed    0.45 sec
+        Start 177: sensitivity_filter_case_outputs_serial
+177/536 Test #177: sensitivity_filter_case_outputs_serial ........................   Passed    0.03 sec
+        Start 178: projection_case_run_serial
+178/536 Test #178: projection_case_run_serial ....................................   Passed    0.45 sec
+        Start 179: projection_case_outputs_serial
+179/536 Test #179: projection_case_outputs_serial ................................   Passed    0.03 sec
+        Start 180: projection_solve_reuse_serial
+180/536 Test #180: projection_solve_reuse_serial .................................   Passed    4.58 sec
+        Start 181: mvp_solid_case_run_serial
+181/536 Test #181: mvp_solid_case_run_serial .....................................   Passed    9.52 sec
+        Start 182: mvp_solid_case_outputs_serial
+182/536 Test #182: mvp_solid_case_outputs_serial .................................   Passed    0.40 sec
+        Start 183: matrix_free_elasticity_case_run_serial
+183/536 Test #183: matrix_free_elasticity_case_run_serial ........................   Passed    0.46 sec
+        Start 184: matrix_free_elasticity_case_outputs_serial
+184/536 Test #184: matrix_free_elasticity_case_outputs_serial ....................   Passed    0.03 sec
+        Start 185: elasticity_2d_operator_parity_serial
+185/536 Test #185: elasticity_2d_operator_parity_serial ..........................   Passed    0.02 sec
+        Start 186: mma_elasticity_case_run_serial
+186/536 Test #186: mma_elasticity_case_run_serial ................................   Passed    0.45 sec
+        Start 187: mma_elasticity_case_outputs_serial
+187/536 Test #187: mma_elasticity_case_outputs_serial ............................   Passed    0.02 sec
+        Start 188: mma_heat_3d_case_run_serial
+188/536 Test #188: mma_heat_3d_case_run_serial ...................................   Passed    0.45 sec
+        Start 189: mma_heat_3d_case_outputs_serial
+189/536 Test #189: mma_heat_3d_case_outputs_serial ...............................   Passed    0.03 sec
+        Start 190: mma_heat_2d_case_run_serial
+190/536 Test #190: mma_heat_2d_case_run_serial ...................................   Passed    0.45 sec
+        Start 191: mma_heat_2d_case_outputs_serial
+191/536 Test #191: mma_heat_2d_case_outputs_serial ...............................   Passed    0.03 sec
+        Start 192: mma_elasticity_3d_case_run_serial
+192/536 Test #192: mma_elasticity_3d_case_run_serial .............................   Passed    0.45 sec
+        Start 193: mma_elasticity_3d_case_outputs_serial
+193/536 Test #193: mma_elasticity_3d_case_outputs_serial .........................   Passed    0.03 sec
+        Start 194: heat_case_run_serial
+194/536 Test #194: heat_case_run_serial ..........................................   Passed    0.45 sec
+        Start 195: heat_case_outputs_serial
+195/536 Test #195: heat_case_outputs_serial ......................................   Passed    0.03 sec
+        Start 196: heat_uniform_square_center_sink_case_run_serial
+196/536 Test #196: heat_uniform_square_center_sink_case_run_serial ...............   Passed    1.00 sec
+        Start 197: heat_uniform_square_center_sink_case_outputs_serial
+197/536 Test #197: heat_uniform_square_center_sink_case_outputs_serial ...........   Passed    0.03 sec
+        Start 198: heat_3d_case_run_serial
+198/536 Test #198: heat_3d_case_run_serial .......................................   Passed    0.45 sec
+        Start 199: heat_3d_case_outputs_serial
+199/536 Test #199: heat_3d_case_outputs_serial ...................................   Passed    0.03 sec
+        Start 200: heat_mean_temperature_3d_case_run_serial
+200/536 Test #200: heat_mean_temperature_3d_case_run_serial ......................   Passed    0.45 sec
+        Start 201: heat_mean_temperature_3d_case_outputs_serial
+201/536 Test #201: heat_mean_temperature_3d_case_outputs_serial ..................   Passed    0.03 sec
+        Start 202: heat_response_constraint_2d_case_run_serial
+202/536 Test #202: heat_response_constraint_2d_case_run_serial ...................   Passed    0.45 sec
+        Start 203: heat_response_constraint_2d_case_outputs_serial
+203/536 Test #203: heat_response_constraint_2d_case_outputs_serial ...............   Passed    0.02 sec
+        Start 204: heat_response_constraint_3d_case_run_serial
+204/536 Test #204: heat_response_constraint_3d_case_run_serial ...................   Passed    0.45 sec
+        Start 205: heat_response_constraint_3d_case_outputs_serial
+205/536 Test #205: heat_response_constraint_3d_case_outputs_serial ...............   Passed    0.02 sec
+        Start 206: heat_response_constraint_3d_fixed_region_run_serial
+206/536 Test #206: heat_response_constraint_3d_fixed_region_run_serial ...........   Passed    0.48 sec
+        Start 207: heat_response_constraint_3d_fixed_region_outputs_serial
+207/536 Test #207: heat_response_constraint_3d_fixed_region_outputs_serial .......   Passed    0.02 sec
+        Start 208: heat_response_constraint_3d_fixed_region_run_cuda
+208/536 Test #208: heat_response_constraint_3d_fixed_region_run_cuda .............   Passed    0.50 sec
+        Start 209: heat_response_constraint_3d_fixed_region_outputs_cuda
+209/536 Test #209: heat_response_constraint_3d_fixed_region_outputs_cuda .........   Passed    0.02 sec
+        Start 210: heat_response_constraint_3d_fixed_region_backend_parity
+210/536 Test #210: heat_response_constraint_3d_fixed_region_backend_parity .......   Passed    0.02 sec
+        Start 211: elasticity_q2_optimized_field_run_serial
+211/536 Test #211: elasticity_q2_optimized_field_run_serial ......................   Passed    6.18 sec
+        Start 212: elasticity_q2_optimized_field_outputs_serial
+212/536 Test #212: elasticity_q2_optimized_field_outputs_serial ..................   Passed    0.10 sec
+        Start 213: elasticity_q2_optimized_field_run_cuda
+213/536 Test #213: elasticity_q2_optimized_field_run_cuda ........................   Passed    6.19 sec
+        Start 214: elasticity_q2_optimized_field_outputs_cuda
+214/536 Test #214: elasticity_q2_optimized_field_outputs_cuda ....................   Passed    0.09 sec
+        Start 215: elasticity_q2_optimized_field_backend_parity
+215/536 Test #215: elasticity_q2_optimized_field_backend_parity ..................   Passed    0.02 sec
+        Start 216: elasticity_displacement_constraint_serial_run
+216/536 Test #216: elasticity_displacement_constraint_serial_run .................   Passed    0.51 sec
+        Start 217: elasticity_displacement_constraint_serial_outputs
+217/536 Test #217: elasticity_displacement_constraint_serial_outputs .............   Passed    0.02 sec
+        Start 218: elasticity_displacement_constraint_cuda_run
+218/536 Test #218: elasticity_displacement_constraint_cuda_run ...................   Passed    0.53 sec
+        Start 219: elasticity_displacement_constraint_cuda_outputs
+219/536 Test #219: elasticity_displacement_constraint_cuda_outputs ...............   Passed    0.02 sec
+        Start 220: elasticity_displacement_constraint_backend_parity
+220/536 Test #220: elasticity_displacement_constraint_backend_parity .............   Passed    0.02 sec
+        Start 221: mbb_full_refined_120x40_serial_run
+221/536 Test #221: mbb_full_refined_120x40_serial_run ............................   Passed   26.75 sec
+        Start 222: mbb_full_refined_120x40_serial_outputs
+222/536 Test #222: mbb_full_refined_120x40_serial_outputs ........................   Passed    0.08 sec
+        Start 223: mbb_full_refined_120x40_cuda_run
+223/536 Test #223: mbb_full_refined_120x40_cuda_run ..............................   Passed   25.42 sec
+        Start 224: mbb_full_refined_120x40_cuda_outputs
+224/536 Test #224: mbb_full_refined_120x40_cuda_outputs ..........................   Passed    0.08 sec
+        Start 225: mbb_full_refined_120x40_backend_parity
+225/536 Test #225: mbb_full_refined_120x40_backend_parity ........................   Passed    0.13 sec
+        Start 226: mbb_full_refined_60x20_serial_run
+226/536 Test #226: mbb_full_refined_60x20_serial_run .............................   Passed    2.47 sec
+        Start 227: mbb_full_refined_60x20_serial_outputs
+227/536 Test #227: mbb_full_refined_60x20_serial_outputs .........................   Passed    0.05 sec
+        Start 228: mbb_full_refined_60x20_cuda_run
+228/536 Test #228: mbb_full_refined_60x20_cuda_run ...............................   Passed    2.51 sec
+        Start 229: mbb_full_refined_60x20_cuda_outputs
+229/536 Test #229: mbb_full_refined_60x20_cuda_outputs ...........................   Passed    0.05 sec
+        Start 230: mbb_full_refined_60x20_backend_parity
+230/536 Test #230: mbb_full_refined_60x20_backend_parity .........................   Passed    0.06 sec
+        Start 231: heat_gmsh_refined_serial_run
+231/536 Test #231: heat_gmsh_refined_serial_run ..................................   Passed    0.49 sec
+        Start 232: heat_gmsh_refined_serial_outputs
+232/536 Test #232: heat_gmsh_refined_serial_outputs ..............................   Passed    0.03 sec
+        Start 233: heat_gmsh_refined_cuda_run
+233/536 Test #233: heat_gmsh_refined_cuda_run ....................................   Passed    0.50 sec
+        Start 234: heat_gmsh_refined_cuda_outputs
+234/536 Test #234: heat_gmsh_refined_cuda_outputs ................................   Passed    0.03 sec
+        Start 235: heat_gmsh_refined_backend_parity
+235/536 Test #235: heat_gmsh_refined_backend_parity ..............................   Passed    0.04 sec
+        Start 236: l_shaped_heat_serial_run
+236/536 Test #236: l_shaped_heat_serial_run ......................................   Passed    0.70 sec
+        Start 237: l_shaped_heat_serial_outputs
+237/536 Test #237: l_shaped_heat_serial_outputs ..................................   Passed    0.05 sec
+        Start 238: l_shaped_heat_cuda_run
+238/536 Test #238: l_shaped_heat_cuda_run ........................................   Passed    0.75 sec
+        Start 239: l_shaped_heat_cuda_outputs
+239/536 Test #239: l_shaped_heat_cuda_outputs ....................................   Passed    0.04 sec
+        Start 240: l_shaped_heat_backend_parity
+240/536 Test #240: l_shaped_heat_backend_parity ..................................   Passed    0.05 sec
+        Start 241: matrix_free_heat_3d_case_run_serial
+241/536 Test #241: matrix_free_heat_3d_case_run_serial ...........................   Passed    0.46 sec
+        Start 242: matrix_free_heat_3d_case_outputs_serial
+242/536 Test #242: matrix_free_heat_3d_case_outputs_serial .......................   Passed    0.02 sec
+        Start 243: heat_3d_operator_parity_serial
+243/536 Test #243: heat_3d_operator_parity_serial ................................   Passed    0.02 sec
+        Start 244: heat_3d_realization_case_run_serial
+244/536 Test #244: heat_3d_realization_case_run_serial ...........................   Passed    0.99 sec
+        Start 245: heat_3d_realization_case_outputs_serial
+245/536 Test #245: heat_3d_realization_case_outputs_serial .......................   Passed    0.05 sec
+        Start 246: heat_2d_realization_case_run_serial
+246/536 Test #246: heat_2d_realization_case_run_serial ...........................   Passed    6.37 sec
+        Start 247: heat_2d_realization_case_outputs_serial
+247/536 Test #247: heat_2d_realization_case_outputs_serial .......................   Passed    0.02 sec
+        Start 248: geometry_elasticity_box_3d_serial
+248/536 Test #248: geometry_elasticity_box_3d_serial .............................   Passed    3.63 sec
+        Start 249: geometry_heat_box_3d_serial
+249/536 Test #249: geometry_heat_box_3d_serial ...................................   Passed    3.42 sec
+        Start 250: geometry_elasticity_box_3d_cuda
+250/536 Test #250: geometry_elasticity_box_3d_cuda ...............................   Passed    3.67 sec
+        Start 251: geometry_heat_box_3d_cuda
+251/536 Test #251: geometry_heat_box_3d_cuda .....................................   Passed    3.42 sec
+        Start 252: geometry_elasticity-cantilever-geometry-2d_serial_run
+252/536 Test #252: geometry_elasticity-cantilever-geometry-2d_serial_run .........   Passed    0.83 sec
+        Start 253: geometry_elasticity-cantilever-geometry-2d_serial_outputs
+253/536 Test #253: geometry_elasticity-cantilever-geometry-2d_serial_outputs .....   Passed    0.04 sec
+        Start 254: geometry_elasticity-cantilever-geometry-2d_cuda_run
+254/536 Test #254: geometry_elasticity-cantilever-geometry-2d_cuda_run ...........   Passed    0.83 sec
+        Start 255: geometry_elasticity-cantilever-geometry-2d_cuda_outputs
+255/536 Test #255: geometry_elasticity-cantilever-geometry-2d_cuda_outputs .......   Passed    0.04 sec
+        Start 256: geometry_elasticity-cantilever-geometry-2d_history_parity
+256/536 Test #256: geometry_elasticity-cantilever-geometry-2d_history_parity .....   Passed    0.02 sec
+        Start 257: geometry_elasticity-cantilever-geometry-2d_artifact_parity
+257/536 Test #257: geometry_elasticity-cantilever-geometry-2d_artifact_parity ....   Passed    0.04 sec
+        Start 258: geometry_heat-volume-to-sink-geometry-2d_serial_run
+258/536 Test #258: geometry_heat-volume-to-sink-geometry-2d_serial_run ...........   Passed    0.82 sec
+        Start 259: geometry_heat-volume-to-sink-geometry-2d_serial_outputs
+259/536 Test #259: geometry_heat-volume-to-sink-geometry-2d_serial_outputs .......   Passed    0.04 sec
+        Start 260: geometry_heat-volume-to-sink-geometry-2d_cuda_run
+260/536 Test #260: geometry_heat-volume-to-sink-geometry-2d_cuda_run .............   Passed    0.83 sec
+        Start 261: geometry_heat-volume-to-sink-geometry-2d_cuda_outputs
+261/536 Test #261: geometry_heat-volume-to-sink-geometry-2d_cuda_outputs .........   Passed    0.04 sec
+        Start 262: geometry_heat-volume-to-sink-geometry-2d_history_parity
+262/536 Test #262: geometry_heat-volume-to-sink-geometry-2d_history_parity .......   Passed    0.02 sec
+        Start 263: geometry_heat-volume-to-sink-geometry-2d_artifact_parity
+263/536 Test #263: geometry_heat-volume-to-sink-geometry-2d_artifact_parity ......   Passed    0.04 sec
+        Start 264: geometry_mbb-half-geometry-2d_serial_run
+264/536 Test #264: geometry_mbb-half-geometry-2d_serial_run ......................   Passed    0.65 sec
+        Start 265: geometry_mbb-half-geometry-2d_serial_outputs
+265/536 Test #265: geometry_mbb-half-geometry-2d_serial_outputs ..................   Passed    0.04 sec
+        Start 266: geometry_mbb-half-geometry-2d_cuda_run
+266/536 Test #266: geometry_mbb-half-geometry-2d_cuda_run ........................   Passed    0.66 sec
+        Start 267: geometry_mbb-half-geometry-2d_cuda_outputs
+267/536 Test #267: geometry_mbb-half-geometry-2d_cuda_outputs ....................   Passed    0.04 sec
+        Start 268: geometry_mbb-half-geometry-2d_history_parity
+268/536 Test #268: geometry_mbb-half-geometry-2d_history_parity ..................   Passed    0.02 sec
+        Start 269: geometry_mbb-half-geometry-2d_artifact_parity
+269/536 Test #269: geometry_mbb-half-geometry-2d_artifact_parity .................   Passed    0.04 sec
+        Start 270: geometry_heat-center-sink-geometry-2d_serial_run
+270/536 Test #270: geometry_heat-center-sink-geometry-2d_serial_run ..............   Passed    0.82 sec
+        Start 271: geometry_heat-center-sink-geometry-2d_serial_outputs
+271/536 Test #271: geometry_heat-center-sink-geometry-2d_serial_outputs ..........   Passed    0.04 sec
+        Start 272: geometry_heat-center-sink-geometry-2d_cuda_run
+272/536 Test #272: geometry_heat-center-sink-geometry-2d_cuda_run ................   Passed    0.84 sec
+        Start 273: geometry_heat-center-sink-geometry-2d_cuda_outputs
+273/536 Test #273: geometry_heat-center-sink-geometry-2d_cuda_outputs ............   Passed    0.04 sec
+        Start 274: geometry_heat-center-sink-geometry-2d_history_parity
+274/536 Test #274: geometry_heat-center-sink-geometry-2d_history_parity ..........   Passed    0.02 sec
+        Start 275: geometry_heat-center-sink-geometry-2d_artifact_parity
+275/536 Test #275: geometry_heat-center-sink-geometry-2d_artifact_parity .........   Passed    0.04 sec
+        Start 276: heat_local_sink_2d_case_run_serial
+276/536 Test #276: heat_local_sink_2d_case_run_serial ............................   Passed    0.83 sec
+        Start 277: heat_local_sink_2d_case_outputs_serial
+277/536 Test #277: heat_local_sink_2d_case_outputs_serial ........................   Passed    0.02 sec
+        Start 278: heat_local_sink_3d_case_run_serial
+278/536 Test #278: heat_local_sink_3d_case_run_serial ............................   Passed    0.95 sec
+        Start 279: heat_local_sink_3d_case_outputs_serial
+279/536 Test #279: heat_local_sink_3d_case_outputs_serial ........................   Passed    0.02 sec
+        Start 280: heat_two_sinks_2d_case_run_serial
+280/536 Test #280: heat_two_sinks_2d_case_run_serial .............................   Passed    0.89 sec
+        Start 281: heat_two_sinks_2d_case_outputs_serial
+281/536 Test #281: heat_two_sinks_2d_case_outputs_serial .........................   Passed    0.02 sec
+        Start 282: heat_two_sinks_2d_case_run_cuda
+282/536 Test #282: heat_two_sinks_2d_case_run_cuda ...............................   Passed    0.89 sec
+        Start 283: heat_two_sinks_2d_case_outputs_cuda
+283/536 Test #283: heat_two_sinks_2d_case_outputs_cuda ...........................   Passed    0.02 sec
+        Start 284: heat_two_sinks_2d_backend_parity
+284/536 Test #284: heat_two_sinks_2d_backend_parity ..............................   Passed    0.02 sec
+        Start 285: heat_two_hotspots_2d_reference_generate
+285/536 Test #285: heat_two_hotspots_2d_reference_generate .......................   Passed    0.12 sec
+        Start 286: heat_two_hotspots_2d_case_run_serial
+286/536 Test #286: heat_two_hotspots_2d_case_run_serial ..........................   Passed    0.70 sec
+        Start 287: heat_two_hotspots_2d_case_outputs_serial
+287/536 Test #287: heat_two_hotspots_2d_case_outputs_serial ......................   Passed    0.02 sec
+        Start 288: heat_two_hotspots_2d_case_run_cuda
+288/536 Test #288: heat_two_hotspots_2d_case_run_cuda ............................   Passed    0.71 sec
+        Start 289: heat_two_hotspots_2d_case_outputs_cuda
+289/536 Test #289: heat_two_hotspots_2d_case_outputs_cuda ........................   Passed    0.02 sec
+        Start 290: heat_two_hotspots_2d_backend_parity
+290/536 Test #290: heat_two_hotspots_2d_backend_parity ...........................   Passed    0.02 sec
+        Start 291: heat_two_hotspots_2d_refined_reference_generate
+291/536 Test #291: heat_two_hotspots_2d_refined_reference_generate ...............   Passed    0.24 sec
+        Start 292: heat_two_hotspots_2d_refined_case_run_serial
+292/536 Test #292: heat_two_hotspots_2d_refined_case_run_serial ..................   Passed    0.81 sec
+        Start 293: heat_two_hotspots_2d_refined_case_outputs_serial
+293/536 Test #293: heat_two_hotspots_2d_refined_case_outputs_serial ..............   Passed    0.02 sec
+        Start 294: heat_two_hotspots_2d_refined_case_run_cuda
+294/536 Test #294: heat_two_hotspots_2d_refined_case_run_cuda ....................   Passed    0.80 sec
+        Start 295: heat_two_hotspots_2d_refined_case_outputs_cuda
+295/536 Test #295: heat_two_hotspots_2d_refined_case_outputs_cuda ................   Passed    0.02 sec
+        Start 296: heat_two_hotspots_2d_refined_backend_parity
+296/536 Test #296: heat_two_hotspots_2d_refined_backend_parity ...................   Passed    0.02 sec
+        Start 297: heat_two_hotspots_2d_fine_reference_generate
+297/536 Test #297: heat_two_hotspots_2d_fine_reference_generate ..................   Passed    3.37 sec
+        Start 298: heat_two_hotspots_2d_fine_case_run_serial
+298/536 Test #298: heat_two_hotspots_2d_fine_case_run_serial .....................   Passed    1.26 sec
+        Start 299: heat_two_hotspots_2d_fine_case_outputs_serial
+299/536 Test #299: heat_two_hotspots_2d_fine_case_outputs_serial .................   Passed    0.02 sec
+        Start 300: heat_two_hotspots_2d_fine_case_run_cuda
+300/536 Test #300: heat_two_hotspots_2d_fine_case_run_cuda .......................   Passed    1.24 sec
+        Start 301: heat_two_hotspots_2d_fine_case_outputs_cuda
+301/536 Test #301: heat_two_hotspots_2d_fine_case_outputs_cuda ...................   Passed    0.02 sec
+        Start 302: heat_two_hotspots_2d_fine_backend_parity
+302/536 Test #302: heat_two_hotspots_2d_fine_backend_parity ......................   Passed    0.02 sec
+        Start 303: heat_source_region_2d_case_run_serial
+303/536 Test #303: heat_source_region_2d_case_run_serial .........................   Passed    0.83 sec
+        Start 304: heat_source_region_2d_case_outputs_serial
+304/536 Test #304: heat_source_region_2d_case_outputs_serial .....................   Passed    0.02 sec
+        Start 305: heat_source_region_3d_case_run_serial
+305/536 Test #305: heat_source_region_3d_case_run_serial .........................   Passed    0.95 sec
+        Start 306: heat_source_region_3d_case_outputs_serial
+306/536 Test #306: heat_source_region_3d_case_outputs_serial .....................   Passed    0.02 sec
+        Start 307: heat_sampled_source_2d_case_run_serial
+307/536 Test #307: heat_sampled_source_2d_case_run_serial ........................   Passed    0.45 sec
+        Start 309: heat_sampled_source_2d_baseline_case_run_serial
+308/536 Test #309: heat_sampled_source_2d_baseline_case_run_serial ...............   Passed    0.45 sec
+        Start 308: heat_sampled_source_2d_case_outputs_serial
+309/536 Test #308: heat_sampled_source_2d_case_outputs_serial ....................   Passed    0.02 sec
+        Start 310: heat_sampled_source_3d_case_run_serial
+310/536 Test #310: heat_sampled_source_3d_case_run_serial ........................   Passed    0.47 sec
+        Start 311: heat_sampled_source_3d_baseline_case_run_serial
+311/536 Test #311: heat_sampled_source_3d_baseline_case_run_serial ...............   Passed    0.48 sec
+        Start 312: heat_sampled_source_3d_case_outputs_serial
+312/536 Test #312: heat_sampled_source_3d_case_outputs_serial ....................   Passed    0.02 sec
+        Start 313: heat_sampled_load_cases_2d_case_run_serial
+313/536 Test #313: heat_sampled_load_cases_2d_case_run_serial ....................   Passed    0.50 sec
+        Start 314: heat_sampled_load_cases_2d_outputs_serial
+314/536 Test #314: heat_sampled_load_cases_2d_outputs_serial .....................   Passed    0.03 sec
+        Start 315: heat_sampled_load_cases_3d_case_run_serial
+315/536 Test #315: heat_sampled_load_cases_3d_case_run_serial ....................   Passed    0.47 sec
+        Start 316: heat_sampled_load_cases_3d_outputs_serial
+316/536 Test #316: heat_sampled_load_cases_3d_outputs_serial .....................   Passed    0.03 sec
+        Start 317: elasticity_single_load_reference_2d_case_run
+317/536 Test #317: elasticity_single_load_reference_2d_case_run ..................   Passed    0.54 sec
+        Start 318: elasticity_two_load_2d_case_run_serial
+318/536 Test #318: elasticity_two_load_2d_case_run_serial ........................   Passed    0.63 sec
+        Start 319: elasticity_two_load_2d_case_outputs_serial
+319/536 Test #319: elasticity_two_load_2d_case_outputs_serial ....................   Passed    0.03 sec
+        Start 320: elasticity_single_load_reference_3d_case_run
+320/536 Test #320: elasticity_single_load_reference_3d_case_run ..................   Passed    0.46 sec
+        Start 321: elasticity_two_load_3d_case_run_serial
+321/536 Test #321: elasticity_two_load_3d_case_run_serial ........................   Passed    0.48 sec
+        Start 322: elasticity_two_load_3d_case_outputs_serial
+322/536 Test #322: elasticity_two_load_3d_case_outputs_serial ....................   Passed    0.03 sec
+        Start 323: heat_single_source_reference_2d_case_run
+323/536 Test #323: heat_single_source_reference_2d_case_run ......................   Passed    0.48 sec
+        Start 324: heat_two_source_cases_2d_case_run_serial
+324/536 Test #324: heat_two_source_cases_2d_case_run_serial ......................   Passed    0.53 sec
+        Start 325: heat_two_source_cases_2d_outputs_serial
+325/536 Test #325: heat_two_source_cases_2d_outputs_serial .......................   Passed    0.03 sec
+        Start 326: heat_worst_case_sources_2d_case_run_serial
+326/536 Test #326: heat_worst_case_sources_2d_case_run_serial ....................   Passed    0.52 sec
+        Start 327: heat_worst_case_sources_2d_outputs_serial
+327/536 Test #327: heat_worst_case_sources_2d_outputs_serial .....................   Passed    0.03 sec
+        Start 328: heat_single_source_reference_3d_case_run
+328/536 Test #328: heat_single_source_reference_3d_case_run ......................   Passed    0.46 sec
+        Start 329: heat_two_source_cases_3d_case_run_serial
+329/536 Test #329: heat_two_source_cases_3d_case_run_serial ......................   Passed    0.49 sec
+        Start 330: heat_two_source_cases_3d_outputs_serial
+330/536 Test #330: heat_two_source_cases_3d_outputs_serial .......................   Passed    0.03 sec
+        Start 331: heat_worst_case_sources_3d_case_run_serial
+331/536 Test #331: heat_worst_case_sources_3d_case_run_serial ....................   Passed    0.48 sec
+        Start 332: heat_worst_case_sources_3d_outputs_serial
+332/536 Test #332: heat_worst_case_sources_3d_outputs_serial .....................   Passed    0.03 sec
+        Start 333: elasticity_3d_case_run_serial
+333/536 Test #333: elasticity_3d_case_run_serial .................................   Passed    0.45 sec
+        Start 334: elasticity_3d_case_outputs_serial
+334/536 Test #334: elasticity_3d_case_outputs_serial .............................   Passed    0.03 sec
+        Start 335: matrix_free_elasticity_3d_case_run_serial
+335/536 Test #335: matrix_free_elasticity_3d_case_run_serial .....................   Passed    0.45 sec
+        Start 336: matrix_free_elasticity_3d_case_outputs_serial
+336/536 Test #336: matrix_free_elasticity_3d_case_outputs_serial .................   Passed    0.03 sec
+        Start 337: refined_cantilever_3d_case_run_serial
+337/536 Test #337: refined_cantilever_3d_case_run_serial .........................   Passed    4.35 sec
+        Start 338: refined_cantilever_3d_case_outputs_serial
+338/536 Test #338: refined_cantilever_3d_case_outputs_serial .....................   Passed    0.03 sec
+        Start 339: elasticity_3d_operator_parity_serial
+339/536 Test #339: elasticity_3d_operator_parity_serial ..........................   Passed    0.02 sec
+        Start 340: mbb_case_run_serial
+340/536 Test #340: mbb_case_run_serial ...........................................   Passed    0.46 sec
+        Start 341: mbb_case_outputs_serial
+341/536 Test #341: mbb_case_outputs_serial .......................................   Passed    0.03 sec
+        Start 342: mbb_reference_run
+342/536 Test #342: mbb_reference_run .............................................   Passed    2.52 sec
+        Start 343: mbb_reference_outputs
+343/536 Test #343: mbb_reference_outputs .........................................   Passed    0.03 sec
+        Start 344: mbb_reference_comparison
+344/536 Test #344: mbb_reference_comparison ......................................   Passed    0.02 sec
+        Start 345: mbb_reference_120x40_run
+345/536 Test #345: mbb_reference_120x40_run ......................................   Passed   28.84 sec
+        Start 346: mbb_reference_120x40_outputs
+346/536 Test #346: mbb_reference_120x40_outputs ..................................   Passed    0.03 sec
+        Start 347: mbb_reference_120x40_comparison
+347/536 Test #347: mbb_reference_120x40_comparison ...............................   Passed    0.02 sec
+        Start 348: mbb_q2_independent_reference
+348/536 Test #348: mbb_q2_independent_reference ..................................   Passed    0.50 sec
+        Start 349: mbb_q2_independent_optimizer
+349/536 Test #349: mbb_q2_independent_optimizer ..................................   Passed    0.11 sec
+        Start 350: cg_case_run_serial
+350/536 Test #350: cg_case_run_serial ............................................   Passed    0.45 sec
+        Start 351: cg_case_outputs_serial
+351/536 Test #351: cg_case_outputs_serial ........................................   Passed    0.03 sec
+        Start 352: matrix_free_heat_case_run_serial
+352/536 Test #352: matrix_free_heat_case_run_serial ..............................   Passed    0.45 sec
+        Start 353: matrix_free_heat_case_outputs_serial
+353/536 Test #353: matrix_free_heat_case_outputs_serial ..........................   Passed    0.03 sec
+        Start 354: heat_2d_realization_case_run_cuda
+354/536 Test #354: heat_2d_realization_case_run_cuda .............................   Passed    6.20 sec
+        Start 355: heat_2d_realization_case_outputs_cuda
+355/536 Test #355: heat_2d_realization_case_outputs_cuda .........................   Passed    0.02 sec
+        Start 356: heat_2d_realization_backend_parity
+356/536 Test #356: heat_2d_realization_backend_parity ............................   Passed    0.02 sec
+        Start 357: heat_local_sink_2d_case_run_cuda
+357/536 Test #357: heat_local_sink_2d_case_run_cuda ..............................   Passed    0.85 sec
+        Start 358: heat_local_sink_2d_case_outputs_cuda
+358/536 Test #358: heat_local_sink_2d_case_outputs_cuda ..........................   Passed    0.02 sec
+        Start 359: heat_local_sink_2d_backend_parity
+359/536 Test #359: heat_local_sink_2d_backend_parity .............................   Passed    0.02 sec
+        Start 360: heat_local_sink_3d_case_run_cuda
+360/536 Test #360: heat_local_sink_3d_case_run_cuda ..............................   Passed    0.96 sec
+        Start 361: heat_local_sink_3d_case_outputs_cuda
+361/536 Test #361: heat_local_sink_3d_case_outputs_cuda ..........................   Passed    0.02 sec
+        Start 362: heat_local_sink_3d_backend_parity
+362/536 Test #362: heat_local_sink_3d_backend_parity .............................   Passed    0.02 sec
+        Start 363: elasticity_two_load_2d_case_run_cuda
+363/536 Test #363: elasticity_two_load_2d_case_run_cuda ..........................   Passed    0.66 sec
+        Start 364: elasticity_two_load_2d_case_outputs_cuda
+364/536 Test #364: elasticity_two_load_2d_case_outputs_cuda ......................   Passed    0.03 sec
+        Start 365: elasticity_two_load_3d_case_run_cuda
+365/536 Test #365: elasticity_two_load_3d_case_run_cuda ..........................   Passed    0.49 sec
+        Start 366: elasticity_two_load_3d_case_outputs_cuda
+366/536 Test #366: elasticity_two_load_3d_case_outputs_cuda ......................   Passed    0.03 sec
+        Start 367: heat_two_source_cases_2d_case_run_cuda
+367/536 Test #367: heat_two_source_cases_2d_case_run_cuda ........................   Passed    0.53 sec
+        Start 368: heat_two_source_cases_2d_outputs_cuda
+368/536 Test #368: heat_two_source_cases_2d_outputs_cuda .........................   Passed    0.03 sec
+        Start 369: heat_worst_case_sources_2d_case_run_cuda
+369/536 Test #369: heat_worst_case_sources_2d_case_run_cuda ......................   Passed    0.54 sec
+        Start 370: heat_worst_case_sources_2d_outputs_cuda
+370/536 Test #370: heat_worst_case_sources_2d_outputs_cuda .......................   Passed    0.03 sec
+        Start 371: heat_two_source_cases_3d_case_run_cuda
+371/536 Test #371: heat_two_source_cases_3d_case_run_cuda ........................   Passed    0.49 sec
+        Start 372: heat_two_source_cases_3d_outputs_cuda
+372/536 Test #372: heat_two_source_cases_3d_outputs_cuda .........................   Passed    0.03 sec
+        Start 373: heat_worst_case_sources_3d_case_run_cuda
+373/536 Test #373: heat_worst_case_sources_3d_case_run_cuda ......................   Passed    0.49 sec
+        Start 374: heat_worst_case_sources_3d_outputs_cuda
+374/536 Test #374: heat_worst_case_sources_3d_outputs_cuda .......................   Passed    0.03 sec
+        Start 375: heat_sampled_load_cases_2d_case_run_cuda
+375/536 Test #375: heat_sampled_load_cases_2d_case_run_cuda ......................   Passed    0.49 sec
+        Start 376: heat_sampled_load_cases_2d_backend_parity
+376/536 Test #376: heat_sampled_load_cases_2d_backend_parity .....................   Passed    0.03 sec
+        Start 377: heat_sampled_load_cases_3d_case_run_cuda
+377/536 Test #377: heat_sampled_load_cases_3d_case_run_cuda ......................   Passed    0.48 sec
+        Start 378: heat_sampled_load_cases_3d_backend_parity
+378/536 Test #378: heat_sampled_load_cases_3d_backend_parity .....................   Passed    0.03 sec
+        Start 379: heat_source_region_2d_case_run_cuda
+379/536 Test #379: heat_source_region_2d_case_run_cuda ...........................   Passed    0.84 sec
+        Start 380: heat_source_region_2d_case_outputs_cuda
+380/536 Test #380: heat_source_region_2d_case_outputs_cuda .......................   Passed    0.02 sec
+        Start 381: heat_source_region_3d_case_run_cuda
+381/536 Test #381: heat_source_region_3d_case_run_cuda ...........................   Passed    0.94 sec
+        Start 382: heat_source_region_3d_case_outputs_cuda
+382/536 Test #382: heat_source_region_3d_case_outputs_cuda .......................   Passed    0.02 sec
+        Start 383: heat_source_region_2d_backend_parity
+383/536 Test #383: heat_source_region_2d_backend_parity ..........................   Passed    0.02 sec
+        Start 384: heat_source_region_3d_backend_parity
+384/536 Test #384: heat_source_region_3d_backend_parity ..........................   Passed    0.02 sec
+        Start 385: heat_sampled_source_2d_case_run_cuda
+385/536 Test #385: heat_sampled_source_2d_case_run_cuda ..........................   Passed    0.46 sec
+        Start 387: heat_sampled_source_2d_baseline_case_run_cuda
+386/536 Test #387: heat_sampled_source_2d_baseline_case_run_cuda .................   Passed    0.46 sec
+        Start 386: heat_sampled_source_2d_case_outputs_cuda
+387/536 Test #386: heat_sampled_source_2d_case_outputs_cuda ......................   Passed    0.02 sec
+        Start 388: heat_sampled_source_3d_case_run_cuda
+388/536 Test #388: heat_sampled_source_3d_case_run_cuda ..........................   Passed    0.49 sec
+        Start 389: heat_sampled_source_3d_baseline_case_run_cuda
+389/536 Test #389: heat_sampled_source_3d_baseline_case_run_cuda .................   Passed    0.48 sec
+        Start 390: heat_sampled_source_3d_case_outputs_cuda
+390/536 Test #390: heat_sampled_source_3d_case_outputs_cuda ......................   Passed    0.02 sec
+        Start 391: heat_sampled_source_3d_backend_parity
+391/536 Test #391: heat_sampled_source_3d_backend_parity .........................   Passed    0.02 sec
+        Start 392: heat_sampled_source_2d_backend_parity
+392/536 Test #392: heat_sampled_source_2d_backend_parity .........................   Passed    0.02 sec
+        Start 393: heat_sampled_source_2d_baseline_backend_parity
+393/536 Test #393: heat_sampled_source_2d_baseline_backend_parity ................   Passed    0.02 sec
+        Start 394: mvp_solid_case_run_cuda
+394/536 Test #394: mvp_solid_case_run_cuda .......................................   Passed    9.24 sec
+        Start 395: mvp_solid_case_outputs_cuda
+395/536 Test #395: mvp_solid_case_outputs_cuda ...................................   Passed    0.40 sec
+        Start 396: sensitivity_filter_case_run_cuda
+396/536 Test #396: sensitivity_filter_case_run_cuda ..............................   Passed    0.46 sec
+        Start 397: sensitivity_filter_case_outputs_cuda
+397/536 Test #397: sensitivity_filter_case_outputs_cuda ..........................   Passed    0.02 sec
+        Start 398: projection_case_run_cuda
+398/536 Test #398: projection_case_run_cuda ......................................   Passed    0.48 sec
+        Start 399: projection_case_outputs_cuda
+399/536 Test #399: projection_case_outputs_cuda ..................................   Passed    0.03 sec
+        Start 400: robust_projection_backend_parity
+400/536 Test #400: robust_projection_backend_parity ..............................   Passed    0.02 sec
+        Start 401: heat_mean_temperature_3d_case_run_cuda
+401/536 Test #401: heat_mean_temperature_3d_case_run_cuda ........................   Passed    0.45 sec
+        Start 402: heat_mean_temperature_3d_case_outputs_cuda
+402/536 Test #402: heat_mean_temperature_3d_case_outputs_cuda ....................   Passed    0.02 sec
+        Start 403: heat_response_constraint_2d_case_run_cuda
+403/536 Test #403: heat_response_constraint_2d_case_run_cuda .....................   Passed    0.48 sec
+        Start 404: heat_response_constraint_2d_case_outputs_cuda
+404/536 Test #404: heat_response_constraint_2d_case_outputs_cuda .................   Passed    0.02 sec
+        Start 405: heat_response_constraint_2d_backend_parity
+405/536 Test #405: heat_response_constraint_2d_backend_parity ....................   Passed    0.02 sec
+        Start 406: heat_response_constraint_3d_case_run_cuda
+406/536 Test #406: heat_response_constraint_3d_case_run_cuda .....................   Passed    0.47 sec
+        Start 407: heat_response_constraint_3d_case_outputs_cuda
+407/536 Test #407: heat_response_constraint_3d_case_outputs_cuda .................   Passed    0.02 sec
+        Start 408: heat_response_constraint_3d_backend_parity
+408/536 Test #408: heat_response_constraint_3d_backend_parity ....................   Passed    0.02 sec
+        Start 409: mma_elasticity_case_run_cuda
+409/536 Test #409: mma_elasticity_case_run_cuda ..................................   Passed    0.46 sec
+        Start 410: mma_elasticity_case_outputs_cuda
+410/536 Test #410: mma_elasticity_case_outputs_cuda ..............................   Passed    0.03 sec
+        Start 411: mma_elasticity_backend_parity
+411/536 Test #411: mma_elasticity_backend_parity .................................   Passed    0.02 sec
+        Start 412: mma_heat_3d_case_run_cuda
+412/536 Test #412: mma_heat_3d_case_run_cuda .....................................   Passed    0.45 sec
+        Start 413: mma_heat_3d_case_outputs_cuda
+413/536 Test #413: mma_heat_3d_case_outputs_cuda .................................   Passed    0.02 sec
+        Start 414: mma_heat_3d_backend_parity
+414/536 Test #414: mma_heat_3d_backend_parity ....................................   Passed    0.02 sec
+        Start 415: mma_heat_2d_case_run_cuda
+415/536 Test #415: mma_heat_2d_case_run_cuda .....................................   Passed    0.46 sec
+        Start 416: mma_heat_2d_case_outputs_cuda
+416/536 Test #416: mma_heat_2d_case_outputs_cuda .................................   Passed    0.03 sec
+        Start 417: mma_heat_2d_backend_parity
+417/536 Test #417: mma_heat_2d_backend_parity ....................................   Passed    0.02 sec
+        Start 418: mma_elasticity_3d_case_run_cuda
+418/536 Test #418: mma_elasticity_3d_case_run_cuda ...............................   Passed    0.46 sec
+        Start 419: mma_elasticity_3d_case_outputs_cuda
+419/536 Test #419: mma_elasticity_3d_case_outputs_cuda ...........................   Passed    0.03 sec
+        Start 420: mma_elasticity_3d_backend_parity
+420/536 Test #420: mma_elasticity_3d_backend_parity ..............................   Passed    0.02 sec
+        Start 421: case_run_cuda
+421/536 Test #421: case_run_cuda .................................................   Passed    0.47 sec
+        Start 422: case_outputs_cuda
+422/536 Test #422: case_outputs_cuda .............................................   Passed    0.03 sec
+        Start 423: matrix_free_elasticity_case_run_cuda
+423/536 Test #423: matrix_free_elasticity_case_run_cuda ..........................   Passed    0.46 sec
+        Start 424: matrix_free_elasticity_case_outputs_cuda
+424/536 Test #424: matrix_free_elasticity_case_outputs_cuda ......................   Passed    0.03 sec
+        Start 425: elasticity_2d_operator_parity_cuda
+425/536 Test #425: elasticity_2d_operator_parity_cuda ............................   Passed    0.02 sec
+        Start 426: matrix_free_elasticity_backend_parity
+426/536 Test #426: matrix_free_elasticity_backend_parity .........................   Passed    0.02 sec
+        Start 427: heat_case_run_cuda
+427/536 Test #427: heat_case_run_cuda ............................................   Passed    0.46 sec
+        Start 428: heat_case_outputs_cuda
+428/536 Test #428: heat_case_outputs_cuda ........................................   Passed    0.03 sec
+        Start 429: heat_3d_case_run_cuda
+429/536 Test #429: heat_3d_case_run_cuda .........................................   Passed    0.46 sec
+        Start 430: heat_3d_case_outputs_cuda
+430/536 Test #430: heat_3d_case_outputs_cuda .....................................   Passed    0.03 sec
+        Start 431: matrix_free_heat_3d_case_run_cuda
+431/536 Test #431: matrix_free_heat_3d_case_run_cuda .............................   Passed    0.46 sec
+        Start 432: matrix_free_heat_3d_case_outputs_cuda
+432/536 Test #432: matrix_free_heat_3d_case_outputs_cuda .........................   Passed    0.03 sec
+        Start 433: heat_3d_operator_parity_cuda
+433/536 Test #433: heat_3d_operator_parity_cuda ..................................   Passed    0.02 sec
+        Start 434: matrix_free_heat_3d_backend_parity
+434/536 Test #434: matrix_free_heat_3d_backend_parity ............................   Passed    0.02 sec
+        Start 435: heat_3d_backend_parity
+435/536 Test #435: heat_3d_backend_parity ........................................   Passed    0.02 sec
+        Start 436: elasticity_3d_case_run_cuda
+436/536 Test #436: elasticity_3d_case_run_cuda ...................................   Passed    0.46 sec
+        Start 437: elasticity_3d_case_outputs_cuda
+437/536 Test #437: elasticity_3d_case_outputs_cuda ...............................   Passed    0.03 sec
+        Start 438: matrix_free_elasticity_3d_case_run_cuda
+438/536 Test #438: matrix_free_elasticity_3d_case_run_cuda .......................   Passed    0.46 sec
+        Start 439: matrix_free_elasticity_3d_case_outputs_cuda
+439/536 Test #439: matrix_free_elasticity_3d_case_outputs_cuda ...................   Passed    0.03 sec
+        Start 440: refined_cantilever_3d_case_run_cuda
+440/536 Test #440: refined_cantilever_3d_case_run_cuda ...........................   Passed    4.37 sec
+        Start 441: refined_cantilever_3d_case_outputs_cuda
+441/536 Test #441: refined_cantilever_3d_case_outputs_cuda .......................   Passed    0.03 sec
+        Start 442: refined_cantilever_3d_backend_parity
+442/536 Test #442: refined_cantilever_3d_backend_parity ..........................   Passed    0.02 sec
+        Start 443: elasticity_3d_operator_parity_cuda
+443/536 Test #443: elasticity_3d_operator_parity_cuda ............................   Passed    0.02 sec
+        Start 444: matrix_free_elasticity_3d_backend_parity
+444/536 Test #444: matrix_free_elasticity_3d_backend_parity ......................   Passed    0.02 sec
+        Start 445: elasticity_3d_backend_parity
+445/536 Test #445: elasticity_3d_backend_parity ..................................   Passed    0.02 sec
+        Start 446: mbb_case_run_cuda
+446/536 Test #446: mbb_case_run_cuda .............................................   Passed    0.47 sec
+        Start 447: mbb_case_outputs_cuda
+447/536 Test #447: mbb_case_outputs_cuda .........................................   Passed    0.03 sec
+        Start 448: cg_case_run_cuda
+448/536 Test #448: cg_case_run_cuda ..............................................   Passed    0.45 sec
+        Start 449: cg_case_outputs_cuda
+449/536 Test #449: cg_case_outputs_cuda ..........................................   Passed    0.02 sec
+        Start 450: matrix_free_heat_case_run_cuda
+450/536 Test #450: matrix_free_heat_case_run_cuda ................................   Passed    0.46 sec
+        Start 451: matrix_free_heat_case_outputs_cuda
+451/536 Test #451: matrix_free_heat_case_outputs_cuda ............................   Passed    0.03 sec
+        Start 452: matrix_free_heat_backend_parity
+452/536 Test #452: matrix_free_heat_backend_parity ...............................   Passed    0.02 sec
+        Start 453: fixed-density-heat-direct_run_cuda
+453/536 Test #453: fixed-density-heat-direct_run_cuda ............................   Passed    0.45 sec
+        Start 454: fixed-density-heat-iterative-assembled_run_cuda
+454/536 Test #454: fixed-density-heat-iterative-assembled_run_cuda ...............   Passed    0.45 sec
+        Start 455: fixed-density-heat-iterative-matrix-free_run_cuda
+455/536 Test #455: fixed-density-heat-iterative-matrix-free_run_cuda .............   Passed    0.45 sec
+        Start 456: fixed-density-heat-optimization-evaluation_run_cuda
+456/536 Test #456: fixed-density-heat-optimization-evaluation_run_cuda ...........   Passed    0.46 sec
+        Start 457: fixed-density-heat-iterative-cg_run_cuda
+457/536 Test #457: fixed-density-heat-iterative-cg_run_cuda ......................   Passed    0.45 sec
+        Start 458: fixed-density-heat-iterative-ssor_run_cuda
+458/536 Test #458: fixed-density-heat-iterative-ssor_run_cuda ....................   Passed    0.45 sec
+        Start 459: fixed_density_heat_compare_cuda
+459/536 Test #459: fixed_density_heat_compare_cuda ...............................   Passed    0.02 sec
+        Start 460: fixed-density-elasticity-direct_run_cuda
+460/536 Test #460: fixed-density-elasticity-direct_run_cuda ......................   Passed    0.45 sec
+        Start 461: fixed-density-elasticity-iterative-assembled_run_cuda
+461/536 Test #461: fixed-density-elasticity-iterative-assembled_run_cuda .........   Passed    0.46 sec
+        Start 462: fixed-density-elasticity-iterative-matrix-free_run_cuda
+462/536 Test #462: fixed-density-elasticity-iterative-matrix-free_run_cuda .......   Passed    0.45 sec
+        Start 463: fixed-density-elasticity-optimization-evaluation_run_cuda
+463/536 Test #463: fixed-density-elasticity-optimization-evaluation_run_cuda .....   Passed    0.45 sec
+        Start 464: fixed-density-elasticity-iterative-cg_run_cuda
+464/536 Test #464: fixed-density-elasticity-iterative-cg_run_cuda ................   Passed    0.47 sec
+        Start 465: fixed-density-elasticity-iterative-ssor_run_cuda
+465/536 Test #465: fixed-density-elasticity-iterative-ssor_run_cuda ..............   Passed    0.45 sec
+        Start 466: fixed_density_elasticity_compare_cuda
+466/536 Test #466: fixed_density_elasticity_compare_cuda .........................   Passed    0.03 sec
+        Start 467: heat-h-refinement-2d_run_serial
+467/536 Test #467: heat-h-refinement-2d_run_serial ...............................   Passed    0.46 sec
+        Start 468: heat-h-refinement-2d_outputs_serial
+468/536 Test #468: heat-h-refinement-2d_outputs_serial ...........................   Passed    0.03 sec
+        Start 469: heat-h-refinement-2d_run_cuda
+469/536 Test #469: heat-h-refinement-2d_run_cuda .................................   Passed    0.47 sec
+        Start 470: heat-h-refinement-2d_outputs_cuda
+470/536 Test #470: heat-h-refinement-2d_outputs_cuda .............................   Passed    0.03 sec
+        Start 471: heat-h-refinement-2d_backend_parity
+471/536 Test #471: heat-h-refinement-2d_backend_parity ...........................   Passed    0.02 sec
+        Start 472: heat-h-refinement-3d_run_serial
+472/536 Test #472: heat-h-refinement-3d_run_serial ...............................   Passed    0.47 sec
+        Start 473: heat-h-refinement-3d_outputs_serial
+473/536 Test #473: heat-h-refinement-3d_outputs_serial ...........................   Passed    0.03 sec
+        Start 474: heat-h-refinement-3d_run_cuda
+474/536 Test #474: heat-h-refinement-3d_run_cuda .................................   Passed    0.48 sec
+        Start 475: heat-h-refinement-3d_outputs_cuda
+475/536 Test #475: heat-h-refinement-3d_outputs_cuda .............................   Passed    0.03 sec
+        Start 476: heat-h-refinement-3d_backend_parity
+476/536 Test #476: heat-h-refinement-3d_backend_parity ...........................   Passed    0.02 sec
+        Start 477: elasticity-h-refinement-2d_run_serial
+477/536 Test #477: elasticity-h-refinement-2d_run_serial .........................   Passed    0.45 sec
+        Start 478: elasticity-h-refinement-2d_outputs_serial
+478/536 Test #478: elasticity-h-refinement-2d_outputs_serial .....................   Passed    0.03 sec
+        Start 479: elasticity-h-refinement-2d_run_cuda
+479/536 Test #479: elasticity-h-refinement-2d_run_cuda ...........................   Passed    0.46 sec
+        Start 480: elasticity-h-refinement-2d_outputs_cuda
+480/536 Test #480: elasticity-h-refinement-2d_outputs_cuda .......................   Passed    0.02 sec
+        Start 481: elasticity-h-refinement-2d_backend_parity
+481/536 Test #481: elasticity-h-refinement-2d_backend_parity .....................   Passed    0.02 sec
+        Start 482: elasticity-h-refinement-3d_run_serial
+482/536 Test #482: elasticity-h-refinement-3d_run_serial .........................   Passed    0.49 sec
+        Start 483: elasticity-h-refinement-3d_outputs_serial
+483/536 Test #483: elasticity-h-refinement-3d_outputs_serial .....................   Passed    0.03 sec
+        Start 484: elasticity-h-refinement-3d_run_cuda
+484/536 Test #484: elasticity-h-refinement-3d_run_cuda ...........................   Passed    0.49 sec
+        Start 485: elasticity-h-refinement-3d_outputs_cuda
+485/536 Test #485: elasticity-h-refinement-3d_outputs_cuda .......................   Passed    0.03 sec
+        Start 486: elasticity-h-refinement-3d_backend_parity
+486/536 Test #486: elasticity-h-refinement-3d_backend_parity .....................   Passed    0.02 sec
+        Start 487: heat-q2-assembled-2d_run_serial
+487/536 Test #487: heat-q2-assembled-2d_run_serial ...............................   Passed    0.45 sec
+        Start 488: heat-q2-assembled-2d_outputs_serial
+488/536 Test #488: heat-q2-assembled-2d_outputs_serial ...........................   Passed    0.03 sec
+        Start 489: heat-q2-assembled-2d_run_cuda
+489/536 Test #489: heat-q2-assembled-2d_run_cuda .................................   Passed    0.46 sec
+        Start 490: heat-q2-assembled-2d_outputs_cuda
+490/536 Test #490: heat-q2-assembled-2d_outputs_cuda .............................   Passed    0.02 sec
+        Start 491: heat-q2-assembled-2d_backend_parity
+491/536 Test #491: heat-q2-assembled-2d_backend_parity ...........................   Passed    0.02 sec
+        Start 492: heat-q2-assembled-3d_run_serial
+492/536 Test #492: heat-q2-assembled-3d_run_serial ...............................   Passed    0.46 sec
+        Start 493: heat-q2-assembled-3d_outputs_serial
+493/536 Test #493: heat-q2-assembled-3d_outputs_serial ...........................   Passed    0.03 sec
+        Start 494: heat-q2-assembled-3d_run_cuda
+494/536 Test #494: heat-q2-assembled-3d_run_cuda .................................   Passed    0.47 sec
+        Start 495: heat-q2-assembled-3d_outputs_cuda
+495/536 Test #495: heat-q2-assembled-3d_outputs_cuda .............................   Passed    0.03 sec
+        Start 496: heat-q2-assembled-3d_backend_parity
+496/536 Test #496: heat-q2-assembled-3d_backend_parity ...........................   Passed    0.02 sec
+        Start 497: heat-q2-matrix-free-2d_run_serial
+497/536 Test #497: heat-q2-matrix-free-2d_run_serial .............................   Passed    0.44 sec
+        Start 498: heat-q2-matrix-free-2d_outputs_serial
+498/536 Test #498: heat-q2-matrix-free-2d_outputs_serial .........................   Passed    0.02 sec
+        Start 499: heat-q2-matrix-free-2d_run_cuda
+499/536 Test #499: heat-q2-matrix-free-2d_run_cuda ...............................   Passed    0.46 sec
+        Start 500: heat-q2-matrix-free-2d_outputs_cuda
+500/536 Test #500: heat-q2-matrix-free-2d_outputs_cuda ...........................   Passed    0.03 sec
+        Start 501: heat-q2-matrix-free-2d_backend_parity
+501/536 Test #501: heat-q2-matrix-free-2d_backend_parity .........................   Passed    0.02 sec
+        Start 502: heat-q2-matrix-free-3d_run_serial
+502/536 Test #502: heat-q2-matrix-free-3d_run_serial .............................   Passed    0.46 sec
+        Start 503: heat-q2-matrix-free-3d_outputs_serial
+503/536 Test #503: heat-q2-matrix-free-3d_outputs_serial .........................   Passed    0.03 sec
+        Start 504: heat-q2-matrix-free-3d_run_cuda
+504/536 Test #504: heat-q2-matrix-free-3d_run_cuda ...............................   Passed    0.47 sec
+        Start 505: heat-q2-matrix-free-3d_outputs_cuda
+505/536 Test #505: heat-q2-matrix-free-3d_outputs_cuda ...........................   Passed    0.02 sec
+        Start 506: heat-q2-matrix-free-3d_backend_parity
+506/536 Test #506: heat-q2-matrix-free-3d_backend_parity .........................   Passed    0.02 sec
+        Start 507: elasticity-q2-assembled-2d_run_serial
+507/536 Test #507: elasticity-q2-assembled-2d_run_serial .........................   Passed    0.46 sec
+        Start 508: elasticity-q2-assembled-2d_outputs_serial
+508/536 Test #508: elasticity-q2-assembled-2d_outputs_serial .....................   Passed    0.03 sec
+        Start 509: elasticity-q2-assembled-2d_run_cuda
+509/536 Test #509: elasticity-q2-assembled-2d_run_cuda ...........................   Passed    0.47 sec
+        Start 510: elasticity-q2-assembled-2d_outputs_cuda
+510/536 Test #510: elasticity-q2-assembled-2d_outputs_cuda .......................   Passed    0.03 sec
+        Start 511: elasticity-q2-assembled-2d_backend_parity
+511/536 Test #511: elasticity-q2-assembled-2d_backend_parity .....................   Passed    0.02 sec
+        Start 512: elasticity-q2-mbb-assembled-2d_run_serial
+512/536 Test #512: elasticity-q2-mbb-assembled-2d_run_serial .....................   Passed    0.47 sec
+        Start 513: elasticity-q2-mbb-assembled-2d_outputs_serial
+513/536 Test #513: elasticity-q2-mbb-assembled-2d_outputs_serial .................   Passed    0.03 sec
+        Start 514: elasticity-q2-mbb-assembled-2d_run_cuda
+514/536 Test #514: elasticity-q2-mbb-assembled-2d_run_cuda .......................   Passed    0.46 sec
+        Start 515: elasticity-q2-mbb-assembled-2d_outputs_cuda
+515/536 Test #515: elasticity-q2-mbb-assembled-2d_outputs_cuda ...................   Passed    0.03 sec
+        Start 516: elasticity-q2-mbb-assembled-2d_backend_parity
+516/536 Test #516: elasticity-q2-mbb-assembled-2d_backend_parity .................   Passed    0.02 sec
+        Start 517: elasticity-q2-assembled-3d_run_serial
+517/536 Test #517: elasticity-q2-assembled-3d_run_serial .........................   Passed    0.51 sec
+        Start 518: elasticity-q2-assembled-3d_outputs_serial
+518/536 Test #518: elasticity-q2-assembled-3d_outputs_serial .....................   Passed    0.03 sec
+        Start 519: elasticity-q2-assembled-3d_run_cuda
+519/536 Test #519: elasticity-q2-assembled-3d_run_cuda ...........................   Passed    0.52 sec
+        Start 520: elasticity-q2-assembled-3d_outputs_cuda
+520/536 Test #520: elasticity-q2-assembled-3d_outputs_cuda .......................   Passed    0.02 sec
+        Start 521: elasticity-q2-assembled-3d_backend_parity
+521/536 Test #521: elasticity-q2-assembled-3d_backend_parity .....................   Passed    0.02 sec
+        Start 522: elasticity-q2-matrix-free-2d_run_serial
+522/536 Test #522: elasticity-q2-matrix-free-2d_run_serial .......................   Passed    0.49 sec
+        Start 523: elasticity-q2-matrix-free-2d_outputs_serial
+523/536 Test #523: elasticity-q2-matrix-free-2d_outputs_serial ...................   Passed    0.02 sec
+        Start 524: elasticity-q2-matrix-free-2d_run_cuda
+524/536 Test #524: elasticity-q2-matrix-free-2d_run_cuda .........................   Passed    0.50 sec
+        Start 525: elasticity-q2-matrix-free-2d_outputs_cuda
+525/536 Test #525: elasticity-q2-matrix-free-2d_outputs_cuda .....................   Passed    0.03 sec
+        Start 526: elasticity-q2-matrix-free-2d_backend_parity
+526/536 Test #526: elasticity-q2-matrix-free-2d_backend_parity ...................   Passed    0.02 sec
+        Start 527: elasticity-q2-matrix-free-3d_run_serial
+527/536 Test #527: elasticity-q2-matrix-free-3d_run_serial .......................   Passed    0.86 sec
+        Start 528: elasticity-q2-matrix-free-3d_outputs_serial
+528/536 Test #528: elasticity-q2-matrix-free-3d_outputs_serial ...................   Passed    0.02 sec
+        Start 529: elasticity-q2-matrix-free-3d_run_cuda
+529/536 Test #529: elasticity-q2-matrix-free-3d_run_cuda .........................   Passed    0.85 sec
+        Start 530: elasticity-q2-matrix-free-3d_outputs_cuda
+530/536 Test #530: elasticity-q2-matrix-free-3d_outputs_cuda .....................   Passed    0.03 sec
+        Start 531: elasticity-q2-matrix-free-3d_backend_parity
+531/536 Test #531: elasticity-q2-matrix-free-3d_backend_parity ...................   Passed    0.02 sec
+        Start 532: heat-q2-matrix-free-2d_operator_parity
+532/536 Test #532: heat-q2-matrix-free-2d_operator_parity ........................   Passed    0.05 sec
+        Start 533: heat-q2-matrix-free-3d_operator_parity
+533/536 Test #533: heat-q2-matrix-free-3d_operator_parity ........................   Passed    0.05 sec
+        Start 534: elasticity-q2-matrix-free-2d_operator_parity
+534/536 Test #534: elasticity-q2-matrix-free-2d_operator_parity ..................   Passed    0.05 sec
+        Start 535: elasticity-q2-matrix-free-3d_operator_parity
+535/536 Test #535: elasticity-q2-matrix-free-3d_operator_parity ..................   Passed    0.05 sec
+        Start 536: optimization_case_option_matrix
+536/536 Test #536: optimization_case_option_matrix ...............................   Passed   29.22 sec
+
+100% tests passed, 0 tests failed out of 536
+
+Total Test time (real) = 530.67 sec

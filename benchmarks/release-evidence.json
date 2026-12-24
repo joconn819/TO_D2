@@ -999,6 +999,16 @@
       "reproduce": "See benchmarks/cut-cell-variation.md",
       "limits": "Fixed topology; serialized build; 4 GiB",
       "source_revision": "analytic geometry variation in this change"
+    },
+    {
+      "run_id": "full-suite-cut-variation-20261224",
+      "cases": [],
+      "report": "benchmarks/full-suite-cut-variation.md",
+      "artifacts": "docs/assets/data/full-suite-cut-variation-20261224",
+      "classification": "verification",
+      "reproduce": "See benchmarks/full-suite-cut-variation.md",
+      "limits": "4 GiB; serialized builds; one thread",
+      "source_revision": "cut-cell variation commit 7f0f6970"
     }
   ]
 }

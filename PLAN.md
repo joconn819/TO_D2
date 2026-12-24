@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Complete verification.** [Serialized builds and full suites](benchmarks/full-suite-cut-variation.md) pass 302 Serial and 536 CUDA-build tests after the cut-cell geometry changes. Scientific qualification gates remain open.
+
 **Stage 7 cut-cell variations.** [Analytic geometry directions](benchmarks/cut-cell-variation.md) cover edge crossings, segment quadrature and bilinear normals for fixed topology. Both builds pass focused checks. Cut-volume and PDE assembly derivatives remain open.
 
 **3D minimum-principal diagnostic.** [The repaired reference](benchmarks/bracket-3d-slsqp-reference.md) satisfies the −125.5 bound on both builds. SLSQP reached its iteration limits and native stationarity remains open.

@@ -68,6 +68,10 @@
       "bytes": 1564,
       "sha256": "47420062771d1f5e1fa4bd1de9bce52c831de9fefc61b5d991d3e03ef52094ed"
     },
+    "benchmarks/full-suite-cut-variation.md": {
+      "bytes": 760,
+      "sha256": "6662026ff61778cd9a5404203853cb7f7c0cd8f95a376cfcc62cba5641114eb6"
+    },
     "benchmarks/full-suite-verified-20261224.md": {
       "bytes": 726,
       "sha256": "e07eeed851d0596a2a50e7edff8782b3b1af47c783fbdb4ba64f6081ae0a5069"
@@ -3319,6 +3323,14 @@
     "docs/assets/data/full-suite-20261224/valgrind.log": {
       "bytes": 715,
       "sha256": "974ebcb579548b884a94e163a82e844f16dd6fcc952c60c821d914d824f30677"
+    },
+    "docs/assets/data/full-suite-cut-variation-20261224/cuda-ctest.log": {
+      "bytes": 85376,
+      "sha256": "25658f73580e230a0d820b82ed5d8ed4919203e8852ecd58855c16c2e6a73a1b"
+    },
+    "docs/assets/data/full-suite-cut-variation-20261224/serial-ctest.log": {
+      "bytes": 47834,
+      "sha256": "003fb4985d7096ad42a0324d6c71a413f1b88bff4e487eae7d25ca3ba48e6740"
     },
     "docs/assets/data/full-suite-verified-20261224/cuda-ctest.log": {
       "bytes": 85232,
@@ -9222,5 +9234,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "213499255614fd66f61c3eafa879858a3a3f3b1f702125625ccb1977ddcffddc"
+  "spec_sha256": "81120388b7fb2bcbea17646f5900a6966909de097998c7ec4361d05c80d01555"
 }
