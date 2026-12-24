@@ -1279,6 +1279,12 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 5.B repeatability.** Maximum-principal
+40-update repeats reproduce each backend's own history and density exactly.
+Cross-backend compliance diverges above 1e−6 at update 9. The cause remains
+unverified. See [the report](benchmarks/bracket-device-principal.md).
+
+
 **December 24 checkpoint — Stage 5.B principal trajectory.** Four 40-update
 3D bracket runs pass independent final reassembly and history feasibility
 checks. Both principal responses fail the 1e−6 Serial/CUDA trajectory parity

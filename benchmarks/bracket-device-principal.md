@@ -64,3 +64,18 @@ python3 benchmarks/audit_bracket_principal_40.py OUT
 ```
 
 Add `--require-parity` to make the trajectory mismatch fail the command.
+
+### Maximum-principal repeat
+
+A second run of each maximum-principal backend reproduced its own
+history and density exactly with coloring enabled. The first cross-backend
+compliance gap above 1e−6 occurs at update 9. This establishes repeatability
+for these two runs per backend, while the backend trajectories still differ.
+The cause of the divergence remains unverified.
+
+The [repeat archive](../docs/assets/data/bracket-principal-repeat-20261224/)
+and comparison can be checked with
+
+```sh
+python3 benchmarks/compare_bracket_principal_repeats.py ORIGINAL REPEAT
+```

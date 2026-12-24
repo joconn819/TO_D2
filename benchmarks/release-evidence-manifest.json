@@ -9,8 +9,8 @@
       "sha256": "8ab5e152501fe97f079d8f8fbfe4579702644f961dd678815ee76b04d68dcbac"
     },
     "benchmarks/bracket-device-principal.md": {
-      "bytes": 3366,
-      "sha256": "c0195292ab9bba73d6c51c17f3378df5c1567515299bef83fad48115732cef39"
+      "bytes": 3938,
+      "sha256": "c59a4129f5b0f80db81807237695ea757dbfeec5d73651d5eeb163b36c19f166"
     },
     "benchmarks/bridge-topology-reference.md": {
       "bytes": 6558,
@@ -983,6 +983,66 @@
     "docs/assets/data/bracket-principal-40-20261224/minimum-serial/l-bracket-3d-minimum-principal-40.volumes.json": {
       "bytes": 347,
       "sha256": "432d8f7e6e2af96b2ea75efb154dc1547cae2d7d5dc6d5d2f56af0c4d1dc8fd0"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/comparison.json": {
+      "bytes": 645,
+      "sha256": "e61595142c6a75f9cba75140c0a93b367e9ea40d27cc5ed2d20606005cdb3109"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-cuda.time": {
+      "bytes": 1230,
+      "sha256": "e4c5fef91887375089fdeee5df8a2b3ab2c30657f95ee075d1e11453e75b43e6"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-cuda/l-bracket-3d-maximum-principal-40.density.csv": {
+      "bytes": 48509,
+      "sha256": "b1e9766ca47900e5f6b78088adebb348850f23b5a125b2b912e30f6252b26107"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-cuda/l-bracket-3d-maximum-principal-40.history.csv": {
+      "bytes": 4414,
+      "sha256": "18bb985c314231846c2e108fcd8589f50a0a0605dad0afb2442d863d5c9fd6ac"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-cuda/l-bracket-3d-maximum-principal-40.optimization.json": {
+      "bytes": 839,
+      "sha256": "352ed10e22dd22ea3e128756fe15e2df414bf919c5aca05f4c60337d96f1d405"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-cuda/l-bracket-3d-maximum-principal-40.progress.csv": {
+      "bytes": 4414,
+      "sha256": "18bb985c314231846c2e108fcd8589f50a0a0605dad0afb2442d863d5c9fd6ac"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-cuda/l-bracket-3d-maximum-principal-40.resolved.json": {
+      "bytes": 5718,
+      "sha256": "3d17ce01c09393e0e6352d11b92181b74c351c17a0db6441cdcfe7b02a2dd585"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-cuda/l-bracket-3d-maximum-principal-40.volumes.json": {
+      "bytes": 346,
+      "sha256": "9e90a3d174ab148fa682ccb3a912ea5c71be997df9ffe922fec49afb05830440"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-serial.time": {
+      "bytes": 1234,
+      "sha256": "3f67f8d4580accbd1a0bdf834e604cef9364af7072605650f7129448b74bd1f6"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-serial/l-bracket-3d-maximum-principal-40.density.csv": {
+      "bytes": 48500,
+      "sha256": "cc1d4a3671d134e84d41a963430cdce93a197c74f0285c46535929d88a7d1e8a"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-serial/l-bracket-3d-maximum-principal-40.history.csv": {
+      "bytes": 4425,
+      "sha256": "45690649c9a4d9b91199ba8e213d1d1da476cb15b015254b467da8ce5c57771e"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-serial/l-bracket-3d-maximum-principal-40.optimization.json": {
+      "bytes": 845,
+      "sha256": "7aa41b276cd50b0f00a50ee87ca72876126a956e19b7deb2325e1452980f5ec2"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-serial/l-bracket-3d-maximum-principal-40.progress.csv": {
+      "bytes": 4425,
+      "sha256": "45690649c9a4d9b91199ba8e213d1d1da476cb15b015254b467da8ce5c57771e"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-serial/l-bracket-3d-maximum-principal-40.resolved.json": {
+      "bytes": 5722,
+      "sha256": "599f94a95e3cfaa2f46cbf66db278edc3bd9bc6ca58fc11a863effffe19d42b1"
+    },
+    "docs/assets/data/bracket-principal-repeat-20261224/maximum-serial/l-bracket-3d-maximum-principal-40.volumes.json": {
+      "bytes": 346,
+      "sha256": "ec8b4d7d27dc274197f60ce654f140afc9f92daaf89c1d751fa3b2fca96130e6"
     },
     "docs/assets/data/bridge-reference-20261216/2d-comparison.json": {
       "bytes": 295,
@@ -7374,5 +7434,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "86ecb102bcb2be002f537ed16b03906f898aaab84ad7bdcc1315fb6f20d20366"
+  "spec_sha256": "39bd032281a58b93b7de0f528d21b54488e3b65f91181557c01890a2571b0cf9"
 }

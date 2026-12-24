@@ -1,0 +1,26 @@
+{
+  "serial": {
+    "maximum_scaled_history_gaps": {
+      "iteration": 0.0,
+      "compliance": 0.0,
+      "volume_fraction": 0.0,
+      "ks_maximum_principal_stress": 0.0,
+      "relative_residual": 0.0,
+      "max_design_change": 0.0
+    },
+    "first_compliance_gap_over_1e_6": null,
+    "maximum_density_gap": 0.0
+  },
+  "cuda": {
+    "maximum_scaled_history_gaps": {
+      "iteration": 0.0,
+      "compliance": 0.0,
+      "volume_fraction": 0.0,
+      "ks_maximum_principal_stress": 0.0,
+      "relative_residual": 0.0,
+      "max_design_change": 0.0
+    },
+    "first_compliance_gap_over_1e_6": null,
+    "maximum_density_gap": 0.0
+  }
+}

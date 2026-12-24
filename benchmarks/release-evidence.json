@@ -685,6 +685,18 @@
       "reproduce": "See forty-update trajectory screen in benchmarks/bracket-device-principal.md",
       "limits": "300 s per run; 4 GiB; one thread; 40 updates",
       "source_revision": "5a60ae5951f95954926410cca32be8e624418f7f"
+    },
+    {
+      "run_id": "bracket-principal-repeat",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-40.json"
+      ],
+      "report": "benchmarks/bracket-device-principal.md",
+      "artifacts": "docs/assets/data/bracket-principal-repeat-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "Repeat maximum principal case on both backends with TOPD2_ELASTICITY_COLORING=1; compare with benchmarks/compare_bracket_principal_repeats.py",
+      "limits": "300 s per run; 4 GiB; one thread; 40 updates",
+      "source_revision": "863080b1"
     }
   ]
 }
