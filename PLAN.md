@@ -1279,6 +1279,13 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 7 polygon variation.** A new fixed-topology
+polygon-area derivative passes centered differences on an annulus on both
+builds. [The report](benchmarks/levelset-polygon-area.md) distinguishes it
+from sampled area and PDE derivatives. Next investigate discrete PDE
+response differentiation with the same geometry and quadrature.
+
+
 **December 24 checkpoint — Stage 7 translated contour.** The new
 `levelset_translation2d` regression passes on both builds. Maximum field
 error decreases from 1.49e−3 to 7.69e−5 over 33–129 nodes with a jointly

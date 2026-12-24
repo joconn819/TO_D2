@@ -637,6 +637,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^levelset_translation2d$' -V",
       "limits": "4 GiB; one thread; one update at each resolution",
       "source_revision": "test added with this evidence"
+    },
+    {
+      "run_id": "polygon-area-variation",
+      "cases": [],
+      "report": "benchmarks/levelset-polygon-area.md",
+      "artifacts": "docs/assets/data/polygon-area-20261224",
+      "classification": "internal reference",
+      "reproduce": "ctest --test-dir BUILD -R '^polygon_area_derivative2d$' -V",
+      "limits": "4 GiB; one thread; fixed contour topology",
+      "source_revision": "test added with this evidence"
     }
   ]
 }

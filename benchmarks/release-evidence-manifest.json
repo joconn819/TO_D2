@@ -92,6 +92,10 @@
       "bytes": 1542,
       "sha256": "a7441b49b4304c666ee35dcf837649c6a7a445d7ab45c1e6dbec88da579f9b84"
     },
+    "benchmarks/levelset-polygon-area.md": {
+      "bytes": 1307,
+      "sha256": "53e01ea39ee4243569704195d23573064875b0ca93def0794fb0e0f1e3380614"
+    },
     "benchmarks/levelset-translation.md": {
       "bytes": 1399,
       "sha256": "39c6d0e01ab40ca4e956586904a4d32c69cf0c80faf367933c1abf627c6392bb"
@@ -4492,6 +4496,14 @@
       "bytes": 10591,
       "sha256": "f01a7af15010b1108c0345da4f3403314bbfaf4e2c587f67827ed778f27c2582"
     },
+    "docs/assets/data/polygon-area-20261224/cuda.log": {
+      "bytes": 1191,
+      "sha256": "51aef1a3688165d0a5f280d2a1fdf213849b78e6ec37507d3cb79594382a45d7"
+    },
+    "docs/assets/data/polygon-area-20261224/serial.log": {
+      "bytes": 1085,
+      "sha256": "a344720b94591634a461399c1aba21204b925c640f1b0c0fddeed798598d165d"
+    },
     "docs/assets/data/portable-continuation-q1-20261216/README.md": {
       "bytes": 411,
       "sha256": "ea26a7d81ce8cefd9ef2f58359729ec1af0c83a5bd87b13c97042c38d174b0dd"
@@ -7086,5 +7098,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "86ea3182e2c2d31cb6d238c4284d7871f54630931e2f9151bb74bbc90b13913d"
+  "spec_sha256": "e2b2341dc2fd17bc5044594bc5af0da4b99478706a8c1fcd8449400888188448"
 }

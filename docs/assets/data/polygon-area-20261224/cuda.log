@@ -1,0 +1,27 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-cuda
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 76
+    Start 76: polygon_area_derivative2d
+
+76: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/test_polygon_area_derivative2d
+76: Working Directory: /home/justin/TO_D2/build/repo-cuda
+76: Environment variable modifications:
+76:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+76:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+76: Test timeout computed to be: 1500
+76: polygon_area=1.10999 derivative=-1.33798 finite_difference=-1.33798 error=1.87574e-10
+1/1 Test #76: polygon_area_derivative2d ........   Passed    0.01 sec
+
+The following tests passed:
+	polygon_area_derivative2d
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.02 sec
