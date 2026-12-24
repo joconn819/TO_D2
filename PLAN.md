@@ -1,6 +1,6 @@
 # TO_D2 development plan
 
-**December 24 checkpoint — published 3D heat formulation.** A bounded independent finite-volume reference implements Burger–Dirker–Meyer conductivity and design-dependent generation, with adjoint and analytical checks on 10³ and 20³ grids. Projected-gradient and separable moving-asymptote runs use 60 updates and a 1-to-3 penalty ramp. The manuscript uses MMA and 50³, so reproduction and native design-dependent source support remain open. See the [reference](benchmarks/burger-dirker-meyer-heat.md).
+**December 24 checkpoint — published 3D heat formulation.** A bounded independent finite-volume reference implements Burger–Dirker–Meyer conductivity and design-dependent generation, with adjoint and analytical checks on 10³ and 20³ grids. A 50³ moving-asymptote run completes in 49.2 s under the 4 GiB cap. Projected-gradient and separable moving-asymptote runs use 60 updates and a 1-to-3 penalty ramp. The manuscript uses MMA and 50³, so reproduction and native design-dependent source support remain open. See the [reference](benchmarks/burger-dirker-meyer-heat.md).
 
 **December 24 checkpoint — Stage 8.B.4 bracket sampling.** Independent geometric integration confirms the fixed stress region has area 0.5661103649 and extruded volume 0.1132220730. Q1 sample counts match all archived 2D and 3D cases. The excluded corner and continuous peak remain unbounded by these checks. See the [definition](benchmarks/l-bracket-reference-definition.md).
 

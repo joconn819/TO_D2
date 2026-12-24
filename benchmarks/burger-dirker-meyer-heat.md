@@ -21,10 +21,12 @@ not yet expose the required design-dependent source for this objective.
 |---|---:|---:|---:|---:|
 | 10³ | 0.0472234 | 0.0408700 | 0.0713731 | 2.72e−9 |
 | 20³ | 0.0509845 | 0.0263455 | 0.0471128 | 9.67e−9 |
+| 50³ | — | 0.0169813 | 0.0305378 | 1.18e−7 |
 
-The 10³ boundary uses fractional face areas for the centered patch.
-The 20³ patch aligns with cell faces. Heat balance errors stay below
-8e−13. The final designs differ and the temperatures do not establish
+The 10³ and 50³ boundaries use fractional face areas for the centered
+patch. The 20³ patch aligns with cell faces. Heat balance errors stay
+below 9e−12. The 50³ run took 49.2 s with 159 MiB peak RSS under the
+4 GiB process cap. The final designs differ and the temperatures do not establish
 mesh convergence or reproduce the published topology.
 
 The [run archive](../docs/assets/data/burger-dirker-meyer-20261224/)
