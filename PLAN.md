@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 2.D.5 indicator validation.** Sixteen deterministic frozen designs cover heat and elasticity in 2D and 3D. Nested energy identities and native selection checks pass. Weighted heat capture improves in seven of eight cases, with a regression on the 3D random field. A general error bound remains open. See the [validation](benchmarks/local-indicator-validation.md).
+
 **December 24 checkpoint — Stage 8.D.3 hotspot optimization and flux.** The 96×64 run extends the optimized two-hotspot ladder. Both backends reach the 150-update cap at compliance 4.16329, with independent Q1 checks. A conservative face-flux reconstruction now balances every cell and the global source on full and optimized densities. Local flux accuracy and topology convergence remain open. See the [optimization](benchmarks/heat-two-hotspots-optimized.md) and [flux reports](benchmarks/heat-flux-recovery.md).
 
 **December 24 checkpoint — Stage 8.D.5 3D active heat response.** A staged 12³ localized-source case reaches the 3.04 mean cap on both backends. Independent Q1 checks pass, with fitted response multiplier 0.264. Normalized stationarity remains 0.02145 and all stages hit their update caps. See the [3D report](benchmarks/heat-mean-active-3d.md).

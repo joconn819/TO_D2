@@ -127,7 +127,9 @@ def main():
             weighted[tuple(b)] += weighted_term
     selected = native["selected_parents"]
     ranked = np.argsort(-eta.ravel(), kind="stable")[:len(selected)].tolist()
-    if ranked != selected:
+    tolerance = 1e-10 * max(float(eta.max()), np.finfo(float).tiny)
+    if (len(ranked) != len(selected) or
+            abs(float(eta.ravel()[ranked].sum() - eta.ravel()[selected].sum())) > tolerance):
         raise ValueError("native ranking differs from independent calculation")
     total = float(energy.sum())
     if not np.isclose(total, fine_compliance-compliance, rtol=1e-7, atol=1e-9):

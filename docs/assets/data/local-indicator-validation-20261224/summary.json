@@ -1,0 +1,146 @@
+{
+  "heat_2d_gradient": {
+    "coarse_compliance": 10.518502791227618,
+    "nested_energy_difference": 0.016276158495781616,
+    "unweighted_correlation": -0.10755740744980426,
+    "unweighted_selected_energy_fraction": 0.17935448163587658,
+    "weighted_correlation": 0.9954440348909087,
+    "weighted_selected_energy_fraction": 0.6612904131533042,
+    "selected_parent_fraction": 0.25
+  },
+  "heat_2d_inclusion": {
+    "coarse_compliance": 1.3436195935568953,
+    "nested_energy_difference": 0.012570595365113148,
+    "unweighted_correlation": 0.4166762060662962,
+    "unweighted_selected_energy_fraction": 0.2514969882083764,
+    "weighted_correlation": 0.8958333333333333,
+    "weighted_selected_energy_fraction": 0.5438136861163159,
+    "selected_parent_fraction": 0.25
+  },
+  "heat_2d_stripes": {
+    "coarse_compliance": 3.0862432881122186,
+    "nested_energy_difference": 0.012621985399480382,
+    "unweighted_correlation": 0.6247252747252746,
+    "unweighted_selected_energy_fraction": 0.43506287079603495,
+    "weighted_correlation": 0.8887362637362637,
+    "weighted_selected_energy_fraction": 0.43628725468375273,
+    "selected_parent_fraction": 0.25
+  },
+  "heat_2d_random": {
+    "coarse_compliance": 2.8785768109297383,
+    "nested_energy_difference": 0.009551996270336462,
+    "unweighted_correlation": 0.5887362637362636,
+    "unweighted_selected_energy_fraction": 0.3462689846953447,
+    "weighted_correlation": 0.6178113553113552,
+    "weighted_selected_energy_fraction": 0.3613542699993913,
+    "selected_parent_fraction": 0.25
+  },
+  "heat_3d_gradient": {
+    "coarse_compliance": 10.843379944637421,
+    "nested_energy_difference": 0.02985634244779578,
+    "unweighted_correlation": 0.05838856306272149,
+    "unweighted_selected_energy_fraction": 0.1530688577533798,
+    "weighted_correlation": 0.9928973166769246,
+    "weighted_selected_energy_fraction": 0.38941844054685665,
+    "selected_parent_fraction": 0.125
+  },
+  "heat_3d_inclusion": {
+    "coarse_compliance": 1.5976423546669514,
+    "nested_energy_difference": 0.028329159017320527,
+    "unweighted_correlation": 0.3211454517018776,
+    "unweighted_selected_energy_fraction": 0.13930658932764986,
+    "weighted_correlation": 0.8796865255416576,
+    "weighted_selected_energy_fraction": 0.3389692477263176,
+    "selected_parent_fraction": 0.125
+  },
+  "heat_3d_stripes": {
+    "coarse_compliance": 2.727330833631883,
+    "nested_energy_difference": 0.01704608598030926,
+    "unweighted_correlation": 0.5643301855178487,
+    "unweighted_selected_energy_fraction": 0.22975653029631984,
+    "weighted_correlation": 0.8516407980810986,
+    "weighted_selected_energy_fraction": 0.2346586783639384,
+    "selected_parent_fraction": 0.125
+  },
+  "heat_3d_random": {
+    "coarse_compliance": 2.658141565964844,
+    "nested_energy_difference": 0.014500125606540726,
+    "unweighted_correlation": 0.6385179628240393,
+    "unweighted_selected_energy_fraction": 0.17579543836763734,
+    "weighted_correlation": 0.5456637969016063,
+    "weighted_selected_energy_fraction": 0.16149173343222972,
+    "selected_parent_fraction": 0.125
+  },
+  "elasticity_2d_gradient": {
+    "coarse_compliance": 1255.8029510495649,
+    "nested_energy_difference": 53.60206816314532,
+    "unweighted_correlation": 0.48438644688644683,
+    "unweighted_selected_energy_fraction": 0.4813709468170733,
+    "weighted_correlation": null,
+    "weighted_selected_energy_fraction": null,
+    "selected_parent_fraction": 0.25
+  },
+  "elasticity_2d_inclusion": {
+    "coarse_compliance": 182.93436350848702,
+    "nested_energy_difference": 8.798007789695381,
+    "unweighted_correlation": 0.3312728937728937,
+    "unweighted_selected_energy_fraction": 0.4160209251966536,
+    "weighted_correlation": null,
+    "weighted_selected_energy_fraction": null,
+    "selected_parent_fraction": 0.25
+  },
+  "elasticity_2d_stripes": {
+    "coarse_compliance": 443.9547307573955,
+    "nested_energy_difference": 20.714849454379973,
+    "unweighted_correlation": 0.5738553113553113,
+    "unweighted_selected_energy_fraction": 0.3993769231902052,
+    "weighted_correlation": null,
+    "weighted_selected_energy_fraction": null,
+    "selected_parent_fraction": 0.25
+  },
+  "elasticity_2d_random": {
+    "coarse_compliance": 271.1056318809491,
+    "nested_energy_difference": 9.58526797973753,
+    "unweighted_correlation": 0.5957417582417582,
+    "unweighted_selected_energy_fraction": 0.5425375872191737,
+    "weighted_correlation": null,
+    "weighted_selected_energy_fraction": null,
+    "selected_parent_fraction": 0.25
+  },
+  "elasticity_3d_gradient": {
+    "coarse_compliance": 157.3482167196772,
+    "nested_energy_difference": 5.759325615727709,
+    "unweighted_correlation": 0.3347646435418378,
+    "unweighted_selected_energy_fraction": 0.4256262969743562,
+    "weighted_correlation": null,
+    "weighted_selected_energy_fraction": null,
+    "selected_parent_fraction": 0.125
+  },
+  "elasticity_3d_inclusion": {
+    "coarse_compliance": 65.39382990608004,
+    "nested_energy_difference": 2.8671118126965425,
+    "unweighted_correlation": 0.662996895649258,
+    "unweighted_selected_energy_fraction": 0.28303409931528806,
+    "weighted_correlation": null,
+    "weighted_selected_energy_fraction": null,
+    "selected_parent_fraction": 0.125
+  },
+  "elasticity_3d_stripes": {
+    "coarse_compliance": 52.70430178729443,
+    "nested_energy_difference": 1.7830402625746433,
+    "unweighted_correlation": 0.6879005465652127,
+    "unweighted_selected_energy_fraction": 0.30204522248609805,
+    "weighted_correlation": null,
+    "weighted_selected_energy_fraction": null,
+    "selected_parent_fraction": 0.125
+  },
+  "elasticity_3d_random": {
+    "coarse_compliance": 50.97174533418707,
+    "nested_energy_difference": 1.4678833648611362,
+    "unweighted_correlation": 0.6843877636075685,
+    "unweighted_selected_energy_fraction": 0.24709602893247065,
+    "weighted_correlation": null,
+    "weighted_selected_energy_fraction": null,
+    "selected_parent_fraction": 0.125
+  }
+}

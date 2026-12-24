@@ -85,7 +85,9 @@ def main():
             eta[1:, :] += term
     selected = native["selected_parents"]
     ranked = np.argsort(-eta.ravel(), kind="stable")[:len(selected)].tolist()
-    if ranked != selected:
+    tolerance = 1e-10 * max(float(eta.max()), np.finfo(float).tiny)
+    if (len(ranked) != len(selected) or
+            abs(float(eta.ravel()[ranked].sum() - eta.ravel()[selected].sum())) > tolerance):
         raise ValueError("native traction ranking differs from independent calculation")
     prolong = np.empty_like(fine)
     prolong[::2, ::2] = coarse

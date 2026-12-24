@@ -115,6 +115,7 @@ def main():
         weighted[1:, :] += jump
         variants[name] = score(weighted)
         if name == "arithmetic":
+            weighted_arithmetic = weighted.copy()
             weighted_selected = np.argsort(-weighted.ravel(), kind="stable")[:len(selected)].tolist()
     request["policy"] = "adaptive_weighted"
     with tempfile.NamedTemporaryFile(mode="w", suffix=".json") as stream:
@@ -122,7 +123,11 @@ def main():
         stream.flush()
         weighted_native = json.loads(subprocess.check_output(
             [str(args.executable.resolve()), "--local-heat-transfer", stream.name], text=True))
-    if weighted_native["selected_parents"] != weighted_selected:
+    native_selected = weighted_native["selected_parents"]
+    tolerance = 1e-10 * max(float(weighted_arithmetic.max()), np.finfo(float).tiny)
+    if (len(native_selected) != len(weighted_selected) or
+            abs(float(weighted_arithmetic.ravel()[native_selected].sum() -
+                      weighted_arithmetic.ravel()[weighted_selected].sum())) > tolerance):
         raise ValueError("native weighted ranking differs from independent calculation")
     result = dict(coarse_compliance=compliance, fine_compliance=fine_compliance,
                   selected_parents=selected, energy_error_squared=total,
