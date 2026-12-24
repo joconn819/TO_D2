@@ -927,6 +927,30 @@
       "reproduce": "See benchmarks/bracket-extended-stress.md",
       "limits": "4 GiB; one thread; 74 updates then zero-update replay",
       "source_revision": "2D fixed-design checker in this change"
+    },
+    {
+      "run_id": "bracket-direct-2d-100-20261224",
+      "cases": [
+        "cases/l-bracket-2d-maximum-principal-100-conservative-direct.json"
+      ],
+      "report": "benchmarks/bracket-extended-stress.md",
+      "artifacts": "docs/assets/data/bracket-direct-2d-100-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-extended-stress.md",
+      "limits": "300 s per run; 4 GiB; one thread",
+      "source_revision": "direct stress screens in this change"
+    },
+    {
+      "run_id": "bracket-change-2d-20261224",
+      "cases": [
+        "cases/l-bracket-2d-maximum-principal-300-conservative-change.json"
+      ],
+      "report": "benchmarks/bracket-extended-stress.md",
+      "artifacts": "docs/assets/data/bracket-change-2d-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-extended-stress.md",
+      "limits": "300 s per run; 4 GiB; one thread",
+      "source_revision": "direct stress screens in this change"
     }
   ]
 }

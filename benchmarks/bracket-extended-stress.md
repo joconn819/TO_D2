@@ -86,3 +86,28 @@ The [fixed-design archive](../docs/assets/data/bracket-fixed-2d-74-20261224/)
 contains the restartable raw design, all cell gradients and the audit.
 The source case is the tight maximum-principal case with its iteration
 limit set to 74 and `--raw-design-output` enabled.
+
+## Assembled direct solve and change stopping
+
+A 100-update assembled UMFPACK pair still fails trajectory parity, with
+a maximum density gap of 0.00701. Both fields pass the independent
+sampled-stress and compliance checks.
+
+A second direct pair allows 300 updates and stops at maximum design
+change 0.001. Both builds stop at update 45 with a density gap of
+3.42e−11. Independent reassembly verifies the sampled constraint and
+compliance. Final compliance is 581.30 and volume fraction is 0.39884.
+The feasibility line search can reduce the accepted change, so this
+stopping condition does not certify stationarity. Continuing the
+fixed-budget runs produced lower compliance, near 422, with differing
+trajectories.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_principal_2d_40.py \
+  docs/assets/data/bracket-change-2d-20261224 --conservative --updates 300 \
+  --mode maximum --tag change --allow-early --require-parity
+```
+
+The [direct 100-update archive](../docs/assets/data/bracket-direct-2d-100-20261224/)
+and [change-stop archive](../docs/assets/data/bracket-change-2d-20261224/)
+retain the results. Both cases use the same conservative bound and filter.

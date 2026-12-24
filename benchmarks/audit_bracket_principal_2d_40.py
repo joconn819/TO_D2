@@ -11,7 +11,7 @@ import numpy as np
 from l_bracket_stress_reference import LBracket
 
 
-def audit(directory, mode, model, conservative=False, updates=40, tag=""):
+def audit(directory, mode, model, conservative=False, updates=40, tag="", allow_early=False):
     suffix = ("-conservative" if conservative else "") + ("-" + tag if tag else "")
     prefix = directory / f"l-bracket-2d-{mode}-principal-{updates}{suffix}"
     def rows(suffix):
@@ -23,7 +23,9 @@ def audit(directory, mode, model, conservative=False, updates=40, tag=""):
     bound = 27.7 if sign > 0 else -23.4
     shift = math.log(int(model.sample.sum())) / 2 if conservative else 0.
     bound += sign*shift
-    if [int(r["iteration"]) for r in history] != list(range(updates+1)):
+    if (not history or len(history) > updates+1 or
+        (not allow_early and len(history) != updates+1) or
+        [int(r["iteration"]) for r in history] != list(range(len(history)))):
         raise ValueError(f"expected {updates} updates")
     volume = max(float(r["volume_fraction"]) for r in history)
     violation = max(sign*(float(r[key])-bound)/25. for r in history)
@@ -59,18 +61,21 @@ def main():
     parser.add_argument("--updates", type=int, default=40)
     parser.add_argument("--mode", choices=("maximum", "minimum"))
     parser.add_argument("--tag", default="")
+    parser.add_argument("--allow-early", action="store_true")
     args = parser.parse_args()
     result = {}
     model = LBracket(20)
     for mode in ((args.mode,) if args.mode else ("maximum", "minimum")):
-        a, fa, ra = audit(args.directory/f"{mode}-serial", mode, model, args.conservative, args.updates, args.tag)
-        b, fb, rb = audit(args.directory/f"{mode}-cuda", mode, model, args.conservative, args.updates, args.tag)
+        a, fa, ra = audit(args.directory/f"{mode}-serial", mode, model, args.conservative, args.updates, args.tag, args.allow_early)
+        b, fb, rb = audit(args.directory/f"{mode}-cuda", mode, model, args.conservative, args.updates, args.tag, args.allow_early)
         gaps = {key: max(abs(float(x[key])-float(y[key])) / max(1., abs(float(x[key])))
                          for x,y in zip(a,b)) for key in a[0]}
         density_gap = max(abs(fa[k]-fb[k]) for k in fa)
-        result[mode] = dict(serial=ra, cuda=rb, maximum_scaled_history_gaps=gaps,
+        result[mode] = dict(serial=ra, cuda=rb, compared_updates=min(len(a), len(b))-1,
+                            serial_updates=len(a)-1, cuda_updates=len(b)-1,
+                            maximum_scaled_history_gaps=gaps,
                             maximum_density_gap=density_gap,
-                            trajectory_parity=max(*gaps.values(), density_gap) <= 1e-6)
+                            trajectory_parity=len(a) == len(b) and max(*gaps.values(), density_gap) <= 1e-6)
     print(json.dumps(result, indent=2))
     if args.require_parity and not all(r["trajectory_parity"] for r in result.values()):
         raise SystemExit("trajectory parity failed")
