@@ -647,6 +647,19 @@
       "reproduce": "ctest --test-dir BUILD -R '^polygon_area_derivative2d$' -V",
       "limits": "4 GiB; one thread; fixed contour topology",
       "source_revision": "test added with this evidence"
+    },
+    {
+      "run_id": "two-sink-solid-reference",
+      "cases": [
+        "cases/heat-two-sinks-2d-refined.json",
+        "cases/heat-two-sinks-2d-fine.json"
+      ],
+      "report": "benchmarks/heat-two-sinks-2d.md",
+      "artifacts": "docs/assets/data/two-sink-solid-reference-20261224",
+      "classification": "internal reference",
+      "reproduce": "See independent solid check in benchmarks/heat-two-sinks-2d.md",
+      "limits": "4 GiB; one thread; independent sparse Q1",
+      "source_revision": "reference run on 38e9ba47"
     }
   ]
 }

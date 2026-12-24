@@ -1279,6 +1279,13 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 8 solid cross-check.** Independent sparse
+Q1 assembly agrees with native reanalysis for both connected two-sink masks
+within 1.7e−12 relative. The regional solid tool now accepts explicitly
+identified connected heat masks and reports per-sink reactions. Both regional
+regression checks pass. See [the report](benchmarks/heat-two-sinks-2d.md).
+
+
 **December 24 checkpoint — Stage 7 polygon variation.** A new fixed-topology
 polygon-area derivative passes centered differences on an annulus on both
 builds. [The report](benchmarks/levelset-polygon-area.md) distinguishes it

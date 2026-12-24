@@ -19,14 +19,19 @@ except ImportError:
 from regional_solid_q1 import regional_fields
 
 
-def analyse(case_path, profile_path):
+def analyse(case_path, profile_path, connected_mask=False):
     case = json.loads(case_path.read_text(encoding="utf-8"))
     profile = json.loads(profile_path.read_text(encoding="utf-8"))
     mesh = case["mesh"]
     nx, ny = mesh["effective_subdivisions"][:2]
+    expected_run_id = case["name"] + ("-connected-mask" if connected_mask else "")
+    if connected_mask and case["physics"] != "heat":
+        raise ValueError("connected-mask analysis requires heat")
+    if connected_mask and case["load"].get("source_regions"):
+        raise ValueError("connected-mask analysis requires a uniform heat source")
     if (case["dimension"] != 2 or mesh["type"] != "generated_rectangle" or
             profile["format"] != "TO_D2_PLANAR_PROFILE" or
-            profile["source_run_id"] != case["name"] or
+            profile["source_run_id"] != expected_run_id or
             profile["mesh_dimensions"] != [nx, ny] or
             not np.allclose(profile["origin"], mesh["origin"][:2], rtol=0, atol=1e-12) or
             not np.allclose(profile["dimensions"], [mesh["width"], mesh["height"]],
@@ -99,6 +104,7 @@ def analyse(case_path, profile_path):
             rhs[dofs] += source * case["load"]["heat_source"]
     matrix = coo_matrix((values, (rows, cols)), shape=(size, size)).tocsr()
     fixed = np.zeros(size, dtype=bool)
+    sink_nodes = []
     if heat:
         rows_expected = set()
         sinks = case["load"]["sinks"] or [case["load"]["sink"]]
@@ -111,6 +117,7 @@ def analyse(case_path, profile_path):
         for attachment in profile["attachments"]:
             if attachment["kind"] != "sink" or attachment["side"] != "left":
                 raise ValueError("heat solid requires left sink attachments")
+            attachment_nodes = set()
             for x, y in attachment["cells"]:
                 if x != 0 or not 0 <= y < ny or not mask[y, x]:
                     raise ValueError("sink attachment is missing")
@@ -118,6 +125,10 @@ def analyse(case_path, profile_path):
                     raise ValueError("duplicate sink attachment")
                 rows_found.add(y)
                 fixed[y * (nx + 1)] = fixed[(y + 1) * (nx + 1)] = True
+                attachment_nodes.update((y * (nx + 1), (y + 1) * (nx + 1)))
+            if any(attachment_nodes.intersection(nodes) for nodes in sink_nodes):
+                raise ValueError("heat sink attachments share nodes")
+            sink_nodes.append(attachment_nodes)
         if rows_found != rows_expected:
             raise ValueError("profile sink differs from the resolved case")
     else:
@@ -159,6 +170,11 @@ def analyse(case_path, profile_path):
     metrics = {"thermal_compliance" if heat else "compliance": float(rhs @ solution),
                "relative_free_residual": error, "relative_balance_error": balance,
                "free_dofs": int(free.sum())}
+    if heat:
+        metrics.update(maximum_temperature=float(solution.max()),
+                       generated_heat=float(rhs.sum()),
+                       sink_heat_rates=[float(-residual[list(nodes)].sum())
+                                        for nodes in sink_nodes])
     return {"schema_version": 1, "method": "independent_scipy_q1_regional_planar_solid",
             "physics": case["physics"], "metrics": metrics,
             "resolved_case_sha256": hashlib.sha256(case_path.read_bytes()).hexdigest(),
@@ -171,9 +187,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("case", "profile", "output"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--connected-mask", action="store_true",
+                        help="accept the connected heat mask run ID")
     args = parser.parse_args()
     try:
-        result = analyse(args.case, args.profile)
+        result = analyse(args.case, args.profile, args.connected_mask)
         args.output.write_text(json.dumps(result, indent=2, sort_keys=True, allow_nan=False) + "\n")
     except (OSError, ValueError, ArithmeticError, RuntimeError) as error:
         print(f"regional solid reanalysis failed: {error}", file=sys.stderr)

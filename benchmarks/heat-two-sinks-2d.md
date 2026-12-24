@@ -89,3 +89,20 @@ python3 tools/connect_heat_mask_2d.py "$casefile" "$p.vtu" OUT/connected
 BUILD/topd2 --solid-heat-profile OUT/connected.profile.json --solid-output OUT/connected.reanalysis.json --thermal-conductivity 1 --heat-source 1 --heat-sink-y-patches-json '[{"center_y":0.25,"width_y":0.125},{"center_y":0.75,"width_y":0.125}]' --linear-solver CGJacobi --solver-tolerance 1e-8 --solver-max-iterations 1000
 python3 benchmarks/compare_two_sink_refinement.py "$p" OUT/cuda/heat-two-sinks-2d-fine OUT/connected
 ```
+
+## Independent solid check
+
+The independent sparse Q1 planar-solid assembler also reanalyzed the
+48×32 and 96×64 repaired masks. Compliance, maximum temperature, generated
+heat and each sink reaction agree with the native solid solve within 1.7e−12
+relative. The independent free residuals are below 1e−12. The
+[reference archive](../docs/assets/data/two-sink-solid-reference-20261224/)
+records the comparisons.
+
+Use the resolved case and repaired profile from the preceding commands.
+
+```sh
+python3 realization/regional_solid_2d_q1.py \
+  OUT/serial/heat-two-sinks-2d-fine.resolved.json OUT/connected.profile.json OUT/independent.json --connected-mask
+python3 benchmarks/check_two_sink_solid.py OUT/connected.reanalysis.json OUT/independent.json
+```

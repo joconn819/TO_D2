@@ -1,0 +1,10 @@
+{
+  "relative_errors": {
+    "thermal_compliance": 2.0600414891858116e-13,
+    "maximum_temperature": 5.226015208005391e-12,
+    "generated_heat": 2.8051393998085248e-14,
+    "sink_0": 1.7969556353228298e-13,
+    "sink_1": 1.7191893945360631e-13
+  },
+  "status": "passed"
+}
