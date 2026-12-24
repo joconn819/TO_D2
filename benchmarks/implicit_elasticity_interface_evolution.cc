@@ -1,3 +1,4 @@
+#include "../Geometry/LevelSetReinitialization2D.hpp"
 #include "DiscreteShapeNodalGradient.hpp"
 #include <fstream>
 #include "../Geometry/LevelSetShapeSpeed2D.hpp"
@@ -19,7 +20,7 @@ int main(int argc, char **argv)
   using namespace topd2::geometry;
   try
     {
-      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal" || std::string(argv[1]) == "descent"))
+      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal" || std::string(argv[1]) == "descent" || std::string(argv[1]) == "sequence"))
         {
           const std::size_t nx = argc > 2 ? std::stoul(argv[2]) : 65;
           const std::size_t ny = (nx+1)/2;
@@ -70,6 +71,84 @@ int main(int argc, char **argv)
             return value;
           };
           const double adjoint = (contract(plus)-contract(minus))/(2*epsilon);
+          if (std::string(argv[1]) == "sequence")
+            {
+              if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 long-axis nodes");
+              auto values = phi;
+              auto current = base;
+              double previous = 0.;
+              for (std::size_t i = 0; i < base.state.size(); ++i) previous += base.state[i]*base.load[i];
+              for (unsigned int iteration = 0; iteration < 3; ++iteration)
+                {
+                  const auto &u = current.state;
+                  const auto derivatives = discrete_shape_nodal_derivatives(nx,ny,values,1e-6,
+                    [&](const std::vector<double> &v) {
+                      const auto system = topd2::models::assemble_implicit_elasticity_operator_2d(
+                        SampledLevelSet2D(0,2,0,1,nx,ny,v),options);
+                      if (system.active_background_cell_indices != base.active_background_cell_indices ||
+                          system.rows.size() != u.size())
+                        throw std::runtime_error("sequence changed active topology");
+                      double value = 0.;
+                      for (std::size_t i = 0; i < u.size(); ++i)
+                        {
+                          value += 2*u[i]*system.load[i];
+                          for (const auto &[j,entry] : system.rows[i]) value -= u[i]*entry*u[j];
+                        }
+                      return std::array<double,2>{{value,system.inside_area}};
+                    });
+                  const auto next = discrete_shape_area_descent(values,derivatives,base.inside_area,
+                    std::min(1e-4,min_abs/20.),[&](const auto &v) {
+                      const auto system = topd2::models::assemble_implicit_elasticity_operator_2d(
+                        SampledLevelSet2D(0,2,0,1,nx,ny,v),options);
+                      if (system.active_background_cell_indices != base.active_background_cell_indices)
+                        throw std::runtime_error("sequence changed active topology");
+                      return system.inside_area;
+                    });
+                  auto solved = topd2::models::assemble_implicit_elasticity_operator_2d(
+                    SampledLevelSet2D(0,2,0,1,nx,ny,next),options,true);
+                  double compliance = 0.;
+                  for (std::size_t i = 0; i < solved.state.size(); ++i)
+                    compliance += solved.state[i]*solved.load[i];
+                  const double area_error = std::abs(solved.inside_area-base.inside_area);
+                  std::cout << std::setprecision(12) << "step=" << iteration+1
+                            << " compliance=" << compliance << " area_error=" << area_error << '\n';
+                  if (!(compliance < previous) || area_error > 1e-10) return 1;
+                  previous = compliance;
+                  values = next;
+                  current = std::move(solved);
+                }
+              const auto redistanced = reinitialize_signed_distance_2d(
+                SampledLevelSet2D(0,2,0,1,nx,ny,values));
+              std::vector<double> redistanced_values(values.size());
+              for (std::size_t k = 0; k < values.size(); ++k)
+                {
+                  redistanced_values[k] = redistanced.sample(k%nx,k/nx);
+                  if ((redistanced_values[k] < 0.) != (values[k] < 0.)) return 1;
+                }
+              const auto trial = topd2::models::assemble_implicit_elasticity_operator_2d(
+                SampledLevelSet2D(0,2,0,1,nx,ny,redistanced_values),options,true);
+              double compliance = 0.;
+              for (std::size_t k = 0; k < trial.state.size(); ++k) compliance += trial.state[k]*trial.load[k];
+              std::cout << std::setprecision(12) << "reinitialization compliance=" << compliance
+                        << " area_drift=" << trial.inside_area-base.inside_area
+                        << " compliance_drift=" << compliance-previous << '\n';
+              const auto corrected = restore_discrete_area_by_shift(redistanced_values,base.inside_area,
+                [&](const auto &v) {
+                  return topd2::models::assemble_implicit_elasticity_operator_2d(
+                    SampledLevelSet2D(0,2,0,1,nx,ny,v),options).inside_area;
+                });
+              const auto checked = topd2::models::assemble_implicit_elasticity_operator_2d(
+                SampledLevelSet2D(0,2,0,1,nx,ny,corrected),options,true);
+              double corrected_compliance = 0.;
+              for (std::size_t k = 0; k < checked.state.size(); ++k)
+                corrected_compliance += checked.state[k]*checked.load[k];
+              const double error = std::abs(checked.inside_area-base.inside_area);
+              const bool accepted = corrected_compliance <= previous;
+              if (accepted && error < 1e-10) values = corrected;
+              std::cout << "corrected_reinitialization compliance=" << corrected_compliance
+                        << " area_error=" << error << " accepted=" << accepted << '\n';
+              return std::isfinite(compliance) && error < 1e-10 ? 0 : 1;
+            }
           if (std::string(argv[1]) == "descent")
             {
               if (nx > 33) throw std::invalid_argument("descent reference is limited to 33 long-axis nodes");

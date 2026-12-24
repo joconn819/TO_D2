@@ -1219,6 +1219,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^implicit_(heat|elasticity)_area_descent_reference$' -V",
       "limits": "17-node test; one fixed-sign step; numerical derivatives; 300 s test timeout",
       "source_revision": "native area descent reference in this change"
+    },
+    {
+      "run_id": "implicit-shape-sequence-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-discrete-shape.md",
+      "artifacts": "docs/assets/data/implicit-shape-sequence-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R '^implicit_(heat|elasticity)_shape_sequence_reference$' -V",
+      "limits": "17-node tests; three numerical steps; 300 s test timeout",
+      "source_revision": "native shape sequence and corrected reinitialization in this change"
     }
   ]
 }

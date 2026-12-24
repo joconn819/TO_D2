@@ -56,3 +56,22 @@ reinitialization during evolution and topology changes remain open.
 
 [Focused test logs](../docs/assets/data/implicit-area-descent-20261224/)
 record the results.
+
+## Three-step sequence and reinitialization
+
+The `sequence` reference performs three fixed-sign nodal descent steps
+with a native-area correction. Each step reassembles the numerical
+operator adjoint and solves the state. A subsequent signed-distance
+reinitialization is evaluated for area and compliance drift. A uniform
+level-set shift restores native quadrature area by bisection. The
+corrected trial is accepted when its compliance does not increase and
+its area error is below 1e−10.
+
+Both builds pass the 17-node sequence. Uncorrected reinitialization
+changes area by about −0.00639 for heat and +0.00680 for elasticity.
+The corrected trials pass the area and objective checks. The shift may
+cross grid nodes, and this small experiment does not qualify general
+topology changes or long-run convergence.
+
+[Sequence test logs](../docs/assets/data/implicit-shape-sequence-20261224/)
+record each step and the reinitialization checks.

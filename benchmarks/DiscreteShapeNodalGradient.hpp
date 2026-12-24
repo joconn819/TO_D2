@@ -101,3 +101,35 @@ std::vector<double> discrete_shape_area_descent(
     }
   throw std::runtime_error("discrete area correction did not converge");
 }
+
+// Redistancing may move the interpolated interface. Restore native area by
+// shifting the level set uniformly. Grid-node crossings are permitted here.
+template <typename Area>
+std::vector<double> restore_discrete_area_by_shift(
+  const std::vector<double> &phi, const double target, const Area &area)
+{
+  const auto shifted = [&](double shift) {
+    auto result = phi;
+    for (double &value : result) value += shift;
+    return result;
+  };
+  double lower = -.01, upper = .01;
+  double low_area = area(shifted(lower)), high_area = area(shifted(upper));
+  for (unsigned int k = 0; k < 8 && (low_area < target || high_area > target); ++k)
+    {
+      lower *= 2.; upper *= 2.;
+      low_area = area(shifted(lower)); high_area = area(shifted(upper));
+    }
+  if (low_area < target || high_area > target)
+    throw std::runtime_error("cannot bracket reinitialized area");
+  for (unsigned int k = 0; k < 60; ++k)
+    {
+      const double middle = .5*(lower+upper);
+      auto candidate = shifted(middle);
+      const double value = area(candidate);
+      if (std::abs(value-target) < 1e-12*std::max(1.,std::abs(target))) return candidate;
+      if (value > target) lower = middle;
+      else upper = middle;
+    }
+  throw std::runtime_error("reinitialized area correction did not converge");
+}

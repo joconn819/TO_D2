@@ -1,0 +1,45 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-serial
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 13
+    Start 13: implicit_elasticity_shape_sequence_reference
+
+13: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "sequence" "17" "0.5"
+13: Working Directory: /home/justin/TO_D2/build/repo-serial
+13: Environment variable modifications: 
+13:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+13: Test timeout computed to be: 300
+13: step=1 compliance=35.5573646899 area_error=7.88258347484e-14
+13: step=2 compliance=35.5572345392 area_error=8.15347789285e-13
+13: step=3 compliance=35.5571044013 area_error=8.04911692853e-13
+13: reinitialization compliance=35.4604461591 area_drift=0.00679687043471 compliance_drift=-0.0966582421714
+13: corrected_reinitialization compliance=35.5549204139 area_error=1.85207404968e-12 accepted=1
+1/2 Test #13: implicit_elasticity_shape_sequence_reference ...   Passed    0.69 sec
+test 71
+    Start 71: implicit_heat_shape_sequence_reference
+
+71: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "sequence"
+71: Working Directory: /home/justin/TO_D2/build/repo-serial
+71: Environment variable modifications: 
+71:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+71: Test timeout computed to be: 300
+71: step=1 compliance=2.15124600844 area_error=1.41442413337e-13
+71: step=2 compliance=2.15116223991 area_error=1.38777878078e-13
+71: step=3 compliance=2.15107816001 area_error=1.34114941375e-13
+71: reinitialization compliance=2.12269026415 area_drift=-0.00638518477147 compliance_drift=-0.0283878958591
+71: corrected_reinitialization compliance=2.14915893337 area_error=1.74527059471e-13 accepted=1
+2/2 Test #71: implicit_heat_shape_sequence_reference .........   Passed    0.90 sec
+
+The following tests passed:
+	implicit_elasticity_shape_sequence_reference
+	implicit_heat_shape_sequence_reference
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   1.59 sec

@@ -1,3 +1,4 @@
+#include "../Geometry/LevelSetReinitialization2D.hpp"
 #include "../Geometry/SampledLevelSet2D.hpp"
 #include "DiscreteShapeNodalGradient.hpp"
 #include <fstream>
@@ -61,7 +62,7 @@ int main(const int argc, char **argv)
 
   // Differentiate the assembled discrete operator in one fixed-topology
   // direction. This includes cut quadrature, Nitsche and ghost terms.
-  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal" || std::string(argv[4]) == "descent"))
+  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal" || std::string(argv[4]) == "descent" || std::string(argv[4]) == "sequence"))
     {
       const auto samples = make_samples(radius);
       const auto base = solve_samples(samples);
@@ -116,6 +117,68 @@ int main(const int argc, char **argv)
         return value;
       };
       const double adjoint = (contract(plus) - contract(minus))/(2*epsilon);
+      if (std::string(argv[4]) == "sequence")
+        {
+          if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 nodes per axis");
+          auto values = samples;
+          auto current = base;
+          for (unsigned int iteration = 0; iteration < 3; ++iteration)
+            {
+              const auto &u = current.state_solution;
+              const auto derivatives = discrete_shape_nodal_derivatives(nx,ny,values,requested_epsilon,
+                [&](const std::vector<double> &v) {
+                  const auto system = assemble(v);
+                  if (system.active_background_cell_indices != base.active_background_cell_indices ||
+                      system.degrees_of_freedom != base.degrees_of_freedom)
+                    throw std::runtime_error("sequence changed active topology");
+                  double value = 0.;
+                  for (std::size_t i = 0; i < u.size(); ++i)
+                    {
+                      value += 2*u[i]*system.load_vector[i];
+                      for (const auto &[j,entry] : system.state_jacobian_rows[i])
+                        value -= u[i]*entry*u[j];
+                    }
+                  return std::array<double,2>{{value,system.inside_area}};
+                });
+              const auto next = discrete_shape_area_descent(values,derivatives,base.inside_area,
+                std::min(1e-4,min_abs/20.),[&](const auto &v) {
+                  const auto system = assemble(v);
+                  if (system.active_background_cell_indices != base.active_background_cell_indices)
+                    throw std::runtime_error("sequence changed active topology");
+                  return system.inside_area;
+                });
+              auto solved = solve_samples(next);
+              const double area_error = std::abs(solved.inside_area-base.inside_area);
+              std::cout << std::setprecision(12) << "step=" << iteration+1
+                        << " compliance=" << solved.thermal_compliance
+                        << " area_error=" << area_error << '\n';
+              if (!(solved.thermal_compliance < current.thermal_compliance) || area_error > 1e-10)
+                return 1;
+              values = next;
+              current = std::move(solved);
+            }
+          const auto redistanced = topd2::geometry::reinitialize_signed_distance_2d(
+            topd2::geometry::SampledLevelSet2D(x_min,x_max,y_min,y_max,nx,ny,values));
+          std::vector<double> redistanced_values(values.size());
+          for (std::size_t k = 0; k < values.size(); ++k)
+            {
+              redistanced_values[k] = redistanced.sample(k%nx,k/nx);
+              if ((redistanced_values[k] < 0.) != (values[k] < 0.)) return 1;
+            }
+          const auto trial = solve_samples(redistanced_values);
+          std::cout << std::setprecision(12) << "reinitialization compliance="
+                    << trial.thermal_compliance << " area_drift=" << trial.inside_area-base.inside_area
+                    << " compliance_drift=" << trial.thermal_compliance-current.thermal_compliance << '\n';
+          const auto corrected = restore_discrete_area_by_shift(redistanced_values,base.inside_area,
+            [&](const auto &v) { return solve_samples(v).inside_area; });
+          const auto checked = solve_samples(corrected);
+          const double error = std::abs(checked.inside_area-base.inside_area);
+          const bool accepted = checked.thermal_compliance <= current.thermal_compliance;
+          if (accepted && error < 1e-10) values = corrected;
+          std::cout << "corrected_reinitialization compliance=" << checked.thermal_compliance
+                    << " area_error=" << error << " accepted=" << accepted << '\n';
+          return std::isfinite(trial.thermal_compliance) && error < 1e-10 ? 0 : 1;
+        }
       if (std::string(argv[4]) == "descent")
         {
           if (nx > 33) throw std::invalid_argument("descent reference is limited to 33 nodes per axis");
