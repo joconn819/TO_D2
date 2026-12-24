@@ -34,3 +34,14 @@ and quadrature conventions.
 [Serial](../docs/assets/data/cut-nitsche-variation-20261224/serial-ctest.log)
 and [CUDA-build](../docs/assets/data/cut-nitsche-variation-20261224/cuda-ctest.log)
 checks pass.
+
+## Plane-stress Nitsche boundary direction
+
+The vector boundary direction differentiates the elastic traction,
+test and trial basis values, normal and measure for a fixed material
+and penalty. Centered differences of the independently assembled
+polygon boundary matrix pass on both builds.
+
+[Serial](../docs/assets/data/cut-elastic-nitsche-20261224/serial-ctest.log)
+and [CUDA-build](../docs/assets/data/cut-elastic-nitsche-20261224/cuda-ctest.log)
+checks record the result.

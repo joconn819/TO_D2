@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 elastic Nitsche direction.** [Plane-stress polygon traction derivatives](benchmarks/cut-polygon-q1-variation.md) pass centered-difference checks on both builds. Native implicit assembly derivatives remain open.
+
 **Stage 7 scalar Nitsche direction.** [Polygon boundary derivatives](benchmarks/cut-polygon-q1-variation.md) include basis motion, normal variation and segment measure. Both builds pass centered-difference checks. Native implicit assembly derivatives remain open.
 
 **Stage 7 Q1 volume directions.** [Heat and plane-stress elasticity stiffness directions](benchmarks/cut-polygon-q1-variation.md) match independent polygon quadrature differences on both builds. The native cut quadrature, Nitsche and ghost derivatives remain open.

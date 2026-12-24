@@ -116,6 +116,49 @@ int main()
     for (unsigned int j = 0; j < 4; ++j)
       nitsche_error = std::max(nitsche_error, std::abs(dn[i][j]-(np[i][j]-nm[i][j])/(2*eps)));
   if (nitsche_error >= 1e-8) return 4;
+  auto elastic_nitsche = [&](double step) {
+    const auto cell = cut_cell_geometry(field(step),0,0,1);
+    std::array<std::array<double,8>,8> k{};
+    constexpr double nu = .25, young = 2.;
+    for (const auto &s : cell.interface_segments)
+      {
+        const double nx = (s.end.y-s.start.y)/s.length, ny = -(s.end.x-s.start.x)/s.length;
+        for (unsigned int q = 0; q < 3; ++q)
+          {
+            const double t = .5*(1.+(q == 0 ? -1. : q == 1 ? 0. : 1.)*std::sqrt(3./5.));
+            const double weight = (q == 1 ? 4./9. : 5./18.)*s.length;
+            const double x = s.start.x+t*(s.end.x-s.start.x), y = s.start.y+t*(s.end.y-s.start.y);
+            const std::array<double,4> n{{(1-x)*(1-y),x*(1-y),x*y,(1-x)*y}};
+            const std::array<Point2D,4> g{{{y-1,x-1},{1-y,-x},{y,x},{-y,1-x}}};
+            std::array<Point2D,8> traction{};
+            for (unsigned int m = 0; m < 8; ++m)
+              {
+                const auto grad = g[m/2];
+                const double ex = m%2 == 0 ? grad.x : 0., ey = m%2 == 1 ? grad.y : 0.;
+                const double shear = m%2 == 0 ? grad.y : grad.x;
+                const double xx = young/(1-nu*nu)*(ex+nu*ey);
+                const double yy = young/(1-nu*nu)*(ey+nu*ex);
+                const double xy = young/(2*(1+nu))*shear;
+                traction[m] = {xx*nx+xy*ny,xy*nx+yy*ny};
+              }
+            for (unsigned int m = 0; m < 8; ++m)
+              for (unsigned int l = 0; l < 8; ++l)
+                {
+                  const double tm = l%2 == 0 ? traction[m].x : traction[m].y;
+                  const double tl = m%2 == 0 ? traction[l].x : traction[l].y;
+                  k[m][l] += weight*(-tm*n[l/2]-tl*n[m/2]+(m%2 == l%2 ? 7.*n[m/2]*n[l/2] : 0.));
+                }
+          }
+      }
+    return k;
+  };
+  const auto den = cut_polygon_q1_elastic_nitsche_direction_2d(field(0),0,0,dphi,2.,.25,7.);
+  const auto enp = elastic_nitsche(eps), enm = elastic_nitsche(-eps);
+  double elastic_nitsche_error = 0.;
+  for (unsigned int i = 0; i < 8; ++i)
+    for (unsigned int j = 0; j < 8; ++j)
+      elastic_nitsche_error = std::max(elastic_nitsche_error, std::abs(den[i][j]-(enp[i][j]-enm[i][j])/(2*eps)));
+  if (elastic_nitsche_error >= 1e-8) return 5;
   std::cout << "Q1 cut volume stiffness direction error=" << error << '\n';
   return error < 1e-8 ? 0 : 2;
 }
