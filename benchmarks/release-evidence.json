@@ -1239,6 +1239,16 @@
       "reproduce": "See benchmarks/full-suite-shape.md",
       "limits": "Serialized; 4 GiB; one thread; 3600 s per build or suite",
       "source_revision": "2ec05ed1913781b04136df12e951b9f900a3d05c"
+    },
+    {
+      "run_id": "implicit-reinitialized-evolution-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-discrete-shape.md",
+      "artifacts": "docs/assets/data/implicit-reinitialized-evolution-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R '^implicit_(heat|elasticity)_reinitialized_evolution$' -V",
+      "limits": "17 nodes; three numerical steps; fixed active cells; 300 s test timeout",
+      "source_revision": "reinitialized evolution in this change"
     }
   ]
 }

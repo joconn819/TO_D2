@@ -1,0 +1,47 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-serial
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 14
+    Start 14: implicit_elasticity_reinitialized_evolution
+
+14: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "evolve" "17" "0.5"
+14: Working Directory: /home/justin/TO_D2/build/repo-serial
+14: Environment variable modifications: 
+14:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+14: Test timeout computed to be: 300
+14: step=1 compliance=35.5573646899 area_error=7.88258347484e-14
+14: reinit_step=1 accepted=1 candidate=35.5551655082 area_error=1.68864922045e-12
+14: step=2 compliance=35.5550341918 area_error=7.2453154587e-13
+14: reinit_step=2 accepted=1 candidate=35.5534179637 area_error=1.16529008665e-12
+14: step=3 compliance=35.5532870749 area_error=6.0684790526e-13
+14: reinit_step=3 accepted=1 candidate=35.5519514949 area_error=1.02651220857e-12
+1/2 Test #14: implicit_elasticity_reinitialized_evolution ...   Passed    0.88 sec
+test 73
+    Start 73: implicit_heat_reinitialized_evolution
+
+73: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "evolve"
+73: Working Directory: /home/justin/TO_D2/build/repo-serial
+73: Environment variable modifications: 
+73:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+73: Test timeout computed to be: 300
+73: step=1 compliance=2.15124600844 area_error=1.41442413337e-13
+73: reinit_step=1 accepted=1 candidate=2.14934905507 area_error=8.81961170762e-13
+73: step=2 compliance=2.14928765545 area_error=3.33066907388e-15
+73: reinit_step=2 accepted=1 candidate=2.14775788775 area_error=8.03801469829e-13
+73: step=3 compliance=2.14775052799 area_error=4.4408920985e-16
+73: reinit_step=3 accepted=0 candidate=2.14873300805 area_error=6.63913368726e-14
+2/2 Test #73: implicit_heat_reinitialized_evolution .........   Passed    1.15 sec
+
+The following tests passed:
+	implicit_elasticity_reinitialized_evolution
+	implicit_heat_reinitialized_evolution
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   2.04 sec

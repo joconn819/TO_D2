@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 reinitialized evolution.** [Three-step native references](benchmarks/implicit-heat-discrete-shape.md) correct area after each reinitialization. Heat rejects the third reinitialization; elasticity accepts all three. Longer evolution and analytic derivatives remain open.
+
 **Full verification after shape sequences.** [Both suites](benchmarks/full-suite-shape.md) pass 311 Serial and 545 CUDA-build tests. Scientific qualification remains open.
 
 **Stage 7 native shape sequence.** [Three-step numerical references](benchmarks/implicit-heat-discrete-shape.md) reduce heat and elastic compliance, with native area correction after reinitialization. Analytic gradients and longer evolution remain open.

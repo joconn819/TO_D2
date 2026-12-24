@@ -62,7 +62,7 @@ int main(const int argc, char **argv)
 
   // Differentiate the assembled discrete operator in one fixed-topology
   // direction. This includes cut quadrature, Nitsche and ghost terms.
-  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal" || std::string(argv[4]) == "descent" || std::string(argv[4]) == "sequence"))
+  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal" || std::string(argv[4]) == "descent" || std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve"))
     {
       const auto samples = make_samples(radius);
       const auto base = solve_samples(samples);
@@ -117,11 +117,12 @@ int main(const int argc, char **argv)
         return value;
       };
       const double adjoint = (contract(plus) - contract(minus))/(2*epsilon);
-      if (std::string(argv[4]) == "sequence")
+      if (std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve")
         {
           if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 nodes per axis");
           auto values = samples;
           auto current = base;
+          unsigned int accepted_reinitializations = 0;
           for (unsigned int iteration = 0; iteration < 3; ++iteration)
             {
               const auto &u = current.state_solution;
@@ -140,8 +141,10 @@ int main(const int argc, char **argv)
                     }
                   return std::array<double,2>{{value,system.inside_area}};
                 });
-              const auto next = discrete_shape_area_descent(values,derivatives,base.inside_area,
-                std::min(1e-4,min_abs/20.),[&](const auto &v) {
+              double margin = 1.;
+              for (double value : values) margin = std::min(margin,std::abs(value));
+              auto next = discrete_shape_area_descent(values,derivatives,base.inside_area,
+                std::min(1e-4,margin/20.),[&](const auto &v) {
                   const auto system = assemble(v);
                   if (system.active_background_cell_indices != base.active_background_cell_indices)
                     throw std::runtime_error("sequence changed active topology");
@@ -154,9 +157,27 @@ int main(const int argc, char **argv)
                         << " area_error=" << area_error << '\n';
               if (!(solved.thermal_compliance < current.thermal_compliance) || area_error > 1e-10)
                 return 1;
+              if (std::string(argv[4]) == "evolve")
+                {
+                  const auto distance = topd2::geometry::reinitialize_signed_distance_2d(
+                    topd2::geometry::SampledLevelSet2D(x_min,x_max,y_min,y_max,nx,ny,next));
+                  std::vector<double> redistanced(next.size());
+                  for (std::size_t k = 0; k < next.size(); ++k) redistanced[k] = distance.sample(k%nx,k/nx);
+                  const auto corrected = restore_discrete_area_by_shift(redistanced,base.inside_area,
+                    [&](const auto &v) { return solve_samples(v).inside_area; });
+                  auto candidate = solve_samples(corrected);
+                  const bool accepted = candidate.active_background_cell_indices == base.active_background_cell_indices &&
+                    std::abs(candidate.inside_area-base.inside_area) < 1e-10 &&
+                    candidate.thermal_compliance <= current.thermal_compliance;
+                  std::cout << std::setprecision(12) << "reinit_step=" << iteration+1
+                            << " accepted=" << accepted << " candidate=" << candidate.thermal_compliance
+                            << " area_error=" << std::abs(candidate.inside_area-base.inside_area) << '\n';
+                  if (accepted) { ++accepted_reinitializations; next = corrected; solved = std::move(candidate); }
+                }
               values = next;
               current = std::move(solved);
             }
+          if (std::string(argv[4]) == "evolve") return accepted_reinitializations > 0 ? 0 : 1;
           const auto redistanced = topd2::geometry::reinitialize_signed_distance_2d(
             topd2::geometry::SampledLevelSet2D(x_min,x_max,y_min,y_max,nx,ny,values));
           std::vector<double> redistanced_values(values.size());

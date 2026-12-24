@@ -105,8 +105,8 @@
       "sha256": "e6f6e0e1c8c7105debfe00dcf869a25db4331324196bc412f95b8798cb7aa2ae"
     },
     "benchmarks/implicit-elasticity-discrete-shape.md": {
-      "bytes": 3892,
-      "sha256": "910f07c03d9b22caf9227bf455ed59fc0e14c89ecd991c060e299e6e5fa59347"
+      "bytes": 4666,
+      "sha256": "936624a39deef0c5f006fef1188f43a82ea77feebe32277375dc3bbaa0d67ce8"
     },
     "benchmarks/implicit-elasticity-nested-nand.md": {
       "bytes": 1740,
@@ -117,8 +117,8 @@
       "sha256": "652436c8c1fbb4c3886b69232a1ae7d0ccbda8760e961b5806a5dfa0427cd1c6"
     },
     "benchmarks/implicit-heat-discrete-shape.md": {
-      "bytes": 3731,
-      "sha256": "084e02fe6d1d5d29e2dae0e43eca7fb4bd4df764980c6f99ee469ffdd93fa97f"
+      "bytes": 4505,
+      "sha256": "a5c3dfebcdb364f772e30407d80cdb07c89b45d687dd4990b3a150b2317d059a"
     },
     "benchmarks/implicit-heat-method-comparison.md": {
       "bytes": 1333,
@@ -5143,6 +5143,14 @@
     "docs/assets/data/implicit-nodal-reference-20261224/serial-ctest.log": {
       "bytes": 1770,
       "sha256": "bcd00d230523635bc2d77dbf5b9193b716cd498a6cb4e977ef849f71359e6551"
+    },
+    "docs/assets/data/implicit-reinitialized-evolution-20261224/cuda-ctest.log": {
+      "bytes": 2700,
+      "sha256": "cf2f52f4b8095ce3157a3fdf25396baf71e8070beeb0a596ed19c48a958ef7a4"
+    },
+    "docs/assets/data/implicit-reinitialized-evolution-20261224/serial-ctest.log": {
+      "bytes": 2481,
+      "sha256": "c0b5b7838aaa1391fecfac05cfdb39a95016fdb972bf952fc3f53bfec646e284"
     },
     "docs/assets/data/implicit-shape-sequence-20261224/cuda-ctest.log": {
       "bytes": 2627,
@@ -10266,5 +10274,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "d56f728b82cd9183d90b09af9e3373a06ca81c8d82e1dc8eb90d8b77eed9ddfc"
+  "spec_sha256": "93897130d8e1f4f2ca6508422ef6f023cb9a636aafc103b9e061ab4f519086a6"
 }

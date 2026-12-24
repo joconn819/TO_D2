@@ -75,3 +75,19 @@ topology changes or long-run convergence.
 
 [Sequence test logs](../docs/assets/data/implicit-shape-sequence-20261224/)
 record each step and the reinitialization checks.
+
+## Reinitialization at each step
+
+The `evolve` reference attempts signed-distance reinitialization after
+each of three numerical descent steps. A uniform shift restores native
+area. The trial is accepted only if the active-cell set is unchanged,
+area error is below 1e−10 and compliance does not exceed the previous
+accepted state. Otherwise the descent step is retained.
+
+The 17-node heat run accepts two reinitializations and rejects the
+third. Elasticity accepts all three. Both builds pass. This bounded
+reference uses numerical operator derivatives and fixed active cells.
+Long-run behavior and topology changes remain open.
+
+[Reinitialized evolution logs](../docs/assets/data/implicit-reinitialized-evolution-20261224/)
+record the trial objectives and area errors.

@@ -20,7 +20,7 @@ int main(int argc, char **argv)
   using namespace topd2::geometry;
   try
     {
-      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal" || std::string(argv[1]) == "descent" || std::string(argv[1]) == "sequence"))
+      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal" || std::string(argv[1]) == "descent" || std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve"))
         {
           const std::size_t nx = argc > 2 ? std::stoul(argv[2]) : 65;
           const std::size_t ny = (nx+1)/2;
@@ -71,11 +71,12 @@ int main(int argc, char **argv)
             return value;
           };
           const double adjoint = (contract(plus)-contract(minus))/(2*epsilon);
-          if (std::string(argv[1]) == "sequence")
+          if (std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve")
             {
               if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 long-axis nodes");
               auto values = phi;
               auto current = base;
+              unsigned int accepted_reinitializations = 0;
               double previous = 0.;
               for (std::size_t i = 0; i < base.state.size(); ++i) previous += base.state[i]*base.load[i];
               for (unsigned int iteration = 0; iteration < 3; ++iteration)
@@ -96,8 +97,10 @@ int main(int argc, char **argv)
                         }
                       return std::array<double,2>{{value,system.inside_area}};
                     });
-                  const auto next = discrete_shape_area_descent(values,derivatives,base.inside_area,
-                    std::min(1e-4,min_abs/20.),[&](const auto &v) {
+                  double margin = 1.;
+                  for (double value : values) margin = std::min(margin,std::abs(value));
+                  auto next = discrete_shape_area_descent(values,derivatives,base.inside_area,
+                    std::min(1e-4,margin/20.),[&](const auto &v) {
                       const auto system = topd2::models::assemble_implicit_elasticity_operator_2d(
                         SampledLevelSet2D(0,2,0,1,nx,ny,v),options);
                       if (system.active_background_cell_indices != base.active_background_cell_indices)
@@ -113,10 +116,36 @@ int main(int argc, char **argv)
                   std::cout << std::setprecision(12) << "step=" << iteration+1
                             << " compliance=" << compliance << " area_error=" << area_error << '\n';
                   if (!(compliance < previous) || area_error > 1e-10) return 1;
+                  if (std::string(argv[1]) == "evolve")
+                    {
+                      const auto distance = reinitialize_signed_distance_2d(
+                        SampledLevelSet2D(0,2,0,1,nx,ny,next));
+                      std::vector<double> redistanced(next.size());
+                      for (std::size_t k = 0; k < next.size(); ++k) redistanced[k] = distance.sample(k%nx,k/nx);
+                      const auto corrected = restore_discrete_area_by_shift(redistanced,base.inside_area,
+                        [&](const auto &v) {
+                          return topd2::models::assemble_implicit_elasticity_operator_2d(
+                            SampledLevelSet2D(0,2,0,1,nx,ny,v),options).inside_area;
+                        });
+                      auto candidate = topd2::models::assemble_implicit_elasticity_operator_2d(
+                        SampledLevelSet2D(0,2,0,1,nx,ny,corrected),options,true);
+                      double candidate_compliance = 0.;
+                      for (std::size_t k = 0; k < candidate.state.size(); ++k)
+                        candidate_compliance += candidate.state[k]*candidate.load[k];
+                      const bool accepted = candidate.active_background_cell_indices == base.active_background_cell_indices &&
+                        std::abs(candidate.inside_area-base.inside_area) < 1e-10 &&
+                        candidate_compliance <= previous;
+                      std::cout << std::setprecision(12) << "reinit_step=" << iteration+1
+                                << " accepted=" << accepted << " candidate=" << candidate_compliance
+                                << " area_error=" << std::abs(candidate.inside_area-base.inside_area) << '\n';
+                      if (accepted)
+                        { ++accepted_reinitializations; next = corrected; solved = std::move(candidate); compliance = candidate_compliance; }
+                    }
                   previous = compliance;
                   values = next;
                   current = std::move(solved);
                 }
+              if (std::string(argv[1]) == "evolve") return accepted_reinitializations > 0 ? 0 : 1;
               const auto redistanced = reinitialize_signed_distance_2d(
                 SampledLevelSet2D(0,2,0,1,nx,ny,values));
               std::vector<double> redistanced_values(values.size());
