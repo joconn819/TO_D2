@@ -473,6 +473,18 @@ def _run_l_bracket_stress_3d_pilot(case, args, parser):
             "--backend", backend,
             "--progress-path", str(prefix) + ".progress.csv",
         ]
+        initial_file = case["optimization"].get("initial_design_file")
+        if initial_file:
+            source = (Path(args.case).resolve().parent / initial_file).resolve()
+            if not source.is_file() or source.stat().st_size > 64 * 1024 * 1024:
+                parser.error("3D bracket initial design must be a CSV file at most 64 MiB")
+            staged = Path(str(prefix) + ".initial-design.csv").resolve()
+            if source != staged:
+                shutil.copyfile(source, staged)
+            resolved["optimization"]["initial_design_file"] = staged.name
+            Path(str(prefix) + ".resolved.json").write_text(
+                json.dumps(resolved, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            command.extend(["--initial-design-csv", str(staged)])
         if case["operator_representation"] == "matrix_free":
             command.extend(["--solver-tolerance", str(case["solver_options"]["relative_tolerance"]),
                             "--solver-max-iterations", str(case["solver_options"]["maximum_iterations"])])

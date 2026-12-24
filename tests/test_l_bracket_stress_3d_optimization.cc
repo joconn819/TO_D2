@@ -34,6 +34,27 @@ int main(int argc, char **argv)
           result.history.back().residual > 1e-8)
         throw std::runtime_error("3D L-bracket optimization smoke failed");
       options.progress = {};
+      options.initial_design = result.design;
+      options.maximum_iterations = 0;
+      const auto restarted = topd2::optimize_l_bracket_stress_3d(options);
+      if (restarted.history.size() != 1 ||
+          std::abs(restarted.final.compliance-result.final.compliance) >
+            1e-9 * result.final.compliance ||
+          std::abs(restarted.final.ks_stress-result.final.ks_stress) > 1e-8)
+        throw std::runtime_error("3D bracket initial design replay failed");
+      options.initial_design.pop_back();
+      bool rejected = false;
+      try { topd2::optimize_l_bracket_stress_3d(options); }
+      catch (const std::invalid_argument &) { rejected = true; }
+      if (!rejected) throw std::runtime_error("invalid initial design accepted");
+      options.initial_design.clear();
+      const double original_bound = options.stress_bound;
+      options.stress_bound = 1.;
+      rejected = false;
+      try { topd2::optimize_l_bracket_stress_3d(options); }
+      catch (const std::invalid_argument &) { rejected = true; }
+      if (!rejected) throw std::runtime_error("infeasible initial stress accepted");
+      options.stress_bound = original_bound;
       options.maximum_iterations = 2;
       options.portable_matrix_free = true;
       const auto portable = topd2::optimize_l_bracket_stress_3d(options);

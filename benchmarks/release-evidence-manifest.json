@@ -20,6 +20,10 @@
       "bytes": 1479,
       "sha256": "f659927dea87b1f785ff3bbfd82ff80bccb86ff7e74cc9134c69c6375bd813e4"
     },
+    "benchmarks/bracket-warm-start.md": {
+      "bytes": 1830,
+      "sha256": "d5f64a61a4312070ce77dea23a7ab1129b7d4673eab01f0fbc6b22806fbe7af0"
+    },
     "benchmarks/bridge-topology-reference.md": {
       "bytes": 6558,
       "sha256": "894627d41732153c0d15c0b09bfae0b83f0e8efd8e01ebf975b8ec7c44b33a15"
@@ -260,6 +264,10 @@
       "bytes": 1620,
       "sha256": "ce32ed918e42e93b3a9740c45ef1fdb8b9eed8d856ca3bc2678b52a608a8a7ea"
     },
+    "cases/l-bracket-3d-max-principal-stress-start.csv": {
+      "bytes": 12208,
+      "sha256": "b0b75e5d38c2ed0700acb334bb92fec2c2b6fb2699e51db62b3f67b6e168ba69"
+    },
     "cases/l-bracket-3d-maximum-principal-40-conservative.json": {
       "bytes": 1045,
       "sha256": "d88c53afcdca538417f69c11e68fb26f2d3790e6861d755d766f6c210fdf89a1"
@@ -295,6 +303,10 @@
     "cases/l-bracket-3d-maximum-principal-tight-8.json": {
       "bytes": 1124,
       "sha256": "553b920d5d68bc719efd223543183485475396d8e91dff7852d0882fb9a38359"
+    },
+    "cases/l-bracket-3d-maximum-principal-warm-40.json": {
+      "bytes": 1098,
+      "sha256": "b90802c010d0ef5d6c53dbdd327cb912b6279d6011c96e4806ff82175eb13155"
     },
     "cases/l-bracket-3d-minimum-principal-40-conservative.json": {
       "bytes": 1046,
@@ -1831,6 +1843,86 @@
     "docs/assets/data/bracket-solver-tolerance-20261224/tolerance-comparison.json": {
       "bytes": 845,
       "sha256": "f6c978f363991dfc83c0bdbdb48a8a71d0f3e8bac826c271b41ae8b63368aa18"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/audit.json": {
+      "bytes": 1965,
+      "sha256": "f87a6ae5d917ce18ab708d8e803a2f67301fec98c391b1ff3b5195de93e07298"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/case-config-tests.log": {
+      "bytes": 316,
+      "sha256": "dc3d588f15376a067f67404f667b4b2957f73738c7f68a4b180e02c6575845d4"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/cuda-test.log": {
+      "bytes": 248,
+      "sha256": "72232f65f4d211c8a10fc7cff99a15de3b908ca291f96bb8947b19465c25935d"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/cuda.log": {
+      "bytes": 875,
+      "sha256": "2ae75db794c5e2ff70c6a006617bde3e427ccee4b941c93727d8444debef3d13"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/cuda/l-bracket-3d-maximum-principal-warm-40.density.csv": {
+      "bytes": 48603,
+      "sha256": "ac121e6c58ba9d9aa4e8cf241cb3caf21b03f843f351417f4f29b0021f1454b7"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/cuda/l-bracket-3d-maximum-principal-warm-40.history.csv": {
+      "bytes": 4412,
+      "sha256": "e9316ade10cf17febc27d95c2ad37a9f103b44848cac34ff1c54c5f3c68cb6fa"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/cuda/l-bracket-3d-maximum-principal-warm-40.initial-design.csv": {
+      "bytes": 12208,
+      "sha256": "b0b75e5d38c2ed0700acb334bb92fec2c2b6fb2699e51db62b3f67b6e168ba69"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/cuda/l-bracket-3d-maximum-principal-warm-40.optimization.json": {
+      "bytes": 915,
+      "sha256": "d53749d3654d1505e7b79daf610822d9719b1822e55b53f937cb0c0ed9a27165"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/cuda/l-bracket-3d-maximum-principal-warm-40.progress.csv": {
+      "bytes": 4412,
+      "sha256": "e9316ade10cf17febc27d95c2ad37a9f103b44848cac34ff1c54c5f3c68cb6fa"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/cuda/l-bracket-3d-maximum-principal-warm-40.resolved.json": {
+      "bytes": 5749,
+      "sha256": "b2ef54aa2791669ce7001c91afc8ce845473268094e242f857b4ed87b4fe4174"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/cuda/l-bracket-3d-maximum-principal-warm-40.volumes.json": {
+      "bytes": 346,
+      "sha256": "8f4dbd8231814911dd836e701895b1f80336001aaba296ec27a89faac08aad72"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/serial-test.log": {
+      "bytes": 250,
+      "sha256": "32f590b7d4b14b77e5c542d1e5f10eb847b4088c707094ed8fb1c0db26da098a"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/serial.log": {
+      "bytes": 885,
+      "sha256": "b88f2cdd5b05a86fc822313ac5032d17864cab93b7afe252035e25c54af828c0"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/serial/l-bracket-3d-maximum-principal-warm-40.density.csv": {
+      "bytes": 48633,
+      "sha256": "56e7f53489c79fb7f9fb34bb6b5e9abd4bf5626c824cae2396a933f9eb746a03"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/serial/l-bracket-3d-maximum-principal-warm-40.history.csv": {
+      "bytes": 4419,
+      "sha256": "ded5f31d34d6b167120894bc573582f7ef501b5841280e073c12d8bff05e0378"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/serial/l-bracket-3d-maximum-principal-warm-40.initial-design.csv": {
+      "bytes": 12208,
+      "sha256": "b0b75e5d38c2ed0700acb334bb92fec2c2b6fb2699e51db62b3f67b6e168ba69"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/serial/l-bracket-3d-maximum-principal-warm-40.optimization.json": {
+      "bytes": 925,
+      "sha256": "04f41438c3e6604c2ef8336c4a936e0f2ed5114efaae6270dc8e3c20d15d0545"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/serial/l-bracket-3d-maximum-principal-warm-40.progress.csv": {
+      "bytes": 4419,
+      "sha256": "ded5f31d34d6b167120894bc573582f7ef501b5841280e073c12d8bff05e0378"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/serial/l-bracket-3d-maximum-principal-warm-40.resolved.json": {
+      "bytes": 5753,
+      "sha256": "5b83aa83c9c79887eed27c44cd0991a9db7ec5e4f58229c98f28d06904053c13"
+    },
+    "docs/assets/data/bracket-warm-start-20261224/serial/l-bracket-3d-maximum-principal-warm-40.volumes.json": {
+      "bytes": 347,
+      "sha256": "a0b7d599f86f6e882f339e5a2b3ff59a4097e2e8082db27074a31bb3fbdd7339"
     },
     "docs/assets/data/bridge-reference-20261216/2d-comparison.json": {
       "bytes": 295,
@@ -8406,5 +8498,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "66669828ad6e16bca0486838660d39cf33ec9cd073284c5fea9edfc0eb826a39"
+  "spec_sha256": "ae4e7528ab3831481143efdac2fe9eaad98a01e92b17bfa3a9b1b69317ce425d"
 }

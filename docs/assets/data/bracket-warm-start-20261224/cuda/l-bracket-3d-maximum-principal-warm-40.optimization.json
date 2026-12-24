@@ -1,0 +1,21 @@
+{
+  "density_csv": "/tmp/bracket-warm-cuda/l-bracket-3d-maximum-principal-warm-40.density.csv",
+  "dofs": 2673,
+  "final_compliance": 4700.307804425328,
+  "final_ks_maximum_principal_stress": 147.99557330472194,
+  "final_ks_minus_sampled_signed": 0.840632103118935,
+  "final_sampled_maximum_principal_stress": 147.154941201603,
+  "history_csv": "/tmp/bracket-warm-cuda/l-bracket-3d-maximum-principal-warm-40.history.csv",
+  "initial_compliance": 8396.400912512316,
+  "initial_ks_maximum_principal_stress": 127.53808083890752,
+  "iterations": 40,
+  "maximum_design_change": 0.0006249999999999867,
+  "normalized_stress_residual": -3.002432440121678e-05,
+  "relative_residual": 7.032359435167544e-11,
+  "sample_count": 3616,
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "conservative_maximum",
+  "stress_scale": 147.43696540517863,
+  "stress_upper_bound": 148,
+  "volume_fraction": 0.3995632376723775
+}

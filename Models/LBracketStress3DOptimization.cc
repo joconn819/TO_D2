@@ -40,6 +40,14 @@ namespace topd2
       options.subdivisions * options.depth_subdivisions * 16 / 25;
     LBracketStress3DOptimizationResult result;
     result.design.assign(count, options.volume_fraction);
+    if (!options.initial_design.empty())
+      {
+        if (options.initial_design.size() != count ||
+            std::any_of(options.initial_design.begin(), options.initial_design.end(),
+              [](double x) { return !std::isfinite(x) || x < .001 || x > 1.; }))
+          throw std::invalid_argument("invalid 3D L-bracket initial design");
+        result.design = options.initial_design;
+      }
     result.density = result.design;
     LBracketStress3DEvaluator evaluator(options.subdivisions, options.depth_subdivisions,
                                         options.portable_matrix_free, options.solver_tolerance,
@@ -58,10 +66,6 @@ namespace topd2
       return bound_sign * (evaluation.ks_stress-options.stress_bound);
     };
     normalize_stress_response(result.final);
-    if (!options.stress_objective && stress_residual(result.final) > 1e-6 * options.stress_scale)
-      throw std::invalid_argument("uniform 3D L-bracket start violates stress bound");
-    const double objective_scale = options.stress_objective ?
-      std::max(std::abs(result.final.ks_stress), 1e-12) : result.final.compliance;
     std::vector<double> measures(count, .128 / count);
     using Filter = DensityFilterFromPoints<Kokkos::Serial, 3>;
     Filter filter(result.final.centers, measures, options.filter_radius);
@@ -82,6 +86,19 @@ namespace topd2
         physical(i) = 1. / count;
       }
     filter.apply_transpose(physical, volume);
+    if (!options.initial_design.empty())
+      {
+        for (std::size_t i = 0; i < count; ++i) design(i) = result.design[i];
+        filter.apply_density(design, density, .001, 1.);
+        for (std::size_t i = 0; i < count; ++i) result.density[i] = density(i);
+        result.final = evaluator.evaluate(result.density, options.ks_parameter, options.stress_measure);
+        normalize_stress_response(result.final);
+      }
+    if (result.final.volume_fraction > options.volume_fraction + 1e-9 ||
+        (!options.stress_objective && stress_residual(result.final) > 1e-6 * options.stress_scale))
+      throw std::invalid_argument("3D L-bracket initial design violates volume or stress bound");
+    const double objective_scale = options.stress_objective ?
+      std::max(std::abs(result.final.ks_stress), 1e-12) : result.final.compliance;
     MMA mma;
     // Optional diagnostic for comparing line-search decisions across backends.
     std::ofstream line_search_trace;

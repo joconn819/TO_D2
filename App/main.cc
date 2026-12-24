@@ -3790,6 +3790,7 @@ namespace
       arguments, "--filter-radius", options.filter_radius);
     options.move_limit = optional_finite_number(
       arguments, "--move-limit", options.move_limit);
+    options.initial_design = read_initial_design(arguments);
     if (arguments.count("--stress-objective"))
       {
         const auto value = required(arguments, "--stress-objective");

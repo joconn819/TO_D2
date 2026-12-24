@@ -1333,7 +1333,8 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
         "discretization": {"polynomial_degree"},
         "optimization": {"volume_fraction", "iterations", "filter_radius",
                          "move_limit", "design_filter", "material_interpolation",
-                         "penalty", "minimum_density", "minimum_stiffness_ratio"},
+                         "penalty", "minimum_density", "minimum_stiffness_ratio",
+                         "initial_design_file"},
         "response": {"type", "ks_parameter", "aggregation"},
         "solver_options": {"relative_tolerance", "maximum_iterations"},
         "realization": {"enabled", "threshold", "solid_refinement_level"},
@@ -1381,6 +1382,10 @@ def _validate_l_bracket_stress_3d_pilot(case, resolved):
         raise CaseConfigError("3D L-bracket pilot requires a 1×1×0.2 box, "
                               "nx=ny=20, 40 or 60 and 1–6 depth cells within 21600 box cells")
     opt = resolved["optimization"]
+    initial_file = case.get("optimization", {}).get("initial_design_file")
+    if initial_file is not None and (not isinstance(initial_file, str) or
+            not initial_file or Path(initial_file).is_absolute()):
+        raise CaseConfigError("3D bracket initial_design_file must be a case-relative CSV path")
     stress_types = ("ks_maximum_von_mises_stress",
                     "ks_maximum_principal_stress", "ks_minimum_principal_stress")
     response = resolved["response"]

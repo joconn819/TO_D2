@@ -14,6 +14,17 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_bracket_3d_initial_design_path(self):
+        path = ROOT / "cases/l-bracket-3d-maximum-principal-warm-40.json"
+        case = json.loads(path.read_text())
+        self.assertEqual(load_case(path)["optimization"]["initial_design_file"],
+                         "l-bracket-3d-max-principal-stress-start.csv")
+        for value in ("", "/tmp/design.csv", 42):
+            with self.subTest(value=value):
+                case["optimization"]["initial_design_file"] = value
+                with self.assertRaisesRegex(CaseConfigError, "initial_design_file"):
+                    load_case(self.write_case(case))
+
     def test_bracket_volume_bounds_3d(self):
         path = ROOT / "cases/volume-bound-l-bracket-3d.json"
         case = json.loads(path.read_text())

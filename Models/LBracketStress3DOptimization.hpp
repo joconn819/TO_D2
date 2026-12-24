@@ -26,6 +26,8 @@ namespace topd2
     bool portable_matrix_free = false;
     double solver_tolerance = 1e-10;
     unsigned int solver_max_iterations = 10000;
+    // Optional design variables in active-cell x-fastest order.
+    std::vector<double> initial_design;
     LBracketStressMeasure stress_measure = LBracketStressMeasure::von_mises;
     // Minimize maximum stress, or maximize minimum principal stress.
     bool stress_objective = false;

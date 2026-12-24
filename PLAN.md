@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**3D bracket warm start.** [A stress-reduced initial design](benchmarks/bracket-warm-start.md) enables a tighter conservative bound of 148. Both builds pass independent sampled-stress checks. The 40-update runs remain iteration-limited and fail trajectory parity.
+
 **Conservative bracket bounds.** [Matched 2D and 3D pilots](benchmarks/bracket-conservative-40.md) pass independent sampled-stress bounds. The 2D pairs pass backend parity and the 3D pairs still fail trajectory parity. Continuous stress and convergence qualification remain open.
 
 **Updated full-suite checkpoint.** [Both complete builds](benchmarks/full-suite-verified-20261224.md) pass 301 Serial-build and 535 CUDA-build tests, including the new discrete shape checks. Remaining scientific qualification gates stay open.
