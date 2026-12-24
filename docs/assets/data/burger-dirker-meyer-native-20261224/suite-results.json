@@ -1,0 +1,18 @@
+{
+  "serial": {
+    "passed": 348,
+    "log_sha256": "434aafb12a8128c6e3812ed8222eae9319da32c31bcb0d75516c502bac7d25f5",
+    "command": "ctest --test-dir build/repo-serial --output-on-failure -j 1"
+  },
+  "cuda": {
+    "passed": 584,
+    "log_sha256": "0f4743c42d5be9b393c8fc80e29d71729b058a6e5a6cc497f9ecdf148d93a3cb",
+    "command": "ctest --test-dir build/repo-cuda --output-on-failure -j 1"
+  },
+  "environment": {
+    "HWLOC_COMPONENTS": "-gl",
+    "display_variables": "unset",
+    "memory_cap_mib": 4096,
+    "threads": 1
+  }
+}

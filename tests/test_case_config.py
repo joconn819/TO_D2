@@ -14,6 +14,20 @@ from case_config import (CaseConfigError, heat_design_domain_identity,
 
 
 class CaseConfigTests(unittest.TestCase):
+    def test_design_dependent_heat_source_contract(self):
+        path = ROOT / "cases/heat-burger-dirker-meyer-20.json"
+        case = json.loads(path.read_text())
+        self.assertTrue(load_case(path)["load"]["design_dependent_source"])
+        for value in ("true", 1, None):
+            with self.subTest(value=value):
+                case["load"]["design_dependent_source"] = value
+                with self.assertRaisesRegex(CaseConfigError, "design_dependent_source"):
+                    load_case(self.write_case(case))
+        case["load"]["design_dependent_source"] = True
+        case["response"]["type"] = "thermal_compliance"
+        with self.assertRaisesRegex(CaseConfigError, "design-dependent source"):
+            load_case(self.write_case(case))
+
     def test_projected_bracket_stationarity_contract(self):
         path = ROOT / "cases/l-bracket-3d-maximum-principal-projected-kkt.json"
         case = json.loads(path.read_text())

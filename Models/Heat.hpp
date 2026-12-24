@@ -450,6 +450,8 @@ namespace topd2
     double conductivity = 1.0;
     HeatScalarField3D source;
     std::vector<double> cell_conductivity;
+    // Optional constant source per active cell, in active-cell index order.
+    std::vector<double> cell_sources;
     std::vector<HeatBoundaryCondition3D> boundaries;
     std::function<unsigned int(const dealii::Point<3> &, unsigned int)>
       boundary_id_selector;
@@ -477,6 +479,8 @@ namespace topd2
     double       mean_temperature = 0.0;
     double       ks_maximum_temperature = 0.0;
     std::vector<double> cell_conductivity_sensitivities;
+    // Derivative of the selected temperature response with respect to cell source.
+    std::vector<double> cell_source_sensitivities;
     // Algebraic residual diagnostics for the constrained systems actually
     // solved. These are distinct from any free-equilibrium residual checks.
     LinearSolveDiagnostics state_solve_diagnostics;
@@ -747,7 +751,8 @@ namespace topd2
     double minimum_conductivity_ratio = 1e-3,
     const HeatSourceRegions &source_regions = {},
     const HeatSinkPatch3D &sink_patch = {}, bool on_the_fly_filter = false,
-    const DomainGeometry3D &domain = unit_heat_box);
+    const DomainGeometry3D &domain = unit_heat_box,
+    bool design_dependent_source = false);
   HeatOptimizationResult optimize_heat_mean_temperature(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

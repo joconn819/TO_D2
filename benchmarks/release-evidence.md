@@ -10,7 +10,12 @@ Historical runs did not consistently record exact source revisions or
 dependency identities. The inventory records that limitation and the observed
 native executable hash. The clean checkout reproduction runner records its
 source revision, executable hash, exact command, exit status, time limit and
-resource trace per run.
+resource trace per run. New executions also record the CMake cache hash,
+compiler version, selected configuration paths, Python package versions and
+SHA-256 hashes of libraries resolved by `ldd`. Dynamically loaded libraries
+and source revisions of prebuilt dependencies require separate provenance.
+The identity collector is checked by
+`python3 tests/test_release_build_identity.py`.
 
 ## Clean checkout procedure
 

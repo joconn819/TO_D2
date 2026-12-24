@@ -5658,6 +5658,16 @@ int main(int argc, char **argv)
       else
         {
           const std::string response_type = required(options, "--response-type");
+          const bool design_dependent_source =
+            options.count("--design-dependent-heat-source") != 0;
+          if (design_dependent_source &&
+              (required(options, "--design-dependent-heat-source") != "true" ||
+               dimension != 3 || response_type != "mean_temperature" ||
+               benchmark != "volume_to_sink" ||
+               formulation != topd2::OptimizationFormulation::nand ||
+               optimizer != topd2::OptimizerType::moving_asymptotes))
+            throw std::invalid_argument(
+              "design-dependent heat requires 3D NAND MMA mean temperature");
           if (polynomial_degree > 1 && physics == "heat" &&
               response_type != "thermal_compliance")
             throw std::invalid_argument(
@@ -5965,7 +5975,8 @@ int main(int argc, char **argv)
                     minimum_density,
                     minimum_conductivity_ratio,
                     source_regions,
-                    heat_sink_patch_3d, selected_on_the_fly_filter(options), geometry_3d);
+                    heat_sink_patch_3d, selected_on_the_fly_filter(options), geometry_3d,
+                    design_dependent_source);
                 }
               else
                 throw std::invalid_argument(

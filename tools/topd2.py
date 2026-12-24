@@ -1948,6 +1948,8 @@ def main():
                 json.dumps(case["load"]["source_regions"], separators=(",", ":")),
             ]
         )
+        if case["load"].get("design_dependent_source"):
+            command.extend(["--design-dependent-heat-source", "true"])
         if case["load"]["boundary_fluxes"]:
             ids = {"x_max": 1, "y_min": 2, "y_max": 3, "z_min": 4, "z_max": 5}
             command.extend([

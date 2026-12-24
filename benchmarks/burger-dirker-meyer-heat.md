@@ -14,8 +14,9 @@ conductivity terms. Both projected-gradient and separable moving-asymptote
 optimizers ramp p from 1 to 3 over 60 updates. The latter uses a scalar
 dual search for its reciprocal volume approximation. The manuscript uses
 its own MMA settings and a 50³ mesh. This bounded
-reference therefore remains an adaptation. The native application does
-not yet expose the required design-dependent source for this objective.
+reference therefore remains an adaptation. The native application now
+supports the design-dependent source for a single 3D NAND MMA mean-temperature
+objective with SIMP and no additional loads or response constraints.
 
 | Grid | Projected mean | MMA mean | MMA peak | Gradient check |
 |---|---:|---:|---:|---:|
@@ -63,3 +64,41 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 benchmarks/burger_dirker_meyer_
 ```
 
 Add `--optimizer mma` to reproduce the moving-asymptote runs.
+
+## Native 20³ verification
+
+The [native case](../cases/heat-burger-dirker-meyer-20.json) uses the portable
+Q1 operator, a cellwise source and the same conductivity and generation
+exponent. Serial and CUDA both reach the 60-update limit at mean temperature
+0.01497024, volume fraction 0.1 and gray fraction 0.0515. Independent Q1
+assembly agrees with the native final objectives within 1.2e−11 using the
+exported densities. Relative heat imbalance is below 5e−13. The maximum
+backend density difference is 9.35e−5 and the RMS difference is 2.38e−6.
+The objective histories differ by at most 1.45e−12.
+
+The source and conductivity contributions to the adjoint are checked by
+directional finite differences in the native heat tests. Run the archived
+field checks with `python3 benchmarks/check_burger_dirker_meyer_native.py`.
+The [native archive](../docs/assets/data/burger-dirker-meyer-native-20261224/)
+contains both runs and the independent results. The finite-volume 20³ MMA
+mean is 0.0263455. The different discretizations and optimizer implementations
+produce different fields, and neither run establishes mesh convergence or
+reproduces the manuscript's 50³ topology.
+
+## Native 40³ refinement
+
+The matched 40³ case preserves the physical sink footprint, filter radius,
+volume target and 60-update continuation budget. Both backends stop at
+the iteration limit with mean 0.01349648 and gray fraction 0.0243125.
+Independent Q1 reanalysis agrees with the CUDA result within 2.91e−12.
+The maximum objective-history difference is 3.47e−13 and the RMS density
+difference is 4.26e−8. The mean decreases by 9.84% from 20³, and the
+mean absolute difference between the restricted fine field and the coarse
+field is 0.112. Two levels do not establish convergence.
+
+The Serial and CUDA whole-command times were 862.4 s and 295.2 s,
+with peak RSS of 186,516 and 388,240 KiB respectively. These measurements
+are from one run per backend. The archive records the commands, resource
+logs and build identities. Run
+`python3 benchmarks/check_burger_dirker_meyer_refinement.py` to repeat
+the independent check and field comparison.

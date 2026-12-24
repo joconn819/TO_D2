@@ -42,6 +42,64 @@ namespace
 
   int run_case(const std::string &backend)
   {
+    {
+      // Verify the conductivity and source terms of the mean-temperature adjoint.
+      topd2::HeatProblem3D dependent;
+      dependent.subdivisions_x = 4;
+      dependent.subdivisions_y = 3;
+      dependent.subdivisions_z = 2;
+      dependent.source = [](const dealii::Point<3> &) { return 1.; };
+      dependent.boundaries = {
+        {0, topd2::HeatBoundaryType::dirichlet,
+         [](const dealii::Point<3> &) { return 0.; }},
+        {1, topd2::HeatBoundaryType::insulated, {}},
+        {2, topd2::HeatBoundaryType::insulated, {}},
+        {3, topd2::HeatBoundaryType::insulated, {}},
+        {4, topd2::HeatBoundaryType::insulated, {}},
+        {5, topd2::HeatBoundaryType::insulated, {}}};
+      dependent.mean_temperature_region = {"interior", .25, .75, 0., 1., 0., 1.};
+#if defined(KOKKOS_ENABLE_CUDA)
+      if (backend == "cuda")
+        {
+          dependent.operator_representation =
+            topd2::LinearOperatorRepresentation::matrix_free_portable;
+          dependent.linear_solver = topd2::LinearSolverType::cg_jacobi;
+        }
+#endif
+      const auto dependent_response = [&](const std::vector<double> &rho) {
+        auto problem = dependent;
+        problem.cell_conductivity.resize(rho.size());
+        problem.cell_sources.resize(rho.size());
+        for (std::size_t i = 0; i < rho.size(); ++i)
+          {
+            problem.cell_conductivity[i] = 1. + 499. * std::pow(rho[i], 3);
+            problem.cell_sources[i] = 1. - std::pow(rho[i], 3);
+          }
+        return topd2::solve_heat_3d(problem);
+      };
+      std::vector<double> rho(24), direction(24);
+      for (std::size_t i = 0; i < rho.size(); ++i)
+        {
+          rho[i] = .3 + .03 * std::cos(i + .5);
+          direction[i] = std::sin(i + .7);
+        }
+      const auto base = dependent_response(rho);
+      double prediction = 0.;
+      auto plus = rho, minus = rho;
+      for (std::size_t i = 0; i < rho.size(); ++i)
+        {
+          prediction += direction[i] * 3. * rho[i] * rho[i] *
+            (499. * base.cell_conductivity_sensitivities[i] -
+             base.cell_source_sensitivities[i]);
+          plus[i] += 1e-6 * direction[i];
+          minus[i] -= 1e-6 * direction[i];
+        }
+      const double finite_difference = (dependent_response(plus).mean_temperature -
+                                        dependent_response(minus).mean_temperature) / 2e-6;
+      if (std::abs(finite_difference - prediction) >
+          2e-5 * std::max({1e-12, std::abs(finite_difference), std::abs(prediction)}))
+        throw std::runtime_error("design-dependent heat source gradient failed");
+    }
     topd2::HeatProblem gmsh_flux_reference;
     gmsh_flux_reference.subdivisions_x = 32;
     gmsh_flux_reference.subdivisions_y = 32;

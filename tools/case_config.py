@@ -72,6 +72,7 @@ DEFAULTS = {
         "point_force": -1.0,
         "cases": [],
         "heat_source": 1.0,
+        "design_dependent_source": False,
         "source_regions": [],
         "sampled_source": None,
         "sampled_body_force": None,
@@ -2090,6 +2091,23 @@ def load_case(path):
             resolved["benchmark"] in {"mbb_half", "mbb_full"}):
         raise CaseConfigError("3D MBB elasticity is not implemented yet")
     source_regions = resolved["load"]["source_regions"]
+    dependent_source = resolved["load"]["design_dependent_source"]
+    if not isinstance(dependent_source, bool):
+        raise CaseConfigError("load.design_dependent_source must be boolean")
+    if dependent_source and not (
+            resolved["physics"] == "heat" and resolved["dimension"] == 3 and
+            resolved["benchmark"] == "volume_to_sink" and
+            resolved["formulation"] == "NAND" and
+            resolved["optimizer"] == "MMA" and
+            resolved["response"]["type"] == "mean_temperature" and
+            not resolved["constraints"] and not resolved["realization"]["enabled"] and
+            resolved["discretization"]["polynomial_degree"] == 1 and
+            not source_regions and not resolved["load"]["cases"] and
+            not resolved["load"]["boundary_fluxes"] and
+            resolved["load"]["sampled_source"] is None):
+        raise CaseConfigError(
+            "design-dependent source requires a single 3D NAND MMA mean-temperature "
+            "case without additional sources or fluxes")
     if not isinstance(source_regions, list):
         raise CaseConfigError("load.source_regions must be a list")
     if source_regions and resolved["physics"] != "heat":

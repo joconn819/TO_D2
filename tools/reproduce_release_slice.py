@@ -2,9 +2,12 @@
 """Run a bounded release reproduction slice from a clean source checkout."""
 import argparse
 import hashlib
+import importlib.metadata
 import json
 import os
 from pathlib import Path
+import platform
+import re
 import resource
 import shutil
 import signal
@@ -14,7 +17,54 @@ import time
 
 
 def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def build_identity(executable):
+    """Collect the available build and runtime dependency information."""
+    executable = executable.resolve()
+    result = {"platform": platform.platform(), "python": platform.python_version()}
+    for directory in (executable.parent, executable.parent.parent):
+        cache = directory / "CMakeCache.txt"
+        if cache.is_file():
+            keys = {"CMAKE_BUILD_TYPE", "CMAKE_CXX_COMPILER", "DEAL_II_DIR",
+                    "Kokkos_DIR", "CUDAToolkit_ROOT"}
+            values = {}
+            for line in cache.read_text().splitlines():
+                match = re.match(r"([^:#=]+):[^=]+=(.*)", line)
+                if match and match[1] in keys:
+                    values[match[1]] = match[2]
+            result.update(cmake_cache_sha256=sha(cache), cmake=values)
+            compiler = values.get("CMAKE_CXX_COMPILER")
+            if compiler:
+                try:
+                    result["compiler_version"] = subprocess.check_output(
+                        [compiler, "--version"], text=True, stderr=subprocess.STDOUT
+                    ).splitlines()[0]
+                except (OSError, subprocess.CalledProcessError):
+                    result["compiler_version"] = "unavailable"
+            break
+    try:
+        libraries = subprocess.check_output(["ldd", str(executable)], text=True,
+                                            stderr=subprocess.STDOUT)
+        result["runtime_libraries"] = re.sub(r" \(0x[0-9a-fA-F]+\)", "", libraries).splitlines()
+        paths = set(re.findall(r"(?:=>\s*|^\s*)(/[^\s]+)", libraries, re.MULTILINE))
+        result["runtime_library_sha256"] = {
+            path: sha(Path(path)) for path in sorted(paths) if Path(path).is_file()}
+    except (OSError, subprocess.CalledProcessError):
+        result["runtime_libraries"] = None
+    packages = {}
+    for name in ("numpy", "scipy", "gmsh", "tetgen"):
+        try:
+            packages[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            pass
+    result["python_packages"] = packages
+    return result
 
 
 def main():
@@ -67,9 +117,11 @@ def main():
                 str(source/case), "--executable", str(exe), "--output-dir",
                 str(output/name), "--no-realization"]))
     identity = dict(source_revision=revision, executable_sha256=sha(exe),
-                    memory_limit_bytes=4*1024**3, threads=1)
+                    memory_limit_bytes=4*1024**3, threads=1,
+                    build_identity=build_identity(exe))
     if args.implicit_executable:
         identity["implicit_executable_sha256"] = sha(args.implicit_executable.resolve())
+        identity["implicit_build_identity"] = build_identity(args.implicit_executable)
     for name, command in commands:
         record = output / (name+".execution.json")
         if record.exists():

@@ -1,5 +1,20 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — native 40³ heat refinement.** Serial and CUDA
+complete 60 updates at mean 0.01349648. Independent Q1 agrees within
+2.91e−12. The response changes 9.84% from 20³, leaving mesh convergence open.
+Both full suites pass with headless hwloc discovery. See the
+[study](benchmarks/burger-dirker-meyer-heat.md) and
+[checks](docs/assets/data/burger-dirker-meyer-native-20261224/refinement-check.json).
+
+**December 24 checkpoint — Stage 8.F.3 provenance.** The clean-release
+runner now records the CMake cache hash, compiler, Python packages and hashes
+of resolved runtime libraries. A fixture verifies stable identities.
+Dynamic library loads and source revisions of prebuilt dependencies still
+need separate provenance. See the [release procedure](benchmarks/release-evidence.md).
+
+**December 24 checkpoint — native source-based heat.** A 20³ 3D NAND MMA mean-temperature case now supports SIMP-dependent heat generation. Serial and CUDA reach the 60-update cap at mean 0.01497024. Independent Q1 reanalysis agrees within 1.2e−11, and directional adjoint checks pass. The published topology and mesh convergence remain unqualified. See the [study](benchmarks/burger-dirker-meyer-heat.md).
+
 **December 24 checkpoint — source-based heat cross-check.** The 50³ finite-volume MMA reference completes under the memory cap. A separate Q1 comparison passes analytical and balance checks but differs by 78.5%, 33.9%, 21.6% and 15.8% at 20³, 40³, 60³ and 80³ for a uniform design. First-order extrapolations differ by 0.50% and remain unqualified. The small sink remains underresolved. See the [study](benchmarks/burger-dirker-meyer-heat.md).
 
 **December 24 checkpoint — published 3D heat formulation.** A bounded independent finite-volume reference implements Burger–Dirker–Meyer conductivity and design-dependent generation, with adjoint and analytical checks on 10³ and 20³ grids. A 50³ moving-asymptote run completes in 49.2 s under the 4 GiB cap. Projected-gradient and separable moving-asymptote runs use 60 updates and a 1-to-3 penalty ramp. The manuscript uses MMA and 50³, so reproduction and native design-dependent source support remain open. See the [reference](benchmarks/burger-dirker-meyer-heat.md).

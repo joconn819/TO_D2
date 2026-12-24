@@ -1383,6 +1383,19 @@
       "reproduce": "python3 benchmarks/audit_bracket_3d_projected_kkt.py RUN_DIRECTORY --stopped --output AUDIT.json",
       "limits": "Reference starts; 0.01 initial stops and 0.001 minimum-principal 20-update cap",
       "source_revision": "opt-in projected KKT stopping in this change"
+    },
+    {
+      "run_id": "burger-dirker-meyer-native-20261224",
+      "cases": [
+        "cases/heat-burger-dirker-meyer-20.json",
+        "cases/heat-burger-dirker-meyer-40.json"
+      ],
+      "report": "benchmarks/burger-dirker-meyer-heat.md",
+      "artifacts": "docs/assets/data/burger-dirker-meyer-native-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See native verification in the study report and provenance.json",
+      "limits": "20\u00b3 and 40\u00b3 Q1, 60 MMA updates, Serial and CUDA; 3600 s and 4 GiB caps",
+      "source_revision": "Native design-dependent heat source in the commit containing this record"
     }
   ]
 }

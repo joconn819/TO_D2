@@ -306,6 +306,11 @@ namespace topd2
       if (!(std::isfinite(value) && value > 0.0))
         throw std::invalid_argument(
           "3D heat cell conductivities must be positive and finite");
+    if (!problem.cell_sources.empty() && problem.cell_sources.size() != n_cells)
+      throw std::invalid_argument("3D heat source field size mismatch");
+    for (const double value : problem.cell_sources)
+      if (!(std::isfinite(value) && value >= 0.0))
+        throw std::invalid_argument("3D heat cell sources must be nonnegative and finite");
     const bool has_temperature_response =
       !problem.mean_temperature_region.name.empty();
     const bool use_ks_temperature_response = has_temperature_response &&
@@ -463,7 +468,8 @@ namespace topd2
         for (const unsigned int q : fe_values.quadrature_point_indices())
           {
             const auto &point = fe_values.quadrature_point(q);
-            const double source = problem.source(point);
+            const double source = problem.cell_sources.empty() ?
+              problem.source(point) : problem.cell_sources[cell->active_cell_index()];
             result.source_integral += source * fe_values.JxW(q);
             for (const unsigned int i : fe_values.dof_indices())
               {
@@ -698,6 +704,8 @@ namespace topd2
         result.has_adjoint_solve = true;
         constraints.distribute(adjoint);
         result.cell_conductivity_sensitivities.assign(n_cells, 0.0);
+        if (!problem.cell_sources.empty())
+          result.cell_source_sensitivities.assign(n_cells, 0.0);
         for (const auto &cell : dof_handler.active_cell_iterators())
           {
             fe_values.reinit(cell);
@@ -713,6 +721,14 @@ namespace topd2
                              fe_values.JxW(q);
             result.cell_conductivity_sensitivities[cell->active_cell_index()] =
               sensitivity;
+            if (!problem.cell_sources.empty())
+              {
+                std::vector<double> values(fe_values.n_quadrature_points);
+                fe_values.get_function_values(adjoint, values);
+                for (const unsigned int q : fe_values.quadrature_point_indices())
+                  result.cell_source_sensitivities[cell->active_cell_index()] +=
+                    values[q] * fe_values.JxW(q);
+              }
           }
       }
     result.cell_gradient_energy = portable ? portable_energy :
@@ -1402,11 +1418,20 @@ namespace topd2
       const unsigned int polynomial_degree, const bool on_the_fly_filter,
       const DomainRegions3D &domain_regions,
       const std::vector<double> &initial_design, const DomainGeometry3D &domain,
-      const HeatBoundaryFluxes3D &boundary_fluxes = {})
+      const HeatBoundaryFluxes3D &boundary_fluxes = {},
+      const bool design_dependent_source = false)
     {
       if (!domain.is_valid())
         throw std::invalid_argument("invalid 3D heat optimization domain");
       const auto model_setup_start = std::chrono::steady_clock::now();
+      if (design_dependent_source &&
+          (response_region.name.empty() || !source_regions.empty() ||
+           !load_cases.empty() || !response_constraints.empty() ||
+           !boundary_fluxes.empty() || material_interpolation != MaterialInterpolation::simp ||
+           !(penalty >= 1.0 && penalty_final >= 1.0)))
+        throw std::invalid_argument(
+          "design-dependent heat requires a single 3D temperature objective, SIMP, "
+          "and no additional sources, loads or response constraints");
       using MemorySpace = typename ExecutionSpace::memory_space;
       if (optimizer_type == OptimizerType::gcmma)
         throw std::invalid_argument(
@@ -1746,6 +1771,13 @@ namespace topd2
             problem.source = make_heat_source_field_3d(
               load_case.heat_source, load_case.source_regions, domain);
             problem.cell_conductivity = conductivity;
+            if (design_dependent_source)
+              {
+                problem.cell_sources.resize(n_cells);
+                for (std::size_t i = 0; i < n_cells; ++i)
+                  problem.cell_sources[i] =
+                    heat_source * (1.0 - std::pow(physical_density[i], current_penalty));
+              }
             problem.boundaries = sink_patch_boundaries_3d(
               load_cases.empty() ? boundary_fluxes : load_case.boundary_fluxes);
             configure_sink_patch_3d(problem, case_sink_patch);
@@ -1832,10 +1864,14 @@ namespace topd2
                     physical_density[i], solid_conductivity,
                     void_conductivity, current_penalty, current_ramp_parameter,
                     material_interpolation);
-                const double sensitivity = response_region.name.empty() ?
+                double sensitivity = response_region.name.empty() ?
                   -conductivity_derivative * state.cell_gradient_energy[i] :
                   conductivity_derivative *
                     state.cell_conductivity_sensitivities[i];
+                if (design_dependent_source)
+                  sensitivity -= heat_source * current_penalty *
+                    std::pow(physical_density[i], current_penalty - 1.0) *
+                    state.cell_source_sensitivities[i];
                 if (aggregation == HeatLoadCaseAggregation::weighted_sum)
                   aggregate_physical_sensitivity[i] +=
                     load_case.weight * sensitivity;
@@ -2359,7 +2395,7 @@ namespace topd2
     const double minimum_conductivity_ratio,
     const HeatSourceRegions &source_regions,
     const HeatSinkPatch3D &sink_patch, const bool on_the_fly_filter,
-    const DomainGeometry3D &domain)
+    const DomainGeometry3D &domain, const bool design_dependent_source)
   {
     if (region.name.empty())
       throw std::invalid_argument(
@@ -2377,7 +2413,8 @@ namespace topd2
           ramp_parameter_continuation_iterations, projection,
           regularization, change_tolerance, minimum_density,
           minimum_conductivity_ratio, source_regions, sink_patch, {},
-          HeatLoadCaseAggregation::weighted_sum, {}, 1, on_the_fly_filter, {}, {}, domain);
+          HeatLoadCaseAggregation::weighted_sum, {}, 1, on_the_fly_filter, {}, {},
+          domain, {}, design_dependent_source);
 #else
         throw std::invalid_argument(
           "CUDA backend requested but Kokkos CUDA is unavailable");
@@ -2393,7 +2430,8 @@ namespace topd2
       ramp_parameter_continuation_iterations, projection,
       regularization, change_tolerance, minimum_density,
       minimum_conductivity_ratio, source_regions, sink_patch, {},
-      HeatLoadCaseAggregation::weighted_sum, {}, 1, on_the_fly_filter, {}, {}, domain);
+      HeatLoadCaseAggregation::weighted_sum, {}, 1, on_the_fly_filter, {}, {},
+      domain, {}, design_dependent_source);
   }
 
   void write_heat_density_vtu_3d(const unsigned int subdivisions_x,

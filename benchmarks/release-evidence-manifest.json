@@ -36,6 +36,10 @@
       "bytes": 6558,
       "sha256": "894627d41732153c0d15c0b09bfae0b83f0e8efd8e01ebf975b8ec7c44b33a15"
     },
+    "benchmarks/burger-dirker-meyer-heat.md": {
+      "bytes": 5741,
+      "sha256": "3ef4264d46d5afb4c3b1d9e81eff07d727fd2251fad7beaa6ed386bdfd058c47"
+    },
     "benchmarks/c3-extended-convergence.md": {
       "bytes": 1557,
       "sha256": "c0e6e43647f82457b392901b4048981d708b25eda24d239c524fe0400c1670e8"
@@ -205,8 +209,8 @@
       "sha256": "c25a9705b83f84d976c17495419eee3e934842c2a5c9b016e3859de7e055d577"
     },
     "benchmarks/release-evidence.md": {
-      "bytes": 3612,
-      "sha256": "40185036ac1f0cf26874bac4390126a3342c45c58a5cecf371f216ebdbfba4a6"
+      "bytes": 3973,
+      "sha256": "43805f368d994bcdd91cde65993f209ecf27b64522b65cfa360935d3f3e9d8aa"
     },
     "benchmarks/research-report.md": {
       "bytes": 5149,
@@ -243,6 +247,14 @@
     "cases/elasticity-displacement-constraint-2d-tight.json": {
       "bytes": 1122,
       "sha256": "979d679a0530d61c14fd7c6b58ac8da2264d881173da62510032d53ff5d3ed25"
+    },
+    "cases/heat-burger-dirker-meyer-20.json": {
+      "bytes": 1406,
+      "sha256": "5a6c87c78e04239e7a4a620a405fd5a7ced70ca71acdbeb6f0e4d76dde11b197"
+    },
+    "cases/heat-burger-dirker-meyer-40.json": {
+      "bytes": 1406,
+      "sha256": "0af37bcc44c0966ff9d9fac86a3626a64b018da8e947abaa4a276384d2c77e72"
     },
     "cases/heat-local-sink-3d-12-screen.json": {
       "bytes": 1060,
@@ -3995,6 +4007,174 @@
     "docs/assets/data/bridge-reference-20261216/native-3d-run/bridge-local-elasticity-3d.resolved.json": {
       "bytes": 2268,
       "sha256": "df3b97c3238968d99244b3df7f9d1833966f70751ff71c1dcb94c76218d48a35"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-20.csv": {
+      "bytes": 6631,
+      "sha256": "d0158d7bcdae7fb2d5acae3452ddc058c4dcc4480ae3eec12a5354e2e8343b42"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-20.design.csv": {
+      "bytes": 90799,
+      "sha256": "47a9a3bf51057ac7bf375c725561e1c05d2558c75eede172d267a8d90840424b"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-20.design.json": {
+      "bytes": 92958,
+      "sha256": "5772731bc242125fb2f8d142226cd23a46847539b2540a04791b45bae4717b38"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-20.linear-solves.csv": {
+      "bytes": 9502,
+      "sha256": "aeae92e9fb45579d97ace9d04c0baa2ae3f4d7d09678dd27fab3fee3e38a823d"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-20.optimization.json": {
+      "bytes": 347,
+      "sha256": "fe5af01d842327c63f77166dea61ab2299d09cd998e3099503cd476efcee25e7"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-20.resolved.json": {
+      "bytes": 5573,
+      "sha256": "e194c1086c8b6cb7796e73257f11e2c4a95738d856458797c2bfe64558d50bbc"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-20.timing.json": {
+      "bytes": 1964,
+      "sha256": "b091cbfa3f8c12b874d9108e2942e395ee521c2e602aabe6f94925dfb56fbcd2"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-20.volumes.json": {
+      "bytes": 343,
+      "sha256": "4a26e06477cddeb98a78f88edb250f01f90a7f831a80b53e2be3238aae4f13b2"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-20.vtu": {
+      "bytes": 324571,
+      "sha256": "8b25dfcb8cfb7eab465a2e842cf4ddfae86948f4e1acfeca8f120f149a1dab48"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-40.csv": {
+      "bytes": 6717,
+      "sha256": "fab0bf373d9581da64c430d0d92e08445f98c951e5b7f6d12b4c456f3de25838"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-40.design.csv": {
+      "bytes": 758972,
+      "sha256": "ff6a710398c41ed826fd4cfe38efd93844cf484ba46a087ef91b62194e46e35e"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-40.design.json": {
+      "bytes": 715832,
+      "sha256": "dd122caec63207c29d66ff040b239e10878830b2e81590a4619d56f425099169"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-40.linear-solves.csv": {
+      "bytes": 9604,
+      "sha256": "0b726b2a23cd14edcfbbc50c77ce5efb52f56fc01bccc949f7728261dfa5c599"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-40.optimization.json": {
+      "bytes": 349,
+      "sha256": "5c7faeaa5ce29568b4d1a0120fcfeec45ab23d4b17bf5d9f4be252ff5b84f7ea"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-40.resolved.json": {
+      "bytes": 5576,
+      "sha256": "39a1358f1eacbb143454a66ec527b8e378c4d2cb91fc5f54a954211f92042e01"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-40.timing.json": {
+      "bytes": 1956,
+      "sha256": "78850eec4175b18f75144cb64520afc818613f39ca3b2f49d7d1cf059a6f701e"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-40.volumes.json": {
+      "bytes": 343,
+      "sha256": "039bbe81856da9e9fc09bf97204cb281962ee9be164592025fe747fbf04d633c"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-40.vtu": {
+      "bytes": 2523317,
+      "sha256": "4cf5204be9495a030272878cb59803ec531dfb657dfb374061bc9c77536be499"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/resource-40.txt": {
+      "bytes": 897,
+      "sha256": "5a428de24e61a6abfb593bd7917fe2debaed7df96f610be4ebd9bf43dd01bd4d"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/independent-check.json": {
+      "bytes": 1716,
+      "sha256": "5e8d3978b61d03ad891ea2d30f825b4f3c0197b8bbb4a399955b603a6b745a52"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/provenance.json": {
+      "bytes": 18539,
+      "sha256": "9e10f26157c10108205d67a83735b3a5e3183300a7d836506baf8b3fc85d2b99"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/refinement-check.json": {
+      "bytes": 1032,
+      "sha256": "fd796b97e49ecdd581dbad7ce267bb729d2b998ed8a511055cd556521eb72dbb"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-20.csv": {
+      "bytes": 6657,
+      "sha256": "eaae0e1e2b3d6d97441bab2b4459055ab25de81aa453b8676d8ed8c2c9335872"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-20.design.csv": {
+      "bytes": 90810,
+      "sha256": "3de8df9d232f9848c475389938ce5ff208e4bc45c90700723c73a3165008647b"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-20.design.json": {
+      "bytes": 92957,
+      "sha256": "622b243ff02399af55d73ff9ba29ea69ffd57dca34262ad243177e9828be2322"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-20.linear-solves.csv": {
+      "bytes": 9500,
+      "sha256": "ca14a789055cfc104c688b37c1f98d9dab5a8b40f34b1f96e81e97b4fb214f90"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-20.optimization.json": {
+      "bytes": 347,
+      "sha256": "22887d39c8d8d34991b41cba4c1e15015bb592cf1e72d6d6c8a006e02e8e6fac"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-20.resolved.json": {
+      "bytes": 5586,
+      "sha256": "827592e7fbff90b6da1418a1e6c7adbe52c348d0e964edbc6c034e33dc149cb4"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-20.timing.json": {
+      "bytes": 1944,
+      "sha256": "4ca1fa8c1048ba059af7392055ffd9ec08be2b0b961f591a38b30ce5685dd30a"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-20.volumes.json": {
+      "bytes": 295,
+      "sha256": "a4b974c8045dc1791b91200d89b3909eb84b518620888856bcd73ffcb1d2bef5"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-20.vtu": {
+      "bytes": 324575,
+      "sha256": "cfa2ae278bce397c233d3b0e9382f956ba2a22d78648e7c8fa5102cf3a879a93"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-40.csv": {
+      "bytes": 6731,
+      "sha256": "127a0f042f4fa2d0549599a839787ef72f3b4c119b9931c5f59989dc43494f9e"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-40.design.csv": {
+      "bytes": 758968,
+      "sha256": "4e94454c5f7686ec0bb555ecb2e1bccf5326ea76c7d37a9523957bc4dd5e52a7"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-40.design.json": {
+      "bytes": 715854,
+      "sha256": "7edbbc61a0430164fff1d998fe9116a2236fccd1e05c7ad6b7aacea54e3e2da5"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-40.linear-solves.csv": {
+      "bytes": 9605,
+      "sha256": "f514491f1faa4211caeb8af027212f340e124fd0884dfe9d192e7279bedf2548"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-40.optimization.json": {
+      "bytes": 350,
+      "sha256": "14c3a4fd2073bcff2ea356502f237b8c11cadff435e5189ad91bbe540567b0d7"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-40.resolved.json": {
+      "bytes": 5580,
+      "sha256": "aa2211c48568b59f48964132e5901348d6781ef3dce84987bdd4d142440f8a9d"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-40.timing.json": {
+      "bytes": 1957,
+      "sha256": "fccc17392a7d05a97d23332bd87961f24f33e614d786437b74075a65ccfb413c"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-40.volumes.json": {
+      "bytes": 343,
+      "sha256": "f4f6e25f6cdb73c31788c5bbd04c90eb10b6786efc5591a68380d1d5514f8e37"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/heat-burger-dirker-meyer-40.vtu": {
+      "bytes": 2523321,
+      "sha256": "6232881948177d2a4a887e2c3ad7f87efa4696d919b1245ea8fea63cab175676"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/serial/resource-40.txt": {
+      "bytes": 903,
+      "sha256": "6def408ee7da0bdb6594ad9a0d6f4ea6da2ea7202302fa6575570370ed8e6af7"
+    },
+    "docs/assets/data/burger-dirker-meyer-native-20261224/suite-results.json": {
+      "bytes": 535,
+      "sha256": "5181c50f82bbd516abcf5c1953e621271ff4536e4ddc47fcb8114e6a13b844cf"
     },
     "docs/assets/data/c3-mg3d-convergence-20261215/c3-mg3d-elasticity-default-fresh/c3-mg3d-elasticity-default-fresh.gnu-time.txt": {
       "bytes": 2894,
@@ -10726,5 +10906,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "fd101dfcd9ad8a5596fc0527f33a338fe35d22bd0fafe3e9d83e37a8c1b71021"
+  "spec_sha256": "9d4a125c79a16ca17f95a68b888f9498c1769fbf5b5f5259fe17d08daf352ba1"
 }

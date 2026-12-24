@@ -1,0 +1,29 @@
+{
+  "20": {
+    "mean": 0.014970244047909809,
+    "density_sha256": "8b25dfcb8cfb7eab465a2e842cf4ddfae86948f4e1acfeca8f120f149a1dab48",
+    "mean_density": 0.09999999997846316
+  },
+  "independent_q1": {
+    "mean": 0.013496479708320248,
+    "native_absolute_gap": 2.9041092447501526e-12,
+    "relative_free_residual": 1.0071833671766383e-11,
+    "relative_heat_imbalance": 1.0995383739559789e-15,
+    "generated_heat": 0.9087456571139598
+  },
+  "40": {
+    "mean": 0.013496479711224358,
+    "density_sha256": "4cf5204be9495a030272878cb59803ec531dfb657dfb374061bc9c77536be499",
+    "mean_density": 0.10000000006273331
+  },
+  "refinement": {
+    "relative_mean_change": -0.09844624656544744,
+    "mean_absolute_density_difference": 0.1119661075679469
+  },
+  "backend_comparison": {
+    "serial_density_sha256": "6232881948177d2a4a887e2c3ad7f87efa4696d919b1245ea8fea63cab175676",
+    "max_density_gap": 6.318092346191406e-06,
+    "rms_density_gap": 4.2552229332436384e-08,
+    "max_objective_history_gap": 3.4698112438835693e-13
+  }
+}
