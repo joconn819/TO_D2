@@ -1,0 +1,19 @@
+{
+  "density_csv": "/tmp/bracket-peak-conservative-cuda/l-bracket-3d-maximum-principal-portable-objective-conservative.density.csv",
+  "dofs": 2673,
+  "final_compliance": 8396.400912516494,
+  "final_ks_maximum_principal_stress": 127.53808083893459,
+  "final_ks_minus_sampled_signed": 0.3844827552515113,
+  "final_sampled_maximum_principal_stress": 127.15359808368308,
+  "history_csv": "/tmp/bracket-peak-conservative-cuda/l-bracket-3d-maximum-principal-portable-objective-conservative.history.csv",
+  "initial_compliance": 8335.098798545485,
+  "initial_ks_maximum_principal_stress": 151.53352726565217,
+  "iterations": 2,
+  "maximum_design_change": 0.020000000000000018,
+  "objective_response": "stress",
+  "relative_residual": 7.689205652509539e-11,
+  "sample_count": 3616,
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "conservative_maximum",
+  "volume_fraction": 0.39920448825121985
+}

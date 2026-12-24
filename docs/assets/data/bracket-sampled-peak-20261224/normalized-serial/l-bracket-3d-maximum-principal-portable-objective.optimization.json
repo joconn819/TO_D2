@@ -1,0 +1,19 @@
+{
+  "density_csv": "/tmp/bracket-peak-normalized-serial/l-bracket-3d-maximum-principal-portable-objective.density.csv",
+  "dofs": 2673,
+  "final_compliance": 8396.400896698195,
+  "final_ks_maximum_principal_stress": 123.44151884679515,
+  "final_ks_minus_sampled_signed": -3.712079104319585,
+  "final_sampled_maximum_principal_stress": 127.15359795111473,
+  "history_csv": "/tmp/bracket-peak-normalized-serial/l-bracket-3d-maximum-principal-portable-objective.history.csv",
+  "initial_compliance": 8335.098798545496,
+  "initial_ks_maximum_principal_stress": 147.43696540485905,
+  "iterations": 2,
+  "maximum_design_change": 0.020000000000000018,
+  "objective_response": "stress",
+  "relative_residual": 6.974224307957488e-11,
+  "sample_count": 3616,
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "volume_normalized_log_mean_exp",
+  "volume_fraction": 0.3992044881283612
+}

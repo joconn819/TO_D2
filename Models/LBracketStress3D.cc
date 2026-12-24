@@ -160,6 +160,9 @@ namespace topd2
     std::vector<types::global_dof_index> indices(nd);
 
     LBracketStress3DResult result;
+    // Principal stresses can have either sign. Store the signed maximum
+    // in the same convention used by the log-sum-exp reduction.
+    result.sampled_extreme_stress = -std::numeric_limits<double>::infinity();
     result.centers.resize(index.size());
     result.dofs = dofs.n_dofs();
     if (portable)

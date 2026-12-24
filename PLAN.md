@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 5 sampled stress checkpoint.** [3D bracket output](benchmarks/bracket-sampled-peak.md) now reports the sampled extreme and signed KS gap. Both builds pass focused tests and the two aggregation screens. Continuous stress bounds and optimization convergence remain open.
+
 **Full-suite checkpoint, December 24.** [Both builds and test suites](benchmarks/full-suite-20261224.md) pass under the serialized build protocol. Linux links isolate standalone Kokkos symbols from deal.II after a Valgrind teardown finding. The heat SAND build trajectories reach different stationary objectives. Remaining stage gates retain their existing limits.
 
 **Stage 7 seeded-hole check.** The updated normal-speed path passes the heat hole evolution CTest on both builds. [Conformal reanalysis](benchmarks/levelset-holes-normal-speed.md) records a 1.37% finest-grid cut gap.

@@ -1,0 +1,3 @@
+usage: topd2 [-h]
+             {validate,run,realize,inspect-mesh,gmsh-heat-reference,gmsh-elasticity-reference,gmsh-elasticity-optimize} ...
+topd2: error: assembled 3D L-bracket stress pilot requires the serial backend

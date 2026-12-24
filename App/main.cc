@@ -3914,6 +3914,13 @@ namespace
       << (options.volume_normalized_log_mean_exp ?
             "volume_normalized_log_mean_exp" : "conservative_maximum")
       << "\""
+      << ",\"final_sampled_" << stress_name << "_stress\":"
+      << (lower_bound ? -result.final.sampled_extreme_stress :
+                        result.final.sampled_extreme_stress)
+      << ",\"final_ks_minus_sampled_signed\":"
+      << (lower_bound ? -1. : 1.) *
+           (last.ks_stress - (lower_bound ? -result.final.sampled_extreme_stress :
+                                            result.final.sampled_extreme_stress))
       << ",\"volume_fraction\":" << last.volume
       << ",\"relative_residual\":" << last.residual
       << ",\"maximum_design_change\":" << last.maximum_change

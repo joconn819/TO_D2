@@ -769,6 +769,19 @@
       "reproduce": "ctest --test-dir BUILD --output-on-failure",
       "limits": "4 GiB address space; one build job and one test at a time; 3600 s per suite",
       "source_revision": "working tree with Kokkos symbol isolation and test corrections"
+    },
+    {
+      "run_id": "bracket-sampled-peak-20261224",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-portable-objective.json",
+        "cases/l-bracket-3d-maximum-principal-portable-objective-conservative.json"
+      ],
+      "report": "benchmarks/bracket-sampled-peak.md",
+      "artifacts": "docs/assets/data/bracket-sampled-peak-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-sampled-peak.md",
+      "limits": "300 s per run; 4 GiB; one thread; 2 updates",
+      "source_revision": "sampled peak reporting in this change"
     }
   ]
 }

@@ -121,6 +121,13 @@ int main(int argc, char **argv)
               const double fd = (p.ks_stress-m.ks_stress)/(2*h);
               const double normalized = base.ks_stress -
                 (maximum ? 1. : -1.) * std::log(double(base.sample_count))/2;
+              const double signed_peak = base.sampled_extreme_stress;
+              const double signed_ks = (maximum ? 1. : -1.) * base.ks_stress;
+              if (signed_ks < signed_peak - 1e-10 ||
+                  signed_ks - signed_peak > std::log(double(base.sample_count))/2 + 1e-10 ||
+                  std::abs((maximum ? 1. : -1.) *
+                    (portable.sampled_extreme_stress - signed_peak)) > 1e-6)
+                throw std::runtime_error("principal stress aggregate bounds mismatch");
               if (std::abs(normalized-(maximum ? 175.3409541328841 : -149.56826525455753)) > 1e-6 ||
                   std::abs(derivative-(maximum ? -103.67782943795973 : -84.09558380672695)) > 1e-5 ||
                   std::abs(derivative-fd) > 2e-5*std::abs(fd) ||
