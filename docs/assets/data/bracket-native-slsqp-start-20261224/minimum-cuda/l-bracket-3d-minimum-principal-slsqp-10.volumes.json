@@ -1,0 +1,13 @@
+{
+  "constraints": [],
+  "design_domain": 0.128,
+  "design_material": 0.051199805797414774,
+  "fixed_solid": 0.0,
+  "keepout": 0.0,
+  "keepout_ersatz_density_volume": 0.0,
+  "schema_version": 1,
+  "total_domain": 0.128,
+  "total_material": 0.051199805797414774,
+  "volume_fraction": 0.39999848279230293,
+  "volume_units": "case mesh length cubed"
+}

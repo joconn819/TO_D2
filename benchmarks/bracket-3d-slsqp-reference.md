@@ -57,3 +57,23 @@ The [minimum-principal archive](../docs/assets/data/bracket-slsqp-min-3d-2026122
 records both iteration-limited histories and the repaired fixed-design
 checks. The solver clips filtered densities at 1 to remove summation
 roundoff at the upper bound.
+
+## Native optimization from repaired references
+
+Ten native MMA updates from each repaired design pass independent
+final reassembly and the existing 1e−6 normalized constraint tolerance.
+The maximum-principal density gap is 4.00e−12 and the minimum-principal
+gap is 7.98e−13 across builds. Final KS values are 148.0001433 and
+−125.5001212 respectively. Both slightly exceed their exact allowable
+in the unfavorable direction while remaining within the numerical
+tolerance. The runs reach their ten-update limit and do not certify
+stationarity.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_slsqp_native.py \
+  docs/assets/data/bracket-native-slsqp-start-20261224
+```
+
+The [native archive](../docs/assets/data/bracket-native-slsqp-start-20261224/)
+contains the four runs and independent audit. Each case uses its
+corresponding repaired CSV as the initial raw design.

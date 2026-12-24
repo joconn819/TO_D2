@@ -1089,6 +1089,21 @@
       "reproduce": "See benchmarks/cut-polygon-q1-variation.md",
       "limits": "Two cells; fixed ghost face; 4 GiB",
       "source_revision": "two-cell polygon elasticity adjoint in this change"
+    },
+    {
+      "run_id": "bracket-native-slsqp-start-20261224",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-slsqp-10.json",
+        "cases/l-bracket-3d-minimum-principal-slsqp-10.json",
+        "cases/l-bracket-3d-maximum-principal-slsqp-start.csv",
+        "cases/l-bracket-3d-minimum-principal-slsqp-start.csv"
+      ],
+      "report": "benchmarks/bracket-3d-slsqp-reference.md",
+      "artifacts": "docs/assets/data/bracket-native-slsqp-start-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-3d-slsqp-reference.md",
+      "limits": "10 updates; 300 s per run; 4 GiB; one thread",
+      "source_revision": "native reference-start cases in this change"
     }
   ]
 }

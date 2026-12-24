@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**3D native SLSQP-start screen.** [Ten-update native runs](benchmarks/bracket-3d-slsqp-reference.md) agree across builds within 4e−12 in density. Final KS values use the existing feasibility tolerance. Native stationarity remains open.
+
 **Stage 7 polygon elasticity adjoint.** [The two-cell plane-stress solve](benchmarks/cut-polygon-q1-variation.md) passes a compliance direction check with a fixed ghost face. Native implicit assembly and changing active sets remain open.
 
 **Stage 7 polygon ghost-face check.** [A two-cell heat adjoint](benchmarks/cut-polygon-q1-variation.md) passes with a fixed full-face ghost penalty. Native implicit quadrature and changing active sets remain open.
