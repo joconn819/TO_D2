@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**Stage 5.B principal-stress checkpoint.** [Device principal responses](benchmarks/bracket-device-principal.md)
+now share the tested eigensystem with host evaluation. Both builds pass
+three bracket tests. Maximum/minimum two-update runs match Serial histories
+within 1e−6 and record zero solve D2H. Remaining Stage 5 qualification
+and later plan tasks stay open.
+
 **Stage 8 evidence check.** The release inventory includes the device KS
 report and archive. The bracket archive checker verifies 41 history rows,
 512 density cells, the final KS value and the recorded bounds. The profile

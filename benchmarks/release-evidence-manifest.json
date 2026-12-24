@@ -8,6 +8,10 @@
       "bytes": 1632,
       "sha256": "8ab5e152501fe97f079d8f8fbfe4579702644f961dd678815ee76b04d68dcbac"
     },
+    "benchmarks/bracket-device-principal.md": {
+      "bytes": 1371,
+      "sha256": "e48bb7649d00b279a33e77cebc732b50cab8ef46def3093da48ba682939cf217"
+    },
     "benchmarks/bridge-topology-reference.md": {
       "bytes": 6558,
       "sha256": "894627d41732153c0d15c0b09bfae0b83f0e8efd8e01ebf975b8ec7c44b33a15"
@@ -187,6 +191,14 @@
     "cases/l-bracket-20x20x2-conservative-stress.json": {
       "bytes": 1045,
       "sha256": "4e774406c90ff12c1efab09a74632851eb37cfe8748578bad60057e99982e78b"
+    },
+    "cases/l-bracket-3d-maximum-principal-pilot.json": {
+      "bytes": 1040,
+      "sha256": "4fd6506592129d551ce47b2486339ebbcbf84c3d4b20c3f1100582c056b2203a"
+    },
+    "cases/l-bracket-3d-minimum-principal-pilot.json": {
+      "bytes": 1041,
+      "sha256": "64a200210a0a11253128b4b352a5601168dec46c3e8d98a81ab853cdabb80634"
     },
     "cases/l-bracket-3d-portable-ks-stress.json": {
       "bytes": 1038,
@@ -807,6 +819,18 @@
     "docs/assets/data/bracket-ks-20261224/profile.json": {
       "bytes": 1052,
       "sha256": "ca87fd4e8eccda2987d76dc6d58e0125980d9cd745eac51e57ab07ea312e9036"
+    },
+    "docs/assets/data/bracket-principal-20261224/comparison.json": {
+      "bytes": 532,
+      "sha256": "026f7578a146a9c586106f5ab3fc8264f9cd2e2d9278f5cafb5da1ab0bd849f2"
+    },
+    "docs/assets/data/bracket-principal-20261224/maximum-profile.json": {
+      "bytes": 1052,
+      "sha256": "1a95ddcfd31bd29c7db169023b87dacdfe17749bed8a4c743c5cdb238e371d21"
+    },
+    "docs/assets/data/bracket-principal-20261224/minimum-profile.json": {
+      "bytes": 1052,
+      "sha256": "af127724ed3be0db7fb4ea39536f82734a2d19f6842ab4fef564164bd00f41b7"
     },
     "docs/assets/data/bridge-reference-20261216/2d-comparison.json": {
       "bytes": 295,
@@ -6938,5 +6962,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "914b0f12e33fea180a6274d0c405c58aaa6cca150288c2a753d7bea7bb7e2e44"
+  "spec_sha256": "04410d52888c9a5570e2cad2ce64179dbbf28948c61d6f898aeeab85c8e9c936"
 }

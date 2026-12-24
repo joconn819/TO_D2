@@ -27,15 +27,15 @@ namespace topd2
     // with the current state on the execution space.
     void save_state_strains();
     std::vector<double> cross_energies() const;
-    // Von Mises samples and their weighted state derivative use saved strains.
-    struct VonMisesKS
+    // Mode 0 selects von Mises, 1 maximum principal, and 2 negated minimum principal.
+    struct StressKS
     {
       double maximum, value;
       std::vector<double> weighted_cell_values;
     };
-    VonMisesKS von_mises_ks(const std::vector<double> &active_quadrature_mask,
-                            double parameter);
-    void assemble_saved_von_mises_rhs();
+    StressKS stress_ks(const std::vector<double> &active_quadrature_mask,
+                            double parameter, int mode = 0);
+    void assemble_saved_stress_rhs();
     double solve_saved_rhs(double tolerance, unsigned int max_iterations, bool jacobi);
     double state_work() const;
     unsigned int last_iterations() const;

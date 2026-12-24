@@ -207,20 +207,22 @@ namespace topd2
     if (std::abs(load_area - .01) > 1e-12)
       throw std::runtime_error("3D L-bracket load area mismatch");
     result.load_resultant = -100 * load_area;
-    const bool device_vm = portable && measure == LBracketStressMeasure::von_mises;
+    const bool device_stress = static_cast<bool>(portable);
+    const int stress_mode = measure == LBracketStressMeasure::von_mises ? 0 :
+      (measure == LBracketStressMeasure::maximum_principal ? 1 : 2);
     if (portable)
-      result.relative_residual = portable->solve(rhs, solution, 1e-10, 10000, true, !device_vm);
+      result.relative_residual = portable->solve(rhs, solution, 1e-10, 10000, true, !device_stress);
     else
       result.relative_residual = solve_linear_system(matrix, rhs, solution,
         LinearSolverType::sparse_direct, LinearSolverOptions{}).relative_residual;
     result.compliance = portable ? portable->state_work() : rhs * solution;
-    if (!device_vm) constraints.distribute(solution);
+    if (!device_stress) constraints.distribute(solution);
     const auto portable_energy = portable ? portable->unit_energies() :
       std::vector<double>();
 
     std::vector<double> device_mask, device_weighted;
-    if (device_vm) device_mask.assign(index.size()*8, 0.);
-    if (device_vm)
+    if (device_stress) device_mask.assign(index.size()*8, 0.);
+    if (device_stress)
       {
         portable->save_state_strains();
 
@@ -246,14 +248,14 @@ namespace topd2
             if (p[1] >= .9 || std::hypot(p[0]-.4,p[1]-.4) < .1 ||
                 std::hypot(p[0]-.975,p[1]-.4) < .1)
               continue;
-            if (device_vm)
+            if (device_stress)
               {
                 device_mask[cell->active_cell_index()*8+q] = 1.;
                 continue;
               }
             double value = 0;
             SymmetricTensor<2,3> gradient;
-            if (!device_vm)
+            if (!device_stress)
               {
                 SymmetricTensor<2,3> strain;
                 for (unsigned int i = 0; i < nd; ++i)
@@ -300,9 +302,9 @@ namespace topd2
           }
       }
     std::vector<double> weights;
-    if (device_vm)
+    if (device_stress)
       {
-        auto ks = portable->von_mises_ks(device_mask, ks_parameter);
+        auto ks = portable->stress_ks(device_mask, ks_parameter, stress_mode);
         result.sampled_extreme_stress = ks.maximum;
         result.ks_stress = ks.value;
         result.sample_count = std::count(device_mask.begin(), device_mask.end(), 1.);
@@ -323,8 +325,8 @@ namespace topd2
       }
     // Accumulate response state partials in the original cell order.
     std::size_t sample_index = 0;
-    if (device_vm)
-      portable->assemble_saved_von_mises_rhs();
+    if (device_stress)
+      portable->assemble_saved_stress_rhs();
     else
     for (const auto &cell : dofs.active_cell_iterators())
       {
@@ -345,7 +347,7 @@ namespace topd2
       }
     if (portable)
       {
-        if (device_vm)
+        if (device_stress)
           portable->solve_saved_rhs(1e-10, 10000, true);
         else
           {
@@ -392,7 +394,7 @@ namespace topd2
         result.compliance_density_gradient[c] = -derivative*energy;
         result.stress_density_gradient[c] = -derivative*cross_energy;
       }
-    if (device_vm)
+    if (device_stress)
       {
         for (const auto &cell : dofs.active_cell_iterators())
           {

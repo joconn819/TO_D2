@@ -582,6 +582,19 @@
       "reproduce": "TOPD2_ELASTICITY_COLORING=1 build/reference-venv/bin/python benchmarks/replay_mma_brackets.py OUT cuda",
       "limits": "4 GiB host; 300 s per case; 40 updates; RTX 4060 Laptop GPU",
       "source_revision": "1098d135"
+    },
+    {
+      "run_id": "bracket-device-principal",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-pilot.json",
+        "cases/l-bracket-3d-minimum-principal-pilot.json"
+      ],
+      "report": "benchmarks/bracket-device-principal.md",
+      "artifacts": "docs/assets/data/bracket-principal-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "build/reference-venv/bin/python benchmarks/check_bracket_principal_device.py SERIAL CUDA OUT",
+      "limits": "4 GiB host; 300 s per case; 2 updates",
+      "source_revision": "working tree following 912bca3e"
     }
   ]
 }

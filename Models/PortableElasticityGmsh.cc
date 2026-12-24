@@ -1,4 +1,5 @@
 #include "PortableElasticityGmsh.hpp"
+#include "../Responses/PrincipalStress.hpp"
 
 #include <deal.II/base/quadrature_lib.h>
 #include <deal.II/fe/mapping_q1.h>
@@ -110,6 +111,7 @@ namespace topd2
       double *values;
       const double *weights;
       bool assemble;
+      int mode = 0;
       DEAL_II_HOST_DEVICE void operator()(const typename MF<dim>::Data *data,
         const Portable::DeviceVector<double> &, Portable::DeviceVector<double> &dst) const
       {
@@ -134,12 +136,31 @@ namespace topd2
             for (unsigned int a = 0; a < dim; ++a) dev[a][a] -= mean;
             double norm = scalar_product(dev,dev);
             if constexpr (dim == 2) norm += mean*mean;
-            const double value = std::sqrt(1.5*norm);
+            double value = std::sqrt(1.5*norm);
+            SymmetricTensor<2,dim> derivative;
+            if (value > 0.) derivative = (3.*mu*k/value)*dev;
+            if constexpr (dim == 3)
+              if (mode != 0)
+                {
+                  const auto principal = evaluate_principal_stress_unchecked(
+                    {{stress[0][0],stress[1][1],stress[2][2],
+                      stress[0][1],stress[1][2],stress[0][2]}},
+                    mode == 1 ? PrincipalStress::maximum : PrincipalStress::minimum);
+                  const auto &p = principal.projector;
+                  SymmetricTensor<2,dim> projector;
+                  projector[0][0]=p[0]; projector[1][1]=p[1]; projector[2][2]=p[2];
+                  projector[0][1]=p[3]; projector[1][2]=p[4]; projector[0][2]=p[5];
+                  derivative = (2.*mu*k)*projector;
+                  const double diagonal = (cell.cell_lambda ? cell.cell_lambda[i] : cell.lambda)*k*trace(projector);
+                  for (unsigned int d = 0; d < dim; ++d) derivative[d][d] += diagonal;
+                  value = principal.value;
+                  if (mode == 2) { value = -value; derivative *= -1.; }
+                }
             if (assemble)
               {
                 const double weight = weights[i*n_q_points+q];
                 SymmetricTensor<2,dim> gradient;
-                if (value > 0.) gradient = (3.*mu*k*weight/(value*data->precomputed_data[0].JxW(q, data->cell_index)))*dev;
+                gradient = (weight/data->precomputed_data[0].JxW(q, data->cell_index))*derivative;
                 fe.submit_symmetric_gradient(gradient, q);
               }
             else values[i*n_q_points+q] = value;
@@ -213,6 +234,7 @@ namespace topd2
     MF<dim> data;
     Field stiffness, energy, mu, lambda, saved_strains, samples, sample_weights, sample_mask;
     bool strains_saved = false;
+    int stress_mode = 0;
     std::vector<double> cached_sample_mask;
     Cell<dim> cell;
     std::vector<unsigned int> active_to_portable;
@@ -421,15 +443,16 @@ namespace topd2
   }
 
   template <int dim>
-  typename PortableElasticityQ1<dim>::VonMisesKS
-  PortableElasticityQ1<dim>::von_mises_ks(const std::vector<double> &mask,
-                                         const double parameter)
+  typename PortableElasticityQ1<dim>::StressKS
+  PortableElasticityQ1<dim>::stress_ks(const std::vector<double> &mask,
+                                         const double parameter, const int mode)
   {
     const Kokkos::Profiling::ScopedRegion region("topd2.elasticity.stress_ks");
     auto &p = *impl;
     constexpr unsigned int nq = 1u << dim;
     const auto n = p.active_to_portable.size();
-    if (!p.strains_saved || mask.size() != n*nq || !(parameter > 0.))
+    if (!p.strains_saved || mask.size() != n*nq || !(parameter > 0.) ||
+        mode < 0 || mode > (dim == 3 ? 2 : 0))
       throw std::invalid_argument("invalid von Mises KS inputs");
     if (!p.samples.extent(0))
       {
@@ -437,6 +460,7 @@ namespace topd2
         p.sample_weights = Field("stress weights", n*nq);
         p.sample_mask = Field("stress mask", n*nq);
       }
+    p.stress_mode = mode;
     if (mask != p.cached_sample_mask)
       {
         auto host = Kokkos::create_mirror_view(p.sample_mask);
@@ -453,7 +477,7 @@ namespace topd2
         Kokkos::deep_copy(p.sample_mask, host);
         p.cached_sample_mask = mask;
       }
-    p.data.cell_loop(VonMises<dim>{p.cell, p.saved_strains.data(), p.samples.data(), nullptr, false},
+    p.data.cell_loop(VonMises<dim>{p.cell, p.saved_strains.data(), p.samples.data(), nullptr, false, mode},
                      p.state, p.scratch);
     const auto samples = p.samples;
     const auto active = p.sample_mask;
@@ -480,20 +504,20 @@ namespace topd2
       energy_view(i) = value;
     });
     const auto energy = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), p.energy);
-    VonMisesKS result{maximum, maximum+std::log(sum)/parameter, std::vector<double>(n)};
+    StressKS result{maximum, maximum+std::log(sum)/parameter, std::vector<double>(n)};
     for (unsigned int i = 0; i < n; ++i) result.weighted_cell_values[i] = energy(p.active_to_portable[i]);
     return result;
   }
 
   template <int dim>
-  void PortableElasticityQ1<dim>::assemble_saved_von_mises_rhs()
+  void PortableElasticityQ1<dim>::assemble_saved_stress_rhs()
   {
     auto &p = *impl;
     if (!p.strains_saved || !p.sample_weights.extent(0))
       throw std::logic_error("missing stress weights");
     p.rhs = 0.;
     p.data.cell_loop(VonMises<dim>{p.cell, p.saved_strains.data(), nullptr,
-                                  p.sample_weights.data(), true}, p.state, p.rhs);
+                                  p.sample_weights.data(), true, p.stress_mode}, p.state, p.rhs);
   }
 
   template <int dim>

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Kokkos_Core.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -18,12 +19,10 @@ namespace topd2
     std::array<double, 6> projector{};
   };
 
-  inline PrincipalStressEvaluation evaluate_principal_stress(
+  // Inputs to the execution-space routine must be finite.
+  KOKKOS_INLINE_FUNCTION PrincipalStressEvaluation evaluate_principal_stress_unchecked(
     const std::array<double, 6> &stress, const PrincipalStress selection)
   {
-    for (const double x : stress)
-      if (!std::isfinite(x))
-        throw std::invalid_argument("nonfinite principal stress input");
     double a[3][3] = {{stress[0],stress[3],stress[5]},
                       {stress[3],stress[1],stress[4]},
                       {stress[5],stress[4],stress[2]}};
@@ -85,4 +84,13 @@ namespace topd2
     for (double &x : result.projector) x /= multiplicity;
     return result;
   }
+  inline PrincipalStressEvaluation evaluate_principal_stress(
+    const std::array<double, 6> &stress, const PrincipalStress selection)
+  {
+    for (const double x : stress)
+      if (!std::isfinite(x))
+        throw std::invalid_argument("nonfinite principal stress input");
+    return evaluate_principal_stress_unchecked(stress, selection);
+  }
+
 }

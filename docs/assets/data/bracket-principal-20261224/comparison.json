@@ -1,0 +1,18 @@
+{
+  "maximum": {
+    "iteration": 0.0,
+    "compliance": 6.946337062908448e-14,
+    "volume_fraction": 3.885780586188048e-16,
+    "ks_maximum_principal_stress": 2.515673779966096e-13,
+    "relative_residual": 4.835935677838186e-12,
+    "max_design_change": 0.0
+  },
+  "minimum": {
+    "iteration": 0.0,
+    "compliance": 9.71166019920756e-15,
+    "volume_fraction": 1.4988010832439613e-15,
+    "ks_minimum_principal_stress": 3.8964995872581315e-13,
+    "relative_residual": 4.426869154102158e-12,
+    "max_design_change": 0.0
+  }
+}

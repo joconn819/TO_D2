@@ -25,6 +25,26 @@ int main(int argc, char **argv)
               std::abs(repeated.projector[0]-.5) > 1e-12 ||
               std::abs(repeated.projector[1]-.5) > 1e-12)
             throw std::runtime_error("principal eigensystem mismatch");
+          Kokkos::View<double **> device_results("principal device test", 4, 7);
+          Kokkos::parallel_for("principal device evaluation", 4, KOKKOS_LAMBDA(const int i) {
+            const std::array<double, 6> stress{{2.+i, 2., -1., i == 3 ? 0. : 1., 0., 0.}};
+            const auto result = evaluate_principal_stress_unchecked(stress,
+              i % 2 ? PrincipalStress::minimum : PrincipalStress::maximum);
+            device_results(i, 0) = result.value;
+            for (unsigned int j = 0; j < 6; ++j) device_results(i, j+1) = result.projector[j];
+          });
+          const auto host_results = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), device_results);
+          for (unsigned int i = 0; i < 4; ++i)
+            {
+              const auto expected = evaluate_principal_stress(
+                {{2.+i, 2., -1., i == 3 ? 0. : 1., 0., 0.}},
+                i % 2 ? PrincipalStress::minimum : PrincipalStress::maximum);
+              if (std::abs(host_results(i, 0)-expected.value) > 1e-12)
+                throw std::runtime_error("device principal value mismatch");
+              for (unsigned int j = 0; j < 6; ++j)
+                if (std::abs(host_results(i,j+1)-expected.projector[j]) > 1e-12)
+                  throw std::runtime_error("device principal projector mismatch");
+            }
           constexpr unsigned int count = 512;
           constexpr double h = 1e-6;
           std::vector<double> density(count), direction(count), plus(count), minus(count);
