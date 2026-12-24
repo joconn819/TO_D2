@@ -4,6 +4,10 @@
       "bytes": 2134,
       "sha256": "cf1b3d46cc77d4946f24d5dac3d10104d5d87a2a3360ab2b590654b73a7d2c01"
     },
+    "benchmarks/bracket-device-ks.md": {
+      "bytes": 1632,
+      "sha256": "8ab5e152501fe97f079d8f8fbfe4579702644f961dd678815ee76b04d68dcbac"
+    },
     "benchmarks/bridge-topology-reference.md": {
       "bytes": 6558,
       "sha256": "894627d41732153c0d15c0b09bfae0b83f0e8efd8e01ebf975b8ec7c44b33a15"
@@ -183,6 +187,10 @@
     "cases/l-bracket-20x20x2-conservative-stress.json": {
       "bytes": 1045,
       "sha256": "4e774406c90ff12c1efab09a74632851eb37cfe8748578bad60057e99982e78b"
+    },
+    "cases/l-bracket-3d-portable-ks-stress.json": {
+      "bytes": 1038,
+      "sha256": "31559fe9b99c8124d58e085e2135d2e920b8779a7fcb161430b1a2b57adc98b4"
     },
     "cases/l-bracket-40x40-conservative-stress.json": {
       "bytes": 1647,
@@ -783,6 +791,22 @@
     "docs/assets/data/benchmark-suite-20261216/summary.json": {
       "bytes": 11154,
       "sha256": "52b13728a30ed80051edfe6bc94ab3ea0b3eea0e3bd02fbf1b7b94cee40051f2"
+    },
+    "docs/assets/data/bracket-ks-20261224/audit.json": {
+      "bytes": 874,
+      "sha256": "2efa29c61d40f134d9bd8dbadb8eb0a2747d9d4ad66997d165de158956116654"
+    },
+    "docs/assets/data/bracket-ks-20261224/optimization.tar.gz": {
+      "bytes": 29302,
+      "sha256": "bb72a83639ae486cd3cdb000c97797b77525f8e0ae2182219140c11242f17c53"
+    },
+    "docs/assets/data/bracket-ks-20261224/profile-case.json": {
+      "bytes": 853,
+      "sha256": "99b5ba290b1b74bf59c51931e24b25bfa16bddc3a7bb154507b7f58210edffc4"
+    },
+    "docs/assets/data/bracket-ks-20261224/profile.json": {
+      "bytes": 1052,
+      "sha256": "ca87fd4e8eccda2987d76dc6d58e0125980d9cd745eac51e57ab07ea312e9036"
     },
     "docs/assets/data/bridge-reference-20261216/2d-comparison.json": {
       "bytes": 295,
@@ -6914,5 +6938,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "f0b69cb6f6c21e8630e4c75c27e47ecfbf4bc4548c435b4488870625d951838f"
+  "spec_sha256": "914b0f12e33fea180a6274d0c405c58aaa6cca150288c2a753d7bea7bb7e2e44"
 }

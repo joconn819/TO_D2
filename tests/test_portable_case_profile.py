@@ -64,6 +64,19 @@ class PortableCaseProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected operator setup count"):
             check(path, "elasticity", False, expected_setup_calls=3)
 
+    def test_stress_ks_reuses_mask(self):
+        data = profile("elasticity")
+        data["outside"] = region(calls=0, seconds=0, h2d_bytes=0)
+        data["topd2.elasticity.stress_ks"] = region(calls=3, h2d_bytes=4096, d2h_bytes=768)
+        check(self.write(data), "elasticity", True, require_stress_ks=True)
+        data["topd2.elasticity.stress_ks"]["h2d_calls"] = 3
+        with self.assertRaisesRegex(ValueError, "mask must be reused"):
+            check(self.write(data), "elasticity", True, require_stress_ks=True)
+        data["topd2.elasticity.stress_ks"]["h2d_calls"] = 1
+        data["outside"]["h2d_bytes"] = 4096
+        with self.assertRaisesRegex(ValueError, "outside operator regions"):
+            check(self.write(data), "elasticity", True, require_stress_ks=True)
+
     def test_outside_transfer_guard(self):
         path = self.write(profile())
         with self.assertRaisesRegex(ValueError, "outside operator regions"):

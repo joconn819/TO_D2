@@ -570,6 +570,18 @@
       "reproduce": "See scale protocol and tools/run_portable_scale_suite.py",
       "limits": "600 s pilot and 3600 s full with 4 GiB host and 6 GiB sampled device",
       "source_revision": "943da0f14957fda0cf1785af158c66d3fa38c2dc"
+    },
+    {
+      "run_id": "bracket-device-ks",
+      "cases": [
+        "cases/l-bracket-3d-portable-ks-stress.json"
+      ],
+      "report": "benchmarks/bracket-device-ks.md",
+      "artifacts": "docs/assets/data/bracket-ks-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "TOPD2_ELASTICITY_COLORING=1 build/reference-venv/bin/python benchmarks/replay_mma_brackets.py OUT cuda",
+      "limits": "4 GiB host; 300 s per case; 40 updates; RTX 4060 Laptop GPU",
+      "source_revision": "1098d135"
     }
   ]
 }

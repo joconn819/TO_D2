@@ -18,3 +18,16 @@ The 40-update CUDA run passes independent final reassembly, with sampled
 peak 173.20651 against 174.23949. Reduction order can change the
 optimization trajectory. The [audit](../docs/assets/data/bracket-ks-20261224/audit.json)
 records the final checks.
+
+Verify the archived profile with
+
+```sh
+python3 tools/check_portable_case_profile.py \
+  docs/assets/data/bracket-ks-20261224/profile.json \
+  --physics elasticity --require-resident --require-stress-ks --setup-calls 1
+```
+
+The [run archive](../docs/assets/data/bracket-ks-20261224/optimization.tar.gz)
+contains the 40-update histories and fields. The profile case is recorded
+separately in the same directory. The release-evidence manifest includes
+the report and these artifacts.
