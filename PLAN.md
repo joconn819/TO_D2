@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 2.D.3 Q2 solid refinement.** An independent
+matrix-free Q2 solve matches native direct reanalysis through 480×160
+and reaches 960×320 under 4 GiB and 3,600 s. Compliance rises 1.14% on the
+last refinement. The point-load limit remains unqualified. The native
+assembled cap is unchanged. See the [report](benchmarks/mbb-q2-matrix-free-solid.md).
+
 **December 24 checkpoint — native 40³ heat refinement.** Serial and CUDA
 complete 60 updates at mean 0.01349648. Independent Q1 agrees within
 2.91e−12. The response changes 9.84% from 20³, leaving mesh convergence open.

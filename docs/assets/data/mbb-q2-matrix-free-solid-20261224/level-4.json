@@ -1,0 +1,18 @@
+{
+  "level": 4,
+  "subdivisions": [
+    960,
+    320
+  ],
+  "total_grid_dofs": 2462722,
+  "active_dofs": 1254324,
+  "compliance": 222.47353228329507,
+  "cg_iterations": 26891,
+  "requested_relative_tolerance": 1e-09,
+  "maximum_iterations": 40000,
+  "relative_free_residual": 2.8993183579925683e-09,
+  "relative_vertical_force_imbalance": 1.6391593637976598e-09,
+  "seconds": 3230.8208165800315,
+  "peak_rss_kib": 374112,
+  "profile_sha256": "b43e1e9b492768382b0e8e8ce8547846e0aa92984c793685fb803f914ca31354"
+}

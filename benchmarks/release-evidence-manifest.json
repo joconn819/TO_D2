@@ -177,12 +177,16 @@
       "sha256": "3cd060a9d0e7de1b7f5f942bb0840d45bcbcf7667ebc3ce52ac0a2a86e912d68"
     },
     "benchmarks/mbb-hp-convergence.md": {
-      "bytes": 3286,
-      "sha256": "bf3a437962fdedeeb520f8d041b2906b462e67f225c8b5a81afbbbad98c81373"
+      "bytes": 3442,
+      "sha256": "4dc7310cd87d13065171a91dd3ab51ffee2cccb522b2ad35567b43a3cdd67999"
     },
     "benchmarks/mbb-q2-level3-probe.md": {
       "bytes": 1039,
       "sha256": "fbefb7dbe67c1a77296d907087f543fa827801d617704eb81eac8276d31d7ba6"
+    },
+    "benchmarks/mbb-q2-matrix-free-solid.md": {
+      "bytes": 1824,
+      "sha256": "9d8a527d3bf5c8a9a258cdce7265de8e9975ff477bece2561cf4e355e32499c3"
     },
     "benchmarks/method-mesh-screen.md": {
       "bytes": 2457,
@@ -487,6 +491,10 @@
     "cases/mbb-hp-q2-120x40.json": {
       "bytes": 1233,
       "sha256": "3ce62b0ce5c4c7da4c0060e8db4685284b52fa3d4a82fd201c37ae78fefef4db"
+    },
+    "cases/mbb-realized-q1-design-q2-level2-solid-60x20.json": {
+      "bytes": 1095,
+      "sha256": "417569e108e71ae5141ad4d1b84c16463533fc89663f27b2efa864dae8fd6813"
     },
     "cases/prismatic-cantilever-3d-12.json": {
       "bytes": 998,
@@ -6536,6 +6544,34 @@
       "bytes": 253,
       "sha256": "750c9776307a290612905e0a6655188b1eb4253d3eeef37ce1134f6bb2854d9a"
     },
+    "docs/assets/data/mbb-q2-matrix-free-solid-20261224/level-0.json": {
+      "bytes": 428,
+      "sha256": "0f54d82085061ec817da4fe8cd1ed7d98692c8efdf4ecb4152bb7bdb173be340"
+    },
+    "docs/assets/data/mbb-q2-matrix-free-solid-20261224/level-1.json": {
+      "bytes": 430,
+      "sha256": "4564e927fc065ab429f8ee9b5c8f30b23b85e4552c38174dde46475cafac8305"
+    },
+    "docs/assets/data/mbb-q2-matrix-free-solid-20261224/level-2.json": {
+      "bytes": 433,
+      "sha256": "00946b3cd719c89a84315702602b792d90f10bec13bbf218de2d81729736e416"
+    },
+    "docs/assets/data/mbb-q2-matrix-free-solid-20261224/level-3.json": {
+      "bytes": 507,
+      "sha256": "4adccf70df869b5b4363afe21dc525d420961b6b4d083ab5d9294a4e7c8e7406"
+    },
+    "docs/assets/data/mbb-q2-matrix-free-solid-20261224/level-4-time.txt": {
+      "bytes": 848,
+      "sha256": "4c93e5ccdaa8dc52da092d88505b4ebfa265004aaa0f2a57d6cdc61dbd976010"
+    },
+    "docs/assets/data/mbb-q2-matrix-free-solid-20261224/level-4.json": {
+      "bytes": 511,
+      "sha256": "4f71c7caac152cdf9365e45adc7e1fee02f43681aa84cc904f3a0d65572ed9d1"
+    },
+    "docs/assets/data/mbb-q2-matrix-free-solid-20261224/provenance.json": {
+      "bytes": 1010,
+      "sha256": "e8f4c01a797f9e9fb1f5f8a5d51faf3fb4b967a9647c79d8d6d8c54bcd046e09"
+    },
     "docs/assets/data/mean-heat-study-20261216/heat-mean-temperature-constraint-2d-study.csv": {
       "bytes": 9801,
       "sha256": "f8918a7ff66b7cf3895df630858660e5883df9dbb08b760ab42a998ca249c291"
@@ -10906,5 +10942,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "9d4a125c79a16ca17f95a68b888f9498c1769fbf5b5f5259fe17d08daf352ba1"
+  "spec_sha256": "9b94fd3cc7b605d5e8a2b1bb5fb2ed1142d23556a4188361573fba3a4e74c005"
 }

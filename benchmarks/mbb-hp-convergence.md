@@ -27,3 +27,5 @@ python3 tools/render_mbb_hp_convergence.py \
   --manifest-dir docs/assets/data/mbb-hp-convergence \
   --output docs/assets/data/mbb-hp-convergence/compliance-vs-dofs.svg
 ```
+
+An independent [matrix-free Q2 solid ladder](mbb-q2-matrix-free-solid.md) now reaches 960×320 under 4 GiB. The native assembled Q2 cap remains unchanged.

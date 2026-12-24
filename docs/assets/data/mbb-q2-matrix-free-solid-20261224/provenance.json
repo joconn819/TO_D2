@@ -1,0 +1,18 @@
+{
+  "source": "Changes in the commit containing this record",
+  "script_sha256": "809c764dfe584a265340307f2f92e6e3ba78a079bb68ee12bcd3193a8d9e1a42",
+  "python": "3.14.4",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "memory_limit_bytes": 4294967296,
+  "threads": 1,
+  "wall_limit_seconds": 3600,
+  "commands": [
+    "build/reference-venv/bin/python benchmarks/mbb_q2_solid_matrix_free.py --level 0 --output OUT/level-0.json",
+    "build/reference-venv/bin/python benchmarks/mbb_q2_solid_matrix_free.py --level 1 --output OUT/level-1.json",
+    "build/reference-venv/bin/python benchmarks/mbb_q2_solid_matrix_free.py --level 2 --output OUT/level-2.json",
+    "build/reference-venv/bin/python benchmarks/mbb_q2_solid_matrix_free.py --level 3 --output OUT/level-3.json",
+    "build/reference-venv/bin/python benchmarks/mbb_q2_solid_matrix_free.py --level 4 --output OUT/level-4.json"
+  ],
+  "limits": "Levels 0\u20132 used 180 s each, level 3 used 1800 s, level 4 used 3600 s. Native assembled Q2 cap unchanged."
+}

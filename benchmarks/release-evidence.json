@@ -1396,6 +1396,18 @@
       "reproduce": "See native verification in the study report and provenance.json",
       "limits": "20\u00b3 and 40\u00b3 Q1, 60 MMA updates, Serial and CUDA; 3600 s and 4 GiB caps",
       "source_revision": "Native design-dependent heat source in the commit containing this record"
+    },
+    {
+      "run_id": "mbb-q2-matrix-free-solid-20261224",
+      "cases": [
+        "cases/mbb-realized-q1-design-q2-level2-solid-60x20.json"
+      ],
+      "report": "benchmarks/mbb-q2-matrix-free-solid.md",
+      "artifacts": "docs/assets/data/mbb-q2-matrix-free-solid-20261224",
+      "classification": "verification",
+      "reproduce": "python3 benchmarks/mbb_q2_solid_matrix_free.py --level 4 --output OUT",
+      "limits": "Fixed 606-cell mask; 4 GiB address-space cap, 3600 s, one thread; point-load response unqualified for convergence",
+      "source_revision": "Matrix-free Q2 solid reference in the commit containing this record"
     }
   ]
 }
