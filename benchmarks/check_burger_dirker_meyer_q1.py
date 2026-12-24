@@ -69,6 +69,15 @@ def main():
             relative_mean_gap=abs(mean-q1["mean_temperature"])/q1["mean_temperature"],
             generated_heat=fv["generated_heat"], q1_balance=q1["relative_heat_imbalance"],
             fvm_balance=fv["relative_balance"])
+    if args.extended:
+        inverse_n = 1/np.array([40., 60., 80.])
+        fits = {}
+        for method in ("fvm_mean", "q1_mean"):
+            values = np.array([results[f"uniform_{n}"][method] for n in (40, 60, 80)])
+            slope, intercept = np.polyfit(inverse_n, values, 1)
+            fits[method] = dict(extrapolated=float(intercept),
+                maximum_fit_residual=float(np.max(abs(slope*inverse_n+intercept-values))))
+        results["linear_h_extrapolation"] = fits
     name = "q1-comparison-extended.json" if args.extended else "q1-comparison.json"
     (archive / name).write_text(json.dumps(results, indent=2) + "\n")
     print(json.dumps(results, indent=2))

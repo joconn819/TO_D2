@@ -39,6 +39,11 @@ The small sink is poorly resolved at these sizes and the two boundary
 discretizations differ. These results do not qualify cross-method
 agreement. A finer fixed-field study is needed.
 
+Linear fits in 1/n on the 40³, 60³ and 80³ uniform fields extrapolate
+to 2.67839 for FV and 2.69197 for Q1. Their difference is 0.50%.
+This empirical extrapolation assumes first-order behavior and does not
+establish an error bound.
+
 Run `python3 benchmarks/check_burger_dirker_meyer_q1.py` to reproduce
 the [comparison](../docs/assets/data/burger-dirker-meyer-20261224/q1-comparison.json).
 The full-face manufactured case checks both methods against their

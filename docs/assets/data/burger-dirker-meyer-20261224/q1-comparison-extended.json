@@ -42,5 +42,15 @@
     "generated_heat": 0.9990000000000001,
     "q1_balance": 6.6445569989302765e-12,
     "fvm_balance": 8.649293049101769e-12
+  },
+  "linear_h_extrapolation": {
+    "fvm_mean": {
+      "extrapolated": 2.678390626423115,
+      "maximum_fit_residual": 0.0017837543448271376
+    },
+    "q1_mean": {
+      "extrapolated": 2.6919680167748754,
+      "maximum_fit_residual": 0.0007105672246616734
+    }
   }
 }
