@@ -69,8 +69,8 @@
       "sha256": "1a049f952426537e9c1d14e9ce4f0cf61921e656a88f125408c0c735a38a8048"
     },
     "benchmarks/displacement-constraint-cantilever-2d.md": {
-      "bytes": 7499,
-      "sha256": "443a082a753a8bce26ad052fdc23b4326a4ff551fb1c7bf402ed4904a4459275"
+      "bytes": 9578,
+      "sha256": "a941e878b445525de97e2771da020dd60d42ea89b8d8349524c0c28aaa727319"
     },
     "benchmarks/elasticity-interface-evolution.md": {
       "bytes": 3251,
@@ -221,8 +221,8 @@
       "sha256": "da8aa886d08bb24f932e792591d3fdbab3e33d6d96cf17f898bf92e1b1d18f71"
     },
     "benchmarks/research-report.md": {
-      "bytes": 5149,
-      "sha256": "64e90db5a0e44ebdf64b1d5d05a73cb6a46d4746fdae35c134ebb650ba48ad93"
+      "bytes": 5675,
+      "sha256": "3f82761e8f2c5ee3026846cc33aa95d4d2727aa9bccb6ecdf3157e2e9c998764"
     },
     "benchmarks/seeded-native-shape.md": {
       "bytes": 3075,
@@ -247,6 +247,14 @@
     "cases/c3-mg3d-convergence/c3-mg3d-elasticity-default.json": {
       "bytes": 1290,
       "sha256": "f8b1bf35d42701ea956052dce822596ec540f0f0d1b205ec8e78b496157a2b05"
+    },
+    "cases/displacement-active-64x32.json": {
+      "bytes": 1216,
+      "sha256": "f7f7a403ea7e7566c56c4353c4f09ded6a83eee07f613f6fc0d6d24abb9791d6"
+    },
+    "cases/displacement-active-stage3.json": {
+      "bytes": 1211,
+      "sha256": "e6c8cc768709562c81cf19407bbe4addd285813e794e3e26be5992800840720b"
     },
     "cases/elasticity-displacement-constraint-2d-refined.json": {
       "bytes": 1122,
@@ -5203,6 +5211,14 @@
     "docs/assets/data/displacement-refined-20261216/time.txt": {
       "bytes": 2970,
       "sha256": "c7a7c831b8c06eafb67d98b5f67158d9e1a1646487d3dc046a59b9d49838401e"
+    },
+    "docs/assets/data/displacement-solid-20261224/resource.txt": {
+      "bytes": 871,
+      "sha256": "c4a668dea3c06b596d860275b6f5f7e7dc7679ccb7f7ecb8d1781fa42b9357dc"
+    },
+    "docs/assets/data/displacement-solid-20261224/thresholds.json": {
+      "bytes": 34441,
+      "sha256": "230c5558b9ee8d4b6b1e4c0efa08b1e5ecbfb69ec2b5d9e92c7d13d9ac4c0b12"
     },
     "docs/assets/data/elasticity-interface-cellwise-20261216/README.md": {
       "bytes": 1273,
@@ -11350,5 +11366,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "744ec737994103f81d16f69f06d00bef75c04c087d28830fc92baf13ad45848d"
+  "spec_sha256": "781107957689928ed73b699f503f4141d808d8319ce8118ea4691f55152d421e"
 }

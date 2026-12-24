@@ -1431,6 +1431,19 @@
       "reproduce": "python3 benchmarks/check_classical_solid_quality.py",
       "limits": "8x4 and 16x8, five thresholds, fixed physical filter; volume and connectivity failures retained",
       "source_revision": "Native comparison based on d25df957; see provenance.json"
+    },
+    {
+      "run_id": "displacement-solid-20261224",
+      "cases": [
+        "cases/displacement-active-stage3.json",
+        "cases/displacement-active-64x32.json"
+      ],
+      "report": "benchmarks/displacement-constraint-cantilever-2d.md",
+      "artifacts": "docs/assets/data/displacement-solid-20261224",
+      "classification": "independent-solid-screen",
+      "reproduce": "python3 benchmarks/check_displacement_solid.py --output OUT.json",
+      "limits": "180 s; 4 GiB; one thread",
+      "source_revision": "74dcb26a (saved input fields)"
     }
   ]
 }

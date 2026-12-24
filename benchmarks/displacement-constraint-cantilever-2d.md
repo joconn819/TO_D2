@@ -137,3 +137,45 @@ cmp "$d/inputs/transferred-64x32.design.json" /tmp/transferred.json
 
 The 64×32 stage-1 case starts from the transferred field. The final case
 uses the archived Serial stage-1 design for both backends.
+
+## Realized displacement and volume
+
+An independent plane-strain Q1 screen thresholds the saved 32×16 and 64×32
+Serial physical fields. It restores the clamp, load patch cells and cells
+touching the displacement evaluation point, removes unanchored islands, and
+checks the planar boundary before solving. The point must belong to the
+connected load-bearing component. These attachment additions count toward
+the reported volume.
+
+| Grid | Threshold | Solid volume | Displacement | Result |
+|---|---:|---:|---:|---|
+| 32×16 | 0.2 | 0.7461 | 6.384 | Over volume |
+| 32×16 | 0.3 | 0.6719 | 7.088 | Over volume |
+| 32×16 | 0.4 | 0.5625 | 13.769 | Over volume |
+| 64×32 | 0.2 | 0.7461 | 6.207 | Over volume |
+| 64×32 | 0.3 | 0.6660 | 7.116 | Over volume |
+| 64×32 | 0.4 | 0.5542 | 13.464 | Over volume |
+
+At 0.5 the response point disconnects on both meshes. At 0.6 the
+attachments disconnect. All accepted solves satisfy the displacement bound
+of 26 and equilibrium gates of 1e−8. None meets the 0.4 solid volume
+target. The [results](../docs/assets/data/displacement-solid-20261224/thresholds.json)
+record density hashes and all rejection reasons.
+
+An exhaustive inclusive-threshold search then checks every connected
+candidate within the volume budget. Connectivity is monotone as the
+threshold rises, so a binary search finds the final connected level first.
+The minimum connected volumes are 0.38477 and 0.38525, respectively,
+before checking manifoldness. The corresponding masks have point contacts.
+There are 8 and 38 in-budget connected levels, of which 7 and 37 pass
+the planar profile check. None satisfies the displacement bound. The
+smallest displacement among valid masks is 49.85 on 32×16 and 44.72 on
+64×32. This rules out a uniform inclusive threshold under the stated
+attachment and island rules for these saved fields. Edited geometries
+remain outside the search.
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 benchmarks/check_displacement_solid.py --output /tmp/thresholds.json
+python3 tests/test_displacement_solid.py
+```

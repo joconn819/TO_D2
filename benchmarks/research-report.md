@@ -44,6 +44,14 @@ records tested combinations.
 | [Portable heat](production-portable-heat-scale.md) | 512×256 and 40³ pass paired 20-update checks | Fixed budgets do not establish convergence |
 | [Scale inventory](scale-coverage-inventory.md) | Records measured large CPU paths and solver traces | Fixed-budget runs are not converged designs |
 
+The [active displacement study](displacement-constraint-cantilever-2d.md)
+reaches the response bound on two meshes. Its thresholded solids show
+the cost of preserving attachments and the response point. The valid
+masks exceed the volume target. The [L-bracket threshold study](l-bracket-threshold-limits.md)
+similarly identifies volume and stress failures. The [Q2 solid ladder](mbb-q2-matrix-free-solid.md)
+and [3D heat study](burger-dirker-meyer-heat.md) provide further
+refinement evidence with stated convergence limits.
+
 ## Verification and performance
 
 Check geometry and boundary tags before comparing responses. Verify state

@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.F.2 active displacement realization.**
+Independent solid solves at five thresholds on 32×16 and 64×32 meet
+the displacement bound for valid masks, but exceed the volume budget.
+At 0.5 the response point disconnects. See the
+[screen](benchmarks/displacement-constraint-cantilever-2d.md#realized-displacement-and-volume).
+
+
 **December 24 checkpoint — Stage 8.F.4 clean release slice.** A fresh
 checkout at `74dcb26a` built both release targets serially under 4 GiB.
 All eight commands passed the numerical audit. The high-cost 3D run
