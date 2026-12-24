@@ -1,0 +1,13 @@
+{
+  "history_rows": 301,
+  "scaled_history_gaps": {
+    "volume_fraction": 2.9949376312288223e-12,
+    "displacement_projection": 8.324595555300227e-11,
+    "compliance": 6.594755328940883e-11
+  },
+  "max_true_residual": 6.808085048650316e-13,
+  "serial_solve_count": 602,
+  "cuda_solve_count": 602,
+  "serial_final_objective": 7.489109939779976,
+  "cuda_final_objective": 7.489109939786343
+}

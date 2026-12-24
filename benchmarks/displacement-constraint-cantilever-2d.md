@@ -102,3 +102,38 @@ python3 benchmarks/check_displacement_constraint.py \
 ```
 
 The intermediate stages can be audited with `--allow-infeasible`.
+
+## 64×32 active-bound refinement
+
+The 32×16 Serial raw design was transferred to 64×32 by bilinear
+interpolation at cell centers, with nearest extension at the boundary.
+The transfer preserves physical geometry and is independently reproducible.
+The transferred field initially gives compliance 7.65123 and displacement
+26.54522. A 0.2-move stage restores the bound, followed by matched
+Serial/CUDA runs with move 0.005 and a 300-update cap.
+
+| Mesh | Serial compliance | Serial displacement | Stop |
+|---|---:|---:|---|
+| 32×16 | 7.44452661 | 26.0000014 | 300-update cap |
+| 64×32 | 7.48910994 | 25.9999999993 | 300-update cap |
+
+The compliance rises by 0.599% across these separately optimized fields.
+The CUDA 64×32 result agrees with Serial to within 8.33e−11 scaled
+displacement history error. Independent Q1 checks pass. Both meshes
+meet the active bound within the reference tolerance. Two meshes and
+capped updates leave stationarity and mesh independence open.
+
+The [archive](../docs/assets/data/displacement-active-20261224/mesh64/)
+contains the stages and checks. Reproduce the transfer with:
+
+```sh
+d=docs/assets/data/displacement-active-20261224
+python3 benchmarks/transfer_displacement_design.py \
+  cases/displacement-active-stage3.json \
+  "$d/stage3-serial/displacement-active-stage3.design.json" \
+  cases/displacement-active-64x32.json /tmp/transferred.json
+cmp "$d/inputs/transferred-64x32.design.json" /tmp/transferred.json
+```
+
+The 64×32 stage-1 case starts from the transferred field. The final case
+uses the archived Serial stage-1 design for both backends.

@@ -1510,6 +1510,13 @@ and mesh qualification remain open. Intermediate stages are infeasible
 or fail parity. See the [report](benchmarks/displacement-constraint-cantilever-2d.md)
 and [archive](docs/assets/data/displacement-active-20261224/).
 
+**December 24 checkpoint — Stage 8.B.7 refinement.** A verified
+cell-center transfer and staged MMA restart extend the active displacement
+bound to 64×32. Independent Q1 checks and backend parity pass. Compliance
+is 7.48911 versus 7.44453 at 32×16, a 0.599% increase. Both final runs
+hit the update cap. Stationarity and mesh independence remain open.
+See the [report](benchmarks/displacement-constraint-cantilever-2d.md).
+
 **Historical stress-problem candidate, December 15.** The [corrected 2D study](benchmarks/l-bracket-filtered-stress.md) and [3D sharp replay](benchmarks/l-bracket-3d-case-realization.md) supersede the optimization and realization status in this entry.
 
 The user identified the 2D and 3D

@@ -61,8 +61,8 @@
       "sha256": "1a049f952426537e9c1d14e9ce4f0cf61921e656a88f125408c0c735a38a8048"
     },
     "benchmarks/displacement-constraint-cantilever-2d.md": {
-      "bytes": 5907,
-      "sha256": "01ac9e7eed890b8ecfbb4ddfd2faf552e0e39eb25420b173e14af76fc70ebefd"
+      "bytes": 7499,
+      "sha256": "443a082a753a8bce26ad052fdc23b4326a4ff551fb1c7bf402ed4904a4459275"
     },
     "benchmarks/elasticity-interface-evolution.md": {
       "bytes": 3251,

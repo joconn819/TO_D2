@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "physics": "elasticity",
+  "formulation": "NAND",
+  "initial_objective": 7.4891882115132278,
+  "final_objective": 7.4891099397799756,
+  "volume_fraction": 0.39999999999545721,
+  "optimization_dofs": 4290,
+  "filter_neighbor_count": 335396,
+  "filter_storage": "csr",
+  "iterations": 300,
+  "stop_reason": "iteration_limit",
+  "load_case_aggregation": "weighted_sum",
+  "load_case_responses": [
+    {"name": "default", "weight": 1, "initial_compliance": 7.4891882115132278, "final_compliance": 7.4891099397799756}
+  ],
+  "response_constraints": [{"type": "displacement_projection", "initial": 25.999997795927591, "final": 25.999999999304471, "normalized_final_residual": -1.1592149462558155e-11, "upper_bound": 26, "scale": 60}]
+}

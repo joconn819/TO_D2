@@ -1,0 +1,23 @@
+	Command being timed: "python3 tools/topd2.py run cases/displacement-active-64x32-stage1.json --executable build/repo-serial/projection-bin/topd2 --backend serial --output-dir /tmp/displacement-64/stage1 --no-realization"
+	User time (seconds): 34.17
+	System time (seconds): 2.16
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:36.43
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 79916
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 1048690
+	Voluntary context switches: 559
+	Involuntary context switches: 371
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
