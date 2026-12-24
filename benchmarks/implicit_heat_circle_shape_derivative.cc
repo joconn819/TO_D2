@@ -1,3 +1,4 @@
+#include "../Geometry/BilinearCutQ1ComplianceGradient2D.hpp"
 #include "../Geometry/BilinearCutAreaGradient2D.hpp"
 #include "../Geometry/LevelSetReinitialization2D.hpp"
 #include "../Geometry/SampledLevelSet2D.hpp"
@@ -63,7 +64,7 @@ int main(const int argc, char **argv)
 
   // Differentiate the assembled discrete operator in one fixed-topology
   // direction. This includes cut quadrature, Nitsche and ghost terms.
-  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal" || std::string(argv[4]) == "descent" || std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve"))
+  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal" || std::string(argv[4]) == "descent" || std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve" || std::string(argv[4]) == "compare"))
     {
       const auto samples = make_samples(radius);
       const auto base = solve_samples(samples);
@@ -118,7 +119,7 @@ int main(const int argc, char **argv)
         return value;
       };
       const double adjoint = (contract(plus) - contract(minus))/(2*epsilon);
-      if (std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve")
+      if (std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve" || std::string(argv[4]) == "compare")
         {
           if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 nodes per axis");
           auto values = samples;
@@ -153,6 +154,33 @@ int main(const int argc, char **argv)
                       if (std::abs(exact.area-base.inside_area) > 1e-5 || gradient_gap > 2e-4)
                         return 1;
                 }
+              if (iteration == 0)
+                {
+                  std::vector<dealii::Point<2>> points;
+                  for (unsigned int j=0;j<ny;++j)
+                    for (unsigned int i=0;i<nx;++i)
+                      points.emplace_back(x_min+hx*i,y_min+hy*j);
+                  auto nodal_state = sample_implicit_heat_density_state_2d(
+                    topd2::geometry::SampledLevelSet2D(x_min,x_max,y_min,y_max,nx,ny,values),
+                    current,points);
+                  for (double &value : nodal_state) if (!std::isfinite(value)) value=0.;
+                  const double conductivity = minimum_conductivity_ratio +
+                    (1.-minimum_conductivity_ratio)*std::pow(density_value,3.);
+                  const auto analytic = topd2::geometry::bilinear_grid_heat_compliance_gradient_2d(
+                    topd2::geometry::SampledLevelSet2D(x_min,x_max,y_min,y_max,nx,ny,values),
+                    nodal_state,source,conductivity,conductivity*nitsche_penalty/std::min(hx,hy));
+                  double gap=0., scale=0.;
+                  for (std::size_t k=0;k<analytic.size();++k)
+                    {
+                      gap=std::max(gap,std::abs(analytic[k]-derivatives[k][0]));
+                      scale=std::max(scale,std::abs(derivatives[k][0]));
+                    }
+                  std::cout << std::setprecision(12) << "bilinear_compliance_gap=" << gap
+                            << " relative=" << gap/std::max(scale,1e-30) << '\n';
+                  if (!std::isfinite(gap) || gap/std::max(scale,1e-30) > .05)
+                    return 1;
+                }
+              if (std::string(argv[4]) == "compare") return 0;
               double margin = 1.;
               for (double value : values) margin = std::min(margin,std::abs(value));
               auto next = discrete_shape_area_descent(values,derivatives,base.inside_area,

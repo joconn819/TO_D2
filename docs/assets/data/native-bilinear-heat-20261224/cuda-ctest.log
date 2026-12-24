@@ -1,0 +1,54 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-cuda
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 95
+    Start 95: implicit_heat_bilinear_comparison_17
+
+95: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "compare"
+95: Working Directory: /home/justin/TO_D2/build/repo-cuda
+95: Environment variable modifications: 
+95:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+95:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+95: Test timeout computed to be: 300
+95: bilinear_area_gap=7.13375648997e-07 area_gradient_gap=4.3940625713e-05
+95: bilinear_compliance_gap=0.00866850341038 relative=0.0163709787918
+1/3 Test #95: implicit_heat_bilinear_comparison_17 ...   Passed    0.58 sec
+test 96
+    Start 96: implicit_heat_bilinear_comparison_25
+
+96: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "25" "10" "0.5" "compare"
+96: Working Directory: /home/justin/TO_D2/build/repo-cuda
+96: Environment variable modifications: 
+96:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+96:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+96: Test timeout computed to be: 300
+96: bilinear_area_gap=1.23813436392e-07 area_gradient_gap=1.52580433056e-05
+96: bilinear_compliance_gap=0.00383969315466 relative=0.010986938792
+2/3 Test #96: implicit_heat_bilinear_comparison_25 ...   Passed    0.91 sec
+test 97
+    Start 97: implicit_heat_bilinear_comparison_33
+
+97: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "33" "10" "0.5" "compare"
+97: Working Directory: /home/justin/TO_D2/build/repo-cuda
+97: Environment variable modifications: 
+97:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+97:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+97: Test timeout computed to be: 300
+97: bilinear_area_gap=4.72820431696e-08 area_gradient_gap=1.27231168613e-05
+97: bilinear_compliance_gap=0.00299196994825 relative=0.0111335915316
+3/3 Test #97: implicit_heat_bilinear_comparison_33 ...   Passed    1.35 sec
+
+The following tests passed:
+	implicit_heat_bilinear_comparison_17
+	implicit_heat_bilinear_comparison_25
+	implicit_heat_bilinear_comparison_33
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   2.86 sec

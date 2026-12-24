@@ -117,8 +117,8 @@
       "sha256": "652436c8c1fbb4c3886b69232a1ae7d0ccbda8760e961b5806a5dfa0427cd1c6"
     },
     "benchmarks/implicit-heat-discrete-shape.md": {
-      "bytes": 7832,
-      "sha256": "8b46c47de662c295d1dc403ded4ebf40069e539d17fd9f04674d0c6b44484821"
+      "bytes": 8615,
+      "sha256": "1498258efbdb7a78c6e468eb5674060fa93b70f54f732db275768279f6d92a38"
     },
     "benchmarks/implicit-heat-method-comparison.md": {
       "bytes": 1333,
@@ -6432,6 +6432,14 @@
       "bytes": 7114,
       "sha256": "fba9f40f328e21422241dfa48037f3f4078544f8ccda09da37c9095342185ec7"
     },
+    "docs/assets/data/native-bilinear-heat-20261224/cuda-ctest.log": {
+      "bytes": 2864,
+      "sha256": "e55c4102fb80cae6a7789b0df2b992cf1cdaa30fcd4871955bfa323e11b7d05b"
+    },
+    "docs/assets/data/native-bilinear-heat-20261224/serial-ctest.log": {
+      "bytes": 2535,
+      "sha256": "66a1b33da2cb4fe3409a275a08e6635fb22e3fd954f9d15707851b2f42e1bb13"
+    },
     "docs/assets/data/optimizer-family-filtered-20261216/16x8-beso/16x8-beso.csv": {
       "bytes": 2736,
       "sha256": "758d6d3089fa6df0b259198aa4189fdf14f9239b1f019c9838a30522ac9a1b93"
@@ -10306,5 +10314,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "877b9b4b9858272812a74114d06b4cae62d8613a598229d2e9a66b94e8d5e0ad"
+  "spec_sha256": "da25e4ff317cff918e3c233a2cac391af9e6f6fe09ce2de95057dc4c0fc5b0ca"
 }

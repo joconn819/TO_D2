@@ -757,6 +757,11 @@ if(BUILD_TESTING)
   add_test(NAME implicit_heat_reinitialized_evolution
     COMMAND implicit_heat_circle_shape_derivative 17 10 0.5 evolve)
   set_tests_properties(implicit_heat_reinitialized_evolution PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
+  foreach(nodes 17 25 33)
+    add_test(NAME implicit_heat_bilinear_comparison_${nodes}
+      COMMAND implicit_heat_circle_shape_derivative ${nodes} 10 0.5 compare)
+    set_tests_properties(implicit_heat_bilinear_comparison_${nodes} PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
+  endforeach()
   add_executable(test_implicit_heat2d
     tests/test_implicit_heat2d.cc Models/ImplicitHeat2D.cc
     Models/ImplicitHeatSAND2D.cc Optimizers/SparseUMFPACKKKT.cc)

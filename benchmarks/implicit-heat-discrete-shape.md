@@ -157,3 +157,18 @@ This verifies the bilinear-contour formulation. Native deal.II
 quadrature and changing ghost faces still require separate validation.
 [The four focused tests](../docs/assets/data/bilinear-compliance-gradient-20261224/)
 pass on both builds.
+
+## Heat bilinear versus native gradient screen
+
+The `compare` mode samples the native Q1 state onto grid nodes and
+compares the bilinear-contour compliance gradient with centered native
+operator-adjoint differences. It uses the same constant conductivity,
+source and Nitsche coefficient. Fixed ghost faces have zero direction.
+
+At 17, 25 and 33 nodes the maximum gradient gaps divided by the maximum
+native gradient are 1.64%, 1.10% and 1.11%. Both builds agree on the
+screen. This is a measured discrepancy between continuum-contour
+integration and native quadrature. The screen does not qualify the
+analytic gradient as an exact derivative of the native assembly.
+[Logs](../docs/assets/data/native-bilinear-heat-20261224/) record the
+three resolutions and the 5% screening limit.
