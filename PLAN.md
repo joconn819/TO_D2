@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 bilinear compliance.** [Combined analytic gradients](benchmarks/implicit-heat-discrete-shape.md) match independent heat and elastic re-solves for a curved-cut Q1 cell. Native quadrature and changing ghost faces remain open.
+
 **Stage 7 bilinear boundary derivatives.** [Heat and elastic Nitsche energy directions](benchmarks/implicit-heat-discrete-shape.md) pass independent contour checks. Local compliance contributions are available with fixed ghost faces. Native quadrature differentiation remains open.
 
 **Stage 7 bilinear volume energy.** [Heat and elastic Q1 volume-energy directions](benchmarks/implicit-heat-discrete-shape.md) pass independent integration checks. Boundary and native quadrature derivatives remain open.

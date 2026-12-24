@@ -1279,6 +1279,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^bilinear_cut_boundary_gradient2d$' -V",
       "limits": "Fixed state and resolved contour; homogeneous Nitsche data; fixed ghost faces",
       "source_revision": "bilinear boundary and local compliance directions in this change"
+    },
+    {
+      "run_id": "bilinear-compliance-gradient-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-discrete-shape.md",
+      "artifacts": "docs/assets/data/bilinear-compliance-gradient-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R '^bilinear_cut_(compliance|boundary|q1_volume|area)_gradient2d$' -V",
+      "limits": "One resolved bilinear cell; constant volume load; homogeneous Nitsche data",
+      "source_revision": "independent bilinear compliance re-solve in this change"
     }
   ]
 }

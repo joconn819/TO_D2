@@ -142,3 +142,16 @@ quadrature still have different discretizations. Changing ghost faces
 and nonhomogeneous data remain open.
 [Focused logs](../docs/assets/data/bilinear-boundary-gradient-20261224/)
 record both builds.
+
+## Solved bilinear compliance check
+
+An independently assembled curved-cut Q1 cell verifies the combined
+heat and plane-stress compliance gradients. The test re-solves the
+systems at each perturbed node. The maximum absolute discrepancy is
+1.40e−10. The cell uses constant volume loads, homogeneous symmetric
+Nitsche conditions and a resolved bilinear contour.
+
+This verifies the bilinear-contour formulation. Native deal.II
+quadrature and changing ghost faces still require separate validation.
+[The four focused tests](../docs/assets/data/bilinear-compliance-gradient-20261224/)
+pass on both builds.

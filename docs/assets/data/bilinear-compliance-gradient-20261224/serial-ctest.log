@@ -1,0 +1,59 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-serial
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 68
+    Start 68: bilinear_cut_compliance_gradient2d
+
+68: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/test_bilinear_cut_compliance_gradient2d
+68: Working Directory: /home/justin/TO_D2/build/repo-serial
+68: Environment variable modifications: 
+68:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+68: Test timeout computed to be: 1500
+68: bilinear solved compliance gradient maximum error=1.40368e-10
+1/4 Test #68: bilinear_cut_compliance_gradient2d ...   Passed    0.01 sec
+test 69
+    Start 69: bilinear_cut_boundary_gradient2d
+
+69: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/test_bilinear_cut_boundary_gradient2d
+69: Working Directory: /home/justin/TO_D2/build/repo-serial
+69: Environment variable modifications: 
+69:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+69: Test timeout computed to be: 1500
+69: bilinear Nitsche energy gradient maximum error=7.84993e-10
+2/4 Test #69: bilinear_cut_boundary_gradient2d .....   Passed    0.00 sec
+test 70
+    Start 70: bilinear_cut_q1_volume_gradient2d
+
+70: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/test_bilinear_cut_q1_volume_gradient2d
+70: Working Directory: /home/justin/TO_D2/build/repo-serial
+70: Environment variable modifications: 
+70:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+70: Test timeout computed to be: 1500
+70: bilinear volume energy gradient maximum error=1.18666e-09
+3/4 Test #70: bilinear_cut_q1_volume_gradient2d ....   Passed    0.00 sec
+test 71
+    Start 71: bilinear_cut_area_gradient2d
+
+71: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/test_bilinear_cut_area_gradient2d
+71: Working Directory: /home/justin/TO_D2/build/repo-serial
+71: Environment variable modifications: 
+71:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+71: Test timeout computed to be: 1500
+71: bilinear area gradient maximum absolute error=6.57702e-11
+4/4 Test #71: bilinear_cut_area_gradient2d .........   Passed    0.00 sec
+
+The following tests passed:
+	bilinear_cut_compliance_gradient2d
+	bilinear_cut_boundary_gradient2d
+	bilinear_cut_q1_volume_gradient2d
+	bilinear_cut_area_gradient2d
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   0.03 sec

@@ -1,0 +1,63 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-cuda
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 85
+    Start 85: bilinear_cut_compliance_gradient2d
+
+85: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/test_bilinear_cut_compliance_gradient2d
+85: Working Directory: /home/justin/TO_D2/build/repo-cuda
+85: Environment variable modifications: 
+85:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+85:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+85: Test timeout computed to be: 1500
+85: bilinear solved compliance gradient maximum error=1.40368e-10
+1/4 Test #85: bilinear_cut_compliance_gradient2d ...   Passed    0.23 sec
+test 86
+    Start 86: bilinear_cut_boundary_gradient2d
+
+86: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/test_bilinear_cut_boundary_gradient2d
+86: Working Directory: /home/justin/TO_D2/build/repo-cuda
+86: Environment variable modifications: 
+86:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+86:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+86: Test timeout computed to be: 1500
+86: bilinear Nitsche energy gradient maximum error=7.84993e-10
+2/4 Test #86: bilinear_cut_boundary_gradient2d .....   Passed    0.01 sec
+test 87
+    Start 87: bilinear_cut_q1_volume_gradient2d
+
+87: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/test_bilinear_cut_q1_volume_gradient2d
+87: Working Directory: /home/justin/TO_D2/build/repo-cuda
+87: Environment variable modifications: 
+87:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+87:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+87: Test timeout computed to be: 1500
+87: bilinear volume energy gradient maximum error=1.18666e-09
+3/4 Test #87: bilinear_cut_q1_volume_gradient2d ....   Passed    0.01 sec
+test 88
+    Start 88: bilinear_cut_area_gradient2d
+
+88: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/test_bilinear_cut_area_gradient2d
+88: Working Directory: /home/justin/TO_D2/build/repo-cuda
+88: Environment variable modifications: 
+88:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+88:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+88: Test timeout computed to be: 1500
+88: bilinear area gradient maximum absolute error=6.57702e-11
+4/4 Test #88: bilinear_cut_area_gradient2d .........   Passed    0.00 sec
+
+The following tests passed:
+	bilinear_cut_compliance_gradient2d
+	bilinear_cut_boundary_gradient2d
+	bilinear_cut_q1_volume_gradient2d
+	bilinear_cut_area_gradient2d
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   0.27 sec
