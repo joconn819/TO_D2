@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**3D KKT volume safeguard.** [Repeated reference starts](benchmarks/bracket-3d-slsqp-reference.md) pass independent checks with volume-corrected trials. Both objectives reach the 20-update cap above stationarity tolerance.
+
 **2D reference-start KKT stop.** [Volume-corrected trials](benchmarks/bracket-extended-stress.md) allow both builds to reach the native 1e−4 KKT tolerance in nine updates from the SLSQP reference. Uniform starts remain iteration-limited.
 
 **Native 2D KKT stopping.** [The 100-update checks](benchmarks/bracket-extended-stress.md) pass independent sampled bounds and focused tests. Both stress objectives reach the cap at tolerance 1e−4. Native stationarity convergence remains open.

@@ -114,3 +114,19 @@ OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_kkt_stop.py \
 
 The [KKT archive](../docs/assets/data/bracket-kkt-stop-20261224/)
 contains native results, independent reassembly and focused test logs.
+
+## Volume-corrected KKT trials
+
+The 3D KKT-enabled line search scales trial raw densities toward 0.001
+when their linear filtered volume exceeds the target. A 1e−13 margin
+keeps the trial within the volume bound. The default path remains unchanged.
+
+The repeated 20-update reference starts reach the iteration cap.
+Normalized stationarity is 0.22923 for maximum principal and 0.15106
+for minimum principal. Density gaps are 2.88e−12 and 1.61e−12.
+Independent reassembly passes the existing normalized stress tolerance.
+The correction does not establish stationarity convergence.
+
+The [corrected archive](../docs/assets/data/bracket-3d-kkt-volume-correction-20261224/)
+contains the histories and audit. Both builds pass the focused volume
+correction test.

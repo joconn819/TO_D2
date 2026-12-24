@@ -36,6 +36,13 @@ int main(int argc, char **argv)
       if (!strict_kkt.kkt || strict_kkt.kkt->converged ||
           strict_kkt.stop_reason != "iteration_limit")
         throw std::runtime_error("strict KKT diagnostic failed");
+      options.maximum_iterations = 2;
+      const auto corrected = topd2::optimize_l_bracket_stress_3d(options);
+      if (corrected.history.size() != 3)
+        throw std::runtime_error("KKT volume correction did not advance");
+      for (const auto &row : corrected.history)
+        if (row.volume > options.volume_fraction + 1e-12)
+          throw std::runtime_error("KKT trial exceeded the volume bound");
       options.stationarity_tolerance = 0.;
       options.maximum_iterations = argc > 1 ? std::stoul(argv[1]) : 20;
       if (progress.size() != result.history.size() ||

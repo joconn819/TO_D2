@@ -195,6 +195,23 @@ namespace topd2
             for (std::size_t i = 0; i < count; ++i)
               {
                 trial(i) = design(i) + step * (updated(i)-design(i));
+              }
+            if (options.stationarity_tolerance > 0.)
+              {
+                // The filtered volume is linear in the raw design.
+                double trial_volume = 0.;
+                for (std::size_t i = 0; i < count; ++i)
+                  trial_volume += volume(i) * trial(i);
+                const double target = options.volume_fraction - 1e-13;
+                if (trial_volume > target && target > .001)
+                  {
+                    const double fraction = (target-.001)/(trial_volume-.001);
+                    for (std::size_t i = 0; i < count; ++i)
+                      trial(i) = .001 + fraction * (trial(i)-.001);
+                  }
+              }
+            for (std::size_t i = 0; i < count; ++i)
+              {
                 change = std::max(change, std::abs(trial(i)-design(i)));
               }
             filter.apply_density(trial, density, .001, 1.);
