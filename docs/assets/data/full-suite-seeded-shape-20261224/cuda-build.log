@@ -1,0 +1,152 @@
+[  1%] Building CXX object CMakeFiles/topd2.dir/App/main.cc.o
+/home/justin/TO_D2/App/main.cc: In function ‘std::vector<topd2::ElasticityLoadCase3D> _GLOBAL__N__fb1e0375_7_main_cc_main::elasticity_load_cases_3d(const std::unordered_map<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> >&)’:
+/home/justin/TO_D2/App/main.cc:1939:21: warning: missing initializer for member ‘topd2::ElasticityLoadCase3D::body_force’ [-Wmissing-field-initializers]
+ 1939 |         load_cases.push_back({item.get<std::string>("name"),
+      |         ~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                                                                                                                                                                                      
+[  2%] Building CXX object CMakeFiles/topd2.dir/Models/ElasticitySANDOptimization.cc.o
+[  3%] Building CXX object CMakeFiles/topd2.dir/Models/ImplicitElasticity2D.cc.o
+[  4%] Building CXX object CMakeFiles/topd2.dir/Models/ImplicitHeat2D.cc.o
+[  4%] Building CXX object CMakeFiles/topd2.dir/Models/ImplicitHeatNested2D.cc.o
+[  5%] Building CXX object CMakeFiles/topd2.dir/Models/ImplicitHeatSAND2D.cc.o
+[  6%] Linking CXX executable projection-bin/topd2
+[ 15%] Built target topd2
+[ 15%] Linking CXX executable projection-bin/kkt_snapshot_replay
+[ 16%] Built target kkt_snapshot_replay
+[ 16%] Building CXX object CMakeFiles/conformal_ellipse_heat_convergence.dir/Models/ImplicitHeat2D.cc.o
+[ 16%] Building CXX object CMakeFiles/conformal_ellipse_heat_convergence.dir/benchmarks/conformal_ellipse_heat_convergence.cc.o
+[ 17%] Linking CXX executable projection-bin/conformal_ellipse_heat_convergence
+[ 18%] Built target conformal_ellipse_heat_convergence
+[ 18%] Linking CXX executable projection-bin/implicit_heat_circle_shape_derivative
+[ 20%] Built target implicit_heat_circle_shape_derivative
+[ 21%] Linking CXX executable projection-bin/implicit_heat_holes_conformal
+[ 21%] Built target implicit_heat_holes_conformal
+[ 22%] Linking CXX executable projection-bin/implicit_elasticity_holes_conformal
+[ 22%] Built target implicit_elasticity_holes_conformal
+[ 23%] Building CXX object CMakeFiles/implicit_heat_interface_evolution.dir/Models/ImplicitHeat2D.cc.o
+[ 23%] Building CXX object CMakeFiles/implicit_heat_interface_evolution.dir/benchmarks/implicit_heat_interface_evolution.cc.o
+[ 24%] Linking CXX executable projection-bin/implicit_heat_interface_evolution
+[ 24%] Built target implicit_heat_interface_evolution
+[ 25%] Linking CXX executable projection-bin/implicit_heat_holes_evolution
+[ 26%] Built target implicit_heat_holes_evolution
+[ 27%] Linking CXX executable projection-bin/implicit_elasticity_interface_evolution
+[ 28%] Built target implicit_elasticity_interface_evolution
+[ 29%] Building CXX object CMakeFiles/implicit_elasticity_nested_nand.dir/Models/ImplicitElasticity2D.cc.o
+[ 29%] Building CXX object CMakeFiles/implicit_elasticity_nested_nand.dir/benchmarks/implicit_elasticity_nested_nand.cc.o
+[ 29%] Linking CXX executable projection-bin/implicit_elasticity_nested_nand
+[ 29%] Built target implicit_elasticity_nested_nand
+[ 29%] Building CXX object CMakeFiles/implicit_heat_nested_nand.dir/Models/ImplicitHeat2D.cc.o
+[ 30%] Building CXX object CMakeFiles/implicit_heat_nested_nand.dir/Models/ImplicitHeatNested2D.cc.o
+[ 31%] Building CXX object CMakeFiles/implicit_heat_nested_nand.dir/benchmarks/implicit_heat_nested_nand.cc.o
+[ 32%] Linking CXX executable projection-bin/implicit_heat_nested_nand
+[ 32%] Built target implicit_heat_nested_nand
+[ 33%] Building CXX object CMakeFiles/implicit_heat_method_comparison.dir/Models/ImplicitHeat2D.cc.o
+[ 33%] Building CXX object CMakeFiles/implicit_heat_method_comparison.dir/Models/ImplicitHeatNested2D.cc.o
+[ 34%] Building CXX object CMakeFiles/implicit_heat_method_comparison.dir/Models/ImplicitHeatSAND2D.cc.o
+[ 34%] Building CXX object CMakeFiles/implicit_heat_method_comparison.dir/benchmarks/implicit_heat_method_comparison.cc.o
+[ 34%] Linking CXX executable projection-bin/implicit_heat_method_comparison
+[ 35%] Built target implicit_heat_method_comparison
+[ 36%] Building CXX object CMakeFiles/implicit_heat_density_transfer.dir/Models/ImplicitHeat2D.cc.o
+[ 36%] Building CXX object CMakeFiles/implicit_heat_density_transfer.dir/benchmarks/implicit_heat_density_transfer.cc.o
+[ 37%] Linking CXX executable projection-bin/implicit_heat_density_transfer
+[ 37%] Built target implicit_heat_density_transfer
+[ 38%] Building CXX object CMakeFiles/implicit_heat_sampled_conformal_comparison.dir/Models/ImplicitHeat2D.cc.o
+[ 38%] Building CXX object CMakeFiles/implicit_heat_sampled_conformal_comparison.dir/benchmarks/implicit_heat_sampled_conformal_comparison.cc.o
+[ 39%] Linking CXX executable projection-bin/implicit_heat_sampled_conformal_comparison
+[ 39%] Built target implicit_heat_sampled_conformal_comparison
+[ 39%] Building CXX object CMakeFiles/implicit_heat_cut_refinement.dir/Models/ImplicitHeat2D.cc.o
+[ 40%] Building CXX object CMakeFiles/implicit_heat_cut_refinement.dir/benchmarks/implicit_heat_cut_refinement.cc.o
+[ 41%] Linking CXX executable projection-bin/implicit_heat_cut_refinement
+[ 41%] Built target implicit_heat_cut_refinement
+[ 41%] Linking CXX executable projection-bin/portable_heat_q1
+[ 42%] Built target portable_heat_q1
+[ 42%] Linking CXX executable projection-bin/portable_elasticity_q1
+[ 43%] Built target portable_elasticity_q1
+[ 43%] Linking CXX executable projection-bin/test_original_inequality_kkt
+[ 44%] Built target test_original_inequality_kkt
+[ 44%] Linking CXX executable projection-bin/test_elasticity_mbb
+[ 46%] Built target test_elasticity_mbb
+[ 46%] Linking CXX executable projection-bin/test_elasticity_gmsh_solid_reanalysis
+[ 48%] Built target test_elasticity_gmsh_solid_reanalysis
+[ 48%] Linking CXX executable projection-bin/test_linear_solver_warm_start
+[ 49%] Built target test_linear_solver_warm_start
+[ 49%] Linking CXX executable projection-bin/test_l_bracket_stress_3d_optimization
+[ 51%] Built target test_l_bracket_stress_3d_optimization
+[ 52%] Linking CXX executable projection-bin/test_l_bracket_stress_3d
+[ 53%] Built target test_l_bracket_stress_3d
+[ 54%] Linking CXX executable projection-bin/test_gmsh_l_bracket_stress
+[ 55%] Built target test_gmsh_l_bracket_stress
+[ 55%] Linking CXX executable projection-bin/test_elasticity_multigrid_3d
+[ 56%] Built target test_elasticity_multigrid_3d
+[ 57%] Linking CXX executable projection-bin/test_local_heat_transfer
+[ 58%] Built target test_local_heat_transfer
+[ 58%] Linking CXX executable projection-bin/test_local_heat_transfer_3d
+[ 59%] Built target test_local_heat_transfer_3d
+[ 59%] Linking CXX executable projection-bin/test_local_elasticity_transfer_3d
+[ 60%] Built target test_local_elasticity_transfer_3d
+[ 61%] Linking CXX executable projection-bin/test_local_elasticity_transfer
+[ 62%] Built target test_local_elasticity_transfer
+[ 62%] Linking CXX executable projection-bin/test_heat_optimization
+[ 64%] Built target test_heat_optimization
+[ 65%] Linking CXX executable projection-bin/test_dense_equality_sqp
+[ 66%] Built target test_dense_equality_sqp
+[ 66%] Linking CXX executable projection-bin/test_implicit_circle2d
+[ 67%] Built target test_implicit_circle2d
+[ 67%] Linking CXX executable projection-bin/test_sampled_level_set2d
+[ 68%] Built target test_sampled_level_set2d
+[ 68%] Linking CXX executable projection-bin/test_cut_cell2d
+[ 69%] Built target test_cut_cell2d
+[ 69%] Linking CXX executable projection-bin/test_cut_cell_variation2d
+[ 70%] Built target test_cut_cell_variation2d
+[ 70%] Linking CXX executable projection-bin/test_cut_polygon_q1_variation2d
+[ 71%] Built target test_cut_polygon_q1_variation2d
+[ 71%] Linking CXX executable projection-bin/test_cut_polygon_heat_adjoint2d
+[ 72%] Built target test_cut_polygon_heat_adjoint2d
+[ 72%] Linking CXX executable projection-bin/test_cut_polygon_elastic_adjoint2d
+[ 73%] Built target test_cut_polygon_elastic_adjoint2d
+[ 73%] Linking CXX executable projection-bin/test_levelset_hole_seeding2d
+[ 74%] Built target test_levelset_hole_seeding2d
+[ 74%] Linking CXX executable projection-bin/test_levelset_reinitialization2d
+[ 75%] Built target test_levelset_reinitialization2d
+[ 75%] Linking CXX executable projection-bin/test_levelset_evolution2d
+[ 76%] Built target test_levelset_evolution2d
+[ 77%] Building CXX object CMakeFiles/test_levelset_translation2d.dir/tests/test_levelset_translation2d.cc.o
+[ 77%] Linking CXX executable projection-bin/test_levelset_translation2d
+[ 77%] Built target test_levelset_translation2d
+[ 77%] Linking CXX executable projection-bin/test_bilinear_cut_compliance_gradient2d
+[ 78%] Built target test_bilinear_cut_compliance_gradient2d
+[ 79%] Building CXX object CMakeFiles/test_bilinear_cut_boundary_gradient2d.dir/tests/test_bilinear_cut_boundary_gradient2d.cc.o
+[ 79%] Linking CXX executable projection-bin/test_bilinear_cut_boundary_gradient2d
+[ 79%] Built target test_bilinear_cut_boundary_gradient2d
+[ 79%] Linking CXX executable projection-bin/test_bilinear_cut_q1_volume_gradient2d
+[ 80%] Built target test_bilinear_cut_q1_volume_gradient2d
+[ 80%] Linking CXX executable projection-bin/test_bilinear_cut_area_gradient2d
+[ 81%] Built target test_bilinear_cut_area_gradient2d
+[ 81%] Linking CXX executable projection-bin/test_polygon_area_derivative2d
+[ 82%] Built target test_polygon_area_derivative2d
+[ 82%] Building CXX object CMakeFiles/test_implicit_heat2d.dir/Models/ImplicitHeat2D.cc.o
+[ 83%] Building CXX object CMakeFiles/test_implicit_heat2d.dir/Models/ImplicitHeatSAND2D.cc.o
+[ 84%] Building CXX object CMakeFiles/test_implicit_heat2d.dir/tests/test_implicit_heat2d.cc.o
+[ 85%] Linking CXX executable projection-bin/test_implicit_heat2d
+[ 85%] Built target test_implicit_heat2d
+[ 86%] Building CXX object CMakeFiles/test_conformal_ellipse_heat2d.dir/Models/ImplicitHeat2D.cc.o
+[ 87%] Building CXX object CMakeFiles/test_conformal_ellipse_heat2d.dir/tests/test_conformal_ellipse_heat2d.cc.o
+[ 87%] Linking CXX executable projection-bin/test_conformal_ellipse_heat2d
+[ 87%] Built target test_conformal_ellipse_heat2d
+[ 87%] Building CXX object CMakeFiles/test_implicit_elasticity2d.dir/Models/ImplicitElasticity2D.cc.o
+[ 88%] Building CXX object CMakeFiles/test_implicit_elasticity2d.dir/Models/ImplicitHeat2D.cc.o
+[ 89%] Building CXX object CMakeFiles/test_implicit_elasticity2d.dir/tests/test_implicit_elasticity2d.cc.o
+[ 89%] Linking CXX executable projection-bin/test_implicit_elasticity2d
+[ 89%] Built target test_implicit_elasticity2d
+[ 90%] Linking CXX executable projection-bin/test_elasticity_sand
+[ 91%] Built target test_elasticity_sand
+[ 92%] Building CXX object CMakeFiles/test_elasticity_sand_optimization_callbacks.dir/Models/ElasticitySANDOptimization.cc.o
+[ 93%] Linking CXX executable projection-bin/test_elasticity_sand_optimization_callbacks
+[ 94%] Built target test_elasticity_sand_optimization_callbacks
+[ 95%] Linking CXX executable projection-bin/test_displacement_objective_3d
+[ 96%] Built target test_displacement_objective_3d
+[ 97%] Linking CXX executable projection-bin/test_elasticity_stress_gradient
+[ 98%] Built target test_elasticity_stress_gradient
+[ 99%] Linking CXX executable projection-bin/test_gcmma_update
+[ 99%] Built target test_gcmma_update
+[ 99%] Linking CXX executable projection-bin/test_nand_volume_adapters
+[100%] Built target test_nand_volume_adapters

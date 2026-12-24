@@ -1,0 +1,168 @@
+[  0%] Building CXX object CMakeFiles/topd2.dir/App/main.cc.o
+/home/justin/TO_D2/App/main.cc: In function ‘std::vector<topd2::ElasticityLoadCase3D> {anonymous}::elasticity_load_cases_3d(const std::unordered_map<std::__cxx11::basic_string<char>, std::__cxx11::basic_string<char> >&)’:
+/home/justin/TO_D2/App/main.cc:1939:29: warning: missing initializer for member ‘topd2::ElasticityLoadCase3D::body_force’ [-Wmissing-field-initializers]
+ 1939 |         load_cases.push_back({item.get<std::string>("name"),
+      |         ~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 1940 |                               item.get<double>("weight"),
+      |                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 1941 |                               item.get<double>("vertical_traction"),
+      |                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 1942 |                               {patch.get<double>("center_y"),
+      |                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 1943 |                                patch.get<double>("center_z"),
+      |                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 1944 |                                patch.get<double>("width_y"),
+      |                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 1945 |                                patch.get<double>("width_z")}});
+      |                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[  0%] Building CXX object CMakeFiles/topd2.dir/Models/ElasticitySANDOptimization.cc.o
+[  0%] Building CXX object CMakeFiles/topd2.dir/Models/ImplicitElasticity2D.cc.o
+[  0%] Building CXX object CMakeFiles/topd2.dir/Models/ImplicitHeat2D.cc.o
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc: In function ‘topd2::models::ImplicitHeatCircleResult2D topd2::models::{anonymous}::solve_implicit_heat_field_2d(const topd2::geometry::SampledLevelSet2D&, double, double, topd2::geometry::Point2D, double, unsigned int, double, double, const std::vector<double>&, const std::vector<unsigned int>&, const std::vector<std::pair<unsigned int, double> >&, const std::vector<std::pair<unsigned int, std::vector<double> > >&, const std::vector<double>*, double, double, double, bool, bool, topd2::models::ImplicitHeatPreconditioner2D, double, unsigned int, unsigned int)’:
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc:398:30: warning: unused variable ‘degree’ [-Wunused-variable]
+  398 |       constexpr unsigned int degree = 1;
+      |                              ^~~~~~
+[  1%] Building CXX object CMakeFiles/topd2.dir/Models/ImplicitHeatNested2D.cc.o
+[  1%] Building CXX object CMakeFiles/topd2.dir/Models/ImplicitHeatSAND2D.cc.o
+[  2%] Linking CXX executable projection-bin/topd2
+[ 14%] Built target topd2
+[ 15%] Built target kkt_snapshot_replay
+[ 16%] Building CXX object CMakeFiles/conformal_ellipse_heat_convergence.dir/Models/ImplicitHeat2D.cc.o
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc: In function ‘topd2::models::ImplicitHeatCircleResult2D topd2::models::{anonymous}::solve_implicit_heat_field_2d(const topd2::geometry::SampledLevelSet2D&, double, double, topd2::geometry::Point2D, double, unsigned int, double, double, const std::vector<double>&, const std::vector<unsigned int>&, const std::vector<std::pair<unsigned int, double> >&, const std::vector<std::pair<unsigned int, std::vector<double> > >&, const std::vector<double>*, double, double, double, bool, bool, topd2::models::ImplicitHeatPreconditioner2D, double, unsigned int, unsigned int)’:
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc:398:30: warning: unused variable ‘degree’ [-Wunused-variable]
+  398 |       constexpr unsigned int degree = 1;
+      |                              ^~~~~~
+[ 16%] Building CXX object CMakeFiles/conformal_ellipse_heat_convergence.dir/benchmarks/conformal_ellipse_heat_convergence.cc.o
+[ 16%] Linking CXX executable projection-bin/conformal_ellipse_heat_convergence
+[ 16%] Built target conformal_ellipse_heat_convergence
+[ 18%] Built target implicit_heat_circle_shape_derivative
+[ 19%] Built target implicit_heat_holes_conformal
+[ 20%] Built target implicit_elasticity_holes_conformal
+[ 20%] Building CXX object CMakeFiles/implicit_heat_interface_evolution.dir/Models/ImplicitHeat2D.cc.o
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc: In function ‘topd2::models::ImplicitHeatCircleResult2D topd2::models::{anonymous}::solve_implicit_heat_field_2d(const topd2::geometry::SampledLevelSet2D&, double, double, topd2::geometry::Point2D, double, unsigned int, double, double, const std::vector<double>&, const std::vector<unsigned int>&, const std::vector<std::pair<unsigned int, double> >&, const std::vector<std::pair<unsigned int, std::vector<double> > >&, const std::vector<double>*, double, double, double, bool, bool, topd2::models::ImplicitHeatPreconditioner2D, double, unsigned int, unsigned int)’:
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc:398:30: warning: unused variable ‘degree’ [-Wunused-variable]
+  398 |       constexpr unsigned int degree = 1;
+      |                              ^~~~~~
+[ 21%] Building CXX object CMakeFiles/implicit_heat_interface_evolution.dir/benchmarks/implicit_heat_interface_evolution.cc.o
+[ 21%] Linking CXX executable projection-bin/implicit_heat_interface_evolution
+[ 22%] Built target implicit_heat_interface_evolution
+[ 24%] Built target implicit_heat_holes_evolution
+[ 26%] Built target implicit_elasticity_interface_evolution
+[ 26%] Building CXX object CMakeFiles/implicit_elasticity_nested_nand.dir/Models/ImplicitElasticity2D.cc.o
+[ 27%] Building CXX object CMakeFiles/implicit_elasticity_nested_nand.dir/benchmarks/implicit_elasticity_nested_nand.cc.o
+[ 28%] Linking CXX executable projection-bin/implicit_elasticity_nested_nand
+[ 28%] Built target implicit_elasticity_nested_nand
+[ 29%] Building CXX object CMakeFiles/implicit_heat_nested_nand.dir/Models/ImplicitHeat2D.cc.o
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc: In function ‘topd2::models::ImplicitHeatCircleResult2D topd2::models::{anonymous}::solve_implicit_heat_field_2d(const topd2::geometry::SampledLevelSet2D&, double, double, topd2::geometry::Point2D, double, unsigned int, double, double, const std::vector<double>&, const std::vector<unsigned int>&, const std::vector<std::pair<unsigned int, double> >&, const std::vector<std::pair<unsigned int, std::vector<double> > >&, const std::vector<double>*, double, double, double, bool, bool, topd2::models::ImplicitHeatPreconditioner2D, double, unsigned int, unsigned int)’:
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc:398:30: warning: unused variable ‘degree’ [-Wunused-variable]
+  398 |       constexpr unsigned int degree = 1;
+      |                              ^~~~~~
+[ 29%] Building CXX object CMakeFiles/implicit_heat_nested_nand.dir/Models/ImplicitHeatNested2D.cc.o
+[ 29%] Building CXX object CMakeFiles/implicit_heat_nested_nand.dir/benchmarks/implicit_heat_nested_nand.cc.o
+[ 29%] Linking CXX executable projection-bin/implicit_heat_nested_nand
+[ 30%] Built target implicit_heat_nested_nand
+[ 30%] Building CXX object CMakeFiles/implicit_heat_method_comparison.dir/Models/ImplicitHeat2D.cc.o
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc: In function ‘topd2::models::ImplicitHeatCircleResult2D topd2::models::{anonymous}::solve_implicit_heat_field_2d(const topd2::geometry::SampledLevelSet2D&, double, double, topd2::geometry::Point2D, double, unsigned int, double, double, const std::vector<double>&, const std::vector<unsigned int>&, const std::vector<std::pair<unsigned int, double> >&, const std::vector<std::pair<unsigned int, std::vector<double> > >&, const std::vector<double>*, double, double, double, bool, bool, topd2::models::ImplicitHeatPreconditioner2D, double, unsigned int, unsigned int)’:
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc:398:30: warning: unused variable ‘degree’ [-Wunused-variable]
+  398 |       constexpr unsigned int degree = 1;
+      |                              ^~~~~~
+[ 31%] Building CXX object CMakeFiles/implicit_heat_method_comparison.dir/Models/ImplicitHeatNested2D.cc.o
+[ 31%] Building CXX object CMakeFiles/implicit_heat_method_comparison.dir/Models/ImplicitHeatSAND2D.cc.o
+[ 32%] Building CXX object CMakeFiles/implicit_heat_method_comparison.dir/benchmarks/implicit_heat_method_comparison.cc.o
+[ 33%] Linking CXX executable projection-bin/implicit_heat_method_comparison
+[ 34%] Built target implicit_heat_method_comparison
+[ 34%] Building CXX object CMakeFiles/implicit_heat_density_transfer.dir/Models/ImplicitHeat2D.cc.o
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc: In function ‘topd2::models::ImplicitHeatCircleResult2D topd2::models::{anonymous}::solve_implicit_heat_field_2d(const topd2::geometry::SampledLevelSet2D&, double, double, topd2::geometry::Point2D, double, unsigned int, double, double, const std::vector<double>&, const std::vector<unsigned int>&, const std::vector<std::pair<unsigned int, double> >&, const std::vector<std::pair<unsigned int, std::vector<double> > >&, const std::vector<double>*, double, double, double, bool, bool, topd2::models::ImplicitHeatPreconditioner2D, double, unsigned int, unsigned int)’:
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc:398:30: warning: unused variable ‘degree’ [-Wunused-variable]
+  398 |       constexpr unsigned int degree = 1;
+      |                              ^~~~~~
+[ 35%] Building CXX object CMakeFiles/implicit_heat_density_transfer.dir/benchmarks/implicit_heat_density_transfer.cc.o
+[ 35%] Linking CXX executable projection-bin/implicit_heat_density_transfer
+[ 36%] Built target implicit_heat_density_transfer
+[ 36%] Building CXX object CMakeFiles/implicit_heat_sampled_conformal_comparison.dir/Models/ImplicitHeat2D.cc.o
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc: In function ‘topd2::models::ImplicitHeatCircleResult2D topd2::models::{anonymous}::solve_implicit_heat_field_2d(const topd2::geometry::SampledLevelSet2D&, double, double, topd2::geometry::Point2D, double, unsigned int, double, double, const std::vector<double>&, const std::vector<unsigned int>&, const std::vector<std::pair<unsigned int, double> >&, const std::vector<std::pair<unsigned int, std::vector<double> > >&, const std::vector<double>*, double, double, double, bool, bool, topd2::models::ImplicitHeatPreconditioner2D, double, unsigned int, unsigned int)’:
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc:398:30: warning: unused variable ‘degree’ [-Wunused-variable]
+  398 |       constexpr unsigned int degree = 1;
+      |                              ^~~~~~
+[ 37%] Building CXX object CMakeFiles/implicit_heat_sampled_conformal_comparison.dir/benchmarks/implicit_heat_sampled_conformal_comparison.cc.o
+[ 37%] Linking CXX executable projection-bin/implicit_heat_sampled_conformal_comparison
+[ 38%] Built target implicit_heat_sampled_conformal_comparison
+[ 39%] Building CXX object CMakeFiles/implicit_heat_cut_refinement.dir/Models/ImplicitHeat2D.cc.o
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc: In function ‘topd2::models::ImplicitHeatCircleResult2D topd2::models::{anonymous}::solve_implicit_heat_field_2d(const topd2::geometry::SampledLevelSet2D&, double, double, topd2::geometry::Point2D, double, unsigned int, double, double, const std::vector<double>&, const std::vector<unsigned int>&, const std::vector<std::pair<unsigned int, double> >&, const std::vector<std::pair<unsigned int, std::vector<double> > >&, const std::vector<double>*, double, double, double, bool, bool, topd2::models::ImplicitHeatPreconditioner2D, double, unsigned int, unsigned int)’:
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc:398:30: warning: unused variable ‘degree’ [-Wunused-variable]
+  398 |       constexpr unsigned int degree = 1;
+      |                              ^~~~~~
+[ 39%] Building CXX object CMakeFiles/implicit_heat_cut_refinement.dir/benchmarks/implicit_heat_cut_refinement.cc.o
+[ 39%] Linking CXX executable projection-bin/implicit_heat_cut_refinement
+[ 39%] Built target implicit_heat_cut_refinement
+[ 40%] Built target portable_heat_q1
+[ 41%] Built target portable_elasticity_q1
+[ 42%] Built target test_original_inequality_kkt
+[ 44%] Built target test_elasticity_mbb
+[ 46%] Built target test_elasticity_gmsh_solid_reanalysis
+[ 47%] Built target test_linear_solver_warm_start
+[ 49%] Built target test_l_bracket_stress_3d_optimization
+[ 51%] Built target test_l_bracket_stress_3d
+[ 53%] Built target test_gmsh_l_bracket_stress
+[ 54%] Built target test_elasticity_multigrid_3d
+[ 55%] Built target test_local_heat_transfer
+[ 57%] Built target test_local_heat_transfer_3d
+[ 59%] Built target test_local_elasticity_transfer_3d
+[ 60%] Built target test_local_elasticity_transfer
+[ 63%] Built target test_heat_optimization
+[ 65%] Built target test_dense_equality_sqp
+[ 66%] Built target test_implicit_circle2d
+[ 67%] Built target test_sampled_level_set2d
+[ 68%] Built target test_cut_cell2d
+[ 69%] Built target test_cut_cell_variation2d
+[ 70%] Built target test_cut_polygon_q1_variation2d
+[ 71%] Built target test_cut_polygon_heat_adjoint2d
+[ 72%] Built target test_cut_polygon_elastic_adjoint2d
+[ 73%] Built target test_levelset_hole_seeding2d
+[ 74%] Built target test_levelset_reinitialization2d
+[ 75%] Built target test_levelset_evolution2d
+[ 76%] Building CXX object CMakeFiles/test_levelset_translation2d.dir/tests/test_levelset_translation2d.cc.o
+[ 76%] Linking CXX executable projection-bin/test_levelset_translation2d
+[ 76%] Built target test_levelset_translation2d
+[ 77%] Built target test_bilinear_cut_compliance_gradient2d
+[ 78%] Building CXX object CMakeFiles/test_bilinear_cut_boundary_gradient2d.dir/tests/test_bilinear_cut_boundary_gradient2d.cc.o
+[ 78%] Linking CXX executable projection-bin/test_bilinear_cut_boundary_gradient2d
+[ 78%] Built target test_bilinear_cut_boundary_gradient2d
+[ 79%] Built target test_bilinear_cut_q1_volume_gradient2d
+[ 80%] Built target test_bilinear_cut_area_gradient2d
+[ 81%] Built target test_polygon_area_derivative2d
+[ 81%] Building CXX object CMakeFiles/test_implicit_heat2d.dir/Models/ImplicitHeat2D.cc.o
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc: In function ‘topd2::models::ImplicitHeatCircleResult2D topd2::models::{anonymous}::solve_implicit_heat_field_2d(const topd2::geometry::SampledLevelSet2D&, double, double, topd2::geometry::Point2D, double, unsigned int, double, double, const std::vector<double>&, const std::vector<unsigned int>&, const std::vector<std::pair<unsigned int, double> >&, const std::vector<std::pair<unsigned int, std::vector<double> > >&, const std::vector<double>*, double, double, double, bool, bool, topd2::models::ImplicitHeatPreconditioner2D, double, unsigned int, unsigned int)’:
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc:398:30: warning: unused variable ‘degree’ [-Wunused-variable]
+  398 |       constexpr unsigned int degree = 1;
+      |                              ^~~~~~
+[ 82%] Building CXX object CMakeFiles/test_implicit_heat2d.dir/Models/ImplicitHeatSAND2D.cc.o
+[ 83%] Building CXX object CMakeFiles/test_implicit_heat2d.dir/tests/test_implicit_heat2d.cc.o
+[ 84%] Linking CXX executable projection-bin/test_implicit_heat2d
+[ 84%] Built target test_implicit_heat2d
+[ 85%] Building CXX object CMakeFiles/test_conformal_ellipse_heat2d.dir/Models/ImplicitHeat2D.cc.o
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc: In function ‘topd2::models::ImplicitHeatCircleResult2D topd2::models::{anonymous}::solve_implicit_heat_field_2d(const topd2::geometry::SampledLevelSet2D&, double, double, topd2::geometry::Point2D, double, unsigned int, double, double, const std::vector<double>&, const std::vector<unsigned int>&, const std::vector<std::pair<unsigned int, double> >&, const std::vector<std::pair<unsigned int, std::vector<double> > >&, const std::vector<double>*, double, double, double, bool, bool, topd2::models::ImplicitHeatPreconditioner2D, double, unsigned int, unsigned int)’:
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc:398:30: warning: unused variable ‘degree’ [-Wunused-variable]
+  398 |       constexpr unsigned int degree = 1;
+      |                              ^~~~~~
+[ 86%] Building CXX object CMakeFiles/test_conformal_ellipse_heat2d.dir/tests/test_conformal_ellipse_heat2d.cc.o
+[ 86%] Linking CXX executable projection-bin/test_conformal_ellipse_heat2d
+[ 86%] Built target test_conformal_ellipse_heat2d
+[ 86%] Building CXX object CMakeFiles/test_implicit_elasticity2d.dir/Models/ImplicitElasticity2D.cc.o
+[ 87%] Building CXX object CMakeFiles/test_implicit_elasticity2d.dir/Models/ImplicitHeat2D.cc.o
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc: In function ‘topd2::models::ImplicitHeatCircleResult2D topd2::models::{anonymous}::solve_implicit_heat_field_2d(const topd2::geometry::SampledLevelSet2D&, double, double, topd2::geometry::Point2D, double, unsigned int, double, double, const std::vector<double>&, const std::vector<unsigned int>&, const std::vector<std::pair<unsigned int, double> >&, const std::vector<std::pair<unsigned int, std::vector<double> > >&, const std::vector<double>*, double, double, double, bool, bool, topd2::models::ImplicitHeatPreconditioner2D, double, unsigned int, unsigned int)’:
+/home/justin/TO_D2/Models/ImplicitHeat2D.cc:398:30: warning: unused variable ‘degree’ [-Wunused-variable]
+  398 |       constexpr unsigned int degree = 1;
+      |                              ^~~~~~
+[ 88%] Building CXX object CMakeFiles/test_implicit_elasticity2d.dir/tests/test_implicit_elasticity2d.cc.o
+[ 88%] Linking CXX executable projection-bin/test_implicit_elasticity2d
+[ 88%] Built target test_implicit_elasticity2d
+[ 90%] Built target test_heat_sand
+[ 92%] Built target test_elasticity_sand
+[ 92%] Building CXX object CMakeFiles/test_elasticity_sand_optimization_callbacks.dir/Models/ElasticitySANDOptimization.cc.o
+[ 92%] Linking CXX executable projection-bin/test_elasticity_sand_optimization_callbacks
+[ 94%] Built target test_elasticity_sand_optimization_callbacks
+[ 96%] Built target test_displacement_objective_3d
+[ 98%] Built target test_elasticity_stress_gradient
+[ 99%] Built target test_gcmma_update
+[100%] Built target test_nand_volume_adapters
