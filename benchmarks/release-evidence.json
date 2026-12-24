@@ -1509,6 +1509,16 @@
       "reproduce": "See release evidence and tools/reproduce_release_slice.py",
       "limits": "3600 s per run; 4 GiB; one thread",
       "source_revision": "41caf402623a9e39f59c1e9f8114a7ab692aeb78"
+    },
+    {
+      "run_id": "bridge-volume-repair-20261224",
+      "cases": [],
+      "report": "benchmarks/bridge-topology-reference.md",
+      "artifacts": "docs/assets/data/bridge-volume-repair-20261224",
+      "classification": "bounded-solid-screen",
+      "reproduce": "See bridge-topology-reference.md and benchmarks/bridge_volume_repair.py",
+      "limits": "12 swap iterations; 4 GiB; one thread",
+      "source_revision": "Archived input fields from bridge-reference-20261216; repair script in this revision"
     }
   ]
 }

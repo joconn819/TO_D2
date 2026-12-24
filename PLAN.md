@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — bridge solid volume.** The [bridge screen](benchmarks/bridge-topology-reference.md#volume-limited-connected-solids)
+now verifies connected, surface-valid 2D and 3D solid masks at the combined
+volume budgets. Four independent sharp-solid reanalyses pass equilibrium.
+Fine-grid sampled stress rises and mesh convergence remains open. Continue
+8.A.2 source matching and optimization qualification after the 2.C/2.D gates.
+
 **December 24 checkpoint — clean release repeat.** All eight commands from
 clean revision `41caf402` passed the numerical audit under the 4 GiB and
 3,600 s limits. The [archive](docs/assets/data/clean-release-41caf402/audit.json)

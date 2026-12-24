@@ -33,8 +33,8 @@
       "sha256": "f22676a9092cd9adc20de7dbd38cda9569af92f3a2c7d3be79aaa5793e179dbf"
     },
     "benchmarks/bridge-topology-reference.md": {
-      "bytes": 6558,
-      "sha256": "894627d41732153c0d15c0b09bfae0b83f0e8efd8e01ebf975b8ec7c44b33a15"
+      "bytes": 8554,
+      "sha256": "d4eec7b89fcb5c321a3f82e8a1718059650835b2e8baa39865b63bc3b2bb569a"
     },
     "benchmarks/burger-dirker-meyer-heat.md": {
       "bytes": 5741,
@@ -4095,6 +4095,14 @@
     "docs/assets/data/bridge-reference-20261216/native-3d-run/bridge-local-elasticity-3d.resolved.json": {
       "bytes": 2268,
       "sha256": "df3b97c3238968d99244b3df7f9d1833966f70751ff71c1dcb94c76218d48a35"
+    },
+    "docs/assets/data/bridge-volume-repair-20261224/results.json": {
+      "bytes": 44803,
+      "sha256": "66530962b72d432b82bddc4e1b62afd1b4fc24f8ebd5b0de42441759ea32f4af"
+    },
+    "docs/assets/data/bridge-volume-repair-20261224/time.txt": {
+      "bytes": 1075,
+      "sha256": "3f67dc8ae4360a522d7ab75d9971bf87cab154230c6060d68f6dcd2862ffb892"
     },
     "docs/assets/data/burger-dirker-meyer-native-20261224/cuda/heat-burger-dirker-meyer-20.csv": {
       "bytes": 6631,
@@ -12258,5 +12266,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "03dd9a4319dda3766bd128ff2af18c7d65083d0a5c22db1c64e1ad419b6c2fe5"
+  "spec_sha256": "4c0f19f36d3a2cf3bd2d19391b1f9a6b60d9ac7f72cf7e039c6f46174aeb7cd6"
 }

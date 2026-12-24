@@ -122,3 +122,43 @@ for field in bridge-2d bridge-2d-refined bridge-3d bridge-3d-refined; do
     --threshold 0.3 --threshold 0.4 --threshold 0.5 --threshold 0.6
 done
 ```
+
+## Volume-limited connected solids
+
+The [volume repair screen](../docs/assets/data/bridge-volume-repair-20261224/results.json)
+uses the four archived bridge fields. It starts from a 0.4 threshold, preserves
+the deck and both support strips, and discards unanchored components. It removes
+low-energy cells in batches while checking connectivity and surface validity.
+A bounded search then tests equal-volume swaps against full-material solid
+compliance. The ranking uses an ersatz Q1 solve. Accepted swaps must improve
+the sharp-solid solve and preserve a valid surface. The budget includes the
+passive deck and is rounded down to whole cells.
+
+| Grid | Solid volume | Solid compliance | Maximum sampled von Mises |
+|---|---:|---:|---:|
+| 40×8 | 0.3875 | 8.0471 | 6.8664 |
+| 80×16 | 0.3875 | 8.1990 | 9.4294 |
+| 20×4×4 | 0.4750 | 9.3431 | 4.6378 |
+| 40×8×8 | 0.4750 | 7.3656 | 6.2390 |
+
+All four masks pass surface, attachment, volume and equilibrium checks.
+Maximum force, moment or free-residual error is 2.15e−12. The selected masks
+are saved with the results. The search uses at most 12 swap iterations and
+stops if its candidate set yields no improvement. These are heuristic
+realizations of the independent OC fields. The 2D fine optimization remains
+iteration-limited, and neither the mask search nor these two-grid comparisons
+establishes global optimality or mesh convergence. Sampled stress rises on
+the finer grids.
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+p=docs/assets/data/bridge-reference-20261216
+python3 benchmarks/bridge_volume_repair.py \
+  "$p/bridge-2d.json" "$p/bridge-2d-refined.json" \
+  "$p/bridge-3d.json" "$p/bridge-3d-refined.json" --output /tmp/bridge-repair.json
+python3 benchmarks/bridge_volume_repair.py \
+  "$p/bridge-2d.json" "$p/bridge-2d-refined.json" \
+  "$p/bridge-3d.json" "$p/bridge-3d-refined.json" --output /tmp/bridge-repair.json --verify
+python3 -m unittest discover -s tests -p test_bridge_volume_repair.py
+```
