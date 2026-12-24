@@ -43,6 +43,15 @@ int main(int argc, char **argv)
       const auto strict = topd2::optimize_elasticity_gmsh_l_bracket(kkt_problem, false);
       if (!strict.kkt || strict.kkt->converged || strict.stop_reason != "iteration_limit")
         throw std::runtime_error("2D strict KKT diagnostic failed");
+      kkt_problem.maximum_iterations = 2;
+      kkt_problem.stress_constraint->feasible_line_search = true;
+      const auto volume_corrected = topd2::optimize_elasticity_gmsh_l_bracket(
+        kkt_problem, false);
+      if (volume_corrected.iterations == 0)
+        throw std::runtime_error("2D KKT volume correction did not advance");
+      for (const auto &record : volume_corrected.history)
+        if (record.active_volume_fraction > kkt_problem.volume_fraction + 1e-12)
+          throw std::runtime_error("2D KKT trial exceeded the volume bound");
       for (const auto selection : {topd2::PrincipalStress::maximum,
                                     topd2::PrincipalStress::minimum})
         {

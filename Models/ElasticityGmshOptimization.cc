@@ -913,6 +913,30 @@ namespace topd2
                       trial(i) = std::clamp(
                         old_values[i] + step * (proposed[i] - old_values[i]),
                         problem.minimum_density, 1.0);
+                    }
+                  // The two-field filter makes volume affine in the raw design.
+                  // Keep KKT-enabled trials inside the volume bound so repeated
+                  // acceptance at the line-search tolerance cannot exhaust the
+                  // feasible slack near a stationary design.
+                  if (problem.stationarity_tolerance > 0.)
+                    {
+                      double trial_volume = fixed_offset;
+                      for (unsigned int i = 0; i < n_design; ++i)
+                        trial_volume += host_volume_gradient(i) * trial(i);
+                      const double anchor_volume = fixed_offset +
+                        variable_weight * problem.minimum_density;
+                      const double target = maximum_volume - 1e-13 * design_measure;
+                      if (trial_volume > target && target > anchor_volume)
+                        {
+                          const double fraction = (target - anchor_volume) /
+                            (trial_volume - anchor_volume);
+                          for (unsigned int i = 0; i < n_design; ++i)
+                            trial(i) = problem.minimum_density + fraction *
+                              (trial(i) - problem.minimum_density);
+                        }
+                    }
+                  for (unsigned int i = 0; i < n_design; ++i)
+                    {
                       maximum_change = std::max(maximum_change,
                         std::abs(trial(i) - old_values[i]));
                     }

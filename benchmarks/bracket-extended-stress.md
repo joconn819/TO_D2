@@ -180,3 +180,32 @@ histories, configurations, independent audits and focused test logs.
 OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python \
   benchmarks/audit_bracket_2d_kkt_stop.py docs/assets/data/bracket-kkt-2d-20261224
 ```
+
+## Reference-start KKT stop and volume correction
+
+The original reference-start line search reached its volume acceptance
+margin and stopped after ten updates. Its trace and diagnostic are in
+the [reference-start archive](../docs/assets/data/bracket-2d-slsqp-kkt-20261224/).
+For KKT-enabled feasible line searches, trial raw densities now scale
+toward the minimum-density field when their affine filtered volume
+exceeds the target. A 1e−13 relative margin keeps the trial inside the
+volume bound. The correction uses the fixed contribution and the
+precomputed volume gradient, including passive regions.
+
+The corrected maximum-principal reference start stops on native KKT
+tolerance 1e−4 after nine updates on both builds. Compliance is
+404.865474, normalized stationarity 6.60e−5, and normalized
+complementarity 1.85e−10 or less. The density gap is 7.83e−13. Independent
+Q1 reanalysis passes the sampled bound at its stated tolerance.
+The independent projected stationarity is 1.61e−6 under its separate
+scaling. This demonstrates a local reference-start stop.
+
+Four repeated uniform-start runs retain their 100-update limits and
+stationarity values. See the [correction archive](../docs/assets/data/bracket-2d-kkt-volume-correction-20261224/).
+The [reference-start case](../cases/l-bracket-2d-maximum-principal-slsqp-kkt-20.json)
+uses the archived SLSQP design and a 20-update cap.
+
+```sh
+OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/audit_bracket_2d_slsqp_kkt.py docs/assets/data/bracket-2d-slsqp-kkt-20261224
+```
