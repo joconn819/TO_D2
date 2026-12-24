@@ -48,6 +48,10 @@
       "bytes": 1254,
       "sha256": "171afd91af533d3427febc731e731d3709d0ea9fd6924891180a62e692094fa7"
     },
+    "benchmarks/classical-solid-quality.md": {
+      "bytes": 2281,
+      "sha256": "9fffbb66fc28b32f6ecf8292f2691528ec8fe8262c9e2797b80dc5c22dc088bc"
+    },
     "benchmarks/constrained-heat-original-inequality-kkt.md": {
       "bytes": 4759,
       "sha256": "9f61721525d59d986877c30274f9e4f2e0bf0afdff61b8fd8f02f2a7d4377612"
@@ -252,6 +256,10 @@
       "bytes": 1122,
       "sha256": "979d679a0530d61c14fd7c6b58ac8da2264d881173da62510032d53ff5d3ed25"
     },
+    "cases/elasticity-slsqp-pilot.json": {
+      "bytes": 291,
+      "sha256": "2323e76ee4f5d55d4aaa8563e60f75f2f7f12a6088585c703e5bc07fa87251b1"
+    },
     "cases/heat-burger-dirker-meyer-20.json": {
       "bytes": 1406,
       "sha256": "5a6c87c78e04239e7a4a620a405fd5a7ced70ca71acdbeb6f0e4d76dde11b197"
@@ -283,6 +291,10 @@
     "cases/heat-park-center-sink-3d-20.json": {
       "bytes": 1482,
       "sha256": "decd8eb982653b7172b36bfb2d7b67c44e5f05ea13aead2aa7532f73b77cb50a"
+    },
+    "cases/heat-trust-constr-pilot.json": {
+      "bytes": 287,
+      "sha256": "340d626fb513cfadcee95555efca61e8749951d7bcd4d43325516883dcaa7b2b"
     },
     "cases/heat-two-sinks-2d-fine.json": {
       "bytes": 1385,
@@ -4347,6 +4359,62 @@
     "docs/assets/data/c3-mg3d-stress-225-20261215/summary.json": {
       "bytes": 2279,
       "sha256": "7cbf4b38f16edf621e11952839935cca600a86602ee7c6b594a216de3e154f61"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/elasticity-mma-16.json": {
+      "bytes": 1016,
+      "sha256": "75f16eefe520a1d0ddcff8d8ca97c7ed53d0e7c369d81529aff0fce944f05c68"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/elasticity-mma-16.optimization.json": {
+      "bytes": 543,
+      "sha256": "5200c9e8ad2a5f48bca180ab1b1742005adc45a9f1e559abb9141ec3c5008af6"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/elasticity-mma-16.vtu": {
+      "bytes": 4328,
+      "sha256": "ad2563d2f273ddeab530442338d6bdb64a36dfaf9ebc3ef8dce79963d8d3c8ad"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/elasticity-mma-8.json": {
+      "bytes": 1014,
+      "sha256": "4a497111ce8c7471e07cf68f9259d19bed548ff6407dcf4151e10b61e7aa23f7"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/elasticity-mma-8.optimization.json": {
+      "bytes": 541,
+      "sha256": "05b9e7dafe2b5f1a551ba607a5f288cbc4a101212b63f1fb7f4f18c85c8999d7"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/elasticity-mma-8.vtu": {
+      "bytes": 1963,
+      "sha256": "1fce4c7690bb3f7499480d48263809b2d5a6a4908bdeddc517ed58f622a68964"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/heat-mma-16.json": {
+      "bytes": 1091,
+      "sha256": "51968764b0b7de93cd0dca43a15cff8c4b29edadc393fd87ba7065dc752e79c4"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/heat-mma-16.optimization.json": {
+      "bytes": 343,
+      "sha256": "aeda09b5e119e36beda5759653066e24c0f66464165802444f6f9782684fd1e7"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/heat-mma-16.vtu": {
+      "bytes": 4304,
+      "sha256": "2508dd6d33d82f142969d79b4ad5c8655dc5218d9dde8ee57581bd56c6ee6436"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/heat-mma-8.json": {
+      "bytes": 1089,
+      "sha256": "85ef632385d6a454babdef887642f0e7c29929b0e76eb33318a5e30d3605be59"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/heat-mma-8.optimization.json": {
+      "bytes": 341,
+      "sha256": "0810d294f94a0aba5205d2e3cb6c274937fdf8fdd7ae1e30d985ec1401c8c209"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/native/heat-mma-8.vtu": {
+      "bytes": 1967,
+      "sha256": "ef1a531140ff53c49ce7529c15ed4a57d61793c89ccf527242eb33762ce872f8"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/provenance.json": {
+      "bytes": 618,
+      "sha256": "da7d4a10b9ebe994d3a286da325d40a2e4b97d84cb6e2d7888509ddfc0bf34f9"
+    },
+    "docs/assets/data/classical-solid-quality-20261224/solid-quality.json": {
+      "bytes": 19597,
+      "sha256": "d11bfa1ea3928c34ec91198887dfa226baa0047bd04ba84384d9320813382138"
     },
     "docs/assets/data/clean-release-20261216/audit.json": {
       "bytes": 1795,
@@ -10942,5 +11010,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "9b94fd3cc7b605d5e8a2b1bb5fb2ed1142d23556a4188361573fba3a4e74c005"
+  "spec_sha256": "f04659cf8f1532d22e1038d70471e839ecbea4f8c12812cc3bad3ae282a95110"
 }

@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.F.2 solid quality.** A matched
+SLSQP/trust-constr/MMA screen now checks five realization thresholds
+for heat and elasticity on two meshes. At 0.5 all elastic attachments
+disconnect, and accepted solids exceed the 0.4 volume target. The
+[report](benchmarks/classical-solid-quality.md) records each result and
+the source changes in heat reanalysis.
+
 **December 24 checkpoint — Stage 2.D.3 Q2 solid refinement.** An independent
 matrix-free Q2 solve matches native direct reanalysis through 480×160
 and reaches 960×320 under 4 GiB and 3,600 s. Compliance rises 1.14% on the

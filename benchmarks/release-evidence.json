@@ -1408,6 +1408,19 @@
       "reproduce": "python3 benchmarks/mbb_q2_solid_matrix_free.py --level 4 --output OUT",
       "limits": "Fixed 606-cell mask; 4 GiB address-space cap, 3600 s, one thread; point-load response unqualified for convergence",
       "source_revision": "Matrix-free Q2 solid reference in the commit containing this record"
+    },
+    {
+      "run_id": "classical-solid-quality-20261224",
+      "cases": [
+        "cases/elasticity-slsqp-pilot.json",
+        "cases/heat-trust-constr-pilot.json"
+      ],
+      "report": "benchmarks/classical-solid-quality.md",
+      "artifacts": "docs/assets/data/classical-solid-quality-20261224",
+      "classification": "verification",
+      "reproduce": "python3 benchmarks/check_classical_solid_quality.py",
+      "limits": "8x4 and 16x8, five thresholds, fixed physical filter; volume and connectivity failures retained",
+      "source_revision": "Native comparison based on d25df957; see provenance.json"
     }
   ]
 }

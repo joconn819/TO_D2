@@ -1,0 +1,17 @@
+{
+  "source_revision": "d25df957725b5a13802770c69623981b529b25ca",
+  "native_executable_sha256": "327ba1c5b31200f0425b193933802d494c86d0b401aa8503b67cb33eb08165b1",
+  "classical_archive_sha256": "3b1836da7da7da28dfec1c8672819b0538603c7096a21324f865dfc217ee4c07",
+  "native_command": "python3 tools/topd2.py run native/NAME.json --executable BUILD/topd2 --output-dir OUT --no-realization",
+  "verification": "python3 benchmarks/check_classical_solid_quality.py",
+  "threads": 1,
+  "memory_limit_bytes": 4294967296,
+  "native_wall_limit_seconds": 180,
+  "thresholds": [
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6
+  ]
+}
