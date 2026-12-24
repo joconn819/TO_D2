@@ -205,8 +205,8 @@
       "sha256": "64e90db5a0e44ebdf64b1d5d05a73cb6a46d4746fdae35c134ebb650ba48ad93"
     },
     "benchmarks/seeded-native-shape.md": {
-      "bytes": 1304,
-      "sha256": "062281984d775a531f2f176fdcca6dcf3f2f5e2ce9fdff979569e2d1ebd20a32"
+      "bytes": 2324,
+      "sha256": "e784e63bb3001d5903b8215cadf531021499800bde6cc61a3b07059c36bf5502"
     },
     "benchmarks/suite-manifest.json": {
       "bytes": 6066,
@@ -10196,6 +10196,14 @@
       "bytes": 2835,
       "sha256": "a28aa5a7b21c15bf0b126a30f7b8f3f5de662b865deed26b74c753cd5685af80"
     },
+    "docs/assets/data/seeded-conformal-shape-20261224/cuda-ctest.log": {
+      "bytes": 9712,
+      "sha256": "a366e92ea773628386c5fe2cde667b99eea153bb72d2f9451b9e9a1bf5ccd1c4"
+    },
+    "docs/assets/data/seeded-conformal-shape-20261224/serial-ctest.log": {
+      "bytes": 8668,
+      "sha256": "6fc6185752debf0fcb91ab23cae5efa8a3ae8faa009089ad3b7eab3c9b3ce1a2"
+    },
     "docs/assets/data/seeded-native-shape-20261224/cuda-ctest.log": {
       "bytes": 2939,
       "sha256": "5649a77d5c11a3cc35f940b3586388b4d6cb6ea99d9775abc148978e68ead010"
@@ -10358,5 +10366,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "06ae7ec113a6d5ec531bf7a7d91dae4d039bd750daeba5a32361956225872a0c"
+  "spec_sha256": "4deb0e9180764f5f58274778018f99e04b5106f2e565ca0299e2127126cfe658"
 }

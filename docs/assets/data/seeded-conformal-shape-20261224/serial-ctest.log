@@ -1,0 +1,144 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-serial
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start  1: implicit_heat_holes_conformal
+
+1: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_heat_holes_conformal "65"
+1: Working Directory: /home/justin/TO_D2/build/repo-serial
+1: Environment variable modifications: 
+1:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+1: Test timeout computed to be: 1500
+1: nodes=65 geometry=annulus components=1 euler=0 triangles=3294 area=1.49006006376 exact_area=1.4900573956 compliance=0.526790396836 exact=0.529152541037 relative_error=0.00446401371622 residual=8.653543641e-15
+1: nodes=65 geometry=two_disks components=2 euler=2 triangles=1462 area=0.626100074581 exact_area=0.627376052922 compliance=0.127495886573 exact=0.128404243079 relative_error=0.00707419384183 residual=4.64310542469e-15
+1/9 Test  #1: implicit_heat_holes_conformal .............   Passed    0.19 sec
+test 2
+    Start  2: implicit_elasticity_holes_conformal
+
+2: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_holes_conformal "65"
+2: Working Directory: /home/justin/TO_D2/build/repo-serial
+2: Environment variable modifications: 
+2:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+2: Test timeout computed to be: 1500
+2: nodes=65 triangles=3294 dofs=3530 relative_l2_error=0.00986537551808 residual=5.57892637515e-15
+2/9 Test  #2: implicit_elasticity_holes_conformal .......   Passed    0.21 sec
+test 3
+    Start  3: implicit_heat_holes_evolution
+
+3: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_heat_holes_evolution
+3: Working Directory: /home/justin/TO_D2/build/repo-serial
+3: Environment variable modifications: 
+3:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+3: Test timeout computed to be: 1500
+3: step=0 compliance=2.0421165423 area=1.48996310764 dt=0 residual=2.26780400014e-14
+3: step=1 compliance=2.01664236209 area=1.48999023438 dt=0.0104166666667 residual=1.90767540653e-14
+3: step=2 compliance=1.99695681094 area=1.48999023438 dt=0.0104166666667 residual=1.5744350268e-14
+3: step=3 compliance=1.98200461063 area=1.49026150174 dt=0.0104166666667 residual=2.27864602187e-14
+3: level=0 dofs=1038 initial=2.05243546963 final=1.99199238858 cut_gap=0.0050392304324 residual=2.15105711021e-16
+3: level=1 dofs=3972 initial=2.06600290792 final=2.00554291049 cut_gap=0.0118760066119 residual=2.52619106189e-16
+3: level=2 dofs=15528 initial=2.06957825567 final=2.00913745396 cut_gap=0.0136895964755 residual=8.38250909657e-16
+3/9 Test  #3: implicit_heat_holes_evolution .............   Passed    0.48 sec
+test 17
+    Start 17: implicit_elasticity_seeded_evolution_49
+
+17: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "seeded-analytic-evolve" "49" "0.5"
+17: Working Directory: /home/justin/TO_D2/build/repo-serial
+17: Environment variable modifications: 
+17:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+17: Test timeout computed to be: 300
+17: step=1 compliance=39.5100117941 area_error=2.46469511467e-14
+17: step=2 compliance=39.5096008159 area_error=2.48689957516e-14
+17: step=3 compliance=39.5091811714 area_error=2.75335310107e-14
+17: conformal_level=0 initial=39.9406636783 final=39.9384681091 cut_gap=0.0108654982182
+17: conformal_level=1 initial=40.4390530447 final=40.4365649885 cut_gap=0.0234726154663
+17: conformal_level=2 initial=40.5941396694 final=40.5915526449 cut_gap=0.0273954418041
+4/9 Test #17: implicit_elasticity_seeded_evolution_49 ...   Passed    1.57 sec
+test 18
+    Start 18: implicit_elasticity_seeded_evolution_65
+
+18: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "seeded-analytic-evolve" "65" "0.5"
+18: Working Directory: /home/justin/TO_D2/build/repo-serial
+18: Environment variable modifications: 
+18:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+18: Test timeout computed to be: 300
+18: step=1 compliance=40.005128132 area_error=8.25117751901e-13
+18: step=2 compliance=40.0038850101 area_error=7.52953255301e-13
+18: step=3 compliance=40.0026828483 area_error=6.85451695404e-13
+18: conformal_level=0 initial=40.2640676875 final=40.2586492929 cut_gap=0.00639873194384
+18: conformal_level=1 initial=40.575352267 final=40.569464553 cut_gap=0.0141685923142
+18: conformal_level=2 initial=40.669584596 final=40.6635517958 cut_gap=0.0165206156303
+5/9 Test #18: implicit_elasticity_seeded_evolution_65 ...   Passed    2.74 sec
+test 73
+    Start 73: levelset_hole_seeding2d
+
+73: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/test_levelset_hole_seeding2d
+73: Working Directory: /home/justin/TO_D2/build/repo-serial
+73: Environment variable modifications: 
+73:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+73: Test timeout computed to be: 1500
+73: nodes=33 removed=0.0919464 error=0.00207834
+73: nodes=65 removed=0.0935113 error=0.000513398
+73: nodes=129 removed=0.0938969 error=0.000127873
+6/9 Test #73: levelset_hole_seeding2d ...................   Passed    0.01 sec
+test 75
+    Start 75: levelset_evolution2d
+
+75: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/test_levelset_evolution2d
+75: Working Directory: /home/justin/TO_D2/build/repo-serial
+75: Environment variable modifications: 
+75:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+75: Test timeout computed to be: 1500
+75: shape_area_derivative=2.50608 finite_difference=2.5115 relative_derivative_error=0.00216297 polygon_perimeter=3.58012 volume_correction_speed=0.795805 area_before=1.02008 area_after=1.0201 target_area=1.02008 corrected_interface_segments=148
+75: seeded_area=0.975357 maximum_evolution_area_error=0.000106812
+7/9 Test #75: levelset_evolution2d ......................   Passed    0.02 sec
+test 89
+    Start 89: implicit_heat_seeded_evolution_49
+
+89: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_heat_circle_shape_derivative "49" "10" "0.5" "seeded-analytic-evolve"
+89: Working Directory: /home/justin/TO_D2/build/repo-serial
+89: Environment variable modifications: 
+89:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+89: Test timeout computed to be: 300
+89: step=1 compliance=0.809236597354 area_error=8.93241036692e-12
+89: step=2 compliance=0.809228300188 area_error=1.66533453694e-15
+89: step=3 compliance=0.809220063585 area_error=8.66851035397e-12
+89: conformal_level=0 dofs=682 initial=0.818721798837 final=0.818694480592 cut_gap=0.011708084653
+89: conformal_level=1 dofs=2588 initial=0.827102146959 final=0.827074899099 cut_gap=0.0220642521327
+89: conformal_level=2 dofs=10072 initial=0.82935876758 final=0.829331537004 cut_gap=0.0248529100107
+8/9 Test #89: implicit_heat_seeded_evolution_49 .........   Passed    0.75 sec
+test 90
+    Start 90: implicit_heat_seeded_evolution_65
+
+90: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_heat_circle_shape_derivative "65" "10" "0.5" "seeded-analytic-evolve"
+90: Working Directory: /home/justin/TO_D2/build/repo-serial
+90: Environment variable modifications: 
+90:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+90: Test timeout computed to be: 300
+90: step=1 compliance=0.818561313465 area_error=1.86628490439e-12
+90: step=2 compliance=0.818558067676 area_error=3.73001629583e-12
+90: step=3 compliance=0.818554818733 area_error=5.5997428916e-12
+90: conformal_level=0 dofs=1149 initial=0.82217610346 final=0.822165633795 cut_gap=0.00441120738626
+90: conformal_level=1 dofs=4410 initial=0.827043383148 final=0.827032900553 cut_gap=0.010357378182
+90: conformal_level=2 dofs=17268 initial=0.828325538137 final=0.828315048879 cut_gap=0.011923734272
+9/9 Test #90: implicit_heat_seeded_evolution_65 .........   Passed    1.51 sec
+
+The following tests passed:
+	implicit_heat_holes_conformal
+	implicit_elasticity_holes_conformal
+	implicit_heat_holes_evolution
+	implicit_elasticity_seeded_evolution_49
+	implicit_elasticity_seeded_evolution_65
+	levelset_hole_seeding2d
+	levelset_evolution2d
+	implicit_heat_seeded_evolution_49
+	implicit_heat_seeded_evolution_65
+
+100% tests passed, 0 tests failed out of 9
+
+Total Test time (real) =   7.50 sec

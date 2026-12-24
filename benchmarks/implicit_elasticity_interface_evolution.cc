@@ -1,6 +1,6 @@
 #include "../Geometry/BilinearCutQ1ComplianceGradient2D.hpp"
 #include "../Geometry/BilinearCutAreaGradient2D.hpp"
-#include "../Geometry/LevelSetHoleSeeding2D.hpp"
+#include "../Geometry/LevelSetEvolution2D.hpp"
 #include "../Geometry/LevelSetReinitialization2D.hpp"
 #include "DiscreteShapeNodalGradient.hpp"
 #include <fstream>
@@ -44,7 +44,7 @@ int main(int argc, char **argv)
               }
           if (std::string(argv[1]) == "seeded-analytic-evolve")
             {
-              const auto seed = seed_circular_hole_2d(SampledLevelSet2D(0,2,0,1,nx,ny,phi),
+              const auto seed = seed_circular_void_2d(SampledLevelSet2D(0,2,0,1,nx,ny,phi),
                                                        {.45,.5},.13);
               min_abs=1.;
               for (std::size_t k=0;k<phi.size();++k)
@@ -88,7 +88,7 @@ int main(int argc, char **argv)
           const double adjoint = (contract(plus)-contract(minus))/(2*epsilon);
           if (std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve" || (std::string(argv[1]) == "analytic-evolve" || std::string(argv[1]) == "seeded-analytic-evolve") || std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity")
             {
-              if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 long-axis nodes");
+              if (nx > 33 && !(std::string(argv[1]) == "seeded-analytic-evolve" && nx <= 65)) throw std::invalid_argument("sequence grid exceeds reference limit");
               auto values = phi;
               auto current = base;
               unsigned int accepted_reinitializations = 0;
@@ -200,6 +200,21 @@ int main(int argc, char **argv)
                   previous = compliance;
                   values = next;
                   current = std::move(solved);
+                }
+              if (std::string(argv[1]) == "seeded-analytic-evolve")
+                {
+                  const SampledLevelSet2D initial_field(0,2,0,1,nx,ny,phi);
+                  const SampledLevelSet2D final_field(0,2,0,1,nx,ny,values);
+                  for (unsigned int level : {0u,1u,2u})
+                    {
+                      const double before=conformal_plate_cellwise_compliance(initial_field,level);
+                      const double after=conformal_plate_cellwise_compliance(final_field,level);
+                      const double gap=std::abs(after-previous)/previous;
+                      std::cout << std::setprecision(12) << "conformal_level=" << level
+                        << " initial=" << before << " final=" << after << " cut_gap=" << gap << '\n';
+                      if (!(after < before) || (level == 2 && gap > .05)) return 1;
+                    }
+                  return 0;
                 }
               if ((std::string(argv[1]) == "analytic-evolve" || std::string(argv[1]) == "seeded-analytic-evolve")) return 0;
               if (std::string(argv[1]) == "evolve") return accepted_reinitializations > 0 ? 0 : 1;

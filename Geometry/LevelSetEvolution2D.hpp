@@ -20,41 +20,55 @@ namespace topd2::geometry
     double area_after = 0.0;
   };
 
-  /** Insert a circular void inside the represented material (phi < 0).
-   * The clearance and resolution checks keep the new interface separate from
-   * existing interfaces and ensure that the void is represented by grid nodes.
-   */
+  // Subtract a resolved disk from the negative domain. Require all cells
+  // intersecting the disk to be strictly inside the original domain.
   inline SampledLevelSet2D seed_circular_void_2d(
     const SampledLevelSet2D &field, const Point2D center, const double radius)
   {
-    const double dx = (field.x_max() - field.x_min()) / field.cells_x();
-    const double dy = (field.y_max() - field.y_min()) / field.cells_y();
-    const double margin = 2.0 * std::hypot(dx, dy);
     if (!std::isfinite(center.x) || !std::isfinite(center.y) ||
-        !std::isfinite(radius) || radius < margin ||
-        center.x - radius - margin <= field.x_min() ||
-        center.x + radius + margin >= field.x_max() ||
-        center.y - radius - margin <= field.y_min() ||
-        center.y + radius + margin >= field.y_max())
-      throw std::invalid_argument("invalid or unresolved circular void");
-    const auto domain = make_cut_cell_domain_2d(field, 8);
-    const internal::SegmentDistanceBvh2D distance(domain.interface_segments);
-    if (distance.empty() || field.signed_distance(center) >= 0.0 ||
-        distance.distance(center) <= radius + margin)
-      throw std::invalid_argument("circular void must lie inside material");
-    std::vector<double> values;
-    values.reserve(field.nx() * field.ny());
-    for (std::size_t j = 0; j < field.ny(); ++j)
-      for (std::size_t i = 0; i < field.nx(); ++i)
+        !std::isfinite(radius) || !(radius > 0.) ||
+        center.x-radius <= field.x_min() || center.x+radius >= field.x_max() ||
+        center.y-radius <= field.y_min() || center.y+radius >= field.y_max())
+      throw std::invalid_argument("hole must lie strictly inside grid bounds");
+
+    const double dx = (field.x_max()-field.x_min()) / field.cells_x();
+    const double dy = (field.y_max()-field.y_min()) / field.cells_y();
+    for (std::size_t j=0; j<field.cells_y(); ++j)
+      for (std::size_t i=0; i<field.cells_x(); ++i)
         {
-          const double x = field.x_min() + i * dx;
-          const double y = field.y_min() + j * dy;
-          values.push_back(std::max(field.sample(i, j),
-                                    radius - std::hypot(x-center.x, y-center.y)));
+          const double x = field.x_min()+i*dx, y = field.y_min()+j*dy;
+          const double near_x = std::clamp(center.x,x,x+dx);
+          const double near_y = std::clamp(center.y,y,y+dy);
+          if (std::hypot(near_x-center.x,near_y-center.y) <= radius &&
+              field.classify_cell(i,j) != CellLocation2D::inside)
+            throw std::invalid_argument("hole intersects or approaches an existing boundary");
         }
-    return SampledLevelSet2D(field.x_min(), field.x_max(), field.y_min(),
-                             field.y_max(), field.nx(), field.ny(),
-                             std::move(values));
+
+    std::vector<double> values;
+    values.reserve(field.nx()*field.ny());
+    bool resolved = false;
+    for (std::size_t j=0; j<field.ny(); ++j)
+      for (std::size_t i=0; i<field.nx(); ++i)
+        {
+          const double disk = radius-std::hypot(field.x_min()+i*dx-center.x,
+                                                field.y_min()+j*dy-center.y);
+          const double value = std::max(field.sample(i,j),disk);
+          if (value == 0.) throw std::invalid_argument("hole touches a grid node");
+          resolved |= value > 0. && field.sample(i,j) < 0.;
+          values.push_back(value);
+        }
+    if (!resolved) throw std::invalid_argument("hole is unresolved on this grid");
+
+    // Preserve the interpolated values on every existing interface cell.
+    for (std::size_t j=0; j<field.cells_y(); ++j)
+      for (std::size_t i=0; i<field.cells_x(); ++i)
+        if (field.classify_cell(i,j) == CellLocation2D::cut)
+          for (std::size_t dj=0; dj<2; ++dj)
+            for (std::size_t di=0; di<2; ++di)
+              if (values[(j+dj)*field.nx()+i+di] != field.sample(i+di,j+dj))
+                throw std::invalid_argument("hole changes an existing interface cell");
+    return SampledLevelSet2D(field.x_min(),field.x_max(),field.y_min(),field.y_max(),
+                             field.nx(),field.ny(),std::move(values));
   }
 
   namespace internal

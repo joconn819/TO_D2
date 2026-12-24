@@ -1,6 +1,6 @@
 # Resolved circular hole initialization
 
-`seed_circular_hole_2d` subtracts a disk from the negative level-set
+`seed_circular_void_2d` subtracts a disk from the negative level-set
 domain using the maximum of the original field and the disk interior
 function. It requires the disk to lie in strictly interior background
 cells, rejects unresolved and node-contact seeds, and preserves nodal
@@ -20,3 +20,23 @@ assess the benefit against an area-matched unseeded design.
 
 Both builds pass the [focused checks](../docs/assets/data/seeded-native-shape-20261224/).
 Reproduce with `ctest --test-dir BUILD -R '^(levelset_hole_seeding2d|implicit_(heat|elasticity)_seeded_evolution)$' -V`.
+
+## Independent conformal reanalysis
+
+The seeded pilots also triangulate the initial and final sampled domains
+and solve the corresponding P1 problems at three global refinements.
+At 49 and 65 background nodes, the finest heat compliance gaps from
+the native solve are 2.49% and 1.19%. The elastic gaps are 2.74% and
+1.65%. Both physics show a decrease at every conformal refinement.
+All checks pass on both builds.
+
+The earlier 25- and 33-node exploratory comparisons exceeded the 5%
+finest-level gap gate. The published gate remains 5% and the test grids
+are refined to 49 and 65 nodes. The cut Q1 and polygonal P1 problems
+have different discretizations and boundary representations. The
+small decreases do not establish mesh-independent optimality.
+
+[Conformal comparison logs](../docs/assets/data/seeded-conformal-shape-20261224/)
+include all three refinement levels. The existing `seed_circular_void_2d`
+API now checks interior intersected cells, resolved nodal signs and
+preservation of existing cut-cell values.

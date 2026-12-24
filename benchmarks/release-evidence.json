@@ -1329,6 +1329,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^(levelset_hole_seeding2d|implicit_(heat|elasticity)_seeded_evolution)$' -V",
       "limits": "Resolved circular seed; three fixed-topology descent steps after initialization",
       "source_revision": "circular hole seeding in this change"
+    },
+    {
+      "run_id": "seeded-conformal-shape-20261224",
+      "cases": [],
+      "report": "benchmarks/seeded-native-shape.md",
+      "artifacts": "docs/assets/data/seeded-conformal-shape-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R 'implicit_(heat|elasticity)_seeded_evolution_' -V",
+      "limits": "Three P1 refinements; 49 and 65 background nodes; fixed seeded topology",
+      "source_revision": "consolidated seed checks and conformal reanalysis in this change"
     }
   ]
 }

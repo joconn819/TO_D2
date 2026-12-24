@@ -1,4 +1,4 @@
-#include "../Geometry/LevelSetHoleSeeding2D.hpp"
+#include "../Geometry/LevelSetEvolution2D.hpp"
 #include "../Geometry/CutCellDomain2D.hpp"
 #include "../Geometry/BilinearCutAreaGradient2D.hpp"
 #include <cmath>
@@ -18,7 +18,7 @@ int main()
         for (std::size_t i=0;i<n;++i)
           values.push_back(std::hypot(2.*i/(n-1)-1.,2.*j/(n-1)-1.)-.813);
       const SampledLevelSet2D field(-1,1,-1,1,n,n,values);
-      const auto seeded=seed_circular_hole_2d(field,{.113,.071},radius);
+      const auto seeded=seed_circular_void_2d(field,{.113,.071},radius);
       const auto original_domain=make_cut_cell_domain_2d(field,8);
       const auto seeded_domain=make_cut_cell_domain_2d(seeded,8);
       if (original_domain.closed_interface_component_count != 1 ||
@@ -31,12 +31,12 @@ int main()
       for (const Point2D center : {Point2D{.8,0},Point2D{1.,0}})
         {
           bool rejected=false;
-          try { (void)seed_circular_hole_2d(field,center,radius); }
+          try { (void)seed_circular_void_2d(field,center,radius); }
           catch (const std::invalid_argument &) { rejected=true; }
           if (!rejected) return 1;
         }
       bool rejected=false;
-      try { (void)seed_circular_hole_2d(field,{.113,.071},.00001); }
+      try { (void)seed_circular_void_2d(field,{.113,.071},.00001); }
       catch (const std::invalid_argument &) { rejected=true; }
       if (!rejected) return 1;
     }

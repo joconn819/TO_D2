@@ -1,11 +1,13 @@
 #include "../Geometry/BilinearCutQ1ComplianceGradient2D.hpp"
 #include "../Geometry/BilinearCutAreaGradient2D.hpp"
-#include "../Geometry/LevelSetHoleSeeding2D.hpp"
+#include "../Geometry/LevelSetEvolution2D.hpp"
 #include "../Geometry/LevelSetReinitialization2D.hpp"
 #include "../Geometry/SampledLevelSet2D.hpp"
 #include "DiscreteShapeNodalGradient.hpp"
 #include <fstream>
 #include "../Models/ImplicitHeat2D.hpp"
+#include "../Models/ConformalSampledHeat2D.hpp"
+#include "../Geometry/CutCellDomain2D.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -73,7 +75,7 @@ int main(const int argc, char **argv)
       auto samples = make_samples(radius);
       if (std::string(argv[4]) == "seeded-analytic-evolve")
         {
-          const auto seed = topd2::geometry::seed_circular_hole_2d(
+          const auto seed = topd2::geometry::seed_circular_void_2d(
             topd2::geometry::SampledLevelSet2D(x_min,x_max,y_min,y_max,nx,ny,samples),
             {.14,.04},.16);
           for (std::size_t k=0;k<samples.size();++k) samples[k]=seed.sample(k%nx,k/nx);
@@ -133,7 +135,7 @@ int main(const int argc, char **argv)
       const double adjoint = (contract(plus) - contract(minus))/(2*epsilon);
       if (std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve" || (std::string(argv[4]) == "analytic-evolve" || std::string(argv[4]) == "seeded-analytic-evolve") || std::string(argv[4]) == "compare" || std::string(argv[4]) == "sensitivity")
         {
-          if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 nodes per axis");
+          if (nx > 33 && !(std::string(argv[4]) == "seeded-analytic-evolve" && nx <= 65)) throw std::invalid_argument("sequence grid exceeds reference limit");
           auto values = samples;
           auto current = base;
           unsigned int accepted_reinitializations = 0;
@@ -245,6 +247,27 @@ int main(const int argc, char **argv)
                 }
               values = next;
               current = std::move(solved);
+            }
+          if (std::string(argv[4]) == "seeded-analytic-evolve")
+            {
+              const auto fitted = [&](const std::vector<double> &v, unsigned int level) {
+                const topd2::geometry::SampledLevelSet2D field(x_min,x_max,y_min,y_max,nx,ny,v);
+                const auto domain = topd2::geometry::make_cut_cell_domain_2d(field,8);
+                return solve_conformal_sampled_heat_2d(field,
+                  std::vector<double>(domain.active_background_cell_indices.size(),density_value),
+                  .05,minimum_conductivity_ratio,3.,level,{},source,true);
+              };
+              for (unsigned int level : {0u,1u,2u})
+                {
+                  const auto before=fitted(samples,level), after=fitted(values,level);
+                  const double gap=std::abs(after.compliance-current.thermal_compliance)/current.thermal_compliance;
+                  std::cout << std::setprecision(12) << "conformal_level=" << level
+                    << " dofs=" << after.degrees_of_freedom << " initial=" << before.compliance
+                    << " final=" << after.compliance << " cut_gap=" << gap << '\n';
+                  if (!(after.compliance < before.compliance) || after.relative_algebraic_residual > 1e-8 ||
+                      (level == 2 && gap > .05)) return 1;
+                }
+              return 0;
             }
           if ((std::string(argv[4]) == "analytic-evolve" || std::string(argv[4]) == "seeded-analytic-evolve")) return 0;
           if (std::string(argv[4]) == "evolve") return accepted_reinitializations > 0 ? 0 : 1;
