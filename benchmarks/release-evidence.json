@@ -1079,6 +1079,16 @@
       "reproduce": "See benchmarks/cut-polygon-q1-variation.md",
       "limits": "Two cells; fixed ghost face; 4 GiB",
       "source_revision": "two-cell polygon heat adjoint in this change"
+    },
+    {
+      "run_id": "cut-elastic-ghost-adjoint-20261224",
+      "cases": [],
+      "report": "benchmarks/cut-polygon-q1-variation.md",
+      "artifacts": "docs/assets/data/cut-elastic-ghost-adjoint-20261224",
+      "classification": "verification",
+      "reproduce": "See benchmarks/cut-polygon-q1-variation.md",
+      "limits": "Two cells; fixed ghost face; 4 GiB",
+      "source_revision": "two-cell polygon elasticity adjoint in this change"
     }
   ]
 }

@@ -71,3 +71,16 @@ Changes to the active set or penalty require separate treatment.
 [Serial](../docs/assets/data/cut-heat-ghost-adjoint-20261224/serial-ctest.log)
 and [CUDA-build](../docs/assets/data/cut-heat-ghost-adjoint-20261224/cuda-ctest.log)
 checks pass.
+
+## Two-cell elastic adjoint with fixed ghost face
+
+The plane-stress polygon solve uses a vertical volume load, symmetric
+elastic Nitsche terms and a componentwise full-face jump penalty.
+The assembled compliance direction includes the volume-load variation.
+The fixed face and coefficients give a zero ghost-matrix direction.
+Centered differences pass on both builds.
+
+[Serial](../docs/assets/data/cut-elastic-ghost-adjoint-20261224/serial-ctest.log)
+and [CUDA-build](../docs/assets/data/cut-elastic-ghost-adjoint-20261224/cuda-ctest.log)
+checks record the result. The fixture uses polygon quadrature and
+does not replace the native implicit operator.

@@ -699,6 +699,8 @@ if(BUILD_TESTING)
   add_test(NAME cut_polygon_q1_variation2d COMMAND test_cut_polygon_q1_variation2d)
   add_executable(test_cut_polygon_heat_adjoint2d tests/test_cut_polygon_heat_adjoint2d.cc)
   add_test(NAME cut_polygon_heat_adjoint2d COMMAND test_cut_polygon_heat_adjoint2d)
+  add_executable(test_cut_polygon_elastic_adjoint2d tests/test_cut_polygon_elastic_adjoint2d.cc)
+  add_test(NAME cut_polygon_elastic_adjoint2d COMMAND test_cut_polygon_elastic_adjoint2d)
   add_executable(test_levelset_reinitialization2d
     tests/test_levelset_reinitialization2d.cc)
   add_test(NAME levelset_reinitialization2d
