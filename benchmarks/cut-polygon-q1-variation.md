@@ -107,3 +107,21 @@ implicit quadrature and changes in active cells remain open.
 [Serial](../docs/assets/data/cut-polygon-nodal-20261224/serial-ctest.log)
 and [CUDA-build](../docs/assets/data/cut-polygon-nodal-20261224/cuda-ctest.log)
 test logs record the checks.
+
+## Area-preserving nodal descent
+
+The [polygon descent utility](../Geometry/CutPolygonAreaDescent2D.hpp)
+projects the negative compliance gradient onto the tangent of the
+straight-polygon area constraint. A scalar Newton correction along the
+initial area gradient restores the finite-step area. An optional mask
+holds selected nodes fixed. The utility rejects nodal sign changes and
+unresolved geometry. Callers evaluate the PDE objective and can reduce
+the step if needed.
+
+Two-cell heat and elastic re-solves both decrease compliance with
+zero reported area error at the printed precision. Each test holds one
+node fixed. This is a nodal polygon step with fixed ghost selection.
+Native implicit evolution and topology changes remain open.
+
+[Run logs](../docs/assets/data/cut-polygon-area-descent-20261224/)
+record the focused checks.

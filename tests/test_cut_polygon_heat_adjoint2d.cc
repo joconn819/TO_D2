@@ -1,5 +1,6 @@
 #include "../Geometry/CutPolygonQ1ComplianceGradient2D.hpp"
 #include "../Geometry/ConformalCutTriangulation2D.hpp"
+#include "../Geometry/CutPolygonAreaDescent2D.hpp"
 
 #include <array>
 #include <cmath>
@@ -9,7 +10,7 @@ using namespace topd2::geometry;
 
 int main()
 {
-  const std::array<double,6> phi{{-.7,-.4,1.3,-.2,.5,1.7}};
+  std::array<double,6> phi{{-.7,-.4,1.3,-.2,.5,1.7}};
   std::array<double,6> direction{{.4,-.2,.3,-.1,.2,-.3}};
   const std::array<std::array<unsigned int,4>,2> ids{{{{0,1,4,3}},{{1,2,5,4}}}};
   auto solve = [&](double step, bool derivative) {
@@ -138,6 +139,29 @@ int main()
       const double fd = (solve(eps,false)-solve(-eps,false))/(2*eps);
       if (!std::isfinite(gradient) || std::abs(gradient-fd) > 1e-7) return 1;
     }
+  std::vector<double> objective_gradient(6);
+  for (unsigned int node = 0; node < 6; ++node)
+    {
+      direction.fill(0.);
+      direction[node] = 1.;
+      objective_gradient[node] = solve(0.,true);
+    }
+  const double initial_objective = solve(0.,false);
+  const SampledLevelSet2D grid(0,2,0,1,3,2,std::vector<double>(phi.begin(),phi.end()));
+  std::vector<bool> movable(6,true);
+  movable[2] = false;
+  double scale = 1.;
+  for (double value : objective_gradient) scale = std::max(scale,std::abs(value));
+  const auto update = polygon_area_descent_step_2d(grid,objective_gradient,1e-4/scale,movable);
+  if (std::abs(update.area_after-update.area_before) > 2e-13 ||
+      !(update.objective_direction < 0.) || update.level_set.sample(2,0) != phi[2])
+    return 1;
+  for (unsigned int node = 0; node < 6; ++node)
+    phi[node] = update.level_set.sample(node%3,node/3);
+  const double final_objective = solve(0.,false);
+  std::cout << "area-preserving objective " << initial_objective << " -> "
+            << final_objective << " area error " << update.area_after-update.area_before << '\n';
+  if (!(final_objective < initial_objective)) return 1;
   std::cout << "two-cell polygon adjoint=" << adjoint << " finite difference=" << difference << '\n';
   return std::isfinite(adjoint) && std::abs(adjoint-difference) < 1e-7 ? 0 : 1;
 }

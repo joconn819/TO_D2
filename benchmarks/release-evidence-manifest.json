@@ -57,8 +57,8 @@
       "sha256": "d3fa0abda42e713360629fa6187eb767e7bba33bda2fac807f6389ef7072d88c"
     },
     "benchmarks/cut-polygon-q1-variation.md": {
-      "bytes": 5283,
-      "sha256": "1c31c83813a47d9eaf1505383b98b0d719b72755de55aa236cdfda28348cab89"
+      "bytes": 6120,
+      "sha256": "1a049f952426537e9c1d14e9ce4f0cf61921e656a88f125408c0c735a38a8048"
     },
     "benchmarks/displacement-constraint-cantilever-2d.md": {
       "bytes": 3572,
@@ -4155,6 +4155,22 @@
     "docs/assets/data/cut-polygon-adjoint-20261224/serial-ctest.log": {
       "bytes": 242,
       "sha256": "4e7ba28efed2085a297d198f1a02db9ea40f977c1815b43e0a68982b7e456a66"
+    },
+    "docs/assets/data/cut-polygon-area-descent-20261224/cuda-ctest.log": {
+      "bytes": 354,
+      "sha256": "0cbe44826e44e040984b3e34ad2bac2b45c81ab1342cb530785ea95aa167e99a"
+    },
+    "docs/assets/data/cut-polygon-area-descent-20261224/elastic.log": {
+      "bytes": 124,
+      "sha256": "d2cefdcbe4f92e8947ad400c7f6c803152973d7f9c02d9ebfc2914df6411385d"
+    },
+    "docs/assets/data/cut-polygon-area-descent-20261224/heat.log": {
+      "bytes": 127,
+      "sha256": "dfba1f7ddbd752e5a293f9cd71d3072e1f78fb482b904a06b1ea2b9fe08f270f"
+    },
+    "docs/assets/data/cut-polygon-area-descent-20261224/serial-ctest.log": {
+      "bytes": 356,
+      "sha256": "e5a8d993376f7314f095c64bd25edfd6617f5b8f6ce332890efbae395d0eba00"
     },
     "docs/assets/data/cut-polygon-nodal-20261224/cuda-ctest.log": {
       "bytes": 354,
@@ -10174,5 +10190,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "1ab6b66e860c7faf437eb7e2da21edf31684e7ac4461afe8376a584147668263"
+  "spec_sha256": "9c678a643af7d504ba4f654c5fbdffeef7a310f3d3c514a2ba794c461c48f556"
 }
