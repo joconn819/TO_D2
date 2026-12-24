@@ -102,3 +102,20 @@ python3 tools/audit_release_evidence.py
 
 The [research report](research-report.md) links selected results to run IDs.
 Verify those links with `python3 tools/audit_report_trace.py`.
+
+## Clean checkout repeat at 41caf402
+
+The [repeat archive](../docs/assets/data/clean-release-41caf402/) records
+the clean checkout at `41caf402623a9e39f59c1e9f8114a7ab692aeb78`.
+The [numerical audit](../docs/assets/data/clean-release-41caf402/audit.json)
+passes all eight commands. The default 3D run stops after 267 updates in
+1,508.88 s with 186,804 KiB peak RSS. The high-cost run stops at its
+225-update limit in 2,780.56 s with 256,936 KiB peak RSS. Both meet the
+true-residual gate. The heat SAND run remains below the required stationarity
+standard, with projected stationarity 0.106. This repeat predates the
+weight-free named-load input change and does not qualify that change.
+
+```sh
+python3 tools/audit_release_slice.py docs/assets/data/clean-release-41caf402 --large
+python3 tools/audit_release_evidence.py
+```

@@ -1,0 +1,3 @@
+evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual,preconditioner_setup_seconds,preconditioner_apply_seconds
+1,0,sand_initialization,state,1,7.989472515730159e-15,0,0
+2,599,sand_final_reanalysis,state,1,4.8930291408024671e-15,0,0

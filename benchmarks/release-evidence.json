@@ -1499,6 +1499,16 @@
       "reproduce": "See linked report",
       "limits": "16 frozen fields; see report for limitations",
       "source_revision": "See archived provenance and report"
+    },
+    {
+      "run_id": "clean-release-41caf402",
+      "cases": [],
+      "report": "benchmarks/release-evidence.md",
+      "artifacts": "docs/assets/data/clean-release-41caf402",
+      "classification": "clean-reproduction",
+      "reproduce": "See release evidence and tools/reproduce_release_slice.py",
+      "limits": "3600 s per run; 4 GiB; one thread",
+      "source_revision": "41caf402623a9e39f59c1e9f8114a7ab692aeb78"
     }
   ]
 }

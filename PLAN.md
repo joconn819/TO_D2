@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — clean release repeat.** All eight commands from
+clean revision `41caf402` passed the numerical audit under the 4 GiB and
+3,600 s limits. The [archive](docs/assets/data/clean-release-41caf402/audit.json)
+records the results and build identities. The high-cost run reached its update
+cap and heat SAND remains nonstationary. The broader academic and convergence
+gates remain open. The 6.B.4 snapshot replay remains skipped because its
+qualifying trace was unavailable. Do not restart the capped diagnostic.
+
 **December 24 checkpoint — separate load constraints.** A weight-free 2D cantilever example binds compression to regional KS stress and transverse loading to tip displacement. Independent Q1, first-update, ordering and backend checks pass. The 80-update run remains fixed-budget. See the [report](benchmarks/scoped-compression-transverse.md).
 
 **December 24 checkpoint — Stage 8.F.3 report traceability.** The research
