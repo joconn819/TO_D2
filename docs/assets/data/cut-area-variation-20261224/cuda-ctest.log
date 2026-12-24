@@ -1,0 +1,9 @@
+Test project /home/justin/TO_D2/build/repo-cuda
+    Start 74: cut_cell_variation2d
+1/2 Test #74: cut_cell_variation2d .............   Passed    0.00 sec
+    Start 78: polygon_area_derivative2d
+2/2 Test #78: polygon_area_derivative2d ........   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.03 sec

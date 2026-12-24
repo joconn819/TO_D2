@@ -25,3 +25,18 @@ checks remain the reference for the PDE path.
 python3 tools/cmake_build.py BUILD --target test_cut_cell_variation2d test_polygon_area_derivative2d --parallel 1
 ctest --test-dir BUILD -R '^(cut_cell_variation2d|polygon_area_derivative2d)$' --output-on-failure
 ```
+
+## Cell polygon area
+
+The cell-area direction integrates the oriented straight boundary of each
+negative-region polygon, including the cell edges. It supports resolved
+saddle connectivity and returns zero direction for wholly inside or
+outside cells. The tests compare area with independent conformal
+triangulation and directions with centered differences. Nodal contacts
+and ambiguous topology are rejected.
+
+This area is the straight-segment geometry used for conformal previews.
+It differs from the cut-volume quadrature in the PDE operator. The
+[Serial](../docs/assets/data/cut-area-variation-20261224/serial-ctest.log)
+and [CUDA-build](../docs/assets/data/cut-area-variation-20261224/cuda-ctest.log)
+focused checks pass.

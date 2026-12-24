@@ -1,4 +1,5 @@
 #include "../Geometry/CutCellVariation2D.hpp"
+#include "../Geometry/ConformalCutTriangulation2D.hpp"
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -57,5 +58,28 @@ int main()
   if (!close(normal.derivative.x, (gp.x-gm.x)/(2*eps)) ||
       !close(normal.derivative.y, (gp.y-gm.y)/(2*eps)))
     return 7;
+  const std::array<std::array<double,4>, 4> cases{{
+    {{-.35,.65,.65,-.35}}, {{-.7,1.3,1.7,-.2}},
+    {{-2.,1.,-2.,1.}}, {{-1.,2.,-1.,2.}}}};
+  for (const auto &values : cases)
+    {
+      auto field = [&](double step) {
+        return SampledLevelSet2D(0,1,0,1,2,2,
+          {values[0]+step*dphi[0], values[1]+step*dphi[1],
+           values[3]+step*dphi[3], values[2]+step*dphi[2]});
+      };
+      const auto area = cut_polygon_area_variation_2d(field(0), 0, 0, dphi);
+      const auto ap = cut_polygon_area_variation_2d(field(eps), 0, 0, {});
+      const auto am = cut_polygon_area_variation_2d(field(-eps), 0, 0, {});
+      if (!close(area.derivative, (ap.area-am.area)/(2*eps))) return 8;
+      const auto mesh = triangulate_cut_region_2d(field(0));
+      double triangulated_area = 0.;
+      for (const auto &tri : mesh.triangles)
+        {
+          const auto u = mesh.vertices[tri[0]], v = mesh.vertices[tri[1]], w = mesh.vertices[tri[2]];
+          triangulated_area += .5*((v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x));
+        }
+      if (!close(area.area, triangulated_area)) return 9;
+    }
   std::cout << "cut edge and segment variations passed\n";
 }

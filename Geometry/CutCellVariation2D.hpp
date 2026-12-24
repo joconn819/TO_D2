@@ -104,4 +104,65 @@ namespace topd2::geometry
     const double parallel = normal.x*dgx+normal.y*dgy;
     return {normal, {(dgx-normal.x*parallel)/norm, (dgy-normal.y*parallel)/norm}};
   }
+
+  struct CutAreaVariation2D
+  {
+    double area = 0.;
+    double derivative = 0.;
+  };
+
+  /** Area of the straight-segment negative region in one fixed background cell.
+   * This differs from the midpoint estimate of the bilinear negative region.
+   */
+  inline CutAreaVariation2D cut_polygon_area_variation_2d(
+    const SampledLevelSet2D &field, const std::size_t i, const std::size_t j,
+    const std::array<double, 4> &direction)
+  {
+    const auto cut = cut_cell_geometry(field, i, j, 1);
+    for (std::size_t k = 0; k < 4; ++k)
+      if (cut.nodes_near_zero[k] || !std::isfinite(direction[k]))
+        throw std::invalid_argument("cut polygon needs strict nonzero nodes");
+    const double dx = (field.x_max()-field.x_min()) / field.cells_x();
+    const double dy = (field.y_max()-field.y_min()) / field.cells_y();
+    if (cut.location == CellLocation2D::inside) return {dx*dy, 0.};
+    if (cut.location == CellLocation2D::outside) return {};
+    if (cut.status != CutCellGeometryStatus2D::regular_interface)
+      throw std::invalid_argument("cut polygon needs resolved topology");
+    const double x = field.x_min()+i*dx, y = field.y_min()+j*dy;
+    const std::array<Point2D,4> corners{{{x,y},{x+dx,y},{x+dx,y+dy},{x,y+dy}}};
+    const std::array<double,4> phi{{field.sample(i,j),field.sample(i+1,j),
+                                   field.sample(i+1,j+1),field.sample(i,j+1)}};
+    std::vector<CutEdgeVariation2D> crossings;
+    CutAreaVariation2D result;
+    const auto accumulate = [&](const Point2D a, const Point2D b,
+                                const Point2D da, const Point2D db) {
+      // Translate to the cell origin to reduce cancellation in the area sum.
+      const Point2D u{a.x-x,a.y-y}, v{b.x-x,b.y-y};
+      result.area += .5*(u.x*v.y-u.y*v.x);
+      result.derivative += .5*(da.x*v.y-da.y*v.x+u.x*db.y-u.y*db.x);
+    };
+    for (std::size_t k = 0; k < 4; ++k)
+      {
+        const auto l = (k+1)%4;
+        if (phi[k] < 0 && phi[l] < 0)
+          accumulate(corners[k], corners[l], {}, {});
+        else if ((phi[k] < 0) != (phi[l] < 0))
+          {
+            const auto v = cut_edge_variation_2d(corners[k], corners[l], phi[k], phi[l],
+                                                 direction[k], direction[l]);
+            crossings.push_back(v);
+            if (phi[k] < 0) accumulate(corners[k], v.crossing, {}, v.velocity);
+            else accumulate(v.crossing, corners[l], v.velocity, {});
+          }
+      }
+    const auto velocity = [&](const Point2D p) {
+      for (const auto &v : crossings)
+        if (std::hypot(p.x-v.crossing.x, p.y-v.crossing.y) <= 4*cut.coordinate_tolerance)
+          return v.velocity;
+      throw std::runtime_error("cannot match cut polygon endpoint");
+    };
+    for (const auto &segment : cut.interface_segments)
+      accumulate(segment.start, segment.end, velocity(segment.start), velocity(segment.end));
+    return result;
+  }
 }
