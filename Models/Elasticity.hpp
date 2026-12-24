@@ -10,6 +10,7 @@
 
 #include "../Solvers/LinearSolver.hpp"
 #include "../Optimizers/OptimizerType.hpp"
+#include "../Optimizers/OriginalInequalityKKT.hpp"
 #include "../Design/DensityProjection.hpp"
 #include "../Design/DensityRegularization.hpp"
 #include "Material.hpp"
@@ -246,6 +247,7 @@ namespace topd2
     double minimum_density = 1e-3;
     double move_limit = 0.2;
     double change_tolerance = 0.0;
+    double stationarity_tolerance = 0.0;
     unsigned int maximum_iterations = 20;
     // Optional initial design in active_cell_index order; empty selects a
     // uniform field at volume_fraction. A zero update count is an analysis
@@ -287,6 +289,7 @@ namespace topd2
     std::size_t filter_neighbor_count = 0;
     unsigned int iterations = 0;
     std::string stop_reason = "iteration_limit";
+    std::optional<OriginalInequalityKKTDiagnostics> kkt;
     // The vector index is deal.II active_cell_index for the imported mesh.
     std::vector<double> final_density_active_cell_order;
     std::vector<std::array<double, 2>> final_cell_centers_active_cell_order;

@@ -1117,6 +1117,19 @@
       "reproduce": "See benchmarks/bracket-3d-slsqp-reference.md",
       "limits": "20 updates; 300 s per run; 4 GiB; one thread",
       "source_revision": "native KKT stopping in this change"
+    },
+    {
+      "run_id": "bracket-2d-kkt-stop-20261224",
+      "cases": [
+        "cases/l-bracket-2d-maximum-principal-kkt-100.json",
+        "cases/l-bracket-2d-minimum-principal-kkt-100.json"
+      ],
+      "report": "benchmarks/bracket-extended-stress.md",
+      "artifacts": "docs/assets/data/bracket-kkt-2d-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-extended-stress.md",
+      "limits": "100 updates; 300 s per run; 4 GiB; one thread",
+      "source_revision": "2D native KKT stopping in this change"
     }
   ]
 }

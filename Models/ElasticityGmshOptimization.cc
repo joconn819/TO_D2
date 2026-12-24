@@ -110,7 +110,9 @@ namespace topd2
             problem.move_limit > 0.0 && problem.move_limit <= 1.0) ||
           !(std::isfinite(problem.change_tolerance) &&
             problem.change_tolerance >= 0.0 &&
-            problem.change_tolerance < 1.0))
+            problem.change_tolerance < 1.0) ||
+          !(std::isfinite(problem.stationarity_tolerance) &&
+            problem.stationarity_tolerance >= 0.0 && problem.stationarity_tolerance < 1.0))
         throw std::invalid_argument(
           "invalid L-bracket optimization settings");
       if (problem.stress_constraint &&
@@ -790,9 +792,46 @@ namespace topd2
           evaluation.volume / design_measure, change,
           evaluation.residual, evaluation.stress});
       };
+      const auto check_stationarity = [&]() {
+        if (problem.stationarity_tolerance == 0.) return false;
+        const auto host_design = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
+        std::vector<double> raw(n_design), objective_gradient(n_design), volume_gradient_values(n_design);
+        for (unsigned int i = 0; i < n_cells; ++i)
+          host_physical_gradient(i) = stress_objective ?
+            stress_sign * current.stress_gradient[i] / objective_scale : current.physical_gradient[i];
+        Kokkos::deep_copy(physical_gradient, host_physical_gradient);
+        transpose();
+        const auto objective_values = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design_gradient);
+        for (unsigned int i = 0; i < n_design; ++i)
+          {
+            raw[i] = host_design(i);
+            objective_gradient[i] = objective_values(i);
+            volume_gradient_values[i] = host_volume_gradient(i) / design_measure;
+          }
+        std::vector<OriginalInequalityKKTConstraint> constraints{
+          {current.volume / design_measure - problem.volume_fraction, std::move(volume_gradient_values)}};
+        if (problem.stress_constraint && !stress_objective)
+          {
+            for (unsigned int i = 0; i < n_cells; ++i)
+              host_physical_gradient(i) = stress_sign * current.stress_gradient[i] /
+                problem.stress_constraint->scale;
+            Kokkos::deep_copy(physical_gradient, host_physical_gradient);
+            transpose();
+            const auto stress_values = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design_gradient);
+            std::vector<double> stress_gradient(n_design);
+            for (unsigned int i = 0; i < n_design; ++i) stress_gradient[i] = stress_values(i);
+            constraints.push_back({stress_residual(current.stress) / problem.stress_constraint->scale,
+                                   std::move(stress_gradient)});
+          }
+        result.kkt = estimate_original_inequality_kkt(objective_gradient, constraints, raw,
+          problem.minimum_density, 1., 1e-8, problem.stationarity_tolerance);
+        return result.kkt->converged;
+      };
       record(0, 0.0, current);
+      bool stationarity_reached = check_stationarity();
+      if (stationarity_reached) result.stop_reason = "stationarity_tolerance";
       for (unsigned int iteration = 0;
-           iteration < problem.maximum_iterations; ++iteration)
+           iteration < problem.maximum_iterations && !stationarity_reached; ++iteration)
         {
           host_physical_gradient = Kokkos::create_mirror_view(
             physical_gradient);
@@ -919,6 +958,12 @@ namespace topd2
             }
           record(iteration + 1, maximum_change, current);
           result.iterations = iteration + 1;
+          stationarity_reached = check_stationarity();
+          if (stationarity_reached)
+            {
+              result.stop_reason = "stationarity_tolerance";
+              break;
+            }
           if (problem.change_tolerance > 0.0 &&
               maximum_change <= problem.change_tolerance)
             {

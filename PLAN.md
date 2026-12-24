@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Native 2D KKT stopping.** [The 100-update checks](benchmarks/bracket-extended-stress.md) pass independent sampled bounds and focused tests. Both stress objectives reach the cap at tolerance 1e−4. Native stationarity convergence remains open.
+
 **Native 3D KKT stopping.** [Optional stationarity stopping](benchmarks/bracket-3d-slsqp-reference.md) is implemented and tested. Both 20-update cases reach the cap at tolerance 0.01. The normalized stationarity remains 0.229 and 0.151.
 
 **Native 3D KKT screen.** [Independent raw-design diagnostics](benchmarks/bracket-3d-slsqp-reference.md) give projected stationarity norms of 1.72e−4 and 3.79e−4 after ten native updates. Stationarity-based stopping remains open.

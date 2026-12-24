@@ -31,6 +31,18 @@ int main(int argc, char **argv)
       problem.stress_constraint->aggregation =
         topd2::ElasticityKsStressAggregation::volume_normalized_log_mean_exp;
       const auto base = topd2::optimize_elasticity_gmsh_l_bracket(problem, false);
+      auto kkt_problem = problem;
+      kkt_problem.maximum_iterations = 1;
+      kkt_problem.stationarity_tolerance = .99;
+      const auto loose = topd2::optimize_elasticity_gmsh_l_bracket(kkt_problem, false);
+      if (!loose.kkt || !loose.kkt->converged || loose.stop_reason != "stationarity_tolerance" ||
+          loose.iterations != 0)
+        throw std::runtime_error("2D initial KKT stop failed");
+      kkt_problem.stationarity_tolerance = 1e-12;
+      kkt_problem.maximum_iterations = 0;
+      const auto strict = topd2::optimize_elasticity_gmsh_l_bracket(kkt_problem, false);
+      if (!strict.kkt || strict.kkt->converged || strict.stop_reason != "iteration_limit")
+        throw std::runtime_error("2D strict KKT diagnostic failed");
       for (const auto selection : {topd2::PrincipalStress::maximum,
                                     topd2::PrincipalStress::minimum})
         {

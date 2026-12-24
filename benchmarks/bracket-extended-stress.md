@@ -156,3 +156,27 @@ The [SLSQP archive](../docs/assets/data/bracket-slsqp-2d-20261224/)
 includes the final design, history, KKT diagnostic and native fixed-design
 checks. The SLSQP result provides a local reference for the native MMA
 runs. It does not establish a global optimum.
+
+## Native stationarity stopping
+
+The Gmsh 2D bracket accepts an optional `optimization.stationarity_tolerance`.
+It estimates nonnegative inequality multipliers on the raw design, including
+the filter transpose and active bounds. The initial design and each accepted
+update are checked. Zero disables this stopping criterion.
+
+At tolerance 1e−4, all four direct-solve runs reach the 100-update cap.
+The maximum-principal native normalized stationarity is 0.1401 on Serial
+and 0.1531 on CUDA. The minimum-principal result is 0.008573 on both.
+The maximum-principal density gap is 0.007005 and the minimum gap is
+approximately 4.2e−12. Independent Q1 reanalysis passes the sampled bounds
+at the recorded tolerance. The separate projected diagnostic uses a different
+scaling and must not be read as the native stopping metric. A loose 0.99
+tolerance verifies initial stopping on both builds.
+
+The [run archive](../docs/assets/data/bracket-kkt-2d-20261224/) contains
+histories, configurations, independent audits and focused test logs.
+
+```sh
+OPENBLAS_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/audit_bracket_2d_kkt_stop.py docs/assets/data/bracket-kkt-2d-20261224
+```

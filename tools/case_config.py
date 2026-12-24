@@ -1661,7 +1661,12 @@ def load_case(path):
     if resolved["benchmark"] == "l_bracket_stress_3d_pilot":
         return _validate_l_bracket_stress_3d_pilot(case, resolved)
     if resolved["optimization"]["stationarity_tolerance"] is not None:
-        raise CaseConfigError("optimization.stationarity_tolerance requires the 3D L-bracket pilot")
+        tolerance = resolved["optimization"]["stationarity_tolerance"]
+        if (resolved["benchmark"] != "l_bracket" or resolved["dimension"] != 2 or
+                resolved["mesh"]["type"] != "gmsh" or not _finite_number(tolerance) or
+                not 0 < tolerance < 1):
+            raise CaseConfigError("optimization.stationarity_tolerance requires a Gmsh 2D "
+                                  "or pilot 3D L-bracket and a value in (0, 1)")
     if resolved["physics"] not in {"elasticity", "heat"}:
         raise CaseConfigError("physics must be elasticity or heat")
     if resolved["physics"] == "heat" and "benchmark" not in case:

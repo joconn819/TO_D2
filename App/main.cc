@@ -4254,6 +4254,8 @@ int main(int argc, char **argv)
           problem.solver = selected_solver(options);
           problem.change_tolerance = optional_finite_number(
             options, "--change-tolerance", problem.change_tolerance);
+          problem.stationarity_tolerance = optional_finite_number(
+            options, "--stationarity-tolerance", problem.stationarity_tolerance);
           const auto gmsh_operator = selected_operator_representation(options);
           if (gmsh_operator != topd2::LinearOperatorRepresentation::assembled &&
               gmsh_operator != topd2::LinearOperatorRepresentation::matrix_free &&
@@ -4444,6 +4446,11 @@ int main(int argc, char **argv)
               write_gradient("initial_design_objective_gradient", result.initial_design_objective_gradient);
               write_gradient("initial_design_volume_gradient", result.initial_design_volume_gradient);
             }
+          if (result.kkt)
+            std::cout << ",\"kkt_normalized_stationarity\":" << result.kkt->normalized_projected_stationarity
+                      << ",\"kkt_normalized_complementarity\":" << result.kkt->normalized_complementarity
+                      << ",\"kkt_primal_infeasibility\":" << result.kkt->primal_infeasibility
+                      << ",\"kkt_converged\":" << (result.kkt->converged ? "true" : "false");
           std::cout << "}\n";
           Kokkos::finalize();
           kokkos_initialized = false;

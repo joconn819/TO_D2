@@ -11,9 +11,10 @@ import numpy as np
 from l_bracket_stress_reference import LBracket
 
 
-def audit(directory, mode, model, conservative=False, updates=40, tag="", allow_early=False):
+def audit(directory, mode, model, conservative=False, updates=40, tag="", allow_early=False,
+          case_name=None):
     suffix = ("-conservative" if conservative else "") + ("-" + tag if tag else "")
-    prefix = directory / f"l-bracket-2d-{mode}-principal-{updates}{suffix}"
+    prefix = directory / (case_name or f"l-bracket-2d-{mode}-principal-{updates}{suffix}")
     def rows(suffix):
         with Path(str(prefix)+suffix).open() as stream:
             return list(csv.DictReader(stream))

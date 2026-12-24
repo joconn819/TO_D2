@@ -618,6 +618,8 @@ def _run_gmsh_l_bracket_case(case, args, parser):
         "--solver-max-iterations",
         str(case["solver_options"]["maximum_iterations"]),
     ]
+    if optimization.get("stationarity_tolerance") is not None:
+        command.extend(["--stationarity-tolerance", str(optimization["stationarity_tolerance"])])
     command.extend(["--operator-representation", case["operator_representation"]])
     if body_force_path is not None:
         command.extend(["--gmsh-body-force-file", str(body_force_path.resolve())])
