@@ -1,4 +1,5 @@
 #include "../Models/ImplicitElasticitySAND2D.hpp"
+#include "conformal_cut_elasticity.hpp"
 #include <Kokkos_Core.hpp>
 #include "../Geometry/CutCellDomain2D.hpp"
 #include "../Design/DensityFilterFromPoints.hpp"
@@ -116,6 +117,26 @@ int main(int argc, char **argv)
           sand.final_pde_residual_inf > 1e-7 || sand.final_volume_fraction > .4000001 ||
           gap > 1e-7 || sand.final_compliance >= sand.initial_compliance)
         throw std::runtime_error("cut elasticity SAND checks failed");
+      std::vector<double> nand_density(cells);
+      // The physical view retains the final NAND field.
+      for (std::size_t i = 0; i < cells; ++i) nand_density[i] = physical(i);
+      std::ofstream conformal(output/"conformal.csv");
+      conformal << std::setprecision(17)
+                << "level,cells,dofs,nand_compliance,sand_compliance,max_relative_residual\n";
+      double previous_nand = 0., previous_sand = 0.;
+      for (unsigned int level = 0; level <= 3; ++level)
+        {
+          const auto a = solve_conformal_cut_elasticity(
+            field,domain.active_background_cell_indices,nand_density,level);
+          const auto b = solve_conformal_cut_elasticity(
+            field,domain.active_background_cell_indices,sand.final_physical_density,level);
+          if (a.compliance+1e-8 < previous_nand || b.compliance+1e-8 < previous_sand)
+            throw std::runtime_error("nested conformal compliance decreased");
+          previous_nand = a.compliance;
+          previous_sand = b.compliance;
+          conformal << level << ',' << a.cells << ',' << a.dofs << ',' << a.compliance
+                    << ',' << b.compliance << ',' << std::max(a.relative_free_residual,b.relative_free_residual) << '\n';
+        }
       std::ofstream out(output/"summary.json");
       out << std::setprecision(17) << "{\n  \"active_cells\": " << cells
           << ",\n  \"dofs\": " << base.state.size()

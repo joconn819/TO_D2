@@ -1,0 +1,14 @@
+{
+  "base_revision": "cf7360d660cd7601acac1560bda2083120ac82f5",
+  "source_sha256": {
+    "benchmarks/conformal_cut_elasticity.cc": "fb865abae3255f5538370b06a100c40db2dab02fc7db86bf806e5ceca156a277",
+    "benchmarks/conformal_cut_elasticity.hpp": "1ebb8ca948f07407ce36a4cfe8f542360e1d533f7857478017ebf3f779c254d5",
+    "benchmarks/implicit_elasticity_method_comparison.cc": "b8a099891e623093f3d31bd9a501abd2753217ef1c075ed31863df5b483bc99e",
+    "CMakeLists.txt": "1efed7e9b799f2c2b269290c888083757973e484eb5ba10f5010f77e0672fe21"
+  },
+  "executable_sha256": {
+    "serial": "7930454a64a50e5f216b0af4e40499daa8291a43937aba538fb0aab86006caac",
+    "cuda": "1824cce530a7348d459e93feda513c472121801487b85f6c29d720b8c4115320"
+  },
+  "note": "Focused comparison passed on both builds. Both conformal and cut PDE solves execute on the host."
+}

@@ -125,7 +125,7 @@ add_executable(implicit_elasticity_nested_nand
 deal_ii_setup_target(implicit_elasticity_nested_nand)
 
 add_executable(implicit_elasticity_method_comparison
-  benchmarks/implicit_elasticity_method_comparison.cc
+  benchmarks/implicit_elasticity_method_comparison.cc benchmarks/conformal_cut_elasticity.cc
   Models/ImplicitElasticity2D.cc Models/ImplicitElasticitySAND2D.cc
   Optimizers/SparseUMFPACKKKT.cc)
 deal_ii_setup_target(implicit_elasticity_method_comparison)

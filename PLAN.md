@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.F.1 conformal elasticity.** The
+implicit plate NAND/SAND fields now have four independent conformal
+refinements. The responses differ substantially from the cut results
+and continue to change. See the
+[comparison](benchmarks/implicit-elasticity-method-comparison.md).
+
+
 **December 24 checkpoint — Stage 8.F.1 implicit elasticity.** A bounded
 cut-plate SAND pilot now shares the assembled operator and filtered design
 with NAND. Operator derivatives and final state reanalysis pass on both

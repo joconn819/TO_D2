@@ -125,8 +125,8 @@
       "sha256": "725fe2fef03af6d85a1205e995f5cdcdd658365b07ce2e2239c2eff2a2d448b7"
     },
     "benchmarks/implicit-elasticity-method-comparison.md": {
-      "bytes": 1646,
-      "sha256": "5799497d3bada8f60b0bc752cc3daab6cba94936a648f8e3a5292e6532fb370a"
+      "bytes": 2604,
+      "sha256": "6edd999dc652e6aa734f4602a9cc77bdd94088af301f3a1a088224a7f813fdcb"
     },
     "benchmarks/implicit-elasticity-nested-nand.md": {
       "bytes": 1740,
@@ -5915,6 +5915,18 @@
     "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-regression.log": {
       "bytes": 662,
       "sha256": "dc337619b718cbaacb401a58511e65ddb491092829062382d5079e349416fff1"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/conformal-provenance.json": {
+      "bytes": 838,
+      "sha256": "0d99f8db193f2b3062b7e97bd8518acf0ea4e445d9b0eb9b4c6d064df7a3526c"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/conformal-resource.txt": {
+      "bytes": 828,
+      "sha256": "0b5b0c7b044fa99540b84223310596fcdfdbe37b2f296cd278c22057aed32caf"
+    },
+    "docs/assets/data/implicit-elasticity-method-20261224/conformal.csv": {
+      "bytes": 358,
+      "sha256": "63326ba4e5cd16d77168e7954080acf69f477933b291f18df12bd0855277a4c5"
     },
     "docs/assets/data/implicit-elasticity-method-20261224/density.csv": {
       "bytes": 3106,

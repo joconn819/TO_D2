@@ -30,3 +30,25 @@ python3 tools/cmake_build.py BUILD --parallel 1 --target implicit_elasticity_met
 BUILD/projection-bin/implicit_elasticity_method_comparison OUT
 ctest --test-dir BUILD --output-on-failure -R '^implicit_elasticity_method_comparison$'
 ```
+
+## Conformal reanalysis
+
+The two frozen physical fields are also solved on a cellwise triangulation
+of the sampled straight-segment plate boundary. Each triangle inherits
+its background-cell modulus. The same clamp, traction and plane-strain law
+are used. Global triangle refinement preserves the represented geometry
+and density field.
+
+| Refinement | DoFs | NAND compliance | SAND compliance |
+|---|---:|---:|---:|
+| 0 | 196 | 261.793 | 399.790 |
+| 1 | 688 | 290.471 | 432.755 |
+| 2 | 2,560 | 302.343 | 444.656 |
+| 3 | 9,856 | 306.464 | 448.651 |
+
+The cut results were 205.040 and 377.563. The conformal responses
+continue to change at the finest level and differ substantially from the
+cut results. The cut method includes ghost stabilization and Nitsche
+enforcement, while the conformal solve clamps the boundary strongly.
+The comparison does not establish mesh convergence or operator parity.
+The maximum conformal algebraic residual is below 6e−12.
