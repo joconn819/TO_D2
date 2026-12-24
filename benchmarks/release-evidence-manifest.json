@@ -53,8 +53,8 @@
       "sha256": "acc8eddbdeee13b4bb1e9b98b59637f7e16b91f90dd9fb3b4e78f9283fe32627"
     },
     "benchmarks/heat-two-sinks-2d.md": {
-      "bytes": 4444,
-      "sha256": "918ec467b0b7777e2b6df776f3b20344292e718c1ceb80ac640d45540d444ec9"
+      "bytes": 7148,
+      "sha256": "6861e13540a2d05487df7025a6a6d962d1690dc87fe6c41a7092d634c94c79cd"
     },
     "benchmarks/implicit-elasticity-nested-nand.md": {
       "bytes": 1740,
@@ -183,6 +183,10 @@
     "cases/heat-park-center-sink-3d-20.json": {
       "bytes": 1482,
       "sha256": "decd8eb982653b7172b36bfb2d7b67c44e5f05ea13aead2aa7532f73b77cb50a"
+    },
+    "cases/heat-two-sinks-2d-fine.json": {
+      "bytes": 1385,
+      "sha256": "40f30957689808dfc799a386368a0de9ea42e5bc599505374e761285922ba380"
     },
     "cases/heat-two-sinks-2d-refined.json": {
       "bytes": 1386,
@@ -6932,6 +6936,86 @@
       "bytes": 2835,
       "sha256": "a28aa5a7b21c15bf0b126a30f7b8f3f5de662b865deed26b74c753cd5685af80"
     },
+    "docs/assets/data/two-sink-fine-20261224/connected.profile.json": {
+      "bytes": 90186,
+      "sha256": "5f21250a452290dc739be182a9f45d6ae403e20e70c415c1a07df4036f090c28"
+    },
+    "docs/assets/data/two-sink-fine-20261224/connected.realization.json": {
+      "bytes": 1222,
+      "sha256": "c345e5868e972d48b815e567d5763a714bdda78515a282e275f31f1ec05b479a"
+    },
+    "docs/assets/data/two-sink-fine-20261224/connected.reanalysis.json": {
+      "bytes": 581,
+      "sha256": "7b06396dade755d4e230ebb2278b0e2e21ab3eb5fd39f720ff128f27232dd969"
+    },
+    "docs/assets/data/two-sink-fine-20261224/connected.repair.json": {
+      "bytes": 300,
+      "sha256": "cba48b44b4fc58435da61a39e91d5d9186b15fac9d3b8573523e5cb1a74f57b0"
+    },
+    "docs/assets/data/two-sink-fine-20261224/connected.stl": {
+      "bytes": 2213976,
+      "sha256": "47e30c6127e0b0187f004285eadbd713353a3f2f68f92ea34a33eabb03505789"
+    },
+    "docs/assets/data/two-sink-fine-20261224/cuda-history.csv": {
+      "bytes": 14686,
+      "sha256": "27964d195f673e5e00237eae98af785cab480727f455805cf208a1ffdb654cee"
+    },
+    "docs/assets/data/two-sink-fine-20261224/cuda-optimization.json": {
+      "bytes": 347,
+      "sha256": "f8daadba2d1208246fdc8eec3dbda2f2aadcecffcc7b1b81e86c5e6d6cfeefd4"
+    },
+    "docs/assets/data/two-sink-fine-20261224/cuda.time": {
+      "bytes": 2930,
+      "sha256": "b9f2004aeff10b5b6767383ec240ea4216416cd69ba57ac87e2b9d0380978575"
+    },
+    "docs/assets/data/two-sink-fine-20261224/heat-two-sinks-2d-fine.csv": {
+      "bytes": 14684,
+      "sha256": "7471e4bf531eb24c70311162faf8e737e8478633c85a5952e1f110f82bbdba4e"
+    },
+    "docs/assets/data/two-sink-fine-20261224/heat-two-sinks-2d-fine.design.csv": {
+      "bytes": 89590,
+      "sha256": "fe50b1dd1f8b1bf2965a66fd9cea94da4a49f4f61514314eb701bc5f0e212054"
+    },
+    "docs/assets/data/two-sink-fine-20261224/heat-two-sinks-2d-fine.design.json": {
+      "bytes": 93879,
+      "sha256": "bce4c05d8c8f8fd1b91240c026a26bdbb4a3a681d1e41092420c2c83e1697a56"
+    },
+    "docs/assets/data/two-sink-fine-20261224/heat-two-sinks-2d-fine.linear-solves.csv": {
+      "bytes": 17219,
+      "sha256": "456cb47cbb6eb2ceb72a8baba9b49a269a2c59c265e761718bf72ee0e5f3d8d1"
+    },
+    "docs/assets/data/two-sink-fine-20261224/heat-two-sinks-2d-fine.optimization.json": {
+      "bytes": 348,
+      "sha256": "17339012ea9cf0b37635e89770a64b1252a93a865ed435e63765178ca99ca66a"
+    },
+    "docs/assets/data/two-sink-fine-20261224/heat-two-sinks-2d-fine.resolved.json": {
+      "bytes": 5804,
+      "sha256": "370001ecd0f42b093cfa21e38d3e236f6b5e6da079ca9507a52192df898cb085"
+    },
+    "docs/assets/data/two-sink-fine-20261224/heat-two-sinks-2d-fine.timing.json": {
+      "bytes": 1964,
+      "sha256": "7210b2760dd87418a513e47547b4aa3eca6cb603c88977d404b4bf79af110952"
+    },
+    "docs/assets/data/two-sink-fine-20261224/heat-two-sinks-2d-fine.volumes.json": {
+      "bytes": 345,
+      "sha256": "f388f562d77f9c7c341222128a3970fec3edd5d6ab5194a55f6ac40ecf255dbc"
+    },
+    "docs/assets/data/two-sink-fine-20261224/heat-two-sinks-2d-fine.vtu": {
+      "bytes": 162630,
+      "sha256": "f100ab0334a5467655372c4ab4d1ff25078fa4b521af3fce9d192fe80fd5ab2b"
+    },
+    "docs/assets/data/two-sink-fine-20261224/parity.json": {
+      "bytes": 302,
+      "sha256": "d917695a0e1d8c0bc21131cf3d9b8071289eaaefe9538dff3dd7ff090ec7e79c"
+    },
+    "docs/assets/data/two-sink-fine-20261224/reference.json": {
+      "bytes": 3847,
+      "sha256": "46d3d701a6304ab27771f3834f68ffa884686038a3aa3e93ed4e126f7c1be491"
+    },
+    "docs/assets/data/two-sink-fine-20261224/serial.time": {
+      "bytes": 2935,
+      "sha256": "41c846cd18a52a61dc8e4c6d6443c492919e1b7f440276a40e16edc9c18facb6"
+    },
     "docs/assets/data/two-sink-refined-20261216/connected.profile.json": {
       "bytes": 31224,
       "sha256": "1127889764e84bda99722507b62ed893d9c705f39090e1d679ef74775bd14db3"
@@ -6990,5 +7074,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "8fdd41a506ace19148f054909bbf2f7ef2b9adb15e2bcd29a4bb05696fe4426f"
+  "spec_sha256": "895669c69bee1939a5b6d50d47cca31567f0c7f1570a532dd7a26cba664bb692"
 }

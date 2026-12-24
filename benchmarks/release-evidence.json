@@ -615,6 +615,18 @@
       "reproduce": "build/repo-serial/projection-bin/implicit_heat_holes_evolution",
       "limits": "4 GiB; 600 s",
       "source_revision": "27bf86a4"
+    },
+    {
+      "run_id": "two-sink-fine",
+      "cases": [
+        "cases/heat-two-sinks-2d-fine.json"
+      ],
+      "report": "benchmarks/heat-two-sinks-2d.md",
+      "artifacts": "docs/assets/data/two-sink-fine-20261224",
+      "classification": "internal reference",
+      "reproduce": "See the fine refinement section of benchmarks/heat-two-sinks-2d.md",
+      "limits": "600 s per backend; 4 GiB; one thread; 300 update cap",
+      "source_revision": "6e37caf7edce1cef971e671dc4e99093029ff6c0"
     }
   ]
 }

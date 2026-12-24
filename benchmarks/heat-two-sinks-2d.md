@@ -47,3 +47,45 @@ Reproduce the mask with:
 python3 tools/connect_heat_mask_2d.py cases/heat-two-sinks-2d-refined.json \
   docs/assets/data/two-sink-refined-20261216/heat-two-sinks-2d-refined.vtu /tmp/two-sink/connected
 ```
+
+## 96×64 refinement, December 24
+
+The [fine case](../cases/heat-two-sinks-2d-fine.json) doubles both cell
+counts while holding the physical sink intervals, unit square, filter radius
+0.12, volume target 0.4, SIMP law and change tolerance fixed. Serial and CUDA
+design runs both stopped at update 159. Serial compliance was 1.680634912,
+0.0473% above the 48×32 result. This comparison covers two optimized meshes
+and does not establish mesh independence or stationarity.
+
+The independent Q1 final compliance differs by 1.37e−9 relative. Across 160
+history rows the maximum Serial/CUDA objective difference is 7.70e−12 and
+the final density fields agree exactly. The CUDA backend executes design
+kernels on the GPU. PDE assembly and solves remain on the host.
+
+Connected-mask repair retained 2458 cells, or 0.40006510 of the square,
+changing 14 cells in each direction relative to the initial selection.
+Solid-only compliance was 0.08811122, maximum temperature 0.35543623,
+free residual 6.76e−11 and relative heat imbalance 3.91e−14. Each sink
+removed 0.20003255 heat units. The solid source acts only on retained
+material, so solid compliance cannot be compared directly with the
+full-domain density objective. The geometric repair is heuristic.
+
+The [fine archive](../docs/assets/data/two-sink-fine-20261224/) contains
+both histories, the Serial field, independent reference, repair and solid
+records, timing logs and backend comparison. Runs used a 4 GiB address-space
+cap, one thread and a 600-second timeout per backend. Serial took 5.45 s and
+CUDA took 3.70 s including application overhead. These are single timings.
+
+Reproduce from the repository root with a configured build and NumPy/SciPy
+for the independent reference. Substitute the appropriate executable paths.
+
+```sh
+casefile=cases/heat-two-sinks-2d-fine.json
+python3 tools/topd2.py run "$casefile" --executable BUILD/topd2 --backend serial --output-dir OUT/serial --no-realization
+python3 tools/topd2.py run "$casefile" --executable CUDA_BUILD/topd2 --backend cuda --output-dir OUT/cuda --no-realization
+p=OUT/serial/heat-two-sinks-2d-fine
+python3 benchmarks/check_two_sink_heat.py "$casefile" "$p.vtu" "$p.optimization.json"
+python3 tools/connect_heat_mask_2d.py "$casefile" "$p.vtu" OUT/connected
+BUILD/topd2 --solid-heat-profile OUT/connected.profile.json --solid-output OUT/connected.reanalysis.json --thermal-conductivity 1 --heat-source 1 --heat-sink-y-patches-json '[{"center_y":0.25,"width_y":0.125},{"center_y":0.75,"width_y":0.125}]' --linear-solver CGJacobi --solver-tolerance 1e-8 --solver-max-iterations 1000
+python3 benchmarks/compare_two_sink_refinement.py "$p" OUT/cuda/heat-two-sinks-2d-fine OUT/connected
+```

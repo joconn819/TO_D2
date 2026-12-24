@@ -1,0 +1,9 @@
+{
+  "target_cells": 2458,
+  "retained_cells": 2458,
+  "added_to_initial": 14,
+  "removed_from_initial": 14,
+  "anchors": 16,
+  "input_sha256": "f100ab0334a5467655372c4ab4d1ff25078fa4b521af3fce9d192fe80fd5ab2b",
+  "operation": "density weighted connection and connectivity preserving volume repair"
+}

@@ -1279,6 +1279,16 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 8 two-sink refinement.** The 96×64
+Serial and CUDA design runs reached change tolerance in 159 updates.
+Independent Q1 agreement, backend parity, connected volume repair and solid
+heat balance passed. Compliance changed by 0.0473% from 48×32. See
+[the report](benchmarks/heat-two-sinks-2d.md) and
+[the archive](docs/assets/data/two-sink-fine-20261224/).
+Two meshes do not establish mesh independence. Stage 7 interface convergence
+and the wider Stage 8 benchmark and release gates remain open.
+
+
 **Historical stress-problem candidate, December 15.** The [corrected 2D study](benchmarks/l-bracket-filtered-stress.md) and [3D sharp replay](benchmarks/l-bracket-3d-case-realization.md) supersede the optimization and realization status in this entry.
 
 The user identified the 2D and 3D
