@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <iostream>
 #include <numeric>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -55,6 +56,74 @@ int main(const int argc, char **argv)
       level_set, density, options);
     return result;
   };
+
+  // Differentiate the assembled discrete operator in one fixed-topology
+  // direction. This includes cut quadrature, Nitsche and ghost terms.
+  if (argc > 4 && std::string(argv[4]) == "discrete")
+    {
+      const auto samples = make_samples(radius);
+      const auto base = solve_samples(samples);
+      std::vector<double> direction(samples.size());
+      double min_abs = 1.;
+      for (unsigned int j = 0; j < ny; ++j)
+        for (unsigned int i = 0; i < nx; ++i)
+          {
+            const double theta = std::atan2(y_min + hy*j - cy,
+                                            x_min + hx*i - cx);
+            direction[j*nx+i] = -(1.0 + 0.3*std::cos(4*theta));
+            min_abs = std::min(min_abs, std::abs(samples[j*nx+i]));
+          }
+      const double requested_epsilon = argc > 5 ? std::stod(argv[5]) : 1e-6;
+      if (!(std::isfinite(requested_epsilon) && requested_epsilon > 0.))
+        throw std::invalid_argument("invalid discrete shape step");
+      const double epsilon = std::min(requested_epsilon, min_abs / 3.);
+      auto plus_samples = samples, minus_samples = samples;
+      for (std::size_t i = 0; i < samples.size(); ++i)
+        {
+          plus_samples[i] += epsilon*direction[i];
+          minus_samples[i] -= epsilon*direction[i];
+        }
+      ImplicitHeatDensityOptions2D options;
+      options.nitsche_penalty = nitsche_penalty;
+      options.ghost_penalty = ghost_penalty;
+      options.source = source;
+      options.minimum_density = 0.05;
+      options.minimum_conductivity_ratio = minimum_conductivity_ratio;
+      options.simp_exponent = 3.;
+      const std::vector<double> density(base.active_cells, density_value);
+      const auto assemble = [&](const std::vector<double> &values) {
+        return assemble_implicit_heat_density_system_2d(
+          topd2::geometry::SampledLevelSet2D(
+            x_min, x_max, y_min, y_max, nx, ny, values), density, options);
+      };
+      const auto plus = assemble(plus_samples), minus = assemble(minus_samples);
+      if (plus.active_background_cell_indices != base.active_background_cell_indices ||
+          minus.active_background_cell_indices != base.active_background_cell_indices ||
+          plus.degrees_of_freedom != base.degrees_of_freedom ||
+          minus.degrees_of_freedom != base.degrees_of_freedom)
+        throw std::runtime_error("discrete shape perturbation changed active topology");
+      const auto contract = [&](const auto &system) {
+        const auto &u = base.state_solution;
+        double value = 0.;
+        for (std::size_t i = 0; i < u.size(); ++i)
+          {
+            value += 2*u[i]*system.load_vector[i];
+            for (const auto &[j, entry] : system.state_jacobian_rows[i])
+              value -= u[i]*entry*u[j];
+          }
+        return value;
+      };
+      const double adjoint = (contract(plus) - contract(minus))/(2*epsilon);
+      const auto solved_plus = solve_samples(plus_samples);
+      const auto solved_minus = solve_samples(minus_samples);
+      const double fd = (solved_plus.thermal_compliance -
+                         solved_minus.thermal_compliance)/(2*epsilon);
+      const double error = std::abs(adjoint-fd)/std::max(1., std::abs(fd));
+      std::cout << std::setprecision(12) << "discrete nodes=" << nx
+                << " epsilon=" << epsilon << " adjoint=" << adjoint
+                << " solved_fd=" << fd << " relative_error=" << error << '\n';
+      return std::isfinite(error) && error < 2e-5 ? 0 : 1;
+    }
 
   // An ellipse exercises varying curvature and normal speeds on a contour
   // with an independent dilation reference.

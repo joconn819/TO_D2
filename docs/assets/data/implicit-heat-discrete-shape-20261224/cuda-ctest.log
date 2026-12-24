@@ -1,0 +1,27 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-cuda
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 77
+    Start 77: implicit_heat_discrete_shape_direction
+
+77: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "65" "10" "0.5" "discrete"
+77: Working Directory: /home/justin/TO_D2/build/repo-cuda
+77: Environment variable modifications: 
+77:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+77:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+77: Test timeout computed to be: 1500
+77: discrete nodes=65 epsilon=1e-06 adjoint=16.0310836093 solved_fd=16.031083625 relative_error=9.83412432898e-10
+1/1 Test #77: implicit_heat_discrete_shape_direction ...   Passed    0.47 sec
+
+The following tests passed:
+	implicit_heat_discrete_shape_direction
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.48 sec

@@ -1,0 +1,26 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-serial
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 60
+    Start 60: implicit_heat_discrete_shape_direction
+
+60: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_heat_circle_shape_derivative "65" "10" "0.5" "discrete"
+60: Working Directory: /home/justin/TO_D2/build/repo-serial
+60: Environment variable modifications: 
+60:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+60: Test timeout computed to be: 1500
+60: discrete nodes=65 epsilon=1e-06 adjoint=16.031083609 solved_fd=16.0310836248 relative_error=9.83412432912e-10
+1/1 Test #60: implicit_heat_discrete_shape_direction ...   Passed    0.33 sec
+
+The following tests passed:
+	implicit_heat_discrete_shape_direction
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.34 sec

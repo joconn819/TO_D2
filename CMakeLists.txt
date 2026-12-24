@@ -707,6 +707,9 @@ if(BUILD_TESTING)
     tests/test_polygon_area_derivative2d.cc)
   add_test(NAME polygon_area_derivative2d COMMAND test_polygon_area_derivative2d)
   set_tests_properties(polygon_area_derivative2d PROPERTIES RUN_SERIAL TRUE)
+  add_test(NAME implicit_heat_discrete_shape_direction
+    COMMAND implicit_heat_circle_shape_derivative 65 10 0.5 discrete)
+  set_tests_properties(implicit_heat_discrete_shape_direction PROPERTIES RUN_SERIAL TRUE)
   add_executable(test_implicit_heat2d
     tests/test_implicit_heat2d.cc Models/ImplicitHeat2D.cc
     Models/ImplicitHeatSAND2D.cc Optimizers/SparseUMFPACKKKT.cc)

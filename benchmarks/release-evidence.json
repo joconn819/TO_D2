@@ -782,6 +782,16 @@
       "reproduce": "See benchmarks/bracket-sampled-peak.md",
       "limits": "300 s per run; 4 GiB; one thread; 2 updates",
       "source_revision": "sampled peak reporting in this change"
+    },
+    {
+      "run_id": "implicit-heat-discrete-shape-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-discrete-shape.md",
+      "artifacts": "docs/assets/data/implicit-heat-discrete-shape-20261224",
+      "classification": "integration-verification",
+      "reproduce": "See benchmarks/implicit-heat-discrete-shape.md",
+      "limits": "4 GiB; one thread; 300 s per run",
+      "source_revision": "discrete shape direction benchmark in this change"
     }
   ]
 }
