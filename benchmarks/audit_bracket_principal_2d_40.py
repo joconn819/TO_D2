@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -10,8 +11,9 @@ import numpy as np
 from l_bracket_stress_reference import LBracket
 
 
-def audit(directory, mode, model):
-    prefix = directory / f"l-bracket-2d-{mode}-principal-40"
+def audit(directory, mode, model, conservative=False):
+    suffix = "-conservative" if conservative else ""
+    prefix = directory / f"l-bracket-2d-{mode}-principal-40{suffix}"
     def rows(suffix):
         with Path(str(prefix)+suffix).open() as stream:
             return list(csv.DictReader(stream))
@@ -19,6 +21,8 @@ def audit(directory, mode, model):
     key = f"ks_{mode}_principal_stress"
     sign = 1 if mode == "maximum" else -1
     bound = 27.7 if sign > 0 else -23.4
+    shift = math.log(int(model.sample.sum())) / 2 if conservative else 0.
+    bound += sign*shift
     if [int(r["iteration"]) for r in history] != list(range(41)):
         raise ValueError("expected 40 updates")
     volume = max(float(r["volume_fraction"]) for r in history)
@@ -35,7 +39,11 @@ def audit(directory, mode, model):
     density = np.array([field[tuple(origin)] for origin in model.origins])
     metrics, _, _ = model.evaluate(density, measure=f"{mode}_principal")
     final = history[-1]
-    gaps = {"ks": abs(metrics["ks"]-float(final[key])),
+    if conservative:
+        extreme = metrics["sampled_maximum" if sign > 0 else "sampled_minimum"]
+        if sign*(extreme-bound) > 25e-6:
+            raise ValueError("conservative sampled stress bound failed")
+    gaps = {"ks": abs(metrics["ks"]+sign*shift-float(final[key])),
             "compliance": abs(metrics["compliance"]-float(final["compliance"]))}
     if max(gaps.values()) > 1e-5 or metrics["free_residual"] > 1e-8:
         raise ValueError(f"reference mismatch {gaps}")
@@ -47,12 +55,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--require-parity", action="store_true")
+    parser.add_argument("--conservative", action="store_true")
     args = parser.parse_args()
     result = {}
     model = LBracket(20)
     for mode in ("maximum", "minimum"):
-        a, fa, ra = audit(args.directory/f"{mode}-serial", mode, model)
-        b, fb, rb = audit(args.directory/f"{mode}-cuda", mode, model)
+        a, fa, ra = audit(args.directory/f"{mode}-serial", mode, model, args.conservative)
+        b, fb, rb = audit(args.directory/f"{mode}-cuda", mode, model, args.conservative)
         gaps = {key: max(abs(float(x[key])-float(y[key])) / max(1., abs(float(x[key])))
                          for x,y in zip(a,b)) for key in a[0]}
         density_gap = max(abs(fa[k]-fb[k]) for k in fa)

@@ -1,0 +1,20 @@
+{
+  "active_cell_centers_csv": "/tmp/bracket-conservative-2d-40/minimum-cuda/l-bracket-2d-minimum-principal-40-conservative.cell-centers.csv",
+  "active_cells": 256,
+  "active_domain_measure": 0.6399999999999986,
+  "applied_vertical_resultant": -1,
+  "density_csv": "/tmp/bracket-conservative-2d-40/minimum-cuda/l-bracket-2d-minimum-principal-40-conservative.density.csv",
+  "density_order": "deal.II active_cell_index",
+  "dofs": 594,
+  "filter_neighbor_count": 2070,
+  "final_active_volume_fraction": 0.39986175988619665,
+  "final_compliance": 413.4979974085365,
+  "final_ks_minimum_principal_stress": -26.801005280569324,
+  "history_csv": "/tmp/bracket-conservative-2d-40/minimum-cuda/l-bracket-2d-minimum-principal-40-conservative.history.csv",
+  "initial_compliance": 1678.030177878714,
+  "initial_ks_minimum_principal_stress": -26.603515377501118,
+  "iterations": 40,
+  "relative_solve_residual": 8.923036039847258e-11,
+  "requested_vertical_resultant": -1,
+  "stop_reason": "iteration_limit"
+}

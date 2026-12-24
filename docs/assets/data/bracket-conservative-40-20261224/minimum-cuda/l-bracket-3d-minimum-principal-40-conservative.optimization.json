@@ -1,0 +1,21 @@
+{
+  "density_csv": "/tmp/bracket-conservative-40/minimum-cuda/l-bracket-3d-minimum-principal-40-conservative.density.csv",
+  "dofs": 2673,
+  "final_compliance": 5996.078161048767,
+  "final_ks_minimum_principal_stress": -129.59482665649378,
+  "final_ks_minus_sampled_signed": 0.9668949925714685,
+  "final_sampled_minimum_principal_stress": -128.6279316639223,
+  "history_csv": "/tmp/bracket-conservative-40/minimum-cuda/l-bracket-3d-minimum-principal-40-conservative.history.csv",
+  "initial_compliance": 8335.098798545485,
+  "initial_ks_minimum_principal_stress": -129.19148509020067,
+  "iterations": 40,
+  "maximum_design_change": 0.00031249999999999334,
+  "normalized_stress_residual": -1.3871100580609998e-05,
+  "relative_residual": 7.226311727627357e-11,
+  "sample_count": 3616,
+  "stop_reason": "iteration_limit",
+  "stress_aggregation": "conservative_maximum",
+  "stress_lower_bound": -129.59656186075603,
+  "stress_scale": 125.09492322994625,
+  "volume_fraction": 0.3993995985048748
+}

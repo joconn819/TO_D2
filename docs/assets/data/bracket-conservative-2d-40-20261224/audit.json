@@ -1,0 +1,102 @@
+{
+  "maximum": {
+    "serial": {
+      "maximum_volume": 0.40000000000000124,
+      "maximum_normalized_violation": -3.061215481281465e-05,
+      "maximum_state_residual": 9.842602951612155e-11,
+      "reference": {
+        "ks": 27.695324806268506,
+        "sampled_maximum": 30.293135320545446,
+        "compliance": 591.9635156913744,
+        "active_cells": 256,
+        "sample_count": 904,
+        "dofs": 594,
+        "free_residual": 2.6392741476065875e-13,
+        "vertical_force_balance": 3.714806240395774e-13
+      },
+      "absolute_gaps": {
+        "ks": 2.3018031924948446e-11,
+        "compliance": 2.4078872229438275e-10
+      }
+    },
+    "cuda": {
+      "maximum_volume": 0.40000000000000124,
+      "maximum_normalized_violation": -3.0611344145796694e-05,
+      "maximum_state_residual": 9.71874430548989e-11,
+      "reference": {
+        "ks": 27.695324830657626,
+        "sampled_maximum": 30.293135342543835,
+        "compliance": 591.9635154868188,
+        "active_cells": 256,
+        "sample_count": 904,
+        "dofs": 594,
+        "free_residual": 2.7282560512220123e-13,
+        "vertical_force_balance": 4.4142467459096224e-13
+      },
+      "absolute_gaps": {
+        "ks": 2.3987922759260982e-11,
+        "compliance": 2.511342245270498e-10
+      }
+    },
+    "maximum_scaled_history_gaps": {
+      "iteration": 0.0,
+      "compliance": 3.4557186435303e-10,
+      "volume_fraction": 1.021049911287264e-11,
+      "max_design_change": 0.0,
+      "relative_solve_residual": 3.4264064381154784e-11,
+      "ks_maximum_principal_stress": 7.842166778709894e-10
+    },
+    "maximum_density_gap": 1.1619547546359854e-09,
+    "trajectory_parity": true
+  },
+  "minimum": {
+    "serial": {
+      "maximum_volume": 0.40000000000000124,
+      "maximum_normalized_violation": -1.552831730933235e-05,
+      "maximum_state_residual": 9.903718574151594e-11,
+      "reference": {
+        "ks": -23.39759060041009,
+        "sampled_minimum": -25.32203443733264,
+        "compliance": 413.4979974088427,
+        "active_cells": 256,
+        "sample_count": 904,
+        "dofs": 594,
+        "free_residual": 3.483229451904181e-13,
+        "vertical_force_balance": 3.0109248427834245e-13
+      },
+      "absolute_gaps": {
+        "ks": 2.2254198484006338e-11,
+        "compliance": 2.070805749099236e-10
+      }
+    },
+    "cuda": {
+      "maximum_volume": 0.40000000000000124,
+      "maximum_normalized_violation": -1.5528321943349964e-05,
+      "maximum_state_residual": 9.867211191579617e-11,
+      "reference": {
+        "ks": -23.39759060040018,
+        "sampled_minimum": -25.32203443751888,
+        "compliance": 413.49799740879314,
+        "active_cells": 256,
+        "sample_count": 904,
+        "dofs": 594,
+        "free_residual": 3.100252344475893e-13,
+        "vertical_force_balance": 4.907185768843192e-13
+      },
+      "absolute_gaps": {
+        "ks": 2.6943780540023e-11,
+        "compliance": 2.566480361565482e-10
+      }
+    },
+    "maximum_scaled_history_gaps": {
+      "iteration": 0.0,
+      "compliance": 2.0740332571193057e-12,
+      "volume_fraction": 1.4277468096679513e-13,
+      "max_design_change": 2.7396487856101714e-12,
+      "relative_solve_residual": 4.267300587993149e-11,
+      "ks_minimum_principal_stress": 1.0187581116212039e-11
+    },
+    "maximum_density_gap": 5.276667991438444e-12,
+    "trajectory_parity": true
+  }
+}

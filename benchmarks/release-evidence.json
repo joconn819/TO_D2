@@ -812,6 +812,32 @@
       "reproduce": "ctest --test-dir BUILD --output-on-failure",
       "limits": "4 GiB; serialized builds and tests; 3600 s per suite",
       "source_revision": "working tree with corrected signed-peak test"
+    },
+    {
+      "run_id": "bracket-conservative-2d-40-20261224",
+      "cases": [
+        "cases/l-bracket-2d-maximum-principal-40-conservative.json",
+        "cases/l-bracket-2d-minimum-principal-40-conservative.json"
+      ],
+      "report": "benchmarks/bracket-conservative-40.md",
+      "artifacts": "docs/assets/data/bracket-conservative-2d-40-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-conservative-40.md",
+      "limits": "300 s per run; 4 GiB; one thread; 40 updates",
+      "source_revision": "conservative stress screens in this change"
+    },
+    {
+      "run_id": "bracket-conservative-40-20261224",
+      "cases": [
+        "cases/l-bracket-3d-maximum-principal-40-conservative.json",
+        "cases/l-bracket-3d-minimum-principal-40-conservative.json"
+      ],
+      "report": "benchmarks/bracket-conservative-40.md",
+      "artifacts": "docs/assets/data/bracket-conservative-40-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-conservative-40.md",
+      "limits": "300 s per run; 4 GiB; one thread; 40 updates",
+      "source_revision": "conservative stress screens in this change"
     }
   ]
 }

@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -39,7 +40,13 @@ def audit(directory, mode, case_path=None):
     metrics, _, _ = model.evaluate(density, constraint["ks_parameter"], f"{mode}_principal")
     ks = float(history[-1][key])
     compliance = float(history[-1]["compliance"])
-    gaps = {"ks": abs(metrics["ks"]-ks)/max(1., abs(ks)),
+    reference_ks = metrics["ks"]
+    if constraint.get("aggregation") == "conservative_maximum":
+        reference_ks += sign * math.log(metrics["sample_count"]) / constraint["ks_parameter"]
+        extreme = metrics["sampled_maximum" if sign > 0 else "sampled_minimum"]
+        if sign*(reference_ks-extreme) < -1e-8 or sign*(extreme-bound) > 1e-6*scale:
+            raise ValueError("conservative sampled stress bound failed")
+    gaps = {"ks": abs(reference_ks-ks)/max(1., abs(ks)),
             "compliance": abs(metrics["compliance"]-compliance)/abs(compliance)}
     if max(gaps.values()) > 1e-6 or metrics["free_residual"] > 1e-8:
         raise ValueError(f"independent reanalysis failed {gaps}")

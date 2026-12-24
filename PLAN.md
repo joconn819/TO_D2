@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Conservative bracket bounds.** [Matched 2D and 3D pilots](benchmarks/bracket-conservative-40.md) pass independent sampled-stress bounds. The 2D pairs pass backend parity and the 3D pairs still fail trajectory parity. Continuous stress and convergence qualification remain open.
+
 **Updated full-suite checkpoint.** [Both complete builds](benchmarks/full-suite-verified-20261224.md) pass 301 Serial-build and 535 CUDA-build tests, including the new discrete shape checks. Remaining scientific qualification gates stay open.
 
 **Stage 7 discrete elasticity direction check.** [The sparse operator export](benchmarks/implicit-elasticity-discrete-shape.md) verifies compliance directions including Nitsche and ghost terms against solved differences on both builds. Analytic nodal shape gradients remain open. The existing DoF cap prevents the 129-node case.
