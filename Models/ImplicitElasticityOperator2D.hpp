@@ -9,6 +9,7 @@ namespace topd2::models
 {
   struct ImplicitElasticityOperator2D
   {
+    double inside_area = 0.;
     std::vector<std::size_t> active_background_cell_indices;
     std::vector<std::vector<std::pair<std::size_t, double>>> rows;
     std::vector<double> load;

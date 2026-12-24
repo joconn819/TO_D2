@@ -61,7 +61,7 @@ int main(const int argc, char **argv)
 
   // Differentiate the assembled discrete operator in one fixed-topology
   // direction. This includes cut quadrature, Nitsche and ghost terms.
-  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal"))
+  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal" || std::string(argv[4]) == "descent"))
     {
       const auto samples = make_samples(radius);
       const auto base = solve_samples(samples);
@@ -116,6 +116,31 @@ int main(const int argc, char **argv)
         return value;
       };
       const double adjoint = (contract(plus) - contract(minus))/(2*epsilon);
+      if (std::string(argv[4]) == "descent")
+        {
+          if (nx > 33) throw std::invalid_argument("descent reference is limited to 33 nodes per axis");
+          const auto derivatives = discrete_shape_nodal_derivatives(nx,ny,samples,requested_epsilon,
+            [&](const std::vector<double> &values) {
+              const auto system = assemble(values);
+              if (system.active_background_cell_indices != base.active_background_cell_indices ||
+                  system.degrees_of_freedom != base.degrees_of_freedom)
+                throw std::runtime_error("nodal shape perturbation changed active topology");
+              return std::array<double,2>{{contract(system),system.inside_area}};
+            });
+          const auto next = discrete_shape_area_descent(samples,derivatives,base.inside_area,
+            std::min(1e-4,min_abs/10.),[&](const auto &values) {
+              const auto system = assemble(values);
+              if (system.active_background_cell_indices != base.active_background_cell_indices)
+                throw std::runtime_error("descent changed active topology");
+              return system.inside_area;
+            });
+          const auto solved = solve_samples(next);
+          const double area_error = std::abs(solved.inside_area-base.inside_area);
+          std::cout << std::setprecision(12) << "descent nodes=" << nx
+                    << " initial=" << base.thermal_compliance << " final=" << solved.thermal_compliance
+                    << " area_error=" << area_error << '\n';
+          return solved.thermal_compliance < base.thermal_compliance && area_error < 1e-10 ? 0 : 1;
+        }
       if (std::string(argv[4]) == "nodal")
         {
           if (nx > 33) throw std::invalid_argument("nodal reference is limited to 33 nodes per axis");

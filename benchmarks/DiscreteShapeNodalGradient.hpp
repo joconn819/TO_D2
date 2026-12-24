@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
@@ -9,7 +10,7 @@
 // Numerical operator-adjoint reference for fixed nodal signs. The caller
 // supplies a contraction that checks matching active cells and DoF ordering.
 template <typename Contract>
-std::vector<double> discrete_shape_nodal_gradient(
+std::vector<std::array<double,2>> discrete_shape_nodal_derivatives(
   const std::size_t nx, const std::size_t ny, const std::vector<double> &phi,
   const double requested_epsilon, const Contract &contract)
 {
@@ -33,7 +34,7 @@ std::vector<double> discrete_shape_nodal_gradient(
         if (negative && positive)
           for (auto k : ids) affected[k] = true;
       }
-  std::vector<double> gradient(phi.size(), 0.);
+  std::vector<std::array<double,2>> gradient(phi.size(), {{0.,0.}});
   auto plus = phi, minus = phi;
   for (std::size_t k = 0; k < phi.size(); ++k)
     if (affected[k])
@@ -41,8 +42,62 @@ std::vector<double> discrete_shape_nodal_gradient(
         const double epsilon = std::min(requested_epsilon, std::abs(phi[k])/3.);
         plus[k] = phi[k]+epsilon;
         minus[k] = phi[k]-epsilon;
-        gradient[k] = (contract(plus)-contract(minus))/(2.*epsilon);
+        const auto p = contract(plus), m = contract(minus);
+      for (std::size_t r = 0; r < 2; ++r) gradient[k][r] = (p[r]-m[r])/(2.*epsilon);
         plus[k] = minus[k] = phi[k];
       }
   return gradient;
+}
+
+template <typename Contract>
+std::vector<double> discrete_shape_nodal_gradient(
+  const std::size_t nx, const std::size_t ny, const std::vector<double> &phi,
+  const double epsilon, const Contract &contract)
+{
+  const auto derivatives = discrete_shape_nodal_derivatives(nx,ny,phi,epsilon,
+    [&](const auto &values) { return std::array<double,2>{{contract(values),0.}}; });
+  std::vector<double> result(phi.size());
+  for (std::size_t k = 0; k < phi.size(); ++k) result[k] = derivatives[k][0];
+  return result;
+}
+
+// A small fixed-sign reference step in nodal level-set coordinates.
+// The area callback evaluates the same discrete quadrature as the operator.
+template <typename Area>
+std::vector<double> discrete_shape_area_descent(
+  const std::vector<double> &phi, const std::vector<std::array<double,2>> &derivatives,
+  const double initial_area, const double maximum_change, const Area &area)
+{
+  if (phi.size() != derivatives.size() || !(maximum_change > 0.))
+    throw std::invalid_argument("invalid discrete shape descent");
+  double aa = 0., ga = 0.;
+  for (std::size_t k = 0; k < phi.size(); ++k)
+    {
+      aa += derivatives[k][1]*derivatives[k][1];
+      ga += derivatives[k][0]*derivatives[k][1];
+    }
+  if (!(aa > 0.)) throw std::runtime_error("zero discrete area gradient");
+  std::vector<double> tangent(phi.size()), next(phi.size());
+  double largest = 0.;
+  for (std::size_t k = 0; k < phi.size(); ++k)
+    {
+      tangent[k] = -derivatives[k][0]+ga/aa*derivatives[k][1];
+      largest = std::max(largest,std::abs(tangent[k]));
+    }
+  if (!(largest > 0.)) throw std::runtime_error("zero discrete descent direction");
+  const double scale = maximum_change/largest;
+  double correction = 0.;
+  for (unsigned int iteration = 0; iteration < 12; ++iteration)
+    {
+      for (std::size_t k = 0; k < phi.size(); ++k)
+        {
+          next[k] = phi[k]+scale*tangent[k]+correction*derivatives[k][1];
+          if (!std::isfinite(next[k]) || (next[k] < 0.) != (phi[k] < 0.) || next[k] == 0.)
+            throw std::runtime_error("discrete descent crossed a nodal sign");
+        }
+      const double error = area(next)-initial_area;
+      if (std::abs(error) < 1e-11*std::max(1.,std::abs(initial_area))) return next;
+      correction -= error/aa;
+    }
+  throw std::runtime_error("discrete area correction did not converge");
 }

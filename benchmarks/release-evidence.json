@@ -1209,6 +1209,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^implicit_(heat|elasticity)_nodal_shape_reference$' -V",
       "limits": "17-node tests; 33-node cap; fixed active cells; 300 s test timeout",
       "source_revision": "native numerical nodal reference in this change"
+    },
+    {
+      "run_id": "implicit-area-descent-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-discrete-shape.md",
+      "artifacts": "docs/assets/data/implicit-area-descent-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R '^implicit_(heat|elasticity)_area_descent_reference$' -V",
+      "limits": "17-node test; one fixed-sign step; numerical derivatives; 300 s test timeout",
+      "source_revision": "native area descent reference in this change"
     }
   ]
 }

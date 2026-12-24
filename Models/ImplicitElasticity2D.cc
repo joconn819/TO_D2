@@ -349,6 +349,8 @@ namespace topd2::models
           if (inside)
             for (const unsigned int q : inside->quadrature_point_indices())
               inside_measure_for_cell += inside->JxW(q);
+          if (operator_data)
+            operator_data->inside_area += inside_measure_for_cell;
           if (classifier.location_to_level_set(cell) ==
               NonMatching::LocationToLevelSet::intersected)
             result.minimum_intersected_quadrature_fraction = std::min(

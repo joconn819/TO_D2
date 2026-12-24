@@ -1,0 +1,87 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-cuda
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 10
+    Start 10: implicit_elasticity_discrete_shape_direction
+
+10: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "discrete" "65" "0.5"
+10: Working Directory: /home/justin/TO_D2/build/repo-cuda
+10: Environment variable modifications: 
+10:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+10:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+10: Test timeout computed to be: 1500
+10: discrete nodes=65 ghost=0.5 epsilon=1e-06 adjoint=-47.4519442832 solved_fd=-47.4519522236 relative_error=1.67333791341e-07
+1/6 Test #10: implicit_elasticity_discrete_shape_direction ...   Passed    0.45 sec
+test 11
+    Start 11: implicit_elasticity_nodal_shape_reference
+
+11: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "nodal" "17" "0.5"
+11: Working Directory: /home/justin/TO_D2/build/repo-cuda
+11: Environment variable modifications: 
+11:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+11:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+11: Test timeout computed to be: 300
+11: nodal nodes=17 contraction=-18.6976851944 direction=-18.6975180441 gap=8.93970888817e-06
+2/6 Test #11: implicit_elasticity_nodal_shape_reference ......   Passed    0.34 sec
+test 12
+    Start 12: implicit_elasticity_area_descent_reference
+
+12: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "descent" "17" "0.5"
+12: Working Directory: /home/justin/TO_D2/build/repo-cuda
+12: Environment variable modifications: 
+12:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+12:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+12: Test timeout computed to be: 300
+12: descent nodes=17 initial=35.5574126817 final=35.5573646899 area_error=7.88258347484e-14
+3/6 Test #12: implicit_elasticity_area_descent_reference .....   Passed    0.34 sec
+test 84
+    Start 84: implicit_heat_discrete_shape_direction
+
+84: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "65" "10" "0.5" "discrete"
+84: Working Directory: /home/justin/TO_D2/build/repo-cuda
+84: Environment variable modifications: 
+84:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+84:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+84: Test timeout computed to be: 1500
+84: discrete nodes=65 epsilon=1e-06 adjoint=16.0310836093 solved_fd=16.031083625 relative_error=9.83412432898e-10
+4/6 Test #84: implicit_heat_discrete_shape_direction .........   Passed    0.48 sec
+test 85
+    Start 85: implicit_heat_nodal_shape_reference
+
+85: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "nodal"
+85: Working Directory: /home/justin/TO_D2/build/repo-cuda
+85: Environment variable modifications: 
+85:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+85:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+85: Test timeout computed to be: 300
+85: nodal nodes=17 contraction=14.5448877853 direction=14.5448877806 gap=3.2349423535e-10
+5/6 Test #85: implicit_heat_nodal_shape_reference ............   Passed    0.58 sec
+test 86
+    Start 86: implicit_heat_area_descent_reference
+
+86: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "descent"
+86: Working Directory: /home/justin/TO_D2/build/repo-cuda
+86: Environment variable modifications: 
+86:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+86:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+86: Test timeout computed to be: 300
+86: descent nodes=17 initial=2.15132946237 final=2.15124600844 area_error=1.42552636362e-13
+6/6 Test #86: implicit_heat_area_descent_reference ...........   Passed    0.58 sec
+
+The following tests passed:
+	implicit_elasticity_discrete_shape_direction
+	implicit_elasticity_nodal_shape_reference
+	implicit_elasticity_area_descent_reference
+	implicit_heat_discrete_shape_direction
+	implicit_heat_nodal_shape_reference
+	implicit_heat_area_descent_reference
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   2.76 sec

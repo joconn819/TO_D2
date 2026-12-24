@@ -19,7 +19,7 @@ int main(int argc, char **argv)
   using namespace topd2::geometry;
   try
     {
-      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal"))
+      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal" || std::string(argv[1]) == "descent"))
         {
           const std::size_t nx = argc > 2 ? std::stoul(argv[2]) : 65;
           const std::size_t ny = (nx+1)/2;
@@ -70,6 +70,37 @@ int main(int argc, char **argv)
             return value;
           };
           const double adjoint = (contract(plus)-contract(minus))/(2*epsilon);
+          if (std::string(argv[1]) == "descent")
+            {
+              if (nx > 33) throw std::invalid_argument("descent reference is limited to 33 long-axis nodes");
+              const auto derivatives = discrete_shape_nodal_derivatives(nx,ny,phi,1e-6,
+                [&](const std::vector<double> &values) {
+                  const auto system = topd2::models::assemble_implicit_elasticity_operator_2d(
+                    SampledLevelSet2D(0,2,0,1,nx,ny,values),options);
+                  if (system.active_background_cell_indices != base.active_background_cell_indices ||
+                      system.rows.size() != base.state.size())
+                    throw std::runtime_error("nodal shape perturbation changed active topology");
+                  return std::array<double,2>{{contract(system),system.inside_area}};
+                });
+              const auto next = discrete_shape_area_descent(phi,derivatives,base.inside_area,
+                std::min(1e-4,min_abs/10.),[&](const auto &values) {
+                  const auto system = topd2::models::assemble_implicit_elasticity_operator_2d(
+                    SampledLevelSet2D(0,2,0,1,nx,ny,values),options);
+                  if (system.active_background_cell_indices != base.active_background_cell_indices)
+                    throw std::runtime_error("descent changed active topology");
+                  return system.inside_area;
+                });
+              const auto solved = topd2::models::solve_implicit_elasticity_sampled_2d(
+                SampledLevelSet2D(0,2,0,1,nx,ny,next),options);
+              const auto initial = topd2::models::solve_implicit_elasticity_sampled_2d(base_field,options);
+              const auto next_system = topd2::models::assemble_implicit_elasticity_operator_2d(
+                SampledLevelSet2D(0,2,0,1,nx,ny,next),options);
+              const double area_error = std::abs(next_system.inside_area-base.inside_area);
+              std::cout << std::setprecision(12) << "descent nodes=" << nx
+                        << " initial=" << initial.compliance << " final=" << solved.compliance
+                        << " area_error=" << area_error << '\n';
+              return solved.compliance < initial.compliance && area_error < 1e-10 ? 0 : 1;
+            }
           if (std::string(argv[1]) == "nodal")
             {
               if (nx > 33) throw std::invalid_argument("nodal reference is limited to 33 long-axis nodes");

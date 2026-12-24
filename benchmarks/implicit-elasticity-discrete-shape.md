@@ -42,3 +42,18 @@ neither analytic quadrature derivatives nor topology-change derivatives.
 
 [Reference outputs and tests](../docs/assets/data/implicit-nodal-reference-20261224/)
 record both builds.
+
+## Native area-preserving descent reference
+
+The bounded `descent` mode projects the numerical nodal compliance
+direction onto the tangent of the native quadrature area. It corrects
+the trial along the initial area gradient and re-solves the state.
+The step preserves nodal signs and checks active-cell identity.
+
+At 17 nodes on the long axis, both builds reduce compliance and keep
+the absolute area error below 1e−10. This is one small fixed-sign
+step using numerical operator derivatives. Analytic native gradients,
+reinitialization during evolution and topology changes remain open.
+
+[Focused test logs](../docs/assets/data/implicit-area-descent-20261224/)
+record the results.

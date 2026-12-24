@@ -101,8 +101,8 @@
       "sha256": "e6f6e0e1c8c7105debfe00dcf869a25db4331324196bc412f95b8798cb7aa2ae"
     },
     "benchmarks/implicit-elasticity-discrete-shape.md": {
-      "bytes": 2267,
-      "sha256": "28cbb151d87afb28975a8b922c31ba95789c0ba1afb94d896757b10008b49044"
+      "bytes": 2951,
+      "sha256": "27799504ca55783948d0f736c89eaed47cc7fb404680d0d2a8ccba6aaf816b8c"
     },
     "benchmarks/implicit-elasticity-nested-nand.md": {
       "bytes": 1740,
@@ -113,8 +113,8 @@
       "sha256": "652436c8c1fbb4c3886b69232a1ae7d0ccbda8760e961b5806a5dfa0427cd1c6"
     },
     "benchmarks/implicit-heat-discrete-shape.md": {
-      "bytes": 2106,
-      "sha256": "24e97b429fc87675e4b2a5952a519f8b7220f17613fd1fccb866e2e49511566e"
+      "bytes": 2790,
+      "sha256": "ad8ee116807c08e30b96d9381a2a7eb7df9abdaf3df58b1ff8938d4f63a513cf"
     },
     "benchmarks/implicit-heat-method-comparison.md": {
       "bytes": 1333,
@@ -4699,6 +4699,14 @@
     "docs/assets/data/hotspot-suite-20261216/summary.json": {
       "bytes": 1057,
       "sha256": "66b6cdcc6a9e2c10fadee2837bd453b09e882294a7b2e7344254eb2af4a566f4"
+    },
+    "docs/assets/data/implicit-area-descent-20261224/cuda-ctest.log": {
+      "bytes": 5014,
+      "sha256": "118371302cb55483e0c2e16f92d5e7ea4a1eb5d726bff655d796f532bca11096"
+    },
+    "docs/assets/data/implicit-area-descent-20261224/serial-ctest.log": {
+      "bytes": 4347,
+      "sha256": "2c7d52a902667612b85be3bbe4423afd02438bccaf90f179f13bbc055cc06b1b"
     },
     "docs/assets/data/implicit-elasticity-backend-parity-20261216/elastic-parity-comparison.json": {
       "bytes": 370,
@@ -10230,5 +10238,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "4d8f239a9b8117dc6dcc0d5771565af6419d4c15e5bc84335d1a91abf901f7f9"
+  "spec_sha256": "55834d9a301835081e0b0ddab6ed68dbf7ebeddced011ac877f3bf2cde8057ce"
 }
