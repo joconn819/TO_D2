@@ -41,6 +41,46 @@
       }
     },
     "density_gap": 3.9933611972742256e-12,
+    "stationarity": {
+      "serial": {
+        "compliance": 2040.1871078526078,
+        "volume_fraction": 0.3999997352344081,
+        "conservative_ks": 148.00014330993795,
+        "sampled_maximum": 147.08944303190992,
+        "state_residual": 6.187425185229338e-13,
+        "scaled_constraints": [
+          -6.619139797381379e-07,
+          9.720081904842227e-07
+        ],
+        "multipliers": [
+          0.46195533673056344,
+          0.19042769318942102
+        ],
+        "projected_stationarity_inf": 0.00017245746463467881,
+        "projected_stationarity_l2": 0.0004447460281521416,
+        "complementarity_inf": 3.0577469539659883e-07,
+        "multiplier_fit_success": true
+      },
+      "cuda": {
+        "compliance": 2040.187107852863,
+        "volume_fraction": 0.3999997352344081,
+        "conservative_ks": 148.0001433099486,
+        "sampled_maximum": 147.08944303238763,
+        "state_residual": 6.346544521478068e-13,
+        "scaled_constraints": [
+          -6.619139797381379e-07,
+          9.720082627736992e-07
+        ],
+        "multipliers": [
+          0.4619553358065638,
+          0.19042769331520995
+        ],
+        "projected_stationarity_inf": 0.00017245741960492111,
+        "projected_stationarity_l2": 0.0004447459611105305,
+        "complementarity_inf": 3.0577469478499054e-07,
+        "multiplier_fit_success": true
+      }
+    },
     "compliance_history_relative_gap": 1.7229747226812785e-13,
     "parity": true
   },
@@ -86,6 +126,46 @@
       }
     },
     "density_gap": 7.970291093783999e-13,
+    "stationarity": {
+      "serial": {
+        "compliance": 1900.426110211151,
+        "volume_fraction": 0.39999848279230393,
+        "conservative_ks": -125.50012121474585,
+        "sampled_minimum": -123.9930068251472,
+        "state_residual": 6.031908496140731e-13,
+        "scaled_constraints": [
+          -3.793019240250217e-06,
+          9.689821354557961e-07
+        ],
+        "multipliers": [
+          0.47524309245991136,
+          0.2014556587126436
+        ],
+        "projected_stationarity_inf": 0.0003794536396688475,
+        "projected_stationarity_l2": 0.0011031522644001765,
+        "complementarity_inf": 1.8026061934964566e-06,
+        "multiplier_fit_success": true
+      },
+      "cuda": {
+        "compliance": 1900.4261102113014,
+        "volume_fraction": 0.3999984827923026,
+        "conservative_ks": -125.50012121477458,
+        "sampled_minimum": -123.99300682523182,
+        "state_residual": 5.536048675560936e-13,
+        "scaled_constraints": [
+          -3.7930192435808863e-06,
+          9.68982365156151e-07
+        ],
+        "multipliers": [
+          0.47524309163844725,
+          0.20145565852317493
+        ],
+        "projected_stationarity_inf": 0.00037945363479807703,
+        "projected_stationarity_l2": 0.0011031522669246476,
+        "complementarity_inf": 1.802606191963505e-06,
+        "multiplier_fit_success": true
+      }
+    },
     "compliance_history_relative_gap": 1.5972272029087118e-13,
     "parity": true
   }

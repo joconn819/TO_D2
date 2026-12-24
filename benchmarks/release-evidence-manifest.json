@@ -5,8 +5,8 @@
       "sha256": "cf1b3d46cc77d4946f24d5dac3d10104d5d87a2a3360ab2b590654b73a7d2c01"
     },
     "benchmarks/bracket-3d-slsqp-reference.md": {
-      "bytes": 3922,
-      "sha256": "6c92819522d9e835032e07c851e51cfff3c1a73b42861504454e4b0aa7693d43"
+      "bytes": 4228,
+      "sha256": "833f6e06eadfed81345af555cc6763e161172dedb48b0e7375fc44ef03b7f0b5"
     },
     "benchmarks/bracket-conservative-40.md": {
       "bytes": 2036,
@@ -1685,8 +1685,8 @@
       "sha256": "ad05868a9f4b4592dd68c7c180ebd09799f51782dd80987cdd54515b0e5253fd"
     },
     "docs/assets/data/bracket-native-slsqp-start-20261224/audit.json": {
-      "bytes": 2999,
-      "sha256": "0cd29a66c15a76c17375a9628f0e9ff4b273999c5dcbff458ed379302d8d5cba"
+      "bytes": 5772,
+      "sha256": "cef97207576296acc305600191a90a3364c22d9593a75b339b14c38bd2a92f7b"
     },
     "docs/assets/data/bracket-native-slsqp-start-20261224/maximum-cuda.log": {
       "bytes": 924,

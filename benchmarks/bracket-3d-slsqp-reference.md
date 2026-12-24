@@ -77,3 +77,9 @@ OPENBLAS_NUM_THREADS=1 python3 benchmarks/audit_bracket_slsqp_native.py \
 The [native archive](../docs/assets/data/bracket-native-slsqp-start-20261224/)
 contains the four runs and independent audit. Each case uses its
 corresponding repaired CSV as the initial raw design.
+
+The native raw designs also permit independent KKT diagnostics. The
+maximum-principal projected stationarity infinity norm is 1.72e−4
+and the minimum-principal norm is 3.79e−4 under the documented scaling.
+These are fitted-multiplier diagnostics. Neither native run uses a
+stationarity stopping rule.

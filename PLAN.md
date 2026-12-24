@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Native 3D KKT screen.** [Independent raw-design diagnostics](benchmarks/bracket-3d-slsqp-reference.md) give projected stationarity norms of 1.72e−4 and 3.79e−4 after ten native updates. Stationarity-based stopping remains open.
+
 **3D native SLSQP-start screen.** [Ten-update native runs](benchmarks/bracket-3d-slsqp-reference.md) agree across builds within 4e−12 in density. Final KS values use the existing feasibility tolerance. Native stationarity remains open.
 
 **Stage 7 polygon elasticity adjoint.** [The two-cell plane-stress solve](benchmarks/cut-polygon-q1-variation.md) passes a compliance direction check with a fixed ghost face. Native implicit assembly and changing active sets remain open.
