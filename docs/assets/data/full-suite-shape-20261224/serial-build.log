@@ -1,0 +1,61 @@
+[  1%] Building CXX object CMakeFiles/topd2.dir/Models/ElasticitySANDOptimization.cc.o
+[  2%] Building CXX object CMakeFiles/topd2.dir/Models/ImplicitElasticity2D.cc.o
+[  3%] Linking CXX executable projection-bin/topd2
+[ 15%] Built target topd2
+[ 16%] Built target kkt_snapshot_replay
+[ 18%] Built target conformal_ellipse_heat_convergence
+[ 20%] Built target implicit_heat_circle_shape_derivative
+[ 21%] Built target implicit_heat_holes_conformal
+[ 22%] Built target implicit_elasticity_holes_conformal
+[ 24%] Built target implicit_heat_interface_evolution
+[ 27%] Built target implicit_heat_holes_evolution
+[ 29%] Built target implicit_elasticity_interface_evolution
+[ 30%] Building CXX object CMakeFiles/implicit_elasticity_nested_nand.dir/Models/ImplicitElasticity2D.cc.o
+[ 30%] Linking CXX executable projection-bin/implicit_elasticity_nested_nand
+[ 30%] Built target implicit_elasticity_nested_nand
+[ 33%] Built target implicit_heat_nested_nand
+[ 36%] Built target implicit_heat_method_comparison
+[ 38%] Built target implicit_heat_density_transfer
+[ 40%] Built target implicit_heat_sampled_conformal_comparison
+[ 41%] Built target implicit_heat_cut_refinement
+[ 43%] Built target portable_heat_q1
+[ 44%] Built target portable_elasticity_q1
+[ 45%] Built target test_original_inequality_kkt
+[ 47%] Built target test_elasticity_mbb
+[ 50%] Built target test_elasticity_gmsh_solid_reanalysis
+[ 51%] Built target test_linear_solver_warm_start
+[ 53%] Built target test_l_bracket_stress_3d_optimization
+[ 55%] Built target test_l_bracket_stress_3d
+[ 57%] Built target test_gmsh_l_bracket_stress
+[ 58%] Built target test_elasticity_multigrid_3d
+[ 59%] Built target test_local_heat_transfer
+[ 61%] Built target test_local_heat_transfer_3d
+[ 63%] Built target test_local_elasticity_transfer_3d
+[ 64%] Built target test_local_elasticity_transfer
+[ 67%] Built target test_heat_optimization
+[ 68%] Built target test_dense_equality_sqp
+[ 69%] Built target test_implicit_circle2d
+[ 70%] Built target test_sampled_level_set2d
+[ 71%] Built target test_cut_cell2d
+[ 72%] Built target test_cut_cell_variation2d
+[ 73%] Built target test_cut_polygon_q1_variation2d
+[ 74%] Built target test_cut_polygon_heat_adjoint2d
+[ 75%] Built target test_cut_polygon_elastic_adjoint2d
+[ 76%] Built target test_levelset_reinitialization2d
+[ 78%] Built target test_levelset_evolution2d
+[ 79%] Built target test_levelset_translation2d
+[ 80%] Built target test_polygon_area_derivative2d
+[ 83%] Built target test_implicit_heat2d
+[ 85%] Built target test_conformal_ellipse_heat2d
+[ 85%] Building CXX object CMakeFiles/test_implicit_elasticity2d.dir/Models/ImplicitElasticity2D.cc.o
+[ 85%] Linking CXX executable projection-bin/test_implicit_elasticity2d
+[ 87%] Built target test_implicit_elasticity2d
+[ 89%] Built target test_heat_sand
+[ 91%] Built target test_elasticity_sand
+[ 92%] Building CXX object CMakeFiles/test_elasticity_sand_optimization_callbacks.dir/Models/ElasticitySANDOptimization.cc.o
+[ 93%] Linking CXX executable projection-bin/test_elasticity_sand_optimization_callbacks
+[ 94%] Built target test_elasticity_sand_optimization_callbacks
+[ 96%] Built target test_displacement_objective_3d
+[ 98%] Built target test_elasticity_stress_gradient
+[ 99%] Built target test_gcmma_update
+[100%] Built target test_nand_volume_adapters

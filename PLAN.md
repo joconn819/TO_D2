@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Full verification after shape sequences.** [Both suites](benchmarks/full-suite-shape.md) pass 311 Serial and 545 CUDA-build tests. Scientific qualification remains open.
+
 **Stage 7 native shape sequence.** [Three-step numerical references](benchmarks/implicit-heat-discrete-shape.md) reduce heat and elastic compliance, with native area correction after reinitialization. Analytic gradients and longer evolution remain open.
 
 **Stage 7 native area descent.** [Numerical nodal references](benchmarks/implicit-heat-discrete-shape.md) decrease native heat and elastic compliance in one fixed-sign step with area error below 1e−10. Analytic native gradients and longer evolution remain open.

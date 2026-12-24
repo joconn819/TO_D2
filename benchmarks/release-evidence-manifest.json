@@ -80,6 +80,10 @@
       "bytes": 760,
       "sha256": "6662026ff61778cd9a5404203853cb7f7c0cd8f95a376cfcc62cba5641114eb6"
     },
+    "benchmarks/full-suite-shape.md": {
+      "bytes": 545,
+      "sha256": "b64291f27b0a3cbf84c2aceadb886a5e59f04d56ae717366d934a28b26bc440e"
+    },
     "benchmarks/full-suite-verified-20261224.md": {
       "bytes": 726,
       "sha256": "e07eeed851d0596a2a50e7edff8782b3b1af47c783fbdb4ba64f6081ae0a5069"
@@ -4287,6 +4291,22 @@
     "docs/assets/data/full-suite-cut-variation-20261224/serial-ctest.log": {
       "bytes": 47834,
       "sha256": "003fb4985d7096ad42a0324d6c71a413f1b88bff4e487eae7d25ca3ba48e6740"
+    },
+    "docs/assets/data/full-suite-shape-20261224/cuda-build.log": {
+      "bytes": 6737,
+      "sha256": "aa425031ec322f25bd7d78bb4961507a12d5e28078c0a04bd949e6b9849499f4"
+    },
+    "docs/assets/data/full-suite-shape-20261224/cuda-ctest.log": {
+      "bytes": 86809,
+      "sha256": "0055e1fde0e6b86893ac1e7837b5e6104f24dae1951ef83f7b6f6e227c1672aa"
+    },
+    "docs/assets/data/full-suite-shape-20261224/serial-build.log": {
+      "bytes": 3306,
+      "sha256": "c21dcbec0f2e2ad880c4bacc43586bd00a2e54a3bf051d6d79d1a3665b4b231d"
+    },
+    "docs/assets/data/full-suite-shape-20261224/serial-ctest.log": {
+      "bytes": 49267,
+      "sha256": "2add5c388a18e5d3e5d2654654c098cd1e55ae899407fa44b67f74ca594cc323"
     },
     "docs/assets/data/full-suite-verified-20261224/cuda-ctest.log": {
       "bytes": 85232,
@@ -10246,5 +10266,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "0635c80d01cdf5912a32d5a9bede19bda453d7ef25695fd77357bb5fdeb7816d"
+  "spec_sha256": "d56f728b82cd9183d90b09af9e3373a06ca81c8d82e1dc8eb90d8b77eed9ddfc"
 }

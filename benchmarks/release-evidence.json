@@ -1229,6 +1229,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^implicit_(heat|elasticity)_shape_sequence_reference$' -V",
       "limits": "17-node tests; three numerical steps; 300 s test timeout",
       "source_revision": "native shape sequence and corrected reinitialization in this change"
+    },
+    {
+      "run_id": "full-suite-shape-20261224",
+      "cases": [],
+      "report": "benchmarks/full-suite-shape.md",
+      "artifacts": "docs/assets/data/full-suite-shape-20261224",
+      "classification": "verification",
+      "reproduce": "See benchmarks/full-suite-shape.md",
+      "limits": "Serialized; 4 GiB; one thread; 3600 s per build or suite",
+      "source_revision": "2ec05ed1913781b04136df12e951b9f900a3d05c"
     }
   ]
 }
