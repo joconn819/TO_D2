@@ -22,7 +22,7 @@ int main(int argc, char **argv)
   using namespace topd2::geometry;
   try
     {
-      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal" || std::string(argv[1]) == "descent" || std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve" || std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity"))
+      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal" || std::string(argv[1]) == "descent" || std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve" || std::string(argv[1]) == "analytic-evolve" || std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity"))
         {
           const std::size_t nx = argc > 2 ? std::stoul(argv[2]) : 65;
           const std::size_t ny = (nx+1)/2;
@@ -77,7 +77,7 @@ int main(int argc, char **argv)
             return value;
           };
           const double adjoint = (contract(plus)-contract(minus))/(2*epsilon);
-          if (std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve" || std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity")
+          if (std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve" || std::string(argv[1]) == "analytic-evolve" || std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity")
             {
               if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 long-axis nodes");
               auto values = phi;
@@ -90,7 +90,15 @@ int main(int argc, char **argv)
                   const auto &u = current.state;
                   const double nodal_epsilon = (std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity") && argc > 4 ?
                     std::stod(argv[4]) : 1e-4;
-                  const auto derivatives = discrete_shape_nodal_derivatives(nx,ny,values,nodal_epsilon,
+                  const auto derivatives = [&]() {
+                    if (std::string(argv[1]) == "analytic-evolve")
+                      {
+                        const SampledLevelSet2D field(0,2,0,1,nx,ny,values);
+                        return shape_gradient_pairs(bilinear_grid_elastic_free_compliance_gradient_2d(
+                          field,current.nodal_state,options.young_modulus,options.poisson_ratio),
+                          bilinear_grid_area_2d(field).gradient);
+                      }
+                    return discrete_shape_nodal_derivatives(nx,ny,values,nodal_epsilon,
                     [&](const std::vector<double> &v) {
                       const auto system = topd2::models::assemble_implicit_elasticity_operator_2d(
                         SampledLevelSet2D(0,2,0,1,nx,ny,v),options);
@@ -105,7 +113,8 @@ int main(int argc, char **argv)
                         }
                       return std::array<double,2>{{value,system.inside_area}};
                     });
-                  if (iteration == 0)
+                  }();
+                  if (iteration == 0 && std::string(argv[1]) != "analytic-evolve")
                     {
                       const auto exact = topd2::geometry::bilinear_grid_area_2d(SampledLevelSet2D(0,2,0,1,nx,ny,values));
                       double gradient_gap = 0.;
@@ -183,6 +192,7 @@ int main(int argc, char **argv)
                   values = next;
                   current = std::move(solved);
                 }
+              if (std::string(argv[1]) == "analytic-evolve") return 0;
               if (std::string(argv[1]) == "evolve") return accepted_reinitializations > 0 ? 0 : 1;
               const auto redistanced = reinitialize_signed_distance_2d(
                 SampledLevelSet2D(0,2,0,1,nx,ny,values));

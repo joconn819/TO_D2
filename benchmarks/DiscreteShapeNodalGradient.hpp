@@ -133,3 +133,19 @@ std::vector<double> restore_discrete_area_by_shift(
     }
   throw std::runtime_error("reinitialized area correction did not converge");
 }
+
+// Pair continuum compliance and area gradients for the common descent step.
+inline std::vector<std::array<double,2>> shape_gradient_pairs(
+  const std::vector<double> &objective, const std::vector<double> &area)
+{
+  if (objective.size() != area.size())
+    throw std::invalid_argument("shape gradient size mismatch");
+  std::vector<std::array<double,2>> result(area.size());
+  for (std::size_t k = 0; k < area.size(); ++k)
+    {
+      if (!std::isfinite(objective[k]) || !std::isfinite(area[k]))
+        throw std::runtime_error("nonfinite shape gradient");
+      result[k] = {{objective[k], area[k]}};
+    }
+  return result;
+}

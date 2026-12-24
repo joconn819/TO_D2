@@ -28,7 +28,8 @@ int main(const int argc, char **argv)
   const unsigned int ny = nx;
   const double nitsche_penalty = argc > 2 ? std::stod(argv[2]) : 10.0;
   const double ghost_penalty = argc > 3 ? std::stod(argv[3]) : 0.5;
-  const unsigned int cut_order = argc > 7 ? std::stoul(argv[7]) : 2;
+  const unsigned int cut_order = argc > 7 ? std::stoul(argv[7]) :
+    (argc > 4 && std::string(argv[4]) == "analytic-evolve" ? 6 : 2);
   constexpr double x_min = -1.0, x_max = 1.0;
   constexpr double y_min = -1.0, y_max = 1.0;
   const double hx = (x_max - x_min) / (nx - 1);
@@ -66,7 +67,7 @@ int main(const int argc, char **argv)
 
   // Differentiate the assembled discrete operator in one fixed-topology
   // direction. This includes cut quadrature, Nitsche and ghost terms.
-  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal" || std::string(argv[4]) == "descent" || std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve" || std::string(argv[4]) == "compare" || std::string(argv[4]) == "sensitivity"))
+  if (argc > 4 && (std::string(argv[4]) == "discrete" || std::string(argv[4]) == "nodal" || std::string(argv[4]) == "descent" || std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve" || std::string(argv[4]) == "analytic-evolve" || std::string(argv[4]) == "compare" || std::string(argv[4]) == "sensitivity"))
     {
       const auto samples = make_samples(radius);
       const auto base = solve_samples(samples);
@@ -122,7 +123,7 @@ int main(const int argc, char **argv)
         return value;
       };
       const double adjoint = (contract(plus) - contract(minus))/(2*epsilon);
-      if (std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve" || std::string(argv[4]) == "compare" || std::string(argv[4]) == "sensitivity")
+      if (std::string(argv[4]) == "sequence" || std::string(argv[4]) == "evolve" || std::string(argv[4]) == "analytic-evolve" || std::string(argv[4]) == "compare" || std::string(argv[4]) == "sensitivity")
         {
           if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 nodes per axis");
           auto values = samples;
@@ -131,7 +132,23 @@ int main(const int argc, char **argv)
           for (unsigned int iteration = 0; iteration < 3; ++iteration)
             {
               const auto &u = current.state_solution;
-              const auto derivatives = discrete_shape_nodal_derivatives(nx,ny,values,requested_epsilon,
+              const auto derivatives = [&]() {
+                if (std::string(argv[4]) == "analytic-evolve")
+                  {
+                    const topd2::geometry::SampledLevelSet2D field(x_min,x_max,y_min,y_max,nx,ny,values);
+                    std::vector<dealii::Point<2>> points;
+                    for (unsigned int j=0;j<ny;++j)
+                      for (unsigned int i=0;i<nx;++i)
+                        points.emplace_back(x_min+hx*i,y_min+hy*j);
+                    auto state = sample_implicit_heat_density_state_2d(field,current,points);
+                    for (double &value : state) if (!std::isfinite(value)) value=0.;
+                    const double conductivity = minimum_conductivity_ratio +
+                      (1.-minimum_conductivity_ratio)*std::pow(density_value,3.);
+                    return shape_gradient_pairs(topd2::geometry::bilinear_grid_heat_compliance_gradient_2d(
+                      field,state,source,conductivity,conductivity*nitsche_penalty/std::min(hx,hy)),
+                      topd2::geometry::bilinear_grid_area_2d(field).gradient);
+                  }
+                return discrete_shape_nodal_derivatives(nx,ny,values,requested_epsilon,
                 [&](const std::vector<double> &v) {
                   const auto system = assemble(v);
                   if (system.active_background_cell_indices != base.active_background_cell_indices ||
@@ -146,7 +163,8 @@ int main(const int argc, char **argv)
                     }
                   return std::array<double,2>{{value,system.inside_area}};
                 });
-              if (iteration == 0)
+              }();
+              if (iteration == 0 && std::string(argv[4]) != "analytic-evolve")
                 {
                   const auto exact = topd2::geometry::bilinear_grid_area_2d(topd2::geometry::SampledLevelSet2D(x_min,x_max,y_min,y_max,nx,ny,values));
                   double gradient_gap = 0.;
@@ -157,7 +175,7 @@ int main(const int argc, char **argv)
                       if (std::abs(exact.area-base.inside_area) > 1e-5 || gradient_gap > 2e-4)
                         return 1;
                 }
-              if (iteration == 0)
+              if (iteration == 0 && std::string(argv[4]) != "analytic-evolve")
                 {
                   std::vector<dealii::Point<2>> points;
                   for (unsigned int j=0;j<ny;++j)
@@ -220,6 +238,7 @@ int main(const int argc, char **argv)
               values = next;
               current = std::move(solved);
             }
+          if (std::string(argv[4]) == "analytic-evolve") return 0;
           if (std::string(argv[4]) == "evolve") return accepted_reinitializations > 0 ? 0 : 1;
           const auto redistanced = topd2::geometry::reinitialize_signed_distance_2d(
             topd2::geometry::SampledLevelSet2D(x_min,x_max,y_min,y_max,nx,ny,values));

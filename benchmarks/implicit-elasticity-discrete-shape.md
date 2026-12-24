@@ -118,3 +118,21 @@ record both builds. Use the following commands to reproduce the screen.
 build/repo-serial/projection-bin/implicit_heat_circle_shape_derivative 17 10 0.5 compare 1e-6 /dev/null 6
 build/repo-serial/projection-bin/implicit_elasticity_interface_evolution compare 17 0.5 1e-6 6
 ```
+
+## Analytic contour descent
+
+The `analytic-evolve` benchmark uses the bilinear continuum compliance
+and area gradients with the current native state. It projects the
+compliance direction onto the area tangent, corrects area using native
+quadrature, and independently re-solves the trial. Each of three steps
+must reduce native compliance and preserve the initial area within
+1e−10. Nodal signs and active cells are held fixed.
+
+Both builds pass at 17, 25 and 33 nodes on the long axis using order-six
+cut quadrature. The maximum proposed nodal change is limited to 1e−4
+and to one twentieth of the smallest nodal distance from zero.
+The test covers a short local descent, without reinitialization or
+hole creation. The gradient approximates native quadrature derivatives.
+
+[Logs](../docs/assets/data/analytic-shape-evolution-20261224/) contain
+the native objectives and area errors for each step.

@@ -105,8 +105,8 @@
       "sha256": "e6f6e0e1c8c7105debfe00dcf869a25db4331324196bc412f95b8798cb7aa2ae"
     },
     "benchmarks/implicit-elasticity-discrete-shape.md": {
-      "bytes": 6024,
-      "sha256": "09fff9b5f55988cd30a69a81058a81d80bdd30b09ac372e4c1a07bad9efc1694"
+      "bytes": 6926,
+      "sha256": "725fe2fef03af6d85a1205e995f5cdcdd658365b07ce2e2239c2eff2a2d448b7"
     },
     "benchmarks/implicit-elasticity-nested-nand.md": {
       "bytes": 1740,
@@ -117,8 +117,8 @@
       "sha256": "652436c8c1fbb4c3886b69232a1ae7d0ccbda8760e961b5806a5dfa0427cd1c6"
     },
     "benchmarks/implicit-heat-discrete-shape.md": {
-      "bytes": 9973,
-      "sha256": "289f5937de07aff4e81a6db29c6c28fe129813c0a3c5eaba81b11d3b0eed2a1a"
+      "bytes": 10875,
+      "sha256": "642714cfe4ba930b8213ebd1371398e5269385fb6488d1035ac080371a4470dc"
     },
     "benchmarks/implicit-heat-method-comparison.md": {
       "bytes": 1333,
@@ -459,6 +459,14 @@
     "cases/prismatic-cantilever-3d-24.json": {
       "bytes": 1597,
       "sha256": "d4847463dd3167857462bc71b99f680057bb685eabaa4ee96c53d88a7c79de6a"
+    },
+    "docs/assets/data/analytic-shape-evolution-20261224/cuda-ctest.log": {
+      "bytes": 5629,
+      "sha256": "be4f7f2df458d8e8e4b30b94fe2ce41fa11b5d2c1b1422ef6e316c06973bf013"
+    },
+    "docs/assets/data/analytic-shape-evolution-20261224/serial-ctest.log": {
+      "bytes": 4921,
+      "sha256": "c6f6d647bd231e631b133afab3d1076bcc36f393f299797b5a8c184adbed0205"
     },
     "docs/assets/data/benchmark-suite-20261216/audit.json": {
       "bytes": 4192,
@@ -10338,5 +10346,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "628c15d4c115dd87ab2959b3697da45977130210dbc530e47723509d71995582"
+  "spec_sha256": "72ec74b3215f0e0885c3a40656d9a1f159fba11dd9bf58ed664ffc3b8fca4081"
 }

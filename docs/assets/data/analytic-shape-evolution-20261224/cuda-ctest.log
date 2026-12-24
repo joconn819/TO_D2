@@ -1,0 +1,99 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-cuda/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-cuda
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 14
+    Start  14: implicit_elasticity_analytic_evolution_17
+
+14: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "analytic-evolve" "17" "0.5"
+14: Working Directory: /home/justin/TO_D2/build/repo-cuda
+14: Environment variable modifications: 
+14:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+14:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+14: Test timeout computed to be: 300
+14: step=1 compliance=35.5570095469 area_error=7.9891648852e-13
+14: step=2 compliance=35.5568798409 area_error=7.88924481299e-13
+14: step=3 compliance=35.5567501447 area_error=7.78488384867e-13
+1/6 Test  #14: implicit_elasticity_analytic_evolution_17 ...   Passed    0.29 sec
+test 15
+    Start  15: implicit_elasticity_analytic_evolution_25
+
+15: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "analytic-evolve" "25" "0.5"
+15: Working Directory: /home/justin/TO_D2/build/repo-cuda
+15: Environment variable modifications: 
+15:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+15:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+15: Test timeout computed to be: 300
+15: step=1 compliance=36.816109137 area_error=9.90763027175e-13
+15: step=2 compliance=36.8157876705 area_error=9.92539384015e-13
+15: step=3 compliance=36.8154667653 area_error=9.95425963879e-13
+2/6 Test  #15: implicit_elasticity_analytic_evolution_25 ...   Passed    0.40 sec
+test 16
+    Start  16: implicit_elasticity_analytic_evolution_33
+
+16: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_elasticity_interface_evolution "analytic-evolve" "33" "0.5"
+16: Working Directory: /home/justin/TO_D2/build/repo-cuda
+16: Environment variable modifications: 
+16:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+16:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+16: Test timeout computed to be: 300
+16: step=1 compliance=37.4992403221 area_error=5.77315972805e-14
+16: step=2 compliance=37.4989801985 area_error=5.37347943919e-14
+16: step=3 compliance=37.4987266816 area_error=4.92939022934e-14
+3/6 Test  #16: implicit_elasticity_analytic_evolution_33 ...   Passed    0.56 sec
+test 100
+    Start 100: implicit_heat_analytic_evolution_17
+
+100: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "17" "10" "0.5" "analytic-evolve"
+100: Working Directory: /home/justin/TO_D2/build/repo-cuda
+100: Environment variable modifications: 
+100:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+100:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+100: Test timeout computed to be: 300
+100: step=1 compliance=2.15114630974 area_error=1.19682042055e-13
+100: step=2 compliance=2.15106377987 area_error=1.1990408666e-13
+100: step=3 compliance=2.15098093537 area_error=1.13686837722e-13
+4/6 Test #100: implicit_heat_analytic_evolution_17 .........   Passed    0.42 sec
+test 101
+    Start 101: implicit_heat_analytic_evolution_25
+
+101: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "25" "10" "0.5" "analytic-evolve"
+101: Working Directory: /home/justin/TO_D2/build/repo-cuda
+101: Environment variable modifications: 
+101:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+101:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+101: Test timeout computed to be: 300
+101: step=1 compliance=2.23550603736 area_error=6.23945339839e-14
+101: step=2 compliance=2.23549940185 area_error=6.17284001692e-14
+101: step=3 compliance=2.23549268958 area_error=6.70574706874e-14
+5/6 Test #101: implicit_heat_analytic_evolution_25 .........   Passed    0.45 sec
+test 102
+    Start 102: implicit_heat_analytic_evolution_33
+
+102: Test command: /home/justin/TO_D2/build/repo-cuda/projection-bin/implicit_heat_circle_shape_derivative "33" "10" "0.5" "analytic-evolve"
+102: Working Directory: /home/justin/TO_D2/build/repo-cuda
+102: Environment variable modifications: 
+102:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/cuda13-local/usr/local/cuda-13.3/lib64
+102:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii-cuda-install/lib
+102: Test timeout computed to be: 300
+102: step=1 compliance=2.26324780139 area_error=1.25233157178e-13
+102: step=2 compliance=2.26324013462 area_error=1.41886502547e-13
+102: step=3 compliance=2.26323235284 area_error=1.44995127016e-13
+6/6 Test #102: implicit_heat_analytic_evolution_33 .........   Passed    0.53 sec
+
+The following tests passed:
+	implicit_elasticity_analytic_evolution_17
+	implicit_elasticity_analytic_evolution_25
+	implicit_elasticity_analytic_evolution_33
+	implicit_heat_analytic_evolution_17
+	implicit_heat_analytic_evolution_25
+	implicit_heat_analytic_evolution_33
+
+100% tests passed, 0 tests failed out of 6
+
+Total Test time (real) =   2.66 sec

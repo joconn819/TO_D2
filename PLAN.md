@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 analytic descent.** [Heat and elasticity](benchmarks/implicit-heat-discrete-shape.md) pass three native re-solves using analytic contour gradients on 17–33 node grids. Area and active cells are checked. Hole seeding and longer evolution remain open.
+
 **Stage 7 higher-order native comparisons.** [Heat](benchmarks/implicit-heat-discrete-shape.md) and [plane-strain elasticity](benchmarks/implicit-elasticity-discrete-shape.md) pass the 17–33 node order-6 gradient screen on both builds. The default quadrature remains order 2. Exact native quadrature derivatives and changing active sets remain open.
 
 **Stage 7 native bilinear heat screen.** [Analytic contour and native numerical gradients](benchmarks/implicit-heat-discrete-shape.md) differ by 1.10–1.64% in three bounded grids. Exact native quadrature differentiation remains open.

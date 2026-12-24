@@ -1309,6 +1309,16 @@
       "reproduce": "ctest --test-dir BUILD -R 'implicit_(heat|elasticity)_bilinear_' -V",
       "limits": "Fixed active cells; order six comparison on 17, 25 and 33 nodes; numerical native operator directions",
       "source_revision": "optional cut quadrature and continuum comparisons in this change"
+    },
+    {
+      "run_id": "analytic-shape-evolution-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-discrete-shape.md",
+      "artifacts": "docs/assets/data/analytic-shape-evolution-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R '^implicit_(heat|elasticity)_analytic_evolution_' -V",
+      "limits": "Three steps, order six, fixed active cells, 17 to 33 nodes",
+      "source_revision": "analytic contour descent benchmarks in this change"
     }
   ]
 }

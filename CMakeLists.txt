@@ -201,6 +201,11 @@ if(BUILD_TESTING)
   add_test(NAME implicit_elasticity_shape_sequence_reference
     COMMAND implicit_elasticity_interface_evolution sequence 17 0.5)
   set_tests_properties(implicit_elasticity_shape_sequence_reference PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
+  foreach(nodes 17 25 33)
+    add_test(NAME implicit_elasticity_analytic_evolution_${nodes}
+      COMMAND implicit_elasticity_interface_evolution analytic-evolve ${nodes} 0.5)
+    set_tests_properties(implicit_elasticity_analytic_evolution_${nodes} PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
+  endforeach()
   add_test(NAME implicit_elasticity_reinitialized_evolution
     COMMAND implicit_elasticity_interface_evolution evolve 17 0.5)
   set_tests_properties(implicit_elasticity_reinitialized_evolution PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
@@ -759,6 +764,11 @@ if(BUILD_TESTING)
   add_test(NAME implicit_heat_shape_sequence_reference
     COMMAND implicit_heat_circle_shape_derivative 17 10 0.5 sequence)
   set_tests_properties(implicit_heat_shape_sequence_reference PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
+  foreach(nodes 17 25 33)
+    add_test(NAME implicit_heat_analytic_evolution_${nodes}
+      COMMAND implicit_heat_circle_shape_derivative ${nodes} 10 0.5 analytic-evolve)
+    set_tests_properties(implicit_heat_analytic_evolution_${nodes} PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
+  endforeach()
   add_test(NAME implicit_heat_reinitialized_evolution
     COMMAND implicit_heat_circle_shape_derivative 17 10 0.5 evolve)
   set_tests_properties(implicit_heat_reinitialized_evolution PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
