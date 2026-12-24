@@ -16,7 +16,7 @@ import sys
 
 import numpy as np
 from scipy.sparse import coo_matrix
-from scipy.sparse.linalg import spsolve
+from scipy.sparse.linalg import LinearOperator, cg, spsolve
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "realization"))
@@ -128,7 +128,7 @@ def _sink_axis_nodes(count: int, bounds: list[float]) -> np.ndarray:
 
 
 def solve(case: dict, density: np.ndarray, material_scales=None, solid_mask=None,
-          with_gradient=False) -> dict:
+          with_gradient=False, cell_sources=None, linear_solver="direct") -> dict:
     (nx, ny, nz), lengths, origin = _mesh(case)
     if density.shape != (nz, ny, nx):
         raise ValueError(f"density shape {density.shape} does not match {(nz, ny, nx)}")
@@ -192,6 +192,12 @@ def solve(case: dict, density: np.ndarray, material_scales=None, solid_mask=None
     matrix.sum_duplicates()
     rhs = np.zeros(dof_count, dtype=np.float64)
     cell_loads = np.tile(element_load, (node_ids.shape[0], 1))
+    if cell_sources is not None:
+        cell_sources = np.asarray(cell_sources, dtype=float)
+        if (cell_sources.shape != density.shape or not np.all(np.isfinite(cell_sources))
+                or np.any(cell_sources < 0) or source <= 0 or load_spec.get("source_regions")):
+            raise ValueError("cell sources must be nonnegative and match a uniform-source grid")
+        cell_loads *= (cell_sources.ravel()/source)[:, None]
     response_weights = np.zeros_like(cell_loads)
     regions = load_spec.get("source_regions", [])
     constraints = [c for c in case.get("constraints", [])
@@ -240,7 +246,18 @@ def solve(case: dict, density: np.ndarray, material_scales=None, solid_mask=None
     is_sink[sink_nodes] = True
     free = np.flatnonzero(~is_sink & (matrix.diagonal() > 0))
     temperature = np.zeros(dof_count, dtype=np.float64)
-    temperature[free] = spsolve(matrix[free][:, free], rhs[free])
+    reduced = matrix[free][:, free]
+    if linear_solver == "direct":
+        temperature[free] = spsolve(reduced, rhs[free])
+    elif linear_solver == "cg_jacobi":
+        diagonal = reduced.diagonal()
+        preconditioner = LinearOperator(reduced.shape, matvec=lambda x: x/diagonal)
+        temperature[free], info = cg(reduced, rhs[free], M=preconditioner,
+                                     rtol=1e-11, atol=0., maxiter=10000)
+        if info:
+            raise ArithmeticError(f"Q1 CG failed with status {info}")
+    else:
+        raise ValueError("unknown Q1 reference solver")
     if not np.all(np.isfinite(temperature)):
         raise ArithmeticError("sparse solve returned non-finite temperatures")
     residual = matrix @ temperature - rhs

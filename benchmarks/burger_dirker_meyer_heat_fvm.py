@@ -12,8 +12,8 @@ from scipy.sparse.linalg import LinearOperator, cg
 
 class Cube:
     def __init__(self, n, ratio=500., sink_width=.1):
-        if n not in (10, 20, 50) or ratio <= 1:
-            raise ValueError("reference is bounded to 10³, 20³ or 50³ cells and ratio > 1")
+        if n not in (10, 20, 40, 50) or ratio <= 1:
+            raise ValueError("reference is bounded to 10³, 20³, 40³ or 50³ cells and ratio > 1")
         self.n, self.ratio, self.h = n, ratio, 1/n
         ids = np.arange(n**3).reshape(n, n, n)
         self.size = n**3
@@ -30,7 +30,7 @@ class Cube:
         if not self.sink.size:
             raise ValueError("empty sink patch")
 
-    def evaluate(self, theta, penalty):
+    def evaluate(self, theta, penalty, include_state=False):
         theta = np.asarray(theta)
         if theta.shape != (self.size,) or np.any((theta < 0) | (theta > 1)):
             raise ValueError("invalid design")
@@ -69,10 +69,13 @@ class Cube:
                   -adjoint[self.sink]*temperature[self.sink]*2*self.h*dk[self.sink]*self.sink_fraction)
         heat = float(rhs.sum())
         sink_heat = float(np.sum(boundary*temperature[self.sink]))
-        return objective, gradient, dict(
+        diagnostics = dict(
             peak_temperature=float(temperature.max()), generated_heat=heat,
             sink_heat=sink_heat, relative_balance=abs(heat-sink_heat)/max(heat, 1e-30),
             state_residual=residual, adjoint_residual=adjoint_residual)
+        if include_state:
+            diagnostics["temperature"] = temperature.reshape((self.n,)*3)
+        return objective, gradient, diagnostics
 
 
 def project(values, volume):
@@ -195,7 +198,7 @@ def run(n, updates, optimizer="projected"):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--grid", type=int, choices=(10, 20, 50), default=10)
+    parser.add_argument("--grid", type=int, choices=(10, 20, 40, 50), default=10)
     parser.add_argument("--updates", type=int, default=60)
     parser.add_argument("--optimizer", choices=("projected", "mma"), default="projected")
     parser.add_argument("--output", type=Path, required=True)
