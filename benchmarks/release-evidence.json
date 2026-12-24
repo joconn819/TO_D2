@@ -1519,6 +1519,18 @@
       "reproduce": "See bridge-topology-reference.md and benchmarks/bridge_volume_repair.py",
       "limits": "12 swap iterations; 4 GiB; one thread",
       "source_revision": "Archived input fields from bridge-reference-20261216; repair script in this revision"
+    },
+    {
+      "run_id": "prismatic-mesh-ladder-20261224",
+      "cases": [
+        "cases/prismatic-cantilever-3d-48.json"
+      ],
+      "report": "benchmarks/prismatic-cantilever-3d.md",
+      "artifacts": "docs/assets/data/prismatic-mesh-ladder-20261224",
+      "classification": "fixed-budget-refinement",
+      "reproduce": "See prismatic-cantilever-3d.md",
+      "limits": "100 updates; 3600 s; 4 GiB; one thread",
+      "source_revision": "8c663ec9 plus new case input"
     }
   ]
 }

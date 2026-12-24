@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — prismatic mesh ladder.** A third fixed-filter
+3D cantilever grid passes independent Q1 response, residual and volume
+checks. Its 100-update cap leaves change 0.04676, so 2.D.3 optimized
+convergence remains open. See the [ladder](benchmarks/prismatic-cantilever-3d.md#third-fixed-filter-grid).
+
 **December 24 checkpoint — bridge solid volume.** The [bridge screen](benchmarks/bridge-topology-reference.md#volume-limited-connected-solids)
 now verifies connected, surface-valid 2D and 3D solid masks at the combined
 volume budgets. Four independent sharp-solid reanalyses pass equilibrium.

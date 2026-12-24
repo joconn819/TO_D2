@@ -1,0 +1,48 @@
+{
+  "applied_force_xyz": [
+    0.0,
+    -0.04,
+    0.0
+  ],
+  "applied_moment_xyz": [
+    0.019999999999999993,
+    0.0,
+    -0.08
+  ],
+  "applied_vertical_force": -0.04,
+  "case": "prismatic-cantilever-3d-48",
+  "cg_iterations": 349,
+  "comparison": {
+    "phase": "initial",
+    "relative_error": 8.012601446050811e-14,
+    "status": "pass",
+    "to_d2_compliance": 1.0004004681581162,
+    "tolerance": 2e-06
+  },
+  "compliance": 1.0004004681581964,
+  "density_field_sha256": null,
+  "density_mean": 0.4,
+  "expected_vertical_force": -0.03999999999999998,
+  "free_dofs": 90000,
+  "global_dofs": 91875,
+  "mesh": [
+    48,
+    24,
+    24
+  ],
+  "patch_area": 0.04,
+  "reference": "independent_numpy_scipy_q1_3d_elasticity",
+  "relative_force_imbalance": 6.859280003558218e-13,
+  "relative_free_residual": 8.719263369845982e-11,
+  "relative_moment_imbalance": 6.984653916237041e-13,
+  "support_reaction_moment_xyz": [
+    -0.019999999999658662,
+    1.3409629309735216e-14,
+    0.08000000000060924
+  ],
+  "support_reaction_xyz": [
+    2.079608187044446e-14,
+    0.03999999999931439,
+    -1.379755684705053e-15
+  ]
+}

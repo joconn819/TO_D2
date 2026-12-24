@@ -1,0 +1,56 @@
+{
+  "levels": [
+    {
+      "grid": [
+        12,
+        6,
+        6
+      ],
+      "updates": 57,
+      "stop": "change_tolerance",
+      "final_change": 0.00983453860684591,
+      "compliance": 0.23855972985024626,
+      "volume": 0.40000000069051533,
+      "maximum_linear_residual": 9.7865454462633e-10
+    },
+    {
+      "grid": [
+        24,
+        12,
+        12
+      ],
+      "updates": 90,
+      "stop": "change_tolerance",
+      "final_change": 0.009914246779689107,
+      "compliance": 0.24488998922859648,
+      "volume": 0.4000000003550128,
+      "maximum_linear_residual": 9.890378898626413e-10
+    },
+    {
+      "grid": [
+        48,
+        24,
+        24
+      ],
+      "updates": 100,
+      "stop": "iteration_limit",
+      "final_change": 0.04675992726061318,
+      "compliance": 0.2467209347583641,
+      "volume": 0.3999999999626164,
+      "maximum_linear_residual": 9.98258870874527e-10
+    }
+  ],
+  "comparisons": [
+    {
+      "relative_compliance_change": 0.026535322547204254,
+      "mean_absolute_density_difference": 0.02817217383131652,
+      "threshold_agreement": 0.9722222222222222
+    },
+    {
+      "relative_compliance_change": 0.00747660423170049,
+      "mean_absolute_density_difference": 0.006478590934387251,
+      "threshold_agreement": 0.9988425925925926
+    }
+  ],
+  "qualification": "fixed-filter ladder; iteration-limited levels do not establish convergence"
+}

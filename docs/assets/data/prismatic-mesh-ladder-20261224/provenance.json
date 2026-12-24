@@ -1,0 +1,9 @@
+{
+  "native_executable_sha256": "82ec1a1656df97de98f0641d08457ce0d2df74c1e58717750c3da73a8fa35b2e",
+  "source_revision": "8c663ec9a05a8513cd067336986e0d53eb0874fc",
+  "memory_limit_bytes": 4294967296,
+  "threads": 1,
+  "timeout_seconds": 3600,
+  "case": "cases/prismatic-cantilever-3d-48.json",
+  "note": "Case input was newly created in this worktree. Existing 12 and 24 grids are archived separately."
+}

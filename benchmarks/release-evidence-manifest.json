@@ -225,8 +225,8 @@
       "sha256": "3c92ffe82e6105134605202e3fc33f04352bfb8c0d1726ac688b2ece98d0f6b4"
     },
     "benchmarks/prismatic-cantilever-3d.md": {
-      "bytes": 1693,
-      "sha256": "c25a9705b83f84d976c17495419eee3e934842c2a5c9b016e3859de7e055d577"
+      "bytes": 3032,
+      "sha256": "baf337b4d18ada08353303122e04f78bb50d919fa36ad7d2fc15aa7cb1e9c256"
     },
     "benchmarks/production-portable-elasticity-scale.md": {
       "bytes": 4159,
@@ -555,6 +555,10 @@
     "cases/prismatic-cantilever-3d-24.json": {
       "bytes": 1597,
       "sha256": "d4847463dd3167857462bc71b99f680057bb685eabaa4ee96c53d88a7c79de6a"
+    },
+    "cases/prismatic-cantilever-3d-48.json": {
+      "bytes": 1045,
+      "sha256": "32a7df2827836d188b8927bf5995c9483675a87bcbc9e5ae3078326459f81c09"
     },
     "docs/assets/data/analytic-reinit-20261224/cuda-ctest.log": {
       "bytes": 7097,
@@ -11688,6 +11692,66 @@
       "bytes": 2835,
       "sha256": "a28aa5a7b21c15bf0b126a30f7b8f3f5de662b865deed26b74c753cd5685af80"
     },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/ladder.json": {
+      "bytes": 1410,
+      "sha256": "5d46e5fb445002a8fcb8b1ac15bccf1e3d0824438ffe4c54c1a51f5fa94aa996"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/prismatic-cantilever-3d-48.csv": {
+      "bytes": 10597,
+      "sha256": "b43d7f7a1d25a55f9d3b7efb1135f139c7239029deb0cff188076c72e17bcfa3"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/prismatic-cantilever-3d-48.final.reference.json": {
+      "bytes": 1192,
+      "sha256": "17308c06bd88c8aa041db328ce7c7acfa176c7ad7726031dd8f60a392e5d81aa"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/prismatic-cantilever-3d-48.final.reference.time": {
+      "bytes": 1007,
+      "sha256": "5f4283a53569f1379417132c17792985e4e91bd808d5d08b58751071f29d747c"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/prismatic-cantilever-3d-48.initial.reference.json": {
+      "bytes": 1115,
+      "sha256": "d85f931b0977daa6f2e1337f81da81798fc7c091c1bedc57c830cbf143c318f0"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/prismatic-cantilever-3d-48.initial.reference.time": {
+      "bytes": 942,
+      "sha256": "6afc2b3d4f7ea4b198e5c24cc1799f175f2fd8d58f8dadf860a76da7d7d7464a"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/prismatic-cantilever-3d-48.linear-solves.csv": {
+      "bytes": 11216,
+      "sha256": "6a0365f102b6662f9010f4f9718ebbab5afbee497f4cfdd35bfcdde481a15e27"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/prismatic-cantilever-3d-48.optimization.json": {
+      "bytes": 549,
+      "sha256": "a3e5891970be5b628230e7b128d39aa25c20efa90b92578f16decec7ee12aa7b"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/prismatic-cantilever-3d-48.resolved.json": {
+      "bytes": 5542,
+      "sha256": "296b7a41674a3b30d05f41e0fbf2fbb1186af333d47be3f389383f42f0a8e298"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/prismatic-cantilever-3d-48.timing.json": {
+      "bytes": 1956,
+      "sha256": "111ecc708761f62795f78b34eb32bf9bb4ec95c4358b210bedc5227064c9a2b7"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/prismatic-cantilever-3d-48.volumes.json": {
+      "bytes": 340,
+      "sha256": "290c7d3f721f04b2a9c0a55f576cba8d1a492f2ec131764293cb98d891dcf0fb"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/prismatic-cantilever-3d-48.vtu": {
+      "bytes": 1286333,
+      "sha256": "64e0b090a930941fa6b1fe51f6e643435d55f349204b64f439a8a5519b81b2ce"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/provenance.json": {
+      "bytes": 406,
+      "sha256": "476d2813b55827ff90721a56d23917bc2ae7c1df435884a57334ff5d085b4c5e"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/run.log": {
+      "bytes": 177,
+      "sha256": "c69e727c2abf3d197659b3f080ce7239924010f21e453a1376c5b3194060bdf4"
+    },
+    "docs/assets/data/prismatic-mesh-ladder-20261224/time.txt": {
+      "bytes": 928,
+      "sha256": "2f932a6ca6504d4fad2a59829e90649db11945d8e914ba6980f2120db06f3027"
+    },
     "docs/assets/data/production-portable-elasticity-scale-20261220/elasticity-2d-cuda-pilot/case.json": {
       "bytes": 916,
       "sha256": "a1ca17de6a7688a6edca8f61dab24e81799e58763e1738c8083ef39c6fad8053"
@@ -12266,5 +12330,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "4c0f19f36d3a2cf3bd2d19391b1f9a6b60d9ac7f72cf7e039c6f46174aeb7cd6"
+  "spec_sha256": "8c827abe15a2f3441dc2b26ce7981ca921823ea274fbd4208296e4c37d6d7927"
 }
