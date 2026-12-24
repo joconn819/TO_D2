@@ -1501,6 +1501,15 @@ and stationarity remain open. See the [Q2 report](benchmarks/mbb-q2-independent-
 The second Kurdi Q9 grid gives 195.119 versus published 194.8, with an
 independent response check. See the [published comparison](benchmarks/mbb-q9-kurdi-reference.md).
 
+**December 24 checkpoint — Stage 8.B.7 active displacement.** Structured
+2D MMA warm starts and a nested two-constraint dual solve support staged
+displacement tightening. The final 32×16 stage reaches the bound 26
+within numerical tolerance on both backends. Independent Q1 checks and
+final history parity pass. Both runs hit 300 updates, so stationarity
+and mesh qualification remain open. Intermediate stages are infeasible
+or fail parity. See the [report](benchmarks/displacement-constraint-cantilever-2d.md)
+and [archive](docs/assets/data/displacement-active-20261224/).
+
 **Historical stress-problem candidate, December 15.** The [corrected 2D study](benchmarks/l-bracket-filtered-stress.md) and [3D sharp replay](benchmarks/l-bracket-3d-case-realization.md) supersede the optimization and realization status in this entry.
 
 The user identified the 2D and 3D

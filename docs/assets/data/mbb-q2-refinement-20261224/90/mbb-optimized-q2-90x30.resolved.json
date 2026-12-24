@@ -185,7 +185,7 @@
   "optimizer": "OC",
   "outputs": {
     "density_field": "final",
-    "directory": "/tmp/mbb-q2-90/serial",
+    "directory": "/tmp/mbb-q2-current-90/serial",
     "projection_field": null,
     "report_maximum_von_mises_stress": false
   },

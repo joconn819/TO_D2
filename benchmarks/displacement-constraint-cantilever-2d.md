@@ -55,3 +55,50 @@ not establish an active constrained optimum. The [archive](../docs/assets/data/d
 contains the successful run and the failure record. Reproduce the independent
 comparison with `benchmarks/check_displacement_constraint.py`, passing the
 case, final VTU and optimization JSON.
+
+## Active displacement bound through staged warm starts
+
+The 32×16 cantilever now supports a fresh MMA run from its saved raw
+structured design. Each stage resets the MMA asymptotes. The two-inequality
+dual solver nests the volume-multiplier search inside the response-multiplier
+search to handle strongly coupled gradients. It still rejects infeasible
+move-bound subproblems.
+
+Starting from the bound-60 design, stage 1 uses bound 26, move 0.2 and
+300 updates. Stage 2 uses move 0.05 and at most 300 updates. Both use the
+same response scale of 60. The final stage starts from the frozen Serial
+stage-2 design, uses move 0.005 and runs for 300 updates.
+
+| Stage | Serial projection | CUDA projection | Interpretation |
+|---|---:|---:|---|
+| 1 | 26.070687 | 26.020705 | Both exceed 26; continuation only |
+| 2 | 26.000000 | 26.001547 | Serial reaches change tolerance, CUDA remains above bound |
+| 3 | 26.0000014 | 25.999999997 | Both within the independent 2e−6 relative feasibility gate |
+
+Stage 3 compliance is 7.44452661 on Serial and 7.44452638 on CUDA.
+Independent Q1 response errors are below 1.2e−8 relative. The maximum
+scaled history gap is 6.14e−7 for displacement and the largest true
+linear residual is 2.60e−13. Both final runs reach the 300-update cap.
+The bound is active to numerical tolerance, while stationarity and
+mesh independence remain unqualified.
+
+A stage-3 move of 0.01 gave a history displacement gap of 2.049e−6,
+just above the 2e−6 parity gate. The smaller move was then tested
+with the same frozen starting field. Stages 1 and 2 do not pass
+history parity and are retained as continuation diagnostics. Earlier
+direct tight-bound starts also failed move-bound feasibility.
+
+The [archive](../docs/assets/data/displacement-active-20261224/)
+contains stage fields, histories, independent checks and frozen inputs.
+Use the three `cases/displacement-active-stage{1,2,3}.json` cases
+with `tools/topd2.py run` and the current
+`BUILD/projection-bin/topd2` executable. The cases reference the
+archived starting designs. Check stage 3 with:
+
+```sh
+python3 benchmarks/check_displacement_constraint.py \
+  cases/displacement-active-stage3.json OUT/displacement-active-stage3.vtu \
+  OUT/displacement-active-stage3.optimization.json
+```
+
+The intermediate stages can be audited with `--allow-infeasible`.

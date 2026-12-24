@@ -886,6 +886,14 @@ if(BUILD_TESTING)
     RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1")
 
+  add_executable(test_mma_constraints tests/test_mma_constraints.cc)
+  target_link_libraries(test_mma_constraints PRIVATE Kokkos::kokkos)
+  add_test(NAME mma_constraints_serial COMMAND test_mma_constraints serial)
+  set_tests_properties(mma_constraints_serial PROPERTIES RUN_SERIAL TRUE)
+  if(Kokkos_ENABLE_CUDA)
+    add_test(NAME mma_constraints_cuda COMMAND test_mma_constraints cuda)
+    set_tests_properties(mma_constraints_cuda PROPERTIES RUN_SERIAL TRUE)
+  endif()
   add_executable(test_gcmma_update tests/test_gcmma_update.cc)
   target_link_libraries(test_gcmma_update PRIVATE Kokkos::kokkos)
   add_test(NAME gcmma_update_serial COMMAND test_gcmma_update serial)
@@ -1755,9 +1763,9 @@ if(BUILD_TESTING)
           "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:dealii::dealii_release>")
     endif()
   endforeach()
+  set(_q2_optimized_field_serial_prefix
+    "${CMAKE_BINARY_DIR}/case-runs/elasticity-cantilever-q2-optimized-field-8x8x16-serial/elasticity-cantilever-q2-optimized-field-8x8x16")
   if(Kokkos_ENABLE_CUDA)
-    set(_q2_optimized_field_serial_prefix
-      "${CMAKE_BINARY_DIR}/case-runs/elasticity-cantilever-q2-optimized-field-8x8x16-serial/elasticity-cantilever-q2-optimized-field-8x8x16")
     set(_q2_optimized_field_cuda_prefix
       "${CMAKE_BINARY_DIR}/case-runs/elasticity-cantilever-q2-optimized-field-8x8x16-cuda/elasticity-cantilever-q2-optimized-field-8x8x16")
     add_test(NAME elasticity_q2_optimized_field_backend_parity

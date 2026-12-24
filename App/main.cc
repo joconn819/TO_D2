@@ -4598,6 +4598,10 @@ int main(int argc, char **argv)
         required(options, "--checkpoint-identity") : "";
       checkpoint.every_updates = options.count("--checkpoint-every") ?
         positive_integer(options, "--checkpoint-every") : 1;
+      if (physics == "elasticity" && dimension == 2 &&
+          required(options, "--benchmark") == "cantilever" &&
+          selected_formulation(options) == topd2::OptimizationFormulation::nand)
+        checkpoint.initial_design = read_initial_design(options);
       if ((!checkpoint.checkpoint_file.empty() ||
            !checkpoint.resume_file.empty()) &&
           (physics != "elasticity" || dimension != 2 ||
@@ -5406,6 +5410,9 @@ int main(int argc, char **argv)
           const auto output_start = Clock::now();
           topd2::write_elasticity_optimization_history_csv(
             result, output_prefix.string() + ".csv");
+          if (design_output == "final" && !result.final_design.empty())
+            write_heat_design_csv(result.final_design,
+                                  output_prefix.string() + ".design.csv");
           if (!elasticity_sand && elasticity_load_cases.size() > 1 &&
               (result.has_displacement_constraint || result.has_ks_maximum_von_mises_constraint))
             {

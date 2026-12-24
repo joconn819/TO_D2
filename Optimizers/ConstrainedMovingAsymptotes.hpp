@@ -222,7 +222,87 @@ namespace topd2
         std::numeric_limits<double>::infinity();
       double final_maximum_complementarity =
         std::numeric_limits<double>::infinity();
-      for (unsigned int sweep = 0; sweep < maximum_sweeps; ++sweep)
+      // For two inequalities, maximize over the first multiplier at each
+      // trial of the second. Independent coordinate sweeps can stall when
+      // volume and a response constraint have nearly parallel gradients.
+      if (m == 2)
+        {
+          auto optimize_first = [&]() {
+            dual[0] = 0.0;
+            if (evaluate_residual(0) <= 0.0)
+              return;
+            double upper = 1.0;
+            dual[0] = upper;
+            while (evaluate_residual(0) > 0.0 && upper < 1e30)
+              {
+                upper *= 10.0;
+                dual[0] = upper;
+              }
+            if (evaluate_residual(0) > 0.0)
+              throw std::runtime_error(
+                "constrained MMA inequality is infeasible within move bounds");
+            double lower = 0.0;
+            for (unsigned int k = 0; k < multiplier_bisection_steps; ++k)
+              {
+                const double middle = 0.5 * (lower + upper);
+                if (middle == lower || middle == upper)
+                  break;
+                dual[0] = middle;
+                if (evaluate_residual(0) > 0.0)
+                  lower = middle;
+                else
+                  upper = middle;
+              }
+            dual[0] = upper;
+          };
+          optimize_first();
+          if (evaluate_residual(1) > feasibility_tolerance)
+            {
+              double upper = 1.0;
+              dual[1] = upper;
+              optimize_first();
+              while (evaluate_residual(1) > 0.0 && upper < 1e30)
+                {
+                  upper *= 10.0;
+                  dual[1] = upper;
+                  optimize_first();
+                }
+              if (evaluate_residual(1) > 0.0)
+                throw std::runtime_error(
+                  "constrained MMA inequality is infeasible within move bounds");
+              double lower = 0.0;
+              for (unsigned int k = 0; k < multiplier_bisection_steps; ++k)
+                {
+                  const double middle = 0.5 * (lower + upper);
+                  if (middle == lower || middle == upper)
+                    break;
+                  dual[1] = middle;
+                  optimize_first();
+                  if (evaluate_residual(1) > 0.0)
+                    lower = middle;
+                  else
+                    upper = middle;
+                }
+              dual[1] = upper;
+              optimize_first();
+            }
+          for (std::size_t j = 0; j < m; ++j)
+            residuals[j] = evaluate_residual(j);
+          final_maximum_violation = 0.0;
+          final_maximum_complementarity = 0.0;
+          for (std::size_t j = 0; j < m; ++j)
+            {
+              final_maximum_violation = std::max(final_maximum_violation, residuals[j]);
+              final_maximum_complementarity = std::max(final_maximum_complementarity,
+                std::abs(dual[j] * residuals[j]) / std::max(1.0, std::abs(dual[j])));
+              if (dual[j] > active_multiplier_tolerance &&
+                  std::abs(residuals[j]) > feasibility_tolerance)
+                final_maximum_violation = std::numeric_limits<double>::infinity();
+            }
+          converged = final_maximum_violation <= feasibility_tolerance &&
+            final_maximum_complementarity <= feasibility_tolerance;
+        }
+      for (unsigned int sweep = 0; !converged && sweep < maximum_sweeps; ++sweep)
         {
           for (std::size_t j = 0; j < m; ++j)
             {

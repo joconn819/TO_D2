@@ -14,7 +14,7 @@
   },
   "physics": "heat",
   "profile_sha256": "d8f202679217ad4eca0657d01e3444adc746a97b210e33901b898eaf6be83a29",
-  "resolved_case_sha256": "235eb0b789eb3b9f29a4b5ce1d6d8349f243c5316fa04f597cc1f541870d2681",
+  "resolved_case_sha256": "ade5a8cefd0605a9236882179936325778e28e0147d000e57b1d0726c2660b0c",
   "retained_cells_by_material": {
     "default": 5530
   },

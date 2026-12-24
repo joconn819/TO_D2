@@ -1,0 +1,96 @@
+{
+  "initial": {
+    "reference": {
+      "load": {
+        "load_mode": "exact_patch",
+        "selected_row_indices_zero_based": [
+          6,
+          7,
+          8,
+          9
+        ],
+        "integrated_traction_length": 0.19999999999999996,
+        "total_applied_vertical_force": -0.19999999999999996
+      },
+      "nx": 32,
+      "ny": 16,
+      "analysis_degrees_of_freedom": 1122,
+      "free_degrees_of_freedom": 1088,
+      "density_volume_fraction": 0.39999985785511205,
+      "compliance": 7.465385797265164,
+      "point_normalized": {
+        "x": 0.8,
+        "y": 0.5
+      },
+      "point_physical": {
+        "x": 1.6,
+        "y": 0.5
+      },
+      "point_displacement": [
+        -5.9450527565374465e-05,
+        -26.636833946752613
+      ],
+      "projection_direction_unit": [
+        0.0,
+        -1.0
+      ],
+      "displacement_projection": 26.636833946752613,
+      "relative_free_residual": 3.416841328484909e-14,
+      "applied_vertical_force": -0.19999999999999996,
+      "vertical_support_reaction": 0.19999999999978899,
+      "relative_vertical_force_imbalance": 2.1097013025439537e-13,
+      "horizontal_support_reaction": -2.1649348980190553e-14
+    },
+    "relative_errors": {
+      "compliance": 5.851086047934504e-13,
+      "displacement_projection": 7.683789877005703e-13
+    }
+  },
+  "final": {
+    "reference": {
+      "load": {
+        "load_mode": "exact_patch",
+        "selected_row_indices_zero_based": [
+          6,
+          7,
+          8,
+          9
+        ],
+        "integrated_traction_length": 0.19999999999999996,
+        "total_applied_vertical_force": -0.19999999999999996
+      },
+      "nx": 32,
+      "ny": 16,
+      "analysis_degrees_of_freedom": 1122,
+      "free_degrees_of_freedom": 1088,
+      "density_volume_fraction": 0.39996675792895076,
+      "compliance": 7.454824275663885,
+      "point_normalized": {
+        "x": 0.8,
+        "y": 0.5
+      },
+      "point_physical": {
+        "x": 1.6,
+        "y": 0.5
+      },
+      "point_displacement": [
+        0.1039713704568593,
+        -26.020705080497237
+      ],
+      "projection_direction_unit": [
+        0.0,
+        -1.0
+      ],
+      "displacement_projection": 26.020705080497237,
+      "relative_free_residual": 3.404787396008787e-14,
+      "applied_vertical_force": -0.19999999999999996,
+      "vertical_support_reaction": 0.19999999999978385,
+      "relative_vertical_force_imbalance": 2.1610491174328672e-13,
+      "horizontal_support_reaction": -2.1149748619109232e-14
+    },
+    "relative_errors": {
+      "compliance": 6.1054389666599e-09,
+      "displacement_projection": 9.317581489655097e-09
+    }
+  }
+}

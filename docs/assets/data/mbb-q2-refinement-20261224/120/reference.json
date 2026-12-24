@@ -2,7 +2,7 @@
   "applied_vertical_force": -1.0,
   "compliance": 224.76679248165323,
   "degrees_of_freedom": 39042,
-  "density_source": "/tmp/mbb-q2-120/serial/mbb-optimized-q2-120x40.vtu",
+  "density_source": "/tmp/mbb-q2-current-120/serial/mbb-optimized-q2-120x40.vtu",
   "density_volume_fraction": 0.4999999997608859,
   "free_degrees_of_freedom": 38960,
   "horizontal_support_reaction": -5.6767923695133504e-12,

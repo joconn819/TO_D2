@@ -81,12 +81,12 @@ for the independent reference. Substitute the appropriate executable paths.
 
 ```sh
 casefile=cases/heat-two-sinks-2d-fine.json
-python3 tools/topd2.py run "$casefile" --executable BUILD/topd2 --backend serial --output-dir OUT/serial --no-realization
-python3 tools/topd2.py run "$casefile" --executable CUDA_BUILD/topd2 --backend cuda --output-dir OUT/cuda --no-realization
+python3 tools/topd2.py run "$casefile" --executable BUILD/projection-bin/topd2 --backend serial --output-dir OUT/serial --no-realization
+python3 tools/topd2.py run "$casefile" --executable CUDA_BUILD/projection-bin/topd2 --backend cuda --output-dir OUT/cuda --no-realization
 p=OUT/serial/heat-two-sinks-2d-fine
 python3 benchmarks/check_two_sink_heat.py "$casefile" "$p.vtu" "$p.optimization.json"
 python3 tools/connect_heat_mask_2d.py "$casefile" "$p.vtu" OUT/connected
-BUILD/topd2 --solid-heat-profile OUT/connected.profile.json --solid-output OUT/connected.reanalysis.json --thermal-conductivity 1 --heat-source 1 --heat-sink-y-patches-json '[{"center_y":0.25,"width_y":0.125},{"center_y":0.75,"width_y":0.125}]' --linear-solver CGJacobi --solver-tolerance 1e-8 --solver-max-iterations 1000
+BUILD/projection-bin/topd2 --solid-heat-profile OUT/connected.profile.json --solid-output OUT/connected.reanalysis.json --thermal-conductivity 1 --heat-source 1 --heat-sink-y-patches-json '[{"center_y":0.25,"width_y":0.125},{"center_y":0.75,"width_y":0.125}]' --linear-solver CGJacobi --solver-tolerance 1e-8 --solver-max-iterations 1000
 python3 benchmarks/compare_two_sink_refinement.py "$p" OUT/cuda/heat-two-sinks-2d-fine OUT/connected
 ```
 
@@ -123,12 +123,12 @@ cells in each direction. Solid compliance was 0.08826027 and maximum
 temperature 0.353415. Each sink removed 0.20001447 heat units.
 The native free residual was 4.20e−11 and heat imbalance 1.07e−13.
 Independent solid values agree within 1.27e−11 relative. Backend
-histories differ by at most 1.06e−12 and final densities agree exactly.
+histories differ by at most 1.31e−12 and final densities differ by at most 1.49e−8.
 
 The [archive](../docs/assets/data/two-sink-finest-20261224/) includes
 the fields, histories, independent results, repair and timing records.
-Serial and CUDA runs took 19.98 s and 11.09 s respectively, with peak
-RSS 327,604 and 425,012 KiB under the 4 GiB cap. These are single runs.
+Serial and CUDA runs took 20.00 s and 10.99 s respectively, with peak
+RSS 328,564 and 426,564 KiB under the 4 GiB cap. These are single runs.
 The shrinking compliance increments provide three-mesh evidence.
 Stationarity, mesh-independent topology and a published benchmark
 match remain unqualified.

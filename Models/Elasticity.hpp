@@ -407,6 +407,7 @@ namespace topd2
     std::string  stop_reason = "iteration_limit";
     std::vector<ElasticityIterationRecord> history;
     std::vector<double> final_density;
+    std::vector<double> final_design;
     double optimization_loop_seconds = 0.0;
     // Inclusive model/evaluation phases: setup is pre-first-evaluation;
     // gradient evaluation includes the required state/adjoint evaluation.
@@ -435,6 +436,9 @@ namespace topd2
     std::string resume_file;
     std::string identity;
     unsigned int every_updates = 1;
+    // A fresh MMA run may start from a structured design without restoring
+    // optimizer history or asymptotes.
+    std::vector<double> initial_design;
   };
 
   struct BesoEvolutionOptions

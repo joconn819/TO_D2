@@ -1,18 +1,18 @@
-	Command being timed: "python3 tools/topd2.py run cases/mbb-q9-kurdi-99x33-p20.json --executable build/repo-serial/topd2 --backend serial --output-dir /tmp/mbb-kurdi-99/serial --no-realization"
-	User time (seconds): 53.80
-	System time (seconds): 8.52
+	Command being timed: "python3 tools/topd2.py run cases/mbb-q9-kurdi-99x33-p20.json --executable build/repo-serial/projection-bin/topd2 --backend serial --output-dir /tmp/mbb-kurdi-current-99/serial --no-realization"
+	User time (seconds): 53.37
+	System time (seconds): 8.40
 	Percent of CPU this job got: 99%
-	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:02.45
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:01.89
 	Average shared text size (kbytes): 0
 	Average unshared data size (kbytes): 0
 	Average stack size (kbytes): 0
 	Average total size (kbytes): 0
-	Maximum resident set size (kbytes): 183648
+	Maximum resident set size (kbytes): 184916
 	Average resident set size (kbytes): 0
 	Major (requiring I/O) page faults: 0
-	Minor (reclaiming a frame) page faults: 4526329
-	Voluntary context switches: 592
-	Involuntary context switches: 3615
+	Minor (reclaiming a frame) page faults: 4526128
+	Voluntary context switches: 565
+	Involuntary context switches: 351
 	Swaps: 0
 	File system inputs: 0
 	File system outputs: 0

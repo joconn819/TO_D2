@@ -1940,6 +1940,14 @@ namespace topd2
            checkpoint_enabled || is_beso_optimizer(optimizer_type)))
         throw std::invalid_argument(
           "elasticity responses require NAND MMA, assembled operators for KS stress, two-field density filtering, no projection, regularization, or checkpoint");
+      if (!checkpoint.initial_design.empty() &&
+          (checkpoint_enabled || optimizer_type != OptimizerType::moving_asymptotes ||
+           !domain_regions.empty() || projection.enabled || sensitivity_filter ||
+           regularization.type != DensityRegularizationType::none ||
+           checkpoint.initial_design.size() !=
+             static_cast<std::size_t>(subdivisions_x) * subdivisions_y))
+        throw std::invalid_argument(
+          "elasticity design warm start requires structured 2D MMA without regions or projection");
       if (displacement_constraint && displacement_constraint->objective &&
           (ks_stress_constraint || !domain_regions.empty() || load_cases.size() != 1))
         throw std::invalid_argument(
@@ -2220,6 +2228,14 @@ namespace topd2
             ramp_parameter, ramp_target, ramp_parameter_continuation_iterations,
             restart_state->completed_updates);
         }
+      if (!checkpoint.initial_design.empty())
+        for (unsigned int i = 0; i < n_design; ++i)
+          {
+            const double value = checkpoint.initial_design[i];
+            if (!std::isfinite(value) || value < minimum_density || value > 1.0)
+              throw std::invalid_argument("elasticity warm-start density outside bounds");
+            host_design(i) = value;
+          }
       Kokkos::deep_copy(design, host_design);
       Kokkos::deep_copy(cell_volume, host_cell_volume);
       if (projection.enabled && sensitivity_filter)
@@ -3373,6 +3389,13 @@ namespace topd2
       record_regularization_weights(result.history, regularization);
       result.linear_solve_history = std::move(linear_solve_history);
       result.final_density = std::move(final_density);
+      if (displacement_constraint || !checkpoint.initial_design.empty())
+        {
+          const auto raw = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
+          result.final_design.resize(n_design);
+          for (unsigned int i = 0; i < n_design; ++i)
+            result.final_design[i] = raw(i);
+        }
       result.optimization_loop_seconds = optimization_loop_seconds;
       result.initial_load_case_responses = initial_load_case_responses;
       result.final_load_case_responses = current_load_case_responses;

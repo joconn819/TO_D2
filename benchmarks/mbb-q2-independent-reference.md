@@ -88,8 +88,8 @@ All reach the change tolerance before the 500-update cap.
 | 90×30 | 272 | 224.081887 | 5.54e−9 | −1.116% |
 | 120×40 | 341 | 224.766792 | 1.41e−10 | +0.306% |
 
-The two new native runs took 80.66 s and 203.54 s, with peak RSS
-161,604 and 224,236 KiB under the 4 GiB cap. These are single timings.
+The two new native runs took 80.87 s and 200.23 s, with peak RSS
+162,848 and 225,596 KiB under the 4 GiB cap. These are single timings.
 The response changes are nonmonotone. A change-tolerance stop does not
 establish stationarity, and these optimized fields do not establish a
 mesh-independent topology.

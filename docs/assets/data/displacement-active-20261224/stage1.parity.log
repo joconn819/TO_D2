@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/home/justin/TO_D2/benchmarks/check_displacement_backends.py", line 48, in <module>
+    main()
+    ~~~~^^
+  File "/home/justin/TO_D2/benchmarks/check_displacement_backends.py", line 39, in main
+    raise ValueError(f"parity or residual check failed: {gaps}, {residual}")
+ValueError: parity or residual check failed: {'volume_fraction': 2.7640729450273405e-05, 'displacement_projection': 0.0019171414141225993, 'compliance': 0.0005509392409431813}, 2.6042602090594954e-13

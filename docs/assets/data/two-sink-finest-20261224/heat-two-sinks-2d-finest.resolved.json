@@ -191,7 +191,7 @@
   "optimizer": "OC",
   "outputs": {
     "density_field": "final",
-    "directory": "/tmp/two-sink-finest/serial",
+    "directory": "/tmp/two-sink-current/serial",
     "projection_field": null,
     "report_maximum_von_mises_stress": false
   },

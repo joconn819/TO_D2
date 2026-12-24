@@ -46,8 +46,8 @@ The 99×33 Q9 case follows Figure 12 of Kurdi (2015), which reports
 Our fixed-penalty, identity-mapped OC run completed 168 updates at
 195.1189344, 0.164% above the reported value. Independent Q9 assembly
 agrees within 1.01e−10 relative, with free residual 6.93e−12 and
-vertical force imbalance 3.07e−11. The run took 62.45 s and peaked
-at 183,648 KiB RSS under the 4 GiB cap.
+vertical force imbalance 3.07e−11. The run took 61.89 s and peaked
+at 184,916 KiB RSS under the 4 GiB cap.
 
 The published update rule and floor are incompletely specified. The
 numerical proximity does not establish an identical optimization

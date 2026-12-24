@@ -4545,6 +4545,13 @@ def load_case(path):
             resolved["formulation"] == "NAND" and
             resolved["benchmark"] == "cantilever" and
             resolved["response"]["type"] == "compliance")
+        elasticity_2d_warm_start = (
+            resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
+            resolved["formulation"] == "NAND" and resolved["benchmark"] == "cantilever" and
+            resolved["mesh"]["type"] == "generated_rectangle" and
+            resolved["optimizer"] == "MMA" and not resolved["domain_regions"] and
+            optimization["regularization_type"] == "none" and
+            optimization["design_filter"] == "two_field_density")
         elasticity_sand_restart = (
             resolved["physics"] == "elasticity" and
             resolved["dimension"] == 2 and
@@ -4559,7 +4566,7 @@ def load_case(path):
             resolved["physics"] == "elasticity" and resolved["dimension"] == 2 and
             resolved["formulation"] == "NAND" and resolved["benchmark"] == "l_bracket" and
             resolved["mesh"]["type"] == "gmsh" and resolved["run_mode"] == "optimization")
-        if (not (heat_restart or elasticity_restart or
+        if (not (heat_restart or elasticity_restart or elasticity_2d_warm_start or
                  elasticity_sand_restart or gmsh_bracket_restart) or
                 (resolved["run_mode"] != "optimization" and
                  not (elasticity_restart and
