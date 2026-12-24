@@ -108,3 +108,18 @@ limit substitution for the numerical derivative of the native
 quadrature. The utility differentiates the bilinear geometric area.
 [Focused logs](../docs/assets/data/bilinear-area-gradient-20261224/)
 record the checks.
+
+## Bilinear Q1 volume-energy directions
+
+The [volume-energy utility](../Geometry/BilinearCutQ1VolumeGradient2D.hpp)
+integrates the fixed-state heat or plane-stress elastic energy on the
+bilinear zero contour. The weighted integral derivative uses the same
+contour slicing as the area utility. An independent volume integration
+and centered differences verify all four nodal directions to 1.19e−9
+maximum absolute error for the tested cell.
+
+This covers the volume stiffness contribution. Nitsche boundary terms,
+load variation and native quadrature differentiation require separate
+checks before a complete analytic compliance gradient is available.
+[Both build logs](../docs/assets/data/bilinear-q1-volume-gradient-20261224/)
+record the tests.

@@ -1259,6 +1259,16 @@
       "reproduce": "ctest --test-dir BUILD -R '^(bilinear_cut_area_gradient2d|implicit_(heat|elasticity)_shape_sequence_reference)$' -V",
       "limits": "Strict nodal signs; resolved bilinear contour; 17-node native comparison",
       "source_revision": "bilinear contour-area derivative in this change"
+    },
+    {
+      "run_id": "bilinear-q1-volume-gradient-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-heat-discrete-shape.md",
+      "artifacts": "docs/assets/data/bilinear-q1-volume-gradient-20261224",
+      "classification": "verification",
+      "reproduce": "ctest --test-dir BUILD -R '^bilinear_cut_q1_volume_gradient2d$' -V",
+      "limits": "Fixed Q1 state; resolved bilinear contour; volume stiffness only",
+      "source_revision": "bilinear Q1 energy directions in this change"
     }
   ]
 }

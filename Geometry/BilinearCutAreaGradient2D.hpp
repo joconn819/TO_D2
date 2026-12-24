@@ -67,8 +67,10 @@ namespace topd2::geometry
   // The derivative is -integral(N_i / |grad phi| ds) on its zero contour.
   // Slicing in the better-conditioned coordinate gives the rational integral
   // N_i(x,y(x))/|partial_y phi|. No straight-segment approximation is used.
-  inline BilinearCutArea2D bilinear_cut_area_2d(
-    const std::array<double,4> &values, const double hx, const double hy)
+  template <typename Weight>
+  BilinearCutArea2D bilinear_cut_area_impl_2d(
+    const std::array<double,4> &values, const double hx, const double hy,
+    const Weight &weight)
   {
     if (!(hx > 0.) || !(hy > 0.) || !std::isfinite(hx) || !std::isfinite(hy))
       throw std::invalid_argument("invalid bilinear cell dimensions");
@@ -120,8 +122,11 @@ namespace topd2::geometry
           const double thickness = slope > 0. ? y : 1.-y;
           std::array<double,4> n{{(1.-x)*(1.-y),x*(1.-y),x*y,(1.-x)*y}};
           if (swap) std::swap(n[1],n[3]);
+          const double density = swap ? weight(y,x) : weight(x,y);
+          if (!std::isfinite(density)) throw std::invalid_argument("nonfinite cut integrand");
           bilinear_area_detail::Integral out{{thickness,0.,0.,0.,0.}};
-          for (unsigned int r = 0; r < 4; ++r) out[r+1] = -n[r]/(std::abs(slope)*scale);
+          for (unsigned int r = 0; r < 4; ++r)
+            out[r+1] = -density*n[r]/(std::abs(slope)*scale);
           return out;
         };
         const auto whole = bilinear_area_detail::gauss(integrand,lo,hi);
@@ -130,6 +135,22 @@ namespace topd2::geometry
         for (unsigned int r = 0; r < 4; ++r) result.gradient[r] += hx*hy*integral[r+1];
       }
     return result;
+  }
+
+  inline BilinearCutArea2D bilinear_cut_area_2d(
+    const std::array<double,4> &values, const double hx, const double hy)
+  {
+    return bilinear_cut_area_impl_2d(values,hx,hy,[](double,double) { return 1.; });
+  }
+
+  // Gradient of the integral of a fixed physical integrand over {phi < 0}.
+  // The callback uses unit-cell coordinates in the original x/y order.
+  template <typename Weight>
+  std::array<double,4> bilinear_cut_integral_gradient_2d(
+    const std::array<double,4> &values, const double hx, const double hy,
+    const Weight &weight)
+  {
+    return bilinear_cut_area_impl_2d(values,hx,hy,weight).gradient;
   }
 
   struct BilinearGridArea2D
