@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Full-suite checkpoint, December 24.** [Both builds and test suites](benchmarks/full-suite-20261224.md) pass under the serialized build protocol. Linux links isolate standalone Kokkos symbols from deal.II after a Valgrind teardown finding. The heat SAND build trajectories reach different stationary objectives. Remaining stage gates retain their existing limits.
+
 **Stage 7 seeded-hole check.** The updated normal-speed path passes the heat hole evolution CTest on both builds. [Conformal reanalysis](benchmarks/levelset-holes-normal-speed.md) records a 1.37% finest-grid cut gap.
 
 **Stage 7 normal-speed checkpoint.** [The level-set update](benchmarks/levelset-normal-speed.md)

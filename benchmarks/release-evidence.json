@@ -759,6 +759,16 @@
       "reproduce": "See KS smoothing screen in benchmarks/bracket-device-principal.md",
       "limits": "300 s per run; 4 GiB; one thread; 10 updates",
       "source_revision": "prior solver and trace implementation"
+    },
+    {
+      "run_id": "full-suite-20261224",
+      "cases": [],
+      "report": "benchmarks/full-suite-20261224.md",
+      "artifacts": "docs/assets/data/full-suite-20261224",
+      "classification": "integration-verification",
+      "reproduce": "ctest --test-dir BUILD --output-on-failure",
+      "limits": "4 GiB address space; one build job and one test at a time; 3600 s per suite",
+      "source_revision": "working tree with Kokkos symbol isolation and test corrections"
     }
   ]
 }

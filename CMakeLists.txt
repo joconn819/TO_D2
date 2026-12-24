@@ -46,6 +46,12 @@ deal_ii_initialize_cached_variables()
 to_d2_configure_cuda_build_environment()
 to_d2_remove_duplicate_cuda_optimization_flags()
 
+# deal.II may contain its own Kokkos. Keep the standalone static Kokkos
+# symbols local so its global objects cannot interpose on deal.II's copies.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_link_options("-Wl,--exclude-libs,libkokkoscore.a:libkokkoscontainers.a:libkokkosalgorithms.a:libkokkossimd.a")
+endif()
+
 add_executable(topd2
   App/main.cc
   App/LocalTransferCLI.cc

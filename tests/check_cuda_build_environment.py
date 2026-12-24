@@ -47,7 +47,14 @@ def main(argv=None):
         target_dirs = [build_dir / "CMakeFiles" / f"{name}.dir"
                        for name in args.targets]
     else:
-        target_dirs = sorted((build_dir / "CMakeFiles").glob("*.dir"))
+        # CMake can leave directories for targets removed since the last
+        # configuration. Inspect only the current generated target list.
+        target_list = build_dir / "CMakeFiles" / "TargetDirectories.txt"
+        if not target_list.is_file():
+            parser.error(f"{build_dir} has no generated target list")
+        target_dirs = sorted(Path(line) for line in
+                             target_list.read_text(encoding="utf-8").splitlines()
+                             if line.endswith(".dir"))
     if not target_dirs:
         parser.error(f"{build_dir} has no generated target directories")
 
