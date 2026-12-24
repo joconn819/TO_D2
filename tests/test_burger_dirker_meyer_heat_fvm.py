@@ -7,7 +7,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmarks"))
-from burger_dirker_meyer_heat_fvm import Cube, project
+from burger_dirker_meyer_heat_fvm import Cube, MovingAsymptotes, project
 
 
 def main():
@@ -30,6 +30,14 @@ def main():
         projected = project(theta, .1)
         assert projected.min() >= 0 and projected.max() <= 1
         assert projected.mean() <= .1+1e-14
+    x = np.full(20, .3)
+    target = np.linspace(0., 1., x.size)
+    optimizer = MovingAsymptotes(x.size, .3)
+    initial_error = np.linalg.norm(x-target)
+    for _ in range(30):
+        x = optimizer.step(x, 2*(x-target))
+        assert x.min() >= 0 and x.max() <= 1 and x.mean() <= .3+1e-10
+    assert np.linalg.norm(x-target) < initial_error
     print("Finite-volume analytical and adjoint checks passed")
 
 

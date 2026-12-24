@@ -10,15 +10,17 @@ volume limit. Section 4 uses a conductivity ratio of 500, volume limit
 The independent cell-centered finite-volume reference uses harmonic
 face conductivities, unit cube length, kL = qH = 1 and zero sink
 temperature. Its adjoint includes the design-dependent source and
-conductivity terms. A projected-gradient optimizer ramps p from 1 to 3
-over 60 updates. The manuscript uses MMA and a 50³ mesh. This bounded
+conductivity terms. Both projected-gradient and separable moving-asymptote
+optimizers ramp p from 1 to 3 over 60 updates. The latter uses a scalar
+dual search for its reciprocal volume approximation. The manuscript uses
+its own MMA settings and a 50³ mesh. This bounded
 reference therefore remains an adaptation. The native application does
 not yet expose the required design-dependent source for this objective.
 
-| Grid | Final mean temperature | Peak temperature | Gradient check |
-|---|---:|---:|---:|
-| 10³ | 0.0472234 | 0.0839122 | 2.72e−9 |
-| 20³ | 0.0509845 | 0.0870659 | 9.67e−9 |
+| Grid | Projected mean | MMA mean | MMA peak | Gradient check |
+|---|---:|---:|---:|---:|
+| 10³ | 0.0472234 | 0.0408700 | 0.0713731 | 2.72e−9 |
+| 20³ | 0.0509845 | 0.0263455 | 0.0471128 | 9.67e−9 |
 
 The 10³ boundary uses fractional face areas for the centered patch.
 The 20³ patch aligns with cell faces. Heat balance errors stay below
@@ -34,3 +36,5 @@ full-face and adjoint checks. Reproduce a run with
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 benchmarks/burger_dirker_meyer_heat_fvm.py \
   --grid 20 --output /tmp/grid-20.json
 ```
+
+Add `--optimizer mma` to reproduce the moving-asymptote runs.

@@ -89,10 +89,72 @@ def project(values, volume):
     return np.clip(values-hi, 0., 1.)
 
 
-def run(n, updates):
+class MovingAsymptotes:
+    """Single-volume-constraint separable MMA subproblem."""
+
+    def __init__(self, size, volume):
+        self.volume = volume
+        self.previous = None
+        self.older = None
+        self.low = np.full(size, -.15)
+        self.high = np.full(size, .15)
+
+    def step(self, x, gradient):
+        if self.older is None:
+            self.low, self.high = x-.15, x+.15
+        else:
+            trend = (x-self.previous)*(self.previous-self.older)
+            factor = np.where(trend > 0, 1/.85, np.where(trend < 0, .85, 1.))
+            self.low = x-factor*(self.previous-self.low)
+            self.high = x+factor*(self.high-self.previous)
+            self.low = np.clip(self.low, x-10., x-.01)
+            self.high = np.clip(self.high, x+.01, x+10.)
+        low, high = self.low, self.high
+        alpha = np.maximum.reduce((np.zeros_like(x), x-.1, low+.1*(x-low)))
+        beta = np.minimum.reduce((np.ones_like(x), x+.1, high-.1*(high-x)))
+        scale = max(float(np.max(abs(gradient))), 1e-30)
+        regularizer = 1e-8*scale
+        p = (np.maximum(gradient, 0.)+regularizer)*(high-x)**2
+        q = (np.maximum(-gradient, 0.)+regularizer)*(x-low)**2
+        # Reciprocal approximation to the volume inequality.
+        pv = (high-x)**2 / x.size
+
+        def candidate(multiplier):
+            sp = np.sqrt(p+multiplier*pv)
+            sq = np.sqrt(q)
+            return np.clip((sp*low+sq*high)/(sp+sq), alpha, beta)
+
+        def constraint(y):
+            return (x.mean()-self.volume +
+                    np.sum(pv/(high-y)-pv/(high-x)))
+
+        y = candidate(0.)
+        if constraint(y) > 0:
+            lo, hi = 0., scale*x.size
+            for _ in range(80):
+                if constraint(candidate(hi)) <= 0:
+                    break
+                hi *= 2
+            else:
+                raise ArithmeticError("MMA volume subproblem is infeasible")
+            for _ in range(60):
+                mid = (lo+hi)/2
+                if constraint(candidate(mid)) > 0:
+                    lo = mid
+                else:
+                    hi = mid
+            y = candidate(hi)
+        self.older, self.previous = self.previous, x.copy()
+        if y.mean() > self.volume+1e-10:
+            raise ArithmeticError("MMA volume violation")
+        return y
+
+
+def run(n, updates, optimizer="projected"):
     problem = Cube(n)
     volume = .1
     theta = np.full(problem.size, volume)
+    mma = MovingAsymptotes(problem.size, volume) if optimizer == "mma" else None
     rng = np.random.default_rng(17)
     probe = rng.uniform(.05, .2, problem.size)
     direction = rng.normal(size=problem.size)
@@ -112,6 +174,9 @@ def run(n, updates):
                             volume=float(theta.mean()), **diagnostics))
         if iteration == updates:
             break
+        if mma is not None:
+            theta = mma.step(theta, gradient)
+            continue
         step = 1/max(float(np.max(abs(gradient))), 1e-30)
         for _ in range(30):
             candidate = project(theta-step*gradient, volume)
@@ -122,7 +187,7 @@ def run(n, updates):
             step *= .5
         else:
             raise ArithmeticError("projected line search failed")
-    return dict(reference="cell_centered_fvm_projected_gradient", grid=n, updates=updates,
+    return dict(reference="cell_centered_fvm_"+optimizer, grid=n, updates=updates,
                 conductivity_ratio=500., volume_limit=volume, sink_width=.1,
                 gradient_relative_error=gradient_error, history=history,
                 final_density=theta.tolist())
@@ -132,11 +197,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--grid", type=int, choices=(10, 20), default=10)
     parser.add_argument("--updates", type=int, default=60)
+    parser.add_argument("--optimizer", choices=("projected", "mma"), default="projected")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if not 1 <= args.updates <= 60:
         parser.error("updates must be between 1 and 60")
-    result = run(args.grid, args.updates)
+    result = run(args.grid, args.updates, args.optimizer)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps({k: v for k, v in result.items() if k not in ("history", "final_density")}))
