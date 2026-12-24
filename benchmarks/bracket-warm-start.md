@@ -32,3 +32,20 @@ The [archive](../docs/assets/data/bracket-warm-start-20261224/) records
 the runs and audit. The audit also independently checks the starting
 response against the source density. The restart uses design variables
 and initializes a new MMA state.
+
+## Minimum principal stress
+
+The corresponding lower-bound case uses a two-update minimum-principal
+objective to generate its initial design. Its conservative KS starts at
+−102.1847 against a lower bound of −125.5. After 40 updates, Serial
+reaches compliance 4208.04 and sampled minimum −124.4655. CUDA reaches
+4244.61 and −124.4935. Both independent checks pass. The maximum density
+gap is 0.00359 and the trajectory parity gate remains open.
+
+The [minimum archive](../docs/assets/data/bracket-warm-minimum-20261224/)
+contains the source and final fields. Recheck with
+
+```sh
+python3 benchmarks/audit_bracket_warm_start.py OUT --mode minimum \
+  --source-density SOURCE.density.csv
+```

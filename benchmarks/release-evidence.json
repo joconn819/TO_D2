@@ -851,6 +851,20 @@
       "reproduce": "See benchmarks/bracket-warm-start.md",
       "limits": "300 s per run; 4 GiB; one thread; 40 updates",
       "source_revision": "warm-start support in this change"
+    },
+    {
+      "run_id": "bracket-warm-minimum-20261224",
+      "cases": [
+        "cases/l-bracket-3d-minimum-principal-portable-objective-conservative.json",
+        "cases/l-bracket-3d-minimum-principal-warm-40.json",
+        "cases/l-bracket-3d-min-principal-stress-start.csv"
+      ],
+      "report": "benchmarks/bracket-warm-start.md",
+      "artifacts": "docs/assets/data/bracket-warm-minimum-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See benchmarks/bracket-warm-start.md",
+      "limits": "300 s per run; 4 GiB; one thread; 40 updates",
+      "source_revision": "warm-start support and minimum case in these changes"
     }
   ]
 }

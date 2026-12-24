@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Minimum-principal warm start.** [The lower-bound case](benchmarks/bracket-warm-start.md) passes independent sampled-stress checks on both builds. The 40-update trajectory still fails parity.
+
 **3D bracket warm start.** [A stress-reduced initial design](benchmarks/bracket-warm-start.md) enables a tighter conservative bound of 148. Both builds pass independent sampled-stress checks. The 40-update runs remain iteration-limited and fail trajectory parity.
 
 **Conservative bracket bounds.** [Matched 2D and 3D pilots](benchmarks/bracket-conservative-40.md) pass independent sampled-stress bounds. The 2D pairs pass backend parity and the 3D pairs still fail trajectory parity. Continuous stress and convergence qualification remain open.
