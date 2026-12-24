@@ -792,6 +792,16 @@
       "reproduce": "See benchmarks/implicit-heat-discrete-shape.md",
       "limits": "4 GiB; one thread; 300 s per run",
       "source_revision": "discrete shape direction benchmark in this change"
+    },
+    {
+      "run_id": "implicit-elasticity-discrete-shape-20261224",
+      "cases": [],
+      "report": "benchmarks/implicit-elasticity-discrete-shape.md",
+      "artifacts": "docs/assets/data/implicit-elasticity-discrete-shape-20261224",
+      "classification": "integration-verification",
+      "reproduce": "See benchmarks/implicit-elasticity-discrete-shape.md",
+      "limits": "4 GiB; one thread; 12000 displacement DoFs; 300 s per run",
+      "source_revision": "sparse operator export in this change"
     }
   ]
 }

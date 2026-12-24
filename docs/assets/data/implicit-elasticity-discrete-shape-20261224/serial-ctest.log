@@ -1,0 +1,26 @@
+UpdateCTestConfiguration  from :/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Parse Config file:/home/justin/TO_D2/build/repo-serial/DartConfiguration.tcl
+Test project /home/justin/TO_D2/build/repo-serial
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 10
+    Start 10: implicit_elasticity_discrete_shape_direction
+
+10: Test command: /home/justin/TO_D2/build/repo-serial/projection-bin/implicit_elasticity_interface_evolution "discrete" "65" "0.5"
+10: Working Directory: /home/justin/TO_D2/build/repo-serial
+10: Environment variable modifications: 
+10:  LD_LIBRARY_PATH=path_list_prepend:/home/justin/TO_D2/build/dealii/lib
+10: Test timeout computed to be: 1500
+10: discrete nodes=65 ghost=0.5 epsilon=1e-06 adjoint=-47.4519442832 solved_fd=-47.4519522236 relative_error=1.67333791341e-07
+1/1 Test #10: implicit_elasticity_discrete_shape_direction ...   Passed    0.43 sec
+
+The following tests passed:
+	implicit_elasticity_discrete_shape_direction
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.43 sec

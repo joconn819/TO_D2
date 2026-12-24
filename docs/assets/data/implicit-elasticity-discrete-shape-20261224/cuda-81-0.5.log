@@ -1,0 +1,1 @@
+discrete nodes=81 ghost=0.5 epsilon=1e-06 adjoint=-48.3084295411 solved_fd=-48.3084244891 relative_error=1.04577180992e-07

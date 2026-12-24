@@ -1,12 +1,15 @@
 #include "../Geometry/LevelSetShapeSpeed2D.hpp"
 #include "../Models/ImplicitElasticity2D.hpp"
+#include "../Models/ImplicitElasticityOperator2D.hpp"
 #include "elasticity_interface_conformal.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 int main(int argc, char **argv)
@@ -14,6 +17,66 @@ int main(int argc, char **argv)
   using namespace topd2::geometry;
   try
     {
+      if (argc > 1 && std::string(argv[1]) == "discrete")
+        {
+          const std::size_t nx = argc > 2 ? std::stoul(argv[2]) : 65;
+          const std::size_t ny = (nx+1)/2;
+          const double ghost = argc > 3 ? std::stod(argv[3]) : 0.5;
+          if (nx < 9 || nx % 2 == 0)
+            throw std::invalid_argument("discrete shape requires an odd grid size");
+          std::vector<double> phi(nx*ny), direction(nx*ny);
+          double min_abs = 1.;
+          for (std::size_t j = 0; j < ny; ++j)
+            for (std::size_t i = 0; i < nx; ++i)
+              {
+                const double x = 2.*i/(nx-1)-1.013;
+                const double y = double(j)/(ny-1)-0.487;
+                const double theta = std::atan2(y, x);
+                phi[j*nx+i] = 0.213-std::hypot(x,y);
+                direction[j*nx+i] = -(1.+0.3*std::cos(4*theta));
+                min_abs = std::min(min_abs, std::abs(phi[j*nx+i]));
+              }
+          const double epsilon = std::min(1e-6, min_abs/3.);
+          auto p = phi, m = phi;
+          for (std::size_t i = 0; i < phi.size(); ++i)
+            {
+              p[i] += epsilon*direction[i];
+              m[i] -= epsilon*direction[i];
+            }
+          const SampledLevelSet2D base_field(0,2,0,1,nx,ny,phi);
+          const SampledLevelSet2D plus_field(0,2,0,1,nx,ny,p);
+          const SampledLevelSet2D minus_field(0,2,0,1,nx,ny,m);
+          topd2::models::ImplicitElasticityReferenceOptions2D options;
+          options.free_interface_compliance = true;
+          options.ghost_penalty = ghost;
+          const auto base = topd2::models::assemble_implicit_elasticity_operator_2d(
+            base_field, options, true);
+          const auto plus = topd2::models::assemble_implicit_elasticity_operator_2d(plus_field, options);
+          const auto minus = topd2::models::assemble_implicit_elasticity_operator_2d(minus_field, options);
+          if (plus.active_background_cell_indices != base.active_background_cell_indices ||
+              minus.active_background_cell_indices != base.active_background_cell_indices ||
+              plus.rows.size() != base.state.size() || minus.rows.size() != base.state.size())
+            throw std::runtime_error("discrete shape perturbation changed active topology");
+          const auto contract = [&](const auto &system) {
+            double value = 0.;
+            for (std::size_t i = 0; i < base.state.size(); ++i)
+              {
+                value += 2*base.state[i]*system.load[i];
+                for (const auto &[j, entry] : system.rows[i])
+                  value -= base.state[i]*entry*base.state[j];
+              }
+            return value;
+          };
+          const double adjoint = (contract(plus)-contract(minus))/(2*epsilon);
+          const double fd = (topd2::models::solve_implicit_elasticity_sampled_2d(
+            plus_field, options).compliance - topd2::models::solve_implicit_elasticity_sampled_2d(
+            minus_field, options).compliance)/(2*epsilon);
+          const double error = std::abs(adjoint-fd)/std::max(std::abs(fd), 1e-30);
+          std::cout << std::setprecision(12) << "discrete nodes=" << nx << " ghost=" << ghost
+                    << " epsilon=" << epsilon << " adjoint=" << adjoint
+                    << " solved_fd=" << fd << " relative_error=" << error << '\n';
+          return std::isfinite(error) && error < 2e-4 ? 0 : 1;
+        }
       constexpr std::size_t nx = 65, ny = 33;
       constexpr double h = 1.0/(ny-1);
       std::vector<double> phi;

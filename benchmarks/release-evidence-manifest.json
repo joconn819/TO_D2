@@ -64,6 +64,10 @@
       "bytes": 7906,
       "sha256": "e6f6e0e1c8c7105debfe00dcf869a25db4331324196bc412f95b8798cb7aa2ae"
     },
+    "benchmarks/implicit-elasticity-discrete-shape.md": {
+      "bytes": 1437,
+      "sha256": "9042e1c76d28bc69dc6750ba0c05cb05ab14d5a401e2000be20fbbc7840514ff"
+    },
     "benchmarks/implicit-elasticity-nested-nand.md": {
       "bytes": 1740,
       "sha256": "1bca914634e3c7f0322d8fa48767d14ae59ac825c6371d83ad136cfea1512403"
@@ -2687,6 +2691,90 @@
     "docs/assets/data/implicit-elasticity-backend-parity-20261216/source-and-binary-sha256.txt": {
       "bytes": 550,
       "sha256": "4fc05168a5c2db9c8db9f3591a28ae19460110762a44236cffed4ad0a2d93fce"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/cuda-65-0.5.log": {
+      "bytes": 123,
+      "sha256": "d26c20fcdb3ceddf99b9e5a8a950f3770562bfd1607c555cdcc2db0e4fb4c12e"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/cuda-65-0.log": {
+      "bytes": 121,
+      "sha256": "1f26dfdd013d23a097ac97ebaed90ede027d7ef96957ec18e08859a3541a87db"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/cuda-65-1.log": {
+      "bytes": 121,
+      "sha256": "772e7e1adaa68650b50cf9accabfc94c7835bd94c22340cf98056523afe04b25"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/cuda-81-0.5.log": {
+      "bytes": 123,
+      "sha256": "b9be6c5de63daadca01cbcb07028fab4fb1bbcb90685f4837a68a10231093dc9"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/cuda-81-0.log": {
+      "bytes": 121,
+      "sha256": "6b4d6e5322d68b6017940217039abde1e90a01ab2d2171f0cc1356bfbcca288f"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/cuda-81-1.log": {
+      "bytes": 121,
+      "sha256": "7d5ed9b385e80995519d805c40d267efbc3866573886a14d6b019653aa21aaac"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/cuda-97-0.5.log": {
+      "bytes": 123,
+      "sha256": "05ab9d7db44b13d118f06df7e29533ca5bc85212ae8a36dd7649f475b8bbf93f"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/cuda-97-0.log": {
+      "bytes": 121,
+      "sha256": "37481bfc80b14d28f22615b758fca504f257a1735f45de9999b908a8aea6c598"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/cuda-97-1.log": {
+      "bytes": 121,
+      "sha256": "9411d7350e2aaae344294c7aedd3b68e96e6a94092ca6d7d5268c332114d3567"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/cuda-regression.log": {
+      "bytes": 660,
+      "sha256": "bdae0f3570d6cd2b1906c4716f76d80818b811ebcf8b413be268e5724f1427b6"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-65-0.5.log": {
+      "bytes": 123,
+      "sha256": "d26c20fcdb3ceddf99b9e5a8a950f3770562bfd1607c555cdcc2db0e4fb4c12e"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-65-0.log": {
+      "bytes": 121,
+      "sha256": "1f26dfdd013d23a097ac97ebaed90ede027d7ef96957ec18e08859a3541a87db"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-65-1.log": {
+      "bytes": 121,
+      "sha256": "772e7e1adaa68650b50cf9accabfc94c7835bd94c22340cf98056523afe04b25"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-81-0.5.log": {
+      "bytes": 123,
+      "sha256": "b9be6c5de63daadca01cbcb07028fab4fb1bbcb90685f4837a68a10231093dc9"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-81-0.log": {
+      "bytes": 121,
+      "sha256": "6b4d6e5322d68b6017940217039abde1e90a01ab2d2171f0cc1356bfbcca288f"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-81-1.log": {
+      "bytes": 121,
+      "sha256": "7d5ed9b385e80995519d805c40d267efbc3866573886a14d6b019653aa21aaac"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-97-0.5.log": {
+      "bytes": 123,
+      "sha256": "05ab9d7db44b13d118f06df7e29533ca5bc85212ae8a36dd7649f475b8bbf93f"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-97-0.log": {
+      "bytes": 121,
+      "sha256": "37481bfc80b14d28f22615b758fca504f257a1735f45de9999b908a8aea6c598"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-97-1.log": {
+      "bytes": 121,
+      "sha256": "9411d7350e2aaae344294c7aedd3b68e96e6a94092ca6d7d5268c332114d3567"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-ctest.log": {
+      "bytes": 1206,
+      "sha256": "55a5e29f1519f979e66424e69893abdf07e565206cc6bd0bf97cc196553dda4d"
+    },
+    "docs/assets/data/implicit-elasticity-discrete-shape-20261224/serial-regression.log": {
+      "bytes": 662,
+      "sha256": "dc337619b718cbaacb401a58511e65ddb491092829062382d5079e349416fff1"
     },
     "docs/assets/data/implicit-heat-backend-parity-20261216/cuda.log": {
       "bytes": 12117,
@@ -8054,5 +8142,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "8b95fea4fc3e416c14b4475dcad0ed3cbfafa5db3f455be5d7ea9b81f6a3e625"
+  "spec_sha256": "ef4342e09c9b330f010a084ceb6e0ba6e9154fce3563699b06c2d1a5de4debb8"
 }

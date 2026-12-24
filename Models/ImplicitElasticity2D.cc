@@ -1,4 +1,5 @@
 #include "ImplicitElasticity2D.hpp"
+#include "ImplicitElasticityOperator2D.hpp"
 
 #include "../Geometry/CutCellDomain2D.hpp"
 #include "ImplicitHeat2D.hpp"
@@ -169,9 +170,11 @@ namespace topd2::models
     }
   }
 
-  ImplicitElasticityPatchResult2D solve_implicit_elasticity_sampled_2d(
+  static ImplicitElasticityPatchResult2D solve_implicit_elasticity_impl(
     const geometry::SampledLevelSet2D &level_set,
-    const ImplicitElasticityReferenceOptions2D &options)
+    const ImplicitElasticityReferenceOptions2D &options,
+    ImplicitElasticityOperator2D *operator_data,
+    const bool solve_state)
   {
     using namespace dealii;
     validate_options(level_set, options);
@@ -530,6 +533,24 @@ namespace topd2::models
       if (measure > 0.0 && selected_box_tags.count(tag) == 0)
         result.manufactured_boundary_complete = false;
     result.linear_solver = options.linear_solver;
+    if (operator_data)
+      {
+        if (!options.free_interface_compliance)
+          throw std::invalid_argument("operator export requires free-interface compliance");
+        operator_data->active_background_cell_indices =
+          preview.active_background_cell_indices;
+        operator_data->rows.resize(dofs.n_dofs());
+        operator_data->load.resize(dofs.n_dofs());
+        for (std::size_t i = 0; i < dofs.n_dofs(); ++i)
+          {
+            operator_data->load[i] = rhs[i];
+            for (auto entry = matrix.begin(i); entry != matrix.end(i); ++entry)
+              if (entry->value() != 0.)
+                operator_data->rows[i].emplace_back(entry->column(), entry->value());
+          }
+        if (!solve_state)
+          return result;
+      }
     if (options.linear_solver == "SparseDirectUMFPACK")
       {
         SparseDirectUMFPACK solver;
@@ -617,6 +638,12 @@ namespace topd2::models
       }
 
     Vector<double> residual(dofs.n_dofs());
+    if (operator_data)
+      {
+        operator_data->state.resize(dofs.n_dofs());
+        for (std::size_t i = 0; i < dofs.n_dofs(); ++i)
+          operator_data->state[i] = solution[i];
+      }
     matrix.vmult(residual, solution);
     residual -= rhs;
     result.relative_algebraic_residual =
@@ -774,6 +801,23 @@ namespace topd2::models
     result.relative_force_imbalance =
       resultant.norm() / std::sqrt(std::max(exact_traction_squared, 1e-30));
     return result;
+  }
+
+  ImplicitElasticityPatchResult2D solve_implicit_elasticity_sampled_2d(
+    const geometry::SampledLevelSet2D &level_set,
+    const ImplicitElasticityReferenceOptions2D &options)
+  {
+    return solve_implicit_elasticity_impl(level_set, options, nullptr, true);
+  }
+
+  ImplicitElasticityOperator2D assemble_implicit_elasticity_operator_2d(
+    const geometry::SampledLevelSet2D &level_set,
+    const ImplicitElasticityReferenceOptions2D &options,
+    const bool solve_state)
+  {
+    ImplicitElasticityOperator2D data;
+    solve_implicit_elasticity_impl(level_set, options, &data, solve_state);
+    return data;
   }
 
   ImplicitElasticityPatchResult2D solve_implicit_elasticity_patch_2d()

@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 discrete elasticity direction check.** [The sparse operator export](benchmarks/implicit-elasticity-discrete-shape.md) verifies compliance directions including Nitsche and ghost terms against solved differences on both builds. Analytic nodal shape gradients remain open. The existing DoF cap prevents the 129-node case.
+
 **Stage 7 discrete heat direction check.** [Assembled-operator directional checks](benchmarks/implicit-heat-discrete-shape.md) include cut, Nitsche and ghost terms and agree with solved finite differences on both builds. Analytic nodal PDE shape gradients and topology changes remain open.
 
 **Stage 5 sampled stress checkpoint.** [3D bracket output](benchmarks/bracket-sampled-peak.md) now reports the sampled extreme and signed KS gap. Both builds pass focused tests and the two aggregation screens. Continuous stress bounds and optimization convergence remain open.

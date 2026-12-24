@@ -1,0 +1,13 @@
+Test project /home/justin/TO_D2/build/repo-serial
+    Start  6: implicit_elasticity_nested_nand
+1/4 Test  #6: implicit_elasticity_nested_nand ................   Passed    0.69 sec
+    Start  9: implicit_elasticity_interface_evolution
+2/4 Test  #9: implicit_elasticity_interface_evolution ........   Passed    2.37 sec
+    Start 10: implicit_elasticity_discrete_shape_direction
+3/4 Test #10: implicit_elasticity_discrete_shape_direction ...   Passed    0.43 sec
+    Start 65: implicit_elasticity2d
+4/4 Test #65: implicit_elasticity2d ..........................   Passed    0.19 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   3.68 sec

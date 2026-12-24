@@ -189,6 +189,9 @@ if(BUILD_TESTING)
     COMMAND implicit_elasticity_interface_evolution
       ${CMAKE_CURRENT_BINARY_DIR}/implicit-elasticity-interface-evolution.csv --conformal)
   set_tests_properties(implicit_elasticity_interface_evolution PROPERTIES RUN_SERIAL TRUE)
+  add_test(NAME implicit_elasticity_discrete_shape_direction
+    COMMAND implicit_elasticity_interface_evolution discrete 65 0.5)
+  set_tests_properties(implicit_elasticity_discrete_shape_direction PROPERTIES RUN_SERIAL TRUE)
   if(Kokkos_ENABLE_CUDA AND CMAKE_GENERATOR MATCHES "Makefiles")
     add_test(NAME cuda_build_environment_rules
       COMMAND "${Python3_EXECUTABLE}"
