@@ -204,6 +204,10 @@
       "bytes": 5149,
       "sha256": "64e90db5a0e44ebdf64b1d5d05a73cb6a46d4746fdae35c134ebb650ba48ad93"
     },
+    "benchmarks/seeded-native-shape.md": {
+      "bytes": 1304,
+      "sha256": "062281984d775a531f2f176fdcca6dcf3f2f5e2ce9fdff979569e2d1ebd20a32"
+    },
     "benchmarks/suite-manifest.json": {
       "bytes": 6066,
       "sha256": "fee51666c2187599d12d1713c51e7b896c17143458f7ef0f9672eb94340a43fa"
@@ -10192,6 +10196,14 @@
       "bytes": 2835,
       "sha256": "a28aa5a7b21c15bf0b126a30f7b8f3f5de662b865deed26b74c753cd5685af80"
     },
+    "docs/assets/data/seeded-native-shape-20261224/cuda-ctest.log": {
+      "bytes": 2939,
+      "sha256": "5649a77d5c11a3cc35f940b3586388b4d6cb6ea99d9775abc148978e68ead010"
+    },
+    "docs/assets/data/seeded-native-shape-20261224/serial-ctest.log": {
+      "bytes": 2593,
+      "sha256": "72753611b3a781fa689ba7eb12ff2ba28ad0a28e4191af523c40f721e7aebd65"
+    },
     "docs/assets/data/two-sink-fine-20261224/connected.profile.json": {
       "bytes": 90186,
       "sha256": "5f21250a452290dc739be182a9f45d6ae403e20e70c415c1a07df4036f090c28"
@@ -10346,5 +10358,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "72ec74b3215f0e0885c3a40656d9a1f159fba11dd9bf58ed664ffc3b8fca4081"
+  "spec_sha256": "06ae7ec113a6d5ec531bf7a7d91dae4d039bd750daeba5a32361956225872a0c"
 }

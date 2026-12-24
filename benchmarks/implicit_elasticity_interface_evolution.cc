@@ -1,5 +1,6 @@
 #include "../Geometry/BilinearCutQ1ComplianceGradient2D.hpp"
 #include "../Geometry/BilinearCutAreaGradient2D.hpp"
+#include "../Geometry/LevelSetHoleSeeding2D.hpp"
 #include "../Geometry/LevelSetReinitialization2D.hpp"
 #include "DiscreteShapeNodalGradient.hpp"
 #include <fstream>
@@ -22,7 +23,7 @@ int main(int argc, char **argv)
   using namespace topd2::geometry;
   try
     {
-      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal" || std::string(argv[1]) == "descent" || std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve" || std::string(argv[1]) == "analytic-evolve" || std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity"))
+      if (argc > 1 && (std::string(argv[1]) == "discrete" || std::string(argv[1]) == "nodal" || std::string(argv[1]) == "descent" || std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve" || (std::string(argv[1]) == "analytic-evolve" || std::string(argv[1]) == "seeded-analytic-evolve") || std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity"))
         {
           const std::size_t nx = argc > 2 ? std::stoul(argv[2]) : 65;
           const std::size_t ny = (nx+1)/2;
@@ -41,6 +42,14 @@ int main(int argc, char **argv)
                 direction[j*nx+i] = -(1.+0.3*std::cos(4*theta));
                 min_abs = std::min(min_abs, std::abs(phi[j*nx+i]));
               }
+          if (std::string(argv[1]) == "seeded-analytic-evolve")
+            {
+              const auto seed = seed_circular_hole_2d(SampledLevelSet2D(0,2,0,1,nx,ny,phi),
+                                                       {.45,.5},.13);
+              min_abs=1.;
+              for (std::size_t k=0;k<phi.size();++k)
+                { phi[k]=seed.sample(k%nx,k/nx); min_abs=std::min(min_abs,std::abs(phi[k])); }
+            }
           const double epsilon = std::min(1e-6, min_abs/3.);
           auto p = phi, m = phi;
           for (std::size_t i = 0; i < phi.size(); ++i)
@@ -77,7 +86,7 @@ int main(int argc, char **argv)
             return value;
           };
           const double adjoint = (contract(plus)-contract(minus))/(2*epsilon);
-          if (std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve" || std::string(argv[1]) == "analytic-evolve" || std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity")
+          if (std::string(argv[1]) == "sequence" || std::string(argv[1]) == "evolve" || (std::string(argv[1]) == "analytic-evolve" || std::string(argv[1]) == "seeded-analytic-evolve") || std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity")
             {
               if (nx > 33) throw std::invalid_argument("sequence reference is limited to 33 long-axis nodes");
               auto values = phi;
@@ -91,7 +100,7 @@ int main(int argc, char **argv)
                   const double nodal_epsilon = (std::string(argv[1]) == "compare" || std::string(argv[1]) == "sensitivity") && argc > 4 ?
                     std::stod(argv[4]) : 1e-4;
                   const auto derivatives = [&]() {
-                    if (std::string(argv[1]) == "analytic-evolve")
+                    if ((std::string(argv[1]) == "analytic-evolve" || std::string(argv[1]) == "seeded-analytic-evolve"))
                       {
                         const SampledLevelSet2D field(0,2,0,1,nx,ny,values);
                         return shape_gradient_pairs(bilinear_grid_elastic_free_compliance_gradient_2d(
@@ -114,7 +123,7 @@ int main(int argc, char **argv)
                       return std::array<double,2>{{value,system.inside_area}};
                     });
                   }();
-                  if (iteration == 0 && std::string(argv[1]) != "analytic-evolve")
+                  if (iteration == 0 && (std::string(argv[1]) != "analytic-evolve" && std::string(argv[1]) != "seeded-analytic-evolve"))
                     {
                       const auto exact = topd2::geometry::bilinear_grid_area_2d(SampledLevelSet2D(0,2,0,1,nx,ny,values));
                       double gradient_gap = 0.;
@@ -192,7 +201,7 @@ int main(int argc, char **argv)
                   values = next;
                   current = std::move(solved);
                 }
-              if (std::string(argv[1]) == "analytic-evolve") return 0;
+              if ((std::string(argv[1]) == "analytic-evolve" || std::string(argv[1]) == "seeded-analytic-evolve")) return 0;
               if (std::string(argv[1]) == "evolve") return accepted_reinitializations > 0 ? 0 : 1;
               const auto redistanced = reinitialize_signed_distance_2d(
                 SampledLevelSet2D(0,2,0,1,nx,ny,values));

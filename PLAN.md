@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 resolved hole seeding.** [Circular seeds](benchmarks/seeded-native-shape.md) add a closed interface and pass three native heat and elastic descent steps on both builds. Automatic placement and area-matched seed selection remain open.
+
 **Stage 7 analytic descent.** [Heat and elasticity](benchmarks/implicit-heat-discrete-shape.md) pass three native re-solves using analytic contour gradients on 17–33 node grids. Area and active cells are checked. Hole seeding and longer evolution remain open.
 
 **Stage 7 higher-order native comparisons.** [Heat](benchmarks/implicit-heat-discrete-shape.md) and [plane-strain elasticity](benchmarks/implicit-elasticity-discrete-shape.md) pass the 17–33 node order-6 gradient screen on both builds. The default quadrature remains order 2. Exact native quadrature derivatives and changing active sets remain open.

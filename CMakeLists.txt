@@ -206,6 +206,9 @@ if(BUILD_TESTING)
       COMMAND implicit_elasticity_interface_evolution analytic-evolve ${nodes} 0.5)
     set_tests_properties(implicit_elasticity_analytic_evolution_${nodes} PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
   endforeach()
+  add_test(NAME implicit_elasticity_seeded_evolution
+    COMMAND implicit_elasticity_interface_evolution seeded-analytic-evolve 25 0.5)
+  set_tests_properties(implicit_elasticity_seeded_evolution PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
   add_test(NAME implicit_elasticity_reinitialized_evolution
     COMMAND implicit_elasticity_interface_evolution evolve 17 0.5)
   set_tests_properties(implicit_elasticity_reinitialized_evolution PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
@@ -723,6 +726,8 @@ if(BUILD_TESTING)
   add_test(NAME cut_polygon_heat_adjoint2d COMMAND test_cut_polygon_heat_adjoint2d)
   add_executable(test_cut_polygon_elastic_adjoint2d tests/test_cut_polygon_elastic_adjoint2d.cc)
   add_test(NAME cut_polygon_elastic_adjoint2d COMMAND test_cut_polygon_elastic_adjoint2d)
+  add_executable(test_levelset_hole_seeding2d tests/test_levelset_hole_seeding2d.cc)
+  add_test(NAME levelset_hole_seeding2d COMMAND test_levelset_hole_seeding2d)
   add_executable(test_levelset_reinitialization2d
     tests/test_levelset_reinitialization2d.cc)
   add_test(NAME levelset_reinitialization2d
@@ -769,6 +774,9 @@ if(BUILD_TESTING)
       COMMAND implicit_heat_circle_shape_derivative ${nodes} 10 0.5 analytic-evolve)
     set_tests_properties(implicit_heat_analytic_evolution_${nodes} PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
   endforeach()
+  add_test(NAME implicit_heat_seeded_evolution
+    COMMAND implicit_heat_circle_shape_derivative 25 10 0.5 seeded-analytic-evolve)
+  set_tests_properties(implicit_heat_seeded_evolution PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
   add_test(NAME implicit_heat_reinitialized_evolution
     COMMAND implicit_heat_circle_shape_derivative 17 10 0.5 evolve)
   set_tests_properties(implicit_heat_reinitialized_evolution PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
