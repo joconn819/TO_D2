@@ -76,3 +76,44 @@ python3 benchmarks/mbb_full_q1_reference.py \
 
 The 60×20 and 120×40 results and density files are kept in `benchmarks/data/`:
 the CPU and CUDA exported fields are bit-identical per resolution.
+
+## 240×80 refinement screen
+
+The [240×80 case](../cases/mbb-full-center-load-refined-240x80.json)
+keeps the 3×1 domain, centered point load, corner supports, radius 0.075,
+volume 0.5 and 0.01 change tolerance. Both backends reached the 500-update
+cap with final compliance 27.0626772 and maximum design change 0.02555.
+The 120×40 run reached change tolerance at 363 updates with compliance
+25.7905520. The 4.93% increase on the finer grid is a fixed-budget
+comparison. The point-load convention also makes refinement sensitive
+to the load singularity.
+
+Independent Q1 compliance agrees within 8.85e−10 relative. The backend
+histories differ by at most 4.12e−11 in compliance and the exported
+densities by 7.46e−9. Restricting the fine field by 2×2 averaging gives
+mean absolute density difference 0.01663 from the 120×40 field.
+
+The 0.5 threshold realization preserves the supports and load, retains
+9724 cells (50.65% area), and passes watertightness checks. Its full-material
+compliance is 23.63130681. Independent masked Q1 assembly agrees within
+8.23e−12 relative. The solid and density models have different stiffness
+laws. Neither run establishes optimized mesh convergence.
+
+The [archive](../docs/assets/data/mbb-full-refinement-20261224/) contains
+both run outputs, resource traces, the solid and independent comparisons.
+Each run used a 600-second timeout, one thread and a 4 GiB address-space cap.
+Serial took 202.13 seconds and CUDA took 187.15 seconds. These are single
+measurements. The CUDA backend accelerates design kernels while PDE solves
+remain on the host.
+
+```sh
+casefile=cases/mbb-full-center-load-refined-240x80.json
+python3 tools/topd2.py run "$casefile" --executable BUILD/topd2 --backend serial --output-dir OUT/serial --no-realization
+python3 tools/topd2.py run "$casefile" --executable CUDA_BUILD/topd2 --backend cuda --output-dir OUT/cuda --no-realization
+p=OUT/serial/mbb-full-center-load-refined-240x80
+python3 benchmarks/mbb_full_q1_reference.py "$p.vtu" --case "$casefile" --application-summary "$p.optimization.json" --resolved-case "$p.resolved.json" --output OUT/reference.json
+python3 benchmarks/check_mbb_full_solid.py "$p.resolved.json" OUT/solid.profile.json OUT/solid.reanalysis.json
+```
+
+The final command checks the profile and native reanalysis from the archive
+or from the full-domain realization pipeline.

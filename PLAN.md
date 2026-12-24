@@ -1279,6 +1279,14 @@ The remaining 2.C.3 convergence gates are open.
 
 ## Start here: next work session
 
+**December 24 checkpoint — Stage 8 full MBB.** The 240×80 adaptation
+completed 500 updates on both backends and reached the iteration cap.
+Independent Q1 density and solid checks pass. The final change is 0.02555,
+above the 0.01 stop threshold. See [the report](benchmarks/mbb-full-independent-reference.md)
+and [run archive](docs/assets/data/mbb-full-refinement-20261224/).
+Point-load sensitivity and optimized convergence remain open.
+
+
 **December 24 checkpoint — Stage 8 solid cross-check.** Independent sparse
 Q1 assembly agrees with native reanalysis for both connected two-sink masks
 within 1.7e−12 relative. The regional solid tool now accepts explicitly

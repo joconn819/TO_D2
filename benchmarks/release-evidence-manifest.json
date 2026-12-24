@@ -100,6 +100,10 @@
       "bytes": 1399,
       "sha256": "39c6d0e01ab40ca4e956586904a4d32c69cf0c80faf367933c1abf627c6392bb"
     },
+    "benchmarks/mbb-full-independent-reference.md": {
+      "bytes": 6919,
+      "sha256": "a682c330f8d8327c7192dc27c90db6b148c97d4fef970df6bf12b810409b5acd"
+    },
     "benchmarks/mbb-hp-convergence.md": {
       "bytes": 3286,
       "sha256": "bf3a437962fdedeeb520f8d041b2906b462e67f225c8b5a81afbbbad98c81373"
@@ -231,6 +235,10 @@
     "cases/l-bracket-60x60x6-ks-stress-screen.json": {
       "bytes": 1050,
       "sha256": "85c20a8666a079f7d050500921f844c793a56452f2d51ec8c0e637d0ab2f974d"
+    },
+    "cases/mbb-full-center-load-refined-240x80.json": {
+      "bytes": 755,
+      "sha256": "250b03f7d4aa261b76e3d99920bc9ae5edc4500f8bf521990a663b4afb945637"
     },
     "cases/mbb-hp-q1-30x10.json": {
       "bytes": 1231,
@@ -2539,6 +2547,98 @@
     "docs/assets/data/levelset-translation-20261224/repo-serial-translation-test.log": {
       "bytes": 1341,
       "sha256": "b8872174e0c7750d742e196cd919d61dca5c37bc522529e32d619ebc7681a305"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/comparison.json": {
+      "bytes": 475,
+      "sha256": "504b70247b21b75098614ccd8fc5f67c2b49d396ab99af58898cec61f2446f93"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/cuda.time": {
+      "bytes": 2839,
+      "sha256": "d01a08377b7acb830401cf2e370b0056528e26db7311ddaa4b2ecb4f1a4d4c7b"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/cuda/mbb-full-center-load-refined-240x80.csv": {
+      "bytes": 52016,
+      "sha256": "26b76d0fa33a521fccc11424986a62f40a051f7270855c9eeb0ff2571baa3457"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/cuda/mbb-full-center-load-refined-240x80.linear-solves.csv": {
+      "bytes": 36447,
+      "sha256": "a43b2d5f07d5b430bbb47a911b10e76a132b6721484e26a1bb95bab2222af807"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/cuda/mbb-full-center-load-refined-240x80.optimization.json": {
+      "bytes": 354,
+      "sha256": "3ef62a45631d6e33a444578d0815a618bbf1a13f1f0db0f5012eab10cbc3cb91"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/cuda/mbb-full-center-load-refined-240x80.resolved.json": {
+      "bytes": 5443,
+      "sha256": "510b7bf878dc8c2f55f12052e750f5ab3aa70d01d731f034810a02bdd503d5f7"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/cuda/mbb-full-center-load-refined-240x80.timing.json": {
+      "bytes": 1946,
+      "sha256": "903339958bdd404e6bc2d36ba97aadaf115926ee4443bc3baca517629ade8db1"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/cuda/mbb-full-center-load-refined-240x80.volumes.json": {
+      "bytes": 342,
+      "sha256": "4ef94ac3545a333a055268fc6da78928331c617caafd2be62c9092976fee9796"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/cuda/mbb-full-center-load-refined-240x80.vtu": {
+      "bytes": 399867,
+      "sha256": "4afbbec293ab79f7a0b091995574707bae7a502c09ea262933d3c8c1fcbf8ad8"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/reference.json": {
+      "bytes": 2845,
+      "sha256": "b65d893f82b2bbef42f6d9cb37af87517733366cc0e5ac3c96ef40d7764eba23"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/serial.time": {
+      "bytes": 2844,
+      "sha256": "3c722249af44ade4aed6a7406cb767a99a414c83735f69bf66b043b0222f23c8"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/serial/mbb-full-center-load-refined-240x80.csv": {
+      "bytes": 52012,
+      "sha256": "56f0182253301a27740604b78740f3dffd10d6301b79607a3089602626a81745"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/serial/mbb-full-center-load-refined-240x80.linear-solves.csv": {
+      "bytes": 36428,
+      "sha256": "11a96aa96cfbcb2f43ff1df8b4983f4af8e2912a81ecedc38537ce091a609147"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/serial/mbb-full-center-load-refined-240x80.optimization.json": {
+      "bytes": 354,
+      "sha256": "a4cd1346e84082db082a588b5e62d4f0a576b0395dc1be32f5b9779b2c556901"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/serial/mbb-full-center-load-refined-240x80.resolved.json": {
+      "bytes": 5447,
+      "sha256": "3917b624c344d037557c437fd25ce72bc82e5450b958201fd922c7c14a77f55b"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/serial/mbb-full-center-load-refined-240x80.timing.json": {
+      "bytes": 1947,
+      "sha256": "ffa73af257b764fe8ce96484c4f00ce2f1557b76724efc4fe1451fc6e1f83894"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/serial/mbb-full-center-load-refined-240x80.volumes.json": {
+      "bytes": 343,
+      "sha256": "4803dca58c6e2ccdb0a09e07c96f6f62efd8545435de75734443e422a064e115"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/serial/mbb-full-center-load-refined-240x80.vtu": {
+      "bytes": 399867,
+      "sha256": "a8508c1f343ba37a32c4bb230de9ab1c83f364ec762820834110e4f733abf3ff"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid-reference.json": {
+      "bytes": 625,
+      "sha256": "d62534d00cb7ef8594b07b70e484caf57ce620a4853cf1d735cb8e025332e611"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid.profile.json": {
+      "bytes": 268377,
+      "sha256": "863a4f08353bfaeeb95e6f2f67ba9b0aa05428ea73e05d4ec9e9aa61ec99cbe1"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid.realization.json": {
+      "bytes": 1610,
+      "sha256": "f49756c7113c74f412a2fc96a91624d566fd503f4d16dd85df22ef571d6dd9e1"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid.reanalysis.json": {
+      "bytes": 549,
+      "sha256": "6db0f39d88f827bcf45c1356a2903a6df0a9c2390e81a00a13e41a787932777d"
+    },
+    "docs/assets/data/mbb-full-refinement-20261224/solid.stl": {
+      "bytes": 9624105,
+      "sha256": "e815ab32f16dc098ede58ad1526aad7b074d5f47b101a38b93fa4904c07833dd"
     },
     "docs/assets/data/mbb-hp-convergence/README.md": {
       "bytes": 715,
@@ -7114,5 +7214,5 @@
     }
   },
   "schema_version": 1,
-  "spec_sha256": "cc507e3b17a4179da98dd879f12f56cd4c170d03fbd40278ffc490ddb02d2f24"
+  "spec_sha256": "2a254e67546053402379e07a85ab66897b8d430dd5ca23bf5a9a019d029f2bd3"
 }

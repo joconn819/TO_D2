@@ -660,6 +660,18 @@
       "reproduce": "See independent solid check in benchmarks/heat-two-sinks-2d.md",
       "limits": "4 GiB; one thread; independent sparse Q1",
       "source_revision": "reference run on 38e9ba47"
+    },
+    {
+      "run_id": "mbb-full-240",
+      "cases": [
+        "cases/mbb-full-center-load-refined-240x80.json"
+      ],
+      "report": "benchmarks/mbb-full-independent-reference.md",
+      "artifacts": "docs/assets/data/mbb-full-refinement-20261224",
+      "classification": "fixed-budget",
+      "reproduce": "See 240x80 refinement screen in benchmarks/mbb-full-independent-reference.md",
+      "limits": "600 s per backend; 4 GiB; one thread; 500 updates",
+      "source_revision": "68485dfe"
     }
   ]
 }

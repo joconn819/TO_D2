@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent sparse Q1 plane-stress reference for the full-MBB adaptation.
 
-The supported cases are the 12x4 smoke, 60x20 refined, and 120x40 refined runs.
+The supported cases are the 12x4 smoke and the 60x20, 120x40 and 240x80 refined runs.
 Densities are physical cell values in ``[y, x]`` order and use SIMP with p=3
 and Emin/E0=1e-3. The script solves the full-material solid, the case's
 uniform initial design, and a supplied archived physical density field. It
@@ -83,6 +83,7 @@ def solve_full_mbb_q1(
     point_force: float = -1.0,
     penalty: float = 3.0,
     minimum_stiffness_ratio: float = 1e-3,
+    solid_mask: np.ndarray | None = None,
 ) -> dict[str, float | int]:
     """Return compliance, reactions, and residual for the full-MBB setting.
 
@@ -96,6 +97,16 @@ def solve_full_mbb_q1(
     if not np.all(np.isfinite(rho)) or np.any(rho < 0.0) or np.any(rho > 1.0):
         raise ValueError("density values must be finite and in [0, 1]")
     ny, nx = rho.shape
+    if solid_mask is not None:
+        solid_mask = np.asarray(solid_mask)
+        if solid_mask.shape != rho.shape or not np.all((solid_mask == 0) | (solid_mask == 1)):
+            raise ValueError("solid mask must be binary and match density")
+        solid_mask = solid_mask.astype(bool)
+        if not (solid_mask[0, 0] and solid_mask[0, -1] and
+                solid_mask[-1, nx//2-1] and solid_mask[-1, nx//2]):
+            raise ValueError("solid mask must retain supports and load")
+        if not np.all(rho[solid_mask] == 1):
+            raise ValueError("solid cells require full material density")
     if nx % 2:
         raise ValueError("full-MBB center point load requires even nx")
     if (width <= 0.0 or height <= 0.0 or young <= 0.0 or
@@ -107,12 +118,15 @@ def solve_full_mbb_q1(
     n_dofs = 2 * n_nodes
     hx, hy = width / nx, height / ny
     # Uniform Q1 cells have 64 local stiffness entries each.
-    rows = np.empty(nx * ny * 64, dtype=np.int64)
+    cell_count = nx * ny if solid_mask is None else int(solid_mask.sum())
+    rows = np.empty(cell_count * 64, dtype=np.int64)
     cols = np.empty_like(rows)
     values = np.empty(rows.size, dtype=np.float64)
     cursor = 0
     for ix in range(nx):
         for iy in range(ny):
+            if solid_mask is not None and not solid_mask[iy, ix]:
+                continue
             nodes = (
                 ix * (ny + 1) + iy,
                 (ix + 1) * (ny + 1) + iy,
@@ -142,6 +156,8 @@ def solve_full_mbb_q1(
     fixed = np.asarray((2 * bottom_left, 2 * bottom_left + 1,
                         2 * bottom_right + 1), dtype=np.int64)
     free_mask = np.ones(n_dofs, dtype=bool)
+    if solid_mask is not None:
+        free_mask = matrix.diagonal() > 0
     free_mask[fixed] = False
     free = np.flatnonzero(free_mask)
     displacement = np.zeros(n_dofs, dtype=np.float64)
@@ -163,7 +179,7 @@ def solve_full_mbb_q1(
         "free_degrees_of_freedom": int(free.size),
         "constrained_degrees_of_freedom": int(fixed.size),
         "compliance": compliance,
-        "density_volume_fraction": float(rho.mean()),
+        "density_volume_fraction": float(rho.mean() if solid_mask is None else solid_mask.mean()),
         "relative_free_residual": free_residual,
         "load_point_x": width / 2.0,
         "load_point_y": height,
@@ -298,9 +314,9 @@ def build_reference(density_path: Path, *, case_path: Path = CASE,
         resolved["optimization"]
     )
     nx, ny = mesh["nx"], mesh["ny"]
-    if (nx, ny) not in {(12, 4), (60, 20), (120, 40)}:
+    if (nx, ny) not in {(12, 4), (60, 20), (120, 40), (240, 80)}:
         raise ValueError(
-            "this reference is restricted to the 12x4, 60x20, and 120x40 cases"
+            "this reference is restricted to the 12x4, 60x20, 120x40, and 240x80 cases"
         )
     density = _read_density(density_path, nx, ny, mesh["width"], mesh["height"])
     full_material = solve_full_mbb_q1(

@@ -1,0 +1,19 @@
+{
+  "reference": {
+    "nx": 240,
+    "ny": 80,
+    "degrees_of_freedom": 39042,
+    "free_degrees_of_freedom": 20925,
+    "constrained_degrees_of_freedom": 3,
+    "compliance": 23.631306808608624,
+    "density_volume_fraction": 0.5064583333333333,
+    "relative_free_residual": 9.582640322059866e-13,
+    "load_point_x": 1.5,
+    "load_point_y": 1.0,
+    "applied_vertical_force": -1.0,
+    "vertical_support_reaction": 0.9999999999712872,
+    "relative_vertical_force_imbalance": 2.8712809907460723e-11,
+    "horizontal_support_reaction": -1.6479873021779667e-11
+  },
+  "relative_compliance_error": 8.226565465890498e-12
+}

@@ -1,0 +1,13 @@
+{
+  "history_rows": 501,
+  "backend_maximum_history_errors": {
+    "compliance": 4.1101344550042995e-11,
+    "volume_fraction": 1.57818202950466e-13,
+    "max_design_change": 3.9997976042371874e-09,
+    "gray_fraction": 0.0
+  },
+  "backend_maximum_density_error": 7.450580596923828e-09,
+  "fine_final_change": 0.02554519559147428,
+  "restricted_density_mean_absolute_difference": 0.01662592395169971,
+  "restricted_density_maximum_absolute_difference": 0.26389165222644806
+}
