@@ -105,8 +105,8 @@
       "sha256": "acc8eddbdeee13b4bb1e9b98b59637f7e16b91f90dd9fb3b4e78f9283fe32627"
     },
     "benchmarks/heat-two-sinks-2d.md": {
-      "bytes": 7906,
-      "sha256": "e6f6e0e1c8c7105debfe00dcf869a25db4331324196bc412f95b8798cb7aa2ae"
+      "bytes": 9457,
+      "sha256": "97d92d9c5e4329dffbc7df64d511a536eb3a90a947c13e14063fa06eef36e122"
     },
     "benchmarks/implicit-derivative-capabilities.md": {
       "bytes": 1839,

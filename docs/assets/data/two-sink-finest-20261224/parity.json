@@ -1,0 +1,11 @@
+{
+  "history_rows": 183,
+  "maximum_history_absolute_errors": {
+    "objective": 1.0587086762825493e-12,
+    "volume_fraction": 1.2989609388114332e-14,
+    "max_design_change": 1.22379884004431e-12,
+    "gray_fraction": 0.0
+  },
+  "maximum_density_absolute_error": 0.0,
+  "solid_validation": "passed"
+}

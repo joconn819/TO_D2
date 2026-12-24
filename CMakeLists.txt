@@ -2231,6 +2231,9 @@ if(BUILD_TESTING)
       heat_local_sink_${_localized_sink_dimension}d_case_run_serial)
   endforeach()
 
+  add_test(NAME two_sink_reference_sparse_agreement
+    COMMAND "${Python3_EXECUTABLE}"
+      "${CMAKE_SOURCE_DIR}/tests/test_two_sink_reference_sparse.py")
   set(_two_sinks_case_file "${CMAKE_SOURCE_DIR}/cases/heat-two-sinks-2d.json")
   set(_two_sinks_directory
     "${CMAKE_BINARY_DIR}/case-runs/heat-two-sinks-2d-serial")

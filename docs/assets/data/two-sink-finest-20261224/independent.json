@@ -1,0 +1,22 @@
+{
+  "method": "independent_scipy_q1_regional_planar_solid",
+  "metrics": {
+    "free_dofs": 5884,
+    "generated_heat": 0.4000289351851852,
+    "maximum_temperature": 0.3534149913307444,
+    "relative_balance_error": 1.0088421960386985e-13,
+    "relative_free_residual": 2.2272906679057362e-12,
+    "sink_heat_rates": [
+      0.2000144675925703,
+      0.20001446759257446
+    ],
+    "thermal_compliance": 0.08826026512220692
+  },
+  "physics": "heat",
+  "profile_sha256": "d8f202679217ad4eca0657d01e3444adc746a97b210e33901b898eaf6be83a29",
+  "resolved_case_sha256": "235eb0b789eb3b9f29a4b5ce1d6d8349f243c5316fa04f597cc1f541870d2681",
+  "retained_cells_by_material": {
+    "default": 5530
+  },
+  "schema_version": 1
+}

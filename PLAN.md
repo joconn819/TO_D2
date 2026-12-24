@@ -1485,6 +1485,14 @@ Two meshes do not establish mesh independence. Stage 7 interface convergence
 and the wider Stage 8 benchmark and release gates remain open.
 
 
+**December 24 checkpoint — Stage 8 third two-sink mesh.** The 144×96
+case stopped at update 182 with compliance 1.68102318, a 0.0231% change
+from 96×64. Sparse independent Q1 assembly and an asymmetric dense/sparse
+regression pass. Connected repair retains 40.0029% area and independent
+solid checks pass. See [the report](benchmarks/heat-two-sinks-2d.md)
+and [the archive](docs/assets/data/two-sink-finest-20261224/).
+Stationarity and literature matching remain open.
+
 **Historical stress-problem candidate, December 15.** The [corrected 2D study](benchmarks/l-bracket-filtered-stress.md) and [3D sharp replay](benchmarks/l-bracket-3d-case-realization.md) supersede the optimization and realization status in this entry.
 
 The user identified the 2D and 3D

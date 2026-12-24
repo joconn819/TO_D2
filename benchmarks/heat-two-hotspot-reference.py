@@ -125,7 +125,7 @@ def selected_sink_rows(interval: dict, ny: int) -> list[int]:
     return rows
 
 
-def solve(case: dict, density=None) -> dict:
+def solve(case: dict, density=None, *, sparse=None) -> dict:
     mesh = case["mesh"]
     level = int(mesh.get("refinement_level", 0))
     if level < 0:
@@ -168,7 +168,17 @@ def solve(case: dict, density=None) -> dict:
     # bottom-right, top-left, top-right). The affine rectangle mapping makes
     # the 2x2 Gauss rule exact for the Q1 diffusion integrand.
     node_count = (nx + 1) * (ny + 1)
-    stiffness = np.zeros((node_count, node_count), dtype=np.float64)
+    # Keep the small dense reference available while bounding memory on larger
+    # grids. Sparse assembly uses the same independently integrated elements.
+    if sparse is None:
+        sparse = node_count > 2500
+    if sparse:
+        from scipy.sparse import coo_matrix
+        entries = np.empty((nx * ny, 16), dtype=np.float64)
+        row_indices = np.empty((nx * ny, 16), dtype=np.int64)
+        col_indices = np.empty_like(row_indices)
+    else:
+        stiffness = np.zeros((node_count, node_count), dtype=np.float64)
     load_vector = np.zeros(node_count, dtype=np.float64)
     background_integral = 0.0
     region_integrals = [0.0 for _ in regions]
@@ -203,8 +213,18 @@ def solve(case: dict, density=None) -> dict:
                 element_stiffness += cell_k * (
                     physical_gradients @ physical_gradients.T) * jacobian_weight
                 element_load += shape * source * jacobian_weight
-            stiffness[np.ix_(nodes, nodes)] += element_stiffness
+            if sparse:
+                cell = j * nx + i
+                entries[cell] = element_stiffness.ravel()
+                row_indices[cell] = np.repeat(nodes, 4)
+                col_indices[cell] = np.tile(nodes, 4)
+            else:
+                stiffness[np.ix_(nodes, nodes)] += element_stiffness
             load_vector[nodes] += element_load
+
+    if sparse:
+        stiffness = coo_matrix((entries.ravel(), (row_indices.ravel(), col_indices.ravel())),
+                               shape=(node_count, node_count)).tocsr()
 
     # Positive prescribed flux enters the domain. Each Q1 edge has two
     # endpoint shape functions whose integrals are half the edge length.
@@ -231,8 +251,6 @@ def solve(case: dict, density=None) -> dict:
     for patch_index, rows in enumerate(sink_rows):
         patch_nodes = set()
         for row in rows:
-            cell_k = conductivity if density is None else conductivity * (
-                floor + (1-floor) * density[row, 0]**penalty)
             patch_nodes.add(row * (nx + 1))
             patch_nodes.add((row + 1) * (nx + 1))
         if boundary_union.intersection(patch_nodes):
@@ -244,8 +262,12 @@ def solve(case: dict, density=None) -> dict:
     free_mask[constrained] = False
     free = np.flatnonzero(free_mask)
     temperature = np.zeros(node_count, dtype=np.float64)
-    temperature[free] = np.linalg.solve(
-        stiffness[np.ix_(free, free)], load_vector[free])
+    if sparse:
+        from scipy.sparse.linalg import spsolve
+        temperature[free] = spsolve(stiffness[free][:, free], load_vector[free])
+    else:
+        temperature[free] = np.linalg.solve(
+            stiffness[np.ix_(free, free)], load_vector[free])
 
     residual = stiffness @ temperature - load_vector
     sink_reaction = -float(np.sum(residual[constrained]))
@@ -261,6 +283,8 @@ def solve(case: dict, density=None) -> dict:
     outward_normal_x = -1.0
     for patch_index, rows in enumerate(sink_rows):
         for row in rows:
+            cell_k = conductivity if density is None else conductivity * (
+                floor + (1-floor) * density[row, 0]**penalty)
             element_nodes = np.array((row * (nx + 1), row * (nx + 1) + 1,
                                       (row + 1) * (nx + 1),
                                       (row + 1) * (nx + 1) + 1), dtype=np.int64)

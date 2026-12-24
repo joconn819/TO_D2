@@ -106,3 +106,32 @@ python3 realization/regional_solid_2d_q1.py \
   OUT/serial/heat-two-sinks-2d-fine.resolved.json OUT/connected.profile.json OUT/independent.json --connected-mask
 python3 benchmarks/check_two_sink_solid.py OUT/connected.reanalysis.json OUT/independent.json
 ```
+
+## 144×96 refinement, December 24
+
+The [third mesh](../cases/heat-two-sinks-2d-finest.json) retains the same
+physical problem, filter radius and stopping rule. Both backends stopped
+at update 182. Serial compliance was 1.68102318, 0.0231% above 96×64.
+The independent sparse Q1 result agrees within 8.09e−10 relative.
+The reference switches from dense to sparse assembly above 2,500 nodes.
+An asymmetric-field regression compares both implementations, including
+the raw boundary-gradient diagnostic, which uses each boundary cell's
+own conductivity.
+
+The connected repair retained 5,530 cells (40.0029%) and exchanged 20
+cells in each direction. Solid compliance was 0.08826027 and maximum
+temperature 0.353415. Each sink removed 0.20001447 heat units.
+The native free residual was 4.20e−11 and heat imbalance 1.07e−13.
+Independent solid values agree within 1.27e−11 relative. Backend
+histories differ by at most 1.06e−12 and final densities agree exactly.
+
+The [archive](../docs/assets/data/two-sink-finest-20261224/) includes
+the fields, histories, independent results, repair and timing records.
+Serial and CUDA runs took 19.98 s and 11.09 s respectively, with peak
+RSS 327,604 and 425,012 KiB under the 4 GiB cap. These are single runs.
+The shrinking compliance increments provide three-mesh evidence.
+Stationarity, mesh-independent topology and a published benchmark
+match remain unqualified.
+
+The preceding reproduction commands apply with the finest case and
+prefix substituted. SciPy is required for the sparse independent solve.
