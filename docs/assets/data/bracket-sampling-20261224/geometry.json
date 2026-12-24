@@ -1,0 +1,34 @@
+{
+  "physical_region_area": 0.5661103648927603,
+  "physical_region_volume": 0.11322207297855208,
+  "meshes": {
+    "2d_20": {
+      "samples": 904,
+      "quadrature_area": 0.565,
+      "area_error": -0.001110364892760396
+    },
+    "2d_40": {
+      "samples": 3616,
+      "quadrature_area": 0.565,
+      "area_error": -0.001110364892760396
+    },
+    "2d_80": {
+      "samples": 14484,
+      "quadrature_area": 0.56578125,
+      "area_error": -0.00032911489276032935
+    },
+    "2d_160": {
+      "samples": 57967,
+      "quadrature_area": 0.566083984375,
+      "area_error": -2.6380517760382638e-05
+    },
+    "3d_20_2": {
+      "samples": 3616,
+      "quadrature_volume": 0.113
+    },
+    "3d_40_4": {
+      "samples": 28928,
+      "quadrature_volume": 0.113
+    }
+  }
+}

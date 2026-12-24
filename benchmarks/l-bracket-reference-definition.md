@@ -1,5 +1,20 @@
 # L-bracket benchmark reference definition
 
+## Separate unit-load stress study
+
+The stress studies use the same true-notch shape with unit load and unit
+Young's modulus. The 3D extrusion is 0.2 thick. The stress sampling region
+excludes y ≥ 0.9 and disks of radius 0.1 about (0.4, 0.4) and (0.975, 0.4).
+These exclusions extend through the full 3D thickness. The remaining
+physical area is 0.5661103649 and the 3D volume is 0.1132220730.
+The Q1 Gauss-point counts are 904, 3,616, 14,484 and 57,967 for
+20² through 160². The 20×20×2 and 40×40×4 counts are 3,616 and 28,928.
+Independent geometric integration and archived-count checks are in
+[the sampling audit](../docs/assets/data/bracket-sampling-20261224/geometry.json).
+Run `python3 benchmarks/check_bracket_sampling_geometry.py` to repeat it.
+These sampled regions exclude the corner itself and do not bound the
+continuous stress field. See [the stress definition](l-bracket-stress-reference.md).
+
 ## Selected source
 
 Use the L-bracket case in Araujo et al., [TOP2DFVT: An Efficient Matlab

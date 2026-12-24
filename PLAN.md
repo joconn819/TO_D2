@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.B.4 bracket sampling.** Independent geometric integration confirms the fixed stress region has area 0.5661103649 and extruded volume 0.1132220730. Q1 sample counts match all archived 2D and 3D cases. The excluded corner and continuous peak remain unbounded by these checks. See the [definition](benchmarks/l-bracket-reference-definition.md).
+
 **December 24 checkpoint — Stage 7.A.2 cut conditioning.** A two-cell 1D Nitsche patch with ghost penalty has an analytical condition-number bound of 68.643 over all cut fractions. The native 2D mesh-independent bound remains open. See the [derivation](benchmarks/cut-nitsche-patch-conditioning.md).
 
 **December 24 checkpoint — Stage 8.B.5 bridge deck.** Frozen 2D native designs now have independent Q1 load, moment, reaction and refinement checks. Both levels preserve the −1 force and −2.5 moment; compliance changes by 3.64%. The 3D checks are recorded separately. See the [load verification](benchmarks/bridge-deck-load-verification.md).
