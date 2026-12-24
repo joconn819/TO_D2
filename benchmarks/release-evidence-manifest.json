@@ -1428,10 +1428,6 @@
       "bytes": 347,
       "sha256": "7eb3454b5998df2673043caa1db8eb18ac4a9a34a0184f1d5ec69e76a374f8c0"
     },
-    "docs/assets/data/bracket-sampled-peak-20261224/cuda.log": {
-      "bytes": 220,
-      "sha256": "92a4e6479afc73d57f65bd967440e1b8fdcb42c8bd5e736796e408cefd510d5a"
-    },
     "docs/assets/data/bracket-sampled-peak-20261224/normalized-cuda.log": {
       "bytes": 846,
       "sha256": "072c5e80ee47357bc8cbbd72a848c671bccff2e7f40515a12b72bcf645db26e8"
