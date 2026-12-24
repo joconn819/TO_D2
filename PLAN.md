@@ -1,5 +1,12 @@
 # TO_D2 development plan
 
+**Stage 5.B sampling experiment.** A portable strain readback prototype
+passed Serial and CUDA stress and principal-stress tests. It requires
+512 × 8 × 6 × 8 = 196,608 bytes per evaluation versus 21,384 bytes for
+the displacement. The prototype was discarded. Retain the cross-energy
+implementation and move stress reduction and adjoint RHS assembly onto
+the execution space together before removing displacement readback.
+
 **Stage 5.B cross-energy checkpoint.** [Device contraction](benchmarks/bracket-cross-energy.md)
 halves 3D bracket solve D2H from 128,304 to 64,152 bytes. It adds a
 12,288-byte cross-energy readback. Both builds pass three bracket tests.
