@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "physics": "heat",
+  "formulation": "NAND",
+  "initial_objective": 17.367805057787265,
+  "final_objective": 6.4005499760153954,
+  "volume_fraction": 0.39999799776838674,
+  "optimization_dofs": 561,
+  "filter_neighbor_count": 74248,
+  "filter_storage": "csr",
+  "iterations": 120,
+  "stop_reason": "iteration_limit",
+  "response_constraint_residuals": [
+    {"initial": -11.802287657376336, "final": -13.539742237751739}
+  ],
+  "original_problem_kkt_estimate": {
+    "method": "projected_nonnegative_least_squares",
+    "estimated": true,
+    "converged": false,
+    "constraint_order": ["volume_fraction", "response_constraint"],
+    "inequality_multipliers": [37.996198677727683, 0],
+    "primal_infeasibility": 0,
+    "dual_infeasibility": 0,
+    "complementarity": 7.607719017720616e-05,
+    "normalized_complementarity": 0.00064245206080901804,
+    "projected_stationarity": 0.0027235892344164292,
+    "normalized_projected_stationarity": 0.023000001871419654,
+    "bound_infeasibility": 0,
+    "multiplier_fit_residual": 0.023000001871419706,
+    "free_variables": 48,
+    "active_lower_bounds": 275,
+    "active_upper_bounds": 189
+  }
+}

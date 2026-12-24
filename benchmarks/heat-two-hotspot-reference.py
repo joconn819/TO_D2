@@ -338,6 +338,33 @@ def solve(case: dict, density=None, *, sparse=None) -> dict:
                 sinks, sink_rows, patch_reactions, patch_fluxes)
         ],
     }
+    # Temperature response regions use the same quadrature-point inclusion
+    # convention as the native model. Bounds are normalized to the domain.
+    responses = []
+    for constraint in case.get("constraints", []):
+        if constraint.get("type") != "mean_temperature":
+            continue
+        region = constraint["region"]
+        integral = volume = 0.0
+        for j in range(ny):
+            for i in range(nx):
+                nodes = (j * (nx + 1) + i, j * (nx + 1) + i + 1,
+                         (j + 1) * (nx + 1) + i, (j + 1) * (nx + 1) + i + 1)
+                for r, s in quadrature:
+                    x, y = (i + r) / nx, (j + s) / ny
+                    if (region["x_min"] <= x <= region["x_max"] and
+                            region["y_min"] <= y <= region["y_max"]):
+                        shape, _ = q1_shape(r, s)
+                        integral += float(shape @ temperature[list(nodes)]) * jacobian_weight
+                        volume += jacobian_weight
+        if volume <= 0:
+            raise ValueError("temperature response region contains no quadrature points")
+        mean = integral / volume
+        responses.append({"name": region["name"], "mean_temperature": mean,
+                          "normalized_residual": (mean - constraint["upper_bound"]) /
+                          constraint["scale"]})
+    if responses:
+        output["mean_temperature_constraints"] = responses
     return output
 
 

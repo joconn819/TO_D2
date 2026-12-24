@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 8.D.5 active heat response.** A skewed
+source and local mean-temperature cap produce a binding 2D response at
+4.6 on both backends. Independent Q1 checks pass, with a fitted response
+multiplier of 0.598 and six free variables. The optimizer reaches its
+120-update limit despite a small discrete KKT estimate. Refined active
+response and 3D qualification remain open. See the
+[report](benchmarks/heat-mean-active-2d.md).
+
+
 **3D bracket projected KKT.** [The opt-in unit-step stopping metric](benchmarks/bracket-3d-slsqp-reference.md) matches independent projected-gradient fits. Both reference starts stop at update zero at 0.01. The 0.001 minimum-principal run reaches 20 updates above tolerance. Uniform-start convergence remains open.
 
 **Stage 7 derivative contract.** [Implicit derivative capabilities](benchmarks/implicit-derivative-capabilities.md) distinguish fixed-domain heat SAND, elastic NAND and moving-interface gradients. Heat SAND now rejects nonhomogeneous Dirichlet data whose load derivatives it does not expose. Elastic cut SAND and moving-geometry SAND remain unimplemented.
