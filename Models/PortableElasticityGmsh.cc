@@ -102,6 +102,57 @@ namespace topd2
     };
 
     template <int dim>
+    struct VonMises
+    {
+      static constexpr unsigned int n_q_points = 1u << dim;
+      Cell<dim> cell;
+      const double *strains;
+      double *values;
+      const double *weights;
+      bool assemble;
+      DEAL_II_HOST_DEVICE void operator()(const typename MF<dim>::Data *data,
+        const Portable::DeviceVector<double> &, Portable::DeviceVector<double> &dst) const
+      {
+        FE<dim> fe(data);
+        const unsigned int i = cell.index(data);
+        const double mu = cell.cell_mu ? cell.cell_mu[i] : cell.mu;
+        const double k = cell.stiffness[i];
+        data->for_each_quad_point([&](const int q) -> void
+          {
+            SymmetricTensor<2,dim> strain;
+            unsigned int component = 0;
+            for (unsigned int a = 0; a < dim; ++a)
+              for (unsigned int b = a; b < dim; ++b)
+                strain[a][b] = strains[(i*n_q_points+q)*(dim*(dim+1)/2)+component++];
+            // Von Mises uses the three-dimensional deviator, including
+            // the zero out-of-plane strain for plane strain.
+            auto stress = 2.*mu*k*strain;
+            const double pressure = (cell.cell_lambda ? cell.cell_lambda[i] : cell.lambda)*k*trace(strain);
+            for (unsigned int a = 0; a < dim; ++a) stress[a][a] += pressure;
+            const double mean = trace(stress)/3.;
+            auto dev = stress;
+            for (unsigned int a = 0; a < dim; ++a) dev[a][a] -= mean;
+            double norm = scalar_product(dev,dev);
+            if constexpr (dim == 2) norm += mean*mean;
+            const double value = std::sqrt(1.5*norm);
+            if (assemble)
+              {
+                const double weight = weights[i*n_q_points+q];
+                SymmetricTensor<2,dim> gradient;
+                if (value > 0.) gradient = (3.*mu*k*weight/(value*data->precomputed_data[0].JxW(q, data->cell_index)))*dev;
+                fe.submit_symmetric_gradient(gradient, q);
+              }
+            else values[i*n_q_points+q] = value;
+          });
+        if (assemble)
+          {
+            fe.integrate(EvaluationFlags::gradients);
+            fe.distribute_local_to_global(dst);
+          }
+      }
+    };
+
+    template <int dim>
     struct CrossEnergy
     {
       static constexpr unsigned int n_q_points = 1u << dim;
@@ -160,7 +211,7 @@ namespace topd2
   struct PortableElasticityQ1<dim>::Impl
   {
     MF<dim> data;
-    Field stiffness, energy, mu, lambda, saved_strains;
+    Field stiffness, energy, mu, lambda, saved_strains, samples, sample_weights;
     bool strains_saved = false;
     Cell<dim> cell;
     std::vector<unsigned int> active_to_portable;
@@ -269,14 +320,33 @@ namespace topd2
 
   template <int dim>
   double PortableElasticityQ1<dim>::solve(const Vector<double> &rhs, Vector<double> &solution,
-                                        const double tolerance, const unsigned int max_iterations,
-                                        const bool jacobi, const bool copy_solution)
+    const double tolerance, const unsigned int max_iterations, const bool jacobi,
+    const bool copy_solution)
+  {
+    return solve_internal(rhs, solution, tolerance, max_iterations, jacobi, copy_solution, false);
+  }
+
+  template <int dim>
+  double PortableElasticityQ1<dim>::solve_saved_rhs(
+    const double tolerance, const unsigned int max_iterations, const bool jacobi)
+  {
+    Vector<double> unused;
+    return solve_internal(unused, unused, tolerance, max_iterations, jacobi, false, true);
+  }
+
+  template <int dim>
+  double PortableElasticityQ1<dim>::solve_internal(const Vector<double> &rhs, Vector<double> &solution,
+    const double tolerance, const unsigned int max_iterations, const bool jacobi,
+    const bool copy_solution, const bool device_rhs)
   {
     const Kokkos::Profiling::ScopedRegion profile_region("topd2.elasticity.solve");
     auto &p = *impl;
     p.iterations = 0;
-    for (unsigned int i = 0; i < rhs.size(); ++i) p.host.local_element(i) = rhs(i);
-    p.rhs.import_elements(p.host, VectorOperation::insert);
+    if (!device_rhs)
+      {
+        for (unsigned int i = 0; i < rhs.size(); ++i) p.host.local_element(i) = rhs(i);
+        p.rhs.import_elements(p.host, VectorOperation::insert);
+      }
     if (jacobi && !p.diagonal_ready)
       {
         auto &inverse = p.preconditioner.get_vector();
@@ -347,6 +417,41 @@ namespace topd2
     std::vector<double> result(p.active_to_portable.size());
     for (unsigned int i = 0; i < result.size(); ++i) result[i] = host(p.active_to_portable[i]);
     return result;
+  }
+
+  template <int dim>
+  std::vector<double> PortableElasticityQ1<dim>::von_mises_samples() const
+  {
+    auto &p = *impl;
+    if (!p.strains_saved) throw std::logic_error("state strains have not been saved");
+    const auto count = p.active_to_portable.size() * (1u << dim);
+    if (!p.samples.extent(0)) p.samples = Field("stress samples", count);
+    p.data.cell_loop(VonMises<dim>{p.cell, p.saved_strains.data(), p.samples.data(), nullptr, false},
+                     p.state, p.scratch);
+    const auto host = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), p.samples);
+    std::vector<double> result(count);
+    for (unsigned int i = 0; i < p.active_to_portable.size(); ++i)
+      for (unsigned int q = 0; q < (1u << dim); ++q)
+        result[i*(1u << dim)+q] = host(p.active_to_portable[i]*(1u << dim)+q);
+    return result;
+  }
+
+  template <int dim>
+  void PortableElasticityQ1<dim>::assemble_von_mises_rhs(const std::vector<double> &weights)
+  {
+    auto &p = *impl;
+    constexpr unsigned int nq = 1u << dim;
+    if (!p.strains_saved || weights.size() != p.active_to_portable.size()*nq)
+      throw std::invalid_argument("invalid stress weights");
+    if (!p.sample_weights.extent(0)) p.sample_weights = Field("stress weights", weights.size());
+    auto host = Kokkos::create_mirror_view(p.sample_weights);
+    for (unsigned int i = 0; i < p.active_to_portable.size(); ++i)
+      for (unsigned int q = 0; q < nq; ++q)
+        host(p.active_to_portable[i]*nq+q) = weights[i*nq+q];
+    Kokkos::deep_copy(p.sample_weights, host);
+    p.rhs = 0.;
+    p.data.cell_loop(VonMises<dim>{p.cell, p.saved_strains.data(), nullptr,
+                                  p.sample_weights.data(), true}, p.state, p.rhs);
   }
 
   template <int dim>

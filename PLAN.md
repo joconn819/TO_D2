@@ -1,5 +1,14 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — Stage 5.B device von Mises.**
+[Portable response](benchmarks/bracket-device-vm.md) evaluates samples
+and assembles the adjoint RHS on the execution space. Both builds pass
+bracket tests and the 40-update CUDA result passes independent reanalysis.
+Solve D2H is zero, but sample readback and weight upload each cost 98,304
+bytes outside named regions. Next keep the KS reduction and weights on
+the execution space and measure total transfers. Principal stresses
+remain on the host path.
+
 **Stage 5.B host contraction cleanup.** Portable bracket gradients now use the existing execution-space energies directly, avoiding redundant host FEValues contractions. Serial and CUDA stress and principal-stress tests pass. Device stress sampling and adjoint assembly remain open.
 
 **Stage 5.B sampling experiment.** A portable strain readback prototype

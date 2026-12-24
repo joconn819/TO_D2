@@ -207,16 +207,23 @@ namespace topd2
     if (std::abs(load_area - .01) > 1e-12)
       throw std::runtime_error("3D L-bracket load area mismatch");
     result.load_resultant = -100 * load_area;
+    const bool device_vm = portable && measure == LBracketStressMeasure::von_mises;
     if (portable)
-      result.relative_residual = portable->solve(rhs, solution, 1e-10, 10000, true);
+      result.relative_residual = portable->solve(rhs, solution, 1e-10, 10000, true, !device_vm);
     else
       result.relative_residual = solve_linear_system(matrix, rhs, solution,
         LinearSolverType::sparse_direct, LinearSolverOptions{}).relative_residual;
     result.compliance = portable ? portable->state_work() : rhs * solution;
-    constraints.distribute(solution);
+    if (!device_vm) constraints.distribute(solution);
     const auto portable_energy = portable ? portable->unit_energies() :
       std::vector<double>();
 
+    std::vector<double> device_samples;
+    if (device_vm)
+      {
+        portable->save_state_strains();
+        device_samples = portable->von_mises_samples();
+      }
     struct Sample
     {
       unsigned int cell;
@@ -238,44 +245,49 @@ namespace topd2
             if (p[1] >= .9 || std::hypot(p[0]-.4,p[1]-.4) < .1 ||
                 std::hypot(p[0]-.975,p[1]-.4) < .1)
               continue;
-            SymmetricTensor<2,3> strain;
-            for (unsigned int i = 0; i < nd; ++i)
-              strain += solution(indices[i]) *
-                        fe[displacement].symmetric_gradient(i,q);
-            SymmetricTensor<2,3> stress = 2*mu*modulus*strain;
-            const double pressure = lambda*modulus*trace(strain);
-            for (unsigned int a = 0; a < 3; ++a)
-              stress[a][a] += pressure;
             double value = 0;
             SymmetricTensor<2,3> gradient;
-            if (measure == LBracketStressMeasure::von_mises)
-              {
-                const auto dev = dealii::deviator(stress);
-                value = std::sqrt(1.5*scalar_product(dev,dev));
-                if (value > 0)
-                  gradient = (3*mu*modulus/value)*dev;
-              }
+            if (device_vm)
+              value = device_samples[cell->active_cell_index()*8+q];
             else
               {
-                const auto principal = evaluate_principal_stress(
-                  {{stress[0][0],stress[1][1],stress[2][2],
-                    stress[0][1],stress[1][2],stress[0][2]}},
-                  measure == LBracketStressMeasure::maximum_principal ?
-                    PrincipalStress::maximum : PrincipalStress::minimum);
-                value = principal.value;
-                const auto &p = principal.projector;
-                SymmetricTensor<2,3> projector;
-                projector[0][0]=p[0]; projector[1][1]=p[1]; projector[2][2]=p[2];
-                projector[0][1]=p[3]; projector[1][2]=p[4]; projector[0][2]=p[5];
-                gradient = (2*mu*modulus)*projector;
-                const double diagonal = lambda*modulus*trace(projector);
-                for (unsigned int a = 0; a < 3; ++a) gradient[a][a] += diagonal;
-                // A minimum-principal lower bound uses a maximum of the
-                // negated samples for the KS aggregation.
-                if (measure == LBracketStressMeasure::minimum_principal)
+                SymmetricTensor<2,3> strain;
+                for (unsigned int i = 0; i < nd; ++i)
+                  strain += solution(indices[i]) *
+                                fe[displacement].symmetric_gradient(i,q);
+                SymmetricTensor<2,3> stress = 2*mu*modulus*strain;
+                const double pressure = lambda*modulus*trace(strain);
+                for (unsigned int a = 0; a < 3; ++a)
+                  stress[a][a] += pressure;
+                if (measure == LBracketStressMeasure::von_mises)
                   {
-                    value = -value;
-                    gradient *= -1.;
+                    const auto dev = dealii::deviator(stress);
+                    value = std::sqrt(1.5*scalar_product(dev,dev));
+                    if (value > 0)
+                      gradient = (3*mu*modulus/value)*dev;
+                  }
+                else
+                  {
+                    const auto principal = evaluate_principal_stress(
+                      {{stress[0][0],stress[1][1],stress[2][2],
+                        stress[0][1],stress[1][2],stress[0][2]}},
+                      measure == LBracketStressMeasure::maximum_principal ?
+                        PrincipalStress::maximum : PrincipalStress::minimum);
+                    value = principal.value;
+                    const auto &p = principal.projector;
+                    SymmetricTensor<2,3> projector;
+                    projector[0][0]=p[0]; projector[1][1]=p[1]; projector[2][2]=p[2];
+                    projector[0][1]=p[3]; projector[1][2]=p[4]; projector[0][2]=p[5];
+                    gradient = (2*mu*modulus)*projector;
+                    const double diagonal = lambda*modulus*trace(projector);
+                    for (unsigned int a = 0; a < 3; ++a) gradient[a][a] += diagonal;
+                    // A minimum-principal lower bound uses a maximum of the
+                    // negated samples for the KS aggregation.
+                    if (measure == LBracketStressMeasure::minimum_principal)
+                      {
+                        value = -value;
+                        gradient *= -1.;
+                      }
                   }
               }
             samples.push_back({c, q, value, gradient});
@@ -295,6 +307,21 @@ namespace topd2
       weights[i] = std::exp(ks_parameter*(samples[i].value-result.sampled_extreme_stress))/sum;
     // Accumulate response state partials in the original cell order.
     std::size_t sample_index = 0;
+    if (device_vm)
+      {
+        std::vector<double> full_weights(index.size()*8, 0.);
+        std::size_t j = 0;
+        for (const auto &cell : dofs.active_cell_iterators())
+          {
+            const unsigned int c = index[cell->active_cell_index()];
+            while (j < samples.size() && samples[j].cell == c)
+              {
+                full_weights[cell->active_cell_index()*8+samples[j].quadrature] = weights[j];
+                ++j;
+              }
+          }
+        portable->assemble_von_mises_rhs(full_weights);
+      }
     for (const auto &cell : dofs.active_cell_iterators())
       {
         const unsigned int c = index[cell->active_cell_index()];
@@ -314,8 +341,13 @@ namespace topd2
       }
     if (portable)
       {
-        portable->save_state_strains();
-        portable->solve(adjoint_rhs, adjoint, 1e-10, 10000, true, false);
+        if (device_vm)
+          portable->solve_saved_rhs(1e-10, 10000, true);
+        else
+          {
+            portable->save_state_strains();
+            portable->solve(adjoint_rhs, adjoint, 1e-10, 10000, true, false);
+          }
       }
     else
       solve_linear_system(matrix, adjoint_rhs, adjoint,
