@@ -45,3 +45,16 @@ polygon boundary matrix pass on both builds.
 [Serial](../docs/assets/data/cut-elastic-nitsche-20261224/serial-ctest.log)
 and [CUDA-build](../docs/assets/data/cut-elastic-nitsche-20261224/cuda-ctest.log)
 checks record the result.
+
+## Scalar polygon compliance adjoint
+
+A single-cell scalar solve combines polygon volume stiffness, homogeneous
+Nitsche terms and a constant volume source. Its compliance direction
+uses 2 uᵀ db − uᵀ dA u. The test compares this direction with centered
+differences of independently solved polygon systems. The load derivative
+is included. This fixture has no ghost penalty and uses a fixed
+background basis.
+
+[Serial](../docs/assets/data/cut-polygon-adjoint-20261224/serial-ctest.log)
+and [CUDA-build](../docs/assets/data/cut-polygon-adjoint-20261224/cuda-ctest.log)
+checks pass.

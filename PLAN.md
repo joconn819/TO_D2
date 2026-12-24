@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**Stage 7 polygon compliance adjoint.** [A scalar cut-polygon solve](benchmarks/cut-polygon-q1-variation.md) verifies the assembled compliance direction including the source derivative. Native implicit quadrature and ghost derivatives remain open.
+
 **Stage 7 elastic Nitsche direction.** [Plane-stress polygon traction derivatives](benchmarks/cut-polygon-q1-variation.md) pass centered-difference checks on both builds. Native implicit assembly derivatives remain open.
 
 **Stage 7 scalar Nitsche direction.** [Polygon boundary derivatives](benchmarks/cut-polygon-q1-variation.md) include basis motion, normal variation and segment measure. Both builds pass centered-difference checks. Native implicit assembly derivatives remain open.

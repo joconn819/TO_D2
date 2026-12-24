@@ -159,6 +159,88 @@ int main()
     for (unsigned int j = 0; j < 8; ++j)
       elastic_nitsche_error = std::max(elastic_nitsche_error, std::abs(den[i][j]-(enp[i][j]-enm[i][j])/(2*eps)));
   if (elastic_nitsche_error >= 1e-8) return 5;
+  // A complete scalar polygon solve checks the assembled adjoint identity.
+  auto solve_compliance = [&](double step, bool derivative) {
+    const auto f = field(step);
+    const auto mesh = triangulate_cut_region_2d(f);
+    std::array<std::array<double,4>,4> matrix{};
+    std::array<double,4> rhs{}, drhs{};
+    for (const auto &tri : mesh.triangles)
+      {
+        const auto a = mesh.vertices[tri[0]], b = mesh.vertices[tri[1]], c = mesh.vertices[tri[2]];
+        const double area = .5*((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x));
+        for (unsigned int q = 0; q < 3; ++q)
+          {
+            const double u = q == 0 ? 2./3. : 1./6., v = q == 1 ? 2./3. : 1./6.;
+            const double w = q == 2 ? 2./3. : 1./6.;
+            const double x = u*a.x+v*b.x+w*c.x, y = u*a.y+v*b.y+w*c.y;
+            const std::array<double,4> n{{(1-x)*(1-y),x*(1-y),x*y,(1-x)*y}};
+            const std::array<Point2D,4> g{{{y-1,x-1},{1-y,-x},{y,x},{-y,1-x}}};
+            for (unsigned int m = 0; m < 4; ++m)
+              {
+                rhs[m] += area/3.*n[m];
+                for (unsigned int l = 0; l < 4; ++l)
+                  matrix[m][l] += area/3.*(g[m].x*g[l].x+g[m].y*g[l].y);
+              }
+          }
+      }
+    const auto cell = cut_cell_geometry(f,0,0,1);
+    for (const auto &s : cell.interface_segments)
+      {
+        const double nx = (s.end.y-s.start.y)/s.length, ny = -(s.end.x-s.start.x)/s.length;
+        for (unsigned int q = 0; q < 3; ++q)
+          {
+            const double t = .5*(1.+(q == 0 ? -1. : q == 1 ? 0. : 1.)*std::sqrt(3./5.));
+            const double weight = (q == 1 ? 4./9. : 5./18.)*s.length;
+            const double x = s.start.x+t*(s.end.x-s.start.x), y = s.start.y+t*(s.end.y-s.start.y);
+            const std::array<double,4> n{{(1-x)*(1-y),x*(1-y),x*y,(1-x)*y}};
+            const std::array<Point2D,4> g{{{y-1,x-1},{1-y,-x},{y,x},{-y,1-x}}};
+            for (unsigned int m = 0; m < 4; ++m)
+              for (unsigned int l = 0; l < 4; ++l)
+                matrix[m][l] += weight*(-(g[m].x*nx+g[m].y*ny)*n[l]-
+                  (g[l].x*nx+g[l].y*ny)*n[m]+100.*n[m]*n[l]);
+          }
+      }
+    auto a = matrix;
+    auto u = rhs;
+    for (unsigned int i = 0; i < 4; ++i)
+      {
+        for (unsigned int j = i+1; j < 4; ++j)
+          {
+            const double factor = a[j][i]/a[i][i];
+            for (unsigned int k = i; k < 4; ++k) a[j][k] -= factor*a[i][k];
+            u[j] -= factor*u[i];
+          }
+      }
+    for (int i = 3; i >= 0; --i)
+      {
+        for (unsigned int j = i+1; j < 4; ++j) u[i] -= a[i][j]*u[j];
+        u[i] /= a[i][i];
+      }
+    if (!derivative)
+      {
+        double compliance = 0.;
+        for (unsigned int i = 0; i < 4; ++i) compliance += rhs[i]*u[i];
+        return compliance;
+      }
+    const auto volume = cut_polygon_q1_stiffness_direction_2d(f,0,0,dphi);
+    const auto boundary = cut_polygon_q1_nitsche_direction_2d(f,0,0,dphi,1.,100.);
+    for (unsigned int i = 0; i < 4; ++i)
+      drhs[i] = cut_polygon_integral_direction_2d(f,0,0,dphi,[i](Point2D p) {
+        return std::array<double,4>{{(1-p.x)*(1-p.y),p.x*(1-p.y),p.x*p.y,(1-p.x)*p.y}}[i];
+      });
+    double direction_value = 0.;
+    for (unsigned int i = 0; i < 4; ++i)
+      {
+        direction_value += 2.*u[i]*drhs[i];
+        for (unsigned int j = 0; j < 4; ++j)
+          direction_value -= u[i]*(volume[i][j]+boundary[i][j])*u[j];
+      }
+    return direction_value;
+  };
+  const double adjoint = solve_compliance(0.,true);
+  const double difference = (solve_compliance(eps,false)-solve_compliance(-eps,false))/(2*eps);
+  if (std::abs(adjoint-difference) > 1e-7) return 6;
   std::cout << "Q1 cut volume stiffness direction error=" << error << '\n';
   return error < 1e-8 ? 0 : 2;
 }

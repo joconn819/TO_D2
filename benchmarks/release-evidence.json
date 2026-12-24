@@ -1059,6 +1059,16 @@
       "reproduce": "See benchmarks/cut-polygon-q1-variation.md",
       "limits": "Fixed topology; serialized build; 4 GiB",
       "source_revision": "elastic polygon Nitsche direction in this change"
+    },
+    {
+      "run_id": "cut-polygon-adjoint-20261224",
+      "cases": [],
+      "report": "benchmarks/cut-polygon-q1-variation.md",
+      "artifacts": "docs/assets/data/cut-polygon-adjoint-20261224",
+      "classification": "verification",
+      "reproduce": "See benchmarks/cut-polygon-q1-variation.md",
+      "limits": "Single cell; fixed topology; 4 GiB",
+      "source_revision": "scalar polygon adjoint in this change"
     }
   ]
 }
