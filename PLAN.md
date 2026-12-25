@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.D.5 vector traction.** The
+[fixed-field vector bound](benchmarks/clipped-traction-bound.md#rectangular-vector-traction)
+covers axial and transverse rectangular patch tractions in 2D and 3D.
+Equilibrium, traction and scalar-reference checks pass. The bounds remain
+loose and general adaptive optimized convergence remains open.
+
 **December 25 checkpoint — 2.C.3 MMA line search.** The
 [bounded 3D pilot](benchmarks/mma-line-search-3d.md) passes volume and
 linear residual checks and decreases the fixed-parameter objective.

@@ -1,0 +1,83 @@
+{
+  "vertical": {
+    "compliance_lower": 0.2385597301374687,
+    "stress_upper": 16.209167475874782,
+    "quadrature_error_estimate": 1.799579094172142e-13,
+    "free_residual": 5.269318031521973e-14,
+    "resultant": [
+      0.0,
+      -0.03999999999999998,
+      0.0
+    ],
+    "traction": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "dimension": 3
+  },
+  "axial": {
+    "compliance_lower": 0.007359639329479325,
+    "stress_upper": 0.24391290719936848,
+    "quadrature_error_estimate": 2.7079772557599803e-15,
+    "free_residual": 5.038577824527041e-15,
+    "resultant": [
+      -0.01999999999999999,
+      0.0,
+      0.0
+    ],
+    "traction": [
+      -0.5,
+      0.0,
+      0.0
+    ],
+    "dimension": 3
+  },
+  "vector": {
+    "compliance_lower": 0.2996472424524112,
+    "stress_upper": 21.139305722829256,
+    "quadrature_error_estimate": 2.3469343938075375e-13,
+    "free_residual": 6.565839515409676e-14,
+    "resultant": [
+      -0.01999999999999999,
+      -0.03999999999999998,
+      0.009999999999999995
+    ],
+    "traction": [
+      -0.5,
+      -1.0,
+      0.25
+    ],
+    "dimension": 3
+  },
+  "planar_vertical": {
+    "compliance_lower": 2.7682497976642004,
+    "stress_upper": 17.913987958476415,
+    "quadrature_error_estimate": 1.9888521894358315e-13,
+    "free_residual": 1.1812098263448652e-13,
+    "resultant": [
+      0.0,
+      -0.19999999999999996
+    ],
+    "traction": [
+      0.0,
+      -1.0
+    ],
+    "dimension": 2
+  },
+  "planar_vector": {
+    "compliance_lower": 3.0147199250904193,
+    "stress_upper": 18.23060648206812,
+    "quadrature_error_estimate": 4.3848620887650016e-10,
+    "free_residual": 1.1221044429450665e-13,
+    "resultant": [
+      -0.09999999999999998,
+      -0.19999999999999996
+    ],
+    "traction": [
+      -0.5,
+      -1.0
+    ],
+    "dimension": 2
+  }
+}

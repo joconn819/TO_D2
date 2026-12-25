@@ -79,8 +79,14 @@ def lower_bound(coef, lengths, a, b, zrange, traction):
     corners = ref["corners"]
     face = corners[:, 0] == 1
     cells = np.arange(coef.size).reshape(coef.shape)[(..., -1)].ravel()
-    nodes = ref["dofs"][cells].reshape(len(cells), len(corners), dim)[:, face, 1]
-    nodes = (nodes-1)//dim
+    nodes = ref["dofs"][cells].reshape(len(cells), len(corners), dim)[:, face, 0]//dim
+    vector = np.zeros(dim)
+    if np.ndim(traction) == 0:
+        vector[1] = traction
+    else:
+        vector = np.asarray(traction, dtype=float)
+        if vector.shape != (dim,) or not np.all(np.isfinite(vector)):
+            raise ValueError("invalid traction vector")
     face_corners = corners[face]
     intervals = [(a, b)] + ([zrange] if dim == 3 else [])
     for row, cell in enumerate(cells):
@@ -96,12 +102,13 @@ def lower_bound(coef, lengths, a, b, zrange, traction):
             else:
                 mid = ((l+r)/2-left)/spacing[d]
                 integrals.append((r-l)*np.array([1-mid, mid]))
-        weights = np.ones(len(face_corners))*traction
+        weights = np.ones(len(face_corners))
         for d, values in enumerate(integrals, 1):
             weights *= values[face_corners[:, d]]
-        np.add.at(rhs, dim*nodes[row]+1, weights)
-    expected = traction*(b-a)*(zrange[1]-zrange[0] if dim == 3 else 1.)
-    if abs(rhs[1::dim].sum()-expected) > 1e-12*max(1., abs(expected)):
+        for component in range(dim):
+            np.add.at(rhs, dim*nodes[row]+component, weights*vector[component])
+    expected = vector*(b-a)*(zrange[1]-zrange[0] if dim == 3 else 1.)
+    if np.max(abs(rhs.reshape(-1, dim).sum(axis=0)-expected)) > 1e-12*max(1., np.max(abs(expected))):
         raise ValueError("clipped traction resultant failed")
     fixed = ref["node_ids"][(slice(None),)*(dim-1)+(0, slice(None))].ravel()
     free = np.setdiff1d(np.arange(len(rhs)), fixed)
@@ -110,7 +117,7 @@ def lower_bound(coef, lengths, a, b, zrange, traction):
     residual = np.linalg.norm((ref["matrix"] @ u-rhs)[free])/np.linalg.norm(rhs[free])
     if residual > 1e-8:
         raise ValueError("clipped traction solve residual failed")
-    return float(rhs @ u), float(residual), float(expected)
+    return float(rhs @ u), float(residual), (float(expected[1]) if np.ndim(traction) == 0 else expected)
 
 
 def bound(coef, lengths, a, b, zrange=None, traction=-1., degree=2):

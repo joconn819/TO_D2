@@ -138,3 +138,35 @@ timeout 300 build/reference-venv/bin/python benchmarks/clipped_primal_refinement
 timeout 600 build/reference-venv/bin/python benchmarks/clipped_primal_refinement.py \
   --factor 4 --output /tmp/clipped-primal-4.json
 ```
+
+## Rectangular vector traction
+
+The [vector extension](clipped_vector_bound.py) combines an axial stress
+constant along the beam with two rotated copies of the transverse Airy field.
+Each transverse field is restricted to the other transverse patch interval.
+Its traction across that interval's internal interfaces is zero, preserving
+weak equilibrium. The loaded face receives the requested vector traction.
+The construction requires an interior rectangular patch on a box, isotropic
+elasticity and positive piecewise-constant stiffness.
+
+| 3D traction | Q1 lower | Base stress upper |
+| --- | ---: | ---: |
+| Vertical (0, −1, 0) | 0.238560 | 16.209167 |
+| Axial (−0.5, 0, 0) | 0.007360 | 0.243913 |
+| Combined (−0.5, −1, 0.25) | 0.299647 | 21.139306 |
+
+The vertical result matches the earlier base field and the axial energy
+matches direct integration. Separate 2D checks compare the vertical field
+with the scalar implementation and evaluate an axial/transverse vector.
+Finite-difference equilibrium and free-face traction checks pass. The
+combined load is an additional bound test. Each row is a separate state.
+The upper estimates remain loose and quadrature is numerical. This does
+not establish general clipped-load or adaptive optimized convergence.
+
+[Results](../docs/assets/data/equilibrated-bounds-20261224/clipped-vector.json)
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/clipped_vector_bound.py --output /tmp/clipped-vector.json
+```
