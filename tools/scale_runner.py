@@ -469,7 +469,7 @@ def parse_linear_solve_history(path, physics="elasticity", require_adjoint=False
             )
         if row["phase"] not in {
             "initial_design", "pre_update_projected_design", "updated_design",
-            "gcmma_conservative_candidate",
+            "gcmma_conservative_candidate", "oc_line_search_candidate", "line_search_restore",
         } and not (physics == "elasticity" and row["phase"] == "best_beso_design_reanalysis"):
             raise ScaleManifestError("linear solve history contains an unknown phase")
         if row["solve_role"] not in allowed_roles:
@@ -965,8 +965,16 @@ def collect_manifest(manifest, resolved_path=None, history_path=None,
                 supports_change_tolerance and change_tolerance > 0.0 and
                 final_change <= change_tolerance
             )
-            if ((summary["stop_reason"] == "change_tolerance") !=
-                    should_have_stopped_on_tolerance):
+            # Line-search modes additionally require projected KKT and volume
+            # checks. A small change alone cannot establish their stop.
+            kkt_gated = optimization.get("oc_line_search", False)
+            if (kkt_gated and summary["stop_reason"] == "iteration_limit" and
+                    summary_iterations != optimization.get("iterations")):
+                raise ScaleManifestError("line-search iteration limit does not match the case budget")
+            if ((summary["stop_reason"] == "change_tolerance" and
+                 not should_have_stopped_on_tolerance) or
+                (summary["stop_reason"] != "change_tolerance" and
+                 should_have_stopped_on_tolerance and not kkt_gated)):
                 raise ScaleManifestError(
                     "optimization summary stop reason does not match the case tolerance and history"
                 )

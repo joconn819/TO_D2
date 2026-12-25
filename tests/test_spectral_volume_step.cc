@@ -1,0 +1,30 @@
+#include "../Optimizers/SpectralVolumeStep.hpp"
+
+#include <cmath>
+#include <iostream>
+#include <vector>
+
+int main()
+{
+  topd2::SpectralVolumeStep step;
+  const std::vector<double> x{.4, .4, .4, .4}, g{-4., -2., -1., -.5}, v{1., 2., 1., 2.};
+  auto check = [&](const std::vector<double> &base, const std::vector<double> &trial,
+                   double slack, double move) {
+    double volume = 0.;
+    for (std::size_t i = 0; i < base.size(); ++i)
+      {
+        if (trial[i] < .001-1e-12 || trial[i] > 1.+1e-12 ||
+            std::abs(trial[i]-base[i]) > move+1e-12) return false;
+        volume += v[i]*(trial[i]-base[i]);
+      }
+    return volume <= slack+1e-12;
+  };
+  const auto first = step.propose(x, g, v, 0., .001, .1);
+  const std::vector<double> next_gradient{-3.5, -2.2, -.9, -.6};
+  const auto second = step.propose(first, next_gradient, v, 0., .001, .1);
+  const auto relaxed = step.propose(second, g, v, .2, .001, .1);
+  const bool passed = check(x, first, 0., .1) && check(first, second, 0., .1) &&
+                      check(second, relaxed, .2, .1);
+  if (!passed) std::cerr << "spectral projection violated a bound\n";
+  return passed ? 0 : 1;
+}

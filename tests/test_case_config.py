@@ -87,6 +87,19 @@ class CaseConfigTests(unittest.TestCase):
                 with self.assertRaisesRegex(CaseConfigError, "OC line search"):
                     load_case(self.write_case(case))
 
+    def test_spectral_gradient_contract(self):
+        for physics, size in (("elasticity", "80x40"), ("heat", "80x80")):
+            path = ROOT / f"cases/{physics}-two-field-simp-spectral-search-{size}.json"
+            case = json.loads(path.read_text())
+            self.assertTrue(load_case(path)["optimization"]["spectral_gradient"])
+            for field, value in (("spectral_gradient", "true"), ("oc_line_search", False),
+                                 ("design_filter", "three_field_projected")):
+                with self.subTest(physics=physics, field=field):
+                    changed = json.loads(json.dumps(case))
+                    changed["optimization"][field] = value
+                    with self.assertRaisesRegex(CaseConfigError, "spectral"):
+                        load_case(self.write_case(changed))
+
     def test_design_dependent_heat_source_contract(self):
         path = ROOT / "cases/heat-burger-dirker-meyer-20.json"
         case = json.loads(path.read_text())

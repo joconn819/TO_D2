@@ -124,6 +124,7 @@ DEFAULTS = {
         "initial_design_file": None,
         "change_tolerance": 0.0,
         "oc_line_search": False,
+        "spectral_gradient": False,
         "stationarity_tolerance": None,
         "stationarity_metric": None,
         "beso_rate_decay_iterations": 0,
@@ -4367,6 +4368,11 @@ def load_case(path):
                     )
 
     optimization = resolved["optimization"]
+    if type(optimization["spectral_gradient"]) is not bool:
+        raise CaseConfigError("optimization.spectral_gradient must be boolean")
+    if optimization["spectral_gradient"] and not (
+            optimization["oc_line_search"] and optimization["design_filter"] == "two_field_density"):
+        raise CaseConfigError("spectral gradient requires unprojected OC line search")
     if type(optimization["oc_line_search"]) is not bool:
         raise CaseConfigError("optimization.oc_line_search must be boolean")
     if optimization["oc_line_search"] and not (

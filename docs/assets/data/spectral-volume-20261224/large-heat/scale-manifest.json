@@ -1,0 +1,517 @@
+{
+  "format": "TO_D2_SCALE_MANIFEST",
+  "schema_version": 1,
+  "run_id": "c3-spectral-heat-2d-default",
+  "tier": "large_cpu",
+  "acceptance_tiers": {
+    "routine": {
+      "purpose": "checked-in cases and switch checks"
+    },
+    "reference": {
+      "2d_cells": 3200,
+      "2d_mesh_nx_ny": [
+        80,
+        40
+      ],
+      "elasticity_3d_cells": 8192,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        16,
+        16,
+        32
+      ],
+      "purpose": "direct/iterative parity, derivatives, and debugging"
+    },
+    "large_cpu": {
+      "2d_cells": 131072,
+      "2d_mesh_nx_ny": [
+        512,
+        256
+      ],
+      "elasticity_3d_cells": 65536,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        64,
+        32,
+        32
+      ],
+      "heat_3d_cells": 64000,
+      "heat_3d_mesh_nx_ny_nz": [
+        40,
+        40,
+        40
+      ],
+      "max_host_rss_bytes": 51539607552,
+      "max_wall_seconds_for_20_iterations": 3600,
+      "purpose": "CPU scale gate with assembled and matrix-free iterative paths"
+    },
+    "stretch": {
+      "2d_cells": 524288,
+      "2d_mesh_nx_ny": [
+        1024,
+        512
+      ],
+      "elasticity_3d_cells": 524288,
+      "elasticity_3d_mesh_nx_ny_nz": [
+        128,
+        64,
+        64
+      ],
+      "heat_3d_cells": 512000,
+      "heat_3d_mesh_nx_ny_nz": [
+        80,
+        80,
+        80
+      ],
+      "purpose": "locate memory, convergence, and runtime limits"
+    }
+  },
+  "created_utc": "2026-12-25T05:50:59+00:00",
+  "status": "collected",
+  "source": {
+    "commit": "261a9aac2f63e1eaad21f8881f52d3e59d94198d",
+    "working_tree_dirty": true
+  },
+  "environment": {
+    "hostname": "justin-LOQ-15ARP9",
+    "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+    "logical_cpu_count": 16,
+    "process_cpu_affinity_count": 16,
+    "thread_environment": {
+      "OMP_NUM_THREADS": "1",
+      "DEAL_II_NUM_THREADS": "1",
+      "KOKKOS_NUM_THREADS": "1"
+    },
+    "cpu_model": "AMD Ryzen 7 7435HS",
+    "thread_count": null,
+    "compiler": {
+      "path": "/usr/bin/x86_64-linux-gnu-g++-15",
+      "id": "GNU",
+      "version": "15.2.0",
+      "version_source": "CMakeFiles/CMakeCXXCompiler.cmake"
+    },
+    "dependency_versions": {
+      "deal.II": "9.9.0-pre",
+      "Kokkos": "5.3.1"
+    },
+    "build_mode": "Release",
+    "build_generator": "Unix Makefiles",
+    "build_metadata_source": "/home/justin/TO_D2/build/repo-serial/CMakeCache.txt"
+  },
+  "case": {
+    "source_path": "/home/justin/TO_D2/cases/c3-spectral/c3-spectral-heat-2d-default.json",
+    "sha256": "a7109ec7c03e5a021ef65b1c8799a6e66653fb4952e2380ed6040bdfe8462e2e",
+    "name": "c3-spectral-heat-2d-default",
+    "physics": "heat",
+    "benchmark": "uniform_square_center_sink",
+    "formulation": "NAND",
+    "dimension": 2,
+    "backend": "serial",
+    "optimizer": "OC",
+    "linear_solver": "CG",
+    "operator_representation": "matrix_free",
+    "discretization": {
+      "polynomial_degree": 1,
+      "estimated_unconstrained_dofs": 131841
+    },
+    "settings": {
+      "schema_version": 1,
+      "run_mode": "optimization",
+      "physics": "heat",
+      "benchmark": "uniform_square_center_sink",
+      "formulation": "NAND",
+      "dimension": 2,
+      "domain_regions": [],
+      "material_table": {},
+      "optimizer": "OC",
+      "linear_solver": "CG",
+      "operator_representation": "matrix_free",
+      "preconditioner": "geometric_multigrid",
+      "discretization": {
+        "polynomial_degree": 1,
+        "kinematics": "plane_strain"
+      },
+      "solver_options": {
+        "relative_tolerance": 5e-09,
+        "maximum_iterations": 3000
+      },
+      "operator": "symmetric",
+      "backend": "serial",
+      "mesh": {
+        "type": "generated_rectangle",
+        "file": "",
+        "samples_file": "",
+        "bounds": [],
+        "clamp_group": "",
+        "load_group": "",
+        "physical_boundary_ids": {},
+        "physical_boundary_fluxes": {},
+        "nx": 512,
+        "ny": 256,
+        "nz": 1,
+        "refinement_level": 0,
+        "effective_subdivisions": [
+          512,
+          256
+        ],
+        "origin": [
+          0.0,
+          0.0
+        ],
+        "width": 1.0,
+        "height": 1.0,
+        "depth": 1.0
+      },
+      "material": {
+        "young_modulus": 1.0,
+        "poisson_ratio": 0.3,
+        "thermal_conductivity": 1.0
+      },
+      "load": {
+        "aggregation": "weighted_sum",
+        "objective_case": null,
+        "vertical_traction": -1.0,
+        "vertical_resultant": null,
+        "point_force": -1.0,
+        "cases": [],
+        "heat_source": 1.0,
+        "design_dependent_source": false,
+        "source_regions": [],
+        "sampled_source": null,
+        "sampled_body_force": null,
+        "boundary_fluxes": {},
+        "patch": {
+          "center_y": 0.5,
+          "center_z": 0.5,
+          "width_y": 0.2,
+          "width_z": 0.2
+        },
+        "sink": {
+          "center_y": 0.5,
+          "width_y": 0.05
+        },
+        "sinks": [],
+        "sink_patch_3d": {
+          "face": "x_min",
+          "ranges": {
+            "y": [
+              0.0,
+              1.0
+            ],
+            "z": [
+              0.0,
+              1.0
+            ]
+          }
+        }
+      },
+      "optimization": {
+        "volume_fraction": 0.4,
+        "iterations": 1600,
+        "filter_radius": 0.015625,
+        "filter_storage": "on_the_fly",
+        "design_filter": "two_field_density",
+        "projection_threshold": 0.5,
+        "projection_mode": "single",
+        "projection_threshold_offset": 0.05,
+        "projection_beta": 1.0,
+        "projection_beta_final": 1.0,
+        "projection_beta_continuation_iterations": 0,
+        "regularization_type": "none",
+        "regularization_weight": 0.0,
+        "regularization_weight_final": 0.0,
+        "regularization_continuation_iterations": 0,
+        "regularization_length_scale": 1.0,
+        "move_limit": 0.1,
+        "penalty": 3.0,
+        "penalty_final": 3.0,
+        "penalty_continuation_iterations": 0,
+        "material_interpolation": "SIMP",
+        "ramp_parameter": 2.4,
+        "ramp_parameter_final": 2.4,
+        "ramp_parameter_continuation_iterations": 0,
+        "minimum_density": 0.001,
+        "minimum_stiffness_ratio": 0.001,
+        "minimum_conductivity_ratio": 0.001,
+        "initial_design_file": null,
+        "change_tolerance": 0.01,
+        "oc_line_search": true,
+        "spectral_gradient": true,
+        "stationarity_tolerance": null,
+        "stationarity_metric": null,
+        "beso_rate_decay_iterations": 0,
+        "beso_final_evolutionary_rate": 0.005,
+        "beso_stability_window": 0,
+        "beso_volume_evolution_rate": 0.0,
+        "beso_maximum_addition_ratio": 0.02,
+        "beso_swap_budget_ratio": 0.0,
+        "beso_swap_tabu_updates": 0,
+        "beso_maximum_member_width_cells": 0,
+        "beso_maximum_member_width_penalty": 0.0,
+        "beso_local_volume_radius_cells": 0,
+        "beso_local_volume_max_fraction": 0.5,
+        "beso_local_volume_dual_step": 1.0,
+        "beso_local_volume_multiplier_cap": 100.0,
+        "beso_local_volume_ks_tolerance": 0.02,
+        "beso_candidate_reanalysis_count": 0,
+        "beso_candidate_reanalysis_state_count": 1,
+        "beso_candidate_reanalysis_state_interval": 10,
+        "beso_candidate_reanalysis_cg_iterations": 40,
+        "beso_initialization": "full",
+        "beso_initial_seed": 0
+      },
+      "implicit_heat_reference": {
+        "density": 0.65,
+        "minimum_density": 0.05,
+        "minimum_conductivity_ratio": 0.02,
+        "simp_exponent": 3.0,
+        "source": 4.0,
+        "source_samples_file": "",
+        "nitsche_penalty": 10.0,
+        "ghost_penalty": 0.5,
+        "preconditioner": "ssor",
+        "ssor_omega": 1.4,
+        "chebyshev_degree": 3,
+        "dirichlet_box_boundary_tags": [],
+        "dirichlet_box_boundary_values": {},
+        "dirichlet_box_boundary_samples_files": {}
+      },
+      "implicit_heat_nested_optimization": {
+        "stable_updates": 5,
+        "maximum_active_cells": 512,
+        "initial_design_file": null
+      },
+      "implicit_elasticity_reference": {
+        "young_modulus": 1.0,
+        "poisson_ratio": 0.3,
+        "nitsche_penalty": 40.0,
+        "ghost_penalty": 0.0,
+        "ssor_omega": 1.2,
+        "chebyshev_degree": 4,
+        "reference_point": [
+          0.08,
+          -0.06
+        ],
+        "displacement_offset": [
+          0.04,
+          -0.02
+        ],
+        "displacement_gradient": [
+          [
+            0.03,
+            0.02
+          ],
+          [
+            -0.01,
+            -0.025
+          ]
+        ],
+        "dirichlet_box_boundary_tags": []
+      },
+      "response": {
+        "type": "thermal_compliance",
+        "projection": null,
+        "magnitude": null,
+        "region": {
+          "name": "",
+          "x_min": 0.0,
+          "x_max": 1.0,
+          "y_min": 0.0,
+          "y_max": 1.0,
+          "z_min": 0.0,
+          "z_max": 1.0
+        }
+      },
+      "constraints": [],
+      "realization": {
+        "enabled": false,
+        "threshold": 0.5,
+        "extrusion_thickness": 0.05,
+        "solid_polynomial_degree": 1,
+        "solid_refinement_level": 0,
+        "units": "m",
+        "attachments": []
+      },
+      "outputs": {
+        "directory": "results",
+        "density_field": "final",
+        "projection_field": null,
+        "report_maximum_von_mises_stress": false
+      },
+      "name": "c3-spectral-heat-2d-default"
+    },
+    "mesh": {
+      "nx": 512,
+      "ny": 256,
+      "nz": null,
+      "base_nx": 512,
+      "base_ny": 256,
+      "base_nz": null,
+      "refinement_level": 0,
+      "cell_count": 131072,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": null
+    },
+    "filter": {
+      "storage": "on_the_fly",
+      "radius_physical": 0.015625,
+      "radius_in_cell_widths": {
+        "x": 8.0,
+        "y": 4.0
+      },
+      "neighbor_count": 0
+    },
+    "optimization": {
+      "maximum_outer_iterations": 1600,
+      "volume_fraction": 0.4,
+      "change_tolerance": 0.01
+    }
+  },
+  "protocol": {
+    "execution_mode": "artifact_collection_only",
+    "stages": [
+      "setup",
+      "fixed_design_solve",
+      "optimization_loop",
+      "output"
+    ],
+    "restart_checkpoint": {
+      "enabled": false,
+      "schema_version": null,
+      "every_updates": null,
+      "resumed": false
+    },
+    "stage_capabilities": {
+      "setup": {
+        "execution": "included_in_app_process",
+        "separate_timing": true,
+        "timing_source": "v2 application timing JSON model_setup counter",
+        "reason": "Model-owned design arrays, filter, optimizer state, and initial mapping are timed before the first design evaluation. Finite-element setup is repeated within each full design evaluation and remains included in gradient_evaluation_seconds."
+      },
+      "fixed_design_solve": {
+        "execution": "optimizer_initial_state_or_2d_solid_profile_reanalysis",
+        "response_source": "iteration_zero_history_or_solid_reanalysis_json",
+        "separate_mode_or_timing": false,
+        "reason": "Standalone solid-only reanalysis is available for 2D elasticity; fixed-density solves and isolated solve timing are not."
+      },
+      "optimization_loop": {
+        "execution": "full_case_run",
+        "iteration_source": "optimization_history_csv",
+        "separate_timing": true,
+        "timing_source": "application timing JSON around the model outer loop",
+        "reason": "The loop timer includes state/adjoint work, sensitivities, updates, and in-memory history; optimizer setup/finalization remain outside it."
+      },
+      "output": {
+        "history_cadence": "each_outer_iteration",
+        "linear_solve_history_cadence": "each_2d_or_3d_elasticity_or_heat_evaluation_when_supported",
+        "density_field_cadence": "none",
+        "timing_source": "application timing JSON around history, optimization summary, and selected density-file writes",
+        "realization_toggle": "case_enabled_or_optimization_only_skip",
+        "per_iteration_density_control": false
+      }
+    },
+    "requested_output_cadence": "optimization_only",
+    "output_cadence_supported_by_current_cli": true,
+    "output_cadence_limit": "History is written every outer iteration. The final density field can be written once or omitted; per-iteration density output is unsupported.",
+    "optimization_only_skips_density_field": true,
+    "optimization_only_skips_realization": true,
+    "current_cli_output": {
+      "optimization_history": "each_outer_iteration",
+      "linear_solve_history": "each_state_and_optional_adjoint_solve_for_supported_elasticity_and_heat_cases",
+      "density_field": "none",
+      "heat_design_field": "none",
+      "timing_summary": "optimization_summary_and_timing_json_after_output",
+      "realization": "case_controlled_after_optimization"
+    }
+  },
+  "measurements": {
+    "cell_count": 131072,
+    "elapsed_wall_seconds": 230.32,
+    "runner_wall_seconds": null,
+    "peak_host_rss_bytes": 216195072,
+    "setup_seconds": null,
+    "model_setup_seconds": null,
+    "application_initialization_seconds": null,
+    "optimization_call_seconds": null,
+    "optimization_nonloop_seconds": null,
+    "fixed_design_solve_seconds": null,
+    "fixed_design_process_seconds": null,
+    "fixed_design": null,
+    "optimization_loop_seconds": null,
+    "gradient_evaluation_seconds": null,
+    "optimizer_update_seconds": null,
+    "preconditioner_setup_seconds": 26.164639934,
+    "preconditioner_apply_seconds": 79.296837281,
+    "projection_volume_correction_work": null,
+    "projection_volume_correction_seconds": null,
+    "host_device_transfer_bytes": null,
+    "host_device_transfer_seconds": null,
+    "device_memory_bytes": null,
+    "output_seconds": null,
+    "realization_seconds": null,
+    "filter_neighbor_count": 0,
+    "state_and_adjoint_iterations": {
+      "evaluation_count": 155,
+      "state_for_response": {
+        "solve_count": 155,
+        "minimum": 10,
+        "mean": 16.696774193548386,
+        "maximum": 20
+      }
+    },
+    "true_linear_residuals": {
+      "scope": "recomputed constrained-system algebraic residual; distinct from unconstrained free-equilibrium residual",
+      "state_for_response": {
+        "solve_count": 155,
+        "minimum": 5.150932185325741e-10,
+        "mean": 2.3629068774634347e-09,
+        "maximum": 4.93705150817498e-09
+      }
+    },
+    "degrees_of_freedom": null,
+    "optimization_dofs": 131841,
+    "outer_iterations": 77,
+    "initial_objective": 17.794052706817027,
+    "final_objective": 1.6938937959164457,
+    "final_volume_fraction": 0.40000000000000163,
+    "stop_reason": "change_tolerance",
+    "artifact_bytes": {
+      "resolved_case": 5658,
+      "optimization_history": 7153,
+      "optimization_summary": 350,
+      "linear_solve_history": 16874
+    }
+  },
+  "unavailable_metrics": {
+    "degrees_of_freedom": "A solid-only fixed-design reanalysis DOF count is unavailable.",
+    "setup_seconds": "The current app exposes no setup-only timing boundary.",
+    "model_setup_seconds": "The timing artifact is unavailable or predates model-setup timing.",
+    "application_initialization_seconds": "Not collected until the application writes its phase timing artifact.",
+    "optimization_call_seconds": "Not collected until the application writes its phase timing artifact.",
+    "optimization_nonloop_seconds": "Not collected until the application writes its phase timing artifact.",
+    "fixed_design_solve_seconds": "The app exposes no isolated timing boundary around fixed-design solver work.",
+    "fixed_design_process_seconds": "No standalone fixed-design analysis was run.",
+    "projection_volume_correction_work": "The current app does not expose projection volume-correction iteration or reduction work.",
+    "projection_volume_correction_seconds": "The timing artifact is unavailable or predates projection volume-correction timing.",
+    "gradient_evaluation_seconds": "The timing artifact is unavailable or predates design-evaluation timing.",
+    "optimizer_update_seconds": "The timing artifact is unavailable or predates optimizer-update timing.",
+    "host_device_transfer_bytes": "The current app does not report bytes transferred between host and device.",
+    "host_device_transfer_seconds": "The current app does not time host/device transfers.",
+    "device_memory_bytes": "The current app does not report peak device memory.",
+    "output_seconds": "Not collected until the application writes its phase timing artifact.",
+    "realization_seconds": "The Python postprocess does not yet write a separate realization timing record.",
+    "thread_count": "Requested and effective solver thread counts are not recorded in the case artifacts.",
+    "optimization_loop_seconds": "Not collected until the application writes its phase timing artifact.",
+    "runner_wall_seconds": "Not yet collected by the scale run command."
+  },
+  "artifacts": {
+    "resolved_case": "/tmp/c3-spectral-runs/c3-spectral-heat-2d-default/c3-spectral-heat-2d-default.resolved.json",
+    "optimization_history": "/tmp/c3-spectral-runs/c3-spectral-heat-2d-default/c3-spectral-heat-2d-default.csv",
+    "optimization_summary": "/tmp/c3-spectral-runs/c3-spectral-heat-2d-default/c3-spectral-heat-2d-default.optimization.json",
+    "linear_solve_history": "/tmp/c3-spectral-runs/c3-spectral-heat-2d-default/c3-spectral-heat-2d-default.linear-solves.csv"
+  },
+  "execution": {
+    "exit_code": 0,
+    "application_sha256": "3f7ef166a154044b1ce57f78e63ed019404520bb2c5c203eeaca1147aefe5175",
+    "collection_note": "Application completed; manifest collected after adding OC line-search phases to parser."
+  }
+}

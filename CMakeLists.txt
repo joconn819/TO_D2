@@ -921,6 +921,8 @@ if(BUILD_TESTING)
     RUN_SERIAL TRUE
     ENVIRONMENT "OMP_NUM_THREADS=1;DEAL_II_NUM_THREADS=1;KOKKOS_NUM_THREADS=1")
 
+  add_executable(test_spectral_volume_step tests/test_spectral_volume_step.cc)
+  add_test(NAME spectral_volume_step COMMAND test_spectral_volume_step)
   add_executable(test_displacement_objective_3d
     tests/test_displacement_objective_3d.cc Models/Elasticity3D.cc
     Models/PortableElasticityGmsh.cc)

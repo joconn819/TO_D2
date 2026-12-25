@@ -25,6 +25,40 @@ from scale_runner import (  # noqa: E402
 
 
 class ScaleRunnerTests(unittest.TestCase):
+    def test_line_search_iteration_limit_can_have_small_change(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = create_manifest(ROOT/"cases/elasticity-two-field-simp-spectral-search-80x40.json",
+                                       "kkt-stop", "routine")
+            manifest["case"]["settings"]["optimization"]["iterations"] = 1
+            history = root/"history.csv"
+            history.write_text("iteration,compliance,volume_fraction,max_design_change\n"
+                               "0,10,0.4,0\n1,2,0.4,0.001\n")
+            summary = root/"summary.json"
+            data = dict(schema_version=1, physics="elasticity", iterations=1,
+                        final_objective=2, volume_fraction=.4, stop_reason="iteration_limit")
+            summary.write_text(json.dumps(data))
+            collect_manifest(manifest, history_path=history, optimization_summary_path=summary)
+            data["stop_reason"] = "change_tolerance"
+            summary.write_text(json.dumps(data))
+            collect_manifest(manifest, history_path=history, optimization_summary_path=summary)
+            history.write_text("iteration,compliance,volume_fraction,max_design_change\n"
+                               "0,10,0.4,0\n1,2,0.4,0.1\n")
+            with self.assertRaisesRegex(ScaleManifestError, "stop reason"):
+                collect_manifest(manifest, history_path=history, optimization_summary_path=summary)
+
+    def test_oc_line_search_solve_phases(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/"solves.csv"
+            path.write_text(
+                "evaluation,optimization_iteration,phase,solve_role,iterations,relative_true_residual\n"
+                "0,0,initial_design,state_for_compliance,12,1e-10\n"
+                "1,1,oc_line_search_candidate,state_for_compliance,12,1e-10\n"
+                "2,1,line_search_restore,state_for_compliance,12,1e-10\n")
+            rows = parse_linear_solve_history(path)
+            self.assertEqual([r["phase"] for r in rows],
+                             ["initial_design", "oc_line_search_candidate", "line_search_restore"])
+
     def test_eso_stop_checks_first_target_and_removal_count(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

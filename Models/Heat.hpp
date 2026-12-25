@@ -680,7 +680,8 @@ namespace topd2
                                                        const std::vector<std::pair<unsigned int, unsigned int>> &gmsh_boundary_id_remapping = {},
                                                        const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {},
                                                        const std::vector<double> &initial_design = {},
-                                                       bool oc_line_search = false);
+                                                       bool oc_line_search = false,
+                                 bool spectral_gradient = false);
   HeatOptimizationResult optimize_heat_volume_to_sink_3d(
     unsigned int subdivisions_x,
     unsigned int subdivisions_y,

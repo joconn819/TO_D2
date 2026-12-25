@@ -1,0 +1,8 @@
+{
+  "case": "c3-spectral-elasticity-2d-default",
+  "time_limit_seconds": 3600,
+  "exit_code": 124,
+  "completed": false,
+  "implementation": "spectral proposal with duplicate accepted-state solve",
+  "followup": "c3-spectral-elasticity-2d-default-reuse"
+}

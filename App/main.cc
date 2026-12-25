@@ -4933,6 +4933,9 @@ int main(int argc, char **argv)
       const bool sensitivity_filter = selected_sensitivity_filter(options);
       const auto projection = selected_projection(options);
       const auto regularization = selected_regularization(options);
+      const bool spectral_gradient = options.count("--spectral-gradient") != 0;
+      if (spectral_gradient && required(options, "--spectral-gradient") != "true")
+        throw std::invalid_argument("--spectral-gradient requires true");
       const bool oc_line_search = options.count("--oc-line-search") != 0;
       if (oc_line_search &&
           (required(options, "--oc-line-search") != "true" ||
@@ -5539,7 +5542,7 @@ int main(int argc, char **argv)
               beso_options, design_regions, displacement_constraint,
               report_maximum_von_mises_stress,
               ks_stress_constraint, worst_case_elasticity, objective_case,
-              second_ks_stress_constraint, oc_line_search);
+              second_ks_stress_constraint, oc_line_search, spectral_gradient);
           else
             throw std::invalid_argument("unsupported elasticity benchmark");
           const double optimization_call_seconds =
@@ -6198,7 +6201,7 @@ int main(int argc, char **argv)
               geometry_2d, selected_on_the_fly_filter(options),
               design_regions, imported_heat_roles, imported_heat_mesh,
               imported_heat_boundary_remapping,
-              heat_boundary_fluxes, initial_design, oc_line_search);
+              heat_boundary_fluxes, initial_design, oc_line_search, spectral_gradient);
           else if (response_type == "mean_temperature" ||
                    response_type == "ks_maximum_temperature")
             {

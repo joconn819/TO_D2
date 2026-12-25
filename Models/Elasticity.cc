@@ -10,6 +10,7 @@
 #include "../Optimizers/ConstrainedMovingAsymptotes.hpp"
 #include "../Optimizers/OptimizerUpdate.hpp"
 #include "../Optimizers/ProjectedKKT.hpp"
+#include "../Optimizers/SpectralVolumeStep.hpp"
 #include "../Optimizers/RestartCheckpoint.hpp"
 #include "../Solvers/LinearSolver.hpp"
 #include "../Solvers/ElasticityMatrixFreeQ1.hpp"
@@ -43,6 +44,8 @@
 
 #include <stdexcept>
 #include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -1914,10 +1917,12 @@ namespace topd2
                                  const std::string &objective_case,
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
                                    second_ks_stress_constraint,
-                                 const bool oc_line_search = false)
+                                 const bool oc_line_search = false, const bool spectral_gradient = false)
     {
       const bool checkpoint_enabled = !checkpoint.checkpoint_file.empty() ||
                                       !checkpoint.resume_file.empty();
+      if (spectral_gradient && (!oc_line_search || projection.enabled))
+        throw std::invalid_argument("spectral gradient requires unprojected OC line search");
       if (oc_line_search &&
           (optimizer_type != OptimizerType::optimality_criteria ||
            sensitivity_filter || displacement_constraint ||
@@ -2773,6 +2778,7 @@ namespace topd2
         stop_reason = "eso_target_volume";
       unsigned int beso_stable_updates = 0;
       const auto optimization_loop_start = std::chrono::steady_clock::now();
+      SpectralVolumeStep spectral_step;
       for (unsigned int iteration = completed_iterations;
            iteration < iterations && (!is_eso || eso_cells > beso_target_cells); ++iteration)
         {
@@ -3241,6 +3247,21 @@ namespace topd2
             connected_bidirectional_evolution.local_volume_max_fraction();
           if (projection.enabled)
             correct_volume(design, updated_design, move_limit);
+          if (spectral_gradient)
+            {
+              const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
+              const auto g = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design_sensitivity);
+              const auto v = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design_volume_gradient);
+              std::vector<double> xv(n_design), gv(n_design), vv(n_design);
+              for (unsigned int i = 0; i < n_design; ++i)
+                { xv[i] = x(i); gv[i] = g(i); vv[i] = v(i); }
+              const auto proposal_values = spectral_step.propose(
+                xv, gv, vv, optimizer_target_volume - current_volume_fraction() * volume_constraint_area, minimum_density, move_limit);
+              auto proposal_host = Kokkos::create_mirror_view(updated_design);
+              for (unsigned int i = 0; i < n_design; ++i) proposal_host(i) = proposal_values[i];
+              Kokkos::deep_copy(updated_design, proposal_host);
+            }
+          std::optional<decltype(current_evaluation)> spectral_accepted;
           if (oc_line_search)
             {
               Kokkos::View<double *, MemorySpace> proposal("elasticity_oc_proposal", n_design);
@@ -3272,11 +3293,12 @@ namespace topd2
                   linear_solve_optimization_iteration = iteration + 1;
                   linear_solve_phase = "oc_line_search_candidate";
                   const auto start = std::chrono::steady_clock::now();
-                  const auto evaluated = evaluate_current_design(updated_design);
+                  auto evaluated = evaluate_current_design(updated_design);
                   gradient_evaluation_seconds += std::chrono::duration<double>(
                     std::chrono::steady_clock::now() - start).count();
                   if (evaluated.compliance <= current_evaluation.compliance + 1e-4 * slope)
                     {
+                      if (spectral_gradient) spectral_accepted = std::move(evaluated);
                       accepted = true;
                       break;
                     }
@@ -3321,7 +3343,10 @@ namespace topd2
           current_regularization = regularization_at_iteration(regularization, iteration + 1);
           linear_solve_optimization_iteration = iteration + 1;
           linear_solve_phase = "updated_design";
-          current_evaluation = evaluate_timed_design();
+          if (spectral_accepted)
+            current_evaluation = std::move(*spectral_accepted);
+          else
+            current_evaluation = evaluate_timed_design();
           history.push_back({iteration + 1,
                              current_evaluation.compliance,
                              current_volume_fraction(),
@@ -3365,6 +3390,12 @@ namespace topd2
           history.back().beso_local_volume_max_local_fraction =
             beso_local_volume_max_local_fraction;
           record_best_beso_design(iteration + 1);
+          if (spectral_gradient && std::getenv("TOPD2_SPECTRAL_PROGRESS") &&
+              (iteration + 1) % 25 == 0)
+            std::cerr << "spectral_progress update=" << iteration + 1
+                      << " objective=" << current_evaluation.compliance
+                      << " volume=" << current_volume_fraction()
+                      << " change=" << max_design_change << std::endl;
           completed_iterations = iteration + 1;
           if (checkpoint_enabled &&
               (completed_iterations % checkpoint.every_updates == 0 ||
@@ -5442,7 +5473,7 @@ namespace topd2
                                  const bool worst_case_loads,
                                  const std::string &objective_case,
                                  const std::optional<ElasticityKsMaximumStressConstraint2D> &
-                                   second_ks_stress_constraint, const bool oc_line_search)
+                                   second_ks_stress_constraint, const bool oc_line_search, const bool spectral_gradient)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 || young_modulus <= 0.0 ||
         poisson_ratio <= -1.0 || poisson_ratio >= 0.5 || volume_fraction <= 1e-3 ||
@@ -5666,7 +5697,7 @@ namespace topd2
                                                           report_maximum_von_mises_stress,
                                                           ks_stress_constraint,
                                                           worst_case_loads, objective_case,
-                                                          second_ks_stress_constraint, oc_line_search);
+                                                          second_ks_stress_constraint, oc_line_search, spectral_gradient);
 #else
         throw std::invalid_argument("CUDA optimization requested but unavailable");
 #endif
@@ -5705,7 +5736,7 @@ namespace topd2
                                                         report_maximum_von_mises_stress,
                                                         ks_stress_constraint,
                                                         worst_case_loads, objective_case,
-                                                        second_ks_stress_constraint, oc_line_search);
+                                                        second_ks_stress_constraint, oc_line_search, spectral_gradient);
   }
 
   void

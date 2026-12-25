@@ -7,6 +7,7 @@
 #include "../Optimizers/OptimizerUpdate.hpp"
 #include "../Optimizers/ConstrainedMovingAsymptotes.hpp"
 #include "../Optimizers/ProjectedKKT.hpp"
+#include "../Optimizers/SpectralVolumeStep.hpp"
 #include "../Solvers/LinearSolver.hpp"
 
 #include <Kokkos_Core.hpp>
@@ -43,6 +44,8 @@
 
 #include <array>
 #include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -986,10 +989,12 @@ namespace topd2
         gmsh_boundary_id_remapping = {},
       const HeatBoundaryFluxes2D &gmsh_boundary_fluxes = {},
       const std::vector<double> &initial_design = {},
-      const bool oc_line_search = false)
+      const bool oc_line_search = false, const bool spectral_gradient = false)
     {
       const auto model_setup_start = std::chrono::steady_clock::now();
       using MemorySpace = typename ExecutionSpace::memory_space;
+      if (spectral_gradient && (!oc_line_search || projection.enabled))
+        throw std::invalid_argument("spectral gradient requires unprojected OC line search");
       if (oc_line_search &&
           (optimizer_type != OptimizerType::optimality_criteria ||
            sensitivity_filter || !constraints.empty() ||
@@ -1400,6 +1405,7 @@ namespace topd2
       unsigned int completed_iterations = 0;
       result.stop_reason = iterations == 0 ? "fixed_density_reference" :
                                              "iteration_limit";
+      SpectralVolumeStep spectral_step;
       for (unsigned int iteration = 0; iteration < iterations; ++iteration)
         {
           if (projection.enabled)
@@ -1510,6 +1516,21 @@ namespace topd2
               minimum_density, 1.0,
               current_projection_beta, thresholds.dilated);
 
+          if (spectral_gradient)
+            {
+              const auto x = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design);
+              const auto g = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design_sensitivity);
+              const auto v = Kokkos::create_mirror_view_and_copy(Kokkos::HostSpace(), design_volume_gradient);
+              std::vector<double> xv(n_design), gv(n_design), vv(n_design);
+              for (unsigned int i = 0; i < n_design; ++i)
+                { xv[i] = x(i); gv[i] = g(i); vv[i] = v(i); }
+              const auto proposal_values = spectral_step.propose(
+                xv, gv, vv, optimizer_target_volume - current_volume_fraction() * domain_area, minimum_density, move_limit);
+              auto proposal_host = Kokkos::create_mirror_view(updated_design);
+              for (unsigned int i = 0; i < n_design; ++i) proposal_host(i) = proposal_values[i];
+              Kokkos::deep_copy(updated_design, proposal_host);
+            }
+          std::optional<decltype(current)> spectral_accepted;
           if (oc_line_search)
             {
               Kokkos::View<double *, MemorySpace> proposal("heat_oc_proposal", n_design);
@@ -1547,9 +1568,10 @@ namespace topd2
                     continue;
                   linear_solve_optimization_iteration = iteration + 1;
                   linear_solve_phase = "oc_line_search_candidate";
-                  const auto evaluated = evaluate_full_design(expand_active_design(candidate));
+                  auto evaluated = evaluate_full_design(expand_active_design(candidate));
                   if (evaluated.objective <= current.objective + 1e-4 * slope)
                     {
+                      if (spectral_gradient) spectral_accepted = std::move(evaluated);
                       accepted = true;
                       break;
                     }
@@ -1580,7 +1602,10 @@ namespace topd2
           current_regularization = regularization_at_iteration(regularization, iteration + 1);
           linear_solve_optimization_iteration = iteration + 1;
           linear_solve_phase = "updated_design";
-          current = evaluate_timed_design();
+          if (spectral_accepted)
+            current = std::move(*spectral_accepted);
+          else
+            current = evaluate_timed_design();
           result.history.push_back({iteration + 1,
                                     current.objective,
                                     current_volume_fraction(),
@@ -1594,6 +1619,12 @@ namespace topd2
                                     current.state_solve_diagnostics,
                                     current.adjoint_solve_diagnostics,
                                     current.has_adjoint_solve});
+          if (spectral_gradient && std::getenv("TOPD2_SPECTRAL_PROGRESS") &&
+              (iteration + 1) % 25 == 0)
+            std::cerr << "spectral_progress update=" << iteration + 1
+                      << " objective=" << current.objective
+                      << " volume=" << current_volume_fraction()
+                      << " change=" << max_design_change << std::endl;
           completed_iterations = iteration + 1;
           bool stationarity_passed = true;
           if (oc_line_search && change_tolerance > 0.0 &&
@@ -3162,7 +3193,7 @@ namespace topd2
     const std::vector<std::pair<unsigned int, unsigned int>> &
       gmsh_boundary_id_remapping,
     const HeatBoundaryFluxes2D &gmsh_boundary_fluxes,
-    const std::vector<double> &initial_design, const bool oc_line_search)
+    const std::vector<double> &initial_design, const bool oc_line_search, const bool spectral_gradient)
   {
     if (subdivisions_x == 0 || subdivisions_y == 0 ||
         !(std::isfinite(solid_conductivity) && solid_conductivity > 0.0) ||
@@ -3232,7 +3263,7 @@ namespace topd2
                                                    gmsh_mesh_file,
                                                    gmsh_boundary_id_remapping,
                                                    gmsh_boundary_fluxes,
-                                                   initial_design, oc_line_search);
+                                                   initial_design, oc_line_search, spectral_gradient);
 #else
         throw std::invalid_argument("CUDA heat optimization requested but unavailable");
 #endif
@@ -3275,7 +3306,7 @@ namespace topd2
                                                  gmsh_mesh_file,
                                                  gmsh_boundary_id_remapping,
                                                  gmsh_boundary_fluxes,
-                                                 initial_design, oc_line_search);
+                                                 initial_design, oc_line_search, spectral_gradient);
   }
 
   HeatOptimizationResult optimize_heat_mean_temperature(

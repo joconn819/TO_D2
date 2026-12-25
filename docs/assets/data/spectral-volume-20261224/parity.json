@@ -1,0 +1,16 @@
+{
+  "elasticity-two-field-simp-spectral-search-80x40": {
+    "maximum_design_difference": 0.2989116832127987,
+    "rms_design_difference": 0.014133681430997566,
+    "relative_objective_difference": 1.2572610278499283e-05,
+    "serial_stationarity": 0.00030045314801159517,
+    "cuda_stationarity": 0.0007733765764318806
+  },
+  "heat-two-field-simp-spectral-search-80x80": {
+    "maximum_design_difference": 0.00018073598093570897,
+    "rms_design_difference": 1.3811903964746633e-05,
+    "relative_objective_difference": 5.5735816501983314e-08,
+    "serial_stationarity": 0.0018587720018476764,
+    "cuda_stationarity": 0.0018584942004849295
+  }
+}
