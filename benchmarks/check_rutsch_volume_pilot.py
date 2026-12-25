@@ -53,7 +53,9 @@ def check(path):
         contribution = convolve(solid.astype(float), kernel/kernel.sum(), mode="constant")
         filtered += contribution[origins[:, 1]+reach, origins[:, 0]+reach]
     beta = result["history"][-1]["beta"]
-    rho = 1e-9+(1.-1e-9)*(np.tanh(beta/2)+np.tanh(beta*(filtered-.5)))/(2*np.tanh(beta/2))
+    rho = (np.tanh(beta/2)+np.tanh(beta*(filtered-.5)))/(2*np.tanh(beta/2))
+    if result.get("projection") != "source_inverse":
+        rho = 1e-9+(1.-1e-9)*rho
     _, _, b, d, stiffness = element_operators((1/n, 1/n), .3)
     floor = result.get("stiffness_floor", 0.)
     modulus = 1e5*(floor+(1.-floor)*rho**3)

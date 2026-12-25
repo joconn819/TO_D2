@@ -1,5 +1,7 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 8.A.2 conservative KS screen.** The [100-evaluation screen](benchmarks/rutsch-l-bracket-source-crosswalk.md#conservative-ks-augmented-lagrangian-screen) produces a feasible field at volume 0.282338 and projected stationarity 0.7644. Independent state and derivative checks pass. The earlier local screen remains better at 0.271372. Source padding and stationarity remain unqualified.
+
 **December 25 checkpoint — 2.C.3 half-move transfer.** The [bounded spectral screen](benchmarks/projected-spectral-phase-3d.md#half-move-transfer-screen) reaches stationarity 0.05626 and change 0.03552 at 60 updates. Independent objective and residual checks pass. The earlier 0.1 move transfer remains closer to the combined gate. No cap was extended.
 
 **December 25 verification — scoped Gmsh loads.** Serialized Serial and CUDA builds pass. The full suites pass 365/365 and 602/602 tests with the reference Python dependencies and `HWLOC_COMPONENTS=-gl`. Independent SciPy Q1 reassembly agrees within 3.5e−12 relative. The [published result](benchmarks/gmsh-scoped-stress-displacement.md) includes load-isolation and bound-sensitivity checks. Pages deployment succeeded for commit 1032721a.

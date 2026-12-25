@@ -775,3 +775,34 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 build/reference-venv/bin/python benchmarks/rutsch_source_projection_sdm.py \
   --grid 200 --output /tmp/source-projection-sdm.json
 ```
+
+## Conservative KS augmented-Lagrangian screen
+
+The [alternative screen](rutsch_source_ks_al.py) uses two conservative
+log-sum-exp constraints with parameter 2000 and separate adjoints. Every
+evaluation also checks the original local inequalities. It starts from the
+restored field, uses the active-normalized filter and source inverse
+projection at beta 5, and reserves the last 20 of 100 evaluations for
+feasible segment restoration. This fixed-projection screen does not
+reproduce the source continuation or establish the source padding rule.
+
+The best checked feasible field has volume 0.282338, stress utilization
+0.999427 and displacement utilization 0.979290. Independent reassembly
+agrees within 2.07e−12 and the state residual is 2.17e−11. The projected
+stationarity estimate is 0.7644. The earlier local screen reaches volume
+0.271372, so this screen does not improve the best feasible volume or
+qualify stationarity. The KS derivative check has relative error 6.37e−8.
+
+[Design](../docs/assets/data/rutsch-ks-al-20261225/design.json)
+· [State audit](../docs/assets/data/rutsch-ks-al-20261225/state-audit.json)
+· [KKT audit](../docs/assets/data/rutsch-ks-al-20261225/kkt.json)
+
+```sh
+ulimit -v 4194304
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+PY=build/reference-venv/bin/python
+$PY benchmarks/rutsch_source_ks_al.py --check-gradient
+$PY benchmarks/rutsch_source_ks_al.py docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json --output /tmp/ks-al.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/ks-al.json
+$PY benchmarks/check_rutsch_local_kkt.py /tmp/ks-al.json --output /tmp/ks-kkt.json
+```

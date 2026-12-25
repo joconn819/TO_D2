@@ -1,0 +1,20 @@
+{
+  "volume": 0.28233811608337744,
+  "stress_utilization": 0.9994268963340454,
+  "displacement_utilization": 0.9792901534706454,
+  "constrained_families": [
+    "stress",
+    "displacement"
+  ],
+  "active_tolerance": 0.001,
+  "stress_candidates": 1,
+  "displacement_candidates": 0,
+  "objective_gradient_scale": 9.744674007405194e-05,
+  "projected_stationarity": 0.7644147315498021,
+  "complementarity": 0.004725466609897265,
+  "maximum_violation": 0.0,
+  "directional_relative_error": 2.306859056555588e-07,
+  "fitted_multipliers": [
+    8.245395886668858
+  ]
+}

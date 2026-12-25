@@ -20,13 +20,20 @@ def run(path, active_tolerance=1e-3):
         raise ValueError("requires an exact-stiffness 200-grid beta-5 field")
     pilot = Pilot(200, 0., data["padding"], data.get("stress_limit", 70.),
                   data.get("displacement_limit", .003))
+    source_inverse = data.get("projection") == "source_inverse"
+    lower = 1e-9
+    if source_inverse:
+        from rutsch_source_projection_sdm import SourceProjectionPilot, design_minimum
+        pilot = SourceProjectionPilot(200)
+        lower = design_minimum(5.)
     x = np.asarray(data["design"], dtype=float)
     if x.shape != (pilot.ns,) or np.any(~np.isfinite(x)) or np.any(x < 1e-9) or np.any(x > 1.):
         raise ValueError("invalid design")
     m = pilot.model
     t = np.tanh(5*(pilot.filter @ x+pilot.filter_offset-.5))
-    rho = 1e-9+(1.-1e-9)*(np.tanh(2.5)+t)/(2*np.tanh(2.5))
-    dr = (1.-1e-9)*5*(1-t*t)/(2*np.tanh(2.5))
+    factor = 1. if source_inverse else 1.-1e-9
+    rho = (1.-factor)+factor*(np.tanh(2.5)+t)/(2*np.tanh(2.5))
+    dr = factor*5*(1-t*t)/(2*np.tanh(2.5))
     stiffness = pilot.young*rho**3
     matrix = coo_matrix(((stiffness[:, None, None]*pilot.unit).ravel(),
                          (m.rows, m.cols)), shape=(m.size,)*2).tocsc()
@@ -72,10 +79,10 @@ def run(path, active_tolerance=1e-3):
     scaled_g = g/column_scale
     def residual(z):
         lag = objective+scaled_jac @ z
-        return np.r_[x-np.clip(x-lag, 1e-9, 1.), z*scaled_g]
+        return np.r_[x-np.clip(x-lag, lower, 1.), z*scaled_g]
     def derivative(z):
         lag = objective+scaled_jac @ z
-        interior = (x-lag > 1e-9) & (x-lag < 1.)
+        interior = (x-lag > lower) & (x-lag < 1.)
         return np.vstack((interior[:, None]*scaled_jac, np.diag(scaled_g)))
     if count:
         fit = least_squares(residual, np.full(count, .01), jac=derivative, bounds=(0., np.inf),
