@@ -1,0 +1,11 @@
+{
+  "iterations": 20,
+  "stop_reason": "iteration_limit",
+  "initial_objective": 31.013965224863085,
+  "final_objective": 3.020203008771463,
+  "solves": 23,
+  "max_linear_iterations": 32,
+  "max_true_residual": 4.915129698230535e-09,
+  "max_volume_error": 8.867351297681125e-13,
+  "final_change": 0.10000000000000003
+}

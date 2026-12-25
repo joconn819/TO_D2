@@ -18,6 +18,9 @@ tasks are 2.C.3 and 8.A.2.
   3,000-iteration cap. Native failure diagnostics now report true residuals;
   the current native probe stops at 0.41596 against 5e−9. The fixed 2D canonical
   elasticity and heat fields now pass independent stationarity audits.
+  The [native CGMG alternative](benchmarks/c3-cgmg-alternative-2d.md)
+  completes the matched 20-update case within 32 linear iterations and
+  5e−9 true residual. Its final design change remains 0.1.
   A new validated algorithm or changed authorized budget is needed for
   the failed paths. Preserve the existing run stops.
 - **8.A.2** retains the [source-grid bracket](benchmarks/rutsch-l-bracket-source-crosswalk.md)
