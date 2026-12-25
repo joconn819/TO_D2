@@ -131,8 +131,9 @@ def bound(coef, lengths, a, b, zrange=None, spans=8, traction=-1.):
                 cuts = sorted({yl, yh, *(v for edge in (a, b) for sign in (-1, 1)
                                         if yl < (v := edge+sign*c*s) < yh)})
                 total = np.zeros(1+len(indices))
-                # Degree-six stress times cubic spline needs 5-point Gauss.
-                p, w = np.polynomial.legendre.leggauss(5)
+                # The squared degree-six base stress requires seven points.
+                # This also integrates the stress/spline cross term exactly.
+                p, w = np.polynomial.legendre.leggauss(7)
                 for lo, hi in zip(cuts, cuts[1:]):
                     y = (lo+hi)/2+(hi-lo)*p/2
                     sigma = stress(s, y, a, b, c, traction, dim)

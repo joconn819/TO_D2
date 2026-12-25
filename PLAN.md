@@ -10,8 +10,8 @@ independent response checks. See the [3D scoped constraints](benchmarks/scoped-s
 assembly reproduces the 16-span result and extends the fixed-field
 clipped-load stress reconstruction to 32 spans. The numerical upper
 estimate decreases from 0.70114 to 0.57779, with a 0.23856 coarse
-lower bound. Integration partition sensitivity remains and no general
-continuum certificate follows. See the [bound study](benchmarks/clipped-traction-bound.md).
+lower bound. Seven-point quadrature removes the earlier partition sensitivity in the
+base energy. No general continuum certificate follows. See the [bound study](benchmarks/clipped-traction-bound.md).
 
 **December 25 checkpoint — 2.D.3 prismatic optimized ladder.** The
 [3D quasi-Newton ladder](benchmarks/prismatic-cantilever-3d.md#quasi-newton-optimized-ladder)

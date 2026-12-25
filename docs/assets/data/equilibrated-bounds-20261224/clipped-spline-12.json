@@ -1,12 +1,12 @@
 {
   "compliance_lower": 0.2385597301374687,
-  "stress_upper": 0.7335094514389535,
-  "base_stress_upper": 16.209162748108593,
-  "quadrature_error_estimate": 1.5940128720202547e-11,
-  "energy_error_upper": 0.49494972130148485,
+  "stress_upper": 0.7335141792051445,
+  "base_stress_upper": 16.20916747587478,
+  "quadrature_error_estimate": 1.594012873135076e-11,
+  "energy_error_upper": 0.49495444906767583,
   "residual": 5.269318031521973e-14,
   "resultant": -0.03999999999999998,
   "spans": 12,
   "basis_size": 143,
-  "stationarity": 1.1835927486456756e-15
+  "stationarity": 1.4466823955336502e-15
 }
