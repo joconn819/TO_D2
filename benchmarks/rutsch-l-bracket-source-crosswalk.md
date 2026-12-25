@@ -571,3 +571,34 @@ infeasibility. The screen therefore supplies no final-source comparison.
 $PY benchmarks/rutsch_source_sdm.py --continuation --output /tmp/source-sdm-continuation.json
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-sdm-continuation.json
 ```
+
+### Initial density and padding conventions
+
+The [source paper](https://publikationen.bibliothek.kit.edu/1000180149/157899948)
+lists uniform initial physical density 1 in Table 3. Its Figure 3 draws
+the dashed padding boundary inside the L outline. This supports checking
+the interior stress-exclusion strip separately from the filter extension.
+The figure alone does not specify the values used outside the domain.
+
+The [initial-density check](../benchmarks/check_rutsch_initial_padding.py)
+shows that active-cell normalization preserves uniform density 1 to roundoff.
+With zero exterior, the 200² minimum is 0.43651 and the mean is 0.98624
+at beta 0.1. This discrepancy makes zero exterior a poor match to the
+stated uniform initialization. It does not prove the authors used active
+normalization.
+
+A matched active-normalized continuation screen stops at 100 evaluations
+and 91 updates, with volume 0.17968, stress utilization 3.39973 and
+displacement utilization 3.42403. Independent reassembly agrees within
+3.46e−12 relative and confirms infeasibility. The source's final stage
+remains beyond the screen budget.
+
+[Initialization evidence](../docs/assets/data/rutsch-source-exact-20261225/source-initial-padding.json)
+· [Active field](../docs/assets/data/rutsch-source-exact-20261225/source-sdm-active.json)
+· [Independent audit](../docs/assets/data/rutsch-source-exact-20261225/source-sdm-active-audit.json)
+
+```sh
+$PY benchmarks/check_rutsch_initial_padding.py --output /tmp/initial-padding.json
+$PY benchmarks/rutsch_source_sdm.py --continuation --padding active --output /tmp/active.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/active.json
+```

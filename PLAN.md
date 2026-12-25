@@ -41,6 +41,13 @@ energy and gradient gates. These task completions do not establish general
 continuum or optimized-topology convergence. Those research questions
 remain open. Tasks 2.C.3 and 8.A.2 retain the qualification limits below.
 
+**December 25 checkpoint — 8.A.2 initialization and padding.**
+The source specifies uniform physical density 1 initially. Active
+normalization preserves it; zero exterior gives a minimum of 0.43651 on
+the 200² grid. The [active continuation](benchmarks/rutsch-l-bracket-source-crosswalk.md#initial-density-and-padding-conventions)
+still violates both constraints at the 100-evaluation cap. The source's
+exterior filter values and final-stage optimization remain unverified.
+
 **December 25 checkpoint — 2.C.3 CG diagnostics.**
 Assembled and matrix-free failed solves now report the recomputed true
 residual and still reject incomplete solutions. CPU and CUDA-enabled

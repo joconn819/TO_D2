@@ -101,8 +101,8 @@ def source_schedule(stage):
     return .1*(5./.1)**fraction, .01*(1e4/.01)**fraction
 
 
-def run_continuation(stress_only):
-    pilot = Pilot(200, 0., "zero_exterior")
+def run_continuation(stress_only, padding="zero_exterior"):
+    pilot = Pilot(200, 0., padding)
     x = np.ones(pilot.ns)
     multipliers = np.zeros(pilot.nstress+pilot.nd)
     delta = np.full(pilot.ns, .1)
@@ -148,7 +148,7 @@ def run_continuation(stress_only):
     _, _, metrics = pilot.evaluate(x, beta, multipliers, penalties, False)
     evaluations += 1
     history.append(dict(update=completed, beta=beta, penalty=penalty, **metrics))
-    return dict(grid=[200, 200], stiffness_floor=0., padding="zero_exterior",
+    return dict(grid=[200, 200], stiffness_floor=0., padding=padding,
                 method="local_al_continuation_sdm", constrained_families=(
                     ["stress"] if stress_only else ["stress", "displacement"]),
                 evaluation_cap=100, evaluations=evaluations, stop_reason="evaluation_limit",
@@ -159,10 +159,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("seed", type=Path, nargs="?")
     parser.add_argument("--continuation", action="store_true")
+    parser.add_argument("--padding", choices=("active", "zero_exterior"), default="zero_exterior")
     parser.add_argument("--stress-only", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.continuation == (args.seed is not None):
         parser.error("choose either a seed or --continuation")
-    result = run_continuation(args.stress_only) if args.continuation else run(args.seed, args.stress_only)
+    if not args.continuation and args.padding != "zero_exterior":
+        parser.error("--padding applies to the uniform-start continuation")
+    result = run_continuation(args.stress_only, args.padding) if args.continuation else run(args.seed, args.stress_only)
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False)+"\n")

@@ -1,0 +1,76 @@
+[
+  {
+    "grid": 80,
+    "conventions": {
+      "active": {
+        "filter_row_sum_min": 0.9999999999999998,
+        "filter_row_sum_max": 1.0000000000000002,
+        "projected_density": {
+          "0.1": {
+            "minimum": 0.9999999999999998,
+            "maximum": 1.0000000000000004,
+            "mean": 1.0
+          },
+          "5.0": {
+            "minimum": 1.0,
+            "maximum": 1.0,
+            "mean": 1.0
+          }
+        }
+      },
+      "zero_exterior": {
+        "filter_row_sum_min": 0.799999999999997,
+        "filter_row_sum_max": 1.000000000000005,
+        "projected_density": {
+          "0.1": {
+            "minimum": 0.8001599159707727,
+            "maximum": 1.0000000000000053,
+            "mean": 0.9921967699277221
+          },
+          "5.0": {
+            "minimum": 0.9587143402554882,
+            "maximum": 1.0000000000000004,
+            "mean": 0.9990832841913646
+          }
+        }
+      }
+    }
+  },
+  {
+    "grid": 200,
+    "conventions": {
+      "active": {
+        "filter_row_sum_min": 0.9999999999999993,
+        "filter_row_sum_max": 1.0000000000000007,
+        "projected_density": {
+          "0.1": {
+            "minimum": 0.9999999999999993,
+            "maximum": 1.0000000000000009,
+            "mean": 1.0
+          },
+          "5.0": {
+            "minimum": 1.0,
+            "maximum": 1.0,
+            "mean": 1.0
+          }
+        }
+      },
+      "zero_exterior": {
+        "filter_row_sum_min": 0.43656124094904286,
+        "filter_row_sum_max": 1.0000000000000084,
+        "projected_density": {
+          "0.1": {
+            "minimum": 0.43650923641010103,
+            "maximum": 1.0000000000000087,
+            "mean": 0.9862357451446327
+          },
+          "5.0": {
+            "minimum": 0.34443397193742215,
+            "maximum": 1.0000000000000007,
+            "mean": 0.9944200644841882
+          }
+        }
+      }
+    }
+  }
+]
