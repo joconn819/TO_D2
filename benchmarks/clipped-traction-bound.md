@@ -40,12 +40,14 @@ The reported quadrature error is a numerical estimate.
 The archived 12×6×6 prismatic final density gives a Q1 lower bound
 of 0.23855973, matching the independent archived response. The corrected
 stress upper bound is 4.08128 at degree two, down from 16.20917 for the base
-field. Degree four reduces it to 2.00702. The bound is still loose and cannot establish
+field. Degree four reduces it to 2.00702 and degree six to 1.24849.
+The bound is still loose and cannot establish
 mesh convergence or qualify a stress constraint. Improving the stress
 reconstruction remains open.
 
 [Degree-two results](../docs/assets/data/equilibrated-bounds-20261224/clipped-traction.json)
 · [Degree-four results](../docs/assets/data/equilibrated-bounds-20261224/clipped-traction-degree4.json)
+· [Degree-six results](../docs/assets/data/equilibrated-bounds-20261224/clipped-traction-degree6.json)
 
 ```sh
 ulimit -v 4194304
@@ -53,4 +55,5 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
   benchmarks/clipped_traction_bound.py --output /tmp/clipped-traction.json
 ```
 
-Use `--degree 4` for the higher-degree correction.
+Use `--degree 4` or `--degree 6` for higher-degree corrections. The script
+uses shifted Legendre polynomials to span the Airy space.

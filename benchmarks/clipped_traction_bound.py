@@ -7,15 +7,24 @@ from itertools import product
 import sys
 
 import numpy as np
+from numpy.polynomial import Legendre, Polynomial
 from scipy.integrate import quad, quad_vec
 from scipy.sparse.linalg import spsolve
 
 from adaptive_optimized_ladder import ROOT
-from elastic_equilibrated_bound import airy_basis, stress_fields
+from elastic_equilibrated_bound import stress_fields
 from patch_indicator_reference import assemble, operators
 
 sys.path.insert(0, str(ROOT/"realization"))
 from density_grid_3d import read_vtu_density_3d
+
+
+def airy_basis(degree):
+    x = Polynomial([0., 1.])
+    polynomials = [Legendre.basis(i, domain=[0., 1.]).convert(kind=Polynomial)
+                   for i in range(degree+1)]
+    return [((1-x)**2*p, x**2*(1-x)**2*q)
+            for p in polynomials for q in polynomials]
 
 
 def kernel(z):
@@ -127,7 +136,7 @@ def bound(coef, lengths, a, b, zrange=None, traction=-1., degree=2):
         inv = np.sum(overlap[:, None, None]/coef, axis=0)
     dx, dy = length/nx, height/ny
     gp, gw = np.polynomial.legendre.leggauss(8)
-    basis = airy_basis(degree, length, height)
+    basis = airy_basis(degree)
     m = len(basis)
     integrals = np.zeros(1+m+m*m)
     error = 0.
@@ -201,6 +210,6 @@ def run(degree):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--degree", type=int, choices=range(5), default=2)
+    parser.add_argument("--degree", type=int, choices=range(7), default=2)
     args = parser.parse_args()
     args.output.write_text(json.dumps(run(args.degree), indent=2, allow_nan=False)+"\n")

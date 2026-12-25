@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — degree-six clipped stress.** Shifted Legendre
+Airy enrichment reduces the [prismatic upper bound](benchmarks/clipped-traction-bound.md)
+to 1.24849. The lower bound remains 0.23856, so the bound still cannot
+certify convergence.
+
 **December 24 checkpoint — clipped stress enrichment.** Degree-four Airy
 corrections reduce the [prismatic compliance upper bound](benchmarks/clipped-traction-bound.md)
 from 4.08128 to 2.00702. The lower bound remains 0.23856. The gap
