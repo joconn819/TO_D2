@@ -27,6 +27,16 @@ the normalized interior box [0.25, 0.75] × [0.25, 0.75]. The bound covers
 that sampled region only. The model uses linear elasticity and does not
 assess compression buckling.
 
+## Related literature
+
+Rutsch, Fina and Freitag, [Structural topology optimization with simultaneous
+stress and displacement constraints considering multiple load cases](https://doi.org/10.1007/s00158-024-03954-0)
+(2025), study local stress and displacement constraints across load cases.
+Their L-shaped and two-span examples use a volume objective and an augmented
+Lagrangian treatment of local constraints. This cantilever uses a compliance
+objective, a regional KS stress measure and MMA. It is an internal verification
+example and does not reproduce their numerical results.
+
 ## Verification
 
 On the 8×4 Q1 grid, the 80-update Serial run gives compression compliance

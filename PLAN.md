@@ -1,5 +1,10 @@
 # TO_D2 development plan
 
+**December 24 checkpoint — scoped constraint literature.** The
+[separate-load report](benchmarks/scoped-compression-transverse.md) links
+Rutsch, Fina and Freitag (2025) and records the differences in objective,
+constraint treatment and geometry. The example remains an internal check.
+
 **December 24 checkpoint — independent constraint controls.** The
 [compression/transverse example](benchmarks/scoped-compression-transverse.md)
 now checks separate first-step bound relaxations on Serial and CUDA.
