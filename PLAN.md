@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 8.A.2 source-grid descent.** The
+[bounded constrained descent](benchmarks/rutsch-l-bracket-source-crosswalk.md#source-grid-constrained-descent)
+reduces the restored 200² source-grid volume to 0.28592 with both sampled
+constraints feasible. It reaches 100 evaluations and stationarity 0.8354.
+Source padding and optimization qualification remain open.
+
 **December 25 checkpoint — 8.A.2 exact stiffness.** The
 [source-grid pilot](benchmarks/rutsch-l-bracket-source-crosswalk.md#exact-stiffness-and-source-grid-pilot)
 runs at 200² with exact SIMP and an assumed zero-exterior filter.

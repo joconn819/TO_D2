@@ -401,3 +401,32 @@ $PY benchmarks/rutsch_separate_volume_reference.py --grid 40 \
 $PY benchmarks/rutsch_feasible_direction.py /tmp/exact-optimized.json \
   --output /tmp/exact-direction.json
 ```
+
+## Source-grid constrained descent
+
+A [bounded projected descent](rutsch_source_feasible.py) starts from the
+restored 200² field. It uses the same source load, exact stiffness and
+zero-exterior assumption. Conservative KS bounds with parameter 2000
+replace the individual constraints during descent. A separate audit checks
+the actual sampled maxima.
+
+| Method | Volume | Stress utilization | Displacement utilization |
+| --- | ---: | ---: | ---: |
+| Segment restoration | 0.288674 | 0.968872 | 0.999989 |
+| Projected descent | 0.286019 | 0.999648 | 0.999978 |
+| With trial correction | 0.285916 | 0.999925 | 0.999992 |
+
+Both descent runs reach their 100-evaluation limits. They accept 13 and 6
+updates respectively. The corrected run has projected stationarity
+0.8354 and complementarity 0.00239. Neither run establishes an optimum.
+The independent state reassembly agrees within 7.2e−12 relative.
+The corrected run uses 420,232 KiB peak RSS and 63.0 seconds.
+
+[Fields and audits](../docs/assets/data/rutsch-source-exact-20261225/)
+
+```sh
+$PY benchmarks/rutsch_source_feasible.py /tmp/source-restored-200.json \
+  --correction --output /tmp/source-corrected-200.json
+$PY benchmarks/check_rutsch_source_kkt.py /tmp/source-corrected-200.json \
+  --output /tmp/source-kkt-200.json
+```
