@@ -31,7 +31,8 @@ def validate_local_transfer_case(case):
                          {"vertical_traction", "clamp", "loaded"}),
                         (opt, {"iterations", "volume_fraction", "filter_radius", "move_limit"}),
                         (refinement, ({"schedule"} | (set(refinement) &
-                                      {"fixed_parents", "relative_energy_tolerance"})
+                                      {"fixed_parents", "relative_energy_tolerance",
+                                       "relative_gradient_tolerance"})
                                       if isinstance(refinement, dict) else {"schedule"})),
                         (outputs, {"directory"})):
         if not isinstance(value, dict) or set(value) != keys:
@@ -98,6 +99,10 @@ def validate_local_transfer_case(case):
             raise ValueError("adaptive_energy requires relative_energy_tolerance in (0, 1)")
     elif "relative_energy_tolerance" in refinement:
         raise ValueError("relative_energy_tolerance requires an adaptive_energy schedule")
+    if "relative_gradient_tolerance" in refinement:
+        gradient_tolerance = refinement["relative_gradient_tolerance"]
+        if not energy or not number(gradient_tolerance) or not 0 < gradient_tolerance < 1:
+            raise ValueError("relative_gradient_tolerance requires adaptive_energy and a value in (0, 1)")
     if not isinstance(outputs["directory"], str) or not outputs["directory"]:
         raise ValueError("invalid local heat output directory")
     return case
@@ -267,6 +272,7 @@ def run_local_transfer_case(case, args):
         order = sorted(range(count), key=lambda i: -scores[i])
         size = max(1, (count + (7 if three_d else 3)) // (8 if three_d else 4))
         tolerance = case["analysis_refinement"]["relative_energy_tolerance"]
+        gradient_tolerance = case["analysis_refinement"].get("relative_gradient_tolerance")
         trials = 0
         while True:
             trials += 1
@@ -278,10 +284,15 @@ def run_local_transfer_case(case, args):
             if error < -1e-8:
                 raise ValueError("nested compliance ordering failed")
             error = max(0., error)
-            if error <= tolerance:
-                return dict(values, relative_uniform_energy_error=error,
-                            uniform_reference_compliance=reference["compliance"],
-                            energy_trial_count=trials)
+            gradient_error = (max(abs(a-b) for a, b in zip(values["gradient"], reference["gradient"])) /
+                              max(1e-30, max(map(abs, reference["gradient"]))))
+            if error <= tolerance and (gradient_tolerance is None or gradient_error <= gradient_tolerance):
+                result = dict(values, relative_uniform_energy_error=error,
+                              uniform_reference_compliance=reference["compliance"],
+                              energy_trial_count=trials)
+                if gradient_tolerance is not None:
+                    result["relative_uniform_gradient_error"] = gradient_error
+                return result
             size = min(count, 2*size)
 
     def record(iteration, policy, values, change):
@@ -295,6 +306,8 @@ def run_local_transfer_case(case, args):
         if any(entry["policy"] == "adaptive_energy" for entry in schedule):
             for key in ("relative_uniform_energy_error", "uniform_reference_compliance", "energy_trial_count"):
                 row[key] = values.get(key, "")
+            if "relative_gradient_tolerance" in case["analysis_refinement"]:
+                row["relative_uniform_gradient_error"] = values.get("relative_uniform_gradient_error", "")
         return row
 
     def checkpoint_write(iteration):

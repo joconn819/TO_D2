@@ -105,3 +105,30 @@ python3 tools/topd2.py run cases/local-heat-fixed-patch.json --backend serial \
 The example supplies a fixed list directly. It does not automatically capture
 the previous adaptive iteration's selected parents. The history provides
 those indices for use in a subsequent case.
+
+## Uniform-gradient gate
+
+The optional `relative_gradient_tolerance` on an `adaptive_energy`
+schedule compares the filtered design gradient with the uniform Q1
+reference. It uses the infinity norm of the difference divided by the
+reference infinity norm. The selector doubles its ranked patch until both
+the energy and gradient tolerances pass. At full refinement it uses the
+uniform reference directly. The history records the gradient error when
+the option is enabled. This requires a uniform solve at each selection.
+
+The [six-update screen](../docs/assets/data/adaptive-gradient-gate-20261225.json)
+compares energy tolerance 0.05 with and without a gradient tolerance of
+0.02. Heat 2D grows from 44 to 81 analysis DoFs, and heat 3D grows
+from 242 to 488 against 729 uniform DoFs. Elasticity 2D already uses
+all 162 DoFs under the energy gate. Elasticity 3D grows from 741 to
+2,187, the uniform count. The gate limits the measured gradient error
+on this finite reference and does not certify continuum or optimized
+convergence. Serial and CUDA-build tests check selection, replay and
+invalid tolerances.
+
+```sh
+ulimit -v 4194304
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 build/reference-venv/bin/python \
+  benchmarks/adaptive_gradient_gate.py \
+  --executable build/repo-serial/projection-bin/topd2 --output /tmp/gradient-gate.json
+```

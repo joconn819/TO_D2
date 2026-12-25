@@ -67,6 +67,20 @@ def main(executable):
                         row = next(csv.DictReader(stream))
                     if int(row["energy_trial_count"]) < 2 or float(row["relative_uniform_energy_error"]) > .02:
                         raise ValueError("intermediate tolerance did not expand the patch")
+                config["analysis_refinement"]["relative_energy_tolerance"] = .9
+                config["analysis_refinement"]["relative_gradient_tolerance"] = 1e-10
+                case.write_text(json.dumps(config))
+                invoke("gradient", "--stop-after-iteration", 0)
+                with (root/"gradient"/(name+".csv")).open() as stream:
+                    row = next(csv.DictReader(stream))
+                if (float(row["relative_uniform_gradient_error"]) > 1e-10 or
+                        int(row["energy_trial_count"]) < 2):
+                    raise ValueError("gradient tolerance did not expand the patch")
+                config["analysis_refinement"]["relative_gradient_tolerance"] = 0
+                case.write_text(json.dumps(config))
+                if subprocess.run(command+["validate", str(case)], capture_output=True).returncode == 0:
+                    raise ValueError("invalid gradient tolerance accepted")
+                del config["analysis_refinement"]["relative_gradient_tolerance"]
                 config["analysis_refinement"]["relative_energy_tolerance"] = 0
                 case.write_text(json.dumps(config))
                 if subprocess.run(command+["validate", str(case)], capture_output=True).returncode == 0:

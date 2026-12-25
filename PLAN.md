@@ -1,5 +1,13 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 2.D.5 uniform-gradient gate.** The
+[gradient-gated selector](benchmarks/adaptive-frozen-selection.md#uniform-gradient-gate)
+now expands patches until energy and design-gradient errors meet their
+specified finite-uniform-reference tolerances. Serial and CUDA-build
+replay tests pass. The six-update screen shows that the tighter gradient
+gate can require full uniform refinement. Adaptive optimized and continuum
+convergence remain open.
+
 **December 25 checkpoint — 8.A.2 reciprocal screen.** The
 [bounded reciprocal approximation](benchmarks/rutsch-l-bracket-source-crosswalk.md#reciprocal-approximation-screen)
 reaches feasible volume 0.285295 on the 200² separate-load bracket.

@@ -1,0 +1,90 @@
+{
+  "heat-2d-energy": {
+    "updates": 6,
+    "selected_parents": 4,
+    "total_parents": 16,
+    "selected_dofs": 44,
+    "uniform_dofs": 81,
+    "uniform_compliance": 2.813283260452106,
+    "relative_energy_error": 0.031321971434160704,
+    "relative_gradient_error": 0.05175253677163144,
+    "trial_count": 1
+  },
+  "heat-2d-gradient": {
+    "updates": 6,
+    "selected_parents": 16,
+    "total_parents": 16,
+    "selected_dofs": 81,
+    "uniform_dofs": 81,
+    "uniform_compliance": 2.8165128699079096,
+    "relative_energy_error": 0.0,
+    "relative_gradient_error": 0.0,
+    "trial_count": 3
+  },
+  "heat-3d-energy": {
+    "updates": 6,
+    "selected_parents": 8,
+    "total_parents": 64,
+    "selected_dofs": 242,
+    "uniform_dofs": 729,
+    "uniform_compliance": 3.4678059287059426,
+    "relative_energy_error": 0.021202064601763323,
+    "relative_gradient_error": 0.04077214753469826,
+    "trial_count": 1
+  },
+  "heat-3d-gradient": {
+    "updates": 6,
+    "selected_parents": 32,
+    "total_parents": 64,
+    "selected_dofs": 488,
+    "uniform_dofs": 729,
+    "uniform_compliance": 3.4720478918241957,
+    "relative_energy_error": 0.007064322729119605,
+    "relative_gradient_error": 0.01034097910648034,
+    "trial_count": 3
+  },
+  "elasticity-2d-energy": {
+    "updates": 6,
+    "selected_parents": 16,
+    "total_parents": 16,
+    "selected_dofs": 162,
+    "uniform_dofs": 162,
+    "uniform_compliance": 418.3753561522075,
+    "relative_energy_error": 0.0,
+    "relative_gradient_error": 0.0,
+    "trial_count": 3
+  },
+  "elasticity-2d-gradient": {
+    "updates": 6,
+    "selected_parents": 16,
+    "total_parents": 16,
+    "selected_dofs": 162,
+    "uniform_dofs": 162,
+    "uniform_compliance": 416.7136688545545,
+    "relative_energy_error": 0.0,
+    "relative_gradient_error": 0.0,
+    "trial_count": 3
+  },
+  "elasticity-3d-energy": {
+    "updates": 6,
+    "selected_parents": 8,
+    "total_parents": 64,
+    "selected_dofs": 741,
+    "uniform_dofs": 2187,
+    "uniform_compliance": 95.82881754354914,
+    "relative_energy_error": 0.043786897281319306,
+    "relative_gradient_error": 0.06865154699066332,
+    "trial_count": 1
+  },
+  "elasticity-3d-gradient": {
+    "updates": 6,
+    "selected_parents": 64,
+    "total_parents": 64,
+    "selected_dofs": 2187,
+    "uniform_dofs": 2187,
+    "uniform_compliance": 95.94397352316896,
+    "relative_energy_error": 0.0,
+    "relative_gradient_error": 0.0,
+    "trial_count": 4
+  }
+}
