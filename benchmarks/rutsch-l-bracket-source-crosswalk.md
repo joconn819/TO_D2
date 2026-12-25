@@ -602,3 +602,27 @@ $PY benchmarks/check_rutsch_initial_padding.py --output /tmp/initial-padding.jso
 $PY benchmarks/rutsch_source_sdm.py --continuation --padding active --output /tmp/active.json
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/active.json
 ```
+
+## Local feasible descent with active padding
+
+A bounded local linearization screen keeps individual stress and displacement
+inequalities and solves a bounded quadratic subproblem with dual polishing.
+The active-padding run with second-order correction reaches volume 0.2742924
+in 62 state evaluations. Both utilizations are within 1e-8 of one. Independent
+assembly agrees within 7.12e-12 relative. The run stops with no feasible
+descent found. The projected stationarity estimate is 0.8414, with
+complementarity 0.00128 and directional derivative error 7.65e-7.
+This does not qualify the published volume or establish the source padding
+rule. The 100-evaluation limit remains in force.
+
+[Design and history](../docs/assets/data/rutsch-source-exact-20261225/source-local-active.json)
+· [Independent state audit](../docs/assets/data/rutsch-source-exact-20261225/source-local-active-audit.json)
+· [Local KKT estimate](../docs/assets/data/rutsch-source-exact-20261225/source-local-active-kkt.json)
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+PY=build/reference-venv/bin/python
+$PY benchmarks/rutsch_source_local_descent.py docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json --padding active --correction --output /tmp/local-active.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/local-active.json
+$PY benchmarks/check_rutsch_local_kkt.py /tmp/local-active.json --output /tmp/local-active-kkt.json
+```

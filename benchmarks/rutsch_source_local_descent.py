@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Bounded feasible descent using individual source-bracket constraints."""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.optimize import brentq, minimize
+
+from rutsch_local_linearization import linearize
+from rutsch_volume_al_pilot import Pilot
+
+
+def polish_dual(gradient, jac, target, lo, hi, initial):
+    """Coordinate minimization of the bounded quadratic subproblem dual."""
+    lam = np.maximum(0., initial.copy())
+    lag = gradient+lam @ jac
+    for _ in range(12):
+        residual = jac @ np.clip(-lag, lo, hi)-target
+        error = np.where(lam > 1e-12, abs(residual), np.maximum(residual, 0.))
+        if np.max(error) <= 1e-8:
+            break
+        # Correct the most violated dual coordinates first.
+        for i in np.argsort(error)[::-1]:
+            row = jac[i]
+            base = lag-lam[i]*row
+            def residual_at(value):
+                return float(row @ np.clip(-base-value*row, lo, hi)-target[i])
+            if residual_at(0.) <= 0.:
+                value = 0.
+            else:
+                upper = max(1., lam[i])
+                while residual_at(upper) > 0. and upper < 1e12:
+                    upper *= 2.
+                if residual_at(upper) > 0.:
+                    continue
+                value = brentq(residual_at, 0., upper, xtol=1e-12)
+            lag = base+value*row
+            lam[i] = value
+    return lam
+
+
+def run(seed, stress_only=False, correction=False, padding="zero_exterior"):
+    data = json.loads(seed.read_text())
+    if data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or data["padding"] not in ("active", "zero_exterior"):
+        raise ValueError("requires an exact-stiffness source seed")
+    pilot = Pilot(200, 0., padding)
+    x = np.asarray(data["design"], dtype=float)
+    if x.shape != (pilot.ns,) or np.any(~np.isfinite(x)) or np.any(x < 1e-9) or np.any(x > 1.):
+        raise ValueError("invalid seed")
+    penalties = np.ones(pilot.nstress+pilot.nd)
+    multipliers = np.zeros_like(penalties)
+    evaluations = 0
+    history = []
+    attempts = []
+    reason = "evaluation_limit"
+
+    def evaluate(y):
+        nonlocal evaluations
+        if evaluations >= 100:
+            raise RuntimeError("evaluation limit")
+        evaluations += 1
+        _, g, metrics = pilot.evaluate(y, 5., multipliers, penalties, False)
+        return g[:pilot.nstress] if stress_only else g, metrics
+
+    g, metrics = evaluate(x)
+    restoration_fraction = 0.
+    if np.max(g) > 0.:
+        # Recheck the seed under the selected filter and count restoration
+        # evaluations against the same budget as descent.
+        base = x.copy()
+        low, high = 0., 1.
+        solid_g, solid_metrics = evaluate(np.ones_like(x))
+        if np.max(solid_g) > 0.:
+            raise ValueError("solid anchor is infeasible")
+        x, g, metrics = np.ones_like(x), solid_g, solid_metrics
+        for _ in range(12):
+            alpha = (low+high)/2
+            trial = base+alpha*(1.-base)
+            trial_g, trial_metrics = evaluate(trial)
+            if np.max(trial_g) <= 0.:
+                high, x, g, metrics = alpha, trial, trial_g, trial_metrics
+            else:
+                low = alpha
+        restoration_fraction = high
+    history.append(dict(beta=5., evaluation=evaluations, **metrics))
+    for iteration in range(60):
+        if evaluations >= 99:
+            break
+        obj, jac, selected, metrics = linearize(pilot, x, .01, stress_only)
+        evaluations += 1
+        objective_scale = max(np.max(abs(obj)), 1e-30)
+        obj /= objective_scale
+        scales = np.maximum(np.max(abs(jac), axis=1), 1e-30) if len(jac) else np.empty(0)
+        jac = jac/scales[:, None]
+        accepted = False
+        for move in (.02, .005, .001, .0002, .00005):
+            lo, hi = np.maximum(1e-9-x, -move), np.minimum(1.-x, move)
+            target = (-max(1e-8, .1*move**2)-selected)/scales
+            def dual(lam):
+                d = np.clip(-obj-lam @ jac, lo, hi)
+                return -float(obj @ d+.5*(d @ d)+lam @ (jac @ d-target)), -(jac @ d-target)
+            if len(jac):
+                fit = minimize(dual, np.zeros(len(jac)), jac=True, method="L-BFGS-B",
+                               bounds=[(0., None)]*len(jac),
+                               options=dict(maxiter=150, ftol=1e-14, gtol=1e-9))
+                lam = fit.x
+                direction = np.clip(-obj-lam @ jac, lo, hi)
+                if np.max(jac @ direction-target) > 1e-7:
+                    lam = polish_dual(obj, jac, target, lo, hi, lam)
+                    direction = np.clip(-obj-lam @ jac, lo, hi)
+                linear_error = float(np.max(jac @ direction-target))
+                if linear_error > 1e-7:
+                    attempts.append(dict(iteration=iteration, move=move, linear_error=linear_error,
+                                         reason="linear_infeasibility"))
+                    continue
+            else:
+                direction = np.clip(-obj, lo, hi)
+            slope = float(obj @ direction)
+            if slope >= -1e-12:
+                attempts.append(dict(iteration=iteration, move=move, slope=slope, reason="no_descent"))
+                continue
+            for power in range(8):
+                if evaluations >= 100:
+                    break
+                step = .5**power
+                trial = x+step*direction
+                trial_g, trial_metrics = evaluate(trial)
+                if correction:
+                    for _ in range(2):
+                        if np.max(trial_g) <= 0. or evaluations >= 99:
+                            break
+                        _, cj, cv, _ = linearize(pilot, trial, .01, stress_only)
+                        evaluations += 1
+                        cs = np.maximum(np.max(abs(cj), axis=1), 1e-30)
+                        cj = cj/cs[:, None]
+                        ct = (-1e-8-cv)/cs
+                        clo, chi = 1e-9-trial, 1.-trial
+                        def correction_dual(lam):
+                            delta = np.clip(-lam @ cj, clo, chi)
+                            return -float(.5*(delta @ delta)+lam @ (cj @ delta-ct)), -(cj @ delta-ct)
+                        fit = minimize(correction_dual, np.zeros(len(cj)), jac=True,
+                            method="L-BFGS-B", bounds=[(0., None)]*len(cj),
+                            options=dict(maxiter=150, ftol=1e-14, gtol=1e-9))
+                        lam = polish_dual(np.zeros_like(x), cj, ct, clo, chi, fit.x)
+                        trial = np.clip(trial+np.clip(-lam @ cj, clo, chi), 1e-9, 1.)
+                        trial_g, trial_metrics = evaluate(trial)
+                actual_slope = float(obj @ (trial-x))
+                if np.max(trial_g) <= 0. and actual_slope < 0. and trial_metrics["volume"] <= metrics["volume"]+1e-4*actual_slope*objective_scale:
+                    x, g, metrics = trial, trial_g, trial_metrics
+                    history.append(dict(beta=5., evaluation=evaluations, step=step, **metrics))
+                    accepted = True
+                    break
+            if not accepted:
+                attempts.append(dict(iteration=iteration, move=move, reason="line_search_failed"))
+            if accepted or evaluations >= 100:
+                break
+        if not accepted:
+            reason = "evaluation_limit" if evaluations >= 100 else "no_feasible_descent"
+            break
+    return dict(grid=[200, 200], stiffness_floor=0., padding=padding,
+                restoration_fraction=restoration_fraction,
+                method="local_linearized_feasible_descent", second_order_correction=correction,
+                constrained_families=(
+                    ["stress"] if stress_only else ["stress", "displacement"]),
+                evaluation_cap=100, evaluations=evaluations, stop_reason=reason,
+                seed=str(seed), history=history, attempts=attempts, design=x.tolist(), **metrics)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("seed", type=Path)
+    parser.add_argument("--stress-only", action="store_true")
+    parser.add_argument("--correction", action="store_true")
+    parser.add_argument("--padding", choices=("active", "zero_exterior"), default="zero_exterior")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    args.output.write_text(json.dumps(run(args.seed, args.stress_only, args.correction, args.padding), indent=2, allow_nan=False)+"\n")

@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Audit local stress and displacement KKT conditions on a source-grid field."""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.optimize import least_squares
+from scipy.sparse import coo_matrix
+from scipy.sparse.linalg import splu
+
+from l_bracket_stress_reference import von_mises
+from rutsch_volume_al_pilot import Pilot
+
+
+def run(path, active_tolerance=1e-3):
+    data = json.loads(path.read_text())
+    if (data["grid"] != [200, 200] or data["stiffness_floor"] != 0. or
+            data["history"][-1]["beta"] != 5.):
+        raise ValueError("requires an exact-stiffness 200-grid beta-5 field")
+    pilot = Pilot(200, 0., data["padding"])
+    x = np.asarray(data["design"], dtype=float)
+    if x.shape != (pilot.ns,) or np.any(~np.isfinite(x)) or np.any(x < 1e-9) or np.any(x > 1.):
+        raise ValueError("invalid design")
+    m = pilot.model
+    t = np.tanh(5*(pilot.filter @ x-.5))
+    rho = 1e-9+(1.-1e-9)*(np.tanh(2.5)+t)/(2*np.tanh(2.5))
+    dr = (1.-1e-9)*5*(1-t*t)/(2*np.tanh(2.5))
+    stiffness = pilot.young*rho**3
+    matrix = coo_matrix(((stiffness[:, None, None]*pilot.unit).ravel(),
+                         (m.rows, m.cols)), shape=(m.size,)*2).tocsc()
+    factor = splu(matrix[m.free][:, m.free])
+    u = np.zeros(m.size)
+    u[m.free] = factor.solve(m.force[m.free])
+    stress = np.einsum("ab,bi,ci->ca", pilot.constitutive, pilot.center, u[m.dofs])
+    vm, dvm = von_mises(stress)
+    den = .2+.8*rho
+    relax = rho/den
+    stress_ids = np.flatnonzero(pilot.stress_cells)
+    gs = (relax*vm/70.-1.)[stress_ids]
+    gd = -u[pilot.nodes]/.003-1.
+    si = stress_ids[gs >= -active_tolerance]
+    di = pilot.nodes[gd >= -active_tolerance] if "displacement" in data.get(
+        "constrained_families", ["stress", "displacement"]) else np.array([], dtype=int)
+    count = len(si)+len(di)
+    if count > 128:
+        raise ValueError(f"{count} active candidates exceed the 128-column audit budget")
+    rhs = np.zeros((m.size, count))
+    for j, cell in enumerate(si):
+        local = (relax[cell]/70.) * (dvm[cell] @ pilot.constitutive @ pilot.center)
+        np.add.at(rhs[:, j], m.dofs[cell], local)
+    for j, node in enumerate(di, len(si)):
+        rhs[node, j] = -1./.003
+    adj = np.zeros_like(rhs)
+    if count:
+        adj[m.free] = factor.solve(rhs[m.free], trans="T")
+    physical = np.empty((pilot.ns, count))
+    for j in range(count):
+        contraction = np.einsum("ci,ij,cj->c", adj[m.dofs, j], pilot.unit, u[m.dofs])
+        physical[:, j] = -3*pilot.young*rho**2*contraction
+        if j < len(si):
+            cell = si[j]
+            physical[cell, j] += .2/den[cell]**2*vm[cell]/70.
+    jac = np.asarray(pilot.filter.T @ (dr[:, None]*physical))
+    objective = np.asarray(pilot.filter.T @ (dr/pilot.ns))
+    scale = max(float(np.max(abs(objective))), 1e-30)
+    objective /= scale
+    g = np.r_[relax[si]*vm[si]/70.-1., -u[di]/.003-1.]
+    column_scale = np.maximum(np.linalg.norm(jac, axis=0), 1e-30)
+    scaled_jac = jac/column_scale
+    scaled_g = g/column_scale
+    def residual(z):
+        lag = objective+scaled_jac @ z
+        return np.r_[x-np.clip(x-lag, 1e-9, 1.), z*scaled_g]
+    def derivative(z):
+        lag = objective+scaled_jac @ z
+        interior = (x-lag > 1e-9) & (x-lag < 1.)
+        return np.vstack((interior[:, None]*scaled_jac, np.diag(scaled_g)))
+    if count:
+        fit = least_squares(residual, np.full(count, .01), jac=derivative, bounds=(0., np.inf),
+                            max_nfev=500, ftol=1e-11, xtol=1e-11, gtol=1e-11)
+        if not fit.success:
+            raise ValueError(f"multiplier fit failed: {fit.message}")
+        z = fit.x
+    else:
+        z = np.empty(0)
+    lam = z/column_scale
+    r = residual(z)
+    # Verify selected local derivatives against independent centered differences.
+    direction = np.sin(.4*np.arange(pilot.ns)) * ((x > 1e-4) & (x < 1.-1e-4))
+    penalties = np.ones(pilot.nstress+pilot.nd)
+    multipliers = np.zeros_like(penalties)
+    h = 1e-5
+    gp = pilot.evaluate(x+h*direction, 5., multipliers, penalties, False)[1]
+    gm = pilot.evaluate(x-h*direction, 5., multipliers, penalties, False)[1]
+    selected = np.r_[np.searchsorted(stress_ids, si),
+                     pilot.nstress+np.searchsorted(pilot.nodes, di)].astype(int)
+    fd = (gp[selected]-gm[selected])/(2*h)
+    error = float(np.max(abs(fd-jac.T @ direction)/np.maximum(1., abs(fd)))) if count else 0.
+    if error > 2e-5:
+        raise ValueError(f"local derivative mismatch {error}")
+    families = data.get("constrained_families", ["stress", "displacement"])
+    violation = max(0., float(gs.max()), float(gd.max()) if "displacement" in families else 0.)
+    return dict(volume=float(rho.mean()), stress_utilization=float(gs.max()+1),
+                displacement_utilization=float(gd.max()+1), constrained_families=families,
+                active_tolerance=active_tolerance, stress_candidates=len(si),
+                displacement_candidates=len(di), objective_gradient_scale=scale,
+                projected_stationarity=float(np.max(abs(r[:pilot.ns]))),
+                complementarity=float(np.max(abs(r[pilot.ns:]))) if count else 0.,
+                maximum_violation=violation, directional_relative_error=error,
+                fitted_multipliers=lam.tolist())
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("field", type=Path)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--active-tolerance", type=float, choices=(1e-4, 1e-3, 1e-2), default=1e-3)
+    args = parser.parse_args()
+    args.output.write_text(json.dumps(run(args.field, args.active_tolerance), indent=2, allow_nan=False)+"\n")
