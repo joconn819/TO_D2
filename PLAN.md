@@ -1,5 +1,11 @@
 # TO_D2 development plan
 
+**December 25 checkpoint — 8.A.2 augmented-Lagrangian screen.** The
+[bounded source-grid screen](benchmarks/rutsch-l-bracket-source-crosswalk.md#augmented-lagrangian-screen)
+retains a feasible 0.28845-volume design at 100 evaluations. Its stationarity
+and complementarity remain poor. The earlier corrected descent performs
+better on volume and stationarity.
+
 **December 25 checkpoint — 2.C.3 plain-CG initialization.** The
 [coarse-guess screen](benchmarks/preconditioner-comparison-2d.md#coarse-initial-guess-screen)
 passes on uniform density but both guesses hit 3,000 iterations on an

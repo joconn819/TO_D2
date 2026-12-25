@@ -450,3 +450,23 @@ $PY benchmarks/rutsch_source_mma.py docs/assets/data/rutsch-source-exact-2026122
 $PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-mma-200.json
 $PY benchmarks/check_rutsch_source_kkt.py /tmp/source-mma-200.json --output /tmp/source-mma-kkt.json
 ```
+
+## Augmented-Lagrangian screen
+
+The [bounded augmented-Lagrangian screen](rutsch_source_augmented.py)
+starts from the same feasible source-grid field. It uses two independent
+KS inequalities and a projected inequality multiplier update with
+L-BFGS-B subproblems. It retains the best feasible evaluated field within
+100 state evaluations. The resulting volume is 0.28845, stress utilization
+0.99956 and displacement utilization 0.99987. Independent reassembly
+passes within 1.26e−12 relative. The projected stationarity residual
+0.8973 and complementarity 0.3869 remain poor. The earlier corrected
+descent has lower volume and better stationarity.
+
+[Field and audits](../docs/assets/data/rutsch-source-exact-20261225/)
+
+```sh
+$PY benchmarks/rutsch_source_augmented.py docs/assets/data/rutsch-source-exact-20261225/source-restored-200.json --output /tmp/source-augmented.json
+$PY benchmarks/check_rutsch_source_kkt.py /tmp/source-augmented.json --output /tmp/source-augmented-kkt.json
+$PY benchmarks/check_rutsch_volume_pilot.py /tmp/source-augmented.json
+```
