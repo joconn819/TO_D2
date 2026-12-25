@@ -14,7 +14,7 @@ from check_elasticity_multiple_constraints import responses, read_density_vtu
 from worst_case_elasticity_2d import filter_matrix
 
 
-def first_step(case, response_fn=responses):
+def first_step(case, response_fn=responses, initial_design=None):
     """Difference all responses through the physical filter, then solve the primal MMA model."""
     opt = case["optimization"]
     filt, area = filter_matrix(case)
@@ -22,13 +22,14 @@ def first_step(case, response_fn=responses):
     n = math.prod(shape)
     if n > 128:
         raise ValueError("finite differences limited to 128 cells")
-    x = np.full(n, opt["volume_fraction"])
+    x = (np.full(n, opt["volume_fraction"]) if initial_design is None
+         else np.asarray(initial_design, dtype=float))
     constraints = case["constraints"]
 
     def evaluate(design):
         density = (filt @ design).reshape(shape)
         r = response_fn(case, density)
-        return np.array([r["compliance"], area * (density.sum() - x.sum()),
+        return np.array([r["compliance"], area * (density.sum() - opt["volume_fraction"] * n),
                          *((r[c["type"]]-c["upper_bound"])/c["scale"] for c in constraints)])
 
     step = 1e-5
@@ -52,7 +53,8 @@ def first_step(case, response_fn=responses):
     move = opt["move_limit"]
     result = minimize(lambda dx: model(dx)[0], np.zeros(n),
                       jac=lambda dx: derivative(dx)[0], method="SLSQP",
-                      bounds=[(-move, move)]*n,
+                      bounds=list(zip(np.maximum(-move, opt.get("minimum_density", .001)-x),
+                                      np.minimum(move, 1.-x))),
                       constraints=dict(type="ineq", fun=lambda dx: -model(dx)[1:],
                                        jac=lambda dx: -derivative(dx)[1:]),
                       options=dict(ftol=1e-12, maxiter=500))
@@ -130,6 +132,7 @@ def check(case, directory, first=False, violation=False, response_fn=responses):
             raise ValueError(f"response mismatch {native} vs {ref}")
         gaps.append(error)
 
+    seed = None
     initial = np.full_like(density, case["optimization"]["volume_fraction"])
     if case["optimization"].get("initial_design_file"):
         seed = json.loads(prefix.with_suffix(".initial-design.json").read_text())
@@ -172,7 +175,7 @@ def check(case, directory, first=False, violation=False, response_fn=responses):
     if first:
         if summary["iterations"] != 1:
             raise ValueError("first step check requires a single update")
-        expected, model_residuals = first_step(case, response_fn)
+        expected, model_residuals = first_step(case, response_fn, seed["values"] if seed else None)
         report.update(field_error=float(np.max(np.abs(expected-density))),
                       model_residuals=model_residuals)
         if report["field_error"] > 2e-5:

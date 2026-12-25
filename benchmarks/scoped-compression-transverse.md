@@ -86,7 +86,10 @@ its update limit and provides no stationarity or mesh-convergence certificate.
 
 Independent Q1 checks have maximum relative error below 4.5e−8 on both
 backends. Each evaluation records two state solves and two scoped adjoints.
-The maximum exported density difference is 2.98e−8.
+The maximum exported density difference is 2.98e−8. The
+independent finite-difference MMA subproblem checks the first warm-start
+update to 1.06e−7 in physical density. Both response constraints and volume
+are active in that subproblem.
 
 [Serial checks](../docs/assets/data/scoped-tight-20261224/tight-verify-serial.json)
 · [CUDA checks](../docs/assets/data/scoped-tight-20261224/tight-verify-cuda.json)

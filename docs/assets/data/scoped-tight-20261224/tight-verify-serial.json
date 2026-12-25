@@ -46,5 +46,11 @@
     "ks_maximum_von_mises_stress": 5
   },
   "solves": 324,
-  "iterations": 80
+  "iterations": 80,
+  "first_step_field_error": 1.0563068053581759e-07,
+  "first_step_model_residuals": [
+    5.78141995488854e-14,
+    1.5962231536548188e-13,
+    5.2317525311984525e-14
+  ]
 }

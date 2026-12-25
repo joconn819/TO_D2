@@ -2,7 +2,8 @@
 
 **December 24 checkpoint — both scoped constraints active.** A
 [warm-started compression/transverse example](benchmarks/scoped-compression-transverse.md)
-finishes with both constraints active on Serial and CUDA. The fixed-budget
+finishes with both constraints active on Serial and CUDA. An independent
+first-step MMA check exercises both bounds and volume. The fixed-budget
 run remains iteration-limited.
 
 **December 24 checkpoint — nested clipped-load primal bound.** The

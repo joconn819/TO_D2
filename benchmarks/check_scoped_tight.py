@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -23,6 +24,17 @@ def run(directory, backend):
         subprocess.run([sys.executable, ROOT/"tools/topd2.py", "run", case, "--backend", backend,
                         "--executable", executable, "--output-dir", directory],
                        check=True, timeout=180, stdout=subprocess.DEVNULL)
+    first = directory/"first-step"
+    (first/"initial-designs").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT/"cases/initial-designs/compression-transverse-80.json",
+                    first/"initial-designs/compression-transverse-80.json")
+    case = json.loads(CASE.read_text())
+    case["name"] = "scoped-tight-first"
+    case["optimization"]["iterations"] = 1
+    (first/"case.json").write_text(json.dumps(case, indent=2)+"\n")
+    subprocess.run([sys.executable, ROOT/"tools/topd2.py", "run", first/"case.json",
+                    "--backend", backend, "--executable", executable, "--output-dir", first],
+                   check=True, timeout=180, stdout=subprocess.DEVNULL)
 
 
 def verify(directory):
@@ -34,6 +46,13 @@ def verify(directory):
     regenerated = json.loads((directory/(json.loads(SEED_CASE.read_text())["name"]+".design.json")).read_text())
     if np.max(np.abs(np.array(seed["values"])-regenerated["values"])) > 1e-6:
         raise ValueError("regenerated seed differs from archived seed")
+    first = directory/"first-step"
+    first_case = json.loads((first/"case.json").read_text())
+    first_report = check(first_case, first, first=True, response_fn=responses)
+    if max(abs(v) for v in first_report["model_residuals"]) > 1e-7:
+        raise ValueError("first MMA subproblem must exercise both response bounds")
+    report["first_step_field_error"] = first_report["field_error"]
+    report["first_step_model_residuals"] = first_report["model_residuals"]
     return report
 
 
