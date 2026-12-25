@@ -17,10 +17,10 @@ over the quadrature samples only.
   load still has a state solve at each design evaluation.
 - Give each bound either `load_case` for one named response or
   `load_aggregation` for a weighted sum or the largest raw value. The
-  latter takes `weighted_sum` or `worst_case`. Declare positive case
-  weights summing to one. Only weighted sums use them. For compatibility,
-  bounds without a selection on an existing weighted objective inherit
-  weighted aggregation. Other objectives require explicit bound selection.
+  latter takes `weighted_sum` or `worst_case`. Every bound requires an
+  explicit selection when multiple loads are defined. For weighted sums,
+  declare positive case weights summing to one. For named loads with a
+  single objective, omit the weights and select each bound by name.
 - The first declaration wins an exact tie in a maximum. The value and
   total derivative are selected together. Negative projected displacement
   stays signed. An upper bound of −32 requires a projection of −32 or less.
